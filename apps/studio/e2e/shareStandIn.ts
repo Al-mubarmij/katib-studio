@@ -562,9 +562,10 @@ export interface SeedWords {
  * core): its records by core's own `projectRecords`, its manuscript by the canvas schema.
  * A blank line in the body is a new paragraph, as the studio keeps it: left inside one, the browser
  * reads it back as two spaces, and the first letter typed there replaces the rest of the line.
- * `more` is what else the document holds: its materials and their links; `takes`, its sections' takes.
+ * `more` is what else the document holds: its materials and their links; `takes`, its sections' takes;
+ * `facts`, what the project's own record says beside its type.
  */
-export function projectSeed(words: SeedWords, ids = { project: 'project-seeded', document: 'doc-seeded' }, more: Partial<StudioDocument> = {}, takes?: DocTakes): unknown {
+export function projectSeed(words: SeedWords, ids = { project: 'project-seeded', document: 'doc-seeded' }, more: Partial<StudioDocument> = {}, takes?: DocTakes, facts: Record<string, unknown> = {}): unknown {
   const now = '2026-09-26T09:00:00.000Z'
   const document = {
     id: ids.document,
@@ -579,7 +580,7 @@ export function projectSeed(words: SeedWords, ids = { project: 'project-seeded',
     updatedAt: now,
     ...more,
   }
-  const project = { id: ids.project, title: words.project, createdAt: now, updatedAt: now, documentIds: [document.id], sharedMaterials: [], metadata: { projectTypeId: 'project.long-video' } }
+  const project = { id: ids.project, title: words.project, createdAt: now, updatedAt: now, documentIds: [document.id], sharedMaterials: [], metadata: { projectTypeId: 'project.long-video', ...facts } }
   const s = canvasSchema
   const manuscript = s.node('doc', null, [
     s.node('title', null, [s.text(words.document)]),

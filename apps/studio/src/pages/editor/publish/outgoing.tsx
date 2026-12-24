@@ -7,7 +7,7 @@
  * dates, in the select this view's Delivery language already is.
  */
 import { useEffect, useMemo, useState } from 'react'
-import { inShownNumerals, inItsVariety, outgoingOf, withOutgoing, type Outgoing, type PublishLanguage, type StudioDocument } from '@katib/core'
+import { inShownNumerals, inItsVariety, outgoingOf, resolveJobConstraints, withOutgoing, type Outgoing, type PublishLanguage, type StudioDocument } from '@katib/core'
 import { publishLanguageFor, type OutgoingOption } from '@katib/packs'
 import { Bidi } from '@katib/ui'
 import { writesUnder } from '@/shared/projectLimit'
@@ -26,13 +26,14 @@ export interface OutgoingSetting {
 export function useOutgoing({ project, onChangeProject, deliverablesProfile, scriptVariety }: Pick<PublishViewProps, 'project' | 'onChangeProject' | 'deliverablesProfile' | 'scriptVariety'>, languageCode: string) {
   const { numerals, calendar } = outgoingOf(project)
   const language = useMemo<PublishLanguage>(() => ({ ...publishLanguageFor(languageCode), ...(calendar && { calendar }) }), [languageCode, calendar])
-  /** A document as the folder has it, and as typed where that is another. */
+  /** A document as the folder has it, as typed where that is another, and the project's word rules. */
   const written = useMemo(
     () => (doc: StudioDocument) => {
       const typed = inItsVariety(doc, scriptVariety)
-      return { document: inShownNumerals(typed, numerals), ...(numerals && { typed }) }
+      // The rules written on the project (VD-17); a type's own rules are not this writer's to send.
+      return { document: inShownNumerals(typed, numerals), jobConstraints: resolveJobConstraints(project ?? {}), ...(numerals && { typed }) }
     },
-    [scriptVariety, numerals],
+    [scriptVariety, numerals, project],
   )
   /** A title as the folder's first page has it. */
   const shownTitle = numerals ? (title: string, of: StudioDocument) => inShownNumerals({ ...of, title }, numerals).title : undefined

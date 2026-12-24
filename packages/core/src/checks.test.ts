@@ -18,6 +18,7 @@ import {
   type CheckFinding,
 } from './checks'
 import type { StudioDocument } from './document'
+import { dismissFinding, partitionDismissedFindings } from './findingDismissals'
 import { emptyPackaging, type Packaging } from './packaging'
 
 const SID = 'sec-1'
@@ -758,6 +759,43 @@ describe('constraints — the check the WRITER declares (ADR 0187)', () => {
       expect(found).toHaveLength(1)
       expect(found[0]!.message).toContain('affordable')
     })
+  })
+})
+
+/** The words to check (ADR 0257 VD-17): where each is, the writer's reason, and nothing to say instead. */
+describe('the job’s words to check', () => {
+  const list = (...rules: { avoid: string[]; reason?: string }[]) => [{ id: 'review-list' as const, rules }]
+  const found = (body: string, rules: ReturnType<typeof list>) =>
+    runChecks(mkDoc([{ id: SID, title: TITLE, body }]), { jobConstraints: rules }).filter((f) => f.check === 'review-list')
+
+  it('are found with what Arabic attaches to them, in the order the piece says them', () => {
+    const body = 'التعويض دُفع. تعويض آخر، وبالتعويض انتهت، ولتعويضه وقت، وللتعويض أيضًا.'
+    const at = found(body, list({ avoid: ['تعويض'], reason: 'اسأل المحامي أولًا' }))
+    expect(at.map((f) => body.slice(f.at!.start, f.at!.end))).toEqual(['التعويض', 'تعويض', 'وبالتعويض', 'وللتعويض'])
+    expect(at.every((f) => f.message === 'اسأل المحامي أولًا' && f.fix === undefined)).toBe(true)
+  })
+
+  it('say the word is here where the writer gave no reason, and are silent with no list', () => {
+    expect(found('The Compensation was paid.', list({ avoid: ['compensation'] })).map((f) => f.message)).toEqual(['"Compensation" is here.'])
+    expect(found('The compensation was paid.', [])).toEqual([])
+  })
+
+  it('are no constraint, and a Format that does not declare them does not run them', () => {
+    const doc = mkDoc([{ id: SID, title: TITLE, body: 'The compensation was paid.' }])
+    const jobConstraints = list({ avoid: ['compensation'] })
+    expect(runChecks(doc, { jobConstraints }).some((f) => f.check === 'constraint')).toBe(false)
+    expect(runChecks(doc, { jobConstraints, format: { checkIds: ['constraint'] } as never })).toEqual([])
+  })
+
+  it('are set aside one place at a time, and come back when their words change', () => {
+    const doc = mkDoc([{ id: SID, title: TITLE, body: 'She said the compensation never came. The compensation, he said, was paid in June to them all.' }])
+    const jobConstraints = list({ avoid: ['compensation'] })
+    const all = runChecks(doc, { jobConstraints }).filter((f) => f.check === 'review-list')
+    expect(all).toHaveLength(2)
+    const judged = dismissFinding(doc, all[0]!, 'instance')
+    const left = (from: StudioDocument) => partitionDismissedFindings(from, runChecks(from, { jobConstraints })).kept.filter((f) => f.check === 'review-list').length
+    expect(left(judged)).toBe(1)
+    expect(left({ ...judged, sections: judged.sections.map((s) => ({ ...s, body: s.body.replace('She said the', 'She wrote that the') })) })).toBe(2)
   })
 })
 

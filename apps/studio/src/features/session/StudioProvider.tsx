@@ -203,6 +203,7 @@ import {
   resolveJobConstraints,
   setConstraintIn,
   withProjectConstraints,
+  withReviewList,
   toggleSectionReel,
   unlinkFromDocument,
   reattachMaterialPassageEndpoint as reattachMaterialPassageEndpointPure,
@@ -989,8 +990,8 @@ export interface StudioValue {
    */
   setProjectLanguage: (choiceId: string) => void
   /** One change to the open project's own record, and one step of Undo; the same project back is
-   *  no change. */
-  changeProject: (change: (project: Project) => Project) => void
+   *  no change. A key folds a run of typing into that one step. */
+  changeProject: (change: (project: Project) => Project, coalesceKey?: string) => void
   /**
    * The one line of why on this document (ADR 0232) — typed, so it coalesces into one
    * undo step per document the way every other field in this studio does. Emptying it
@@ -2201,6 +2202,21 @@ export function StudioProvider({
     [commitSnapshot],
   )
 
+  /** The project-only door: one change to the open project's record, and one step of Undo. */
+  const changeProject = useCallback(
+    (change: (project: Project) => Project, coalesceKey?: string) => {
+      const doc = activeDocRef.current
+      if (!doc) return
+      const project = projectOf(doc)
+      if (!project) return
+      const nextProject = change(project)
+      if (nextProject === project) return
+      const filed = takesRef.current
+      commitSnapshot({ doc, takes: filed, project }, { doc, takes: filed, project: nextProject }, { coalesceKey })
+    },
+    [commitSnapshot, projectOf],
+  )
+
   /**
    * The one door for the JOB'S brief (ADR 0037 §1).
    *
@@ -2214,24 +2230,13 @@ export function StudioProvider({
    * lossless, and one deletion away from undoing the whole move.
    */
   const editProjectBrief = useCallback(
-    (updater: (brief: Brief) => Brief, coalesceKey?: string) => {
-      const doc = activeDocRef.current
-      if (!doc) return
-      const project = projectOf(doc)
-      if (!project) return
-      const current = projectBriefOf(project) ?? projectBriefRef.current
-      const next = updater(current)
-      if (next === current) return
-      const nextProject = withProjectBrief(project, next)
-      if (nextProject === project) return
-      const filed = takesRef.current
-      commitSnapshot(
-        { doc, takes: filed, project },
-        { doc, takes: filed, project: nextProject },
-        { coalesceKey },
-      )
-    },
-    [commitSnapshot, projectOf],
+    (updater: (brief: Brief) => Brief, coalesceKey?: string) =>
+      changeProject((project) => {
+        const current = projectBriefOf(project) ?? projectBriefRef.current
+        const next = updater(current)
+        return next === current ? project : withProjectBrief(project, next)
+      }, coalesceKey),
+    [changeProject],
   )
 
   /**
@@ -2246,17 +2251,9 @@ export function StudioProvider({
    */
   const confirmReadBack = useCallback(
     (text: string) => {
-      const doc = activeDocRef.current
-      if (!doc) return
-      const project = projectOf(doc)
-      if (!project) return
-      if (text.trim() === '') return
-      const nextProject = withReadBackConfirmation(project, readBackConfirmation(text, new Date()))
-      if (nextProject === project) return
-      const filed = takesRef.current
-      commitSnapshot({ doc, takes: filed, project }, { doc, takes: filed, project: nextProject })
+      if (text.trim() !== '') changeProject((project) => withReadBackConfirmation(project, readBackConfirmation(text, new Date())))
     },
-    [commitSnapshot, projectOf],
+    [changeProject],
   )
 
   /**
@@ -2274,31 +2271,8 @@ export function StudioProvider({
    * wrong Format, the live one set aside) by returning the same project.
    */
   const useDocumentInHandoff = useCallback(
-    (id: string) => {
-      const doc = activeDocRef.current
-      if (!doc) return
-      const project = projectOf(doc)
-      if (!project) return
-      const nextProject = withLiveDocument(project, id)
-      if (nextProject === project) return
-      const filed = takesRef.current
-      commitSnapshot({ doc, takes: filed, project }, { doc, takes: filed, project: nextProject })
-    },
-    [commitSnapshot, projectOf],
-  )
-
-  const changeProject = useCallback(
-    (change: (project: Project) => Project) => {
-      const doc = activeDocRef.current
-      if (!doc) return
-      const project = projectOf(doc)
-      if (!project) return
-      const nextProject = change(project)
-      if (nextProject === project) return
-      const filed = takesRef.current
-      commitSnapshot({ doc, takes: filed, project }, { doc, takes: filed, project: nextProject })
-    },
-    [commitSnapshot, projectOf],
+    (id: string) => changeProject((project) => withLiveDocument(project, id)),
+    [changeProject],
   )
 
   const setDocumentAside = useCallback(
@@ -2365,21 +2339,8 @@ export function StudioProvider({
    * `updatedAt` — the manuscript did not change (ADR 0226 §4).
    */
   const setDocumentReason = useCallback(
-    (id: string, text: string) => {
-      const doc = activeDocRef.current
-      if (!doc) return
-      const project = projectOf(doc)
-      if (!project) return
-      const nextProject = withDocumentReason(project, id, text)
-      if (nextProject === project) return
-      const filed = takesRef.current
-      commitSnapshot(
-        { doc, takes: filed, project },
-        { doc, takes: filed, project: nextProject },
-        { coalesceKey: `handoff-reason:${id}` },
-      )
-    },
-    [commitSnapshot, projectOf],
+    (id: string, text: string) => changeProject((project) => withDocumentReason(project, id, text), `handoff-reason:${id}`),
+    [changeProject],
   )
 
   /**
@@ -2414,30 +2375,19 @@ export function StudioProvider({
     (
       updater: (entries: readonly LexiconEntry[]) => readonly LexiconEntry[],
       coalesceKey?: string,
-    ) => {
-      const doc = activeDocRef.current
-      if (!doc) return
-      const project = projectOf(doc)
-      if (!project) return
-      const current = projectLexiconOf(project)
-      const next = updater(current)
-      if (next === current) return
-      const nextProject = withProjectLexicon(project, next)
-      if (nextProject === project) return
-      const filed = takesRef.current
-      commitSnapshot(
-        { doc, takes: filed, project },
-        { doc, takes: filed, project: nextProject },
-        { coalesceKey },
-      )
-    },
-    [commitSnapshot, projectOf],
+    ) =>
+      changeProject((project) => {
+        const current = projectLexiconOf(project)
+        const next = updater(current)
+        return next === current ? project : withProjectLexicon(project, next)
+      }, coalesceKey),
+    [changeProject],
   )
 
   /**
-   * Set one of the JOB'S constraints (ADR 0227) — `editProjectTerms`'s third sibling, and
-   * the same three lines for the same reason: a wording rule is a fact about the project,
-   * so it is written through the project beside the document on one undo step.
+   * Set one of the JOB'S constraints (ADR 0227): a wording rule is a fact about the project,
+   * so it is written through the project beside the document on one undo step. The words to
+   * check (ADR 0257 VD-17) have a key of their own, and writing them lifts no seed.
    *
    * The list it edits is the RESOLVED one, so the writer's first change to a rule their
    * project type seeded stores the whole list and the seed stops being consulted — the
@@ -2445,24 +2395,12 @@ export function StudioProvider({
    * disappear because they touched it.
    */
   const setJobConstraint = useCallback(
-    (id: ConstraintId, value: ConstraintValue | null) => {
-      const doc = activeDocRef.current
-      if (!doc) return
-      const project = projectOf(doc)
-      if (!project) return
-      const nextProject = withProjectConstraints(
-        project,
-        setConstraintIn(constraintsOf(project), id, value),
-      )
-      if (nextProject === project) return
-      const filed = takesRef.current
-      commitSnapshot(
-        { doc, takes: filed, project },
-        { doc, takes: filed, project: nextProject },
-        { coalesceKey: `craft:job-constraint:${id}` },
-      )
-    },
-    [commitSnapshot, projectOf],
+    (id: ConstraintId, value: ConstraintValue | null) =>
+      changeProject(
+        (project) => (id === 'review-list' ? withReviewList(project, value?.rules ?? []) : withProjectConstraints(project, setConstraintIn(constraintsOf(project), id, value))),
+        `craft:job-constraint:${id}`,
+      ),
+    [changeProject],
   )
 
   // The version this document is currently sitting on — the parent for the NEXT saved

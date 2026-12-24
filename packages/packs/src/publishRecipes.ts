@@ -345,6 +345,15 @@ export const LONG_VIDEO_PUBLISH_RECIPE: PublishRecipe = {
       files: [{ artifactId: 'publish.internal.prep-sheet', filename: 'prep-sheet.html' }],
     },
     {
+      id: 'wording-rules',
+      label: 'Wording rules',
+      note: 'Your rules for words, and why.',
+      folder: '04-working-notes',
+      nature: 'internal',
+      scope: 'job',
+      files: [{ artifactId: 'publish.internal.wording-rules', filename: 'wording-rules.txt' }],
+    },
+    {
       id: 'research',
       label: 'Research',
       note: 'Your sources and the working notes you kept about them.',

@@ -208,6 +208,9 @@
 .phone-craft__rack {
   padding: var(--w-space-4) var(--w-gutter-phone);
 }
+.phone-craft__rack :is(.ed-control, .ed-link) {
+  min-block-size: var(--w-touch-target);
+}
 
 /* A worry let be: the line struck through, as the desk's card does. */
 .phone-craft__settled {

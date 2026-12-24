@@ -38,6 +38,10 @@ plus the day the writer last changed it. The cost is the file's own: a row in
 A hit lands in Findings on the exact span, in the Constraints group, saying the word, the
 word to say instead and the reason, every noun of it quoted from the rule.
 
+A fifth row, `review-list`, is the words to check (ADR 0257 VD-17): the same record with no
+word to say instead, a check of its own, and a key of its own on the project. Rules of
+both kinds can be copied from another project.
+
 **Scope, and where it is kept.** A `ConstraintShape` now declares its scope. The three
 shipped constraints are `document`; the wording rules are `job`, and live in the
 project's forward-compat `metadata` bag beside the brief and the names and terms. A

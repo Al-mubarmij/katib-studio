@@ -65,6 +65,8 @@ export type CheckId =
   | 'source-need'
   // A use of a motif that breaks the writer's own rule for it (ADR 0257 VD-16, `motifs.ts`).
   | 'motif'
+  // A word the writer asked to be shown wherever the piece uses it (ADR 0257 VD-17).
+  | 'review-list'
   // The three the JOB makes rather than a passage (ADR 0193). They are check ids like
   // every other, so the Findings panel groups, filters and counts them with no special
   // case; what differs is where they come from. They are NEITHER declarable NOR

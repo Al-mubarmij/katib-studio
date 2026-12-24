@@ -261,7 +261,7 @@ export function obviousTakeCount(doc: StudioDocument): number {
  */
 
 /** The constraints this build ships. Adding one is a row here plus a case in `checks.ts`. */
-export type ConstraintId = 'sentence-cap' | 'avoid' | 'every-sentence-a-question' | 'say-instead'
+export type ConstraintId = 'sentence-cap' | 'avoid' | 'every-sentence-a-question' | 'say-instead' | 'review-list'
 
 /** What the writer sets when they pull a constraint on. */
 export type ConstraintParameter = 'number' | 'words' | 'none' | 'wording'
@@ -348,6 +348,7 @@ export const CONSTRAINT_SHAPES: readonly ConstraintShape[] = [
   { id: 'avoid', parameter: 'words', scope: 'document' },
   { id: 'every-sentence-a-question', parameter: 'none', scope: 'document' },
   { id: 'say-instead', parameter: 'wording', scope: 'job' },
+  { id: 'review-list', parameter: 'wording', scope: 'job' },
 ]
 
 /** Look a constraint's shape up by id. Returns null for anything this build does not have. */
@@ -397,7 +398,7 @@ function readConstraints(value: unknown, scope: ConstraintScope): ActiveConstrai
     seen.add(spec.id)
     const active: ActiveConstraint = { id: spec.id }
     if (spec.parameter === 'number') {
-      if (typeof number !== 'number' || !Number.isFinite(number) || number <= 0) continue
+      if (typeof number !== 'number' || !Number.isFinite(number) || number < 1) continue
       active.number = Math.trunc(number)
     }
     if (spec.parameter === 'words') {
@@ -413,8 +414,13 @@ function readConstraints(value: unknown, scope: ConstraintScope): ActiveConstrai
     }
     out.push(active)
   }
+  return inOrder(out)
+}
+
+/** A list in catalogue order. */
+const inOrder = (list: ActiveConstraint[]): ActiveConstraint[] => {
   const order = CONSTRAINT_SHAPES.map((c) => c.id)
-  return out.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id))
+  return list.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id))
 }
 
 /** The constraints the writer has pulled on for this DOCUMENT, in catalogue order. */
@@ -453,32 +459,9 @@ export function setConstraintIn(
 ): ActiveConstraint[] {
   const spec = constraintShape(id)
   if (!spec) return [...list]
-  const without = list.filter((c) => c.id !== id)
-
-  let next: ActiveConstraint | null = null
-  if (value !== null) {
-    const candidate: ActiveConstraint = { id }
-    if (spec.parameter === 'number') {
-      const n = Math.trunc(value.number ?? 0)
-      if (Number.isFinite(n) && n > 0) candidate.number = n
-      else return without
-    }
-    if (spec.parameter === 'words') {
-      const words = (value.words ?? []).map((w) => w.trim()).filter((w) => w !== '')
-      if (words.length === 0) return without
-      candidate.words = words
-    }
-    if (spec.parameter === 'wording') {
-      const rules = readRules(value.rules)
-      if (rules.length === 0) return without
-      candidate.rules = rules
-    }
-    next = candidate
-  }
-
-  const wanted = next ? [...without, next] : without
-  const order = CONSTRAINT_SHAPES.map((c) => c.id)
-  return [...wanted].sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id))
+  // Read as a stored one is, so set to nothing it is let go.
+  const next = value ? readConstraints([{ ...value, words: value.words?.map((w) => w.trim()), id }], spec.scope) : []
+  return inOrder([...list.filter((c) => c.id !== id), ...next])
 }
 
 /**
@@ -526,6 +509,13 @@ export function setConstraint(
 /** The `metadata` key a project's own constraints are stored under. Never renamed. */
 export const PROJECT_CONSTRAINTS_KEY = 'constraints'
 
+/**
+ * The words to check (ADR 0257 VD-17): rules with a reason and no word to say instead, beside the
+ * list above and not in it. A studio from before them reads that list by the ids it knows and
+ * writes back what it read, so there they would be lost; it leaves a key it does not know as it is.
+ */
+const REVIEW_LIST_KEY = 'reviewList'
+
 /** The narrow shape these helpers need of a project — its bag, and nothing else. */
 export interface ConstraintCarrier {
   metadata?: Record<string, unknown>
@@ -552,7 +542,7 @@ export function resolveJobConstraints(
   project: ConstraintCarrier,
   seeded: readonly ActiveConstraint[] = [],
 ): ActiveConstraint[] {
-  return projectConstraintsOf(project) ?? readConstraints(seeded, 'job')
+  return readConstraints([...(projectConstraintsOf(project) ?? seeded), { id: 'review-list', rules: project.metadata?.[REVIEW_LIST_KEY] }], 'job')
 }
 
 /**
@@ -570,30 +560,34 @@ export function withProjectConstraints<T extends ConstraintCarrier>(
   project: T,
   list: readonly ActiveConstraint[],
 ): T {
-  const wanted = readConstraints(list, 'job')
+  const wanted = readConstraints(list, 'job').filter((c) => c.id !== 'review-list')
   const stored = projectConstraintsOf(project)
-  if (stored !== null && JSON.stringify(stored) === JSON.stringify(wanted)) return project
+  if (sameRecord(stored, wanted)) return project
   return { ...project, metadata: { ...project.metadata, [PROJECT_CONSTRAINTS_KEY]: wanted } }
 }
 
-/** The wording rules inside a constraint list, in the order the writer keeps them. */
-export function wordingRulesOf(list: readonly ActiveConstraint[]): WordingRule[] {
-  return list.find((c) => c.id === 'say-instead')?.rules ?? []
+/** Store the words to check. An empty list takes the key off: no project type seeds any. */
+export function withReviewList<T extends ConstraintCarrier>(project: T, rules: readonly WordingRule[]): T {
+  const { [REVIEW_LIST_KEY]: stored, ...rest } = project.metadata ?? {}
+  const wanted = readRules(rules)
+  if (sameRecord(readRules(stored), wanted)) return project
+  return { ...project, metadata: wanted.length > 0 ? { ...rest, [REVIEW_LIST_KEY]: wanted } : rest }
 }
 
-/** Write the list back, in catalogue order, deleting the key when nothing is left. */
+/** The rules of one kind inside a constraint list, in the order the writer keeps them. */
+export function wordingRulesOf(list: readonly ActiveConstraint[], id: ConstraintId = 'say-instead'): WordingRule[] {
+  return list.find((c) => c.id === id)?.rules ?? []
+}
+
+const sameRecord = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b)
+
+/** Write the list back, deleting the key when nothing is left. */
 function applyConstraints(doc: StudioDocument, list: ActiveConstraint[]): StudioDocument {
-  const order = CONSTRAINT_SHAPES.map((c) => c.id)
-  const sorted = [...list].sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id))
-  const same =
-    JSON.stringify(sorted) === JSON.stringify(constraintsOf(doc)) &&
-    (sorted.length > 0 || doc.constraints === undefined)
-  if (same) return doc
-  if (sorted.length === 0) {
-    if (doc.constraints === undefined) return doc
+  if (sameRecord(list, constraintsOf(doc)) && (list.length > 0 || doc.constraints === undefined)) return doc
+  if (list.length === 0) {
     const cleared = { ...doc }
     delete cleared.constraints
     return cleared
   }
-  return { ...doc, constraints: sorted }
+  return { ...doc, constraints: list }
 }

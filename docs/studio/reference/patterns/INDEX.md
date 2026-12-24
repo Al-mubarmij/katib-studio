@@ -31,14 +31,14 @@ _`Feeds`: the unit or ADR it serves._
 | [transferring-ownership](transferring-ownership.md) | S-13 S-16 0237 | 2026-09-25 |
 | [the-share-dialog](the-share-dialog.md) | S-16 0236 0237 | 2026-10-16 |
 | [suggesting-edits](suggesting-edits.md) | S-17 0237 | 2026-09-25 |
-| [version-history-in-a-document](version-history-in-a-document.md) | S-14 C-4 0237 | 2026-09-25 |
+| [version-history-in-a-document](version-history-in-a-document.md) | S-14 C-4 | 2026-09-25 |
 | [comment-notification-emails](comment-notification-emails.md) | S-15 0237 | 2026-09-25 |
 | [mentioning-someone-without-access](mentioning-someone-without-access.md) | S-15 0237 | 2026-09-25 |
 | [the-edit-menu](the-edit-menu.md) | 0237 | 2026-09-25 |
-| [the-text-context-menu](the-text-context-menu.md) | C-4 0237 | 2026-09-25 |
-| [comments-in-a-document](comments-in-a-document.md) | C-4 0237 | 2026-09-25 |
+| [the-text-context-menu](the-text-context-menu.md) | C-4 | 2026-09-25 |
+| [comments-in-a-document](comments-in-a-document.md) | C-4 | 2026-09-25 |
 | [journeys/TEMPLATE](journeys/TEMPLATE.md) | 0237 | 2026-09-25 |
-| [notices-that-pass](notices-that-pass.md) | C-4 0237 | 2026-09-25 |
+| [notices-that-pass](notices-that-pass.md) | C-4 | 2026-09-25 |
 | [the-invitation-email](the-invitation-email.md) | S-18 0236 | 2026-09-25 |
 | [journeys/invited-by-email](journeys/invited-by-email.md) | S-18 0236 | 2026-09-25 |
 | [journeys/receiving-and-working-from-a-brief](journeys/receiving-and-working-from-a-brief.md) | 0237 0026 | 2026-09-25 |
@@ -48,8 +48,8 @@ _`Feeds`: the unit or ADR it serves._
 | [a-document-in-the-project-tree](a-document-in-the-project-tree.md) | C-4 0237 | 2026-09-25 |
 | [a-section-in-the-project-tree](a-section-in-the-project-tree.md) | 0237 0242 | 2026-09-25 |
 | [a-material-in-the-project-tree](a-material-in-the-project-tree.md) | C-4 0237 | 2026-09-25 |
-| [a-panel-header](a-panel-header.md) | C-4 0237 | 2026-09-25 |
-| [a-deliverable-in-the-list](a-deliverable-in-the-list.md) | C-4 0237 | 2026-09-25 |
+| [a-panel-header](a-panel-header.md) | C-4 | 2026-09-25 |
+| [a-deliverable-in-the-list](a-deliverable-in-the-list.md) | C-4 | 2026-09-25 |
 | [the-brief-page](the-brief-page.md) | 0237 0026 | 2026-09-25 |
 | [attaching-a-file](attaching-a-file.md) | 0237 0182 | 2026-09-25 |
 | [an-attached-file-in-a-list](an-attached-file-in-a-list.md) | 0237 0182 | 2026-09-25 |
@@ -107,9 +107,9 @@ _`Feeds`: the unit or ADR it serves._
 | [the-cuts-tray-on-a-phone](the-cuts-tray-on-a-phone.md) | 0110 0237 | 2026-09-25 |
 | [the-prompter-on-a-phone-and-a-tablet](the-prompter-on-a-phone-and-a-tablet.md) | 0110 0237 | 2026-09-25 |
 | [version-history-on-a-phone](version-history-on-a-phone.md) | 0110 0237 | 2026-09-25 |
-| [an-alert-on-a-phone](an-alert-on-a-phone.md) | P0 0247 | 2026-09-26 |
-| [rows-and-lists-on-a-phone](rows-and-lists-on-a-phone.md) | P0 0247 | 2026-09-26 |
-| [controls-on-a-phone](controls-on-a-phone.md) | P0 0247 | 2026-09-26 |
+| [an-alert-on-a-phone](an-alert-on-a-phone.md) | P0 | 2026-09-26 |
+| [rows-and-lists-on-a-phone](rows-and-lists-on-a-phone.md) | P0 | 2026-09-26 |
+| [controls-on-a-phone](controls-on-a-phone.md) | P0 | 2026-09-26 |
 | [journeys/a-new-project-on-a-phone](journeys/a-new-project-on-a-phone.md) | 0110 0237 | 2026-09-25 |
 | [journeys/a-tablet-in-each-posture](journeys/a-tablet-in-each-posture.md) | 0110 0237 | 2026-09-25 |
 | [journeys/every-command-on-a-phone](journeys/every-command-on-a-phone.md) | 0110 0237 | 2026-09-25 |
@@ -147,10 +147,10 @@ _`Feeds`: the unit or ADR it serves._
 | [signing-out-where-the-account-keeps-a-copy](signing-out-where-the-account-keeps-a-copy.md) | ACCT-0 0248 | 2026-09-26 |
 | [saving-when-the-work-is-on-the-account](saving-when-the-work-is-on-the-account.md) | ACCT-0 0248 | 2026-09-26 |
 | [journeys/projects-on-the-account](journeys/projects-on-the-account.md) | ACCT-0 0248 | 2026-09-26 |
-| [the-instruments-on-a-phone](the-instruments-on-a-phone.md) | P3A 0247 | 2026-09-27 |
+| [the-instruments-on-a-phone](the-instruments-on-a-phone.md) | P3A | 2026-09-27 |
 | [an-outline-with-columns](an-outline-with-columns.md) | row 56 0250 | 2026-09-27 |
-| [a-finding-at-the-pages-foot](a-finding-at-the-pages-foot.md) | P2D 0247 | 2026-09-28 |
-| [materials-on-a-phone](materials-on-a-phone.md) | P2G 0247 | 2026-09-28 |
+| [a-finding-at-the-pages-foot](a-finding-at-the-pages-foot.md) | P2D | 2026-09-28 |
+| [materials-on-a-phone](materials-on-a-phone.md) | P2G | 2026-09-28 |
 | [a-project-open-in-two-tabs](a-project-open-in-two-tabs.md) | T0 0256 | 2026-10-16 |
 | [sending-a-page-for-comments](sending-a-page-for-comments.md) | L-2 0235 | 2026-10-16 |
 | [journeys/sending-a-page-for-comments](journeys/sending-a-page-for-comments.md) | L-2 L-3 0235 | 2026-10-16 |
@@ -173,3 +173,4 @@ _`Feeds`: the unit or ADR it serves._
 | [how-numbers-and-dates-go-out](how-numbers-and-dates-go-out.md) | VD-19 | 2026-12-24 |
 | [a-prep-sheet](a-prep-sheet.md) | VD-20 | 2026-12-24 |
 | [dragging-a-source-onto-the-page](dragging-a-source-onto-the-page.md) | VD-21 | 2026-12-24 |
+| [words-to-check](words-to-check.md) | VD-17 | 2026-12-24 |

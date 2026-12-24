@@ -225,8 +225,10 @@ describe('what reads or changes the whole page leaves a quote alone', () => {
     const unmarked = findingsOutsideQuotes(setExactQuote(arabic, 'link', false), runChecks(arabic)).filter(({ check }) => check === 'arabic')
     expect(unmarked.length).toBeGreaterThan(hygiene.length)
     const banned = quoted('We say ', '.', 'very basically cheap', 'It is very basically cheap.')
-    const found = findingsOutsideQuotes(banned, runChecks(banned, { mustNotSay: ['cheap'] })).map(({ check }) => check)
+    const found = findingsOutsideQuotes(banned, runChecks(banned, { mustNotSay: ['cheap'], jobConstraints: [{ id: 'review-list', rules: [{ avoid: ['cheap'] }] }] })).map(({ check }) => check)
     expect(found).toContain('must-not-say')
+    // A word to check is looked at in a quote too (VD-17).
+    expect(found).toContain('review-list')
     expect(found).not.toContain('filler')
   })
   it('Replace all, unless quotes are included', () => {

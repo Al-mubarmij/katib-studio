@@ -587,8 +587,8 @@ label.phone-item__main:active {
   white-space: normal;
 }
 /* A name's place is all on the screen, its line or its whole paragraph, and its spellings are
-   named as its fields are (`terms/PhoneTermPlaces.tsx`). */
-.phone-terms__place .phone-item__line1--wraps {
+   named as its fields are (`terms/PhoneTermPlaces.tsx`). A rule to copy is all there too. */
+.phone-terms__place [class*='--wraps'] {
   -webkit-line-clamp: none;
 }
 .phone-terms__places {

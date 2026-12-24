@@ -198,7 +198,7 @@ describe('the read-length meter, and every video instrument that stays away', ()
       'must-say',
       'must-not-say',
       'superlative',
-      'consistency', 'quote', 'source-need',
+      'consistency', 'quote', 'source-need', 'review-list',
     ])
     // The Message declines coverage: its parts are short declared blocks, not a piece
     // with an average length. A page of several thousand words is what it is for.

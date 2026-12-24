@@ -85,6 +85,11 @@ export const PUBLISH_CHROME_AR: PublishChrome = {
     // Marked pure, both of them: these words are the hand-off's, and stay out of the studio's start.
     kinds: /* @__PURE__ */ kindNames('ar'),
   },
+  wordingRules: {
+    avoidHeading: 'كلمات لا نستخدمها',
+    checkHeading: 'كلمات للمراجعة',
+    sayInstead: 'البديل',
+  },
   pronunciation: {
     pageTitle: 'النطق',
     note: 'الطريقة التي يريد بها الكاتب نطق كل اسم.',

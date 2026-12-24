@@ -105,6 +105,12 @@ export interface PublishChrome {
     /** The kinds a material may have, by id: the pack's (`materialKinds.ts`). */
     kinds: Readonly<Record<string, string>>
   }
+  /** The wording rules the writing goes by (ADR 0257 VD-17); a rule's reason is `sourcesTable`'s word. */
+  wordingRules: {
+    avoidHeading: string
+    checkHeading: string
+    sayInstead: string
+  }
   pronunciation: {
     pageTitle: string
     note: string
@@ -257,6 +263,11 @@ export const DEFAULT_PUBLISH_CHROME: PublishChrome = {
     needsHeader: 'Needs a source',
     reasonHeader: 'Reason',
     kinds: {},
+  },
+  wordingRules: {
+    avoidHeading: 'Words we do not use',
+    checkHeading: 'Words to check',
+    sayInstead: 'Say instead',
   },
   pronunciation: {
     pageTitle: 'pronunciation',

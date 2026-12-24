@@ -644,8 +644,8 @@ export function FindingsPanel({ findings, documentWord, promises = [], sourceLin
                 type="button"
                 className="ed-findings-row"
                 onClick={() => {
-                  // The writer's own mark goes to its words (ADR 0257 VD-15), and so does a motif's use (VD-16).
-                  if ((f.check === 'source-need' || f.check === 'motif') && f.at && names) names.onGoToPlace({ documentId: names.document.id, sectionId: f.sectionId, field: 'body', ...f.at })
+                  // The writer's own mark goes to its words (ADR 0257 VD-15), and so do a motif's use (VD-16) and a word to check (VD-17).
+                  if (['source-need', 'motif', 'review-list'].includes(f.check) && f.at && names) names.onGoToPlace({ documentId: names.document.id, sectionId: f.sectionId, field: 'body', ...f.at })
                   else onJump(f.sectionId)
                 }}
               >

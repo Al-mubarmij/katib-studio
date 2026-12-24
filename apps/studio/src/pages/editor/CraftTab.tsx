@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type ReactNode,
 } from 'react'
 import {
   ACT_CHOICES,
@@ -178,6 +179,9 @@ const SUB_TABS: TabSpec<CraftSubTab>[] = [
 const IdeatePanel = lazy(() =>
   import('./IdeatePanel').then((m) => ({ default: m.IdeatePanel })),
 )
+/* Copying rules from another project (ADR 0257 VD-17), fetched when the rack is opened. A part that
+   could not be fetched leaves its button out and the rack as it is. */
+const CopyRules = lazy(() => import('./CopyRules').catch(() => ({ default: () => null })))
 
 /* ---- the drawer's own small view state ---------------------------------- */
 /* Which sub-tab is showing, which template is open and how many acts the ruler is
@@ -696,7 +700,8 @@ export function ConstraintRack() {
    * that gains a word moves into the stored list on that keystroke, and the ones still
    * empty stay here, after them, until the drawer closes.
    */
-  const [started, setStarted] = useState<readonly WordingRule[]>([])
+  const [started, setStarted] = useState<Partial<Record<ConstraintId, readonly WordingRule[]>>>({})
+  const start = (id: ConstraintId, rules: readonly WordingRule[]) => setStarted((now) => ({ ...now, [id]: rules }))
   const rackId = useId()
   if (!activeDocument) return null
 
@@ -713,18 +718,19 @@ export function ConstraintRack() {
     else setConstraint(spec.id, value)
   }
   const isOn = (spec: ConstraintSpec) => on(spec) !== null || opened.includes(spec.id)
-  const count = CONSTRAINT_KINDS.filter((kind) => on(kind) !== null).length
+  // The words to check are no constraint: nothing is crossed, and Findings has them under their own name.
+  const count = CONSTRAINT_KINDS.filter((kind) => kind.id !== 'review-list' && on(kind) !== null).length
 
   const toggle = (spec: ConstraintSpec, next: boolean) => {
     setOpened((cur) => (next ? [...cur, spec.id] : cur.filter((id) => id !== spec.id)))
     if (!next) {
       set(spec, null)
-      if (spec.parameter === 'wording') setStarted([])
+      start(spec.id, [])
       return
     }
     if (spec.parameter === 'number') set(spec, { number: spec.defaultNumber ?? 1 })
     else if (spec.parameter === 'none') set(spec, {})
-    else if (spec.parameter === 'wording' && on(spec) === null) setStarted([{ avoid: [] }])
+    else if (spec.parameter === 'wording' && on(spec) === null) start(spec.id, [{ avoid: [] }])
   }
 
   /*
@@ -736,7 +742,7 @@ export function ConstraintRack() {
   const writeRules = (spec: ConstraintSpec, next: readonly WordingRule[]) => {
     const hasWord = (rule: WordingRule) => rule.avoid.some((word) => word.trim() !== '')
     const keep = next.filter(hasWord)
-    setStarted(next.filter((rule) => !hasWord(rule)))
+    start(spec.id, next.filter((rule) => !hasWord(rule)))
     set(spec, keep.length > 0 ? { rules: keep } : null)
   }
 
@@ -765,8 +771,7 @@ export function ConstraintRack() {
 
               {isOn(spec) && spec.parameter === 'number' && (
                 <p className="ed-craft-constraint-set">
-                  <label className="w-label ed-craft-constraint-field">
-                    <span>{spec.unitLabel}</span>
+                  <RackField label={spec.unitLabel}>
                     <input
                       type="number"
                       min={1}
@@ -774,14 +779,13 @@ export function ConstraintRack() {
                       value={active?.number ?? spec.defaultNumber ?? 1}
                       {...edits.type((e) => set(spec, { number: Number(e.target.value) }))}
                     />
-                  </label>
+                  </RackField>
                 </p>
               )}
 
               {isOn(spec) && spec.parameter === 'words' && (
                 <p className="ed-craft-constraint-set">
-                  <label className="w-label ed-craft-constraint-field">
-                    <span>One word or phrase a line</span>
+                  <RackField label="One word or phrase a line">
                     <textarea
                       className="ed-control ed-craft-constraint-words"
                       rows={3}
@@ -789,13 +793,14 @@ export function ConstraintRack() {
                       value={(active?.words ?? []).join('\n')}
                       {...edits.type((e) => set(spec, { words: e.target.value.split('\n') }))}
                     />
-                  </label>
+                  </RackField>
                 </p>
               )}
 
               {isOn(spec) && spec.parameter === 'wording' && (
                 <WordingRules
-                  rules={[...wordingRulesOf(jobConstraints), ...started]}
+                  words={spec.id === 'review-list' ? TO_CHECK : TO_SAY}
+                  rules={[...wordingRulesOf(jobConstraints, spec.id), ...(started[spec.id] ?? [])]}
                   baseId={`${rackId}-${spec.id}`}
                   onChange={(next) => writeRules(spec, next)}
                 />
@@ -804,6 +809,9 @@ export function ConstraintRack() {
           )
         })}
       </ul>
+      <Suspense fallback={null}>
+        <CopyRules />
+      </Suspense>
       {/* Conditional on purpose: it says where the live crossings of the constraints
           actually on will appear, so it is a status line rather than a standing
           explanation (ADR 0034 §5). With nothing pulled on there is nothing to say. */}
@@ -816,6 +824,26 @@ export function ConstraintRack() {
     </>
   )
 }
+
+/** A field of a constraint, under its name. */
+function RackField({ label, children }: { label?: string; children: ReactNode }) {
+  return (
+    <label className="w-label ed-craft-constraint-field">
+      <span>{label}</span>
+      {children}
+    </label>
+  )
+}
+
+/** What a rule of each kind is called on the rack; words to check have no word to say instead (VD-17). */
+interface RuleWords {
+  name: string
+  list: string
+  lines: readonly (readonly ['instead' | 'reason', string])[]
+}
+const WHY = ['reason', 'Why'] as const
+const TO_SAY: RuleWords = { name: 'Instead of', list: 'Words you do not use, one a line', lines: [['instead', 'Say instead'], WHY] }
+const TO_CHECK: RuleWords = { name: 'Check', list: 'Words to check, one a line', lines: [WHY] }
 
 /**
  * THE WORDING RULES (ADR 0227) — the words this job does not use, and what it says.
@@ -831,10 +859,12 @@ export function ConstraintRack() {
  * decision Names and terms already took for the same reason.
  */
 function WordingRules({
+  words,
   rules,
   baseId,
   onChange,
 }: {
+  words: RuleWords
   rules: readonly WordingRule[]
   baseId: string
   onChange: (next: readonly WordingRule[]) => void
@@ -861,9 +891,8 @@ function WordingRules({
             className="ed-craft-rule"
             {...(rule.changed ? { 'aria-describedby': changedId } : {})}
           >
-            <legend className="w-label">{first ? `Instead of "${first}"` : 'A new rule'}</legend>
-            <label className="w-label ed-craft-constraint-field">
-              <span>Words you do not use, one a line</span>
+            <legend className="w-label">{first ? `${words.name} "${first}"` : 'A new rule'}</legend>
+            <RackField label={words.list}>
               <textarea
                 className="ed-control ed-craft-constraint-words"
                 rows={2}
@@ -871,25 +900,17 @@ function WordingRules({
                 value={rule.avoid.join('\n')}
                 {...edits.type((e) => edit(i, { avoid: e.target.value.split('\n') }))}
               />
-            </label>
-            <label className="w-label ed-craft-constraint-field">
-              <span>Say instead</span>
-              <input
-                className="ed-control ed-craft-constraint-words"
-                {...autoDir(rule.instead ?? '')}
-                value={rule.instead ?? ''}
-                {...edits.type((e) => edit(i, { instead: e.target.value }))}
-              />
-            </label>
-            <label className="w-label ed-craft-constraint-field">
-              <span>Why</span>
-              <input
-                className="ed-control ed-craft-constraint-words"
-                {...autoDir(rule.reason ?? '')}
-                value={rule.reason ?? ''}
-                {...edits.type((e) => edit(i, { reason: e.target.value }))}
-              />
-            </label>
+            </RackField>
+            {words.lines.map(([field, label]) => (
+              <RackField key={field} label={label}>
+                <input
+                  className="ed-control ed-craft-constraint-words"
+                  {...autoDir(rule[field] ?? '')}
+                  value={rule[field] ?? ''}
+                  {...edits.type((e) => edit(i, { [field]: e.target.value }))}
+                />
+              </RackField>
+            ))}
             <p className="ed-craft-rule-foot">
               {rule.changed && (
                 <span id={changedId} className="w-meta">

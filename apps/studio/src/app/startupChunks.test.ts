@@ -445,6 +445,10 @@ const PH1_CHUNKS: readonly { row: string; glob: string; module: string; importer
   // A source dragged onto the page (VD-21, ADR 0257): fetched with the reader, and by the page as the
   // first of a material's rows is lifted.
   { row: 'A source dragged onto the page chunk (gzip, on demand)', glob: 'dist/assets/sourceDrag-*.js', module: 'apps/studio/src/pages/editor/sourceDrag.ts', importer: 'apps/studio/src/pages/editor/materials/MaterialReader.tsx', reach: "import('../sourceDrag')", phone: false },
+  // Copying rules from another project (VD-17, ADR 0257): fetched with the constraints rack, which has
+  // its button, and a phone's sheet for it when it is pressed there.
+  { row: 'Copy rules chunk (gzip, on demand)', glob: 'dist/assets/CopyRules-*.js', module: 'apps/studio/src/pages/editor/CopyRules.tsx', importer: 'apps/studio/src/pages/editor/CraftTab.tsx', reach: "import('./CopyRules')", phone: false },
+  { row: 'Copy rules on a phone chunk (gzip, on demand)', glob: 'dist/assets/PhoneCopyRules-*.js', module: 'apps/studio/src/pages/phone/PhoneCopyRules.tsx', importer: 'apps/studio/src/pages/editor/CopyRules.tsx', reach: "import('@/pages/phone/PhoneCopyRules')", phone: true },
   // The prep sheet (VD-20, ADR 0257): the desk's page and the phone's screen, each fetched when it is
   // opened from the Brief; what both read and search; and what it gathers, with the words of its
   // files, which Hand off fetches too.

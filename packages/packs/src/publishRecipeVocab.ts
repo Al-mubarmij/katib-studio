@@ -168,6 +168,10 @@ export const LONG_VIDEO_PUBLISH_RECIPE_VOCAB_AR: PublishRecipeVocabOverlay = {
       label: 'ورقة التحضير',
       note: 'الموجز وموادك والمقاطع التي حددتها فيها، والأسماء والكلمات المفتاحية، في صفحة واحدة.',
     },
+    'wording-rules': {
+      label: 'قواعد الكلمات',
+      note: 'قواعدك للكلمات، مع أسبابها.',
+    },
     research: {
       label: 'البحث',
       note: 'مصادرك والملاحظات التي دوّنتها عنها أثناء العمل.',

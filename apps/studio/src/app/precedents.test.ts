@@ -480,6 +480,10 @@ const FROM_PATTERN: readonly string[] = [
   // for each person's words), outside the suffix net on a phone: the desk's table, and the list and
   // the event a phone has.
   'pages/editor/deliverables/DubbingScriptView.tsx',
+  // Copying rules from another project (VD-17, ADR 0257), from `words-to-check.md` (Google Slides'
+  // Import slides, Word's Organizer), outside the suffix net: the desk's window and a phone's sheet.
+  'pages/editor/CopyRules.tsx',
+  'pages/phone/PhoneCopyRules.tsx',
   // The prep sheet (VD-20, ADR 0257), from `a-prep-sheet.md` (Zotero's report of a collection, with
   // Obsidian's unlinked mentions under a name the writer ticks).
   'pages/editor/brief/PrepSheetView.tsx',

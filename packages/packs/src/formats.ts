@@ -40,7 +40,11 @@
  * longer one of those: N9 made it live, and it is now the declaration seam File ▸ New
  * from Script reads (ADR 0038).
  */
-import { ENGLISH_SPEAKING_SOURCE, READING_PACE_SOURCE, type Format, type LengthCap } from '@katib/core'
+import { ENGLISH_SPEAKING_SOURCE, READING_PACE_SOURCE, type CheckId, type Format, type LengthCap } from '@katib/core'
+
+/** What the project itself asks of every piece written in it: its names in one form, its exact quotes,
+ *  the lines the writer marked as needing a source, and the words they asked to be shown (ADR 0257). */
+const ON_EVERY_FORMAT: readonly CheckId[] = ['consistency', 'quote', 'source-need', 'review-list']
 
 export const LONG_VIDEO_FORMAT: Format = {
   // The stored id and family stay `long-video` on purpose: every document already on
@@ -222,9 +226,7 @@ export const LONG_VIDEO_FORMAT: Format = {
     'constraint',
     'must-say',
     'must-not-say',
-    'consistency',
-    'quote',
-    'source-need',
+    ...ON_EVERY_FORMAT,
     'motif',
   ],
   methodTags: ['long-video'],
@@ -319,9 +321,7 @@ export const SHORT_VIDEO_FORMAT: Format = {
     'constraint',
     'must-say',
     'must-not-say',
-    'consistency',
-    'quote',
-    'source-need',
+    ...ON_EVERY_FORMAT,
     'motif',
   ],
   methodTags: ['short-video'],
@@ -391,9 +391,7 @@ export const NEWSLETTER_FORMAT: Format = {
     'must-say',
     'must-not-say',
     'superlative',
-    'consistency',
-    'quote',
-    'source-need',
+    ...ON_EVERY_FORMAT,
   ],
   methodTags: ['newsletter'],
 }
@@ -515,9 +513,7 @@ export const THREAD_FORMAT: Format = {
     'must-say',
     'must-not-say',
     'superlative',
-    'consistency',
-    'quote',
-    'source-need',
+    ...ON_EVERY_FORMAT,
   ],
   methodTags: ['thread', 'social'],
 }
@@ -587,9 +583,7 @@ export const ARTICLE_FORMAT: Format = {
     'must-say',
     'must-not-say',
     'superlative',
-    'consistency',
-    'quote',
-    'source-need',
+    ...ON_EVERY_FORMAT,
   ],
   methodTags: ['article'],
 }
@@ -766,9 +760,7 @@ export const MESSAGE_FORMAT: Format = {
     'must-say',
     'must-not-say',
     'superlative',
-    'consistency',
-    'quote',
-    'source-need',
+    ...ON_EVERY_FORMAT,
   ],
   methodTags: ['campaign', 'message'],
 }
@@ -931,9 +923,7 @@ export const GOOGLE_SEARCH_AD_FORMAT: Format = {
     'must-say',
     'must-not-say',
     'superlative',
-    'consistency',
-    'quote',
-    'source-need',
+    ...ON_EVERY_FORMAT,
   ],
   // Nothing is cut FROM an ad set: it is the end of the line, so the derive menu is empty
   // and `sourceRoleLabel` is omitted with it (`deriveMenuSourceRole.test.ts`'s rule).
@@ -1031,9 +1021,7 @@ export const MICROSOFT_SEARCH_AD_FORMAT: Format = {
     'must-say',
     'must-not-say',
     'superlative',
-    'consistency',
-    'quote',
-    'source-need',
+    ...ON_EVERY_FORMAT,
   ],
   methodTags: ['campaign', 'advertising'],
 }
@@ -1119,9 +1107,7 @@ export const META_AD_FORMAT: Format = {
     'must-say',
     'must-not-say',
     'superlative',
-    'consistency',
-    'quote',
-    'source-need',
+    ...ON_EVERY_FORMAT,
   ],
   methodTags: ['campaign', 'advertising'],
 }
@@ -1251,9 +1237,7 @@ export const NAMING_FORMAT: Format = {
     'must-say',
     'must-not-say',
     'superlative',
-    'consistency',
-    'quote',
-    'source-need',
+    ...ON_EVERY_FORMAT,
   ],
   methodTags: ['campaign', 'naming'],
 }
@@ -1380,9 +1364,7 @@ export const LINE_SHEET_FORMAT: Format = {
     'must-say',
     'must-not-say',
     'superlative',
-    'consistency',
-    'quote',
-    'source-need',
+    ...ON_EVERY_FORMAT,
   ],
   methodTags: ['campaign', 'line'],
 }
@@ -1549,9 +1531,7 @@ export const LANDING_PAGE_FORMAT: Format = {
     'must-say',
     'must-not-say',
     'superlative',
-    'consistency',
-    'quote',
-    'source-need',
+    ...ON_EVERY_FORMAT,
   ],
   // Nothing is cut FROM a landing page, so the derive menu is empty and `sourceRoleLabel`
   // is omitted with it (`deriveMenuSourceRole.test.ts`'s rule).
@@ -1713,9 +1693,7 @@ export const WEB_PAGE_FORMAT: Format = {
     'must-say',
     'must-not-say',
     'superlative',
-    'consistency',
-    'quote',
-    'source-need',
+    ...ON_EVERY_FORMAT,
   ],
   methodTags: ['campaign', 'web-page'],
 }
@@ -1908,9 +1886,7 @@ export const MICROCOPY_FORMAT: Format = {
     'must-say',
     'must-not-say',
     'superlative',
-    'consistency',
-    'quote',
-    'source-need',
+    ...ON_EVERY_FORMAT,
   ],
   methodTags: ['campaign', 'microcopy'],
 }
@@ -2166,9 +2142,7 @@ export const SALES_PAGE_FORMAT: Format = {
     'must-say',
     'must-not-say',
     'superlative',
-    'consistency',
-    'quote',
-    'source-need',
+    ...ON_EVERY_FORMAT,
   ],
   methodTags: ['campaign', 'sales-page'],
 }

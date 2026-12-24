@@ -120,6 +120,9 @@
       "!dist/assets/phoneSourceNeeds-*.js",
       "!dist/assets/motifUses-*.js",
       "!dist/assets/motifs-*.js",
+      "!dist/assets/CraftTab-*.js",
+      "!dist/assets/CopyRules-*.js",
+      "!dist/assets/PhoneCopyRules-*.js",
       "!dist/assets/PrepSheetView-*.js",
       "!dist/assets/PhonePrepSheet-*.js",
       "!dist/assets/usePrepSheet-*.js",
@@ -166,7 +169,7 @@
       "!dist/assets/readLenses-*.js",
       "!dist/assets/sourceDrag-*.js"
     ],
-    "limit": "495.7 kB",
+    "limit": "484.5 kB",
     "gzip": true
   },
   {
@@ -214,7 +217,7 @@
   {
     "name": "Hand-off surfaces chunk (gzip, on demand)",
     "path": "dist/assets/handoffSurfaces-*.js",
-    "limit": "42.6 kB",
+    "limit": "42.8 kB",
     "gzip": true
   },
   {
@@ -976,6 +979,18 @@
     "gzip": true
   },
   {
+    "name": "Copy rules chunk (gzip, on demand)",
+    "path": "dist/assets/CopyRules-*.js",
+    "limit": "3 kB",
+    "gzip": true
+  },
+  {
+    "name": "Copy rules on a phone chunk (gzip, on demand)",
+    "path": "dist/assets/PhoneCopyRules-*.js",
+    "limit": "1.25 kB",
+    "gzip": true
+  },
+  {
     "name": "Prep sheet chunk (gzip, on demand)",
     "path": "dist/assets/PrepSheetView-*.js",
     "limit": "2.15 kB",
@@ -1230,6 +1245,7 @@
       "dist/assets/localActs-*.js",
       "dist/assets/pageHasFocus-*.js",
       "dist/assets/PhonePrepSheet-*.js",
+      "dist/assets/PhoneCopyRules-*.js",
       "dist/assets/PhoneBrief-*.js",
       "dist/assets/reviewSheet-*.js",
       "dist/assets/ActsRow-*.js",
@@ -1271,7 +1287,7 @@
       "dist/assets/historyAndCuts-*.css",
       "dist/assets/phoneReadAloud-*.css"
     ],
-    "limit": "150.7 kB",
+    "limit": "151.7 kB",
     "gzip": true
   },
   {

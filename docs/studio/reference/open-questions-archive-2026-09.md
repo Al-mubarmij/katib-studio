@@ -973,3 +973,7 @@ probe as their acceptance so the "bounded, not retained" classification is re-pr
 rather than trusted.
 
 _Closed 2026-10-09 by roadmap row D-B19. A menu row's `run` is made once and kept on the shell's `ctxRef`, and reads the context when it is run (`buildMenus`); `buildShortcutRows` makes no `run`, so it had nothing to keep. The canvas compares a section's marks and directions only when its words stand, and two mark lists that read the same as written are the same without normalising (`sameTextMarks`). The constant-content probe, run again (`apps/studio/tools/typing-heap-probe.mjs`, 2,000 keys): the heap kept grows 0.28 kB a key before and 0.29 after, so still bounded; what a key allocates fell from 573.7 kB to 556.0._
+
+### A12. Why the row was opened (moved here 2026-12-25; the row itself still waits)
+
+The flag was durable but SCATTERED — header comments in three code files and per-ADR notes — with no single owner-facing row, which is exactly the drop-failure this file exists to stop (found by the 2026-08-24 records audit, ADR 0109 session).

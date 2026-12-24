@@ -15,6 +15,17 @@ Source: Vale documentation, "substitution", https://docs.vale.sh/checks/substitu
 
 Vale's real rule is a list the writer owns: a word, the word to use instead, a message, and a fix. That is the shape ADR 0227's wording rule already has (avoid, instead, reason), read first-hand from an open-source linter.
 
+Read further on 2026-12-24, for VD-17 (Opus 5.6 · subagent): a rule that offers nothing in place of the word, and how chosen items are taken from another file.
+
+- Vale's `existence` rule (https://docs.vale.sh/checks/existence) is a list of tokens and a message, and reports each use; a rule that offers a word is another kind, `substitution`. A rule's `level` is suggestion, warning or error, and only an error fails the run (https://docs.vale.sh/topics/styles).
+- Google Slides' Import slides, from Indiana University's course (https://ittrainingcontent.iu.edu/training/gslides/files/pc/inserting-slides-from-another-presentation.html): choose the presentation, see its slides, choose some or press All, then Import slides. Google's own page for it was not found.
+- Word's Organizer (https://support.microsoft.com/en-us/office/87c7dde7-670c-43f4-a033-33309c86b61e) lists two files side by side, opens with one already shown, and copies the items chosen with Copy. The page does not say what happens to an item whose name is already there; tip sites say Word asks before it replaces it.
+- memoQ's import into a term base (https://docs-memoq-com.azurewebsites.net/current/en/Workspace/term-base-csv-import-settings.html) has the box "Update existing entries based on ID"; without it the same term comes in twice and is cleaned up afterwards.
+- Apple's Photos (https://support.apple.com/guide/photos/phtcca765b2b/mac) shows what is on the camera under Review for Import, with Import Selected and Import All New Items.
+- Pages' own page for importing styles from another document is gone, so it is not used.
+
+Verdict: CONFIRMED, first-hand, but for Slides, which is a university's course.
+
 ## 2. Wikipedia's "citation needed"
 
 Source: Wikipedia, "Template:Citation needed", https://en.wikipedia.org/wiki/Template:Citation_needed, read 2026-10-17.

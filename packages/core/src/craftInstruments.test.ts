@@ -19,6 +19,7 @@ import {
   resolveJobConstraints,
   setConstraintIn,
   withProjectConstraints,
+  withReviewList,
   wordingRulesOf,
   type ActiveConstraint,
 } from './craftInstruments'
@@ -161,6 +162,7 @@ describe('the constraint family', () => {
       'avoid',
       'every-sentence-a-question',
       'say-instead',
+      'review-list',
     ])
     // The shape and the words live in two modules so the credits do not travel with the
     // library (ADR 0187 §9). The catalogue is the join, and it is still ONE list in one
@@ -281,6 +283,35 @@ describe('the job’s wording rules', () => {
     const written = withProjectConstraints(project(), SEED)
     expect(withProjectConstraints(written, SEED)).toBe(written)
     expect('updatedAt' in written).toBe(false)
+  })
+})
+
+/** The words to check (ADR 0257 VD-17): the same record of a rule, under a key of their own. */
+describe('the job’s words to check', () => {
+  const SEED: readonly ActiveConstraint[] = [{ id: 'say-instead', rules: [{ avoid: ['guaranteed'] }] }]
+  const toCheck = { avoid: ['compensation'], reason: 'Ask the lawyer first' }
+
+  it('stand beside the project type’s seed, and writing them leaves the seed a seed', () => {
+    const written = withReviewList({}, [toCheck])
+    expect(projectConstraintsOf(written)).toBeNull()
+    expect(resolveJobConstraints(written, SEED)).toEqual([...SEED, { id: 'review-list', rules: [toCheck] }])
+    expect(wordingRulesOf(resolveJobConstraints(written, SEED), 'review-list')).toEqual([toCheck])
+  })
+
+  it('are not in the list an older studio writes back, so they are still there after it has', () => {
+    const written = withReviewList(withProjectConstraints<{ metadata?: Record<string, unknown> }>({}, SEED), [toCheck])
+    // An older studio keeps every key it does not know, and rewrites `constraints` by the ids it does.
+    const after = { metadata: { ...written.metadata, constraints: [{ id: 'say-instead', rules: [{ avoid: ['cheap'] }] }] } }
+    expect(wordingRulesOf(resolveJobConstraints(after), 'review-list')).toEqual([toCheck])
+    expect(JSON.stringify(withProjectConstraints(written, resolveJobConstraints(written)).metadata?.constraints)).not.toContain('review-list')
+  })
+
+  it('leave nothing behind when the last one goes, and answer with the same project when nothing moved', () => {
+    const before = { metadata: { projectTypeId: 'project.long-video' } }
+    const written = withReviewList(before, [toCheck])
+    expect(withReviewList(written, [toCheck])).toBe(written)
+    expect(withReviewList(written, [{ avoid: [' '] }])).toEqual(before)
+    expect(withReviewList(before, [])).toBe(before)
   })
 })
 

@@ -42,7 +42,7 @@ import {
   arabicOperationEdits,
   type ArabicOperationId,
 } from './arabicOperations'
-import { constraintsOf, type ActiveConstraint } from './craftInstruments'
+import { constraintsOf, wordingRulesOf, type ActiveConstraint, type WordingRule } from './craftInstruments'
 import { splitSentences } from './sentences'
 import type { QuoteReading } from './exactQuotes'
 import type { WrittenForm } from './writtenForms'
@@ -92,6 +92,8 @@ export const DECLARABLE_CHECKS = [
   'source-need',
   // And for a motif's use that breaks the writer's own rule for it (`motifs.ts`, VD-16).
   'motif',
+  // The job's words to check (VD-17), a few lines of this file: silent until the writer lists one.
+  'review-list',
 ] as const satisfies readonly CheckId[]
 
 /** The checks no Format declares, because their condition is the text and not the kind. */
@@ -1534,10 +1536,7 @@ export function findConstraintBreaks(
     }
 
     if (constraint.id === 'avoid') {
-      const words = (constraint.words ?? []).filter((w) => w.trim() !== '')
-      if (words.length === 0) continue
-      const norm = normalize(text)
-      for (const span of phraseSpans(norm, withArabicArticle(words))) {
+      for (const span of ownWordSpans(normalize(text), constraint.words ?? [])) {
         say(
           `"${text.slice(span.start, span.end)}" is on the list you are avoiding.`,
           contextSnippet(text, span.start, span.end),
@@ -1563,9 +1562,7 @@ export function findConstraintBreaks(
     if (constraint.id === 'say-instead') {
       const norm = normalize(text)
       for (const rule of constraint.rules ?? []) {
-        const words = rule.avoid.filter((w) => w.trim() !== '')
-        if (words.length === 0) continue
-        for (const span of phraseSpans(norm, withArabicArticle(words))) {
+        for (const span of ownWordSpans(norm, rule.avoid)) {
           const parts = [`"${text.slice(span.start, span.end)}" is here.`]
           if (rule.instead) parts.push(`You say "${rule.instead}".`)
           if (rule.reason) parts.push(rule.reason)
@@ -1575,6 +1572,25 @@ export function findConstraintBreaks(
     }
   }
   return out
+}
+
+/** Where a list of the writer's own words is said: the one match of the avoid-list, the wording rules
+ *  and the words to check. */
+const ownWordSpans = (norm: string, words: readonly string[]): Span[] => phraseSpans(norm, withArabicArticle(words.filter((w) => w.trim() !== '')))
+
+/**
+ * The job's words to check (ADR 0257 VD-17): the wording rules' own match, a line for each place, with
+ * the writer's reason and nothing to say instead. A word in an exact quote is shown like any other:
+ * the list asks the writer to look, and a quote is looked at too.
+ */
+function findWordsToCheck(sectionId: string, sectionTitle: string, text: string, rules: readonly WordingRule[]): CheckFinding[] {
+  const norm = normalize(text)
+  return rules
+    .flatMap(({ avoid, reason }) => ownWordSpans(norm, avoid).map((at) => ({ at, reason })))
+    .sort((a, b) => a.at.start - b.at.start)
+    .map(({ at, reason }) =>
+      makeFinding('review-list', 'Words to check', sectionId, sectionTitle, reason ?? `"${text.slice(at.start, at.end)}" is here.`, contextSnippet(text, at.start, at.end), at),
+    )
 }
 
 /**
@@ -1940,6 +1956,7 @@ export function runChecks(doc: StudioDocument, inputs: CheckInputs = {}): CheckF
   const constraints = runs('constraint')
     ? [...constraintsOf(doc), ...(inputs.jobConstraints ?? [])]
     : []
+  const toCheck = runs('review-list') ? wordingRulesOf(inputs.jobConstraints ?? [], 'review-list') : []
   // The language pair (ADR 0203): nothing at all until the document carries a language
   // with words in it, which is the real condition rather than a project type — so it is
   // in `UNIVERSAL_CHECKS` and asks `runs` nothing.
@@ -1960,6 +1977,7 @@ export function runChecks(doc: StudioDocument, inputs: CheckInputs = {}): CheckF
       ...findArabicHygiene(id, title, body),
       ...(arabicStems ? findArabicSpelling(id, title, body, arabicStems) : []),
       ...findConstraintBreaks(id, title, body, constraints),
+      ...findWordsToCheck(id, title, body, toCheck),
       // The pair, read once for the whole document and filtered onto its section — the
       // shape `findCoverage` above uses, and for the same reason: the fact is about the
       // document (its languages), not about a section read alone.

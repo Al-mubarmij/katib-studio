@@ -89,6 +89,7 @@ import { hasKeyedStrings, isSpokenSurface, type Format } from './types'
 import { escapeHtml, slugify } from './export'
 import { toAutocue, toMarkdown } from './textExports'
 import { handoffNoteOf } from './handoffNotes'
+import { wordingRulesOf, type ActiveConstraint, type ConstraintId } from './craftInstruments'
 import { ZIP_MIME, type ZipEntry, zipArchive } from './zip'
 // Read directly, not through `document.ts`'s `documentTranslations` wrapper: this file
 // already reads every other document field it needs straight off `StudioDocument`, and
@@ -378,6 +379,8 @@ export interface PublishContext {
    * sheet is fetched on its own. Absent or empty where there is none.
    */
   prepSheet?: string
+  /** The project's own rules for its words (ADR 0227, ADR 0257 VD-17). Absent where there are none. */
+  jobConstraints?: readonly ActiveConstraint[]
 }
 
 type PublishSerializer = (context: PublishContext) => string
@@ -814,6 +817,22 @@ export const PUBLISH_SERIALIZERS: Readonly<Record<string, PublishSerializer>> = 
     return blocks.length > 0 ? `${blocks.join('\n\n')}\n` : ''
   },
   'publish.internal.prep-sheet': ({ prepSheet }) => prepSheet ?? '',
+  // Each kind under its own name, a rule to a block: its words, the word to say instead, the reason.
+  'publish.internal.wording-rules': ({ jobConstraints = [], chrome = DEFAULT_PUBLISH_CHROME }) => {
+    const { avoidHeading, checkHeading, sayInstead } = chrome.wordingRules
+    const listed = (heading: string, id: ConstraintId) => {
+      const rules = wordingRulesOf(jobConstraints, id).map(({ avoid, instead, reason }) =>
+        [
+          avoid.map((word) => word.trim()).join(chrome.dir === 'rtl' ? '، ' : ', '),
+          instead && `${sayInstead}: ${instead.trim()}`,
+          reason && `${chrome.sourcesTable.reasonHeader}: ${reason.trim()}`,
+        ].filter(Boolean).join('\n'),
+      )
+      return rules.length > 0 ? [heading, ...rules] : []
+    }
+    const text = [...listed(avoidHeading, 'say-instead'), ...listed(checkHeading, 'review-list')].join('\n\n')
+    return text && `${text}\n`
+  },
   'publish.internal.research': ({ document }) => {
     const blocks = (document.materials ?? [])
       .map((material) => {

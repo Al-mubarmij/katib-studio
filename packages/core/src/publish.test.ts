@@ -1256,6 +1256,18 @@ describe('the files a packet contains', () => {
     expect(text).not.toContain('permit nothing')
   })
 
+  it('writes the wording rules of both kinds, each with its reason, and no file where there are none (ADR 0257 VD-17)', () => {
+    const write = PUBLISH_SERIALIZERS['publish.internal.wording-rules']!
+    expect(write(CONTEXT())).toBe('')
+    const jobConstraints: PublishContext['jobConstraints'] = [
+      { id: 'say-instead', rules: [{ avoid: ['boat', 'craft'], instead: 'ferry', reason: 'The line’s own word' }] },
+      { id: 'review-list', rules: [{ avoid: ['compensation'], reason: 'Ask the lawyer first' }, { avoid: ['exclusive'] }] },
+    ]
+    expect(write({ ...CONTEXT(), jobConstraints })).toBe(
+      'Words we do not use\n\nboat, craft\nSay instead: ferry\nReason: The line’s own word\n\nWords to check\n\ncompensation\nReason: Ask the lawyer first\n\nexclusive\n',
+    )
+  })
+
   it('credits the sources in the script file WITHOUT the writer’s notes on them', () => {
     const text = PUBLISH_SERIALIZERS['publish.script.sources']?.(CONTEXT()) ?? ''
     expect(text).toContain('It was not the reactor that failed first.')

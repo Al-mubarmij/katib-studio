@@ -95,6 +95,11 @@ const CONSTRAINT_PROSE: Record<
     attribution:
       'After the house style guides technical writers keep as checkable rules: Vale, where one rule is a small record and a style is a folder of them, and ASD-STE100, whose dictionary approves one meaning per word. Both report the span and name the rule; neither scores.',
   },
+  'review-list': {
+    name: 'Words to check',
+    summary: 'Words to look at before this goes out, and why. It holds in every document of the job.',
+    attribution: 'After Vale’s existence rule, which reports each use of a listed word.',
+  },
 }
 
 /**

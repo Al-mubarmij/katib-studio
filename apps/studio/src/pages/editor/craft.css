@@ -376,11 +376,8 @@
   margin: 0;
   padding: 0;
 }
-.ed-craft-constraint {
+.ed-craft-constraint + .ed-craft-constraint {
   border-block-start: 1px solid var(--w-line-hairline);
-}
-.ed-craft-constraint:first-child {
-  border-block-start: none;
 }
 .ed-craft-constraint-label {
   display: flex;

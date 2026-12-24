@@ -68,6 +68,8 @@ export const CHECK_LABELS: Record<CheckId, string> = {
   'source-need': 'Needs a source',
   // A use of a motif that breaks the writer's own rule for it (VD-16).
   motif: 'Motifs',
+  // A word on the job's own list (VD-17); the rack's row says the same.
+  'review-list': 'Words to check',
   // The three the JOB makes (ADR 0193). These are FALLBACKS: two of the three are named
   // by the pack — a Campaign's lane slot is a Pillar and its proof slot is Proof — and
   // the finding carries that word on its own `label`, so `categoryLabel` prefers it and

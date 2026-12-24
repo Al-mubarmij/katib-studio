@@ -233,6 +233,8 @@ function contextFor(format: Format, document: StudioDocument): PublishContext {
     briefFields: BRIEF_FIELDS,
     // The caller makes the prep sheet's page (VD-20); what is asked here is that it reaches a file.
     prepSheet: '<p>The prep sheet</p>',
+    // The project's own rules for its words (VD-17), which are kept on the project.
+    jobConstraints: [{ id: 'review-list', rules: [{ avoid: ['reactor'], reason: 'Say which one.' }] }],
     format,
   }
 }
