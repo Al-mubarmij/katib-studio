@@ -172,7 +172,9 @@
       "!dist/assets/toastFoot-*.js",
       "!dist/assets/campaign-*.js",
       "!dist/assets/podcast-*.js",
-      "!dist/assets/podcastParts-*.js"
+      "!dist/assets/podcastParts-*.js",
+      "!dist/assets/PhoneEpisodes-*.js",
+      "!dist/assets/PhoneEpisodeFacts-*.js"
     ],
     "limit": "484.5 kB",
     "gzip": true
@@ -264,7 +266,7 @@
   {
     "name": "Help window chunk (gzip, on demand)",
     "path": "dist/assets/HelpWindow-*.js",
-    "limit": "27 kB",
+    "limit": "27.6 kB",
     "gzip": true
   },
   {
@@ -566,7 +568,7 @@
   {
     "name": "Editor's phone screens chunk (gzip, on demand)",
     "path": "dist/assets/editorScreens-*.js",
-    "limit": "4.8 kB",
+    "limit": "4.95 kB",
     "gzip": true
   },
   {
@@ -788,7 +790,7 @@
   {
     "name": "Reordering a list by touch chunk (gzip, on demand)",
     "path": "dist/assets/rowReorder-*.js",
-    "limit": "1 kB",
+    "limit": "1.1 kB",
     "gzip": true
   },
   {
@@ -1344,7 +1346,25 @@
   {
     "name": "The podcast's parts chunk (gzip, on demand)",
     "path": "dist/assets/podcastParts-*.js",
-    "limit": "2.1 kB",
+    "limit": "7.8 kB",
+    "gzip": true
+  },
+  {
+    "name": "The podcast's episodes on a phone chunk (gzip, on demand)",
+    "path": "dist/assets/PhoneEpisodes-*.js",
+    "limit": "2.15 kB",
+    "gzip": true
+  },
+  {
+    "name": "An episode's facts on a phone chunk (gzip, on demand)",
+    "path": "dist/assets/PhoneEpisodeFacts-*.js",
+    "limit": "1.35 kB",
+    "gzip": true
+  },
+  {
+    "name": "The podcast's styles (gzip, on demand)",
+    "path": "dist/assets/podcastParts-*.css",
+    "limit": "1.4 kB",
     "gzip": true
   },
   {
@@ -1369,7 +1389,8 @@
       "!dist/assets/fullScreens-*.css",
       "!dist/assets/FullScreen-*.css",
       "!dist/assets/historyAndCuts-*.css",
-      "!dist/assets/phoneReadAloud-*.css"
+      "!dist/assets/phoneReadAloud-*.css",
+      "!dist/assets/podcastParts-*.css"
     ],
     "limit": "41 kB",
     "gzip": true

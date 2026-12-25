@@ -11,7 +11,7 @@
  *
  * A part is given what a phone's screens are given, so each holds its own phone form.
  */
-import { createContext, useContext, useEffect, useState, type ComponentType } from 'react'
+import { createContext, useContext, useEffect, useState, type ComponentType, type ReactNode } from 'react'
 import type { EditorState } from 'prosemirror-state'
 import type { Decoration } from 'prosemirror-view'
 import type { Format, Section, StudioDocument } from '@katib/core'
@@ -64,6 +64,9 @@ export interface TypeParts {
     title: string
     View: ComponentType<{ phone: { back: { accessibleName: string; onBack: () => void } } }>
     Facts?: ComponentType<{ push?: (page: TypePage) => void }>
+    /** The few of the view's documents a phone's project screen lists over the row that opens
+     *  the view, each drawn by the screen with the facts given. */
+    Rows?: ComponentType<{ draw: (documentId: string, facts: readonly string[]) => ReactNode }>
   }>>
   /**
    * Rows and cards of the Inspector, in order: under the section's Role (`section`), after its
@@ -109,22 +112,23 @@ const PARTS: Readonly<Record<string, () => Promise<{ PARTS: TypeParts }>>> = {
   podcast: () => import('./podcast/podcastParts'),
 }
 
-/** The type's parts, once they are here; null for a type with none, and where they could not
- *  be fetched. */
-export function useTypeParts(partsId: string | undefined): TypeParts | null {
-  const [held, setHeld] = useState<{ partsId: string; parts: TypeParts } | null>(null)
+/** The type's parts: undefined while they are on their way, null for a type with none and where
+ *  they could not be fetched (`EditorPage` says so). */
+export function useTypeParts(partsId: string | undefined): TypeParts | null | undefined {
+  const [held, setHeld] = useState<{ partsId: string; parts: TypeParts | null } | null>(null)
   useEffect(() => {
     let live = true
     if (partsId === undefined) return
     void PARTS[partsId]?.().then(
       ({ PARTS: parts }) => live && setHeld({ partsId, parts }),
-      () => undefined,
+      () => live && setHeld({ partsId, parts: null }),
     )
     return () => {
       live = false
     }
   }, [partsId])
-  return held && held.partsId === partsId ? held.parts : null
+  if (partsId === undefined) return null
+  return held?.partsId === partsId ? held.parts : undefined
 }
 
 export const TypeContext = createContext<{ parts: TypeParts; acts: TypeActs } | null>(null)

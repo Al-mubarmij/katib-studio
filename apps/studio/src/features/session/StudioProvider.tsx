@@ -131,6 +131,7 @@ import {
   projectIdOf,
   projectTypeIdOf,
   reconcileProjectDocumentOrder,
+  reorderProjectDocuments,
   reanchorTakes,
   refileJoinedTakes,
   translationsOf,
@@ -566,6 +567,8 @@ export interface StudioValue {
    * when it could not be, for the control to say beside itself.
    */
   changeDocument: (id: string, change: (doc: StudioDocument) => StudioDocument, coalesceKey?: string) => Promise<boolean>
+  /** Move a document to where another stands in the project's order, one step of Undo. */
+  moveDocument: (id: string, toId: string) => void
   /** Search every document's text ("have I written this before?"). Never rejects: a read that
    *  fails answers with no hits and the sentence the search results say in their status line. */
   searchLibrary: (query: string) => Promise<LibrarySearch>
@@ -626,7 +629,7 @@ export interface StudioValue {
   openNewProjectWindow: () => void
   closeNewProjectWindow: () => void
   /** Open a project: go INSIDE it and land on its first document (ADR 0023). */
-  openProject: (projectId: string) => Promise<void>
+  openProject: (projectId: string, documentId?: string) => Promise<void>
   /** Was the document on the page opened by opening its project (`ProjectType.opensOn`)? */
   openedAsProject: () => boolean
   /**
@@ -4098,15 +4101,16 @@ export function StudioProvider({
    * It adds no new opening machinery: it picks the document and hands it to
    * `openDocument`, which already protects visible work and settles takes/history.
    *
+   * A shared project lands on the document last open in this browser (`documentId`).
+   *
    * An empty project has nothing to land on, so it does not open a blank screen, and its
    * card already says "No documents" in place, so no notice repeats it.
    */
   const openProject = useCallback(
-    async (projectId: string): Promise<void> => {
-      const first = documentsInProjectOrder(projectId)[0]
-      if (!first) return
-      openedAsProjectRef.current = first.id
-      await openDocument(first.id)
+    async (projectId: string, documentId = documentsInProjectOrder(projectId)[0]?.id): Promise<void> => {
+      if (documentId === undefined) return
+      openedAsProjectRef.current = documentId
+      await openDocument(documentId)
     },
     [openDocument, documentsInProjectOrder],
   )
@@ -4557,6 +4561,7 @@ export function StudioProvider({
     },
     [repository, refreshLibrary, applyEdit],
   )
+  const moveDocument = useCallback((id: string, toId: string) => changeProject((project) => reorderProjectDocuments(project, id, toId)), [changeProject])
   const setSequenceStep = useCallback(
     async (id: string, patch: { gapDays?: number | null; reason?: string | null }) => {
       // Typing a reason merges into one undo step, the way a brief field does:
@@ -6750,6 +6755,7 @@ export function StudioProvider({
     renameDocument,
     setSequenceStep,
     changeDocument,
+    moveDocument,
     searchLibrary,
     exportProject,
     exportActiveDocument,

@@ -7,6 +7,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./copyScaffolds": "./src/copyScaffolds.ts",
+    "./episodes": "./src/episodes.ts",
     "./craftCatalogue": "./src/craftCatalogue.ts",
     "./textExports": "./src/textExports.ts",
     "./handoffPage": "./src/handoffPage.ts",

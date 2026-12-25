@@ -410,6 +410,14 @@ export interface Format {
    */
   word?: string
   /**
+   * How far along a document of this Format is, in the order it goes (ADR 0238): an episode is
+   * a draft, then ready to record, recorded, edited and published. A document of the Format
+   * says these in place of the studio's draft, revised and final, and starts at the first.
+   * `count` is what a count of them says, one and several. `keepsNumber`: an episode that
+   * reaches it keeps its number. Pack data (ADR 0002); read through `episodes.ts`.
+   */
+  stages?: readonly { id: string; label: string; count: readonly [one: string, several: string]; keepsNumber?: true }[]
+  /**
    * The structure-slot role whose sections declare the JOB's named lanes (ADR 0193) -
    * a Message's `pillar`. Declared only by a Format written to be CUT FROM, and only
    * where its slots really do name the ideas every asset carries.

@@ -48,14 +48,15 @@ import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import { useStudio } from '@/features/session/StudioProvider'
 import { ContextMenu, type ScreenBarActs } from '@/pages/editor/ContextMenu'
 import type { MenuBarAction, MenuBarItem } from '@/pages/editor/MenuBar'
-import type { PhoneProjectScreen, TreeRow } from '@/pages/editor/projectTreeModel'
+import { isTypeView, type PhoneProjectScreen, type TreeRow } from '@/pages/editor/projectTreeModel'
+import { useType } from '@/pages/editor/typeParts'
 import { RUNTIME_TARGET_LABEL } from '@/pages/editor/RuntimeTargetPointer'
 import { HANDOFF_LABEL } from '@/shared/commandFacts'
 import { PanelLeftIcon, PanelRightIcon } from '@/shared/icons'
 import type { LiveSaveState } from '@/shared/persistence/studioStorage'
 import { RedoIcon, UndoIcon } from '@/shared/phone/icons'
 import { takeLanding, useHistoryLayer } from '@/shared/phone/historyStack'
-import { ListGroup, ListRow, PlainList } from '@/shared/phone/rows'
+import { Facts, ListGroup, ListRow, PlainList } from '@/shared/phone/rows'
 import { Sheet, type SheetHeight } from '@/shared/phone/Sheet'
 import { WordCountSheet, WordCounter, type WordCountRow } from '@/shared/phone/StatusReadout'
 import { useWordCounterChoice } from '@/shared/phone/wordCounterChoice'
@@ -410,6 +411,9 @@ export interface ProjectScreenProps {
   /** A pushed list that is its own screen, drawn in the list's place by its row's id: the
    *  Materials list (ADR 0247 P2G), with its own bar, rows and create button. */
   drawn?: Readonly<Record<string, ReactNode>>
+  /** The type's own parts could not be fetched: its first list is every document's title, since
+   *  the view that holds them all cannot open. */
+  typePartsLost?: boolean
   /** Hidden, not gone, while a page opened from it shows: the list stays under the page. */
   hidden?: boolean
   /** The document just opened at a place (a search result): its screen shows at once, this
@@ -440,6 +444,7 @@ export function ProjectScreen({
   pushed,
   onPush,
   drawn,
+  typePartsLost = false,
   hidden = false,
   onLand,
 }: ProjectScreenProps) {
@@ -459,20 +464,34 @@ export function ProjectScreen({
     if (row.id in screen.lists) onPush(row.id)
     else onOpen(row)
   }
-  const documentRow = (row: TreeRow) =>
+  const all = typePartsLost ? undefined : screen.documentsAll
+  const parts = useType()?.parts
+  const FirstRows = all?.action.kind === 'open-view' && isTypeView(all.action.view) ? parts?.views?.[all.action.view]?.Rows : undefined
+  const documentRow = (row: TreeRow, facts?: readonly string[]) =>
     row.current && renaming ? (
       <li key={row.id} className="phone-item phone-item--1 is-current is-editing">
         {renaming}
       </li>
     ) : (
-      <DocumentRow key={row.id} row={row} onOpen={() => onOpen(row)} menu={row.current ? documentMenu : undefined} />
+      <DocumentRow key={row.id} row={row} facts={facts} onOpen={() => onOpen(row)} menu={row.current ? documentMenu : undefined} />
     )
   return (
     <div className="phone-project-screen" hidden={hidden}>
       <ListGroup heading={screen.documentsTitle ?? 'Documents'}>
-        {documents.map(documentRow)}
+        {!all ? (
+          documents.map((row) => documentRow(row))
+        ) : FirstRows ? (
+          <Suspense fallback={null}>
+            <FirstRows
+              draw={(id, facts) => {
+                const row = documents.find(({ action }) => action.kind === 'open-document' && action.documentId === id)
+                return row ? documentRow(row, facts) : null
+              }}
+            />
+          </Suspense>
+        ) : null}
         {documents.length === 0 && screen.documentsEmpty ? <ListRow title={screen.documentsEmpty} disabled /> : null}
-        {screen.documentsAll ? <ProjectRow row={screen.documentsAll} onPress={() => onOpen(screen.documentsAll!)} /> : null}
+        {all ? <ProjectRow row={all} onPress={() => onOpen(all)} /> : null}
       </ListGroup>
       {typeRows.length > 0 ? (
         <ListGroup>
@@ -553,7 +572,7 @@ function ProjectRow({ row, onPress }: { row: TreeRow; onPress: () => void }) {
  * stands in the hand-off), marked current when it is the document last open. That row's held
  * press lifts it with its menu, as the desk's tree row's right-click opens its own.
  */
-function DocumentRow({ row, onOpen, menu }: { row: TreeRow; onOpen: () => void; menu?: () => MenuBarItem[] }) {
+function DocumentRow({ row, facts, onOpen, menu }: { row: TreeRow; facts?: readonly string[]; onOpen: () => void; menu?: () => MenuBarItem[] }) {
   const [item, setItem] = useState<HTMLLIElement | null>(null)
   const [held, setHeld] = useState(false)
   const holdRef = useLongPress(() => setHeld(true))
@@ -566,7 +585,7 @@ function DocumentRow({ row, onOpen, menu }: { row: TreeRow; onOpen: () => void; 
           if (menu) holdRef(element)
         }}
         title={row.label}
-        detail={detail || undefined}
+        detail={facts ? <Facts facts={facts} /> : detail || undefined}
         count={row.count}
         current={row.current}
         chevron

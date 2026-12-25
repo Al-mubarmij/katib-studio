@@ -327,6 +327,10 @@ const PATTERNS: SharedPattern[] = [
         why: "the spoken result of a section moved by its handle, in a line nobody sees (aria-live): drag and drop's own announcement, which a notice would show to people who can see the row move.",
       },
       {
+        path: /^apps\/studio\/src\/pages\/editor\/podcast\/(EpisodesView|PhoneEpisodes)\.tsx$/,
+        why: "the spoken result of an episode moved in its season, in a line nobody sees (aria-live): drag and drop's own announcement, which a notice would show to people who can see the row move.",
+      },
+      {
         path: /^apps\/studio\/src\/pages\/library\/PhoneLibrary\.tsx$/,
         why: "a search's results, its nothing-found line and the line that says it could not search, on a phone. It is read where it stands and changes in place; a notice would say it somewhere else and take it away.",
       },

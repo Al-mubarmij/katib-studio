@@ -1184,7 +1184,7 @@ function projectStageLabel(
   view: ProjectViewId,
   activeDeliverableId: string | null,
   deliverablesProfile: DeliverablesProfile | null,
-  typeParts: TypeParts | null,
+  typeParts: TypeParts | null | undefined,
 ): string {
   if (isTypeView(view)) return typeParts?.views?.[view]?.title ?? ''
   if (view === 'deliverables' && activeDeliverableId !== null && deliverablesProfile) {
@@ -3071,10 +3071,23 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     showField: (sectionId, control) => revealInProperties({ kind: 'role', sectionId, control }),
     caret: () => rangeActions.current?.readCaret() ?? null,
   }), [projectView, ownLens, showOwnLens, ownPane, locateSectionInDocument, revealInProperties])
-  const type = useMemo(() => typeParts && { parts: typeParts, acts: typeActs }, [typeParts, typeActs])
+  const type = useMemo(() => (typeParts ? { parts: typeParts, acts: typeActs } : null), [typeParts, typeActs])
   const typeRows = useMemo(() => typeParts?.commands?.(typeActs, () => studioRef.current), [typeParts, typeActs])
   const OwnLens = projectView === null && ownLens !== null ? typeParts?.lenses?.[ownLens]?.Lens : undefined
-  const OwnView = projectView !== null && isTypeView(projectView) ? typeParts?.views?.[projectView]?.View : undefined
+  const showsTypeView = projectView !== null && isTypeView(projectView)
+  const OwnView = showsTypeView ? typeParts?.views?.[projectView]?.View : undefined
+  // The type's parts could not be fetched: said as any part that was not is, with the writing
+  // (on a phone the project's screen) in the place of a view of theirs.
+  const typePartsLost = typeParts === null && activeProjectType.partsId !== undefined
+  useEffect(() => {
+    if (typePartsLost) showNotice(partNotLoaded())
+  }, [typePartsLost, showNotice])
+  useEffect(() => {
+    if (!typePartsLost || !showsTypeView) return
+    setProjectView(null)
+    if (isCompactRef.current) setPhoneScreen('project')
+    showNotice(partNotLoaded())
+  }, [typePartsLost, showsTypeView, showNotice])
 
   /** Go to one place a name is written (ADR 0257 VD-2): those exact words, in any document. */
   const goToTermPlace = useCallback(
@@ -5612,7 +5625,8 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
       const title = briefProfile?.label ?? 'Brief'
       return { label: title, accessibleName: `Back to ${title}`, onBack: () => setPrepHeld(null) }
     }
-    if (projectView === null) {
+    // The view a type opens on (a show's Episodes) is that project's own top.
+    if (projectView === null || projectView === activeProjectType.opensOn) {
       return { label: 'Library', accessibleName: 'Back to the Library', onBack: closeDocument }
     }
     if (projectView === 'deliverables' && activeDeliverableId !== null) {
@@ -5638,7 +5652,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
         setActiveDeliverableId(null)
       },
     }
-  }, [projectView, activeDeliverableId, openTermEntry, activeDocument?.title, closeDocument, backToPrep, prepShows, briefProfile])
+  }, [projectView, activeDeliverableId, openTermEntry, activeDocument?.title, activeProjectType, closeDocument, backToPrep, prepShows, briefProfile])
 
   /**
    * THE WAY IN TO THE EXPORT STEP (F6, C-044) — the same seam, the opposite direction.
@@ -6963,6 +6977,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
         {isCompact && phoneProject ? (
           <Suspense fallback={null}>
             <ProjectScreen
+              typePartsLost={typePartsLost}
               hidden={phoneScreen !== 'project'}
               projectTitle={activeProjectTitle}
               screen={phoneProject}
@@ -7665,7 +7680,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
             phone={phoneBackToProject}
           />
         ) : isTypeView(projectView) ? (
-          OwnView && <OwnView phone={phoneBackToProject} />
+          OwnView ? <OwnView phone={phoneBackToProject} /> : <p className="app-shell__view-loading">Opening…</p>
         ) : (
           <ProjectNodeView view={projectView} />
         )}

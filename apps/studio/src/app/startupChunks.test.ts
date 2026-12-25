@@ -489,6 +489,10 @@ const PH1_CHUNKS: readonly { row: string; glob: string; module: string; importer
   { row: 'What the deliverables share chunk (gzip, on demand)', glob: 'dist/assets/ScreenNotesView-*.js', module: 'apps/studio/src/pages/editor/deliverables/ScreenNotesView.tsx', importer: 'apps/studio/src/pages/editor/deliverables/DeliverablesView.tsx', reach: "from './ScreenNotesView'", phone: false },
   // The bar at a phone screen's foot, measured for the notice over it (ADR 0247 §3.11).
   { row: 'Where a notice stands on a phone chunk (gzip, on demand)', glob: 'dist/assets/toastFoot-*.js', module: 'apps/studio/src/shared/phone/toastFoot.ts', importer: 'apps/studio/src/pages/phone/reviewSheet.tsx', reach: "from '@/shared/phone/toastFoot'", phone: true },
+  // A podcast's own on a phone (P-1c, ADR 0238): the season and an episode's facts, fetched by the
+  // type's parts, so they are the type's rows and not the phone family's.
+  { row: "The podcast's episodes on a phone chunk (gzip, on demand)", glob: 'dist/assets/PhoneEpisodes-*.js', module: 'apps/studio/src/pages/editor/podcast/PhoneEpisodes.tsx', importer: 'apps/studio/src/pages/editor/podcast/EpisodesView.tsx', reach: "import('./PhoneEpisodes')", phone: false },
+  { row: "An episode's facts on a phone chunk (gzip, on demand)", glob: 'dist/assets/PhoneEpisodeFacts-*.js', module: 'apps/studio/src/pages/editor/podcast/PhoneEpisodeFacts.tsx', importer: 'apps/studio/src/pages/editor/podcast/EpisodeFacts.tsx', reach: "import('./PhoneEpisodeFacts')", phone: false },
   { row: "A name's places on a phone chunk (gzip, on demand)", glob: 'dist/assets/PhoneTermPlaces-*.js', module: 'apps/studio/src/pages/editor/terms/PhoneTermPlaces.tsx', importer: 'apps/studio/src/pages/editor/terms/TermsView.tsx', reach: "import('./PhoneTermPlaces')", phone: true },
   { row: 'Keywords on a phone chunk (gzip, on demand)', glob: 'dist/assets/PhoneKeywords-*.js', module: 'apps/studio/src/pages/editor/keywords/PhoneKeywords.tsx', importer: 'apps/studio/src/pages/editor/keywords/KeywordBoardView.tsx', reach: "import('./PhoneKeywords')", phone: true },
   { row: 'The Sequence on a phone chunk (gzip, on demand)', glob: 'dist/assets/PhoneSequence-*.js', module: 'apps/studio/src/pages/editor/sequence/PhoneSequence.tsx', importer: 'apps/studio/src/pages/editor/sequence/SequenceView.tsx', reach: "import('./PhoneSequence')", phone: true },
@@ -771,11 +775,13 @@ describe('the startup path holds only what a writer needs before choosing anythi
       expect(measured, `${String(excluded)} is left out of the total and measured nowhere`).toContain(String(excluded).slice(1))
     }
     // And the styles: `every CSS file` leaves out only the phone studio's, which its family's
-    // row sums (PH-1).
+    // row sums (PH-1), and a late type's, which have a row of their own (P-1c, ADR 0238).
     const css = budget.find((entry) => entry.name === 'every CSS file (gzip)')
     const cssPaths = Array.isArray(css?.path) ? css.path : [css?.path]
     expect(cssPaths[0], 'the CSS total must sum every built stylesheet').toBe('dist/assets/*.css')
-    const phonePaths = Array.isArray(phone?.path) ? phone.path : [phone?.path]
+    const styles = budget.find((entry) => entry.name === "The podcast's styles (gzip, on demand)")
+    expect(styles?.limit).toBeDefined()
+    const phonePaths = [...(Array.isArray(phone?.path) ? phone.path : [phone?.path]), styles?.path]
     for (const excluded of cssPaths.slice(1)) {
       expect(String(excluded).startsWith('!'), `${String(excluded)} is not an exclusion`).toBe(true)
       expect(phonePaths, `${String(excluded)} is left out of the CSS total and measured nowhere`).toContain(String(excluded).slice(1))

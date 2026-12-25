@@ -71,7 +71,8 @@ for (const language of LANGUAGES) {
   test(`${language}: an episode names its parts as the trade does, and a new one starts with them`, async ({ page }) => {
     await writeShow(page, language)
     await openShow(page, language)
-    if (!(await row(page, w.interview).isVisible())) await row(page, 'Episodes').click()
+    // The row itself opens the season's table; its arrow opens the group.
+    await row(page, 'Episodes').locator('.pt-twisty-hit').click()
     await row(page, w.interview).click()
     // A topic is named by what it says, so its heading says beside it that it is one.
     await expect(headings(page)).toHaveText(w.parts.map((title, at) => (at === 1 || at === 2 ? `${w.topic}${title}` : title)))

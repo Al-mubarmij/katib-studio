@@ -44,6 +44,7 @@ import {
   type ShotRow,
 } from './documentDeliverables'
 import { packagingOption, type Packaging, type PackagingOption } from './packaging'
+import { sequenceStepOf } from './sequence'
 import { runtimeTargetOf } from './targets'
 import { briefOf, isBriefEmpty } from './brief'
 import { type SavedLine } from './craft'
@@ -1171,6 +1172,13 @@ function parseVersionSnapshot(value: unknown, path: string, expectedDocumentId: 
   if (obviousTakes.length > 0) snapshot.obviousTakes = obviousTakes
   const constraints = constraintsOf(value)
   if (constraints.length > 0) snapshot.constraints = constraints
+  // Where it stands in a sequence or a season: how long after the one before, and why it is there.
+  const sequenceStep = sequenceStepOf(value as unknown as StudioDocument)
+  if (sequenceStep) snapshot.sequenceStep = sequenceStep
+  // An episode's place in its show, as written: `episodes.ts` reads past a damaged value.
+  for (const field of ['episodeStage', 'season', 'episodeNumber', 'episodeType'] as const) {
+    if (['string', 'number'].includes(typeof value[field])) Object.assign(snapshot, { [field]: value[field] })
+  }
   if (value.materials !== undefined) {
     if (!Array.isArray(value.materials)) invalidArchiveField(`${path}.materials`)
     snapshot.materials = value.materials.map((material, index) => {

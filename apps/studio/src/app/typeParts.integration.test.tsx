@@ -8,7 +8,6 @@ import { act, createElement as h } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { DocumentRepository, DocumentSummary, Project, ProjectRepository, StudioDocument } from '@katib/core'
-import { PODCAST_PROJECT_TYPE } from '@katib/packs/podcast'
 import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
 import { useType, type TypeActs, type TypeParts } from '@/pages/editor/typeParts'
 import { createBrowserStorage } from '@/shared/persistence/studioStorage'
@@ -80,7 +79,6 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount())
   host.remove()
-  delete PODCAST_PROJECT_TYPE.opensOn
   delete (HTMLElement.prototype as { scrollIntoView?: unknown }).scrollIntoView
   vi.unstubAllGlobals()
   globalThis.IS_REACT_ACT_ENVIRONMENT = false
@@ -146,7 +144,6 @@ describe("a type's own parts", () => {
   })
 
   it('have a view the show opens on, with its own facts, and a way out to the page', async () => {
-    PODCAST_PROJECT_TYPE.opensOn = 'type.episodes'
     await open('project.podcast')
     await shown('.t-view')
     expect(one('[role="main"]')?.getAttribute('aria-label')).toBe('Episodes')

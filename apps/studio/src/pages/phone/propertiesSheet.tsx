@@ -833,7 +833,7 @@ function NoteGroup({ section, spec }: { section: Section; spec: { label: string;
 }
 
 /** A number in its row: its label, the field, and its unit (the desk's target fields). */
-function NumberRow({
+export function NumberRow({
   id,
   label,
   unit,
@@ -845,7 +845,7 @@ function NumberRow({
 }: {
   id: string
   label: string
-  unit: string
+  unit?: string
   value: number | undefined
   placeholder: string
   min: number
@@ -876,7 +876,7 @@ function NumberRow({
             onChange(typed === '' ? null : Number(typed))
           })}
         />
-        <span className="phone-properties__unit">{unit}</span>
+        {unit ? <span className="phone-properties__unit">{unit}</span> : null}
       </label>
     </li>
   )
@@ -895,7 +895,7 @@ function DocumentGroup({ readout, promise, push, section, tempo }: PhoneProperti
     <ListGroup heading="Document">
       {promise ? <ListRow title="Promise" detail={promise} className="phone-properties__promise" /> : null}
       <FactRow label="Format" value={activeFormat?.label ?? 'Document'} />
-      <ChoiceRow label="Status" answer={capitalize(activeDocument.status)} onPress={() => push({ kind: 'status' })} />
+      {activeFormat?.stages ? null : <ChoiceRow label="Status" answer={capitalize(activeDocument.status)} onPress={() => push({ kind: 'status' })} />}
       <TypeRows at="document" section={section} tempo={tempo} push={(page) => push({ kind: 'type', page })} />
       <FactRow label="Length" value={readout} />
       {record ? (

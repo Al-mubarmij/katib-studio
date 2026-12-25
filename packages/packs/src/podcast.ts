@@ -73,11 +73,24 @@ const SPOKEN = {
   partsInLanguage: true,
 } as const satisfies Partial<Format>
 
+/**
+ * How far along an episode is, in the trade's own words (`patterns/episodes-in-a-table.md`,
+ * elements 8 to 12). Published keeps the episode's number.
+ */
+export const EPISODE_STAGES: NonNullable<Format['stages']> = [
+  { id: 'draft', label: 'Draft', count: ['draft', 'drafts'] },
+  { id: 'ready', label: 'Ready to record', count: ['ready to record', 'ready to record'] },
+  { id: 'recorded', label: 'Recorded', count: ['recorded', 'recorded'] },
+  { id: 'edited', label: 'Edited', count: ['edited', 'edited'] },
+  { id: 'published', label: 'Published', count: ['published', 'published'], keepsNumber: true },
+]
+
 export const PODCAST_INTERVIEW_FORMAT: Format = {
   ...SPOKEN,
   id: 'format.podcast-interview',
   label: 'Interview',
   word: 'episode',
+  stages: EPISODE_STAGES,
   structureTemplate: [INTRO, TOPIC, SECTION, BREAK, SPONSOR, OUTRO],
   starts: [INTRO, TOPIC, TOPIC, OUTRO].map(part),
   structureIn: { ar: [INTRO_AR, TOPIC_AR, TOPIC_AR, BREAK_AR, OUTRO_AR] },
@@ -88,6 +101,7 @@ export const PODCAST_CONVERSATION_FORMAT: Format = {
   id: 'format.podcast-conversation',
   label: 'Conversation',
   word: 'episode',
+  stages: EPISODE_STAGES,
   structureTemplate: [INTRO, TOPIC, SECTION, BREAK, SPONSOR, OUTRO],
   starts: [INTRO, TOPIC, TOPIC, TOPIC, OUTRO].map(part),
   structureIn: { ar: [INTRO_AR, TOPIC_AR, TOPIC_AR, TOPIC_AR, BREAK_AR, OUTRO_AR] },
@@ -98,6 +112,7 @@ export const PODCAST_SOLO_FORMAT: Format = {
   id: 'format.podcast-solo',
   label: 'Solo',
   word: 'episode',
+  stages: EPISODE_STAGES,
   structureTemplate: [INTRO, { ...SECTION, seed: true, said: 'read' }, BREAK, SPONSOR, OUTRO],
   structureIn: { ar: [INTRO_AR, SECTION_AR, BREAK_AR, OUTRO_AR] },
 } as Format
@@ -270,9 +285,10 @@ export const PODCAST_PROJECT_TYPE: ProjectType = {
     PODCAST_QUESTIONS_FORMAT.id,
     PODCAST_TEMPLATE_FORMAT.id,
   ],
+  opensOn: 'type.episodes',
   rootNodes: [
     'brief',
-    { id: 'episodes', label: 'Episodes', formatIds: EPISODE_FORMAT_IDS, empty: 'No episodes yet.' },
+    { id: 'episodes', label: 'Episodes', formatIds: EPISODE_FORMAT_IDS, empty: 'No episodes yet.', view: { id: 'type.episodes', all: 'All episodes' } },
     { id: 'ideas', label: 'Ideas', formatIds: [PODCAST_IDEAS_FORMAT.id], page: 'parts' },
     { id: 'guests', label: 'Guests', formatIds: [PODCAST_GUEST_FORMAT.id], empty: 'No guests yet.' },
     { id: 'questions', label: 'Questions', formatIds: [PODCAST_QUESTIONS_FORMAT.id], page: 'parts' },

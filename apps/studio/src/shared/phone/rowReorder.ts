@@ -11,7 +11,7 @@
  * Precedent: `reference/patterns/reordering-in-a-list-by-touch.md` (Apple HIG Lists and tables,
  * "Edit mode" and the reorder control; Material 3 Lists, drag to reorder).
  */
-import { useState, type PointerEvent as ReactPointerEvent, type RefObject } from 'react'
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from 'react'
 
 /** How near the list's top or bottom a dragged row scrolls it, and by how much a frame. */
 const EDGE = 48
@@ -43,6 +43,9 @@ export interface RowReorderOptions {
    * (`reorderSections`' and `reorderHeldBeat`'s own rule).
    */
   onMove: (id: string, toId: string) => void
+  /** What scrolls the list where it is not a sheet. A long list goes on scrolling while the row
+   *  is held at its edge. */
+  scroller?: () => Element | null
 }
 
 export interface RowReorder {
@@ -62,11 +65,12 @@ export interface RowReorder {
   landsLast: boolean
 }
 
-export function useRowReorder({ rows, listRef, onMove }: RowReorderOptions): RowReorder {
+export function useRowReorder({ rows, listRef, onMove, scroller: given }: RowReorderOptions): RowReorder {
   const [drag, setDrag] = useState<RowDrag | null>(null)
   const [said, setSaid] = useState('')
+  const frame = useRef(0)
 
-  const scrollerOf = () => listRef.current?.closest<HTMLElement>('.phone-sheet__body') ?? null
+  const scrollerOf = () => given?.() ?? listRef.current?.closest<HTMLElement>('.phone-sheet__body') ?? null
 
   /** The gap a row dragged to this height would land in. */
   const gapFor = (id: string, clientY: number): number => {
@@ -83,6 +87,28 @@ export function useRowReorder({ rows, listRef, onMove }: RowReorderOptions): Row
     }
     return gap
   }
+
+  /** The dragged row follows the finger, and the list scrolls when it is near an edge. */
+  const follow = (clientY: number) => {
+    if (!drag) return
+    const scroller = scrollerOf()
+    const was = scroller?.scrollTop
+    if (scroller) {
+      // The page's own scroller is as tall as the page: its edges are the window's, under the bar.
+      const box = scroller === document.scrollingElement ? { top: EDGE, bottom: window.innerHeight } : scroller.getBoundingClientRect()
+      if (clientY < box.top + EDGE) scroller.scrollTop -= EDGE_STEP
+      else if (clientY > box.bottom - EDGE) scroller.scrollTop += EDGE_STEP
+    }
+    const scrolled = (scroller?.scrollTop ?? 0) - drag.startScroll
+    setDrag({ ...drag, dy: clientY - drag.startY + scrolled, gap: gapFor(drag.id, clientY) })
+    cancelAnimationFrame(frame.current)
+    if (given && scroller?.scrollTop !== was) frame.current = requestAnimationFrame(() => followNow.current(clientY))
+  }
+  const followNow = useRef(follow)
+  useEffect(() => {
+    followNow.current = follow
+  })
+  useEffect(() => () => cancelAnimationFrame(frame.current), [])
 
   const handle = (id: string) => ({
     onPointerDown: (event: ReactPointerEvent<HTMLElement>) => {
@@ -102,15 +128,7 @@ export function useRowReorder({ rows, listRef, onMove }: RowReorderOptions): Row
       })
     },
     onPointerMove: (event: ReactPointerEvent<HTMLElement>) => {
-      if (!drag || drag.pointerId !== event.pointerId) return
-      const scroller = scrollerOf()
-      if (scroller) {
-        const box = scroller.getBoundingClientRect()
-        if (event.clientY < box.top + EDGE) scroller.scrollTop -= EDGE_STEP
-        else if (event.clientY > box.bottom - EDGE) scroller.scrollTop += EDGE_STEP
-      }
-      const scrolled = (scroller?.scrollTop ?? 0) - drag.startScroll
-      setDrag({ ...drag, dy: event.clientY - drag.startY + scrolled, gap: gapFor(drag.id, event.clientY) })
+      if (drag?.pointerId === event.pointerId) follow(event.clientY)
     },
     onPointerUp: (event: ReactPointerEvent<HTMLElement>) => {
       if (!drag || drag.pointerId !== event.pointerId) return

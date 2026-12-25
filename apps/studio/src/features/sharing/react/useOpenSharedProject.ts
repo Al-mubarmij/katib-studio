@@ -57,9 +57,8 @@ export function useOpenSharedProject(
           return
         }
       }
-      const landing = documentId ?? outcome.documentId
-      if (landing !== null) await studioRef.current.openDocument(landing)
-      else await studioRef.current.openProject(outcome.projectId)
+      if (documentId !== undefined) await studioRef.current.openDocument(documentId)
+      else await studioRef.current.openProject(outcome.projectId, outcome.documentId ?? undefined)
     },
     [live],
   )

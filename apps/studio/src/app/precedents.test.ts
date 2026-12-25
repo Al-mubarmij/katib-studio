@@ -426,6 +426,12 @@ const FROM_PATTERN: readonly string[] = [
   'pages/editor/OutlineView.tsx',
   // How a part of an episode is said and its length (ADR 0238, P-1b).
   'pages/editor/podcast/PartCard.tsx',
+  // A podcast's Episodes (ADR 0238 P-1c), from `episodes-in-a-table.md`: the table, and, outside
+  // the suffix net, a phone's screen of it and an episode's facts on each.
+  'pages/editor/podcast/EpisodesView.tsx',
+  'pages/editor/podcast/PhoneEpisodes.tsx',
+  'pages/editor/podcast/EpisodeFacts.tsx',
+  'pages/editor/podcast/PhoneEpisodeFacts.tsx',
   // The studio's windows on a phone (ADR 0247 P1E; the phone design's Part 8), each its own
   // form fetched only there, from the same records: Preferences' categories, Studio help's
   // pages and the account's rows, each pushing its pages inside the window sheet.

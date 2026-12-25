@@ -44,6 +44,7 @@ _A pattern record (ADR 0237), written from `TEMPLATE.md` for the podcast's first
 - A status stops nothing and starts nothing. Any can be chosen at any time, forwards or back.
 - A header's click sorts by that column, then the other way, then back to the season's order. Rows are dragged only in the season's order.
 - While the show has one season, no season is shown.
+- A trailer and a bonus have a dash where the number is, and a screen reader hears Trailer or Bonus there.
 - A new show's table has its header, one line saying there are no episodes yet, and New episode.
 - On a phone a row is the number and title, with the status, the guest and the length under them. A press opens the episode; its facts are in Properties and Edit gives each row its handle.
 
@@ -55,11 +56,26 @@ _A pattern record (ADR 0237), written from `TEMPLATE.md` for the podcast's first
 | 4 | Guest | The word the podcast's other surfaces use. | ADR 0039 |
 | 5 | Stage | ADR 0239's word. A document's status already means draft, revised or final in other project types. | ADR 0239 |
 | 6 | Length | The word on a part and in the run of show. | ADR 0039 |
-| 7 | Season [n], All seasons, All stages | The two choices above the table. | ADR 0239 |
+| 2 | Episode [n] | What a screen reader hears for the cell. | ADR 0046 |
+| 7 | Season [n] | A choice above the table, once the show has a second season. | ADR 0239 |
+| 7 | All seasons | The same. | ADR 0239 |
+| 7 | All stages | The choice beside it, of a stage to see. | ADR 0239 |
+| 5 | Stage of “[title]” | The row's own choice, by its episode's name to a screen reader. | ADR 0046 |
 | 9 | Ready to record | Sentence case. | ADR 0039 |
 | 11 | Recorded | The same. | ADR 0039 |
 | 12 | Edited | The same. | ADR 0039 |
 | 1 | No episodes yet. | The empty table, in the studio's form for an empty list. | ADR 0238 |
 | 1 | [n] episodes · [n] recorded | Counts of what is there, one for each stage in use. | ADR 0004 |
 | 3 | Why this one is here | The Sequence's own field, in the panel and as the last column. | ADR 0205 |
-| 2 | Type: Full, Trailer, Bonus | Apple's words. A trailer and a bonus take no number. | ADR 0238 |
+| 1 | No episodes at this stage. | The same line, where a stage is chosen and nothing is at it. | ADR 0238 |
+| 6 | Over by 4:03 | Beside the length, in words as well as the amber: a figure over its target is not said by colour alone (WCAG 1.4.1). On a phone it stands in the length's place, as drawn. | ADR 0004 |
+| 7 | Season, among an episode's facts | Shown there while the show has one season too: typing 2 is how the second one starts. | ADR 0238 |
+| 3 | Open, Stage, Move up, Move down | The row's menu: the same acts with no drag (WCAG 2.5.7), Alt and an arrow on the desk. | ADR 0046 |
+| 3 | Reorder “[title]” | A row's handle on a phone, in the words of the studio's other handles. | ADR 0247 |
+| 1 | Podcast | The Inspector's card while no episode is selected. | ADR 0238 |
+| 1 | Language | Its first row; the second counts the episodes. | ADR 0243 |
+| 1 | Episode | The Inspector's card of the episode selected. | ADR 0238 |
+| 2 | Number | The column's name in full, where there is room for it. | ADR 0238 |
+| 2 | 1 | In grey in the Season's field while no season was typed: the season it is in. | ADR 0238 |
+| 2 | Type | Full, Trailer or Bonus, Apple's words. A trailer and a bonus take no number. | ADR 0238 |
+| 6 | minutes | The studio's own runtime target, as the document's card has it. | ADR 0039 |

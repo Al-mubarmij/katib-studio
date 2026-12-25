@@ -38,6 +38,7 @@ import { LIMITS_ON_USE } from '@katib/core/sharedProject/limits'
 import {
   LONG_VIDEO_DELIVERABLES_PROFILE,
   YOUTUBE_PACKAGING_PROFILE,
+  arrivedTypes,
   listOfferedFormats,
 } from '@katib/packs'
 
@@ -1685,6 +1686,53 @@ const SHARING: HelpPage = {
   ],
 }
 
+/** Listed while a project whose documents have stages is in the studio (`lateTypes.ts`). */
+const PODCAST: HelpPage = {
+  id: 'podcast',
+  title: 'A podcast’s episodes',
+  summary: 'The season in one table: its order, its numbers and how far along each episode is.',
+  section: 'The pipeline',
+  keywords: ['podcast', 'episode', 'season', 'trailer', 'bonus', 'stage', 'number', 'show'],
+  blocks: [
+    {
+      kind: 'para',
+      text: 'A podcast opens on Episodes. Click a title to open the episode, or anywhere else on its row to see its facts in the Inspector. A column’s heading sorts by it; the third click gives the season’s order back.',
+      phone: 'A podcast’s screen lists the next three episodes, then All episodes. Tap one to open it. Its facts are in Properties.',
+    },
+    {
+      kind: 'facts',
+      items: [
+        {
+          term: 'Order',
+          note: 'Drag a row to its place. With the keyboard, the arrow keys go from row to row, Alt and an arrow moves the episode, and Return opens it.',
+          phone: { note: 'Tap Edit, then drag a row by its handle. Hold a row for Move up and Move down.' },
+        },
+        {
+          term: 'Number',
+          note: 'Counted from the season’s order, from 1. Type a number and it stays, and the ones after it count on from there. A published episode keeps its number wherever it is moved.',
+        },
+        {
+          term: 'Season',
+          note: 'Type a new number in an episode’s Season to start one.',
+        },
+        {
+          term: 'Stage',
+          note: 'Draft, Ready to record, Recorded, Edited or Published. Choose it in the row, in any order.',
+          phone: { note: 'Draft, Ready to record, Recorded, Edited or Published. Choose it in Properties, or hold the row.' },
+        },
+        {
+          term: 'Type',
+          note: 'Full, Trailer or Bonus. A trailer and a bonus have no number.',
+        },
+        {
+          term: 'Length',
+          note: 'How long the episode runs at its pace, and by how much it is over its runtime target.',
+        },
+      ],
+    },
+  ],
+}
+
 export function buildHelpPages(): HelpPage[] {
   return [
     GETTING_STARTED,
@@ -1716,6 +1764,7 @@ export function buildHelpPages(): HelpPage[] {
     MENUS_AND_KEYS,
     formatsPage(),
     repurposingPage(),
+    ...(arrivedTypes().some(({ formats }) => formats.some((format) => format.stages)) ? [PODCAST] : []),
     SHARING,
   ]
 }

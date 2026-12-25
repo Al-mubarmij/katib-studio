@@ -2129,17 +2129,20 @@ export function InspectorTab({
       <section className="ed-insp-card" aria-label="Document">
         <h3 className="w-card-title ed-insp-card-title">Document</h3>
         <Row label="Format">{format?.label ?? 'Document'}</Row>
-        <div className="ed-insp-row">
-          <span className="w-label ed-insp-key">Status</span>
-          <ChipRadioGroup
-            legend="Status"
-            name="doc-status"
-            options={statuses.map((s) => ({ id: s, label: capitalize(s) }))}
-            value={status}
-            onChange={onSetStatus}
-            writes
-          />
-        </div>
+        {/* A Format with stages of its own says where a piece stands by them (ADR 0238). */}
+        {format?.stages ? null : (
+          <div className="ed-insp-row">
+            <span className="w-label ed-insp-key">Status</span>
+            <ChipRadioGroup
+              legend="Status"
+              name="doc-status"
+              options={statuses.map((s) => ({ id: s, label: capitalize(s) }))}
+              value={status}
+              onChange={onSetStatus}
+              writes
+            />
+          </div>
+        )}
         <TypeRows at="document" section={section} tempo={tempo} />
         <Row label="Length">{readout}</Row>
         <ImportFactRow />

@@ -1420,3 +1420,21 @@ describe("a material's kept file survives a .ktb round-trip (ADR 0244 §1)", () 
     expect(() => parseKtb(text(['JVBE']))).toThrow(/materialFiles/)
   })
 })
+
+describe("a document's place in a season survives a .ktb round-trip (ADR 0238, ADR 0205)", () => {
+  const place = { episodeStage: 'published', season: 2, episodeNumber: 214, episodeType: 'bonus' as const, sequenceStep: { gapDays: 3, reason: 'جواب الحلقة الأولى' } }
+  const roundTrip = (more: Partial<typeof place>) => {
+    const bundle = makeBundle()
+    bundle.documents[0] = { ...bundle.documents[0]!, ...more }
+    return parseKtb(serializeKtb(bundle)).documents[0]!
+  }
+
+  it('carries its stage, season, number and kind, and why it is there', () => {
+    expect(roundTrip(place)).toMatchObject(place)
+  })
+
+  it('writes no key for a document that has none', () => {
+    const read = roundTrip({})
+    for (const key of Object.keys(place)) expect(key in read, key).toBe(false)
+  })
+})

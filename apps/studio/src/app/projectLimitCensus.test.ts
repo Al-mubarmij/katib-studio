@@ -35,6 +35,7 @@ const ASKS = /\buseWrites\(|\bwritesUnder\(|\broleLimit\(|\bcommentChangeLimit\(
 /** Files that take a change and draw no control for it: who greys it instead. */
 const GREYED_BY_ITS_CALLER: Record<string, string> = {
   'pages/editor/motifUses.ts': 'the hooks behind a motif’s fields; motifsGroup.tsx and phoneMotifs.tsx draw them',
+  'pages/editor/podcast/show.ts': 'the season’s acts; the table, the facts and the phone’s screens draw them',
   'pages/phone/phoneSourceNeeds.tsx': 'the phone’s own field and rows, which take the limit themselves',
 }
 
@@ -57,6 +58,7 @@ const THE_READERS_FIELDS: Record<string, string> = {
   'pages/editor/deliverables/DeliverablesView.tsx': 'which language’s captions to read',
   'pages/editor/deliverables/DubbingScriptView.tsx': 'which language’s script to read',
   'pages/editor/materials/MaterialReader.tsx': 'a material’s name, opened by its greyed row and `edits.twice`',
+  'pages/editor/podcast/EpisodesView.tsx': 'which season and stage to see',
   'pages/editor/publish/PublishView.tsx': 'what goes in the folder this person downloads',
   'pages/editor/publish/SendPageWindow.tsx': 'the page this person sends',
   'pages/editor/readAloud/ReadAloudBar.tsx': 'the voice and its speed',

@@ -823,6 +823,16 @@ export interface StudioDocument {
    * directly, so a damaged value can never be the reason a document will not open.
    */
   sequenceStep?: SequenceStep
+  /**
+   * AN EPISODE'S PLACE IN ITS SHOW (ADR 0238), read through `episodes.ts`, never directly. How
+   * far along it is, by its Format's own `stages`; the season it is in, the first where none is
+   * said; its number, only where it was typed or kept when it was published; and what it is
+   * where it is not a full episode.
+   */
+  episodeStage?: string
+  season?: number
+  episodeNumber?: number
+  episodeType?: 'trailer' | 'bonus'
   spark?: Spark
   worries?: Worry[]
   obviousTakes?: string[]
@@ -1194,6 +1204,9 @@ export function duplicateDocument(doc: StudioDocument, opts: DuplicateDocumentOp
     updatedAt: opts.now,
   }
   if (doc.projectId !== undefined) copy.projectId = doc.projectId
+  // The copy of an episode is a new one: in its season, and at no stage and with no number yet.
+  if (doc.season !== undefined) copy.season = doc.season
+  if (doc.episodeType !== undefined) copy.episodeType = doc.episodeType
   if (doc.importRecord !== undefined) copy.importRecord = structuredClone(doc.importRecord)
   if (doc.beatSheet !== undefined) copy.beatSheet = [...doc.beatSheet]
   if (doc.scaffoldSheets !== undefined) copy.scaffoldSheets = structuredClone(doc.scaffoldSheets)

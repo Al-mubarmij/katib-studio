@@ -109,18 +109,6 @@
   padding-inline: 0;
 }
 
-.library-search__input:focus {
-  outline: none;
-}
-
-/* Now that the well has no box, the input carries its own keyboard focus ring —
-   mirroring .ed-find-input, the in-house flat-field pattern. */
-.library-search__input:focus-visible {
-  outline: 2px solid var(--w-focus-ring);
-  outline-offset: 2px;
-  border-radius: var(--w-radius-control);
-}
-
 /* Suppress the browser's built-in search "✕" — we render our own clear button. */
 .library-search__input::-webkit-search-cancel-button {
   -webkit-appearance: none;

@@ -4,7 +4,7 @@
  * records, as a project from another device would arrive. Not a `.spec` file.
  */
 import { expect, type Page } from '@playwright/test'
-import type { StudioDocument } from '@katib/core'
+import { setSequenceStep, setTargetMinutes, type StudioDocument } from '@katib/core'
 import { putRecord } from './libraryLoadHelpers'
 
 export type ShowLanguage = 'en' | 'ar'
@@ -77,6 +77,71 @@ export async function writeShow(page: Page, language: ShowLanguage, more?: (docu
   await expect(page.locator('body')).not.toBeEmpty()
   for (const document of (more ?? ((all) => all))(showDocuments(language))) await putRecord(page, 'documents', { ...document })
   await putRecord(page, 'projects', showProject(language))
+  await page.reload()
+  await expect(page.getByText(SHOW[language].show, { exact: true }).first()).toBeVisible()
+}
+
+/** A season under way: its titles, and why each is there (drawings 02 and 03). */
+export const SEASON = {
+  en: {
+    show: 'Bread and Salt',
+    titles: ['The first loaf of the day', 'Forty covers, one cook', 'What the fishermen keep', 'Trailer: season two', 'A wedding for nine hundred', 'The knife maker', 'The bakery that never closed', 'School lunch', 'What my mother would not write down'],
+    reasons: ['Opens the season on the work itself.', 'The first woman to run that kitchen.', 'Leaves the kitchen for the boats.', '', 'The largest meal in the season.', 'Who the cooks depend on.', 'The answer to episode 1: a night, not a morning.', '', 'Closes on recipes nobody wrote down.'],
+    first: ['The oven', 'Salt', 'The night market'],
+    line: 'She opens the door before the street is awake and lights the oven by hand. ',
+    long: 'What the people who cook for nine hundred at a wedding eat when the last plate has gone out and the hall is dark again',
+  },
+  ar: {
+    show: 'خبز وملح',
+    titles: ['أول رغيف في اليوم', 'أربعون ضيفًا وطاهية واحدة', 'ما يبقيه الصيادون لأنفسهم', 'إعلان الموسم الثاني', 'عرس لتسعمئة ضيف', 'صانع السكاكين', 'فرن لا ينطفئ', 'غداء المدرسة', 'ما لم تكتبه أمي'],
+    reasons: ['نفتتح به الموسم من داخل العمل.', 'أول امرأة تدير ذلك المطبخ.', 'نترك المطبخ إلى المراكب.', '', 'أكبر مائدة في الموسم.', 'من يعتمد عليه الطهاة.', 'جواب الحلقة الأولى: ليل لا صباح.', '', 'نختم بوصفات لم يكتبها أحد.'],
+    first: ['الفرن', 'الملح', 'سوق الليل'],
+    line: 'تفتح الباب قبل أن يصحو الشارع وتوقد الفرن بيدها. ',
+    long: 'ماذا يأكل الذين طبخوا لتسعمئة ضيف في عرس واحد حين يخرج آخر طبق وتنطفئ أنوار القاعة ويعود المكان كما كان',
+  },
+} as const
+
+const STAGES = ['published', 'published', 'published', 'published', 'edited', 'recorded', 'ready', undefined, undefined] as const
+const MINUTES = [41, 44, 40, 2, 46, 43, 49, 38, 0]
+
+const NOTES = (language: ShowLanguage) => showDocuments(language).filter(({ id }) => ['ideas', 'questions', 'template'].includes(id))
+
+/** Season 1 with three episodes, all out, and season 2 with nine, one of them a trailer. */
+export function seasonDocuments(language: ShowLanguage): StudioDocument[] {
+  const w = SEASON[language]
+  const words = w.line.trim().split(' ').length
+  const lasting = (minutes: number) => w.line.repeat(Math.round((minutes * 136) / words)).trim()
+  const episode = (id: string, title: string, minutes: number, more: Partial<StudioDocument>): StudioDocument =>
+    ({ id, projectId: 'show', title, formatId: 'format.podcast-interview', status: 'draft', notes: '', materials: [], createdAt: NOW, updatedAt: NOW, sections: [{ id: `${id}-1`, title: SHOW[language].parts[0], body: lasting(minutes), role: 'intro' }], ...more }) as unknown as StudioDocument
+  const first = w.first.map((title, at) => episode(`one-${at + 1}`, title, 30, { episodeStage: 'published', episodeNumber: at + 1 }))
+  const numbers = [1, 2, 3, undefined]
+  const second = w.titles.map((title, at) => {
+    const made = episode(`two-${at + 1}`, title, MINUTES[at]!, {
+      season: 2,
+      ...(STAGES[at] ? { episodeStage: STAGES[at] } : {}),
+      ...(numbers[at] ? { episodeNumber: numbers[at] } : {}),
+      ...(at === 3 ? { episodeType: 'trailer' as const } : {}),
+    })
+    const target = setTargetMinutes(undefined, at === 6 ? 45 : null)
+    return { ...(w.reasons[at] ? setSequenceStep(made, { reason: w.reasons[at] }) : made), ...(target ? { target } : {}) }
+  })
+  return [...NOTES(language), ...first, ...second]
+}
+
+/** One season of many episodes, all drafts. */
+export const manyEpisodes = (language: ShowLanguage, count: number): StudioDocument[] => [
+  ...NOTES(language),
+  ...Array.from({ length: count }, (_, at): StudioDocument => ({ ...seasonDocuments(language)[3]!, id: `many-${at + 1}`, title: at === 4 ? SEASON[language].long : `${SEASON[language].first[at % 3]} ${at + 1}`, episodeStage: undefined, episodeNumber: undefined })),
+]
+
+export const seasonProject = (language: ShowLanguage, documents: readonly StudioDocument[]) => ({ ...showProject(language), documentIds: documents.map(({ id }) => id) })
+
+/** A show's records in this browser's own library, on the library's screen. */
+export async function writeSeason(page: Page, language: ShowLanguage, documents = seasonDocuments(language)): Promise<void> {
+  await page.goto('/')
+  await expect(page.locator('body')).not.toBeEmpty()
+  for (const document of documents) await putRecord(page, 'documents', { ...document })
+  await putRecord(page, 'projects', seasonProject(language, documents))
   await page.reload()
   await expect(page.getByText(SHOW[language].show, { exact: true }).first()).toBeVisible()
 }
