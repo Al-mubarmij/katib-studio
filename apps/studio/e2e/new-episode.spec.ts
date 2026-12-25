@@ -86,7 +86,7 @@ for (const language of LANGUAGES) {
     const inspector = page.getByRole('region', { name: 'Document', exact: true })
     await expect(inspector.getByRole('spinbutton', { name: 'Season' })).toHaveValue('2')
     await expect(inspector.getByRole('spinbutton', { name: 'Number' })).toHaveAttribute('placeholder', '9')
-    await expect(inspector).toContainText('45')
+    await expect(inspector.getByRole('spinbutton', { name: 'Runtime target' })).toHaveValue('45')
     await shot(page, `${language}-a-new-interview`)
 
     // Undo takes back what was typed in it and never the episode, as for any new document.
