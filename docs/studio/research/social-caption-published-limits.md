@@ -563,3 +563,31 @@ summary of a page this session could not open, and is marked UNVERIFIED accordin
 studio's rule that a number it cannot cite is not a cap means: ship the seven verified
 numbers as caps; for everything else, either omit a hard cap or, if a soft guideline is
 shown at all, label it plainly as unverified with its source.
+
+## Second pass, 2026-12-26: the platforms' own pages, opened
+
+**Provenance:** Claude Opus 5.6 · main session with a page-reading subagent · 2026-12-26. It replaces the
+verdicts above for Instagram, TikTok and X. "Read" means the page was opened and the words are the page's.
+
+| Where | Limit, in the page's words | Source | Verdict |
+|---|---|---|---|
+| Instagram caption | "Maximum 2200 characters, 30 hashtags, and 20 @ tags." | developers.facebook.com, IG User Media | read |
+| Instagram carousel | "Carousels can have up to 20 total images, videos, or a mix of the two." One caption for the whole; a slide takes none | same, and Content Publishing | read |
+| Instagram alt text | "up to 1000 character, for an image"; a single image or a carousel's image; "Reels and stories are not supported" | same | read |
+| Instagram reel, story video | 3 seconds to 15 minutes; 3 to 60 seconds | same | read |
+| TikTok video caption | "Maximum: 2,200 UTF-16 runes"; hashtags and mentions included | developers.tiktok.com, Direct Post | read |
+| TikTok photo post | title "Maximum: 90 UTF-16 runes"; description "Maximum: 4,000 UTF-16 runes"; at most 35 pictures | developers.tiktok.com, Photo Post | read |
+| X post | 280, weighted; every emoji counts 2; every link counts 23; attached pictures count 0; counted after NFC | docs.x.com, Counting Characters | read; agrees with `twitter-text` above |
+| X alt text; bio | 1,000; 160 | help.x.com | a search summary of the official page; the page itself answers 403 |
+
+Still without a source of the platform's own: where Instagram and TikTok cut a caption in the feed (125 is a
+convention, not a published number), the length of an Instagram or TikTok bio, and anything for Snapchat, which
+matters here: Saudi Gazette (August 2026) puts it second in the Kingdom after WhatsApp, used by 80.2% of men and
+88.2% of women.
+
+**How planning tools show a month** (search summaries, 2026-12-26). Planable has four views of the same posts:
+Calendar, Feed (the post as the platform draws it), Grid (Instagram's own three across) and List. An approver
+answers on the post itself, and a stretch of days can be sent as one link. The published calendar templates
+(Sprout Social, Airtable, Emplifi, Teamwork) agree on platform, format, day and hour, copy, picture or film,
+hashtags, alt text, link and state. None of them has a place for the words on each slide of a carousel, or keeps
+the words on screen, the words spoken and the caption of a reel apart.

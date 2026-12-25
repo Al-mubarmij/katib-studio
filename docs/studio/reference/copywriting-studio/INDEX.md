@@ -37,6 +37,9 @@ are parts of one thing, not competing drafts._
    stands or with a twist, kept in full on the owner's instruction (2026-09-06), and
    below it the session's own suggestions: analogies from software that is not for
    writing, and what the seven discovery files add up to.
+8. [**One real job**](08-one-real-job.md) — a campaign from the first call to the second round, as
+   seventy jobs written by two people of the trade who had not seen the studio, each then tried in
+   it. What it finds decides what is built next (owner, 2026-12-26).
 
 The discovery pass the hand-off asked for ran on 2026-09-06; its five entries are in the
 corpus under `copywriting-discovery-*.md`, and the real briefs and hand-off documents

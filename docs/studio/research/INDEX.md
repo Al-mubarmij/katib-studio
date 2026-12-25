@@ -164,7 +164,7 @@ _Three discovery passes for ADR 0110, 2026-08-25. The phone's shape is now ADR 0
 - [In-app identity placement](in-app-identity-placement.md) — the full row is in [the archive](../reference/research-index-archive-2026-09.md).
 - [Splitting one text unit into two, and joining two back into one](splitting-and-joining-text-units.md) — a DISCOVERY pass on how real writing/document tools divide a unit of text at a position and put two back together.
 
-- [What a social platform publishes about the length of a post](social-caption-published-limits.md) — three of ten publish it as inspectable source; the rest are search summaries only, which is why the Line sheet's Caption ships no cap (ADR 0214). Checked 2026-09-05.
+- [What a social platform publishes about the length of a post](social-caption-published-limits.md) — Instagram, TikTok and X read on their own pages; the feed's cut and Snapchat still have no source (ADR 0214). Checked 2026-12-26.
 - [Importing a foreign .docx — what actually happens](docx-import-what-comes-across.md) — a DISCOVERY pass on real importers (mammoth.js, Pandoc, Google Docs, SuperDoc): what a continuous canvas can honestly take from a page-bound file. Grounds ADR 0179. Checked 2026-09-04.
 - [When one research item rests on more than one source](many-sources-on-one-research-item.md) — how real tools model several sources on one reference item, where a citation sits relative to a long body (below), and what WCAG 1.4.8 adds on reading width. Grounds ADR 0170
 - [Spark, Worry Ledger, constraint family, and the Obvious List](craft-instruments-spark-worry-constraint-obvious.md) — the full row is in [the archive](../reference/research-index-archive-2026-09.md).

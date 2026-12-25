@@ -6,9 +6,9 @@ _A new file in this folder gets a row below in the commit that creates it, or th
 
 _A file a later file replaces carries a one-line banner under its title naming what replaced it, or it moves to `../../_archive/<date>/` with `git mv` and a line in that folder's `_WHY-ARCHIVED.md`. Nothing here is deleted._
 
-_`Feeds` is the ADR numbers or the roadmap row the file serves. `—` means nothing in the record names it; that is a fact about the file, not a fault in the row._
+_`Feeds` is the ADR numbers or the roadmap row the file serves. `—` means nothing in the record names it; a fact about the file, not a fault._
 
-_The rows are markdown only, as the guard is. The folder also holds three HTML mockups and the 2026-08-18 production package's own CSV, TXT and HTML output (`production-run-2026-08-18-review/package/`)._
+_The rows are markdown only. The folder also holds three HTML mockups and a production package (`production-run-2026-08-18-review/package/`)._
 
 ## Grounding (72)
 
@@ -274,6 +274,7 @@ _A plan or a proposal. It is evidence of how a decision was reached, never the d
 | [05-the-copywriter-studio.md](copywriting-studio/05-the-copywriter-studio.md) | C0-C8 | 2026-09-05 |
 | [06-discovery-handoff.md](copywriting-studio/06-discovery-handoff.md) | — | 2026-09-06 |
 | [07-atlas-sweep-for-copywriting.md](copywriting-studio/07-atlas-sweep-for-copywriting.md) | §A24 | 2026-09-06 |
+| [08-one-real-job.md](copywriting-studio/08-one-real-job.md) | C6 | 2026-12-26 |
 | [INDEX.md](copywriting-studio/INDEX.md) | 0100 0154 0158-0159 0181 0191 0202 0220-0222 | 2026-09-03 |
 | [feature-sweep-decisions-2026-08-21.md](feature-sweep-decisions-2026-08-21.md) | 0060 | 2026-08-21 |
 | [mobile-ux-acceptance-criteria-2026-08-25.md](mobile-ux-acceptance-criteria-2026-08-25.md) | 0110 0150 | 2026-08-25 |
