@@ -125,7 +125,7 @@ export async function writeQuotesProject(page: Page, language: QuotesLanguage, o
   )
   await putRecord(page, 'projects', {
     id: 'names-project', title: words.project, createdAt: NOW, updatedAt: NOW, documentIds: ['names-one', 'names-two'], sharedMaterials: [],
-    metadata: { projectTypeId: 'project.long-video', ...(language === 'ar' ? { language: 'ar' } : {}), lexicon: [{ id: 'the-word', word: words.listed }] },
+    metadata: { projectTypeId: 'project.long-video', language: [language], lexicon: [{ id: 'the-word', word: words.listed }] },
   })
   await page.reload()
 }
