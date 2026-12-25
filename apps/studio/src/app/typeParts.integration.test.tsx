@@ -30,6 +30,7 @@ vi.mock('@/pages/editor/podcast/podcastParts', async () => {
     lenses: { run: { label: 'Run of show', Icon, Lens: ({ onClose }) => h('button', { className: 't-lens', onClick: onClose }) } },
     pane: {
       rows: (acts) => [{ kind: 'action', id: 'type.pane.questions', label: 'Questions', run: () => acts.showPane('questions') }],
+      has: () => true,
       Pane: ({ shown, onClose }) => h('button', { className: 't-pane', onClick: onClose }, shown),
     },
     page: ({ document }) => ({

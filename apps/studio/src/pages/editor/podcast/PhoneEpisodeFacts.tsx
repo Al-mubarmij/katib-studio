@@ -5,6 +5,7 @@
  * Precedent: `reference/patterns/episodes-in-a-table.md`, in the rows of
  * `reference/patterns/rows-and-lists-on-a-phone.md`.
  */
+import { Suspense } from 'react'
 import { MAX_TARGET_MINUTES } from '@katib/core'
 import { MAX_EPISODE_NUMBER } from '@katib/core/episodes'
 import { EPISODE_STAGES } from '@katib/packs/podcast'
@@ -12,7 +13,7 @@ import { NumberRow } from '@/pages/phone/propertiesSheet'
 import { ChoiceRow, OptionList, PhoneField } from '@/shared/phone/controls'
 import { ListGroup } from '@/shared/phone/rows'
 import { RUNTIME_TARGET_LABEL } from '../RuntimeTargetPointer'
-import { actsOn, type PhoneFactsProps } from './EpisodeFacts'
+import { actsOn, GuestRow, type PhoneFactsProps } from './EpisodeFacts'
 import { NONE, TYPE_CHOICES, useShow, type Episode, type Show } from './show'
 
 const REASON = 'Why this one is here'
@@ -64,6 +65,9 @@ export function PhoneEpisodeRows({ show, episode, push, alone = false }: PhoneFa
         answer={TYPE_CHOICES.find((type) => type.id === (episode.type ?? 'full'))!.label}
         onPress={() => push({ title: 'Type', Page: ({ pop }) => <ChoicePage id={id} fact="type" pop={pop} /> })}
       />
+      <Suspense fallback={null}>
+        <GuestRow show={show} episode={episode} push={push} />
+      </Suspense>
       <ChoiceRow label={REASON} answer={episode.reason} onPress={() => push({ title: REASON, Page: () => <ReasonPage id={id} /> })} />
     </>
   )

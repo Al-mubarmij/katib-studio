@@ -257,6 +257,9 @@ export interface Section {
   /** Its place among the parts that go first when an episode is too long (ADR 0238). Read it
    *  through `cutFirst` (`runOfShow.ts`). */
   cutRank?: number
+  /** This topic is not named on the sheet the guest is sent (ADR 0238). Read it through `onSheet`
+   *  (`guestSheet.ts`). */
+  offSheet?: true
   /** Words of it that still need a source (ADR 0257 VD-15), a property a mark, by the mark's id. */
   [need: `need:${string}`]: SourceNeed
   /** Its questions that came from the show's (ADR 0238), the same way (`askedQuestions.ts`). */
@@ -851,6 +854,12 @@ export interface StudioDocument {
    * idea unused again. A copy of the episode does not carry it.
    */
   fromIdea?: string
+  /**
+   * WHO IS ON THE EPISODE (ADR 0238): the documents of its guests, in the order they were chosen.
+   * Read it through `guestIdsOf` (`guests.ts`). An id whose page is in the Trash stays, so Restore
+   * brings the guest back to the episode.
+   */
+  guestIds?: string[]
   spark?: Spark
   worries?: Worry[]
   obviousTakes?: string[]
@@ -1225,6 +1234,7 @@ export function duplicateDocument(doc: StudioDocument, opts: DuplicateDocumentOp
   // The copy of an episode is a new one: in its season, and at no stage and with no number yet.
   if (doc.season !== undefined) copy.season = doc.season
   if (doc.episodeType !== undefined) copy.episodeType = doc.episodeType
+  if (doc.guestIds !== undefined) copy.guestIds = [...doc.guestIds]
   if (doc.importRecord !== undefined) copy.importRecord = structuredClone(doc.importRecord)
   if (doc.beatSheet !== undefined) copy.beatSheet = [...doc.beatSheet]
   if (doc.scaffoldSheets !== undefined) copy.scaffoldSheets = structuredClone(doc.scaffoldSheets)

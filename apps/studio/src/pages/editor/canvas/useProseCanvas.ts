@@ -322,7 +322,7 @@ function sectionIdAtPosition($pos: ResolvedPos): string | null {
 }
 
 /** Which section the caret is in, so the Inspector can follow it. */
-function sectionIdAt(state: EditorState): string | null {
+export function sectionIdAt(state: EditorState): string | null {
   return sectionIdAtPosition(state.selection.$from)
 }
 

@@ -50,3 +50,24 @@ _A pattern record (ADR 0237), written from `TEMPLATE.md` for the podcast's first
 | 5 | On the guest's sheet | After the title of For the guest, where a spoken part has its length. | ADR 0238 |
 | 5 | For the guest | The part of the episode template that is copied to every sheet and is never spoken. | ADR 0238 |
 | 1 | Guest: Choose a guest, New guest | The episode's row in the Inspector, and its menu. | ADR 0238 |
+| 1 | Guest | The row's name, the column's in Episodes, and the page of Properties a phone pushes. | ADR 0238 |
+| 1 | Choose a guest | The row with nobody chosen yet. | ADR 0238 |
+| 1 | New guest | In the row's menu, in File and on a phone's create button. The page opens with its name to type. | ADR 0238 |
+| 2 | Open “[the guest's name]” | The way to the page of a guest on the episode, in the same menu, as the studio's other rows that open one. | ADR 0238 |
+| 2 | Guest beside the episode | View's row for the page in the pane; "Guest" on a phone's More. Greyed with "Choose a guest for this episode first." | ADR 0238 |
+| 2 | Open in full | From the pane to the page, a material's own word. | ADR 0244 |
+| 2 | Close the guest pane; Resize guest pane; Read beside | The pane's controls, in the materials pane's words. | ADR 0244 |
+| 3 | Nothing written yet. | A guest's page with nothing on it, in the pane. | ADR 0063 |
+| 3 | Insert; Insert “[the line]”; In this episode; This episode has no topics. | A line of To talk about beside the episode, in the words the show's questions have. | ADR 0238 |
+| 4 | [the episode's number] · [its title] | Each episode in the row, a way there. | ADR 0238 |
+| 4 | 0 | A guest who has been on none. | ADR 0238 |
+| 5 | Untitled topic | A topic with no title, in the list of ticks. It is not on the sheet. | ADR 0063 |
+| 5 | It goes on the sheet once it has a title. | Under it, why. | ADR 0238 |
+| 5 | Print; Download Word; Send a page… | The sheet's three ways out, the prep sheet's and Hand off's own words. | ADR 0257; ADR 0235 |
+| 5 | Nothing written yet | Why the three are greyed on an empty sheet, as Hand off says it. | ADR 0235 |
+
+## The studio's messages
+
+| Form | Words | Says |
+|---|---|---|
+| inline, over the sheet | Sorry, the episode template could not be read. What every guest is told is not on this sheet. | The template is there and would not open. |

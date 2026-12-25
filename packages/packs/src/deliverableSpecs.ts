@@ -196,8 +196,10 @@ export interface ScreenNoteSpec {
  *    this: each one is paperwork for a shoot, and a Newsletter is not shot.
  *  - `'reels'` — the Format's sections can be marked as Shorts (`Format.reelCapable`,
  *    ADR 0149 phase 2b). Only Shorts to cut needs it.
+ *  - `'told-to-a-guest'` — the Format has parts its guest is told of (`SectionSlot.toGuest`,
+ *    ADR 0238). Only a guest's sheet needs it.
  */
-export type FormatRequirement = 'spoken-surface' | 'reels'
+export type FormatRequirement = 'spoken-surface' | 'reels' | 'told-to-a-guest'
 
 /**
  * One child node under Deliverables. The tree renders these in order, so which
@@ -918,6 +920,8 @@ export function formatMeets(
         return isSpokenSurface(format)
       case 'reels':
         return format?.reelCapable === true
+      case 'told-to-a-guest':
+        return format?.structureTemplate.some((slot) => slot.toGuest) === true
     }
   })
 }

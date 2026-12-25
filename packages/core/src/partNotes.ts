@@ -30,12 +30,13 @@ export function setPartNote(doc: StudioDocument, sectionId: string, note: PartNo
   return { ...doc, sections: doc.sections.map((held) => (held === section ? next : held)) }
 }
 
-/** Two parts joined: every line asked for in either, the first cue there is, and its place among
- *  what goes first where both had one. */
+/** Two parts joined: every line asked for in either, the first cue there is, its place among what
+ *  goes first where both had one, and off the guest's sheet where either is. */
 export function joinNotes(first: Section, second: Section, merged: Section): void {
   const lines = [mustSayOf(first), mustSayOf(second)].filter((text) => text.trim() !== '').join('\n')
   if (lines) merged.mustSay = lines
   const cue = soundCueOf(first) || soundCueOf(second)
   if (cue) merged.soundCue = cue
   if (second.cutRank === undefined) delete merged.cutRank
+  if (second.offSheet) merged.offSheet = true
 }

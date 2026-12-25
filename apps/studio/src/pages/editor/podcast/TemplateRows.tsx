@@ -10,7 +10,7 @@
  *
  * Precedent: `reference/patterns/an-episode-template.md`, `reference/patterns/an-episode-idea.md`.
  */
-import { Suspense, lazy, useEffect, useState } from 'react'
+import { Suspense, lazy } from 'react'
 import { linkedSectionState, marksOf, updateSection, type Section, type StudioDocument } from '@katib/core'
 import { Bidi, autoDir } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
@@ -18,8 +18,9 @@ import { ChevronDownIcon } from '@/shared/icons'
 import { useWrites } from '@/shared/projectLimit'
 import { useType, type TypeRowProps } from '../typeParts'
 import { FormatsButton } from './FormatsButton'
+import { useSaved } from './saved'
 import { numberWord, useShow } from './show'
-import { episodeOfIdea, inShow, isIdeas, isTemplate, newEpisode } from './startEpisode'
+import { episodeOfIdea, inShow, isIdeas, isTemplate, newEpisode, templateOf } from './startEpisode'
 import './podcast.css'
 
 const Phone = lazy(() => import('./PhoneTemplateRows').then((m) => ({ default: m.PhoneTemplateRow })))
@@ -91,26 +92,6 @@ export function MadeRow({ document, format, push }: TypeRowProps) {
 
 /* ---- A part the template has changed since --------------------------------------------- */
 
-/** The show's template, read whole, and again when it was saved since. */
-function useTemplate(wanted: boolean): StudioDocument | null {
-  const { activeProject, documents, readDocument } = useStudio()
-  const row = wanted ? inShow({ activeProject, documents }).find((doc) => isTemplate(doc.formatId)) : undefined
-  const [held, setHeld] = useState<StudioDocument | null>(null)
-  const { id, updatedAt } = row ?? {}
-  useEffect(() => {
-    if (!id) return
-    let live = true
-    void readDocument(id).then(
-      (doc) => live && setHeld(doc ?? null),
-      () => {},
-    )
-    return () => {
-      live = false
-    }
-  }, [id, updatedAt, readDocument])
-  return held?.id === id ? held : null
-}
-
 export interface ChangedPart {
   /** The words this part took, and the ones the template has now. */
   then: string
@@ -124,10 +105,11 @@ export interface ChangedPart {
 
 /** What the template has changed of one part, or null while it has changed nothing. */
 export function useChangedPart(section: Section | null): ChangedPart | null {
-  const { activeDocument: doc, changeDocument } = useStudio()
+  const studio = useStudio()
+  const { activeDocument: doc, changeDocument } = studio
   const acts = useType()?.acts
   const link = section ? doc?.sectionLinks?.[section.id] : undefined
-  const template = useTemplate(link !== undefined)
+  const template = useSaved(link && templateOf(studio))
   const source = template?.sections.find(({ id }) => id === link?.sourceSectionId)
   if (!doc || !section || !link || !template || !source) return null
   const state = linkedSectionState(link, source.body, section.body)

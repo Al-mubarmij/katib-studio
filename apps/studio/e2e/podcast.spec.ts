@@ -84,11 +84,8 @@ for (const language of LANGUAGES) {
     await shot(page, `${language}-interview`)
 
     await page.getByRole('menuitem', { name: 'File', exact: true }).click()
-    await page.getByRole('menuitem', { name: /^Add document/ }).first().click()
-    // Beside the File menu's own row that adds a project copy.
-    const rows = (await page.getByRole('menuitem', { name: /^Add an? / }).allTextContents()).filter((label) => !label.includes('.ktb'))
-    expect(rows).toEqual(['Add an Episode template', 'Add an Ideas page', 'Add a Questions page', 'Add a Guest page'])
-    await page.keyboard.press('Escape')
+    // Every page a show has one of is here, and a guest is New guest's (`guest.spec.ts`).
+    await expect(page.getByRole('menuitem', { name: /^Add document/ }).first()).toHaveAttribute('aria-disabled', 'true')
     await page.keyboard.press('Escape')
     // A new one has the template's parts round its own (`new-episode.spec.ts`).
     await page.getByRole('menuitem', { name: 'File', exact: true }).click()

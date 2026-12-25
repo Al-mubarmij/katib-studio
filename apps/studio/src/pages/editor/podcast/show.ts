@@ -19,12 +19,15 @@ import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import { errorNotice } from '@/features/session/notice'
 import { useStudio } from '@/features/session/StudioProvider'
 import { useType } from '../typeParts'
+import { guestsOn, showGuests, type Guest } from './guest'
 
 export interface Episode {
   id: string
   /** Its title, or "Untitled". */
   title: string
   doc: StudioDocument
+  /** Who is on it, but those in the Trash. */
+  guests: Guest[]
   season: number
   /** Null for a trailer or a bonus. */
   number: number | null
@@ -47,6 +50,9 @@ export const NONE = '—'
 
 /** What stands where the number does: its number, or what it is. */
 export const numberWord = ({ number, type }: Episode): string => (number === null ? EPISODE_TYPES[type!] : String(number))
+
+/** An episode in a line about others: its number, with its season's where the show has several. */
+export const nameIn = (episode: Episode, seasons: readonly number[]): string => (seasons.length > 1 && episode.number !== null ? `S${episode.season} E${episode.number}` : numberWord(episode))
 
 /** "4 · Edited · 46:10", or by how much it is over in the length's place. */
 export const factsOf = (episode: Episode): string[] => [numberWord(episode), episode.stage.label, episode.over ?? episode.length].filter((fact) => fact !== null)
@@ -124,6 +130,7 @@ export function useShow() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [staleKey, now])
 
+  const guests = useMemo(() => showGuests({ activeProject, activeDocument, documents }), [activeProject, activeDocument, documents])
   const episodes = useMemo<Episode[]>(() => {
     const docs = rows.map((row): StudioDocument => (row.id === openId ? activeDocument! : (kept.get(row.id)?.doc ?? ({ ...row, sections: [] } as unknown as StudioDocument))))
     const numbers = episodeNumbers(docs)
@@ -136,6 +143,7 @@ export function useShow() {
         id: doc.id,
         title: doc.title.trim() || 'Untitled',
         doc,
+        guests: guestsOn(doc, guests),
         season: seasonOf(doc),
         number: numbers.get(doc.id) ?? null,
         type: episodeTypeOf(doc),
@@ -148,7 +156,7 @@ export function useShow() {
     })
     // `now` says an episode that is not open was read or changed.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rows, activeDocument, openId, pace, now])
+  }, [rows, guests, activeDocument, openId, pace, now])
 
   /** Change one episode, open or not. `key` joins one field's typing into one step of Undo. */
   const change = (id: string, edit: (doc: StudioDocument) => StudioDocument, key?: string) => {

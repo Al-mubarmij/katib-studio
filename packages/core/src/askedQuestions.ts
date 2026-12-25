@@ -82,12 +82,12 @@ export interface QuestionPlace {
   before?: boolean
 }
 
-/** Where a question goes with the caret here: after the question it is in, or, from a part that does
- *  not ask, last in the nearest part before it that does, or in the first. Null where none does. */
-export function placeForQuestion(doc: StudioDocument, format: Format | null | undefined, caret: { sectionId: string; position: number } | null): QuestionPlace | null {
+/** Where a question goes with the caret here: after the question it is in, or last in the part whose title
+ *  it is in, or, from a part that does not ask, last in the nearest part before it that does, or in the first. Null where none does. */
+export function placeForQuestion(doc: StudioDocument, format: Format | null | undefined, caret: { sectionId: string; position: number | null } | null): QuestionPlace | null {
   const here = doc.sections.findIndex(({ id }) => id === caret?.sectionId)
   const caretIn = doc.sections[here]
-  if (caret && caretIn && asksIn(caretIn, format)) return { sectionId: caretIn.id, at: caret.position }
+  if (caret && caretIn && asksIn(caretIn, format)) return { sectionId: caretIn.id, at: caret.position ?? caretIn.body.length }
   const asking = doc.sections.filter((section) => asksIn(section, format))
   const nearest = asking.findLast((section) => doc.sections.indexOf(section) < here) ?? asking[0]
   return nearest ? { sectionId: nearest.id, at: nearest.body.length } : null

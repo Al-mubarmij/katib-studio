@@ -1,5 +1,5 @@
 import { Fragment, type ReactNode } from 'react'
-import { markClassName, markSemanticTag, textRuns, type TextMark } from '@katib/core'
+import { markClassName, markSemanticTag, textRuns, type TextMark, type TextRun } from '@katib/core'
 
 /**
  * A stored string, drawn with the writer's own formatting over it (ADR 0035).
@@ -21,13 +21,12 @@ import { markClassName, markSemanticTag, textRuns, type TextMark } from '@katib/
 export function MarkedText({ text, marks }: { text: string; marks: readonly TextMark[] }) {
   const runs = textRuns(text, marks)
   if (runs.length === 1 && runs[0]?.marks.length === 0) return <>{text}</>
-  return (
-    <>
-      {runs.map((run, index) => (
-        <Fragment key={index}>{markedRun(run.text, run.marks)}</Fragment>
-      ))}
-    </>
-  )
+  return <MarkedRuns runs={runs} />
+}
+
+/** The same, for words already cut into runs: a page's blocks (`ManuscriptBlock.runs`). */
+export function MarkedRuns({ runs }: { runs: readonly TextRun[] }) {
+  return runs.map((run, index) => <Fragment key={index}>{markedRun(run.text, run.marks)}</Fragment>)
 }
 
 /** Innermost first, matching `runsToHtml`: the declaration order reads outermost-last. */

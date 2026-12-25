@@ -1422,7 +1422,7 @@ describe("a material's kept file survives a .ktb round-trip (ADR 0244 §1)", () 
 })
 
 describe("a document's place in a season survives a .ktb round-trip (ADR 0238, ADR 0205)", () => {
-  const place = { episodeStage: 'published', season: 2, episodeNumber: 214, episodeType: 'bonus' as const, sequenceStep: { gapDays: 3, reason: 'جواب الحلقة الأولى' }, fromIdea: 'idea-1' }
+  const place = { episodeStage: 'published', season: 2, episodeNumber: 214, episodeType: 'bonus' as const, sequenceStep: { gapDays: 3, reason: 'جواب الحلقة الأولى' }, fromIdea: 'idea-1', guestIds: ['guest-1', 'guest-2'] }
   const roundTrip = (more: Partial<typeof place>) => {
     const bundle = makeBundle()
     bundle.documents[0] = { ...bundle.documents[0]!, ...more }

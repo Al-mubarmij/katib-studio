@@ -328,6 +328,8 @@ export function splitSectionAt(
   if (lanes.length > 0) second.threads = [...lanes]
   // How the words are said is of the words, so both parts have it; the time is the first's.
   if (section.spoken !== undefined) second.spoken = section.spoken
+  // What the guest is not told of stays so in both parts (ADR 0238).
+  if (section.offSheet) second.offSheet = true
   const secondMarks = normaliseTextMarks(shifted, secondBody)
   if (secondMarks.length > 0) second.marks = secondMarks
 

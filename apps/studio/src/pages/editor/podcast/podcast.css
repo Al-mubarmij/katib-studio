@@ -44,13 +44,16 @@
   inline-size: 3.25rem;
 }
 .ep-col--title {
-  inline-size: 36%;
+  inline-size: 30%;
+}
+.ep-col--guest {
+  inline-size: 7.75rem;
 }
 .ep-col--stage {
-  inline-size: 9.5rem;
+  inline-size: 8.75rem;
 }
 .ep-col--length {
-  inline-size: 9.5rem;
+  inline-size: 8.5rem;
 }
 .ep-colhead {
   padding: 0;
@@ -135,6 +138,10 @@
 .ep-cell--length {
   font-variant-numeric: tabular-nums;
 }
+/* Two guests, or a long name, take a second line: a cut name in the other direction loses its start. */
+.ep-cell--guest {
+  white-space: normal;
+}
 .ep-cell--reason bdi {
   display: block;
   overflow: clip;
@@ -216,9 +223,11 @@
     min-block-size: var(--w-touch-target);
   }
 }
-/* Narrow, the season is its numbers, titles, stages and lengths; why each is here is in the
-   Inspector. */
+/* Narrow, the season is its numbers, titles, stages and lengths; who is on each and why it is here
+   are in the Inspector. */
 @container (inline-size < 44rem) {
+  .ep-col--guest,
+  .ep-cell--guest,
   .ep-col--reason,
   .ep-cell--reason {
     display: none;

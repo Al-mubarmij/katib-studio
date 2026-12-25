@@ -69,6 +69,7 @@ export const DOCUMENT_FIELD_HOMES = {
   episodeNumber: 'record',
   episodeType: 'record',
   fromIdea: 'record',
+  guestIds: 'record',
   spark: 'record',
   worries: 'collection',
   obviousTakes: 'record',

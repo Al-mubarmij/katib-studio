@@ -70,7 +70,6 @@ export const LATE_TYPES: readonly LateType[] = [
       { id: 'format.podcast-interview', label: 'Interview' },
       { id: 'format.podcast-conversation', label: 'Conversation' },
       { id: 'format.podcast-solo', label: 'Solo' },
-      { id: 'format.podcast-guest', label: 'Guest' },
     ],
     fetch: () => import('./podcast'),
   },

@@ -828,6 +828,7 @@ function parseSection(value: unknown, path: string): Section {
   if (value.soundCue !== undefined) section.soundCue = value.soundCue as string
   // What goes first when it runs long, the same way (`cutFirst`).
   if (value.cutRank !== undefined) section.cutRank = value.cutRank as number
+  if (value.offSheet === true) section.offSheet = true
   // What it keeps on its words (`pins.ts`): the ones that still need a source (VD-15) and the show's
   // questions (ADR 0238), the same way (`sourceNeedsOf`, `usesIn`).
   for (const [key, pin] of Object.entries(value)) if (isPinKey(key)) Object.assign(section, { [key]: pin })
@@ -1186,6 +1187,8 @@ function parseVersionSnapshot(value: unknown, path: string, expectedDocumentId: 
     if (['string', 'number'].includes(typeof value[field])) Object.assign(snapshot, { [field]: value[field] })
   }
   if (typeof value.fromIdea === 'string') snapshot.fromIdea = value.fromIdea
+  // Who is on it, the same way (`guestIdsOf`).
+  if (Array.isArray(value.guestIds)) snapshot.guestIds = value.guestIds as string[]
   if (value.materials !== undefined) {
     if (!Array.isArray(value.materials)) invalidArchiveField(`${path}.materials`)
     snapshot.materials = value.materials.map((material, index) => {

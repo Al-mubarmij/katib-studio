@@ -180,7 +180,12 @@
       "!dist/assets/PaneSwitch-*.js",
       "!dist/assets/RunOfShow-*.js",
       "!dist/assets/PhoneRunOfShow-*.js",
-      "!dist/assets/OrderRow-*.js"
+      "!dist/assets/OrderRow-*.js",
+      "!dist/assets/BesidePane-*.js",
+      "!dist/assets/GuestBeside-*.js",
+      "!dist/assets/GuestRow-*.js",
+      "!dist/assets/GuestSheet-*.js",
+      "!dist/assets/MarkedText-*.js"
     ],
     "limit": "490 kB",
     "gzip": true
@@ -272,7 +277,7 @@
   {
     "name": "Help window chunk (gzip, on demand)",
     "path": "dist/assets/HelpWindow-*.js",
-    "limit": "29.1 kB",
+    "limit": "29.5 kB",
     "gzip": true
   },
   {
@@ -850,7 +855,7 @@
   {
     "name": "Rehearse timings chunk (gzip, on demand)",
     "path": "dist/assets/RehearsalBar-*.js",
-    "limit": "4.3 kB",
+    "limit": "4.4 kB",
     "gzip": true
   },
   {
@@ -994,7 +999,7 @@
   {
     "name": "A source dragged onto the page chunk (gzip, on demand)",
     "path": "dist/assets/sourceDrag-*.js",
-    "limit": "2.4 kB",
+    "limit": "2.6 kB",
     "gzip": true
   },
   {
@@ -1168,13 +1173,13 @@
   {
     "name": "A shot's speaker on a phone chunk (gzip, on demand)",
     "path": "dist/assets/phoneSpeaker-*.js",
-    "limit": "1.3 kB",
+    "limit": "1.4 kB",
     "gzip": true
   },
   {
     "name": "Dubbing script chunk (gzip, on demand)",
     "path": "dist/assets/DubbingScriptView-*.js",
-    "limit": "1.65 kB",
+    "limit": "1.7 kB",
     "gzip": true
   },
   {
@@ -1352,13 +1357,13 @@
   {
     "name": "The podcast's records chunk (gzip, on demand)",
     "path": "dist/assets/podcast-*.js",
-    "limit": "2.5 kB",
+    "limit": "2.6 kB",
     "gzip": true
   },
   {
     "name": "The podcast's parts chunk (gzip, on demand)",
     "path": "dist/assets/podcastParts-*.js",
-    "limit": "18.5 kB",
+    "limit": "19.8 kB",
     "gzip": true
   },
   {
@@ -1386,9 +1391,51 @@
     "gzip": true
   },
   {
-    "name": "The show's questions beside an episode, styles (gzip, on demand)",
-    "path": "dist/assets/QuestionsBeside-*.css",
-    "limit": "0.8 kB",
+    "name": "The pane a podcast shows its own things in chunk (gzip, on demand)",
+    "path": "dist/assets/BesidePane-*.js",
+    "limit": "0.95 kB",
+    "gzip": true
+  },
+  {
+    "name": "The pane a podcast shows its own things in, styles (gzip, on demand)",
+    "path": "dist/assets/BesidePane-*.css",
+    "limit": "0.85 kB",
+    "gzip": true
+  },
+  {
+    "name": "A guest's page beside an episode chunk (gzip, on demand)",
+    "path": "dist/assets/GuestBeside-*.js",
+    "limit": "1.75 kB",
+    "gzip": true
+  },
+  {
+    "name": "A guest in an episode's rows chunk (gzip, on demand)",
+    "path": "dist/assets/GuestRow-*.js",
+    "limit": "1.75 kB",
+    "gzip": true
+  },
+  {
+    "name": "A guest in an episode's rows, styles (gzip, on demand)",
+    "path": "dist/assets/GuestRow-*.css",
+    "limit": "0.25 kB",
+    "gzip": true
+  },
+  {
+    "name": "The guest's sheet chunk (gzip, on demand)",
+    "path": "dist/assets/GuestSheet-*.js",
+    "limit": "4.5 kB",
+    "gzip": true
+  },
+  {
+    "name": "The guest's sheet, styles (gzip, on demand)",
+    "path": "dist/assets/GuestSheet-*.css",
+    "limit": "0.9 kB",
+    "gzip": true
+  },
+  {
+    "name": "Words with their marks, read chunk (gzip, on demand)",
+    "path": "dist/assets/MarkedText-*.js",
+    "limit": "0.45 kB",
     "gzip": true
   },
   {
@@ -1445,8 +1492,10 @@
       "!dist/assets/historyAndCuts-*.css",
       "!dist/assets/phoneReadAloud-*.css",
       "!dist/assets/podcastParts-*.css",
-      "!dist/assets/QuestionsBeside-*.css",
-      "!dist/assets/RunOfShow-*.css"
+      "!dist/assets/RunOfShow-*.css",
+      "!dist/assets/BesidePane-*.css",
+      "!dist/assets/GuestRow-*.css",
+      "!dist/assets/GuestSheet-*.css"
     ],
     "limit": "41 kB",
     "gzip": true

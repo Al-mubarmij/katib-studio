@@ -26,6 +26,9 @@ export const EPISODE_FORMATS = EPISODE_FORMAT_IDS.map((id) => ({ id, label: form
 /** The show's own documents, as the list of documents knows them. */
 export const inShow = ({ activeProject, documents }: Pick<Work, 'activeProject' | 'documents'>) => documents.filter((doc) => projectIdOf(doc) === activeProject?.id)
 
+/** What every episode of the show has. */
+export const templateOf = (work: Pick<Work, 'activeProject' | 'documents'>) => inShow(work).find(({ formatId }) => isTemplate(formatId))
+
 /** The episode an idea became, while the show has it. */
 export const episodeOfIdea = (work: Pick<Work, 'activeProject' | 'documents'>, ideaId: string) => inShow(work).find((doc) => doc.fromIdea === ideaId)
 
@@ -40,7 +43,7 @@ export async function newEpisode(work: Work, goTo: GoTo, formatId: string, ideaI
   if (!project) return
   const read = readerOf(work)
   const ours = inShow(work)
-  const standing = ours.find((doc) => isTemplate(doc.formatId))
+  const standing = templateOf(work)
   // The episode names its idea, so an idea still waiting for Save is saved by the press that starts it.
   if (ideaId && work.dirty) await work.save()
   let started: StudioDocument | undefined

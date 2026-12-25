@@ -930,6 +930,25 @@ describe('a derived document through a Project Copy', () => {
     expect(imported.find((doc) => doc?.title === 'The night shift')!.fromIdea).toBe(idea)
   })
 
+  it('brings an episode’s guests and what is off their sheet, whose ids are new ones here, in its versions too (ADR 0238)', async () => {
+    const guest = makeDoc({ id: 'guest-doc', title: 'Salma', materials: [] })
+    const episode = { ...makeDoc({ id: 'episode-doc', title: 'The bakery', materials: [] }), guestIds: ['guest-doc', 'not-in-the-file'] }
+    episode.sections = [{ id: 'topic', title: 'The oven', body: '', role: 'topic', offSheet: true }]
+    const project = { ...createProject({ id: 'project-show', now: '2026-12-25T00:00:00.000Z' }), documentIds: [episode.id, guest.id] }
+    const documents = [episode, guest].map((doc) => ({ ...doc, projectId: project.id }))
+    const version = { ...makeVersion(episode.id, 'v1'), snapshot: documents[0]! }
+    const bundle = serializeKtb({ ktbFormatVersion: 1, app: 'katib-studio', appVersion: '0.0.0', project, documents, materials: [], versions: { [episode.id]: [version] } } as unknown as Parameters<typeof serializeKtb>[0])
+    const repository = memoryRepo()
+    await importKtbIntoLibrary(bundle, repository, { store: testStore, newId: sequentialIds('guests') })
+    const imported = await Promise.all((await repository.list()).map(({ id }) => repository.get(id)))
+    const [here, them] = [imported.find((doc) => doc?.title === 'The bakery')!, imported.find((doc) => doc?.title === 'Salma')!]
+    expect(them.id).not.toBe('guest-doc')
+    expect(here.guestIds).toEqual([them.id])
+    expect(here.sections[0]!.offSheet).toBe(true)
+    const [kept] = testStore.versions.listVersions(here.id)
+    expect(kept!.snapshot.guestIds).toEqual([them.id])
+  })
+
   it('keeps the section link but leaves its source pointer verbatim when the script section is already gone', async () => {
     const script = makeDoc({ id: 'script-doc', title: 'Script' })
     const letter = {

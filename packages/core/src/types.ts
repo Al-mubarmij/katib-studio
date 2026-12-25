@@ -208,6 +208,8 @@ export interface SectionSlot {
   lengthApart?: true
   /** A part of this role is read for someone who asked for things to be said (`partNotes.ts`). */
   mustSay?: true
+  /** The guest is told of it: its title goes on the sheet they are sent (`guestSheet.ts`). */
+  toGuest?: true
   min?: number
   max?: number
   hint?: string

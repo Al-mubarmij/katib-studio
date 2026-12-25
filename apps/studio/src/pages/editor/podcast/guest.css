@@ -1,0 +1,21 @@
+/* A guest in an episode's rows, and the episodes in a guest's (ADR 0238 P-2b). Fetched with them. */
+.ep-guest {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+.ep-guest__names {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+  text-align: end;
+  white-space: normal;
+}
+.ep-in__list {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: end;
+}
+.ep-in__list > li + li {
+  margin-block-start: var(--w-space-1);
+}

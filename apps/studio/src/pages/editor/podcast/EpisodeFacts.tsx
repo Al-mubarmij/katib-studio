@@ -20,9 +20,12 @@ import { useAutoGrow } from '@/shared/autoGrow'
 import { useWrites } from '@/shared/projectLimit'
 import { RUNTIME_TARGET_LABEL } from '../RuntimeTargetPointer'
 import type { TypePage, TypeRowProps } from '../typeParts'
+import { isGuest } from './guest'
 import { inView, NONE, TYPE_CHOICES, useShow, type Episode, type Show } from './show'
 import './podcast.css'
 
+export const GuestRow = lazy(() => import('./GuestRow').then((m) => ({ default: m.GuestRow })))
+const GuestEpisodes = lazy(() => import('./GuestRow').then((m) => ({ default: m.GuestEpisodes })))
 const PhoneRows = lazy(() => import('./PhoneEpisodeFacts').then((m) => ({ default: m.PhoneEpisodeRows })))
 
 /** What the writer can change about one episode, for a desk's fields and a phone's alike. */
@@ -122,6 +125,9 @@ function DeskRows({ show, episode }: { show: Show; episode: Episode }) {
           ))}
         </select>
       </Row>
+      <Suspense fallback={null}>
+        <GuestRow show={show} episode={episode} />
+      </Suspense>
     </>
   )
 }
@@ -222,4 +228,13 @@ export function EpisodeRows({ document, push }: TypeRowProps) {
       </div>
     </>
   )
+}
+
+/** The episodes a guest has been on, among the rows of their page. */
+export function GuestRows({ document, format, push }: TypeRowProps) {
+  return isGuest(format.id) ? (
+    <Suspense fallback={null}>
+      <GuestEpisodes id={document.id} push={push} />
+    </Suspense>
+  ) : null
 }

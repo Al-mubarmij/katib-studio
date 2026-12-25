@@ -359,7 +359,7 @@ import { TypeContext, useTypeParts, type TypeActs, type TypePage, type TypeParts
 import { type MenuBarAction, type MenuBarItem } from './MenuBar'
 import { materialName } from './materials/materialName'
 import { chooseFile } from '@/shared/chooseFile'
-import { useClipboardReadable, type CanvasBodySelection, type ParagraphChange, type ParagraphState } from './canvas/useProseCanvas'
+import { sectionIdAt, useClipboardReadable, type CanvasBodySelection, type ParagraphChange, type ParagraphState } from './canvas/useProseCanvas'
 import type { PhoneSectionLine } from './canvas/sectionTools'
 import type { PhoneCommentsAt } from '@/pages/phone/commentsSheet'
 import type { PhonePropertiesReveal } from '@/pages/phone/propertiesSheet'
@@ -1298,6 +1298,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     renameTermEverywhere,
     renameKeywordEverywhere,
     renameDocument,
+    save,
     readJobKeywords,
     loadTheJob,
     projectTerms,
@@ -2100,9 +2101,10 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   const besideMaterial = besideOpen ? materialById(besideMaterialId) : null
   /** Opened with nothing to read: the pane shows its way to add one (the owner, 2026-09-26). */
   const besideEmpty = besideOpen && besideMaterialId === null && (activeDocument?.materials ?? []).length === 0
-  // Something of the type's own in the same pane (a guest's answers), by its id.
+  // Something of the type's own in the same pane (a guest's answers), by its id: there while the
+  // open document has it, so it stays from episode to episode.
   const [ownPane, setOwnPane] = useState<string | null>(null)
-  const OwnPane = ownPane === null ? undefined : typeParts?.pane?.Pane
+  const OwnPane = ownPane !== null && typeParts?.pane?.has(ownPane, activeFormat, studio) ? typeParts.pane.Pane : undefined
   const besideShowing = besideMaterial !== null || besideEmpty || OwnPane !== undefined
 
   /**
@@ -2205,8 +2207,6 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   useEffect(() => {
     if (!activeDocId) return
     setProjectView(null)
-    // The type's own pane stays while the next document has it too: from episode to episode.
-    setOwnPane((shown) => (typeParts?.pane?.rows(typeActs, activeFormat).length ? shown : null))
     setActiveDeliverableId(null)
     setExpandedNodes((current) => {
       const next = new Set(current)
@@ -2762,14 +2762,27 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     }
     setRenamingDocument(inRow ? 'row' : 'bar')
   }, [projectView, setShowNavigator, activeProjectType, activeDocFormatId])
+  const justMade = useRef<string | null>(null)
   const endRename = useCallback(
     (name: string | null) => {
       setRenamingDocument(null)
-      if (name !== null && activeDocId) void renameDocument(activeDocId, name)
+      const made = justMade.current === activeDocId
+      justMade.current = null
+      if (name === null || !activeDocId) return
+      // Its first name is the end of making it, so it is kept with it, as a new folder's is.
+      void renameDocument(activeDocId, name).then(() => (made && !isCompactRef.current ? save() : undefined))
     },
-    [activeDocId, renameDocument],
+    [activeDocId, renameDocument, save],
   )
   useEffect(() => setRenamingDocument(null), [activeDocId, projectView])
+  // A document the type has just made opens with its name being typed, once it is the open one.
+  const [naming, setNaming] = useState<string | null>(null)
+  useEffect(() => {
+    if (naming === null || naming !== activeDocId || projectView !== null) return
+    setNaming(null)
+    justMade.current = activeDocId
+    setRenamingDocument('bar')
+  }, [naming, activeDocId, projectView])
   // The lists a phone's project screen pushes are the open document's, but Materials: another
   // document opens with none pushed.
   useEffect(() => setPhoneList(null), [activeDocId])
@@ -3091,14 +3104,24 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
       if (id !== null) setProjectView(null)
     },
     goToSection: locateSectionInDocument,
+    nameDocument: (id) => {
+      setProjectView(null)
+      setPhoneScreen('document')
+      setNaming(id)
+    },
     showField: (sectionId, control, page) => revealInProperties({ kind: 'role', sectionId, control, page }),
-    caret: () => rangeActions.current?.readCaret() ?? null,
+    caret: () => {
+      const view = rangeActions.current?.view.current
+      const inTitle = view ? sectionIdAt(view.state) : null
+      return rangeActions.current?.readCaret() ?? (inTitle ? { sectionId: inTitle, position: null } : null)
+    },
     selection: () => rangeActions.current?.read() ?? null,
-    landed: (sectionId, { start, end }) => {
+    landed: (sectionId, { start, end, title }) => {
+      if (title && !isCompact) return revealSection(sectionId)
       setPickedSectionId(sectionId)
-      setPendingInsertCaret({ sectionId, position: end, quiet: isCompact })
+      setPendingInsertCaret({ sectionId, position: title ? 0 : end, quiet: isCompact })
       // A finger puts in several with the sheet up, and the keyboard would take its place.
-      if (isCompact) revealSection(sectionId, { at: start, to: end, pulse: false })
+      if (isCompact) revealSection(sectionId, { at: start, to: end, title, pulse: false })
     },
     parts: closedParts,
   }), [projectView, ownLens, showOwnLens, ownPane, locateSectionInDocument, revealInProperties, isCompact, revealSection, closedParts])
@@ -3106,6 +3129,9 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   const typeRows = useMemo(() => typeParts?.commands?.(typeActs, () => studioRef.current), [typeParts, typeActs])
   const OwnLens = projectView === null && ownLens !== null ? typeParts?.lenses?.[ownLens]?.Lens : undefined
   const showsTypeView = projectView !== null && isTypeView(projectView)
+  // A deliverable the type draws itself, where this document's Format carries it.
+  const ownDeliverable = documentDeliverableNodes.find(({ id }) => id === activeDeliverableId)
+  const OwnDeliverable = ownDeliverable && typeParts?.deliverables?.[ownDeliverable.id]
   const OwnView = showsTypeView ? typeParts?.views?.[projectView]?.View : undefined
   // The type's parts could not be fetched: said as any part that was not is, with the writing
   // (on a phone the project's screen) in the place of a view of theirs.
@@ -7308,7 +7334,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
           <Suspense fallback={null}>
           <Beside
             shown={ownPane ?? ''}
-            otherRows={typeParts?.pane?.rows(typeActs, activeFormat)}
+            otherRows={typeParts?.pane?.rows(typeActs, activeFormat, studio)}
             documentWord={documentWord}
             material={besideMaterial}
             materials={activeDocument?.materials ?? []}
@@ -7535,6 +7561,8 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
             // The phone's own screen (ADR 0247 P3C), Deliverables' own `phone` seam.
             phone={phoneBackToProject}
           />
+        ) : projectView === 'deliverables' && OwnDeliverable ? (
+          <OwnDeliverable title={ownDeliverable.label} phone={phoneBackToProject} />
         ) : projectView === 'deliverables' && deliverablesProfile && deliverables ? (
           <DeliverablesView
             document={activeDocument}

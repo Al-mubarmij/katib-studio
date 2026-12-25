@@ -29,6 +29,7 @@ import { useType } from '../typeParts'
 import { StageSelect } from './EpisodeFacts'
 import { episodeMenu } from './episodeMenu'
 import { FormatsButton } from './FormatsButton'
+import { GuestNames } from './GuestNames'
 import { useRowGrid } from './rowGrid'
 import { countsOf, factsOf, inView, NONE, numberWord, useShow, type Episode, type Show } from './show'
 import { newEpisode } from './startEpisode'
@@ -48,6 +49,7 @@ const NEW = 'New episode'
 const COLUMNS = [
   { id: 'number', label: 'No.' },
   { id: 'title', label: 'Title' },
+  { id: 'guest', label: 'Guest' },
   { id: 'stage', label: 'Stage' },
   { id: 'length', label: 'Length' },
   { id: 'reason', label: 'Why this one is here' },
@@ -66,10 +68,12 @@ interface Sort {
   down: boolean
 }
 
+const namesOf = ({ guests }: Episode) => guests.map(({ name }) => name).join(', ')
 const text = (a: string, b: string) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' })
 const BY: Record<Column, (a: Episode, b: Episode) => number> = {
   number: (a, b) => (a.number ?? Infinity) - (b.number ?? Infinity) || 0,
   title: (a, b) => text(a.title, b.title),
+  guest: (a, b) => text(namesOf(a), namesOf(b)),
   stage: (a, b) => EPISODE_STAGES.indexOf(a.stage) - EPISODE_STAGES.indexOf(b.stage),
   length: (a, b) => a.seconds - b.seconds,
   reason: (a, b) => text(a.reason, b.reason),
@@ -278,6 +282,7 @@ function Season({ show, name, rows: given, sort, current, scroller, onMenu, say 
                 </button>
               </span>
             </th>
+            <td className="w-meta ep-cell ep-cell--guest">{episode.guests.length > 0 ? <GuestNames guests={episode.guests} /> : NONE}</td>
             <td className="ep-cell ep-cell--stage" onClick={() => pick(episode)}>
               <StageSelect show={show} episode={episode} label={`Stage of “${episode.title}”`} tabIndex={stop} />
             </td>

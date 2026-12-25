@@ -18,6 +18,7 @@
  */
 import { ENGLISH_SPEAKING_SOURCE, type CheckId, type Format, type SectionSlot, type StructurePart } from '@katib/core'
 import type { BriefProfile } from './briefProfiles'
+import { CALENDARS, NUMERAL_SYSTEMS, SCRIPT_NUMERALS, type DeliverablesProfile } from './deliverableSpecs'
 import { ON_EVERY_FORMAT } from './formats'
 import type { TypeData } from './lateTypes'
 import type { ProjectType } from './projectTypes'
@@ -28,7 +29,7 @@ import type { ProjectType } from './projectTypes'
    outro and the reads are scripted, an interview's topics are not, and one voice alone is. */
 
 const INTRO: SectionSlot = { role: 'intro', label: 'Intro', labels: { ar: 'المقدمة' }, max: 1, said: 'read' }
-const TOPIC: SectionSlot = { role: 'topic', label: 'Topic', labels: { ar: 'محور' }, said: 'notes', asks: true }
+const TOPIC: SectionSlot = { role: 'topic', label: 'Topic', labels: { ar: 'محور' }, said: 'notes', asks: true, toGuest: true }
 const SECTION: SectionSlot = { role: 'section', label: 'Section', labels: { ar: 'القسم' }, seed: false, said: 'notes' }
 const BREAK: SectionSlot = { role: 'break', label: 'Break', labels: { ar: 'فاصل' }, seed: false, said: 'read', lengthApart: true }
 const SPONSOR: SectionSlot = { role: 'sponsor', label: 'Sponsor read', seed: false, said: 'read', mustSay: true }
@@ -184,6 +185,8 @@ export const PODCAST_GUEST_FORMAT: Format = {
   id: 'format.podcast-guest',
   label: 'Guest',
   word: 'page',
+  // Made by the type's own New guest, which asks for the name.
+  standaloneCreation: false,
   structureTemplate: [
     { role: 'who', label: 'Who they are', max: 1 },
     { role: 'why', label: 'Why them', max: 1 },
@@ -281,7 +284,6 @@ export const PODCAST_PROJECT_TYPE: ProjectType = {
   singleDocumentFormatIds: [PODCAST_IDEAS_FORMAT.id, PODCAST_QUESTIONS_FORMAT.id, PODCAST_TEMPLATE_FORMAT.id],
   standaloneFormatIds: [
     ...EPISODE_FORMAT_IDS,
-    PODCAST_GUEST_FORMAT.id,
     PODCAST_IDEAS_FORMAT.id,
     PODCAST_QUESTIONS_FORMAT.id,
     PODCAST_TEMPLATE_FORMAT.id,
@@ -298,10 +300,25 @@ export const PODCAST_PROJECT_TYPE: ProjectType = {
     'terms',
     'keywords',
   ],
+  documentNodes: ['deliverables'],
+  deliverablesProfileId: 'deliverables.podcast',
   deliverableSetIds: [],
   // A tease can be for the next episode (`patterns/a-sponsor-read.md`).
   promisesCross: true,
   briefProfileId: PODCAST_BRIEF_PROFILE.id,
+}
+
+/** What an episode hands over that is made from it each time. */
+export const GUESTS_SHEET = 'deliverable.guests-sheet'
+export const PODCAST_DELIVERABLES_PROFILE: DeliverablesProfile = {
+  id: 'deliverables.podcast',
+  label: 'Podcast',
+  nodes: [{ id: GUESTS_SHEET, label: 'Guest’s sheet', blurb: 'What the guest is sent before the recording.', requires: ['told-to-a-guest'] }],
+  languages: [],
+  arabicRegisters: [],
+  numeralSystems: NUMERAL_SYSTEMS,
+  scriptNumerals: SCRIPT_NUMERALS,
+  calendars: CALENDARS,
 }
 
 export const TYPE_DATA: TypeData = {
@@ -316,4 +333,5 @@ export const TYPE_DATA: TypeData = {
     PODCAST_GUEST_FORMAT,
   ],
   brief: PODCAST_BRIEF_PROFILE,
+  deliverables: PODCAST_DELIVERABLES_PROFILE,
 }

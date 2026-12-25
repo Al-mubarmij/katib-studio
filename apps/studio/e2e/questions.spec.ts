@@ -160,6 +160,12 @@ for (const language of LANGUAGES) {
     await expect(row(page, price)).not.toContainText('In this episode')
     await expect(insert(page, price)).toBeVisible()
     expect(await texts(page)).toEqual([`${one}\n${w.under}`, two, three, four])
+    // In a topic's title, it goes last in that topic.
+    await page.locator('.ProseMirror .pc-section h2 .pc-heading-text', { hasText: w.topics[1] }).click()
+    await insert(page, away).click()
+    await expect.poll(() => texts(page)).toEqual([`${one}\n${w.under}`, two, three, four, away])
+    await undo(page)
+    await expect(row(page, away)).toContainText('Not asked yet')
     const { violations } = await new AxeBuilder({ page }).include('.mr-pane').withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
     expect(violations.map(({ id, nodes }) => `${id}: ${nodes[0]?.html}`)).toEqual([])
   })

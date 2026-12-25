@@ -224,6 +224,61 @@ export function askingDocuments(language: ShowLanguage): StudioDocument[] {
   ]
 }
 
+/** Two guests of the show, what is written about the first, and what every guest is told (drawing
+ *  10). `secret` is in every other field of the episode, the template and the page of the guest. */
+export const GUESTS = {
+  en: {
+    names: ['Salma Osman', 'عمر حداد'],
+    who: 'Runs a bakery in Amman.',
+    talk: ['The oven her grandfather built', 'What the night shift costs', 'لماذا أغلقت المحل'],
+    told: ['We record for an hour, in Amman or from your place.', 'Bring headphones if you have them.'],
+    tellBold: 'We record',
+    secret: 'zanzibar',
+  },
+  ar: {
+    names: ['سلمى عثمان', 'Omar Haddad'],
+    who: 'تدير مخبزًا في عمّان.',
+    talk: ['الفرن الذي بناه جدها', 'ثمن وردية الليل', 'Why she closed the shop'],
+    told: ['نسجل ساعة كاملة في عمّان أو من مكانك.', 'أحضر سماعات إن كانت لديك.'],
+    tellBold: 'نسجل',
+    secret: 'زنجبار',
+  },
+} as const
+
+/** The show with its two guests, the first in two episodes, and `now` with nobody yet, or with
+ *  `on`: an intro, four topics (one with no title, one in the other language), a break and an outro. */
+export function guestDocuments(language: ShowLanguage, on: readonly string[] = []): StudioDocument[] {
+  const w = GUESTS[language]
+  const kept = [{ kind: 'bold' as const, start: 0, end: w.tellBold.length }]
+  const guest = (id: string, title: string, parts: readonly (readonly [string, string])[]) =>
+    ({ id, projectId: 'show', title, formatId: 'format.podcast-guest', status: 'draft', notes: '', materials: [], createdAt: NOW, updatedAt: NOW, sections: parts.map(([role, body]) => ({ id: `${id}-${role}`, role, title: '', body })) }) as unknown as StudioDocument
+  return [
+    ...askingDocuments(language).map((document): StudioDocument => {
+      if (document.id === 'template') return { ...document, sections: document.sections.map((part) => ({ ...part, body: part.role === 'for-guest' ? w.told.join('\n\n') : w.secret, ...(part.role === 'for-guest' && { marks: kept }) })) }
+      if (document.id === 'ask-1' || document.id === 'ask-2') return { ...document, guestIds: ['salma'] }
+      if (document.id !== 'now') return document
+      const [intro, one, two, outro] = document.sections as [StudioDocument['sections'][number], StudioDocument['sections'][number], StudioDocument['sections'][number], StudioDocument['sections'][number]]
+      const hidden = { mustSay: w.secret, soundCue: w.secret, handoffNote: w.secret }
+      return {
+        ...document,
+        ...(on.length > 0 && { guestIds: [...on] }),
+        notes: w.secret,
+        sections: [
+          { ...intro, body: w.secret, ...hidden },
+          { ...one, ...hidden, body: `${w.secret}\n${w.secret}\n\n${one.body}` },
+          { ...two, ...hidden },
+          { id: 'now-untitled', role: 'topic', title: '', body: w.secret },
+          { id: 'now-mixed', role: 'topic', title: w.talk[2], body: '' },
+          { id: 'now-break', role: 'break', title: w.secret, body: w.secret },
+          { ...outro, body: w.secret, ...hidden },
+        ],
+      }
+    }),
+    guest('salma', w.names[0], [['who', w.who], ['why', w.secret], ['talk-about', w.talk.join('\n\n')], ['leave-out', w.secret]]),
+    guest('omar', w.names[1], [['who', ''], ['why', ''], ['talk-about', ''], ['leave-out', '']]),
+  ]
+}
+
 /** An interview of 60 questions in 6 topics and 6,000 words, or a video's script of the same size. */
 export function longDocument(kind: 'interview' | 'video'): StudioDocument {
   const line = SEASON.en.line.trim()

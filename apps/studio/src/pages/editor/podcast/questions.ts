@@ -41,7 +41,7 @@ export function putIn(studio: Pick<StudioValue, 'applyDocumentOperation'>, acts:
 /** The questions of the open episode the selection touches, or the one the caret is in. */
 function questionsHere(doc: StudioDocument | null, acts: TypeActs): { sectionId: string; questions: Question[] } | null {
   const caret = acts.caret()
-  const at = acts.selection() ?? (caret && { sectionId: caret.sectionId, start: caret.position, end: caret.position })
+  const at = acts.selection() ?? (caret && caret.position !== null ? { sectionId: caret.sectionId, start: caret.position, end: caret.position } : null)
   const section = doc?.sections.find(({ id }) => id === at?.sectionId)
   if (!doc || !at || !section || !asksIn(section, formatFor(doc.formatId))) return null
   return { sectionId: section.id, questions: questionsAt(section.body, at.start, at.end) }

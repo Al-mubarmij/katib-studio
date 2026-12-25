@@ -12,90 +12,27 @@
  * `reference/patterns/reading-a-second-document-beside-the-writing.md`; the drag is
  * `reference/patterns/dragging-a-source-onto-the-page.md`'s.
  */
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import type { StudioDocument } from '@katib/core'
 import { askedIn, asksIn, questionsIn, sameWords, type AskedPlace, type Question } from '@katib/core/askedQuestions'
 import { formatFor } from '@katib/packs'
 import { Bidi, autoDir, cn } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
-import { CheckIcon, CloseIcon } from '@/shared/icons'
-import { MoreButton } from '@/pages/phone/MoreButton'
-import { Sheet } from '@/shared/phone/Sheet'
+import { CheckIcon } from '@/shared/icons'
 import { useWrites } from '@/shared/projectLimit'
 import { Tooltip } from '@/shared/Tooltip'
-import { materialRows, PaneSwitch } from '../materials/PaneSwitch'
-import '../materials/materials.css'
 import type { ReadBesidePaneProps } from '../materials/ReadBesidePane'
-import { Resizer } from '../Resizer'
 import { useType } from '../typeParts'
+import { BesidePane } from './BesidePane'
 import { putIn, questionsPage } from './questions'
-import { numberWord, useShow, type Episode } from './show'
-import './questionsBeside.css'
+import { useSaved } from './saved'
+import { nameIn, useShow, type Episode } from './show'
 
-const TITLE = 'Questions'
-const CLOSE = 'Close the questions pane'
-const PANE_ID = 'mr-pane'
-
-/** The show's page of themes, read again as it is saved: undefined while it is on its way, null
- *  where there is none. */
-function useThemes(): StudioDocument | null | undefined {
-  const studio = useStudio()
-  const { readDocument } = studio
-  const page = questionsPage(studio)
-  const [held, setHeld] = useState<StudioDocument | null>()
-  const [id, at] = [page?.id, page?.updatedAt]
-  useEffect(() => {
-    if (id === undefined) return
-    let live = true
-    void readDocument(id).then(
-      (doc) => live && setHeld(doc ?? null),
-      () => live && setHeld(null),
-    )
-    return () => {
-      live = false
-    }
-  }, [id, at, readDocument])
-  return page ? held : null
-}
-
-/** An episode in a line about others: its number, with its season's where the show has several. */
-const nameIn = (episode: Episode, seasons: readonly number[]) => (seasons.length > 1 && episode.number !== null ? `S${episode.season} E${episode.number}` : numberWord(episode))
-
-export function QuestionsBeside(props: ReadBesidePaneProps & { shown: string }) {
-  const { phone, onClose, materials, onShow } = props
-  const rows = [...(props.otherRows ?? []), ...materialRows(materials, null, onShow)]
-  if (phone)
-    return phone.shown ? (
-      <Sheet open title={TITLE} heights={['medium', 'large']} onClose={onClose} close={{ label: CLOSE }} className="qb-sheet" barEnd={rows.length > 1 ? <MoreButton items={rows} menuLabel={TITLE} /> : null}>
-        <Themes phone />
-      </Sheet>
-    ) : null
+export function QuestionsBeside(props: ReadBesidePaneProps) {
   return (
-    <aside id={PANE_ID} className="mr-pane" aria-label={TITLE}>
-      <Resizer
-        edge="start"
-        label="Resize questions pane"
-        value={props.resizerValue}
-        min={props.resizerMin}
-        max={props.resizerMax}
-        defaultValue={props.resizerDefault}
-        controls={PANE_ID}
-        onChange={props.onResizerChange}
-        onResizeStart={props.onResizeStart}
-      />
-      <header className="ed-dock-head mr-pane__head">
-        <div className="mr-pane__titles">
-          <h2 className="w-row-title mr-pane__title qb-title">{TITLE}</h2>
-          <PaneSwitch name="Read beside" rows={[...rows, { kind: 'separator', id: 'material.show-separator' }, ...props.addRows]} />
-        </div>
-        <button type="button" className="ed-dock-collapse mr-pane__close" aria-label={CLOSE} onClick={onClose}>
-          <CloseIcon />
-        </button>
-      </header>
-      <div className="mr-pane__body">
-        <Themes onDragSource={props.onDragSource} />
-      </div>
-    </aside>
+    <BesidePane pane={props} title="Questions" close="Close the questions pane" resize="Resize questions pane">
+      <Themes phone={props.phone !== undefined} onDragSource={props.onDragSource} />
+    </BesidePane>
   )
 }
 
@@ -105,7 +42,7 @@ function Themes({ phone = false, onDragSource }: { phone?: boolean; onDragSource
   const acts = useType()?.acts
   const edits = useWrites()
   const show = useShow()
-  const page = useThemes()
+  const page = useSaved(questionsPage(studio))
   const themes = useMemo(() => (page?.sections ?? []).map(({ id, title, body }) => ({ id, title: title.trim(), questions: questionsIn(body) })).filter(({ questions }) => questions.length > 0), [page])
   const { episodes, seasons } = show
   // Every question of every episode: read again as one changes, not as the pane is drawn.

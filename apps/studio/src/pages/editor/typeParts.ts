@@ -33,10 +33,13 @@ export interface TypeActs {
   showPane: (id: string | null) => void
   /** To a part's heading, or to words of its text, in this document or another. */
   goToSection: (documentId: string, sectionId: string, words?: { start: number; end: number }) => void
-  /** Words just put into the open document: they come into view, and the caret stands after them. */
-  landed: (sectionId: string, words: { start: number; end: number }) => void
-  /** Where the caret is in the writing, or null outside it. */
-  caret: () => { sectionId: string; position: number } | null
+  /** Words just put into the open document, a part's own or its title: they come into view, and the
+   *  caret stands after them. */
+  landed: (sectionId: string, words: { start: number; end: number; title?: boolean }) => void
+  /** A document just made and open: its page, with its name being typed. */
+  nameDocument: (documentId: string) => void
+  /** Where the caret is in the writing, its position null in a part's title, or null outside it. */
+  caret: () => { sectionId: string; position: number | null } | null
   /** The words selected in one part, or null. */
   selection: () => { sectionId: string; start: number; end: number } | null
   /** The parts of the show's closed pages whose rows list them (`closedParts.ts`), by document. */
@@ -85,6 +88,9 @@ export interface TypeParts {
      *  the view, each drawn by the screen with the facts given. */
     Rows?: ComponentType<{ draw: (documentId: string, facts: readonly string[]) => ReactNode }>
   }>>
+  /** What fills the middle for a deliverable of the type's own, by its id in the type's data. The
+   *  episode, the show and the template are read through `useStudio()`. */
+  deliverables?: Readonly<Record<string, ComponentType<{ title: string; phone: { back: { accessibleName: string; onBack: () => void } } }>>>
   /**
    * Rows and cards of the Inspector, in order: under the section's Role (`section`), after its
    * Words (`section-end`), a card of its own under the Section card (`card`), or under the
@@ -103,7 +109,9 @@ export interface TypeParts {
   /** The pane beside the page holding something other than a material, and the rows that show
    *  it in the menu of the pane's title, for the Format of the document that is open. */
   pane?: {
-    rows: (acts: TypeActs, format: Format | null) => MenuBarItem[]
+    rows: (acts: TypeActs, format: Format | null, studio: ReturnType<typeof useStudio>) => MenuBarItem[]
+    /** Whether the document that is open has it: the pane is kept from one to the next while it does. */
+    has: (id: string, format: Format | null, studio: ReturnType<typeof useStudio>) => boolean
     Pane: ComponentType<ReadBesidePaneProps & { shown: string }>
   }
   /** What is drawn on the page itself. `key` says when to draw again; `direction` is the way the

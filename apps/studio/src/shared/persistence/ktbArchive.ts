@@ -1192,6 +1192,10 @@ export async function importKtbIntoLibrary(
     const idea = planned.document.fromIdea
     const ideas = idea && bundle.documents.find(({ sections }) => sections.some(({ id }) => id === idea))
     if (ideas) planned.document.fromIdea = remappedDocuments.get(ideas.id)?.mapSectionId(idea)
+    // Its guests are documents of the show; one the file did not carry is nobody here.
+    for (const held of [planned.document, ...planned.versions.map(({ snapshot }) => snapshot)]) {
+      if (Array.isArray(held.guestIds)) held.guestIds = held.guestIds.flatMap((id) => remappedDocuments.get(id)?.documentId ?? [])
+    }
     if (ancestry?.kind === 'short') {
       const source = remappedDocuments.get(ancestry.sourceDocumentId)
       if (!source) {

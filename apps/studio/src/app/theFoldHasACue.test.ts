@@ -167,6 +167,14 @@ const SCROLLPORTS: Scrollport[] = [
       'Episodes is one table whose rows are contiguous, as the tree\'s are, so there is no ' +
       'gap to beat: the trailing space exceeds a whole row.',
   },
+  {
+    listed: '.gs-view',
+    own: '.gs-view',
+    sheet: 'src/pages/editor/podcast/guestSheet.css',
+    note:
+      'The guest\'s sheet is one page of paper with its ticks beside it: nothing stands between ' +
+      'two things down the port, so there is no gap to beat.',
+  },
 ]
 
 /**

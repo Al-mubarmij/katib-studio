@@ -59,6 +59,7 @@ describe('a question from the show', () => {
   it('goes to the nearest topic before a caret that is in none', () => {
     expect(placeForQuestion(doc(), FORMAT, { sectionId: 'in', position: 0 })).toEqual({ sectionId: 't', at: BODY.length })
     expect(placeForQuestion(doc(), FORMAT, null)).toEqual({ sectionId: 't', at: BODY.length })
+    expect(placeForQuestion(doc(), FORMAT, { sectionId: 't', position: null })).toEqual({ sectionId: 't', at: BODY.length })
     const d = doc()
     const outro = { ...d, sections: [...d.sections, { id: 'out', role: 'outro', title: '', body: '' }] }
     expect(placeForQuestion(outro, FORMAT, { sectionId: 'out', position: 0 })).toEqual({ sectionId: 'u', at: 0 })

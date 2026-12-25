@@ -1,0 +1,137 @@
+/*
+ * The guest's sheet (ADR 0238 P-2b; drawing 10): the page as it will be printed and sent, and a tick
+ * for each topic. Fetched with it. The page is white with black ink in either theme, as a printed
+ * page is (`shared/printSheet.css`).
+ */
+.gs-view {
+  grid-area: stage;
+  min-inline-size: 0;
+  min-block-size: 0;
+  overflow: auto;
+  padding-block-start: var(--w-space-6);
+  padding-inline: var(--w-space-6);
+  background-color: var(--w-surface-page);
+  container-type: inline-size;
+}
+.gs-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--w-space-3);
+  margin-block-end: var(--w-space-4);
+}
+.gs-title {
+  flex: 1;
+  margin: 0;
+  font-family: var(--w-font-reading);
+}
+.gs-failed {
+  margin-block: 0 var(--w-space-4);
+}
+.gs-body {
+  display: grid;
+  grid-template-columns: minmax(0, 34rem) minmax(12rem, 1fr);
+  align-items: start;
+  gap: var(--w-space-6);
+}
+@container (inline-size < 44rem) {
+  .gs-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.gs-paper {
+  min-block-size: 40rem;
+  padding: var(--w-space-12);
+  border-radius: var(--w-radius-control);
+  background: white;
+  color: black;
+  font-family: var(--w-font-reading);
+  font-size: var(--w-text-body);
+  line-height: var(--w-leading-body);
+  text-align: start;
+  overflow-wrap: anywhere;
+  /* The marks' set for a white ground (`warraq.css`). */
+  --w-mark-red: var(--w-mark-light-red);
+  --w-mark-yellow-ink: var(--w-mark-light-yellow-ink);
+  --w-mark-green: var(--w-mark-light-green);
+  --w-mark-teal: var(--w-mark-light-teal);
+  --w-mark-blue: var(--w-mark-light-blue);
+  --w-mark-purple: var(--w-mark-light-purple);
+  --w-mark-red-wash: var(--w-mark-light-red-wash);
+  --w-mark-yellow-wash: var(--w-mark-light-yellow-wash);
+  --w-mark-green-wash: var(--w-mark-light-green-wash);
+  --w-mark-blue-wash: var(--w-mark-light-blue-wash);
+  --w-mark-teal-wash: var(--w-mark-light-teal-wash);
+  --w-mark-purple-wash: var(--w-mark-light-purple-wash);
+  --w-ink-on-mark: var(--w-ink-on-mark-light);
+}
+.gs-show {
+  margin: 0;
+  font-size: var(--w-text-body-sm);
+  opacity: 0.7;
+}
+.gs-episode {
+  margin: 0;
+  margin-block-end: var(--w-space-6);
+  font-size: var(--w-text-page);
+  line-height: var(--w-leading-page);
+  font-weight: var(--w-weight-regular);
+}
+.gs-topics {
+  margin: 0;
+  margin-block-end: var(--w-space-6);
+  padding: 0;
+  list-style: none;
+  border-block-end: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+}
+.gs-topics > li {
+  padding-block: var(--w-space-3);
+  border-block-start: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+}
+.gs-told {
+  margin: 0;
+  margin-block-end: var(--w-space-2);
+  white-space: pre-wrap;
+}
+
+.gs-ticks__title {
+  margin: 0;
+  padding-block: var(--w-space-1) var(--w-space-2);
+}
+.gs-ticks__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.gs-ticks__list > li {
+  border-block-start: 1px solid var(--w-line-hairline);
+}
+.gs-tick {
+  display: flex;
+  align-items: baseline;
+  gap: var(--w-space-3);
+  padding-block: var(--w-space-3);
+}
+label.gs-tick {
+  cursor: pointer;
+}
+.gs-tick > input {
+  flex: none;
+}
+.gs-tick__title {
+  flex: 1;
+  min-inline-size: 0;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.gs-tick__why {
+  display: block;
+}
+
+/* ---- On a phone ------------------------------------------------------------------------ */
+.phone-instrument .gs-paper {
+  min-block-size: 0;
+  margin-inline: var(--w-gutter-phone);
+  margin-block: var(--w-space-3) var(--w-space-6);
+  padding: var(--w-space-6) var(--w-space-4);
+}

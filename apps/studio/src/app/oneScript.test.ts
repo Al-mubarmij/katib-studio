@@ -150,8 +150,8 @@ describe('the from-scratch add is a pack declaration (ADR 0135)', () => {
       .map((format) => format.id)
     // The MESSAGE joined them in ADR 0231: a second Message is a whole alternative
     // written from the same brief, born blank rather than cut from the first.
-    // A show's episodes, guests and pages are each begun blank (ADR 0238).
-    expect(canBeBornBlank).toEqual([SHORT, MESSAGE, NAMING, MICROCOPY, ...PODCAST_DATA.formats.map(({ id }) => id)])
+    // A show's episodes and pages are each begun blank (ADR 0238); a guest has the type's own New guest.
+    expect(canBeBornBlank).toEqual([SHORT, MESSAGE, NAMING, MICROCOPY, ...PODCAST_DATA.formats.map(({ id }) => id).filter((id) => id !== 'format.podcast-guest')])
     // The type's half: which of them THIS job offers. A video project offers the Short
     // and not the campaign's naming sheet; a campaign offers the reverse. Before ADR 0207
     // the generator read the Format's half alone, so a Campaign showed "Add a Short".

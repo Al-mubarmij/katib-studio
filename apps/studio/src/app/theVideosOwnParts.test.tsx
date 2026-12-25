@@ -129,7 +129,7 @@ const EXPECTED: Record<string, TypeRow> = {
     prompter: true,
     frame: false,
     heldBeats: true,
-    nodes: [],
+    nodes: ['deliverable.guests-sheet'],
     pinsPromise: true,
     placeholder: false,
     word: 'template',

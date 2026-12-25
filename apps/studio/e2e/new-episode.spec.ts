@@ -290,10 +290,8 @@ test('the File menu and the palette: an idea to write, an episode to start, and 
   await page.keyboard.type('Salt pans')
 
   await menuitem(page, 'File').click()
-  await page.getByRole('menuitem', { name: /^Add document/ }).first().click()
-  await expect(page.getByRole('menuitem', { name: /^Add an? .* episode$/ })).toHaveCount(0)
-  await expect(page.getByRole('menuitem', { name: 'Add a Guest page' })).toBeVisible()
-  await page.keyboard.press('Escape')
+  await expect(page.getByRole('menuitem', { name: /^Add document/ }).first()).toHaveAttribute('aria-disabled', 'true')
+  await expect(page.getByRole('menuitem', { name: 'New guest' })).toBeVisible()
   await page.keyboard.press('Escape')
 
   // The idea the writer is in, from where a script's section is made into a Short.

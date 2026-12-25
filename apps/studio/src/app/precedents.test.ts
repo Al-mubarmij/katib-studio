@@ -441,6 +441,12 @@ const FROM_PATTERN: readonly string[] = [
   // The show's questions beside an episode (P-2a), from `a-question-bank.md`, and the menu of the
   // pane's title that it shares with the materials.
   'pages/editor/podcast/QuestionsBeside.tsx',
+  // A guest in an episode's rows, their page beside it and the sheet they are sent (P-2b), from
+  // `a-guests-sheet.md`; and the pane the questions and a guest's page share.
+  'pages/editor/podcast/BesidePane.tsx',
+  'pages/editor/podcast/GuestBeside.tsx',
+  'pages/editor/podcast/GuestRow.tsx',
+  'pages/editor/podcast/GuestSheet.tsx',
   'pages/editor/materials/PaneSwitch.tsx',
   // The run of show (P-3b), from `a-run-of-show.md`: the desk's table, a phone's sheet, the words
   // both have, and a part's place among those that go first.

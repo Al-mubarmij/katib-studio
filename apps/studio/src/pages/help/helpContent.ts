@@ -1690,9 +1690,9 @@ const SHARING: HelpPage = {
 const PODCAST: HelpPage = {
   id: 'podcast',
   title: 'A podcast’s episodes',
-  summary: 'Starting an episode, planning its questions, and the season in one table.',
+  summary: 'Starting an episode, planning its questions and its guest, and the season in one table.',
   section: 'The pipeline',
-  keywords: ['podcast', 'episode', 'season', 'trailer', 'bonus', 'stage', 'number', 'show', 'template', 'idea', 'intro', 'outro', 'question', 'interview'],
+  keywords: ['podcast', 'episode', 'season', 'trailer', 'bonus', 'stage', 'number', 'show', 'template', 'idea', 'intro', 'outro', 'question', 'interview', 'guest', 'sheet'],
   blocks: [
     {
       kind: 'para',
@@ -1735,7 +1735,7 @@ const PODCAST: HelpPage = {
       items: [
         {
           term: 'Episode template',
-          note: 'Write the intro, the outro and any part the show has every time in Episode template. The episode’s own parts go where “The episode” stands. Drag the others before or after it, and set the runtime target every episode starts with. For the guest stays in the template.',
+          note: 'Write the intro, the outro and any part the show has every time in Episode template. The episode’s own parts go where “The episode” stands. Drag the others before or after it, and set the runtime target every episode starts with. For the guest is not in the episode: it goes on every guest’s sheet.',
         },
         {
           term: 'New episode',
@@ -1770,6 +1770,26 @@ const PODCAST: HelpPage = {
           term: 'Add to Questions',
           note: 'To keep a question for other episodes, put the cursor in it, or select several, then choose a theme in Add to Questions in the Edit menu. They are kept in the show’s Questions, where a theme is a section.',
           phone: { note: 'To keep a question for other episodes, tap it, then tap Insert, Add to Questions and a theme. They are kept in the show’s Questions, where a theme is a section.' },
+        },
+      ],
+    },
+    {
+      kind: 'facts',
+      items: [
+        {
+          term: 'Guest',
+          note: 'Choose who is on the episode in the Inspector, one guest or several, or press New guest and type the name. A guest’s page lists the episodes they are in.',
+          phone: { note: 'Choose who is on the episode in Properties, one guest or several, or tap New guest and type the name. A guest’s page lists the episodes they are in.' },
+        },
+        {
+          term: 'Guest beside the episode',
+          note: 'Choose it in the View menu to read the guest’s page next to the episode. Insert makes a line of To talk about a topic of the episode, or drag it to its place.',
+          phone: { term: 'Guest beside the episode', note: 'Choose Guest in the page’s More menu to read the guest’s page over the episode. Insert makes a line of To talk about a topic of the episode.' },
+        },
+        {
+          term: 'Guest’s sheet',
+          note: 'What the guest is sent before the recording, under Deliverables: the titles of the topics, and For the guest from the template. The questions and everything else stay with you. Untick a topic to leave it off. Print it, download it as Word, or send it as a page.',
+          phone: { note: 'What the guest is sent before the recording, under Deliverables: the titles of the topics, and For the guest from the template. The questions and everything else stay with you. Untick a topic to leave it off. Print, Download Word and Send a page… are in More.' },
         },
       ],
     },

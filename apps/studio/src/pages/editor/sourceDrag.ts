@@ -24,6 +24,8 @@ export interface DraggedSource {
   /** A paragraph of its own (a show's question): what a drop beside the paragraph at `at` does, or
    *  null where it may not go. */
   between?: (place: { sectionId: string; at: number; before: boolean }) => (() => void) | null
+  /** A part of its own (a line to talk about): what a drop beside a part does. */
+  betweenParts?: (place: { sectionId: string; before: boolean }) => () => void
   /** The words' place in the material, or null where Insert would refuse them; absent for a row. */
   words?: { start: number; end: number; text: string } | null
   /** The words are in the writing. */
@@ -167,6 +169,21 @@ export function followDrag(source: DraggedSource, { view, mayEdit, land, link }:
       if (drop) draw('between', { left: box.left, top: top - LINE_PX / 2, width: box.width, height: LINE_PX })
       return drop
     }
+    if (source.betweenParts) {
+      if (!page?.editable) return null
+      const parts = [...page.dom.querySelectorAll<HTMLElement>('.pc-section[data-section-id]')]
+      const boxes = parts.map((part) => part.getBoundingClientRect())
+      // The nearest edge between two parts: before the first one whose middle is under the pointer.
+      const next = boxes.findIndex((box) => y < box.top + box.height / 2)
+      const at = next === -1 ? parts.length : next
+      const [above, below] = [boxes[at - 1], boxes[at]]
+      const box = below ?? above
+      const beside = parts[below ? at : at - 1]?.dataset.sectionId
+      if (!box || !beside) return null
+      const top = above && below ? (above.bottom + below.top) / 2 : below ? below.top : box.bottom
+      draw('between', { left: box.left, top: top - LINE_PX / 2, width: box.width, height: LINE_PX })
+      return source.betweenParts({ sectionId: beside, before: below !== undefined })
+    }
     if (source.words === undefined) {
       const section = target.closest<HTMLElement>('[data-tree-section-id], .pc-section[data-section-id]')
       const id = section?.dataset.treeSectionId ?? (page ? section?.dataset.sectionId : undefined)
@@ -218,7 +235,7 @@ export function followDrag(source: DraggedSource, { view, mayEdit, land, link }:
     if (!drop && !view?.dom.contains(target)) return
     event.preventDefault()
     event.stopPropagation()
-    if (event.dataTransfer) event.dataTransfer.dropEffect = !drop ? 'none' : source.words === undefined && !source.between ? 'link' : 'copy'
+    if (event.dataTransfer) event.dataTransfer.dropEffect = !drop ? 'none' : source.words === undefined && !source.between && !source.betweenParts ? 'link' : 'copy'
   }
   const onLeave = (event: DragEvent) => {
     // Out of the window. A browser that never says where the pointer went (WebKit) draws the
