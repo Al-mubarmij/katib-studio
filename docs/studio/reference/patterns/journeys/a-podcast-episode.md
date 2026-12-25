@@ -44,3 +44,35 @@ _A journey record (ADR 0237), written from `TEMPLATE.md` for the podcast's first
 | 4 | The idea stays in its list and names its episode | Captivate does not say; Coda keeps it | ADR 0238 |
 | 9 | What is cut goes to Cuts | The studio keeps what is taken out | ADR 0014 |
 | 11 | The hand-off ends at files | Hosting and the feed are past it | ADR 0238 |
+
+## After the recording
+
+_Added 2026-12-26 for ADR 0238 P-4 (`../../podcast-episode-page-2026-12-26.md`). Provenance: Opus 5.6 · subagent. It goes on from step 11, from the finished audio file to an episode that can be uploaded._
+
+- **Who walks it:** a producer, or a host alone; an editor who sends a list of markers; a guest or a sponsor who reads the page by link.
+- **Primary product:** Transistor, whose page for one episode holds the chapters, the people and the notes that name both.
+- **Cross-checks:** Captivate (blocks), Buzzsprout and Podigee (a list read in), Descript (the list copied out), Subtitle Edit (times moved together).
+
+| # | Where | The person does | Meets | Record | Words |
+|---|---|---|---|---|---|
+| 1 | outside | gets the finished file and the editor's markers | — | — | "Export Labels" |
+| 2 | app | opens the chapters | every part with an estimated time | [chapters.md](../chapters.md) | "Chapters" |
+| 3 | app | reads the list in, or types a time | the times of the finished file | [chapters.md](../chapters.md) | "Text Input" |
+| 4 | app | opens the page and writes the opening | the page, the rest filled in | [episode-page.md](../episode-page.md) | "Show Notes" |
+| 5 | app | changes who worked on this one | the credits | [episode-page.md](../episode-page.md) | "People" |
+| 6 | app | chooses what to share | the soundbites | [soundbite.md](../soundbite.md) | "Soundbites" |
+| 7 | app | sends the page to the guest | the page by link | [sending-a-page-for-comments.md](../sending-a-page-for-comments.md) | — |
+| 8 | app | copies the page, or makes the folder | Hand off | [episode-page.md](../episode-page.md) | "Copy all content" |
+| 9 | outside | uploads the file and pastes the page | the host | — | — |
+| 10 | app | marks it published | the episodes | [episodes-in-a-table.md](../episodes-in-a-table.md) | "Status" |
+
+**Counts:** 8 steps in the app · 0 emails · 1 thing that must be written, the opening.
+
+- **The editor is in the project:** steps 2 and 3 are theirs.
+- **No list:** step 3 is one time typed in the middle and the finished length, then a short listen to each.
+- **Shared before it is recorded:** the page goes out with the chapters' titles and no times.
+- **A trailer:** no chapters. The page has its opening and the show's words.
+- **In Arabic:** the same path. The page runs from the right and its times keep Western digits.
+- **On a phone:** the same path. The list is a list whose rows open; the markers are pasted or chosen from Files.
+
+The studio differs in two places. The chapters exist before the recording, since they are the episode's own parts. The path ends at the clipboard or a folder, since hosting is past the hand-off (ADR 0238).

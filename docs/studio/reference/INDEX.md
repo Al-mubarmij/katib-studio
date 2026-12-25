@@ -290,8 +290,7 @@ _A plan or a proposal. It is evidence of how a decision was reached, never the d
 | [website-standard-content-2026-08-30.md](website-standard-content-2026-08-30.md) | 0151 | 2026-08-30 |
 | [working-together-recommendation-2026-09-17.md](working-together-recommendation-2026-09-17.md) | 0234 §A | 2026-09-17 |
 | [youtube-episode-coverage-map-2026-08-27.md](youtube-episode-coverage-map-2026-08-27.md) | 0144 | 2026-08-27 |
-| [podcast-type-design-2026-09-25.md](podcast-type-design-2026-09-25.md) | 0238 L8 | 2026-09-25 |
-| [podcast-first-release-2026-12-25.md](podcast-first-release-2026-12-25.md) | 0238 L8 | 2026-12-25 |
+| [podcast type](podcast-type-design-2026-09-25.md), [first release](podcast-first-release-2026-12-25.md), [episode page](podcast-episode-page-2026-12-26.md) | 0238 L8 | 2026-12-26 |
 | [service-gaps-design-2026-09-25.md](service-gaps-design-2026-09-25.md) | 0240 G | 2026-09-25 |
 | [phone-design-2026-09-26/phone-plan-brief.md](phone-design-2026-09-26/phone-plan-brief.md) | 0247 | 2026-09-26 |
 | [phone-design-2026-09-26/phone-plan-A-the-page.md](phone-design-2026-09-26/phone-plan-A-the-page.md) | 0247 | 2026-09-26 |

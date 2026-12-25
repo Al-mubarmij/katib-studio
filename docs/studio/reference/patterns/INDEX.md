@@ -172,4 +172,4 @@ _A new record gets a row in its commit. A replaced one carries a banner naming i
 | [a-prep-sheet](a-prep-sheet.md) | VD-20 | 2026-12-24 |
 | [dragging-a-source-onto-the-page](dragging-a-source-onto-the-page.md) | VD-21 | 2026-12-24 |
 | [words-to-check](words-to-check.md) | VD-17 | 2026-12-24 |
-| [template](an-episode-template.md), [episodes](episodes-in-a-table.md), [length](a-planned-length.md), [bank](a-question-bank.md), [guest](a-guests-sheet.md), [idea](an-episode-idea.md), [run](a-run-of-show.md), [read](a-sponsor-read.md), [journey](journeys/a-podcast-episode.md) | L8 | 2026-12-25 |
+|[0](an-episode-template.md) [t](episodes-in-a-table.md) [1](a-planned-length.md) [2](a-question-bank.md) [3](a-guests-sheet.md) [4](an-episode-idea.md) [5](a-run-of-show.md) [6](a-sponsor-read.md) [7](episode-page.md) [8](chapters.md) [9](soundbite.md) [j](journeys/a-podcast-episode.md)|L8|2026-12-26|
