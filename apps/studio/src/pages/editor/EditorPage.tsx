@@ -2172,8 +2172,9 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     setBesideOpen(false)
     setOwnPane(null)
   }, [])
+  const materialsShowing = besideShowing && ownPane === null
   const toggleBesidePane = useCallback(() => {
-    if (besideShowing) {
+    if (materialsShowing) {
       closeBeside()
       return
     }
@@ -2185,14 +2186,15 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     }
     setBesideMaterialId(null)
     setBesideOpen(true)
+    setOwnPane(null)
     setProjectView(null)
     setPendingAddFocus(true)
-  }, [besideShowing, besideMaterialId, showBeside, closeBeside])
+  }, [materialsShowing, besideMaterialId, showBeside, closeBeside])
 
   /** Does the pane show this material right now: the per-material menu rows' tick. */
   const isBeside = useCallback(
-    (materialId: string) => besideShowing && !ownPane && besideMaterialId === materialId,
-    [besideShowing, besideMaterialId, ownPane],
+    (materialId: string) => materialsShowing && besideMaterialId === materialId,
+    [materialsShowing, besideMaterialId],
   )
 
   // Opening a different document re-opens ITS branch, so the tree always shows where
@@ -2203,7 +2205,8 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   useEffect(() => {
     if (!activeDocId) return
     setProjectView(null)
-    setOwnPane(null)
+    // The type's own pane stays while the next document has it too: from episode to episode.
+    setOwnPane((shown) => (typeParts?.pane?.rows(typeActs, activeFormat).length ? shown : null))
     setActiveDeliverableId(null)
     setExpandedNodes((current) => {
       const next = new Set(current)
@@ -3015,17 +3018,15 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
    * caret in and pulses. So this is the two moves in order and no third mechanism.
    */
   const locateSectionInDocument = useCallback(
-    (documentId: string, sectionId: string) => {
-      if (documentId === activeDocId && projectView === null && activeDocumentRef.current?.sections.some(({ id }) => id === sectionId)) {
+    (documentId: string, sectionId: string, words?: { start: number; end: number }) => {
+      const reveal = () => revealSection(sectionId, words && { at: words.start, to: words.end, pulse: false })
+      if (!words && documentId === activeDocId && projectView === null && activeDocumentRef.current?.sections.some(({ id }) => id === sectionId)) {
         locateSection(sectionId)
         return
       }
       // Not on the page yet: a view is over it, or an act has just made the document or the section.
-      if (documentId === activeDocId || documentId === studioRef.current.activeDocument?.id) {
-        revealSection(sectionId)
-        return
-      }
-      void openDocument(documentId).then(() => revealSection(sectionId))
+      if (documentId === activeDocId || documentId === studioRef.current.activeDocument?.id) return reveal()
+      void openDocument(documentId).then(reveal)
     },
     [activeDocId, projectView, locateSection, openDocument, revealSection],
   )
@@ -3070,6 +3071,13 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     setPropertiesReveal({ target, token: revealToken.current })
   }, [setShowProperties])
 
+  const projectId = activeProject?.id
+  const closedParts = useClosedParts(
+    activeProjectType,
+    useMemo(() => documents.filter((doc) => projectIdOf(doc) === projectId), [documents, projectId]),
+    activeDocId,
+    readDocument,
+  )
   const typeActs = useMemo<TypeActs>(() => ({
     view: projectView,
     showView: setProjectView,
@@ -3083,7 +3091,15 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     goToSection: locateSectionInDocument,
     showField: (sectionId, control, page) => revealInProperties({ kind: 'role', sectionId, control, page }),
     caret: () => rangeActions.current?.readCaret() ?? null,
-  }), [projectView, ownLens, showOwnLens, ownPane, locateSectionInDocument, revealInProperties])
+    selection: () => rangeActions.current?.read() ?? null,
+    landed: (sectionId, { start, end }) => {
+      setPickedSectionId(sectionId)
+      setPendingInsertCaret({ sectionId, position: end, quiet: isCompact })
+      // A finger puts in several with the sheet up, and the keyboard would take its place.
+      if (isCompact) revealSection(sectionId, { at: start, to: end, pulse: false })
+    },
+    parts: closedParts,
+  }), [projectView, ownLens, showOwnLens, ownPane, locateSectionInDocument, revealInProperties, isCompact, revealSection, closedParts])
   const type = useMemo(() => (typeParts ? { parts: typeParts, acts: typeActs } : null), [typeParts, typeActs])
   const typeRows = useMemo(() => typeParts?.commands?.(typeActs, () => studioRef.current), [typeParts, typeActs])
   const OwnLens = projectView === null && ownLens !== null ? typeParts?.lenses?.[ownLens]?.Lens : undefined
@@ -3780,14 +3796,6 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
         ...(documentStanding.has(doc.id) ? { standing: documentStanding.get(doc.id) } : {}),
       }))
   }, [documents, activeDocument, activeProject, documentStanding])
-  const projectId = activeProject?.id
-  const closedParts = useClosedParts(
-    activeProjectType,
-    useMemo(() => documents.filter((doc) => projectIdOf(doc) === projectId), [documents, projectId]),
-    activeDocId,
-    readDocument,
-  )
-
   /**
    * The job's sequence, derived (ADR 0205): its steps in the project's own document
    * order, each one's declared gap, and the day that follows from them. The OPEN
@@ -5096,9 +5104,9 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     const selection = words ?? rangeActions.current?.read() ?? null
     if (!selection) return
     setPassageTarget(selection)
-    if (!besideShowing) toggleBesidePane()
+    if (!materialsShowing) toggleBesidePane()
     setReaderFocusToken((token) => token + 1)
-  }, [besideShowing, toggleBesidePane])
+  }, [materialsShowing, toggleBesidePane])
 
   /** Mark the selected words, as `load`'s kind of mark; the writer stays put. */
   const markSelected = useCallback((load: () => Promise<{ markWords: (...args: Parameters<typeof MarkWords>) => unknown }>) => {
@@ -5281,10 +5289,10 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
         end: note.anchor.end,
         quote: note.anchor.quote,
       })
-      if (!besideShowing) toggleBesidePane()
+      if (!materialsShowing) toggleBesidePane()
       setReaderFocusToken((token) => token + 1)
     },
-    [besideShowing, locateSection, toggleBesidePane],
+    [materialsShowing, locateSection, toggleBesidePane],
   )
 
   /** Go to the manuscript end of a link — or to its section when that end detached. */
@@ -6094,7 +6102,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
       canLinkSourcePassage: canAddComment,
       readBeside: toggleReadBeside,
       toggleBesidePane,
-      besidePaneOpen: besideShowing,
+      besidePaneOpen: materialsShowing,
       isBeside,
       // The material a right-click just picked (ADR 0040 second addendum) — what
       // `edit.openMaterial`, `edit.removeMaterial` and `view.readBesideMaterial` act
@@ -6231,7 +6239,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
       openPassageTarget,
       toggleReadBeside,
       toggleBesidePane,
-      besideShowing,
+      materialsShowing,
       isBeside,
       pickedMaterial,
       openMaterial,
@@ -6346,7 +6354,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
       press: () => showProjectView(view),
     })),
     { kind: 'separator', id: 'sep-panels' },
-    { kind: 'toggle', label: 'Materials', Icon: BookIcon, pressed: besideShowing, press: toggleBesidePane },
+    { kind: 'toggle', label: 'Materials', Icon: BookIcon, pressed: materialsShowing, press: toggleBesidePane },
     {
       kind: 'toggle',
       label: 'Shelf',
@@ -7297,7 +7305,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
           <Suspense fallback={null}>
           <Beside
             shown={ownPane ?? ''}
-            otherRows={typeParts?.pane?.rows(typeActs)}
+            otherRows={typeParts?.pane?.rows(typeActs, activeFormat)}
             documentWord={documentWord}
             material={besideMaterial}
             materials={activeDocument?.materials ?? []}

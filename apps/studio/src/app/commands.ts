@@ -360,6 +360,8 @@ export type Command = CommandAvailability & {
   displayShortcut?: string
   /** Rows sharing a group sit together; a separator is drawn where the group changes. */
   group?: string
+  /** A row the open project's type adds, where it follows another in its menu: that one's id. */
+  after?: string
   /** Default true. Use sparingly — prefer disabled over hidden. */
   visible?: (ctx: CommandContext) => boolean
   /** When set, the row renders as a checkable toggle (a ✓ when true). */
@@ -3120,6 +3122,10 @@ export function resolveCommands(ctx: CommandContext): Command[] {
       }
       out.splice(at, 0, command)
     }
+  }
+  for (const row of out.filter(({ after }) => after)) {
+    out.splice(out.indexOf(row), 1)
+    out.splice(out.findIndex(({ id }) => id === row.after) + 1, 0, row)
   }
   return out
 }

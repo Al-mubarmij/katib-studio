@@ -155,7 +155,7 @@ function BackRow({ label, onBack, rowRef, onKeyDown }: RowWiring & { label: stri
 
 /** A group's row: its name, the choice in force trailing where it holds one, the chevron. A
  *  dimmed group's reason is its second line, as a dimmed row's is. */
-function GroupRow({
+export function GroupRow({
   group,
   onOpen,
   rowRef,
@@ -197,7 +197,7 @@ function GroupRow({
 }
 
 /** A dimmed row's label with its reason as the second line, which also describes the row. */
-function ReasonedLabel({ label, reason, id }: { label: string; reason: string; id: string }) {
+export function ReasonedLabel({ label, reason, id }: { label: string; reason: string; id: string }) {
   return (
     <span className="ed-menu-label ed-menu-label--reasoned">
       <span>{label}</span>

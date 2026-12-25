@@ -1,6 +1,7 @@
 /**
  * What the podcast draws on the page itself: each part's length (`PartCard.tsx`), its sound cue
- * (`soundCue.tsx`), and in the template the place of the episode.
+ * (`soundCue.tsx`), an interview's question numbers (`questionNumbers.ts`), and in the template the
+ * place of the episode.
  *
  * In the template, "The episode" is a place and not a part to write in: it stands between two
  * rules in the quieter ink, takes no caret and has no tools of its own. It moves by the tree and the Outline as any part does, and it cannot be
@@ -10,6 +11,7 @@ import { Decoration } from 'prosemirror-view'
 import { EPISODE_PLACE } from '@katib/core/episodeBirth'
 import type { TypeOnPage, TypeParts } from '../typeParts'
 import { partsPage } from './PartCard'
+import { questionNumbers } from './questionNumbers'
 import { cuesPage } from './soundCue'
 import { isTemplate } from './startEpisode'
 import './podcast.css'
@@ -42,4 +44,4 @@ function together(...all: readonly (TypeOnPage | null)[]): TypeOnPage | null {
   }
 }
 
-export const page: NonNullable<TypeParts['page']> = (read) => together(partsPage(read), episodePlace(read), cuesPage(read))
+export const page: NonNullable<TypeParts['page']> = (read) => together(partsPage(read), episodePlace(read), cuesPage(read), questionNumbers(read))

@@ -274,6 +274,7 @@ const TABLET_PAGE_HEAD: readonly Entry[] = [
   'break',
   { prefix: 'type.document.' },
   { prefix: 'type.insert.' },
+  { prefix: 'type.keep.' },
   'break',
   { group: 'View', entries: TABLET_VIEW },
   { group: 'Export', entries: [{ prefix: 'file.export.' }] },
@@ -578,6 +579,8 @@ const INSERT: readonly Entry[] = [
   { ids: ['edit.splitSection'] },
   'break',
   { ids: ['edit.addTake', 'edit.addHeldBeat'] },
+  'break',
+  { prefix: 'type.keep.' },
 ]
 
 /** The Insert sheet's rows, resolved against the live context (§6.6). */

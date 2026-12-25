@@ -16,7 +16,7 @@ import type { ExportedFile } from './export'
 import { foldDigitsToWestern, isNumeralSystem, toNumerals, type NumeralSystem } from './numerals'
 import { bodyParagraphRanges, firstStrongDirection, paragraphDirectionAt, paragraphDirectionsOf, type ParagraphDirection } from './paragraphDirection'
 import type { OutgoingCalendar } from './publishChrome'
-import { placeSourceNeeds } from './sourceNeeds'
+import { placePins } from './pins'
 import type { DurableTextRange } from './textRange'
 
 /** A family of digits for every number, or for each number the digits of the writing around it. */
@@ -179,7 +179,7 @@ export function inShownNumerals(doc: StudioDocument, numerals: ScriptNumerals | 
     })
     bodies.set(id, { typed: body, shown })
     if (marks.length > 0) marked.push({ id, body: shown, marks })
-    return placeSourceNeeds({ ...section, title: line(section.title), body: shown }, (need) => moved(need, id))
+    return placePins({ ...section, title: line(section.title), body: shown }, (pin) => moved(pin, id))
   })
 
   const next: StudioDocument = {

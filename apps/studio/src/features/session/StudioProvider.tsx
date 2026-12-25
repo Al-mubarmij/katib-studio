@@ -764,7 +764,7 @@ export interface StudioValue {
   // writer-typed text the same checks judge but is not prose in the manuscript. The door
   // was always about the whole DOCUMENT, and the narrower name would have misled the
   // next reader.
-  applyDocumentOperation: (run: (doc: StudioDocument) => StudioDocument, options?: { coalesceKey?: string }) => void
+  applyDocumentOperation: (run: (doc: StudioDocument) => StudioDocument, options?: { coalesceKey?: string; record?: boolean }) => void
   /** Set a section's threads (the named lanes it belongs to) — tagging from the manuscript. */
   setSectionThreads: (sectionId: string, threads: string[]) => void
   /** Say what a section IS, from the Format's own roles — or take the role off (`null`). */

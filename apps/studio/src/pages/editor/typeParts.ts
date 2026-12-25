@@ -14,12 +14,12 @@
 import { createContext, useContext, useEffect, useState, type ComponentType, type ReactNode } from 'react'
 import type { EditorState } from 'prosemirror-state'
 import type { Decoration } from 'prosemirror-view'
-import type { Format, Section, StudioDocument } from '@katib/core'
+import type { Format, Project, Section, StudioDocument } from '@katib/core'
 import type { HeadingNote } from './canvas/headingLine'
 import type { MenuBarItem } from './MenuBar'
 import type { ReadBesidePaneProps } from './materials/ReadBesidePane'
 import type { useStudio } from '@/features/session/StudioProvider'
-import { isTypeView, type ProjectViewId, type TypeViewId } from './projectTreeModel'
+import { isTypeView, type ProjectViewId, type TreePart, type TypeViewId } from './projectTreeModel'
 
 /** What the page lends a type's parts. */
 export interface TypeActs {
@@ -31,10 +31,16 @@ export interface TypeActs {
   showLens: (id: string | null) => void
   pane: string | null
   showPane: (id: string | null) => void
-  /** To a part's heading, in this document or another. */
-  goToSection: (documentId: string, sectionId: string) => void
+  /** To a part's heading, or to words of its text, in this document or another. */
+  goToSection: (documentId: string, sectionId: string, words?: { start: number; end: number }) => void
+  /** Words just put into the open document: they come into view, and the caret stands after them. */
+  landed: (sectionId: string, words: { start: number; end: number }) => void
   /** Where the caret is in the writing, or null outside it. */
   caret: () => { sectionId: string; position: number } | null
+  /** The words selected in one part, or null. */
+  selection: () => { sectionId: string; start: number; end: number } | null
+  /** The parts of the show's closed pages whose rows list them (`closedParts.ts`), by document. */
+  parts: Readonly<Record<string, readonly TreePart[]>>
   /** To the Inspector, on a part, with the caret in the control of this id; on a phone, to the
    *  page of Properties that holds it. */
   showField: (sectionId: string, id: string, page?: TypePage) => void
@@ -83,19 +89,20 @@ export interface TypeParts {
     Lens: ComponentType<{ phone: boolean; onClose: () => void }>
   }>>
   /** The pane beside the page holding something other than a material, and the rows that show
-   *  it in the menu of the pane's title. */
+   *  it in the menu of the pane's title, for the Format of the document that is open. */
   pane?: {
-    rows: (acts: TypeActs) => MenuBarItem[]
+    rows: (acts: TypeActs, format: Format | null) => MenuBarItem[]
     Pane: ComponentType<ReadBesidePaneProps & { shown: string }>
   }
-  /** What is drawn on the page itself. `key` says when to draw again. */
-  page?: (read: { document: StudioDocument; format: Format; language: string | null; tempo: number; acts: TypeActs }) => TypeOnPage | null
+  /** What is drawn on the page itself. `key` says when to draw again; `direction` is the way the
+   *  document's lines run. */
+  page?: (read: { document: StudioDocument; format: Format; language: string | null; direction: 'rtl' | 'ltr'; project: Project | null; tempo: number; acts: TypeActs }) => TypeOnPage | null
   /**
    * Rows for the menus and the palette, in the registry's own shape (`app/commands.ts`'s
-   * `Command`). A phone's menus take them by id: `type.document.`, `type.section.` and
-   * `type.insert.` on the page's More, a heading's menu and Insert, `type.project.` on the
-   * project's More, `type.new.` on its create button; a row in a submenu here is in a group
-   * of that name there. `studio` reads the work as it is when a row is pressed.
+   * `Command`). A phone's menus take them by id: `type.document.` and `type.section.`
+   * on the page's More and a heading's menu, `type.insert.` (a part to add) and `type.keep.` (what
+   * is kept of the writing) on Insert, `type.project.` on the project's More, `type.new.` on its
+   * create button; a row in a submenu here is in a group of that name there. `studio` reads the work as it is when a row is pressed.
    */
   commands?: (acts: TypeActs, studio: () => ReturnType<typeof useStudio>) => readonly unknown[]
 }

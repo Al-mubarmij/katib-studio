@@ -631,8 +631,8 @@ export function ProseCanvas({
 
   const type = useType()
   const own = useMemo(
-    () => (!lensOn && activeDocument && activeFormat && type?.parts.page?.({ document: activeDocument, format: activeFormat, language: contentLanguage ?? null, tempo, acts: type.acts })) || null,
-    [lensOn, activeDocument, activeFormat, type, contentLanguage, tempo],
+    () => (!lensOn && activeDocument && activeFormat && type?.parts.page?.({ document: activeDocument, format: activeFormat, language: contentLanguage ?? null, direction: lineDirection, project: activeProject, tempo, acts: type.acts })) || null,
+    [lensOn, activeDocument, activeFormat, type, contentLanguage, lineDirection, activeProject, tempo],
   )
 
   // What each section's tool row is showing. Every fact comes from its existing owner:

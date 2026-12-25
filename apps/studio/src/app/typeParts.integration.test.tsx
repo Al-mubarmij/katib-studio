@@ -37,7 +37,7 @@ vi.mock('@/pages/editor/podcast/podcastParts', async () => {
       draw: (state) => [Decoration.widget(state.doc.content.size, () => Object.assign(window.document.createElement('b'), { className: 't-mark' }))],
     }),
     commands: (acts, studio) => ((at.acts = acts), [
-      { id: 'type.document.questions', label: 'Questions beside the episode', menu: ['View'], group: 'panels', run: () => { at.ran.push(studio().activeDocument!.title); acts.showPane('questions') } },
+      { id: 'type.document.questions', label: 'Questions beside the episode', menu: ['View'], after: 'view.materialsBeside', run: () => { at.ran.push(studio().activeDocument!.title); acts.showPane('questions') } },
     ]),
   }
   return { PARTS }
@@ -121,7 +121,10 @@ describe("a type's own parts", () => {
     expect([one('.t-section-end'), one('.t-card'), one('.t-mark')].every(Boolean)).toBe(true)
 
     click([...host.querySelectorAll('.ed-menu-top')].find((menu) => menu.textContent?.trim() === 'View'))
-    click([...document.querySelectorAll('.ed-menu-item')].find((row) => row.textContent?.includes('Questions beside the episode')))
+    const rows = [...document.querySelectorAll('.ed-menu-item')]
+    const own = rows.findIndex((row) => row.textContent?.includes('Questions beside the episode'))
+    expect(rows[own - 1]?.textContent).toContain('Materials beside')
+    click(rows[own])
     await shown('.t-pane')
     expect(at.ran).toEqual(['Episode template'])
     expect(one('.t-pane')?.textContent).toBe('questions')

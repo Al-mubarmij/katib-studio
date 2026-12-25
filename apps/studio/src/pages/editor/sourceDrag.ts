@@ -18,9 +18,12 @@ import { firstStrongDirection, type ParagraphDirection } from '@katib/core'
 import { bodyPointPosition } from './canvas/find'
 import { bodyOffsetAt } from './canvas/useProseCanvas'
 
-/** What is in the hand: a material's row, or words of its text. */
+/** What is in the hand: a material's row, words of its text, or a paragraph of its own. */
 export interface DraggedSource {
   materialId: string
+  /** A paragraph of its own (a show's question): what a drop beside the paragraph at `at` does, or
+   *  null where it may not go. */
+  between?: (place: { sectionId: string; at: number; before: boolean }) => (() => void) | null
   /** The words' place in the material, or null where Insert would refuse them; absent for a row. */
   words?: { start: number; end: number; text: string } | null
   /** The words are in the writing. */
@@ -107,6 +110,14 @@ export function lineAt(view: EditorView, pos: number, words: string, pointerY: n
   return before.way !== way && after.way === way ? after : before
 }
 
+/** The place in the writing at a point of the screen. */
+function bodyAt(page: EditorView, x: number, y: number) {
+  const found = page.posAtCoords({ left: x, top: y })
+  const body = found && bodyOffsetAt(page.state, found.pos)
+  const pos = body && bodyPointPosition(page.state.doc, body.sectionId, body.offset)
+  return body && pos !== null ? { ...body, pos } : null
+}
+
 let endLast: (() => void) | null = null
 
 /** Follow the drag that has just begun, until it is dropped, given up or another begins. */
@@ -129,13 +140,13 @@ export function followDrag(source: DraggedSource, { view, mayEdit, land, link }:
   }
 
   /** Draw the line or the outline over the page, in its own scroll, so it moves with the words. */
-  const draw = (kind: 'line' | 'section', box: { left: number; top: number; width: number; height: number }) => {
+  const draw = (kind: 'line' | 'section' | 'between', box: { left: number; top: number; width: number; height: number }) => {
     const parent = view?.dom.offsetParent
     if (!parent) return
     const frame = parent.getBoundingClientRect()
     mark.dataset.sourceDrop = kind
     // Borders, not a fill: a forced-colours window keeps a border and drops a background.
-    mark.style.cssText = `position:absolute;box-sizing:border-box;pointer-events:none;z-index:1;border:0 solid var(--w-accent-nile);border-width:${kind === 'line' ? `0 0 0 ${LINE_PX}px` : `${LINE_PX}px`};left:${box.left - frame.left - parent.clientLeft + parent.scrollLeft}px;top:${box.top - frame.top - parent.clientTop + parent.scrollTop}px;width:${box.width}px;height:${box.height}px`
+    mark.style.cssText = `position:absolute;box-sizing:border-box;pointer-events:none;z-index:1;border:0 solid var(--w-accent-nile);border-width:${{ line: `0 0 0 ${LINE_PX}px`, between: `${LINE_PX}px 0 0`, section: `${LINE_PX}px` }[kind]};left:${box.left - frame.left - parent.clientLeft + parent.scrollLeft}px;top:${box.top - frame.top - parent.clientTop + parent.scrollTop}px;width:${box.width}px;height:${box.height}px`
     parent.append(mark)
   }
 
@@ -144,6 +155,18 @@ export function followDrag(source: DraggedSource, { view, mayEdit, land, link }:
     clear()
     if (!mayEdit || !target) return null
     const page = view?.dom.contains(target) ? view : null
+    if (source.between) {
+      const body = page?.editable ? bodyAt(page, x, y) : null
+      const paragraph = body && page!.nodeDOM(page!.state.doc.resolve(body.pos).before())
+      if (!(paragraph instanceof HTMLElement)) return null
+      const box = paragraph.getBoundingClientRect()
+      const before = y < box.top + box.height / 2
+      const drop = source.between({ sectionId: body!.sectionId, at: body!.offset, before })
+      // The middle of the space between two paragraphs: each has half of it.
+      const top = before ? box.top - parseFloat(getComputedStyle(paragraph).marginBlockStart) : box.bottom
+      if (drop) draw('between', { left: box.left, top: top - LINE_PX / 2, width: box.width, height: LINE_PX })
+      return drop
+    }
     if (source.words === undefined) {
       const section = target.closest<HTMLElement>('[data-tree-section-id], .pc-section[data-section-id]')
       const id = section?.dataset.treeSectionId ?? (page ? section?.dataset.sectionId : undefined)
@@ -160,11 +183,9 @@ export function followDrag(source: DraggedSource, { view, mayEdit, land, link }:
     }
     const { words } = source
     if (!page?.editable || !words) return null
-    const found = page.posAtCoords({ left: x, top: y })
-    const body = found && bodyOffsetAt(page.state, found.pos)
-    const pos = body && bodyPointPosition(page.state.doc, body.sectionId, body.offset)
-    if (!body || pos === null) return null
-    const line = lineAt(page, pos, words.text, y)
+    const body = bodyAt(page, x, y)
+    if (!body) return null
+    const line = lineAt(page, body.pos, words.text, y)
     if (line) draw('line', { left: line.x - LINE_PX / 2, top: line.top, width: LINE_PX, height: line.bottom - line.top })
     return () => {
       land(source.materialId, words.start, words.end, { sectionId: body.sectionId, at: body.offset })
@@ -197,7 +218,7 @@ export function followDrag(source: DraggedSource, { view, mayEdit, land, link }:
     if (!drop && !view?.dom.contains(target)) return
     event.preventDefault()
     event.stopPropagation()
-    if (event.dataTransfer) event.dataTransfer.dropEffect = !drop ? 'none' : source.words === undefined ? 'link' : 'copy'
+    if (event.dataTransfer) event.dataTransfer.dropEffect = !drop ? 'none' : source.words === undefined && !source.between ? 'link' : 'copy'
   }
   const onLeave = (event: DragEvent) => {
     // Out of the window. A browser that never says where the pointer went (WebKit) draws the

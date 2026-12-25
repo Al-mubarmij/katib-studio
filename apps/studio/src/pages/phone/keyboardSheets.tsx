@@ -31,7 +31,8 @@
  * desk's context menu and a phone's overflow menu already share (ADR 0046).
  *
  * Insert is the desk's Insert and Edit menus' groups and words (`app/phoneMenus.ts`'s
- * `buildPhoneInsertMenu`), the same three primitives, one list, no pushed pages.
+ * `buildPhoneInsertMenu`), the same three primitives, one list. A group's row (a type's own:
+ * `typeParts.ts`) pushes its rows, as Format's Arabic does.
  */
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { cn } from '@katib/ui'
@@ -50,7 +51,7 @@ import {
   type CaretPlace,
   type MenuWiring,
 } from '@/pages/editor/ContextMenu'
-import type { MenuBarItem } from '@/pages/editor/MenuBar'
+import type { MenuBarItem, MenuBarSubmenu } from '@/pages/editor/MenuBar'
 import { CheckIcon, ChevronLeftIcon } from '@/shared/icons'
 import { CommentIcon, PlusIcon } from '@/shared/icons'
 import { KeyboardIcon, RedoIcon, UndoIcon } from '@/shared/phone/icons'
@@ -60,6 +61,7 @@ import { KEYBOARD_AT_LEAST } from '@/shared/phone/visualViewportFrame'
 import { backTo } from '@/shared/phone/phoneWords'
 import { Tooltip } from '@/shared/Tooltip'
 import { toastFoot } from '@/shared/phone/toastFoot'
+import { GroupRow, ReasonedLabel } from './menuOnAPhone'
 import './keyboardSheets.css'
 
 /** The four marks the Format sheet draws itself; Highlight and Text colour are rows (below). */
@@ -374,24 +376,40 @@ function KeyboardPlace({
 
 /**
  * A command row, dimmed with its reason as a second line unless the label already gives it
- * (`app/phoneMenus.ts`'s own rule) — the same shape `pages/phone/menuOnAPhone.tsx` draws for a
- * phone's other menus, kept small and local here rather than imported: that file's version is
- * wired to its own group-and-sheet machinery this embedded list does not have.
+ * (`app/phoneMenus.ts`'s own rule), with `pages/phone/menuOnAPhone.tsx`'s own group row and
+ * reasoned label. The list is local: that file's own is wired to its group-and-sheet machinery,
+ * which this embedded one does not have.
  */
 function KeyboardMenuRows({
   items,
   wiring,
+  onOpen,
   destructive = [],
 }: {
   items: readonly MenuBarItem[]
   wiring: MenuWiring
+  onOpen?: (group: MenuBarSubmenu) => void
   destructive?: readonly string[]
 }) {
   return (
     <>
       {items.map((item) => {
         if (item.kind === 'separator') return <div key={item.id} className="ed-menu-sep" role="separator" />
-        if (item.kind !== 'action') return null
+        if (item.kind === 'submenu') {
+          const open = () => {
+            if (!item.disabled) onOpen?.(item)
+          }
+          return (
+            <GroupRow
+              key={item.id}
+              group={item}
+              reasonId={`${item.id}-reason`}
+              onOpen={open}
+              rowRef={wiring.rowRef(item.id)}
+              onKeyDown={(event) => wiring.onItemKeyDown(item.id, open, event)}
+            />
+          )
+        }
         const reason = item.disabled ? item.disabledReason : undefined
         const reasonId = `${item.id}-reason`
         return (
@@ -406,16 +424,7 @@ function KeyboardMenuRows({
             aria-label={reason ? item.label : undefined}
             aria-describedby={reason ? reasonId : undefined}
           >
-            {reason ? (
-              <span className="ed-menu-label ed-menu-label--reasoned">
-                <span>{item.label}</span>
-                <span id={reasonId} className="ed-menu-reason">
-                  {reason}
-                </span>
-              </span>
-            ) : (
-              <span className="ed-menu-label">{item.label}</span>
-            )}
+            {reason ? <ReasonedLabel label={item.label} reason={reason} id={reasonId} /> : <span className="ed-menu-label">{item.label}</span>}
             {item.checked !== undefined && <RowTick checked={item.checked} />}
           </MenuRow>
         )
@@ -430,17 +439,19 @@ function EmbeddedMenu({
   items,
   onClose,
   view,
+  onOpen,
   destructive,
 }: {
   label: string
   items: readonly MenuBarItem[]
   onClose: () => void
   view: string
+  onOpen?: (group: MenuBarSubmenu) => void
   destructive?: readonly string[]
 }) {
   const rootRef = useRef<HTMLDivElement>(null)
   const wiring = useMenuWiring(rootRef, {
-    keys: items.filter((item) => item.kind === 'action').map((item) => item.id),
+    keys: items.filter((item) => item.kind !== 'separator').map((item) => item.id),
     onClose,
     anchor: null,
     view,
@@ -460,7 +471,7 @@ function EmbeddedMenu({
     // sheet: `documentScreen.tsx` imports `MoreButton`, whose own module preloads it
     // (`ContextMenu.tsx`'s `preloadPhoneMenu`) the moment a phone document mounts.
     <MenuList rootRef={rootRef} label={label} className={cn('pc-keyboard-menu', 'phone-menu')}>
-      <KeyboardMenuRows items={items} wiring={wiring} destructive={destructive} />
+      <KeyboardMenuRows items={items} wiring={wiring} onOpen={onOpen} destructive={destructive} />
     </MenuList>
   )
 }
@@ -703,11 +714,19 @@ function caretRows({ caret, comment, links, material, name, viewComment, openLin
 
 /** Insert ("+"): the desk's Insert and Edit acts, one list, the registry's own rows. */
 export function InsertSheet({ menu, onClose }: InsertSheetProps) {
+  const [group, setGroup] = useState<MenuBarSubmenu | null>(null)
+  if (group) {
+    return (
+      <KeyboardPlace title={group.label} back={{ to: 'Insert', onBack: () => setGroup(null) }} onShowKeyboard={onClose}>
+        <EmbeddedMenu label={group.label} items={group.items} onClose={onClose} view={group.id} />
+      </KeyboardPlace>
+    )
+  }
   const built = menu()
   const items = built.atCaret ? [...caretRows(built.atCaret), ...built.items] : built.items
   return (
     <KeyboardPlace title="Insert" onShowKeyboard={onClose}>
-      <EmbeddedMenu label={built.label} items={items} onClose={onClose} view="insert" />
+      <EmbeddedMenu label={built.label} items={items} onClose={onClose} onOpen={setGroup} view="insert" />
     </KeyboardPlace>
   )
 }

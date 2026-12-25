@@ -202,6 +202,8 @@ export interface SectionSlot {
    * it has a length for each (`plannedLength.ts`); one whose parts do not, a video's, has none.
    */
   said?: Said | 'never'
+  /** Each of its paragraphs is a question, and a line under it a follow-up (`askedQuestions.ts`). */
+  asks?: true
   /** The length typed is something else's, a break's ads, and the part's words add their own. */
   lengthApart?: true
   /** A part of this role is read for someone who asked for things to be said (`partNotes.ts`). */

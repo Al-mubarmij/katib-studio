@@ -438,6 +438,10 @@ const FROM_PATTERN: readonly string[] = [
   // What a sponsor's read must say, and the cue heard as a part starts (P-3a).
   'pages/editor/podcast/MustSayCard.tsx',
   'pages/editor/podcast/soundCue.tsx',
+  // The show's questions beside an episode (P-2a), from `a-question-bank.md`, and the menu of the
+  // pane's title that it shares with the materials.
+  'pages/editor/podcast/QuestionsBeside.tsx',
+  'pages/editor/materials/PaneSwitch.tsx',
   // The studio's windows on a phone (ADR 0247 P1E; the phone design's Part 8), each its own
   // form fetched only there, from the same records: Preferences' categories, Studio help's
   // pages and the account's rows, each pushing its pages inside the window sheet.

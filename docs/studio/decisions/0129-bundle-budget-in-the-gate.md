@@ -623,3 +623,11 @@ The start's limits do not move: `entry JS` stands at 192.35 of 196 kB.
 ## Addendum, 2026-12-25 (ADR 0238, P-3a) — a break, a sponsor's read and a sound cue
 
 Measured with P-1a to P-1d under it. Three rows move, all fetched on demand: `The podcast's parts chunk` from **13.1 kB** to **15.3 kB** (13.93, 11.93 before), `The podcast's styles` from **1.55 kB** to **2 kB** (1.79) and `Help window chunk` from **28 kB** to **28.6 kB** (28.46). The start's limits do not move: `entry JS` stands at 192.6 of 196 kB and everything a writer loads at 344.33 of 347.
+
+## Addendum, 2026-12-25 (ADR 0238, P-2a) — an interview's questions, and the show's
+
+Three rows are new by the ten-per-cent method, pinned in `startupChunks.test.ts`. The show's questions beside an episode are fetched when the pane first shows them, and stand outside `every JS chunk` and `every CSS file`: `The show's questions beside an episode chunk` **2.6 kB** (2.37) and their styles **0.8 kB** (0.73). `What the pane beside the writing can show chunk` **0.65 kB** (0.53) is the menu of the pane's title, which left the pane of a material so that both can show it.
+
+`The podcast's parts chunk` moves from **13.1 kB** to **14.6 kB** (14.25), for the numbers on the page and the acts that put a question in and keep one, and `The podcast's styles` from **1.55 kB** to **1.75 kB** (1.69). `A source dragged onto the page chunk` moves from **2.2 kB** to **2.4 kB** (2.28), for a question's place between two others, and `Help window chunk` from **28 kB** to **28.5 kB** (28.24). A phone's Insert sheet opens a group of rows, which it had left out: `The bar on the keyboard, and its sheets, chunk` moves from **3.6 kB** to **3.8 kB** (3.6), and `Phone studio, all on-demand chunks` from **153.6 kB** to **154.2 kB** (153.67).
+
+The start pays 0.2 kB: `entry JS` stands at 192.55 of 196 kB, and everything a writer loads at 344.44 of 347. `every JS chunk` stands at 485.95 of 487, and `every CSS file` at 40.97 of 41.

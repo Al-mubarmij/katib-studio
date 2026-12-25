@@ -175,7 +175,9 @@
       "!dist/assets/podcastParts-*.js",
       "!dist/assets/PhoneEpisodes-*.js",
       "!dist/assets/PhoneEpisodeFacts-*.js",
-      "!dist/assets/PhoneTemplateRows-*.js"
+      "!dist/assets/PhoneTemplateRows-*.js",
+      "!dist/assets/QuestionsBeside-*.js",
+      "!dist/assets/PaneSwitch-*.js"
     ],
     "limit": "487 kB",
     "gzip": true
@@ -356,6 +358,12 @@
     "name": "Material reader chunk (gzip, on demand)",
     "path": "dist/assets/MaterialReader-*.js",
     "limit": "7.6 kB",
+    "gzip": true
+  },
+  {
+    "name": "What the pane beside the writing can show chunk (gzip, on demand)",
+    "path": "dist/assets/PaneSwitch-*.js",
+    "limit": "0.65 kB",
     "gzip": true
   },
   {
@@ -749,7 +757,7 @@
   {
     "name": "The bar on the keyboard, and its sheets, chunk (gzip, on demand)",
     "path": "dist/assets/keyboardSheets-*.js",
-    "limit": "3.6 kB",
+    "limit": "3.8 kB",
     "gzip": true
   },
   {
@@ -983,7 +991,7 @@
   {
     "name": "A source dragged onto the page chunk (gzip, on demand)",
     "path": "dist/assets/sourceDrag-*.js",
-    "limit": "2.2 kB",
+    "limit": "2.4 kB",
     "gzip": true
   },
   {
@@ -1308,7 +1316,7 @@
       "dist/assets/historyAndCuts-*.css",
       "dist/assets/phoneReadAloud-*.css"
     ],
-    "limit": "153.6 kB",
+    "limit": "154.2 kB",
     "gzip": true
   },
   {
@@ -1369,6 +1377,18 @@
     "gzip": true
   },
   {
+    "name": "The show's questions beside an episode chunk (gzip, on demand)",
+    "path": "dist/assets/QuestionsBeside-*.js",
+    "limit": "2.6 kB",
+    "gzip": true
+  },
+  {
+    "name": "The show's questions beside an episode, styles (gzip, on demand)",
+    "path": "dist/assets/QuestionsBeside-*.css",
+    "limit": "0.8 kB",
+    "gzip": true
+  },
+  {
     "name": "The podcast's styles (gzip, on demand)",
     "path": "dist/assets/podcastParts-*.css",
     "limit": "2 kB",
@@ -1397,7 +1417,8 @@
       "!dist/assets/FullScreen-*.css",
       "!dist/assets/historyAndCuts-*.css",
       "!dist/assets/phoneReadAloud-*.css",
-      "!dist/assets/podcastParts-*.css"
+      "!dist/assets/podcastParts-*.css",
+      "!dist/assets/QuestionsBeside-*.css"
     ],
     "limit": "41 kB",
     "gzip": true

@@ -1,0 +1,48 @@
+/*
+ * An interview's questions on the page (ADR 0238 P-2a; the drawings 06, 07 and 14): the number in a
+ * column of its own at the side the document's lines start from, and a line under a question set in
+ * and quieter. Fetched with a podcast project.
+ */
+.ep-question {
+  padding-inline-start: 2.125rem;
+}
+/* A list, its rows closer than two paragraphs of a script: each has half of the space between, as
+   there (`.pc-para`). */
+.pc-para.ep-question:has(+ .pc-para) {
+  padding-block-end: calc(0.15em * var(--w-reading-leading));
+}
+.pc-para + .pc-para.ep-question {
+  margin-block-start: calc(0.15em * var(--w-reading-leading));
+}
+/* The number's words are the studio's, drawn from an attribute: not in the text, and so in no copy,
+   count, search or file. It sits on its question's first line. */
+.ep-question[data-number]::before {
+  content: attr(data-number);
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  font-family: var(--w-font-ui);
+  font-size: var(--w-text-meta);
+  font-variant-numeric: tabular-nums;
+  line-height: calc(var(--w-reading-size) * var(--w-reading-leading));
+  color: var(--w-ink-secondary);
+  user-select: none;
+}
+/* A question in the other language reads its own way, and its number stays in the column. */
+.ep-question[data-side='rtl']:dir(ltr),
+.ep-question[data-side='ltr']:dir(rtl) {
+  padding-inline: 0 2.125rem;
+}
+.ep-question[data-side='rtl']:dir(ltr)::before,
+.ep-question[data-side='ltr']:dir(rtl)::before {
+  inset-inline: auto 0;
+}
+.ep-under {
+  color: var(--w-ink-secondary);
+}
+/* Every line it wraps to is set in too. */
+.ep-under--start {
+  padding-inline-start: 1.375rem;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}

@@ -4,10 +4,18 @@
  * while an idea is the part the writer is in. A phone's create button takes `type.new.`, and an
  * idea's own menu there `type.section.`. Insert's rows for a part are `insertParts.ts`'s.
  *
- * Precedent: `reference/patterns/an-episode-template.md`, `reference/patterns/an-episode-idea.md`.
+ * Questions beside the episode opens and closes the pane that shows them, and Add to Questions lists
+ * the show's themes: on a phone the first is on the page's More, the second on Insert.
+ *
+ * Precedent: `reference/patterns/an-episode-template.md`, `reference/patterns/an-episode-idea.md`,
+ * `reference/patterns/a-question-bank.md`.
  */
+import { asksIn, asksQuestions } from '@katib/core/askedQuestions'
+import { formatFor } from '@katib/packs'
+import { currentWindowClass } from '@/shared/useCompactShell'
 import type { TypeParts } from '../typeParts'
 import { insertParts } from './insertParts'
+import { keepHere, QUESTIONS, questionsPage } from './questions'
 import { episodeOfIdea, EPISODE_FORMATS, isIdeas, newEpisode, newIdea } from './startEpisode'
 
 /** What these rows read of the registry's context (`app/commands.ts`). */
@@ -22,8 +30,35 @@ export const commands: NonNullable<TypeParts['commands']> = (acts, studio) => {
     const idea = ideaIn(c)
     return idea === null ? undefined : episodeOfIdea(studio(), idea)
   }
+  const asks = (c: Context) => c.formatId !== null && asksQuestions(formatFor(c.formatId))
+  const inTopic = (c: Context) => {
+    const section = studio().activeDocument?.sections.find(({ id }) => id === c.editor?.selectedSection?.id)
+    return section !== undefined && c.formatId !== null && asksIn(section, formatFor(c.formatId))
+  }
+  const page = () => questionsPage(studio())
+  const themes = (acts.parts[page()?.id ?? ''] ?? []).filter(({ empty }) => !empty)
   return [
     ...insertParts(acts, studio),
+    {
+      id: 'type.document.questions',
+      label: () => (currentWindowClass() === 'compact' ? 'Questions' : 'Questions beside the episode'),
+      menu: ['View'],
+      after: 'view.materialsBeside',
+      visible: asks,
+      checked: () => acts.pane === QUESTIONS,
+      run: () => acts.showPane(acts.pane === QUESTIONS ? null : QUESTIONS),
+    },
+    ...[...themes, null].map((theme) => ({
+      id: `type.keep.${theme?.id ?? 'new'}`,
+      needs: 'edit',
+      label: theme ? theme.title.trim() || 'Untitled theme' : 'New theme',
+      menu: ['Edit', 'Add to Questions'],
+      group: 'memory',
+      visible: asks,
+      enabled: (c: Context) => page() !== undefined && inTopic(c),
+      whyDisabled: () => (page() ? 'Put the cursor in a question first.' : 'This show has no Questions page.'),
+      run: () => void keepHere(studio(), acts, theme),
+    })),
     ...EPISODE_FORMATS.map(({ id, label }) => ({
       id: `type.new.${id}`,
       needs: 'edit',

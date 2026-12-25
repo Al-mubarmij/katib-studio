@@ -53,12 +53,12 @@ import { type Project } from './project'
 import { type DocTakes } from './takes'
 import { type DocumentVersion } from './version'
 import { type Lineage } from './lineage'
+import { isPinKey } from './pins'
 import { type FindingDismissal } from './findingDismissals'
 import { durableTextRangeIntegrity } from './textRange'
 import { readTextMarks } from './textMarks'
 import { readParagraphDirections } from './paragraphDirection'
 import { type SectionRead } from './sectionRead'
-import { type SourceNeed } from './sourceNeeds'
 import { isTranslationsEmpty, translationsOf } from './translations'
 import {
   KTB_FORMAT_VERSION,
@@ -826,8 +826,9 @@ function parseSection(value: unknown, path: string): Section {
   // What it must say and what is heard as it starts, the same way (`mustSayOf`, `soundCueOf`).
   if (value.mustSay !== undefined) section.mustSay = value.mustSay as string
   if (value.soundCue !== undefined) section.soundCue = value.soundCue as string
-  // The words of it that still need a source (VD-15), the same way (`sourceNeedsOf`).
-  for (const [key, need] of Object.entries(value)) if (key.startsWith('need:')) section[key as `need:${string}`] = need as SourceNeed
+  // What it keeps on its words (`pins.ts`): the ones that still need a source (VD-15) and the show's
+  // questions (ADR 0238), the same way (`sourceNeedsOf`, `usesIn`).
+  for (const [key, pin] of Object.entries(value)) if (isPinKey(key)) Object.assign(section, { [key]: pin })
   return section
 }
 

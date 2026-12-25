@@ -130,7 +130,7 @@ import { translatorNotesOf, type TranslatorNotes } from './translatorNotes'
 import { joinNotes } from './partNotes'
 import { joinedLength } from './plannedLength'
 import { joinedRead } from './sectionRead'
-import { placeSourceNeeds, sourceNeedAt, type SourceNeed } from './sourceNeeds'
+import { pinAt, placePins, type Pin } from './pins'
 import { type SectionSlot } from './types'
 import {
   captureDurableTextRange,
@@ -345,15 +345,16 @@ export function splitSectionAt(
     )
   }
 
-  // Words that still need a source go with the half that holds more of them, and the mark
-  // keeps to that half's (ADR 0257 VD-15). Marks whose words are gone stay with the first.
-  const inSecond = ({ state, start, end }: SourceNeed) => state === 'attached' && start + end >= 2 * at
+  // Words that still need a source, and a question from the show's, go with the half that holds
+  // more of them, and the mark keeps to that half's (ADR 0257 VD-15). Marks whose words are gone
+  // stay with the first.
+  const inSecond = ({ state, start, end }: Pin) => state === 'attached' && start + end >= 2 * at
   const sections = [...doc.sections]
   sections.splice(
     index,
     1,
-    placeSourceNeeds(first, (need) => (inSecond(need) ? null : need.state === 'attached' ? sourceNeedAt(need, firstBody, need.start, Math.min(need.end, at)) : need)),
-    placeSourceNeeds(section, (need) => (inSecond(need) ? sourceNeedAt(need, secondBody, Math.max(0, need.start - at), need.end - at) : null), second),
+    placePins(first, (pin) => (inSecond(pin) ? null : pin.state === 'attached' ? pinAt(pin, firstBody, pin.start, Math.min(pin.end, at)) : pin)),
+    placePins(section, (pin) => (inSecond(pin) ? pinAt(pin, secondBody, Math.max(0, pin.start - at), pin.end - at) : null), second),
   )
   let next: StudioDocument = { ...doc, sections }
 
@@ -523,11 +524,11 @@ export function joinSectionWithNext(
     ])
   }
 
-  // Each section's marks that ask for a source, on their own words in the joined text.
-  const moved = (by: number) => (need: SourceNeed) => (need.state === 'attached' ? sourceNeedAt(need, mergedBody, need.start + by, need.end + by) : need)
+  // What each section keeps on its words, on the same words in the joined text.
+  const moved = (by: number) => <P extends Pin>(pin: P) => (pin.state === 'attached' ? pinAt(pin, mergedBody, pin.start + by, pin.end + by) : pin)
 
   const sections = [...doc.sections]
-  sections.splice(index, 2, placeSourceNeeds(secondSection, moved(shift), placeSourceNeeds(first, moved(0), merged)))
+  sections.splice(index, 2, placePins(secondSection, moved(shift), placePins(first, moved(0), merged)))
   let next: StudioDocument = { ...doc, sections }
 
   const carry = (anchor: RangeAnchor): RangeAnchor =>

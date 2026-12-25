@@ -1,3 +1,5 @@
+import { lazy } from 'react'
+import { asksQuestions } from '@katib/core/askedQuestions'
 import type { TypeParts } from '../typeParts'
 import { commands } from './commands'
 import { EpisodeFacts, EpisodeRows } from './EpisodeFacts'
@@ -5,6 +7,7 @@ import { EpisodesView, NextEpisodes } from './EpisodesView'
 import { MustSayCard } from './MustSayCard'
 import { page } from './page'
 import { PartRows } from './PartCard'
+import { QUESTIONS } from './questions'
 import { SoundCueRow } from './soundCue'
 import { ChangedCard, IdeaRow, MadeRow } from './TemplateRows'
 
@@ -22,6 +25,10 @@ export const PARTS: TypeParts = {
     { at: 'card', Row: MustSayCard },
     { at: 'card', Row: ChangedCard },
   ],
+  pane: {
+    rows: (acts, format) => (asksQuestions(format) ? [{ kind: 'action', id: 'type.pane.questions', label: 'Questions', checked: acts.pane === QUESTIONS, run: () => acts.showPane(QUESTIONS) }] : []),
+    Pane: lazy(() => import('./QuestionsBeside').then((m) => ({ default: m.QuestionsBeside }))),
+  },
   page,
   commands,
 }

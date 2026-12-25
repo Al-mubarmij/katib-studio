@@ -8,10 +8,10 @@
  *
  * So a link that does not stand in the body as it is now is moved from the last document read, in
  * which it did, by the change between the two. One that stands is left alone: its record is right.
- * Words that still need a source (VD-15) are held in place the same way.
+ * What a section keeps on its own words (`pins.ts`) is held in place the same way.
  */
 import type { StudioDocument } from '../document'
-import { placeSourceNeeds, sourceNeedAfterEdit } from '../sourceNeeds'
+import { isPin, pinAfterEdit, placePins } from '../pins'
 import { reanchorDurableTextRangeAfterEdit } from '../textRange'
 
 export function linksHeldInPlace(previous: StudioDocument | undefined, next: StudioDocument): StudioDocument {
@@ -19,14 +19,14 @@ export function linksHeldInPlace(previous: StudioDocument | undefined, next: Stu
   const sectionOf = (doc: StudioDocument, id: string) => doc.sections.find((section) => section.id === id)
   let moved = false
   const sections = next.sections.map((section) =>
-    placeSourceNeeds(section, (need) => {
+    placePins(section, (pin, key) => {
       const was = sectionOf(previous, section.id)
-      const before = was?.[`need:${need.id}`]
-      if (need.state !== 'attached' || section.body.slice(need.start, need.end) === need.quote || !before) return need
-      const held = sourceNeedAfterEdit(before, was?.body, section.body)
-      if (held.state !== 'attached') return need
+      const before: unknown = was?.[key]
+      if (pin.state !== 'attached' || section.body.slice(pin.start, pin.end) === pin.quote || !isPin(before)) return pin
+      const held = pinAfterEdit(before, was?.body, section.body)
+      if (held.state !== 'attached') return pin
       moved = true
-      return { ...need, ...held }
+      return { ...pin, ...held }
     }),
   )
   const passageLinks = next.passageLinks?.map((link) => {

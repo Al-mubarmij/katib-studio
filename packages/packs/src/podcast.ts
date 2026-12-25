@@ -28,7 +28,7 @@ import type { ProjectType } from './projectTypes'
    outro and the reads are scripted, an interview's topics are not, and one voice alone is. */
 
 const INTRO: SectionSlot = { role: 'intro', label: 'Intro', labels: { ar: 'المقدمة' }, max: 1, said: 'read' }
-const TOPIC: SectionSlot = { role: 'topic', label: 'Topic', labels: { ar: 'محور' }, said: 'notes' }
+const TOPIC: SectionSlot = { role: 'topic', label: 'Topic', labels: { ar: 'محور' }, said: 'notes', asks: true }
 const SECTION: SectionSlot = { role: 'section', label: 'Section', labels: { ar: 'القسم' }, seed: false, said: 'notes' }
 const BREAK: SectionSlot = { role: 'break', label: 'Break', labels: { ar: 'فاصل' }, seed: false, said: 'read', lengthApart: true }
 const SPONSOR: SectionSlot = { role: 'sponsor', label: 'Sponsor read', seed: false, said: 'read', mustSay: true }

@@ -1,0 +1,129 @@
+/*
+ * The show's questions in the pane beside the page, and in a phone's sheet (ADR 0238 P-2a; the
+ * drawings 06 and 14). Fetched with the pane.
+ */
+.qb-title {
+  cursor: default;
+}
+/* Insert has one column for all of them, so a question stays where it is when it has none. */
+.qb-themes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.qb-theme,
+.qb-list,
+.qb-row {
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-column: 1 / -1;
+}
+.qb-theme + .qb-theme {
+  margin-block-start: var(--w-space-6);
+}
+.qb-theme__title {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding-block-end: var(--w-space-2);
+  border-block-end: 1px solid var(--w-line-hairline);
+}
+.qb-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.qb-row {
+  align-items: start;
+  padding-block: var(--w-space-3);
+}
+.qb-row + .qb-row {
+  border-block-start: 1px solid var(--w-line-hairline);
+}
+.qb-row--drags {
+  cursor: grab;
+}
+.qb-words {
+  text-align: start;
+  overflow-wrap: break-word;
+}
+.qb-row > button {
+  margin-inline-start: var(--w-space-4);
+}
+.qb-question,
+.qb-under {
+  margin: 0;
+  font-family: var(--w-font-reading);
+  font-size: var(--w-text-body);
+  line-height: var(--w-leading-body);
+}
+.qb-question {
+  color: var(--w-ink-primary);
+}
+.qb-under {
+  color: var(--w-ink-secondary);
+}
+.qb-use {
+  margin: 0;
+  margin-block-start: var(--w-space-1);
+  color: var(--w-ink-secondary);
+}
+.qb-here {
+  color: var(--w-status-pass);
+}
+.qb-here + .qb-asked::before {
+  content: ' · ';
+}
+.qb-way + .qb-way::before {
+  content: ', ';
+}
+.qb-here svg {
+  display: inline;
+  vertical-align: text-bottom;
+  margin-inline-end: var(--w-space-1);
+}
+.qb-none {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--w-space-2);
+}
+.qb-none > .w-empty {
+  margin: 0;
+}
+
+/* ---- the sheet ---------------------------------------------------------- */
+.qb-sheet .phone-sheet__body {
+  padding: 0 var(--w-gutter-phone) var(--w-space-4);
+}
+.qb-sheet .qb-theme__title,
+.qb-sheet .qb-none {
+  padding-block-start: var(--w-space-3);
+}
+.qb-sheet .ed-control {
+  min-block-size: var(--w-touch-target);
+  padding-inline: var(--w-space-3);
+}
+/* An episode's number is two letters in a line: the finger's room around it takes no space. */
+.qb-sheet .qb-use .ed-link {
+  min-inline-size: 28px;
+  margin-block: calc(-1 * var(--w-space-3));
+  padding-block: var(--w-space-3);
+}
+.qb-sheet .qb-way + .qb-way::before {
+  content: none;
+}
+/* The keyboard takes the lower half: the sheet drops to its bar, as a material's does
+   (ADR 0247 point 6). */
+:root[data-visual-frame='keyboard'] .phone-sheet.qb-sheet {
+  block-size: auto;
+}
+:root[data-visual-frame='keyboard'] .qb-sheet > .phone-sheet__body {
+  display: none;
+}
+/* The page above the sheet is the half that shows: what goes in stands in the middle of it, and
+   the page's last line scrolls up into it. */
+:root:has(.qb-sheet) .pc-find-current {
+  scroll-margin-block-end: 50vh;
+}
+body:has(.qb-sheet) {
+  padding-block-end: 50vh;
+}

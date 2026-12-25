@@ -111,7 +111,9 @@ import { type FindingDismissal } from './findingDismissals'
 import { isSpokenSurface, type Format, type Said } from './types'
 import { partLength, plansLengths } from './plannedLength'
 import { type SectionRead } from './sectionRead'
-import { placeSourceNeeds, sourceNeedAfterEdit, withoutSourceNeeds, type SourceNeed } from './sourceNeeds'
+import type { AskedQuestion } from './askedQuestions'
+import { pinAfterEdit, placePins } from './pins'
+import { withoutSourceNeeds, type SourceNeed } from './sourceNeeds'
 import { seedStructure } from './structureInLanguage'
 
 /** A plainly-labeled status. The label IS the signal; rendering never carries meaning by colour alone (ADR 0004). */
@@ -254,6 +256,8 @@ export interface Section {
   soundCue?: string
   /** Words of it that still need a source (ADR 0257 VD-15), a property a mark, by the mark's id. */
   [need: `need:${string}`]: SourceNeed
+  /** Its questions that came from the show's (ADR 0238), the same way (`askedQuestions.ts`). */
+  [asked: `asked:${string}`]: AskedQuestion
 }
 
 /**
@@ -2038,7 +2042,7 @@ export function updateSection(
       if (directions.length > 0) next.paragraphDirections = directions
       else delete next.paragraphDirections
     }
-    return body === s.body ? next : placeSourceNeeds(next, (need) => sourceNeedAfterEdit(need, s.body, body))
+    return body === s.body ? next : placePins(next, (pin) => pinAfterEdit(pin, s.body, body))
   })
   if (!changed) return doc
   let next = { ...doc, sections }

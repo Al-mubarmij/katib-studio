@@ -35,7 +35,11 @@ _A pattern record (ADR 0237), written from `TEMPLATE.md` for the podcast's first
 - The number is drawn and never typed, so a question that moves takes its new number.
 - A question written differently for this guest still counts as the bank's question.
 - In a viewer's copy Insert is greyed and says why.
-- On a phone the questions are the sheet over the lower half of the page, with Insert in each row.
+- On a phone the questions are the sheet over the lower half of the page, with Insert in each row. The sheet stays after an Insert, so several go in one after another, and the page shows each where it landed.
+- All the numbers stand on the side the script starts from. A question in the other language keeps its own direction, and its number stays in the column.
+- Insert brings the question and the lines under it. Without the caret in a topic it goes to the end of the nearest one before it, else to the first.
+- Where a question was asked is read from the episodes: a record left by Insert or by Add to Questions, or the same words. A question already in this episode has no Insert.
+- A question goes between two others with a line drawn where it will stand. It cannot be dropped outside a topic.
 
 ## Differences
 
@@ -45,5 +49,14 @@ _A pattern record (ADR 0237), written from `TEMPLATE.md` for the podcast's first
 | 3 | In this episode | After Insert, in the row. | ADR 0238 |
 | 3 | Asked in [the episodes' numbers] | What the show knows and a list does not. Each number opens its episode at the question. | ADR 0238 |
 | 3 | Not asked yet | The same line where no episode has it. | ADR 0238 |
-| 3 | Add to Questions | From the page's selection, with the themes as its menu. | ADR 0238 |
-| 1 | Questions beside the episode | The View menu's row, after "Materials beside the [Script]". | ADR 0110 |
+| 3 | Add to Questions | From the page's selection, with the themes as its menu; on a phone, in Insert. | ADR 0238 |
+| 2 | New theme | The last row of that menu: a section of its own, with no title yet. | ADR 0238 |
+| 1 | No questions yet. | The pane while the show has none. | ADR 0238 |
+| 1 | New question | Under it, the button that opens Questions. | ADR 0238 |
+| 1 | Close the questions pane | The pane's own cross, named as a material's is. | ADR 0244 |
+| 1 | Resize questions pane | The pane's edge, named as a material's is. | ADR 0244 |
+| 3 | Insert “[the question]” | What the button is read out as, since every row has one. | WCAG 2.4.6 |
+| 3 | Added to [the theme]. | After Add to Questions. | ADR 0237 |
+| 3 | Sorry, that could not be added. | When the show's questions could not be saved. | ADR 0237 |
+| 1 | This episode has no topics. | Why Insert is greyed in an episode whose topics were removed. | ADR 0238 |
+| 1 | Questions beside the episode | The View menu's row, after "Materials beside the [Script]"; Questions in a phone's More. | ADR 0110 |

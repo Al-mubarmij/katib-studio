@@ -1690,9 +1690,9 @@ const SHARING: HelpPage = {
 const PODCAST: HelpPage = {
   id: 'podcast',
   title: 'A podcast’s episodes',
-  summary: 'Starting an episode, what every one of them has, and the season in one table.',
+  summary: 'Starting an episode, planning its questions, and the season in one table.',
   section: 'The pipeline',
-  keywords: ['podcast', 'episode', 'season', 'trailer', 'bonus', 'stage', 'number', 'show', 'template', 'idea', 'intro', 'outro'],
+  keywords: ['podcast', 'episode', 'season', 'trailer', 'bonus', 'stage', 'number', 'show', 'template', 'idea', 'intro', 'outro', 'question', 'interview'],
   blocks: [
     {
       kind: 'para',
@@ -1751,6 +1751,25 @@ const PODCAST: HelpPage = {
           term: 'Changed in the template',
           note: 'Episodes already started keep their words. In a part whose words changed in the template, the Inspector shows them as they were and as they are now. Use the template’s current text puts the new words in, while the part has not been rewritten. Mark as caught up keeps the part as it is.',
           phone: { note: 'Episodes already started keep their words. In a part whose words changed in the template, Properties has Changed in the template, with the words as they were and as they are now. Use the template’s current text puts the new words in, while the part has not been rewritten. Mark as caught up keeps the part as it is.' },
+        },
+      ],
+    },
+    {
+      kind: 'facts',
+      items: [
+        {
+          term: 'Questions in an episode',
+          note: 'In a topic of an interview or a conversation, each paragraph is a question with its number beside it. Return starts the next question. Shift and Return starts a line under it, for what to ask next. The number is not in the text: it is not copied, exported or counted.',
+        },
+        {
+          term: 'Questions beside the episode',
+          note: 'Choose it in the View menu to read the show’s questions next to the page. Insert puts one after the question the cursor is in, or drag it to its place. Each says which episodes have it; press an episode’s number to go there.',
+          phone: { term: 'Questions', note: 'Choose it in the page’s More menu to read the show’s questions over the page. Insert puts one after the question the cursor is in. Each says which episodes have it; tap an episode’s number to go there.' },
+        },
+        {
+          term: 'Add to Questions',
+          note: 'To keep a question for other episodes, put the cursor in it, or select several, then choose a theme in Add to Questions in the Edit menu. They are kept in the show’s Questions, where a theme is a section.',
+          phone: { note: 'To keep a question for other episodes, tap it, then tap Insert, Add to Questions and a theme. They are kept in the show’s Questions, where a theme is a section.' },
         },
       ],
     },

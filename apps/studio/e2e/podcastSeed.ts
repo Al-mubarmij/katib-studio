@@ -172,3 +172,63 @@ export function standingDocuments(language: ShowLanguage): StudioDocument[] {
     return addMaterialPassageLink(ideas, 'notes', 0, w.words.length, 'idea-0', at, at + w.words.length, { linkId: 'link', materialAnchorId: 'link-m', manuscriptAnchorId: 'link-p', now: NOW })
   })
 }
+
+/** An interview being planned, the show's questions, and who was asked them before (drawings 06,
+ *  07 and 14). `own` are the episode's, its first with a line under it and its second in the
+ *  other language. */
+export const ASKING = {
+  en: {
+    title: 'The bakery that never closed',
+    topics: ['The first oven', 'The night she closed'],
+    own: ['Who taught you to bake?', 'هل كان الفرن لعائلتك؟', 'What did the street smell of at three in the morning?', 'Why did you close?'],
+    under: 'And who taught them?',
+    themes: ['How they started', 'Money'],
+    bank: ['Who taught you to bake?\nAnd who taught them?', 'What did you cook on the first day you were paid?', 'Who decides the price?\nThem or the street?', 'What do you give away?'],
+    before: ['The first loaf of the day', 'Forty covers, one cook'],
+    theirs: 'I heard you raised it once.',
+    word: 'price',
+  },
+  ar: {
+    title: 'فرن لا ينطفئ',
+    topics: ['الفرن الأول', 'ليلة الإغلاق'],
+    own: ['من علّمك الخبز؟', 'Who owned the oven?', 'كيف كانت رائحة الشارع عند الثالثة فجرًا؟', 'لماذا أغلقت المحل؟'],
+    under: 'ومن علّمه هو؟',
+    themes: ['البدايات', 'المال'],
+    bank: ['من علّمك الخبز؟\nومن علّمه هو؟', 'ماذا طبخت في أول يوم قبضت فيه أجرًا؟', 'من يحدد السعر؟\nأنت أم السوق؟', 'ما الذي تقدمه بلا مقابل؟'],
+    before: ['أول رغيف في اليوم', 'أربعون ضيفًا وطاهية واحدة'],
+    theirs: 'سمعت أنك رفعته مرة.',
+    word: 'السعر',
+  },
+} as const
+
+/** The show's pages, two episodes that asked the price, and the one being planned: `now`. */
+export function askingDocuments(language: ShowLanguage): StudioDocument[] {
+  const w = ASKING[language]
+  const { parts } = SHOW[language]
+  const episode = (id: string, title: string, number: number, topics: readonly (readonly [string, string])[]): StudioDocument =>
+    ({
+      id, projectId: 'show', title, formatId: 'format.podcast-interview', status: 'draft', notes: '', materials: [], createdAt: NOW, updatedAt: NOW, episodeNumber: number,
+      sections: [
+        { id: `${id}-intro`, title: parts[0], body: STANDING[language].intro, role: 'intro' },
+        ...topics.map(([title, body], at) => ({ id: `${id}-topic-${at}`, title, body, role: 'topic' })),
+        { id: `${id}-outro`, title: parts[4], body: STANDING[language].outro, role: 'outro' },
+      ],
+    }) as unknown as StudioDocument
+  const price = w.bank[2].split('\n')[0]!
+  const [one, two, three, four] = w.own
+  return [
+    ...NOTES(language).map((document) => (document.id === 'questions' ? { ...document, sections: w.themes.map((title, at) => ({ id: `theme-${at}`, title, body: `${w.bank[at * 2]}\n\n${w.bank[at * 2 + 1]}` })) } : document)),
+    episode('ask-1', w.before[0], 1, [[w.topics[0], `${w.own[2]}\n\n${price}`]]),
+    episode('ask-2', w.before[1], 2, [[w.topics[0], price]]),
+    episode('now', w.title, 3, [[w.topics[0], `${one}\n${w.under}\n\n${two}\n\n${three}`], [w.topics[1], four]]),
+  ]
+}
+
+/** An interview of 60 questions in 6 topics and 6,000 words, or a video's script of the same size. */
+export function longDocument(kind: 'interview' | 'video'): StudioDocument {
+  const line = SEASON.en.line.trim()
+  const words = line.split(' ').length
+  const question = `${`${line} `.repeat(Math.round(100 / words)).trim()}`
+  const sections = Array.from({ length: 6 }, (_, at) => ({ id: `long-${at}`, title: `Part ${at + 1}`, role: kind === 'interview' ? 'topic' : 'section', body: Array.from({ length: 10 }, () => question).join('\n\n') }))
+  return { id: 'long', projectId: kind === 'interview' ? 'show' : 'film', title: 'A long one', formatId: kind === 'interview' ? 'format.podcast-interview' : 'format.long-video', status: 'draft', notes: '', materials: [], createdAt: NOW, updatedAt: NOW, sections } as unknown as StudioDocument
+}
