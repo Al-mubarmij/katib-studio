@@ -139,8 +139,18 @@ for (const language of ['en', 'ar'] as const) {
       await expect(changed(page)).toHaveCount(1)
       await act(changed(page), RESTORE).click()
       await expect.poll(() => paragraphText(page)).toBe(words.quote)
-      await page.locator('.ProseMirror .pc-para').first().click()
-      await page.keyboard.press('ControlOrMeta+ArrowDown')
+      const para = page.locator('.ProseMirror .pc-para').first()
+      await para.click()
+      await page.waitForTimeout(100)
+      // To the end by the selection: the key for it is not the same in every browser here.
+      await para.evaluate((element) => {
+        const range = document.createRange()
+        range.selectNodeContents(element)
+        range.collapse(false)
+        const selection = getSelection()!
+        selection.removeAllRanges()
+        selection.addRange(range)
+      })
       await page.waitForTimeout(100)
       await page.keyboard.insertText(LETTER[language])
       await expect.poll(() => paragraphText(page)).toBe(words.quote + LETTER[language])

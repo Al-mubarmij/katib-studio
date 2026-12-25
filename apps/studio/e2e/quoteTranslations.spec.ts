@@ -287,7 +287,10 @@ for (const language of ['en', 'ar'] as const) {
       await deliverable(page, 'Quote cards')
       await page.getByRole('button', { name: 'Pull the source’s exact words' }).click()
       const list = plain(await saved(page, () => page.locator('.dl-view').getByRole('button', { name: /Download/ }).first().click(), info.outputPath('cards.txt')))
-      expect(list).toContain(`“${words.quote}”\n   “${words.words}”\n   Translation: ${words.name}, ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}`)
+      // The file is in its project's own language, its date with it (ADR 0243 §2).
+      const day = (locale: string) => new Date().toLocaleDateString(locale, { calendar: 'gregory', day: 'numeric', month: 'long', year: 'numeric' })
+      const line = language === 'en' ? `Translation: ${words.name}, ${day('en-GB')}` : `الترجمة: ${words.name}، ${day('ar-u-nu-arab')}`
+      expect(list).toContain(`“${words.quote}”\n   “${words.words}”\n   ${line}`)
       await deliverable(page, 'Editor handoff')
       await expect(cue).toHaveCount(2)
       await expect(cue.last()).toHaveText(`“${words.words}” Translation: ${words.name}, ${await shownDay(page)}`)
