@@ -9,6 +9,7 @@ const REASONS = { en: 'Because the proof comes right after the promise.', ar: 'Ù
 
 async function addNewsletter(page: Page): Promise<void> {
   await page.getByRole('menuitem', { name: 'File', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Add document', exact: true }).click()
   await page.getByRole('menuitem', { name: /^Add document from/ }).click()
   await page.getByRole('menuitem', { name: 'Newsletter', exact: true }).click()
   await expect(page.locator('.ProseMirror').first()).toBeVisible()
@@ -17,6 +18,7 @@ async function addNewsletter(page: Page): Promise<void> {
 
 for (const [language, words] of Object.entries(REASONS))
   test(`${language}: a reason typed quickly on an email that is not open keeps every letter`, async ({ page }) => {
+    page.setDefaultTimeout(15_000)
     await newProject(page, 'Campaign')
     await addNewsletter(page)
     await addNewsletter(page)

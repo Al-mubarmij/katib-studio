@@ -213,13 +213,15 @@ async function walkAll(page: Page, walk: Walk, id: string, words: string, places
 for (const [role, language] of [
   ['viewer', 'en'],
   ['commenter', 'ar'],
-] as const) {
-  test(`${role}, ${language}: no control tries what the role may not do`, async ({ browser, baseURL }) => {
+] as const) for (const kind of ['video', 'campaign'] as const) {
+  // One walk for each kind of project, so that two can run side by side.
+  test(`${role}, ${language}, ${kind}: no control tries what the role may not do`, async ({ browser, baseURL }) => {
     test.setTimeout(1_800_000)
     const server = new ShareStandIn(baseURL)
     const [owner, person] = [server.person('maya'), server.person('omar')]
-    const [video, campaign] = [await server.createProject(owner, videoSeed(language)), await server.createProject(owner, campaignSeed(language))]
-    for (const id of [video, campaign]) await server.share(id, owner, person, role)
+    const [seed, places] = kind === 'video' ? [videoSeed, videoPlaces] : [campaignSeed, campaignPlaces]
+    const id = await server.createProject(owner, seed(language))
+    await server.share(id, owner, person, role)
     const page = await desk(browser, server, person, language)
     page.setDefaultTimeout(10_000)
     page.setDefaultNavigationTimeout(30_000)
@@ -227,16 +229,16 @@ for (const [role, language] of [
     page.on('pageerror', (error) => errors.push(error.message))
     const walk = newWalk()
     const words = ROLES[language]
-    await walkAll(page, walk, video, words.sections[1], videoPlaces(language))
-    await walkAll(page, walk, campaign, words.sections[1], campaignPlaces(language))
+    await walkAll(page, walk, id, words.sections[1], places(language))
     if (OUT) {
       mkdirSync(OUT, { recursive: true })
-      writeFileSync(`${OUT}/desk-${role}-${language}.json`, JSON.stringify({ ...walk, errors }, null, 1))
+      writeFileSync(`${OUT}/desk-${role}-${language}-${kind}.json`, JSON.stringify({ ...walk, errors }, null, 1))
     }
     server.close()
     expect(errors).toEqual([])
     expect(walk.leaks).toEqual([])
     expect(walk.silent).toEqual([])
+    if (kind !== 'video') return
     // What changes nothing is open to them.
     const open = walk.open.map(({ control }) => control.replace(/^\S+ “|”.*$/g, '').replace(/[⌃⌥⇧⌘].*$|Ctrl\+.*$/, ''))
     expect(open).toEqual(expect.arrayContaining(OPEN_TO_ALL))
