@@ -407,12 +407,14 @@ const OWN_TO_EDITING = /“(Manuscript|Breath mark — click to remove)”$/
 /** The controls a surface shows, by what they are and what they are called. */
 const controlsOf = async (page: Page, root: string) => (await arrived(page, root)).controls.map(({ key }) => key)
 
-test('an editor has every control and none greyed for a role; a viewer and a commenter have every one of them too', async ({ browser, baseURL }) => {
+for (const kind of ['video', 'campaign'] as const)
+  test(`an editor has every control and none greyed for a role; a viewer and a commenter have every one of them too, ${kind}`, async ({ browser, baseURL }) => {
   test.setTimeout(1_200_000)
   const server = new ShareStandIn(baseURL)
   const [owner, editor, viewer, commenter] = [server.person('maya'), server.person('nour'), server.person('omar'), server.person('lina')]
-  const [video, campaign] = [await server.createProject(owner, videoSeed('en')), await server.createProject(owner, campaignSeed('en'))]
-  for (const id of [video, campaign]) for (const [person, role] of [[editor, 'editor'], [viewer, 'viewer'], [commenter, 'commenter']] as const) await server.share(id, owner, person, role)
+  const [seed, places, words] = kind === 'video' ? [videoSeed, videoPlaces('en'), ROLES.en.script] : [campaignSeed, campaignPlaces('en'), ROLES.en.message]
+  const id = await server.createProject(owner, seed('en'))
+  for (const [person, role] of [[editor, 'editor'], [viewer, 'viewer'], [commenter, 'commenter']] as const) await server.share(id, owner, person, role)
   const has = new Map<string, string[]>()
   const missing: string[] = []
   for (const person of [owner, editor, viewer, commenter]) {
@@ -420,21 +422,19 @@ test('an editor has every control and none greyed for a role; a viewer and a com
     page.setDefaultTimeout(10_000)
     page.setDefaultNavigationTimeout(30_000)
     const mayChange = person === owner || person === editor
-    for (const [id, places] of [[video, videoPlaces('en')], [campaign, campaignPlaces('en')]] as const) {
-      await openProject(page, id, ROLES.en.sections[1])
-      const menus = ['File', 'Edit', 'Insert', 'Markers', 'View', 'Help'].map((name): Place => ({ name: `${name} menu`, root: '[role="menu"]', open: async (on) => (await writing(id === video ? ROLES.en.script : ROLES.en.message)(on), await on.getByRole('menuitem', { name, exact: true }).click()) }))
-      let before = { root: '', controls: [] as string[] }
-      for (const place of [...places, ...menus]) {
-        await bring(page, id, ROLES.en.sections[1], place)
-        let now = await controlsOf(page, place.root)
-        // A page in the middle looked at before it has come is the one before it.
-        if (place.root === STAGE && before.root === STAGE) await expect.poll(async () => (now = await controlsOf(page, place.root)), { message: place.name }).not.toEqual(before.controls)
-        before = { root: place.root, controls: now }
-        if (mayChange) expect(await page.locator('[data-limited]').count(), place.name).toBe(0)
-        const at = `${id === video ? 'video' : 'campaign'}, ${place.name}`
-        if (person === editor) has.set(at, now)
-        else if (!mayChange && place.name !== 'Command palette') missing.push(...(await neverThere(page, place.root, has.get(at)!.filter((key) => !OWN_TO_EDITING.test(key)))).map((key) => `${person === viewer ? 'viewer' : 'commenter'}: ${at}: ${key}`))
-      }
+    await openProject(page, id, ROLES.en.sections[1])
+    const menus = ['File', 'Edit', 'Insert', 'Markers', 'View', 'Help'].map((name): Place => ({ name: `${name} menu`, root: '[role="menu"]', open: async (on) => (await writing(words)(on), await on.getByRole('menuitem', { name, exact: true }).click()) }))
+    let before = { root: '', controls: [] as string[] }
+    for (const place of [...places, ...menus]) {
+      await bring(page, id, ROLES.en.sections[1], place)
+      let now = await controlsOf(page, place.root)
+      // A page in the middle looked at before it has come is the one before it.
+      if (place.root === STAGE && before.root === STAGE) await expect.poll(async () => (now = await controlsOf(page, place.root)), { message: place.name }).not.toEqual(before.controls)
+      before = { root: place.root, controls: now }
+      if (mayChange) expect(await page.locator('[data-limited]').count(), place.name).toBe(0)
+      const at = place.name
+      if (person === editor) has.set(at, now)
+      else if (!mayChange && place.name !== 'Command palette') missing.push(...(await neverThere(page, place.root, has.get(at)!.filter((key) => !OWN_TO_EDITING.test(key)))).map((key) => `${person === viewer ? 'viewer' : 'commenter'}: ${at}: ${key}`))
     }
     // The reason is fetched for a role that has a limit, and by nobody else.
     expect(await page.evaluate(() => performance.getEntriesByType('resource').some(({ name }) => name.includes('limitReasons')))).toBe(!mayChange)
