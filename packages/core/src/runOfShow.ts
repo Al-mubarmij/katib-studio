@@ -10,8 +10,26 @@
 import { cutFirst, isFixed } from './cutOrder'
 import { heldBeatSecondsIn, sectionPlayableRuntimeMinutes, type Section, type StudioDocument } from './document'
 import { runtimeTargetOf } from './targets'
-import { partLength, type PartLength } from './plannedLength'
+import { formatLength, partLength, type PartLength } from './plannedLength'
 import type { Format } from './types'
+
+/** The line over the parts: the end, the target, by how much it is over or under, and how many
+ *  parts nothing gives a length. */
+export function runFacts({ end, target }: Pick<RunOfShow, 'end' | 'target'>, open: number): { end: string; rest: { words: string; over?: true }[] } {
+  const by = target === null ? 0 : end - target
+  return {
+    end: `Planned end ${formatLength(end)}`,
+    rest: [
+      ...(target === null
+        ? []
+        : [
+            { words: `Target ${formatLength(target)}` },
+            by > 0 ? { words: `Over by ${formatLength(by)}`, over: true as const } : { words: by < 0 ? `Under by ${formatLength(-by)}` : 'On time' },
+          ]),
+      ...(open > 0 ? [{ words: `${open} with no length` }] : []),
+    ],
+  }
+}
 
 /** What a part's marks say of a promise made in it or kept in it (`StoryPromise`). */
 export interface Tease {

@@ -8,7 +8,7 @@
  * a phone (`OutlineSheet.tsx`) and `reference/patterns/the-navigation-stack.md`.
  */
 import { useRef, useState } from 'react'
-import { chromeCount, countWords, formatLength } from '@katib/core'
+import { chromeCount, countWords, formatLength, SAID, timeOf } from '@katib/core'
 import { Bidi, cn } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { RolePage } from '@/pages/phone/propertiesSheet'
@@ -27,7 +27,7 @@ import { roleInLists } from '../InspectorTab'
 import type { TypeLensProps, TypePage } from '../typeParts'
 import { CutPlaceRow, cutWord, STAYS } from './CutPlaceRow'
 import { OrderRow } from './OrderRow'
-import { PartRows, SAID, timeOf } from './PartCard'
+import { PartRows } from './PartCard'
 import { NONE } from './show'
 import { SoundCueRow } from './soundCue'
 import { runMenu, UNPAID, useRun, type Run, type RunPart } from './useRun'

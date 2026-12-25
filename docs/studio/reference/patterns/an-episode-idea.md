@@ -31,7 +31,8 @@ _A pattern record (ADR 0237), written from `TEMPLATE.md` for the podcast's first
 - The idea stays after it is used, and an episode in the Trash leaves it unused again.
 - Start episode saves the page of ideas first when it has changes waiting, since the episode names the idea.
 - The idea's notes are the episode's first part, whose title is left for the writer: the idea's title is the episode's.
-- Not built: the episode's number beside a used idea in the project tree, and the ideas with no episode alone.
+- In the project tree a used idea has its episode's number at the end of its row, from whichever page is open. An idea with none has nothing there.
+- Not built: the ideas with no episode alone.
 
 ## Differences
 
@@ -41,6 +42,8 @@ _A pattern record (ADR 0237), written from `TEMPLATE.md` for the podcast's first
 | 2 | Add section | The page's own control. | ADR 0014 |
 | 2 | New idea | The same act from the File menu and a phone's create button. | ADR 0238 |
 | 4 | Start episode | ADR 0238's words for the act. It opens a menu of the Formats. | ADR 0238 |
+| 4 | Start episode: [Format] | The same act in the idea's right-click menu, a row for each Format, since that menu has no menus inside it. | ADR 0238 |
+| 4 | Episode [number] | At the end of a used idea's row in the project tree. | ADR 0238 |
 | 4 | Episode | The row's name in the Inspector and in a phone's Properties. | ADR 0238 |
 | 4 | [number] · [title] | The same row once it is done; it opens the episode. | ADR 0037 |
 | 4 | Open “[title]” | The same act in the Markers menu and the idea's own menu on a phone. | ADR 0037 |

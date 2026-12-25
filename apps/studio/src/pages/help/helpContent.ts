@@ -52,7 +52,7 @@ import {
  */
 export type HelpBlock =
   | { kind: 'para'; text: string; phone?: string }
-  | { kind: 'list'; items: readonly string[] }
+  | { kind: 'list'; items: readonly string[]; steps?: true }
   /**
    * A term and what it means — the shape most of this studio's vocabulary needs.
    * `swatch` is optional and additive (ADR 0079, MAP-008): the marks legend's rows
@@ -1690,10 +1690,24 @@ const SHARING: HelpPage = {
 const PODCAST: HelpPage = {
   id: 'podcast',
   title: 'A podcast’s episodes',
-  summary: 'Starting an episode, planning its questions and its guest, and the season in one table.',
+  summary: 'An episode from the first idea to the recording, its questions and its guest, and the season in one table.',
   section: 'The pipeline',
   keywords: ['podcast', 'episode', 'season', 'trailer', 'bonus', 'stage', 'number', 'show', 'template', 'idea', 'intro', 'outro', 'question', 'interview', 'guest', 'sheet'],
   blocks: [
+    {
+      kind: 'list',
+      steps: true,
+      items: [
+        'Write what every episode has in Episode template.',
+        'Keep an idea in Ideas, with what you know about it.',
+        'Start the episode from the idea, or with New episode.',
+        'Write its questions.',
+        'Give each part its length. Add the breaks and the sponsor reads.',
+        'Open the run of show, and cut the episode to its target.',
+        'Hand it off.',
+        'Change its stage as it is recorded, edited and published.',
+      ],
+    },
     {
       kind: 'para',
       text: 'A podcast opens on Episodes. Click a title to open the episode, or anywhere else on its row to see its facts in the Inspector. A column’s heading sorts by it; the third click gives the season’s order back.',
@@ -1744,7 +1758,7 @@ const PODCAST: HelpPage = {
         },
         {
           term: 'Start episode',
-          note: 'To start one from an idea, put the cursor in the idea and press Start episode in the Inspector. The episode takes the idea’s title, and its notes are the first part. The idea stays in Ideas, and its Episode row opens the episode.',
+          note: 'To start one from an idea, right-click it in the project tree, or put the cursor in it and press Start episode in the Inspector. The episode takes the idea’s title, and its notes are the first part. The idea stays in Ideas, with the episode’s number beside it in the project tree.',
           phone: { note: 'To start one from an idea, tap the idea and choose Start episode in its menu or in Properties. The episode takes the idea’s title, and its notes are the first part. The idea stays in Ideas, and its Episode row opens the episode.' },
         },
         {
@@ -1800,7 +1814,7 @@ const PODCAST: HelpPage = {
 const PODCAST_PARTS: HelpPage = {
   id: 'podcast-parts',
   title: 'The parts of an episode',
-  summary: 'How each part is said and how long it is, the breaks, what a sponsor asked for, and the run of show.',
+  summary: 'How each part is said and how long it is, the breaks, what a sponsor asked for, the run of show, and the folder.',
   section: 'The pipeline',
   keywords: ['podcast', 'said', 'notes', 'unscripted', 'length', 'break', 'ads', 'sponsor', 'must say', 'sound cue', 'music', 'tease', 'run of show', 'rundown', 'over', 'target', 'cut'],
   blocks: [
@@ -1846,6 +1860,11 @@ const PODCAST_PARTS: HelpPage = {
           term: 'If it runs long',
           note: 'Choose which parts go first in the Inspector. The run of show lists them under Cut first, each with when the show would end. A part you cut goes to Cuts. A break and a sponsor read stay.',
           phone: { note: 'Choose which parts go first in Properties. The run of show lists them under Cut first, each with when the show would end. A part you cut goes to Cuts. A break and a sponsor read stay.' },
+        },
+        {
+          term: 'Hand off',
+          note: 'Open the episode and press Hand off. Its folder has the script, for the prompter and as a document, and the run of show, to print and as a spreadsheet. The brief, the episode template, the research and the comments go in if you tick them.',
+          phone: { note: 'Open the episode, go back to the podcast and tap Hand off. Its folder has the script, for the prompter and as a document, and the run of show, to print and as a spreadsheet. The brief, the episode template, the research and the comments go in if you tick them.' },
         },
       ],
     },

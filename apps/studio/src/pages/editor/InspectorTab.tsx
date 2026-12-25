@@ -2119,7 +2119,7 @@ export function InspectorTab({
 
       <HandoffNoteGroup section={section} spec={sectionNote} />
 
-      <TakesGroup section={section} />
+      {format?.timelineLanes.includes('takes') === false ? null : <TakesGroup section={section} />}
 
       <PromisesGroup section={section} />
 

@@ -297,6 +297,7 @@
  * takes, in the same rule (one pattern, one implementation, ADR 0046), so the whole
  * page tells "worth noticing" apart by a heavier rule, never a hue.
  */
+.pb-preflight,
 .pb-checklist {
   margin-block-end: var(--w-space-6);
 }

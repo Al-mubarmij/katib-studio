@@ -1,4 +1,4 @@
-import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react'
+import { Fragment, Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react'
 import { PAGES_TO_SEND } from '@katib/packs/pagesToSend'
 import type { MenuBarItem } from '@/pages/editor/MenuBar'
 import './sendPage.css'
@@ -7,6 +7,8 @@ import {
   buildPublishRegistry,
   documentIsPredominantlyArabic,
   documentPlayableRuntimeMinutes,
+  handedNames,
+  handedTitle,
   isSpokenSurface,
   publishArchive,
   publishPreflight,
@@ -14,7 +16,8 @@ import {
   publishEntryFilename,
   publishBytes,
   publishFiles,
-  publishFolderName,
+  localizedFolderSegment,
+  localizedLeaf,
   publishFileContent,
   publishItemHasContent,
   publishItemsForArchive,
@@ -54,7 +57,7 @@ import { useStudioStorage } from '@/shared/persistence/studioStorage'
 import { useCompactShell } from '@/shared/useCompactShell'
 import { OpenToAll } from '@/shared/projectLimit'
 import { exportLabelsFor } from '../deliverables/exportLabels'
-import { ArchiveName, OutgoingSelect, useHandedPrepSheet, useOutgoing } from './outgoing'
+import { ArchiveName, OutgoingSelect, useHandedPages, useHandedPrepSheet, useOutgoing } from './outgoing'
 import type { PhonePublishSeam } from './PhonePublish'
 import type { PageToSend } from './SendPageWindow'
 
@@ -143,6 +146,8 @@ export interface PublishViewProps {
    * the whole of ADR 0027's behaviour; several give the writer the choice.
    */
   projectDocuments: readonly PublishScopeDocument[]
+  /** Every page of the project, for the files that are one of them (`PublishFile.pageOf`). */
+  projectPages?: readonly { id: string; formatId: string }[]
   /** Load one of them in full. The OPEN document is never loaded — props hold it live. */
   loadDocument: (id: string) => Promise<StudioDocument | undefined>
   /** Resolve a document's Format, so a Short's own clock counts a Short. */
@@ -332,7 +337,7 @@ function DeskPublishView(props: PublishViewProps) {
     dirty,
     now: nowFn,
   } = props
-  const projectTitle = project?.title ?? doc.title
+  const projectTitle = handedTitle(recipe, project?.title ?? doc.title, doc.title)
   // The one storage door (T1-8, ADR 0235 §4) — another document's takes are read
   // through it instead of `@/shared/persistence/takesStore` directly.
   const { takes: takesStore } = useStudioStorage()
@@ -437,10 +442,12 @@ function DeskPublishView(props: PublishViewProps) {
   )
 
   const prepSheet = useHandedPrepSheet(props, resolveDocument, languageCode)
+  const pages = useHandedPages(props)
   const contextFor = useCallback(
     (target: StudioDocument): PublishContext => ({
       ...written(target),
       prepSheet,
+      pages,
       // `language` (ADR 0101/0102) — overlays the profile's own English shot-list/
       // shorts columns, footage types, delivery marks, screen-note labels and caption
       // notes with the catalogued translation, when one applies (`deliverablesVocab.ts`).
@@ -487,6 +494,7 @@ function DeskPublishView(props: PublishViewProps) {
       chrome,
       deliveryRecipe,
       prepSheet,
+      pages,
       doc.id,
       takes,
       takesStore,
@@ -692,9 +700,9 @@ function DeskPublishView(props: PublishViewProps) {
   // filename inside the archive (`publishEntryFilename`), and only the root folder
   // itself carries the date.
   const previewGeneratedAt = (nowFn ?? (() => new Date().toISOString()))()
-  const slug = publishFolderName(projectTitle)
   const archiveName = publishArchiveFilename(projectTitle, previewGeneratedAt)
-  const rootFolder = publishFolderName(projectTitle, 'project', previewGeneratedAt)
+  const rtl = language?.dir === 'rtl'
+  const { slug, root: rootFolder } = handedNames(recipe, projectTitle, previewGeneratedAt, rtl)
 
   /**
    * WHEN THE ONE BUTTON CANNOT RUN, AND WHAT IT SAYS ABOUT IT (F6, C-052; ADR 0047 §2).
@@ -1067,7 +1075,7 @@ function DeskPublishView(props: PublishViewProps) {
           return (
             <div className="pb-folder" key={folder.name}>
               <h3 className="w-row-title pb-folder__name">
-                <code>{folder.name}/</code>
+                <code>{localizedFolderSegment(folder.name, deliveryRecipe.folders.find(({ name }) => name === folder.name)?.arabicName, rtl)}/</code>
               </h3>
               <p className="w-note pb-folder__label">{folder.label}</p>
               <ul className="pb-items">
@@ -1101,9 +1109,12 @@ function DeskPublishView(props: PublishViewProps) {
                             (ADR 0030) — a list that showed the recipe's bare leaf names
                             would not match the archive the writer then opens. */}
                         <p className="w-meta pb-item__files">
-                          {item.files
-                            .map((file) => publishEntryFilename(slug, file.filename))
-                            .join(' · ')}
+                          {(deliveryRecipe.items.find((each) => each.id === item.id) ?? item).files.map((file, at) => (
+                            <Fragment key={file.artifactId}>
+                              {at ? ' · ' : null}
+                              <bdi>{publishEntryFilename(slug, localizedLeaf(file.filename, file.arabicName, rtl))}</bdi>
+                            </Fragment>
+                          ))}
                         </p>
                       </div>
                     </li>
@@ -1156,7 +1167,7 @@ function DeskPublishView(props: PublishViewProps) {
             {chosenDocuments.length}{' '}
             {chosenDocuments.length === 1 ? 'document' : 'documents'} · {chosenFileCount}{' '}
             {chosenFileCount === 1 ? 'file' : 'files'} · about {humanBytes(estimatedBytes)} ·{' '}
-            <code>{rootFolder}/</code> inside <ArchiveName name={archiveName} />
+            <code><ArchiveName name={`${rootFolder}/`} /></code> inside <ArchiveName name={archiveName} />
           </p>
           {sendPage.offered ? (
             <Tooltip label={sendPage.ready ? undefined : 'Nothing written yet'}>

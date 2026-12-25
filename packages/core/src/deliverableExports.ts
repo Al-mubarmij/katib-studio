@@ -331,6 +331,11 @@ export interface TablePageOptions {
   ltrColumns?: readonly number[]
   /** The packet's own delivery language (ADR 0101). Absent means English, unchanged. */
   language?: PublishLanguage
+  /** The language the note and the header are in, where it is not the page's (ADR 0219). */
+  wordsIn?: string
+  /** Every cell on the page's own side, so a column of English or of numbers in an Arabic page
+   *  stands under its heading. */
+  oneSide?: boolean
 }
 
 /**
@@ -344,8 +349,9 @@ export function tablePage(options: TablePageOptions): string {
   const language = options.language ?? DEFAULT_PUBLISH_LANGUAGE
   const rtl = language.dir === 'rtl'
   const ltr = new Set(options.ltrColumns ?? [])
+  const wordsIn = options.wordsIn && options.wordsIn !== language.code ? ` lang="${options.wordsIn}"` : ''
   const head = options.header
-    .map((cell) => `<th scope="col">${escapeHtml(cell)}</th>`)
+    .map((cell) => `<th scope="col"${wordsIn}>${escapeHtml(cell)}</th>`)
     .join('')
   const body = options.rows
     .map(
@@ -368,11 +374,11 @@ export function tablePage(options: TablePageOptions): string {
     '<meta charset="utf-8">',
     '<meta name="viewport" content="width=device-width,initial-scale=1">',
     `<title>${escapeHtml(options.documentTitle)} — ${escapeHtml(options.pageTitle)}</title>`,
-    `<style>${PAGE_STYLE}</style>`,
+    `<style>${PAGE_STYLE}${options.oneSide ? `td,td.num{text-align:${rtl ? 'right' : 'left'}}` : ''}</style>`,
     '</head>',
     '<body>',
     `<h1${autoDirAttrs(options.documentTitle, language)}>${escapeHtml(options.documentTitle)}</h1>`,
-    `<p class="note">${escapeHtml(options.note)}</p>`,
+    `<p class="note"${wordsIn}>${escapeHtml(options.note)}</p>`,
     `<table><thead><tr>${head}</tr></thead><tbody>`,
     body,
     '</tbody></table>',

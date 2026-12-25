@@ -13,9 +13,11 @@ import {
   partLength,
   plansLengths,
   readLength,
+  SAID,
   saidOf,
   setPlannedSeconds,
   setSaid,
+  timeOf,
   type Format,
   type Said,
   type Section,
@@ -28,7 +30,6 @@ import { useStudio } from '@/features/session/StudioProvider'
 import { speaksTheInterface, toolButton } from '../canvas/sectionTools'
 import type { TypeOnPage, TypeParts, TypeRowProps } from '../typeParts'
 
-export const SAID: Readonly<Record<Said, string>> = { read: 'Word for word', notes: 'From notes', free: 'Unscripted' }
 const CHOICES = (Object.keys(SAID) as Said[]).map((id) => ({ id, label: SAID[id] }))
 
 const fieldId = (sectionId: string) => `ed-insp-length-${sectionId}`
@@ -204,10 +205,6 @@ export function LengthField({ id, label, planned, placeholder, place, onKeep, on
     </>
   )
 }
-
-/** The time, and "≈" before it while it is the words' own. */
-export const timeOf = (length: NonNullable<ReturnType<typeof partLength>>) =>
-  length.open && length.seconds === 0 ? null : `${length.planned === undefined ? '≈ ' : ''}${formatLength(length.seconds)}`
 
 /** After each title: how the part is said, and its length. A press goes to its Length. */
 export const partsPage: NonNullable<TypeParts['page']> = ({ document: piece, format, tempo, acts }): TypeOnPage | null => {

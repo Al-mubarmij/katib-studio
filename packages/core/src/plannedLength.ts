@@ -67,6 +67,13 @@ export function partLength(section: Section, format: Format | null | undefined, 
   return { said, seconds, words, open, ...(planned === undefined ? {} : { planned }) }
 }
 
+/** How a part is said, as every surface and the run of show's files name it. */
+export const SAID: Readonly<Record<Said, string>> = { read: 'Word for word', notes: 'From notes', free: 'Unscripted' }
+
+/** The time, and "≈" before it while it is the words' own. Null where nothing says how long. */
+export const timeOf = (length: PartLength): string | null =>
+  length.open && length.seconds === 0 ? null : `${length.planned === undefined ? '≈ ' : ''}${formatLength(length.seconds)}`
+
 /** How many parts nothing gives a length. */
 export const partsWithNoLength = (doc: StudioDocument, format: Format | null | undefined): number =>
   doc.sections.filter((section) => partLength(section, format, 1)?.open).length

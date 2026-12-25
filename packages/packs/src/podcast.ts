@@ -6,8 +6,7 @@
  *
  * WHAT IT DOES NOT DECLARE, each for a reason: no `packagingProfileId`, since a host platform's
  * episode page is P-4's; no story-structure methods, which measure a drama; no Shorts and no
- * camera frame, which are a video's. Its deliverables and its hand-off come with the units that
- * make them (P-2b, P-3c), and until then it lists none.
+ * camera frame, which are a video's.
  *
  * THE ARABIC (ADR 0243 §2). An episode's parts are the ones Arabic shows use: «المقدمة», the
  * points or «محاور» the producer builds it from, each named by what it says, «فاصل» for a break,
@@ -16,12 +15,13 @@
  * «للضيف» are a first pass (`open-questions/A-waiting-on-the-owner.md`, A12), so they name the
  * page a writer sees and no delivery's `labels` (ADR 0219).
  */
-import { ENGLISH_SPEAKING_SOURCE, type CheckId, type Format, type SectionSlot, type StructurePart } from '@katib/core'
+import { ENGLISH_SPEAKING_SOURCE, type CheckId, type Format, type PublishRecipe, type SectionSlot, type StructurePart } from '@katib/core'
 import type { BriefProfile } from './briefProfiles'
 import { CALENDARS, NUMERAL_SYSTEMS, SCRIPT_NUMERALS, type DeliverablesProfile } from './deliverableSpecs'
 import { ON_EVERY_FORMAT } from './formats'
 import type { TypeData } from './lateTypes'
 import type { ProjectType } from './projectTypes'
+import type { PublishRecipeVocabOverlay } from './publishRecipeVocab'
 
 /* ---- The parts ----------------------------------------------------------------------- */
 
@@ -56,6 +56,10 @@ const SPOKEN_CHECKS: readonly CheckId[] = [
   'motif',
 ]
 
+/** The show's own pages are read and never recorded, so their Inspector has Keywords and Sources, and
+ *  no card about a script read aloud: no Takes, no Promises, no Held beats. */
+const KEYWORDS_ONLY: Format['timelineLanes'] = ['threads']
+
 /** What every spoken page of a show has in common. The pace is the video script's, a person
  *  speaking, from the same published source. */
 const SPOKEN = {
@@ -86,12 +90,19 @@ export const EPISODE_STAGES: NonNullable<Format['stages']> = [
   { id: 'published', label: 'Published', count: ['published', 'published'], keepsNumber: true },
 ]
 
+/** What the three an episode is written in share, and the show's own pages do not: its stages, and
+ *  the folder Hand off makes of it. */
+const EPISODE = {
+  word: 'episode',
+  stages: EPISODE_STAGES,
+  deliverableSetIds: ['publish.podcast'],
+} satisfies Partial<Format>
+
 export const PODCAST_INTERVIEW_FORMAT: Format = {
   ...SPOKEN,
   id: 'format.podcast-interview',
   label: 'Interview',
-  word: 'episode',
-  stages: EPISODE_STAGES,
+  ...EPISODE,
   structureTemplate: [INTRO, TOPIC, SECTION, BREAK, SPONSOR, OUTRO],
   starts: [INTRO, TOPIC, TOPIC, OUTRO].map(part),
   structureIn: { ar: [INTRO_AR, TOPIC_AR, TOPIC_AR, BREAK_AR, OUTRO_AR] },
@@ -101,8 +112,7 @@ export const PODCAST_CONVERSATION_FORMAT: Format = {
   ...SPOKEN,
   id: 'format.podcast-conversation',
   label: 'Conversation',
-  word: 'episode',
-  stages: EPISODE_STAGES,
+  ...EPISODE,
   structureTemplate: [INTRO, TOPIC, SECTION, BREAK, SPONSOR, OUTRO],
   starts: [INTRO, TOPIC, TOPIC, TOPIC, OUTRO].map(part),
   structureIn: { ar: [INTRO_AR, TOPIC_AR, TOPIC_AR, TOPIC_AR, BREAK_AR, OUTRO_AR] },
@@ -112,8 +122,7 @@ export const PODCAST_SOLO_FORMAT: Format = {
   ...SPOKEN,
   id: 'format.podcast-solo',
   label: 'Solo',
-  word: 'episode',
-  stages: EPISODE_STAGES,
+  ...EPISODE,
   structureTemplate: [INTRO, { ...SECTION, seed: true, said: 'read' }, BREAK, SPONSOR, OUTRO],
   structureIn: { ar: [INTRO_AR, SECTION_AR, BREAK_AR, OUTRO_AR] },
 } as Format
@@ -128,6 +137,7 @@ export const PODCAST_TEMPLATE_FORMAT: Format = {
   id: 'format.podcast-template',
   label: 'Episode template',
   word: 'template',
+  timelineLanes: KEYWORDS_ONLY,
   structureTemplate: [
     INTRO,
     SECTION,
@@ -149,7 +159,7 @@ const PAGE = {
   family: 'podcast',
   lengthUnit: 'words',
   editorSurface: 'prose',
-  timelineLanes: ['threads', 'takes'],
+  timelineLanes: KEYWORDS_ONLY,
   previewLenses: ['preview.outline'],
   shipPresets: ['export.docx', 'export.pdf', 'export.plaintext'],
   repurposeTargets: [],
@@ -306,6 +316,120 @@ export const PODCAST_PROJECT_TYPE: ProjectType = {
   // A tease can be for the next episode (`patterns/a-sponsor-read.md`).
   promisesCross: true,
   briefProfileId: PODCAST_BRIEF_PROFILE.id,
+  publishRecipeId: 'publish.podcast',
+}
+
+/* ---- What an episode is handed off as ------------------------------------------------- */
+
+/**
+ * ONE EPISODE'S FOLDER (`reference/podcast-first-release-2026-12-25.md` §b): the script the host
+ * reads, the run of show, and what stays with the writer unless they send it. It lists only what
+ * the studio makes, so an episode page, feed files and sponsor packs are not in it (P-4, P-5).
+ */
+export const PODCAST_PUBLISH_RECIPE: PublishRecipe = {
+  id: 'publish.podcast',
+  label: 'Episode folder',
+  blurb: 'Everything needed to record this episode.',
+  oneDocument: { whyNot: 'Open an episode to hand it off.' },
+  folderOrder: 'The script first, then the run of show, then the working notes.',
+  folders: [
+    { name: '01-script', label: 'The script' },
+    { name: '02-run-of-show', label: 'The run of show' },
+    { name: '04-working-notes', label: 'The writer’s own material' },
+  ],
+  items: [
+    {
+      id: 'script',
+      label: 'Script',
+      note: 'The host’s script, with the breaks, the reads and the sound cues in place.',
+      folder: '01-script',
+      nature: 'out',
+      files: [
+        { artifactId: 'publish.script.teleprompter', filename: 'teleprompter.txt', note: 'The script as plain text, for the prompter.' },
+        { artifactId: 'publish.script.master', filename: 'script.md', note: 'The script as a document.' },
+      ],
+    },
+    {
+      id: 'run-of-show',
+      label: 'Run of show',
+      note: 'Every part in order: when it starts, how it is said and how long it is.',
+      folder: '02-run-of-show',
+      nature: 'out',
+      files: [
+        { artifactId: 'publish.run-of-show-html', filename: 'run-of-show.html', note: 'The run of show as a page to print.' },
+        { artifactId: 'publish.run-of-show-csv', filename: 'run-of-show.csv', note: 'The run of show as a spreadsheet.' },
+      ],
+    },
+    {
+      id: 'brief',
+      label: 'Brief',
+      note: 'What the show promises, who it is for and what stays out of it.',
+      folder: '04-working-notes',
+      nature: 'internal',
+      files: [{ artifactId: 'publish.internal.brief', filename: 'brief.txt' }],
+    },
+    {
+      id: 'template',
+      label: 'Episode template',
+      note: 'What every episode has: its parts and the words in them.',
+      folder: '04-working-notes',
+      nature: 'internal',
+      files: [{ artifactId: 'publish.internal.template', filename: 'episode-template.md', pageOf: 'format.podcast-template' }],
+    },
+    {
+      id: 'research',
+      label: 'Research',
+      note: 'Your sources and the working notes you kept about them.',
+      folder: '04-working-notes',
+      nature: 'internal',
+      files: [{ artifactId: 'publish.internal.research', filename: 'research.txt' }],
+    },
+    {
+      id: 'comments',
+      label: 'Comments',
+      note: 'Your margin notes on the script, open and resolved.',
+      folder: '04-working-notes',
+      nature: 'internal',
+      files: [{ artifactId: 'publish.internal.comments', filename: 'comments.csv' }],
+    },
+  ],
+  neverIncluded: [
+    { label: 'Cuts', reason: 'Removed sections and takes are the document’s working history. They are kept so you can bring them back.' },
+    { label: 'Versions', reason: 'Saved versions are the document’s own history. A copy of the whole project (File > Download a copy) is what carries them.' },
+  ],
+}
+
+/**
+ * The folder's words in an Arabic delivery, a first pass (A12). «السكريبت», «البرومبتر», the
+ * working notes and what is never in the folder are the video's own. A run of show has no
+ * attested Arabic name, so its name and its columns stay in English (ADR 0219).
+ */
+export const PODCAST_PUBLISH_RECIPE_VOCAB_AR: PublishRecipeVocabOverlay = {
+  blurb: 'كل ما يلزم لتسجيل هذه الحلقة.',
+  folderOrder: 'السكريبت أولًا، ثم Run of show، ثم مواد الكاتب.',
+  folders: { '01-script': 'السكريبت', '04-working-notes': 'مواد الكاتب الخاصة' },
+  items: {
+    script: { label: 'السكريبت', note: 'سكريبت المقدّم، بفواصله وإشاراته الصوتية في مواضعها.' },
+    'run-of-show': { label: 'Run of show', note: 'كل جزء بترتيبه: متى يبدأ، وكيف يقال، وكم مدته.' },
+    brief: { label: 'الموجز', note: 'ما يعد به البودكاست، ولمن هو، وما لا يدخل فيه.' },
+    template: { label: 'قالب الحلقة', note: 'ما تشترك فيه كل الحلقات: الأجزاء وما فيها من كلام.' },
+    research: { label: 'البحث', note: 'مصادرك والملاحظات التي دوّنتها عنها أثناء العمل.' },
+    comments: { label: 'التعليقات', note: 'ملاحظاتك الهامشية على السكريبت، المفتوحة منها والمغلقة.' },
+  },
+  fileNotes: {
+    'publish.script.teleprompter': 'السكريبت كنص للبرومبتر.',
+    'publish.script.master': 'السكريبت كمستند.',
+    'publish.run-of-show-html': 'صفحة للطباعة.',
+    'publish.run-of-show-csv': 'جدول بيانات.',
+  },
+  neverIncluded: [
+    { label: 'المحذوفات', reason: 'الأقسام واللقطات المحذوفة هي السجل التاريخي لعمل المستند. تُحفظ لتتمكن من استعادتها.' },
+    { label: 'الإصدارات', reason: 'الإصدارات المحفوظة هي السجل التاريخي الخاص بالمستند. نسخة المشروع كاملًا (ملف > نسخ هذا المشروع إلى ملف) هي ما يحمل هذه الإصدارات.' },
+  ],
+  filenameTerms: {
+    folders: { '01-script': 'السكريبت', '04-working-notes': 'مواد-الكاتب' },
+    files: { 'publish.script.teleprompter': 'برومبتر', 'publish.script.master': 'السكريبت' },
+  },
 }
 
 /** What an episode hands over that is made from it each time. */
@@ -334,4 +458,6 @@ export const TYPE_DATA: TypeData = {
   ],
   brief: PODCAST_BRIEF_PROFILE,
   deliverables: PODCAST_DELIVERABLES_PROFILE,
+  recipe: PODCAST_PUBLISH_RECIPE,
+  recipeIn: { ar: PODCAST_PUBLISH_RECIPE_VOCAB_AR },
 }

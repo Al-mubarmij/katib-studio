@@ -37,10 +37,12 @@
  * naming-conventions.md`, not invented here.
  */
 import type { PublishItem, PublishRecipe } from '@katib/core'
+import { arrivedTypes } from './lateTypes'
 
 /** One recipe's translated vocabulary for one language. */
 export interface PublishRecipeVocabOverlay {
   blurb: string
+  folderOrder?: string
   /** `PublishFolder.name` → translated `label`. */
   folders: Readonly<Record<string, string>>
   /** `PublishItem.id` → translated `{label, note}`. */
@@ -389,7 +391,11 @@ export function publishRecipeVocabFor(
 ): PublishRecipeVocabOverlay | null {
   const normalized = languageCode?.trim().toLowerCase().split(/[-_]/)[0] ?? ''
   if (!normalized || normalized === 'en') return null
-  return PUBLISH_RECIPE_VOCAB_CATALOG[recipeId]?.[normalized] ?? null
+  return (
+    PUBLISH_RECIPE_VOCAB_CATALOG[recipeId]?.[normalized] ??
+    arrivedTypes().find(({ recipe }) => recipe?.id === recipeId)?.recipeIn?.[normalized] ??
+    null
+  )
 }
 
 /**
@@ -421,6 +427,7 @@ export function publishRecipeFor(
   return {
     ...recipe,
     blurb: overlay.blurb,
+    ...(recipe.folderOrder && { folderOrder: overlay.folderOrder ?? recipe.folderOrder }),
     folders: recipe.folders.map((folder) => ({
       ...folder,
       label: overlay.folders[folder.name] ?? folder.label,

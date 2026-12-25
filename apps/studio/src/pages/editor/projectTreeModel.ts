@@ -274,6 +274,9 @@ export interface ProjectTreeInput {
   /** The parts of a closed document whose own root row lists them (a show's Ideas), as they
    *  were last read. One not read yet is absent, and its row shows no count. */
   closedParts?: Readonly<Record<string, readonly TreePart[]>>
+  /** What the type says of a page's part, by the part's id: the episode an idea became. Read whole
+   *  beside a title of any length. */
+  partNotes?: Readonly<Record<string, string>>
   /**
    * The writer-facing label for each section role the active Format declares, keyed by
    * role id — so the outline can say what a beat IS ("Hook", "Sponsor read") beside its
@@ -658,6 +661,7 @@ function pushPage(
       label: part.title || 'Untitled section',
       depth: 1,
       action: { kind: 'locate-section', sectionId: part.id, ...(open ? {} : { documentId: page.id }) },
+      ...(input.partNotes?.[part.id] ? { standing: input.partNotes[part.id] } : {}),
       ...(open && input.activeView === null && input.visibleSectionId === part.id ? { location: true } : {}),
       ...(open ? { reorder: { group: id, id: part.id } } : {}),
     })

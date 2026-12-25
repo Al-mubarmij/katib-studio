@@ -31,10 +31,12 @@ class MemoryDocuments implements DocumentRepository {
   get(id: string): Promise<StudioDocument | undefined> {
     return Promise.resolve(this.docs.get(id))
   }
-  save(doc: StudioDocument): Promise<void> {
+  /** Held until it is let go, as a slow device's write is. */
+  slow: Promise<void> | null = null
+  async save(doc: StudioDocument): Promise<void> {
     this.writes += 1
+    await this.slow
     this.docs.set(doc.id, doc)
-    return Promise.resolve()
   }
   delete(id: string): Promise<void> {
     this.docs.delete(id)
@@ -82,6 +84,16 @@ const OTHER_TAB_SAVED = '2099-01-01T00:00:00.000Z'
 /** This tab with a saved document open and words on it waiting for Save, and the other tab's
  *  door, which has saved the same document since with words of its own. */
 async function changedInTheOtherTab(): Promise<{ there: StudioStorage; documents: MemoryDocuments; id: string }> {
+  const { there, documents, id } = await oneTab()
+  act(() => studio().editSection(studio().activeDocument!.sections[0]!.id, { body: 'Written here.' }))
+  const saved = (await documents.get(id))!
+  await there.documents.save({ ...saved, updatedAt: OTHER_TAB_SAVED, sections: saved.sections.map((section, at) => (at === 0 ? { ...section, body: 'Written there.' } : section)) })
+  await flush()
+  return { there, documents, id }
+}
+
+/** This tab with a saved document open, and the other tab's door. */
+async function oneTab() {
   const documents = new MemoryDocuments()
   const projects = memoryProjects()
   const here = createBrowserStorage({ documents, projects })
@@ -105,14 +117,9 @@ async function changedInTheOtherTab(): Promise<{ there: StudioStorage; documents
     await studio().createDocument(listFormats()[0]!.id, DEFAULT_PROJECT_ID)
   })
   const id = studio().activeDocument!.id
-  const sectionId = studio().activeDocument!.sections[0]!.id
   await act(async () => {
     await studio().save()
   })
-  act(() => studio().editSection(sectionId, { body: 'Written here.' }))
-  const saved = (await documents.get(id))!
-  await there.documents.save({ ...saved, updatedAt: OTHER_TAB_SAVED, sections: saved.sections.map((section, at) => (at === 0 ? { ...section, body: 'Written there.' } : section)) })
-  await flush()
   return { there, documents, id }
 }
 
@@ -196,6 +203,42 @@ describe('a Save over work another tab saved stops and asks (T0)', () => {
     await flush()
     expect(question()).toBeUndefined()
     expect(bodyOf(documents.docs.get(id))).toBe('Written there, then here.')
+  }, 30_000)
+})
+
+describe('a save that finishes after the next document opened', () => {
+  it('is not read as another tab’s when that one is saved', async () => {
+    const { documents, id } = await oneTab()
+    await act(async () => {
+      await studio().createDocument(listFormats()[0]!.id, DEFAULT_PROJECT_ID)
+    })
+    const next = studio().activeDocument!.id
+    await act(async () => {
+      await studio().save()
+      await studio().openDocument(id)
+    })
+    act(() => studio().editSection(studio().activeDocument!.sections[0]!.id, { body: 'The first.' }))
+    let letGo = () => {}
+    documents.slow = new Promise((resolve) => (letGo = resolve))
+    let saving = Promise.resolve()
+    await act(async () => {
+      saving = studio().save()
+      await studio().openDocument(next)
+    })
+    expect(studio().activeDocument?.id).toBe(next)
+    documents.slow = null
+    await act(async () => {
+      letGo()
+      await saving
+    })
+    expect(bodyOf(documents.docs.get(id))).toBe('The first.')
+    act(() => studio().editSection(studio().activeDocument!.sections[0]!.id, { body: 'The next.' }))
+    await act(async () => {
+      await studio().save()
+    })
+    await flush()
+    expect(question()).toBeUndefined()
+    expect(bodyOf(documents.docs.get(next))).toBe('The next.')
   }, 30_000)
 })
 

@@ -783,7 +783,7 @@
   {
     "name": "Packaging on a phone chunk (gzip, on demand)",
     "path": "dist/assets/PhonePackaging-*.js",
-    "limit": "5.7 kB",
+    "limit": "5.75 kB",
     "gzip": true
   },
   {
@@ -795,7 +795,7 @@
   {
     "name": "Properties on a phone chunk (gzip, on demand)",
     "path": "dist/assets/propertiesSheet-*.js",
-    "limit": "9.5 kB",
+    "limit": "9.6 kB",
     "gzip": true
   },
   {
@@ -1167,7 +1167,7 @@
   {
     "name": "A shot row's speaker chunk (gzip, on demand)",
     "path": "dist/assets/SpeakerField-*.js",
-    "limit": "1.9 kB",
+    "limit": "1.95 kB",
     "gzip": true
   },
   {
@@ -1185,7 +1185,7 @@
   {
     "name": "Dubbing script on a phone chunk (gzip, on demand)",
     "path": "dist/assets/PhoneDubbingScript-*.js",
-    "limit": "1.95 kB",
+    "limit": "2 kB",
     "gzip": true
   },
   {
@@ -1357,7 +1357,7 @@
   {
     "name": "The podcast's records chunk (gzip, on demand)",
     "path": "dist/assets/podcast-*.js",
-    "limit": "2.6 kB",
+    "limit": "4 kB",
     "gzip": true
   },
   {

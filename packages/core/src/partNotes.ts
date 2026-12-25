@@ -17,6 +17,12 @@ export const mustSayOf = (section: Pick<Section, 'mustSay'>): string => textOf(s
 /** What is heard as a part starts, on one line, as it was typed. */
 export const soundCueOf = (section: Pick<Section, 'soundCue'>): string => textOf(section.soundCue)
 
+/** The cue as a line of a file, in the brackets a script puts round what nobody says. */
+export const soundCueLine = (section: Pick<Section, 'soundCue'>): string => {
+  const cue = soundCueOf(section).trim()
+  return cue && `[${cue}]`
+}
+
 /** Is this part one that must say something: a sponsor's read, in a Format that has them? */
 export const takesMustSay = (section: Pick<Section, 'role'>, format: Format | null | undefined): boolean =>
   format?.structureTemplate?.some((slot) => slot.role === section.role && slot.mustSay) === true

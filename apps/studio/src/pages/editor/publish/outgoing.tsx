@@ -7,7 +7,7 @@
  * dates, in the select this view's Delivery language already is.
  */
 import { useEffect, useMemo, useState } from 'react'
-import { inShownNumerals, inItsVariety, outgoingOf, resolveJobConstraints, withOutgoing, type Outgoing, type PublishLanguage, type StudioDocument } from '@katib/core'
+import { inShownNumerals, inItsVariety, outgoingOf, resolveJobConstraints, withOutgoing, type Outgoing, type PublishContext, type PublishLanguage, type StudioDocument } from '@katib/core'
 import { publishLanguageFor, type OutgoingOption } from '@katib/packs'
 import { Bidi } from '@katib/ui'
 import { writesUnder } from '@/shared/projectLimit'
@@ -48,10 +48,10 @@ export function useOutgoing({ project, onChangeProject, deliverablesProfile, scr
   return { language, written, shownTitle, settings }
 }
 
-/** The folder's file name. An Arabic title would turn the date after it round (24-12-2026.zip), so
+/** The folder's file name, or its own with a slash after it. An Arabic title would turn the date after it round (24-12-2026.zip), so
  *  the date and the ending stand on their own, left to right and on one line. */
 export function ArchiveName({ name }: { name: string }) {
-  const tail = /[\d-]*\.\w+$/.exec(name)?.index ?? name.length
+  const tail = /[\d-]*(\.\w+|\/)$/.exec(name)?.index ?? name.length
   return (
     <Bidi text={name}>
       {name.slice(0, tail)}
@@ -79,6 +79,29 @@ export function useHandedPrepSheet(
     const documents = projectDocuments.flatMap(({ id }) => documentOf(id) ?? []).map((document) => ({ document, title: document.title }))
     return make.prepPageOf({ profile: briefProfile, brief, documents, names: ownWords, project }, languageCode)
   }, [make, briefProfile, brief, ownWords, project, projectDocuments, documentOf, languageCode])
+}
+
+/** The other pages of the project the recipe's files name by Format (`PublishFile.pageOf`), each by
+ *  its file's artifact id: read from their last save, as every document that is not open is. */
+export function useHandedPages({ recipe, projectPages, loadDocument }: Pick<PublishViewProps, 'recipe' | 'projectPages' | 'loadDocument'>): PublishContext['pages'] {
+  const [pages, setPages] = useState<PublishContext['pages']>()
+  useEffect(() => {
+    let current = true
+    const named = recipe.items.flatMap(({ files }) => files).filter(({ pageOf }) => pageOf !== undefined)
+    if (named.length === 0 || !projectPages) return
+    void Promise.all(
+      named.map(async ({ artifactId, pageOf }) => {
+        const read = await Promise.all(projectPages.filter(({ formatId }) => formatId === pageOf).map(({ id }) => loadDocument(id)))
+        return [artifactId, read.filter((page) => page !== undefined)] as const
+      }),
+    ).then((entries) => {
+      if (current) setPages(Object.fromEntries(entries))
+    })
+    return () => {
+      current = false
+    }
+  }, [recipe, projectPages, loadDocument])
+  return pages
 }
 
 /** One of them on the desk, for someone who may change the project (ADR 0236 §1.8). */

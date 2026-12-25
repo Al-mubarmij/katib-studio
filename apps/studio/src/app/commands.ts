@@ -1109,7 +1109,7 @@ const REGISTRY: CommandEntry[] = [
     // recipe and has never been about the words on the page — see the sentence's own
     // note in `commandFacts.ts` for why an imperative reason nobody can act on is worse
     // than a plain one.
-    whyDisabled: (c) => (inEditor(c) ? HANDOFF_NO_RECIPE_WHY : 'Open a project first.'),
+    whyDisabled: (c) => (inEditor(c) ? (c.editor?.publishWhyNot ?? HANDOFF_NO_RECIPE_WHY) : 'Open a project first.'),
     run: (c) => c.editor?.publish?.(),
   },
   // PROMISE 4 — "the WHOLE project, out and back in." Neither of these is a document
@@ -1959,11 +1959,13 @@ const REGISTRY: CommandEntry[] = [
     },
     menu: ['Insert'],
     group: 'alternates',
-    enabled: (c) => c.editor?.selectedSection?.hasContent === true,
+    enabled: (c) => c.editor?.selectedSection?.hasContent === true && c.editor.takesDeclared !== false,
     whyDisabled: (c) =>
       c.editor?.selectedSection == null
         ? 'Put the cursor in a section first.'
-        : 'Write something in this section first — a take is an alternative to it.',
+        : c.editor.takesDeclared === false
+          ? 'This format does not use takes.'
+          : 'Write something in this section first — a take is an alternative to it.',
     run: (c) => {
       const id = c.editor?.selectedSection?.id
       if (id) c.addTake(id)

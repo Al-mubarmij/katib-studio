@@ -400,7 +400,7 @@ function Inspector(props: PhonePropertiesProps & { push: (page: Page) => void; o
         </ListGroup>
       )}
       <TypeRows at="card" section={section} tempo={props.tempo} push={(page) => props.push({ kind: 'type', page })} />
-      <TakesGroup section={section} push={props.push} />
+      {activeFormat?.timelineLanes.includes('takes') === false ? null : <TakesGroup section={section} push={props.push} />}
       {section ? <KeywordsGroup section={section} push={props.push} /> : null}
       {section ? <CarriedGroup section={section} onClose={props.onClose} /> : null}
       {section ? <SourcesGroup section={section} selection={props.passageSelection} push={props.push} /> : null}

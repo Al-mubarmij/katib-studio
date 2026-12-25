@@ -13,7 +13,7 @@
  * the form of `reference/patterns/an-outline-with-columns.md`.
  */
 import { Suspense, lazy, useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
-import { firstStrongDirection, formatLength, lengthIsApart, setPlannedSeconds, soundCueOf } from '@katib/core'
+import { firstStrongDirection, formatLength, lengthIsApart, SAID, setPlannedSeconds, soundCueOf, timeOf } from '@katib/core'
 import { Bidi, autoDir, cn, passageLang } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { LockIcon, VolumeIcon } from '@/shared/icons'
@@ -24,7 +24,7 @@ import { Tooltip } from '@/shared/Tooltip'
 import { ContextMenu } from '../ContextMenu'
 import type { TypeLensProps } from '../typeParts'
 import { STAYS } from './CutPlaceRow'
-import { LengthField, SAID, timeOf } from './PartCard'
+import { LengthField } from './PartCard'
 import { useRowGrid } from './rowGrid'
 import { NONE } from './show'
 import { runMenu, UNPAID, useRun, type Run, type RunPart } from './useRun'

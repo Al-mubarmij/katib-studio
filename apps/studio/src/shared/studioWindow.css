@@ -533,6 +533,10 @@
   padding-inline-start: var(--w-space-6);
 }
 
+ol.hw-list {
+  list-style: decimal;
+}
+
 .hw-list-item {
   margin-block-end: var(--w-space-1);
 }

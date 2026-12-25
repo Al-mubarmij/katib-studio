@@ -16,6 +16,7 @@ import type { Format, PublishRecipe } from '@katib/core'
 import type { BriefProfile } from './briefProfiles'
 import type { DeliverablesProfile } from './deliverableSpecs'
 import type { ProjectType } from './projectTypes'
+import type { PublishRecipeVocabOverlay } from './publishRecipeVocab'
 
 /** Everything one late type adds to the registries. */
 export interface TypeData {
@@ -25,6 +26,8 @@ export interface TypeData {
   brief?: BriefProfile
   deliverables?: DeliverablesProfile
   recipe?: PublishRecipe
+  /** The recipe's words in another delivery language, by its code. */
+  recipeIn?: Readonly<Record<string, PublishRecipeVocabOverlay>>
 }
 
 /** What the start holds of a type whose records arrive later. */

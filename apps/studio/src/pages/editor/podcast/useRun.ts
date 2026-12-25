@@ -6,9 +6,9 @@
  * Precedent: `reference/patterns/a-run-of-show.md`.
  */
 import { useMemo } from 'react'
-import { formatLength, partsWithNoLength, type StudioDocument } from '@katib/core'
+import { partsWithNoLength, type StudioDocument } from '@katib/core'
 import { hasRunOfShow, setCutPlace } from '@katib/core/cutOrder'
-import { runOfShow, type RunOfShow, type RunRow } from '@katib/core/runOfShow'
+import { runFacts, runOfShow, type RunRow } from '@katib/core/runOfShow'
 import { useStudio } from '@/features/session/StudioProvider'
 import type { useWrites } from '@/shared/projectLimit'
 import { roleInLists } from '../InspectorTab'
@@ -52,7 +52,7 @@ export function useRun(tempo: number) {
       hours: parts.some(({ start }) => start >= 3600),
       /** With a target there is a time each has to start by. */
       timed: run.target !== null,
-      facts: factsOf(run, partsWithNoLength(episode, format)),
+      facts: runFacts(run, partsWithNoLength(episode, format)),
       move: movePart,
       cut: removeSection,
       open: (id: string) => acts?.goToSection(episode.id, id),
@@ -65,23 +65,6 @@ export function useRun(tempo: number) {
   }, [episode, format, tempo, promisesKeptElsewhere, movePart, removeSection, changeDocument, acts, language])
 }
 export type Run = NonNullable<ReturnType<typeof useRun>>
-
-/** The line over the parts: the end, the target, and by how much it is over or under. */
-function factsOf({ end, target }: RunOfShow, open: number): { end: string; rest: { words: string; over?: true }[] } {
-  const by = target === null ? 0 : end - target
-  return {
-    end: `Planned end ${formatLength(end)}`,
-    rest: [
-      ...(target === null
-        ? []
-        : [
-            { words: `Target ${formatLength(target)}` },
-            by > 0 ? { words: `Over by ${formatLength(by)}`, over: true as const } : { words: by < 0 ? `Under by ${formatLength(-by)}` : 'On time' },
-          ]),
-      ...(open > 0 ? [{ words: `${open} with no length` }] : []),
-    ],
-  }
-}
 
 /** A row's menu, on the desk by the right button and on a phone by a held press. */
 export function runMenu(run: Run, part: RunPart, list: readonly RunPart[], move: (id: string, toId: string) => void, edits: ReturnType<typeof useWrites>, cut: (part: RunPart) => void): MenuBarItem[] {

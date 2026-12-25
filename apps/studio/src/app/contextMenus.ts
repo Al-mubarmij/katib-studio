@@ -86,7 +86,16 @@ const SEPARATOR = 'separator'
  * states as the menu bar, and they are by construction reachable from the menu bar,
  * because the path IS their menu-bar home.
  */
-type SpecRow = string | { readonly menuPath: MenuPathSpec } | RecordedRow
+type SpecRow = string | { readonly menuPath: MenuPathSpec } | OwnRows | RecordedRow
+
+/**
+ * Every row of the open type's own (`typeParts.ts`, `commands`) whose id starts so, in its order:
+ * the desk's `phoneMenus.ts` `prefix`. A right-click has no submenus, so a row in one is named with
+ * it, "Start episode: Interview".
+ */
+interface OwnRows {
+  readonly ownRows: string
+}
 
 /**
  * A registry command shown in the words its menu's pattern record gives it, where those
@@ -237,6 +246,10 @@ export const CONTEXT_MENUS: Record<ContextMenuKind, ContextMenuSpec> = {
   'tree-section': {
     label: 'Section',
     rows: [
+      // What the type itself does with a section, first, as on a phone (`phoneMenus.ts`): an idea
+      // is started as an episode (`patterns/an-episode-idea.md`).
+      { ownRows: 'type.section.' },
+      SEPARATOR,
       'edit.addSection',
       'edit.removeSection',
       // JOIN, but not Split (ADR 0166). A join acts on the row under the pointer and
@@ -629,6 +642,15 @@ function buildRows(
         if (menu.length !== path.length) continue
         if (!menu.every((part, i) => part === path[i])) continue
         if (shows(command)) items.push(toAction(command, ctx, { noShortcut }))
+      }
+      continue
+    }
+    if (typeof row !== 'string' && 'ownRows' in row) {
+      for (const command of commands) {
+        if (!command.id.startsWith(row.ownRows) || !shows(command)) continue
+        const submenu = command.menu?.[1]
+        const label = commandLabel(command, ctx)
+        items.push(toAction(command, ctx, { words: submenu ? `${submenu}: ${label}` : label, noShortcut }))
       }
       continue
     }

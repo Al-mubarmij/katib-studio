@@ -6294,7 +6294,10 @@ export function StudioProvider({
       // own time, so it never equals an earlier snapshot.
       if (reason === 'pause' && phoneVersionsRef.current) phoneVersionsRef.current.hold(stamped)
       else keepVersionOf(stamped, parentId)
-      setLastSavedAt(stamped.updatedAt)
+      // The time and the backup offered are the open document's: a save on the way out can finish
+      // after the next one opened, whose own save would then read as another tab's.
+      const stillOpen = activeDocRef.current?.id === stamped.id
+      if (stillOpen) setLastSavedAt(stamped.updatedAt)
       setSavedTick((n) => n + 1)
       // The ONE gesture-tied persist() request (ADR 0112): the writer's first
       // successful explicit Save is both a real user gesture (Firefox may show a
@@ -6319,7 +6322,7 @@ export function StudioProvider({
       if (editSeqRef.current === seqAtStart) {
         setDirty(false)
         clearBackup(stamped.id)
-        setBackup(null)
+        if (stillOpen) setBackup(null)
         // Nothing on screen is unsaved now, so nothing is left unprotected.
         clearBanner('protect')
       }

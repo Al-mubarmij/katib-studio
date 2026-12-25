@@ -114,6 +114,8 @@ export interface TypeParts {
     has: (id: string, format: Format | null, studio: ReturnType<typeof useStudio>) => boolean
     Pane: ComponentType<ReadBesidePaneProps & { shown: string }>
   }
+  /** What the project tree says beside a part of the show's pages, by the part's id. Drawn nowhere. */
+  TreeNotes?: ComponentType<{ onNotes: (notes: Readonly<Record<string, string>>) => void }>
   /** What is drawn on the page itself. `key` says when to draw again; `direction` is the way the
    *  document's lines run. */
   page?: (read: { document: StudioDocument; format: Format; language: string | null; direction: 'rtl' | 'ltr'; project: Project | null; tempo: number; acts: TypeActs }) => TypeOnPage | null

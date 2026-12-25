@@ -11,7 +11,7 @@ import { page } from './page'
 import { PartRows } from './PartCard'
 import { pane } from './pane'
 import { SoundCueRow } from './soundCue'
-import { ChangedCard, IdeaRow, MadeRow } from './TemplateRows'
+import { ChangedCard, IdeaNotes, IdeaRow, MadeRow } from './TemplateRows'
 
 /** A podcast's own parts of the page (ADR 0238), one line for each unit's. */
 export const PARTS: TypeParts = {
@@ -36,6 +36,7 @@ export const PARTS: TypeParts = {
   deliverables: {
     [GUESTS_SHEET]: lazy(() => import('./GuestSheet').then((m) => ({ default: m.GuestSheet }))),
   },
+  TreeNotes: IdeaNotes,
   page,
   commands,
 }

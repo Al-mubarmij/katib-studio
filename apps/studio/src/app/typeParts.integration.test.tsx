@@ -159,6 +159,19 @@ describe("a type's own parts", () => {
     expect(one('.t-view')).toBeNull()
   })
 
+  it('hand off an episode, and say why the show’s own pages have no folder', async () => {
+    const button = () => [...host.querySelectorAll('button')].find((each) => each.textContent === 'Hand off')!
+    await open('project.podcast')
+    expect(studio.activeDocument?.title).toBe('Episode template')
+    expect(button().getAttribute('aria-disabled')).toBe('true')
+    await act(() => studio.createDocument('format.podcast-solo', studio.activeProject!.id, 'Salt'))
+    await waitUntil(() => button().getAttribute('aria-disabled') !== 'true', 'the episode’s Hand off')
+    click(button())
+    await shown('.pb-view')
+    expect(one('.pb-head')?.textContent).toContain('· Salt')
+    expect(one('.pb-scope')).toBeNull()
+  })
+
   it('are not in a video project', async () => {
     await open('project.long-video')
     await act(() => new Promise((done) => setTimeout(done, 50)))

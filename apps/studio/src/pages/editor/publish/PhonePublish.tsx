@@ -23,6 +23,7 @@ import {
   buildPublishRegistry,
   documentIsPredominantlyArabic,
   documentPlayableRuntimeMinutes,
+  handedTitle,
   isJobScoped,
   isSpokenSurface,
   publishArchive,
@@ -49,7 +50,7 @@ import type { TopBarBack } from '@/shared/phone/TopBar'
 import { ProjectLimit } from '@/shared/projectLimit'
 import { InstrumentScreen } from '../deliverables/phoneInstrument'
 import { exportLabelsFor } from '../deliverables/exportLabels'
-import { ArchiveName, useHandedPrepSheet, useOutgoing } from './outgoing'
+import { ArchiveName, useHandedPages, useHandedPrepSheet, useOutgoing } from './outgoing'
 import { packagingCapsByArtifact, useSendPage, type PublishViewProps } from './PublishView'
 import './phonePublish.css'
 
@@ -93,7 +94,7 @@ export function PhonePublish(props: PhonePublishProps) {
     now: nowFn,
     phone,
   } = props
-  const projectTitle = project?.title ?? doc.title
+  const projectTitle = handedTitle(recipe, project?.title ?? doc.title, doc.title)
   const { takes: takesStore } = useStudioStorage()
 
   const [screen, setScreen] = useState<Screen>({ kind: 'overview' })
@@ -137,10 +138,12 @@ export function PhonePublish(props: PhonePublishProps) {
   const [answers, setAnswers] = useState<ReadonlyMap<string, boolean>>(() => new Map())
 
   const prepSheet = useHandedPrepSheet(props, resolveDocument, languageCode)
+  const pages = useHandedPages(props)
   const contextFor = useCallback(
     (target: StudioDocument): PublishContext => ({
       ...written(target),
       prepSheet,
+      pages,
       labels: exportLabelsFor(deliverablesProfile, language),
       chapterClock,
       briefFields: briefFieldsIn(briefProfile, languageCode),
@@ -153,7 +156,7 @@ export function PhonePublish(props: PhonePublishProps) {
       chrome,
       sectionNote: deliveryRecipe.sectionNote,
     }),
-    [written, deliverablesProfile, briefProfile, brief, ownWords, chapterClock, formatOf, pace, language, languageCode, chrome, deliveryRecipe, prepSheet, doc.id, takes, takesStore],
+    [written, deliverablesProfile, briefProfile, brief, ownWords, chapterClock, formatOf, pace, language, languageCode, chrome, deliveryRecipe, prepSheet, pages, doc.id, takes, takesStore],
   )
 
   const context = useMemo(() => contextFor(doc), [contextFor, doc])
@@ -402,6 +405,13 @@ export function PhonePublish(props: PhonePublishProps) {
         </ProjectLimit.Provider>
         {(recipe.turnoverPresets ?? []).length > 0 ? <ChoiceRow label="Package for" answer={packageForAnswer ?? '—'} onPress={() => setScreen({ kind: 'package-for' })} /> : null}
       </ListGroup>
+
+      {/* A folder of one document (ADR 0238) says which: the project's screen before it lists many. */}
+      {recipe.oneDocument ? (
+        <ListGroup>
+          <ListRow title={doc.title || 'Untitled'} detail={format.label} />
+        </ListGroup>
+      ) : null}
 
       {projectDocuments.length > 1 ? (
         <ListGroup heading="Which documents">

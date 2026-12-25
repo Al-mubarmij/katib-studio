@@ -779,6 +779,13 @@ describe("a show's own rows (ADR 0238)", () => {
     expect(find(rows, 'The baker who stopped')?.action).toEqual({ kind: 'locate-section', sectionId: 'i1', documentId: 'ideas' })
   })
 
+  it('says beside an idea which episode came from it, the page open or closed', () => {
+    const expanded = new Set(['ideas', 'doc:ideas'].flatMap((id) => [id, `node:${id}`, `root:${id}`]))
+    const rows = buildProjectTree(show({ expanded, partNotes: { i1: 'Episode 7' } }))
+    expect(find(rows, 'The baker who stopped')?.standing).toBe('Episode 7')
+    expect(rows.filter(({ standing }) => standing === 'Episode 7')).toHaveLength(1)
+  })
+
   it('keeps a document of a Format no row names, under Documents', () => {
     const rows = buildProjectTree(show({ documents: [...show().documents, { id: 'x', title: 'Letter', formatLabel: 'Newsletter', formatId: 'format.newsletter' }] }))
     expect(find(rows, 'Documents')?.count).toBe(1)

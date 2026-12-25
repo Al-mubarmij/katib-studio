@@ -934,6 +934,8 @@ export interface EditorCommandBridge {
   promisesDeclared?: boolean
   /** The same of the Motifs lane (ADR 0257 VD-16): a phrase's returns are timed, so only a Format that is spoken declares it. */
   motifsDeclared?: boolean
+  /** The same of Takes, which every Format declares but a show's own pages (ADR 0238): absent reads as declared. */
+  takesDeclared?: boolean
   /** Whether this Format declares the Threads lane (ADR 0149 phase 2b). Gates the Inspector's Threads group; short-video excludes `'threads'`. Optional, same conservative default as `promisesDeclared`. */
   threadsDeclared?: boolean
   /** Whether this Format can have its sections MARKED as Shorts and promoted (ADR 0149 phase 2b — `Format.reelCapable`, only the Video script). Gates "Mark as a Short", Promote-to-Short and the Inspector's Short row. Optional, same conservative default. */
@@ -1144,6 +1146,8 @@ export interface EditorCommandBridge {
   openMaterial?: (materialId: string) => void
   /** True when this project's TYPE declares a publish recipe (ADR 0027). */
   canPublish?: boolean
+  /** Why it cannot, in the words the bar's button has. */
+  publishWhyNot?: string
   /** Open the Publish view — File ▸ Publish. */
   publish?: () => void
 }
@@ -3093,6 +3097,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     activeDocId,
     readDocument,
   )
+  const [partNotes, setPartNotes] = useState<Readonly<Record<string, string>>>({})
   const typeActs = useMemo<TypeActs>(() => ({
     view: projectView,
     showView: setProjectView,
@@ -3909,6 +3914,18 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
           (crashBackup.readBackup(doc.id)?.backedUpAt ?? '') > doc.updatedAt,
       }))
   }, [documents, activeDocument, activeProject, liveDocument, crashBackup])
+  /** What the folder is of: the whole job, or the open document alone where the recipe makes a
+   *  folder of one (ADR 0238); then the project's other pages, for the files that are one. */
+  const openId = activeDocument?.id
+  const oneDocument = publishRecipe?.oneDocument !== undefined
+  const handedDocuments = useMemo(
+    () => (oneDocument ? publishScopeDocuments.filter(({ id }) => id === openId) : publishScopeDocuments),
+    [oneDocument, publishScopeDocuments, openId],
+  )
+  const handedPages = useMemo(
+    () => (oneDocument ? documents.filter((doc) => projectIdOf(doc) === activeProject?.id) : undefined),
+    [oneDocument, documents, activeProject],
+  )
 
   /**
    * WHAT THE JOB'S FINDINGS ARE READ AGAINST (ADR 0193), resolved from pack data alone.
@@ -3962,6 +3979,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
             activeDocumentId: activeDocument.id,
             sections: activeDocument.sections,
             closedParts,
+            partNotes,
             roleLabels: sectionRoleLabels,
             cuts: documentCuts,
             // A shared document's versions are mostly the server's, which the panel reads
@@ -3994,6 +4012,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
       activeProjectType,
       projectDocuments,
       closedParts,
+      partNotes,
       sectionRoleLabels,
       documentCuts,
       historyVersions.length,
@@ -4596,6 +4615,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   // omits Threads. Gate the section-narrative acts on the lane the format actually carries.
   const promisesDeclared = activeFormat?.timelineLanes.includes('promises') === true
   const motifsDeclared = activeFormat?.timelineLanes.includes('motifs') === true
+  const takesDeclared = activeFormat?.timelineLanes.includes('takes') !== false
   const threadsDeclared = activeFormat?.timelineLanes.includes('threads') === true
   // The Shorts capability (ADR 0149 phase 2b) — a per-Format flag, not a lane. Only the
   // Video script declares it; marking a section as a Short belongs to long-form video.
@@ -5728,11 +5748,18 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
       // The condition is the project TYPE's recipe and nothing else (ADR 0027) — see
       // `HANDOFF_NO_RECIPE_WHY` for why the sentence had to stop saying "write
       // something first", which named an act that would never have helped.
-      available: { enabled: publishRecipe !== undefined, whyDisabled: HANDOFF_NO_RECIPE_WHY },
+      // A type whose folder is of one document (ADR 0238) needs the open one to be such a
+      // document, and on the page: the desk's table of episodes shows none.
+      available: {
+        enabled:
+          publishRecipe !== undefined &&
+          (!publishRecipe.oneDocument || (activeFormat?.deliverableSetIds?.includes(publishRecipe.id) === true && (isCompact || !showsTypeView))),
+        whyDisabled: publishRecipe?.oneDocument?.whyNot ?? HANDOFF_NO_RECIPE_WHY,
+      },
       current: projectView === 'publish',
       onOpen: openHandoff,
     }),
-    [publishRecipe, projectView, openHandoff],
+    [publishRecipe, activeFormat, isCompact, showsTypeView, projectView, openHandoff],
   )
 
   // ---- right-click (N5, option C) -----------------------------------------
@@ -6083,6 +6110,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
       heldBeatsDeclared,
       promisesDeclared,
       motifsDeclared,
+      takesDeclared,
       threadsDeclared,
       reelCapable,
       prompterDeclared,
@@ -6176,6 +6204,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
       // whether it is available, or about what pressing it does. It no longer has "no
       // tree row and therefore no home" — the bar is its home now (F6, C-044).
       canPublish: handoff.available.enabled,
+      publishWhyNot: handoff.available.whyDisabled,
       publish: handoff.onOpen,
     }),
     [
@@ -6245,6 +6274,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
       heldBeatsDeclared,
       promisesDeclared,
       motifsDeclared,
+      takesDeclared,
       threadsDeclared,
       reelCapable,
       prompterDeclared,
@@ -6943,6 +6973,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   return (
     // What this person's role keeps them from, for every control on the page (`projectLimit.ts`).
     <TypeContext.Provider value={type}>
+      {typeParts?.TreeNotes && !isCompact ? <typeParts.TreeNotes onNotes={setPartNotes} /> : null}
     <ProjectLimit.Provider value={editLimit}>
     {/* The words typed into a comment's box or Reply field, the page's to keep (`commentDrafts.ts`). */}
     <CommentDraftsContext.Provider value={commentDrafts}>
@@ -7720,7 +7751,8 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
             brief={brief}
             takes={takes}
             ownWords={projectTerms}
-            projectDocuments={publishScopeDocuments}
+            projectDocuments={handedDocuments}
+            projectPages={handedPages}
             loadDocument={readDocument}
             formatOf={(formatId) => formatFor(formatId)}
             chapterClock={chapterClock}

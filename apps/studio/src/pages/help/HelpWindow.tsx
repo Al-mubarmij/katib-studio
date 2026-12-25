@@ -50,16 +50,18 @@ export function Block({ block, phone = false }: { block: HelpBlock; phone?: bool
   switch (block.kind) {
     case 'para':
       return <p className="w-prose hw-para">{withKbdChips(withPathSeparators(phone ? (block.phone ?? block.text) : block.text))}</p>
-    case 'list':
+    case 'list': {
+      const List = block.steps ? 'ol' : 'ul'
       return (
-        <ul className="hw-list">
+        <List className="hw-list">
           {block.items.map((item) => (
             <li key={item} className="w-prose hw-list-item">
               {withPathSeparators(item)}
             </li>
           ))}
-        </ul>
+        </List>
       )
+    }
     case 'facts':
       return (
         <dl className="hw-facts">

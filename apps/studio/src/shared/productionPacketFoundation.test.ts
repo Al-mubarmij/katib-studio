@@ -53,11 +53,10 @@ const SETS_BY_FORMAT: Record<string, string[]> = {
   // The long sales page is a campaign asset and nothing else (ADR 0216): it belongs to no
   // video's job, so it names the campaign's deck alone.
   'format.sales-page': ['publish.campaign'],
-  // The podcast's own set comes with the units of its first release that make its files, and its
-  // pages about the show are not handed off (ADR 0238).
-  'format.podcast-interview': [],
-  'format.podcast-conversation': [],
-  'format.podcast-solo': [],
+  // An episode's folder is a podcast's own, and the pages about the show are not handed off (ADR 0238).
+  'format.podcast-interview': ['publish.podcast'],
+  'format.podcast-conversation': ['publish.podcast'],
+  'format.podcast-solo': ['publish.podcast'],
   'format.podcast-template': [],
   'format.podcast-ideas': [],
   'format.podcast-questions': [],
@@ -82,9 +81,10 @@ describe('recipient-neutral pack seams', () => {
     expect(listDeliverableSets().map((set) => set.id)).toEqual([
       'publish.long-video',
       'publish.campaign',
+      'publish.podcast',
     ])
     expect(findDeliverableSet('set.unknown')).toBeUndefined()
-    for (const id of ['publish.long-video', 'publish.campaign']) {
+    for (const id of ['publish.long-video', 'publish.campaign', 'publish.podcast']) {
       expect(findDeliverableSet(id)?.artifactIds.length, id).toBeGreaterThan(0)
     }
     for (const format of listFormats()) {

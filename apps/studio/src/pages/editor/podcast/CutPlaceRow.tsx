@@ -45,7 +45,7 @@ export function CutPlaceRow(props: TypeRowProps) {
   return (
     <div className="ed-insp-row">
       {held.fixed ? <span className="w-label ed-insp-key">{LABEL}</span> : <label className="w-label ed-insp-key" htmlFor={id}>{LABEL}</label>}
-      <span className="w-value ed-insp-val">
+      <span className="w-value ed-insp-val ep-stays">
         {held.fixed ? (
           <>
             {STAYS} <LockIcon size={14} />

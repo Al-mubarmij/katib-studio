@@ -610,3 +610,26 @@ describe('the text menu over selected words, from its pattern record', () => {
     }
   })
 })
+
+describe('the open type’s own rows on a section (ADR 0238)', () => {
+  const start = (label: string, whyDisabled?: string) => ({
+    id: `type.section.start.${label}`, label, menu: ['File', 'Start episode'], group: 'start', enabled: () => whyDisabled === undefined, whyDisabled: () => whyDisabled, run: () => {},
+  })
+  const rowsWith = (typeRows: unknown[]) => {
+    const ctx = contextWithEditor()
+    return buildContextMenu('tree-section', { ...ctx, contributed: typeRows }).items
+  }
+
+  it('come first, each named with the submenu a right-click does not have', () => {
+    const items = rowsWith([start('Interview'), start('Solo', 'Select an idea first.')])
+    expect(items.slice(0, 3)).toEqual([
+      expect.objectContaining({ id: 'type.section.start.Interview', label: 'Start episode: Interview' }),
+      expect.objectContaining({ id: 'type.section.start.Solo', disabled: true }),
+      expect.objectContaining({ kind: 'separator' }),
+    ])
+  })
+
+  it('leave nothing behind in a project whose type has none', () => {
+    expect(rowsWith([])[0]).toMatchObject({ id: 'edit.addSection' })
+  })
+})

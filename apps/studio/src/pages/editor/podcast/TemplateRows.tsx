@@ -10,7 +10,7 @@
  *
  * Precedent: `reference/patterns/an-episode-template.md`, `reference/patterns/an-episode-idea.md`.
  */
-import { Suspense, lazy } from 'react'
+import { Suspense, lazy, useEffect } from 'react'
 import { linkedSectionState, marksOf, updateSection, type Section, type StudioDocument } from '@katib/core'
 import { Bidi, autoDir } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
@@ -70,6 +70,21 @@ export function IdeaRow({ format, section, push }: TypeRowProps) {
   ) : (
     <DeskIdea key={section.id} section={section} />
   )
+}
+
+/** "Episode 7" beside the idea it came from, in the project tree (drawing 05). */
+export function IdeaNotes(props: { onNotes: (notes: Readonly<Record<string, string>>) => void }) {
+  return inShow(useStudio()).some(({ fromIdea }) => fromIdea) ? <UsedIdeas {...props} /> : null
+}
+
+function UsedIdeas({ onNotes }: { onNotes: (notes: Readonly<Record<string, string>>) => void }) {
+  const { ready, episodes } = useShow()
+  const key = ready ? JSON.stringify(episodes.flatMap((episode) => (episode.doc.fromIdea ? [[episode.doc.fromIdea, episode.number === null ? numberWord(episode) : `Episode ${episode.number}`]] : []))) : null
+  useEffect(() => {
+    if (key !== null) onNotes(Object.fromEntries(JSON.parse(key) as [string, string][]))
+  }, [key, onNotes])
+  useEffect(() => () => onNotes({}), [onNotes])
+  return null
 }
 
 /* ---- The template's count --------------------------------------------------------------- */

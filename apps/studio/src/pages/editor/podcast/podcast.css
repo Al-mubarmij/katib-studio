@@ -362,3 +362,8 @@
   text-align: start;
   white-space: pre-wrap;
 }
+/* The lock on the word's own line. */
+.ep-stays svg {
+  display: inline;
+  vertical-align: -0.15em;
+}

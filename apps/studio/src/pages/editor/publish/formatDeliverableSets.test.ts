@@ -16,7 +16,6 @@ import {
   LONG_VIDEO_FORMAT,
   deliverableSetsForFormat,
   listFormats,
-  projectTypeFor,
 } from '@katib/packs'
 import { exportLabelsFor } from '../deliverables/exportLabels'
 
@@ -234,6 +233,8 @@ function contextFor(format: Format, document: StudioDocument): PublishContext {
     briefFields: BRIEF_FIELDS,
     // The caller makes the prep sheet's page (VD-20); what is asked here is that it reaches a file.
     prepSheet: '<p>The prep sheet</p>',
+    // So does the show's episode template (ADR 0238).
+    pages: { 'publish.internal.template': [document] },
     // The project's own rules for its words (VD-17), which are kept on the project.
     jobConstraints: [{ id: 'review-list', rules: [{ avoid: ['reactor'], reason: 'Say which one.' }] }],
     format,
@@ -293,6 +294,10 @@ function fitOfSetForFormat(format: Format, definition: DeliverableSetDefinition)
 const WITHHELD_BY_SURFACE: Record<string, readonly string[]> = {
   'format.long-video': [],
   'format.short-video': [],
+  // An episode is read aloud, so nothing of its folder is withheld (ADR 0238).
+  'format.podcast-interview': [],
+  'format.podcast-conversation': [],
+  'format.podcast-solo': [],
   'format.newsletter': [
     'publish.script.teleprompter',
     'publish.packaging.chapters',
@@ -346,14 +351,10 @@ const WITHHELD_BY_SURFACE: Record<string, readonly string[]> = {
 }
 
 /**
- * The podcast's Formats declare no set yet: the sheet and the listing come with the units of its
- * first release that make them (ADR 0238), and its three pages are not handed off. A Format that
- * declares one leaves this list in the same commit.
+ * A show's own pages are never handed off as an episode (ADR 0238): its ideas, its questions, its
+ * guests and its template declare no set, and Hand off waits for an episode to be open.
  */
 const NO_SET = [
-  'format.podcast-interview',
-  'format.podcast-conversation',
-  'format.podcast-solo',
   'format.podcast-template',
   'format.podcast-ideas',
   'format.podcast-questions',
@@ -362,10 +363,6 @@ const NO_SET = [
 const HANDED_OFF = listFormats().filter((format) => !NO_SET.includes(format.id))
 
 describe('a Format may declare only a Deliverable Set whose deliverables it can produce', () => {
-  it('the type they belong to is not offered while an episode has none', () => {
-    expect(projectTypeFor('project.podcast').hidden || !NO_SET.includes('format.podcast-interview')).toBe(true)
-  })
-
   it.each(NO_SET)('%s declares none', (id) => {
     expect(listFormats().find((format) => format.id === id)?.deliverableSetIds ?? []).toEqual([])
   })

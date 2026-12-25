@@ -37,6 +37,7 @@ import {
   type ParagraphDirectionSpan,
   type ParagraphSettings,
 } from './paragraphDirection'
+import { soundCueLine } from './partNotes'
 import { arabicLetterCounts } from './searchNormalization'
 import { splitSentences } from './sentences'
 import { markClassName, markSemanticTag, marksOf, textRuns, type TextMark, type TextRun } from './textMarks'
@@ -728,6 +729,7 @@ export function manuscriptBlocks(doc: StudioDocument, options?: ManuscriptNoteOp
   push('title', doc.title.trim())
   for (const section of doc.sections) {
     push('section-title', section.title.trim())
+    push('cue', soundCueLine(section))
     const directions = paragraphDirectionsOf(section)
     for (const paragraph of bodyParagraphRuns(section.body, marksOf(section))) {
       push(

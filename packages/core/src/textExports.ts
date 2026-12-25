@@ -43,6 +43,7 @@ import {
 } from './export'
 import { paragraphDirectionsOf, paragraphSpanAt } from './paragraphDirection'
 import { marksOf } from './textMarks'
+import { soundCueLine } from './partNotes'
 import { translationNoteFor, translationsOf, type Translation } from './translations'
 
 /* ---- Manuscript serializers (materials excluded) ------------------------- */
@@ -65,7 +66,7 @@ function plainTextSectionBlock(doc: StudioDocument, section: Section): string | 
   const title = section.title.trim()
   const body = section.body.trim()
   const cues = sectionHeldBeatCues(doc, section)
-  const parts = [title, body, ...cues].filter(Boolean)
+  const parts = [title, soundCueLine(section), body, ...cues].filter(Boolean)
   return parts.length > 0 ? parts.join('\n') : null
 }
 
@@ -150,7 +151,7 @@ function markdownSectionBlock(
   // ABOVE the other languages: it annotates this section's own copy, and each language
   // carries its own note inside its block (ADR 0203).
   const noteBlock = sectionNote && note ? `${sectionNote.label}: ${note}` : ''
-  const content = [body, ...cues, noteBlock, ...pairs].filter(Boolean).join('\n\n')
+  const content = [soundCueLine(section), body, ...cues, noteBlock, ...pairs].filter(Boolean).join('\n\n')
   if (!title && !content) return null
   if (!title) return content
   if (!content) return `## ${title}`
@@ -167,15 +168,24 @@ function markdownSectionBlock(
  *
  * Plain `text/plain` — a teleprompter reads unadorned text, so the writer's formatting
  * marks are dropped here, silently and on purpose (ADR 0035 §6).
+ *
+ * What is heard as a part starts stands under its header (ADR 0238), which the prompter on
+ * screen leaves out. `options.sectionTitle` is `toMarkdown`'s, for a hand-off.
  */
-export function toAutocue(doc: StudioDocument): string {
-  const blocks = autocueBlocks(doc).map(autocueBlockText).filter(isNonEmpty)
+export function toAutocue(doc: StudioDocument, options?: { sectionTitle?: (section: Section) => string }): string {
+  const sections = new Map(doc.sections.map((section) => [section.id, section]))
+  const blocks = autocueBlocks(doc)
+    .map((block) => {
+      const section = sections.get(block.sectionId)!
+      return autocueBlockText({ ...block, header: options?.sectionTitle?.(section).trim() || block.header }, soundCueLine(section))
+    })
+    .filter(isNonEmpty)
   if (blocks.length === 0) return ''
   return `${blocks.join('\n\n')}\n`
 }
 
-function autocueBlockText(block: AutocueBlock): string | null {
-  const lines = [...block.lines.map((line) => line.text), ...block.cues]
+function autocueBlockText(block: AutocueBlock, soundCue: string): string | null {
+  const lines = [...(soundCue ? [soundCue] : []), ...block.lines.map((line) => line.text), ...block.cues]
   if (!block.header && lines.length === 0) return null
   return (block.header ? [`[${block.header}]`, ...lines] : lines).join('\n')
 }

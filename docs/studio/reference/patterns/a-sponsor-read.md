@@ -37,6 +37,7 @@ _A pattern record (ADR 0237), written from `TEMPLATE.md` for the podcast's first
 - Review writing lists each missing line under Must say, and a press on it goes to the read.
 - Divided, a read's first part keeps the lines. Joined, both parts' lines are kept.
 - On a phone the card is a group in Properties, each line a row read to its end, and Edit the last row. The ticks stand in one column, on the side the episode's writing starts, each line's words against its own.
+- Must say goes in no file of the episode's folder.
 - A viewer and a commenter read the lines and the ticks. Edit is greyed and says why.
 - A sponsor read for every episode is written on the episode template and arrives with its Must say.
 - A tick is by the words themselves, letter case and Arabic diacritics aside. It says that the words are there and nothing about the read.

@@ -88,6 +88,7 @@ import { type DocTakes, isLabelledTake, sectionOptions, type Take } from './take
 import { hasKeyedStrings, isSpokenSurface, type Format } from './types'
 import { escapeHtml, slugify } from './export'
 import { toAutocue, toMarkdown } from './textExports'
+import { partTitle, runOfShowCsv, runOfShowHtml } from './runOfShowFile'
 import { handoffNoteOf } from './handoffNotes'
 import { wordingRulesOf, type ActiveConstraint, type ConstraintId } from './craftInstruments'
 import { ZIP_MIME, type ZipEntry, zipArchive } from './zip'
@@ -161,6 +162,12 @@ export interface PublishFile {
    * itself when unset.
    */
   subfolderArabicName?: string
+  /**
+   * Set on a file that is another page of the project, not the document handed off: the show's
+   * episode template (ADR 0238). It is the page's Format; the caller reads the pages of it and
+   * gives them in `PublishContext.pages`.
+   */
+  pageOf?: string
 }
 
 /**
@@ -274,6 +281,16 @@ export interface PublishRecipe {
    * Absent means no panel.
    */
   versionPanel?: boolean
+  /**
+   * Set where a folder is of ONE document, the one that is open, and never of the whole job: a
+   * podcast's episode (ADR 0238). A document whose Format does not declare this recipe's set (the
+   * show's ideas, its questions, its template) has none, and `whyNot` says so. The folder and its
+   * files are named by the project and the document, so two episodes' never share a name.
+   */
+  oneDocument?: { whyNot: string }
+  /** The order of the folders, for the index page, where it is not the video's
+   *  (`PublishChrome.index.namingRule`). */
+  folderOrder?: string
 }
 
 /**
@@ -383,6 +400,9 @@ export interface PublishContext {
   prepSheet?: string
   /** The project's own rules for its words (ADR 0227, ADR 0257 VD-17). Absent where there are none. */
   jobConstraints?: readonly ActiveConstraint[]
+  /** The project's other pages the recipe's files name by Format (`PublishFile.pageOf`), by the
+   *  file's artifact id. */
+  pages?: Readonly<Record<string, readonly StudioDocument[]>>
 }
 
 type PublishSerializer = (context: PublishContext) => string
@@ -546,8 +566,8 @@ export const PUBLISH_SERIALIZERS: Readonly<Record<string, PublishSerializer>> = 
   // `isSpokenSurface`, not on any per-format list — a Newsletter/Thread/Article
   // context leaves this file out (empty content), while `master.md` two lines below
   // still ships for every Format, so the `script` item never goes fully empty.
-  'publish.script.teleprompter': ({ document, format }) =>
-    isSpokenSurface(format) ? toAutocue(document) : '',
+  'publish.script.teleprompter': ({ document, format, language }) =>
+    isSpokenSurface(format) ? toAutocue(document, format?.partsInLanguage && { sectionTitle: (section) => partTitle(section, format, language) }) : '',
   // Format-neutral, and correctly universal (confirmed by the C-082 grounding pass):
   // every Format gets its own manuscript back as plain Markdown, unchanged.
   // The section HEADINGS follow the packet's language too (ADR 0219) — `master.md` is
@@ -556,7 +576,7 @@ export const PUBLISH_SERIALIZERS: Readonly<Record<string, PublishSerializer>> = 
   'publish.script.master': ({ document, sectionNote, format, language }) =>
     toMarkdown(document, {
       sectionNote,
-      sectionTitle: (section) => deliverySectionTitle(section, format, language),
+      sectionTitle: (section) => (format?.partsInLanguage ? partTitle : deliverySectionTitle)(section, format, language),
     }),
   // NOT `toScriptWithSources` — and this is a decision, not an oversight.
   //
@@ -585,6 +605,10 @@ export const PUBLISH_SERIALIZERS: Readonly<Record<string, PublishSerializer>> = 
     const { pageTitle, note } = (context.chrome ?? DEFAULT_PUBLISH_CHROME).sourcesTable
     return tablePage({ documentTitle: context.document.title, pageTitle, note, language: context.language, ...table })
   },
+
+  // ---- an episode's run of show (ADR 0238) ----------------------------------------
+  'publish.run-of-show-csv': (context) => runOfShowCsv(context),
+  'publish.run-of-show-html': (context) => runOfShowHtml(context),
 
   // ---- the copy as keyed strings (ADR 0195) -------------------------------------
   //
@@ -835,6 +859,12 @@ export const PUBLISH_SERIALIZERS: Readonly<Record<string, PublishSerializer>> = 
     const text = [...listed(avoidHeading, 'say-instead'), ...listed(checkHeading, 'review-list')].join('\n\n')
     return text && `${text}\n`
   },
+  // What every episode has, once anything is written in it.
+  'publish.internal.template': ({ pages }) =>
+    (pages?.['publish.internal.template'] ?? [])
+      .filter(({ sections }) => sections.some(({ body }) => body.trim()))
+      .map((page) => toMarkdown(page))
+      .join('\n'),
   'publish.internal.research': ({ document }) => {
     const blocks = (document.materials ?? [])
       .map((material) => {
@@ -1269,6 +1299,7 @@ export function publishItemHasContent(item: PublishItem, context: PublishContext
 // 2026-12-25: a brief's set answers go out in words, not as the ids they are kept by, and an Arabic
 // packet's brief, teaser and comments have Arabic names (ADR 0243 §2). A teaser's premiere is
 // written in English, or in Arabic there, whatever the browser's language.
+// Later that day: a part's sound cue goes out in the prompter's file and the script (ADR 0238).
 const PUBLISH_BUILDER_REVISION = '2026-12-25'
 
 /**
@@ -1683,6 +1714,18 @@ export function publishArchiveFilename(projectTitle: string, generatedAt?: strin
   return generatedAt ? `${base} ${DASH} ${publishDateStamp(generatedAt)}.zip` : `${base}.zip`
 }
 
+/** What a folder is of, for its names and its first page: the project, and the document too where
+ *  the recipe makes a folder of one (`PublishRecipe.oneDocument`). */
+export const handedTitle = (recipe: PublishRecipe, projectTitle: string, documentTitle: string): string =>
+  recipe.oneDocument && documentTitle.trim() ? `${projectTitle} · ${documentTitle.trim()}` : projectTitle
+
+/** The names every file and the folder itself begin with, from `handedTitle`: what Hand off shows
+ *  before it is pressed and what the archive then holds. */
+export function handedNames(recipe: PublishRecipe, title: string, generatedAt: string | undefined, rtl: boolean): { slug: string; root: string } {
+  const named = recipe.oneDocument ? title.replace(' · ', ' ') : title
+  return { slug: publishFolderName(named, 'project', undefined, rtl), root: publishFolderName(named, 'project', generatedAt, rtl) }
+}
+
 /* ---- the index page -------------------------------------------------------------- */
 
 /** One document's half of the folder, as the index page needs to see it. */
@@ -2093,7 +2136,7 @@ export function publishIndexHtml(options: PublishIndexOptions): string {
     // two) this paragraph also explained the file- and folder-naming scheme, on Harvard
     // HMS's and SciLifeLab's README guidance — the owner ruled that an explanation
     // nobody asked for: the listing shows the names. Only the order remains.
-    `<p class="note">${escapeHtml(chrome.index.namingRule)}</p>`,
+    `<p class="note">${escapeHtml(options.recipe.folderOrder ?? chrome.index.namingRule)}</p>`,
     versionBlock,
     sections,
     held.length > 0 ? `<h2>${escapeHtml(chrome.index.notInFolderHeading)}</h2>` : '',
@@ -2221,8 +2264,7 @@ export async function publishArchive(options: PublishArchiveOptions): Promise<Pu
   // title survives Arabic-preserved (ADR 0107); an LTR delivery keeps the exact ASCII
   // slug it always produced.
   const { shownTitle = (title: string) => title } = options
-  const slug = publishFolderName(options.projectTitle, 'project', undefined, rtl)
-  const root = publishFolderName(options.projectTitle, 'project', options.generatedAt, rtl)
+  const { slug, root } = handedNames(options.recipe, options.projectTitle, options.generatedAt, rtl)
   const many = options.parts.length > 1
   const documentFolders = publishDocumentFolderNames(
     options.parts.map((part) => part.documentTitle),

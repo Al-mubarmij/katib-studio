@@ -99,6 +99,27 @@ export const enterMovesOn: Command = (state, dispatch) => {
 }
 
 /**
+ * Enter in a title on an Android phone. ProseMirror leaves the key to Chrome there and reads what it
+ * did from the page, and in a title Chrome puts a line break: the words meant for under the title
+ * joined it. The key is taken before the page changes, and answered once what was typed last is read,
+ * after the 20 ms ProseMirror itself waits.
+ */
+const titleEnterOnAndroid = new Plugin({
+  props: {
+    handleDOMEvents: {
+      beforeinput: (view, event) => {
+        if (event.inputType !== 'insertParagraph' || !/Android/.test(navigator.userAgent) || !enterMovesOn(view.state)) return false
+        event.preventDefault()
+        setTimeout(() => {
+          if (!view.isDestroyed) enterMovesOn(view.state, view.dispatch)
+        }, 20)
+        return true
+      },
+    },
+  },
+})
+
+/**
  * Enter at a paragraph's end starts the next one as this one is set: its direction, which "carries
  * to the next paragraph" in Pages, and with it the Arabic it is in and "Do not check" (ADR 0257
  * VD-18). Left to itself ProseMirror starts a plain one. Inside the words it copies them already.
@@ -322,6 +343,7 @@ export function baseCanvasPlugins(): Plugin[] {
       'Mod-BracketLeft': refuse,
     }),
     keymap(baseKeymap),
+    titleEnterOnAndroid,
     deletesStayInside,
   ]
 }

@@ -641,3 +641,27 @@ describe('Clear text formatting, every kind off at once (ADR 0245 §3)', () => {
     }
   })
 })
+
+describe('Enter in a title on an Android phone', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('goes to the words under it, where Chrome would put a line break in the title', () => {
+    vi.useFakeTimers()
+    const { editor } = openFormatted('Words.', [])
+    const inTitle = bodyPointPosition(editor.state.doc, SECTION, 0)! - 2
+    const enter = () => {
+      editor.dispatch(editor.state.tr.setSelection(TextSelection.create(editor.state.doc, inTitle)))
+      expect(editor.state.selection.$from.parent.textContent).toBe('One')
+      const event = new InputEvent('beforeinput', { inputType: 'insertParagraph', bubbles: true, cancelable: true })
+      editor.dom.dispatchEvent(event)
+      vi.advanceTimersByTime(20)
+      return event.defaultPrevented
+    }
+    // Anywhere else the key itself was answered before this.
+    expect(enter()).toBe(false)
+    vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 7) Chrome/140' })
+    expect(enter()).toBe(true)
+    expect(editor.state.selection.$from.parent.textContent).toBe('Words.')
+    vi.useRealTimers()
+  })
+})
