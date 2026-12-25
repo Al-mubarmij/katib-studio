@@ -30,7 +30,7 @@ const openInterview = async (page: Page, language: ShowLanguage) => {
   const { interview, show } = SHOW[language]
   await page.getByText(show, { exact: true }).first().click()
   await expect(page.getByRole('treeitem').first()).toBeVisible()
-  if (!(await row(page, interview).isVisible())) await row(page, 'Episodes').click()
+  if (!(await row(page, interview).isVisible())) await row(page, 'Episodes').locator('.pt-twisty-hit').click()
   await row(page, interview).click()
   await expect(line(page, 1)).toBeVisible()
 }
@@ -179,7 +179,7 @@ for (const language of LANGUAGES) {
       const page = await context.newPage()
       await page.goto(`/?project=${id}`)
       await expect(page.getByRole('treeitem').first()).toBeVisible({ timeout: 30_000 })
-      if (!(await row(page, SHOW[language].interview).isVisible())) await row(page, 'Episodes').click()
+      if (!(await row(page, SHOW[language].interview).isVisible())) await row(page, 'Episodes').locator('.pt-twisty-hit').click()
       await row(page, SHOW[language].interview).click()
       await expect(line(page, 1)).toHaveText('Word for word · 11:00')
       return page

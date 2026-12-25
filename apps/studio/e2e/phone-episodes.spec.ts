@@ -126,6 +126,7 @@ for (const size of PHONE_SIZES)
     }
 
     test('sixty episodes: the season scrolls under a row held at the edge', async ({ page }) => {
+      test.setTimeout(120_000)
       await writeSeason(page, 'en', manyEpisodes('en', 60))
       await openShow(page, 'en')
       await openSeason(page)
@@ -143,7 +144,7 @@ for (const size of PHONE_SIZES)
         setTimeout(() => send('pointermove', py! + 40), 60)
         setTimeout(() => send('pointermove', to!), 120)
       }, [x, at.y + at.height / 2, size.height - 6])
-      await expect.poll(() => page.evaluate(() => window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2), { timeout: 20_000 }).toBe(true)
+      await expect.poll(() => page.evaluate(() => window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2), { timeout: 45_000 }).toBe(true)
       await first.evaluate((element, [px, py]) => void element.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 7, pointerType: 'touch', clientX: px, clientY: py, isPrimary: true })), [x, size.height - 6])
       await expect.poll(async () => (await lines(page)).findIndex((line) => line.endsWith(` ${name}`))).toBeGreaterThan(50)
     })

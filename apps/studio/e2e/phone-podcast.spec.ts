@@ -28,6 +28,8 @@ for (const size of PHONE_SIZES)
         await writeShow(page, language)
         await page.getByText(w.show, { exact: true }).first().tap()
         await expect(screen(page).locator('.phone-group__heading').first()).toHaveText('Episodes')
+        // The next episodes come with the show's own part, a moment after its screen.
+        await expect(item(page, w.interview)).toBeVisible()
         const lines = await screen(page).locator('.phone-item__line1').allTextContents()
         expect(lines.slice(0, 7)).toEqual([w.interview, w.solo, 'All episodes', 'Ideas', 'Guests', 'Questions', 'Episode template'])
         expect(lines.slice(-4)).toEqual(['Brief', 'Materials', 'Names and terms', 'Keywords'])
