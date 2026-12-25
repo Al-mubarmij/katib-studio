@@ -326,7 +326,7 @@ export const arabicOperationFoundNothing = (op: string): string => {
  * universal gate CLAUDE.md's feature-availability rule asks for — not a project type and
  * not a pack declaration: a bidi hygiene operation belongs to any script with Arabic in
  * it, and to no script without. The document's word is the kind of project's own
- * (`mainDocumentWordFor`, pack data): "script" in a video job, "message" in a campaign.
+ * (`documentWordFor`, pack data): "script" in a video job, "message" in a campaign.
  */
 export const noArabicTextWhy = (documentWord: string): string =>
   `There is no Arabic in this ${documentWord} yet.`

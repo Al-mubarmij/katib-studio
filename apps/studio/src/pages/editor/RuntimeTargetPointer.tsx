@@ -38,7 +38,7 @@ export const RUNTIME_TARGET_LABEL = 'Runtime target'
  * The pointer itself. It opens in the writer's own words — the thing they were hunting
  * for — rather than the studio's name for it, because the name is what they did not
  * have; the control beside it supplies that name. The document's word is the kind of
- * project's own (`mainDocumentWordFor`, pack data), never "script" written here.
+ * project's own (`documentWordFor`, pack data), never "script" written here.
  */
 export const runtimeTargetHome = (documentWord: string): string =>
   `How long it should run is set with the ${documentWord}, in Properties > Inspector under Document.`

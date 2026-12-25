@@ -139,7 +139,7 @@ export interface MaterialReaderProps {
   material: MaterialItem
   /**
    * What this kind of project calls its main document in a sentence: "script" in a
-   * video job, "message" in a campaign (`mainDocumentWordFor`, pack data).
+   * video job, "message" in a campaign (`documentWordFor`, pack data).
    */
   documentWord: string
   /** Patch the record: one route, one undo ledger. */

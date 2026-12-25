@@ -122,7 +122,7 @@ import {
   briefChoiceFor,
   briefFieldFor,
   briefProfileFor,
-  mainDocumentWordFor,
+  documentWordFor,
   sequenceProfileFor,
   packagingProfileFor,
   packagingProfileForDocument,
@@ -994,8 +994,8 @@ export interface EditorCommandBridge {
     deliverableNodeIds: readonly string[]
   }
   /**
-   * What this kind of project calls its main document inside a sentence — "script" in a
-   * video job, "message" in a campaign (`mainDocumentWordFor`, pack data). Read by every
+   * What a sentence calls the open document — "script", "message", "web page"
+   * (`documentWordFor`, pack data). Read by every
    * row that names the document in prose, so none of them says the video's word to a
    * copywriter. Optional: an absent bridge falls back to the open document's source role
    * in prose case, which in the library is the default production's own.
@@ -4542,10 +4542,9 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     [jobFormats, deliverablesProfile],
   )
   const jobSpeaks = job.spokenSurface
-  // What this kind of project calls its main document in a sentence — "script" in a
-  // video job, "message" in a campaign — from the pack, for every surface that used to
-  // say the video's word to everyone (`mainDocumentWordFor`).
-  const documentWord = useMemo(() => mainDocumentWordFor(activeProjectType), [activeProjectType])
+  // What a sentence calls the open document — "script", "message", "web page" — from the
+  // pack, for every surface that used to say the video's word to everyone.
+  const documentWord = useMemo(() => documentWordFor(activeProjectType, activeFormat), [activeProjectType, activeFormat])
   // A boolean dep, not the section OBJECT (fresh every keystroke) — the guard only
   // ever asks whether a section is selected at all (ADR 0153).
   const hasSelectedSection = selectedSection !== null && selectedSection !== undefined

@@ -202,11 +202,11 @@ export function formatsOfProjectType(type: ProjectType): Format[] {
 }
 
 /**
- * What a project of this type calls its main document inside a sentence — "script" in a
- * video job, "message" in a campaign.
+ * What a sentence calls the open document: "script", "message", "web page", "ad". With none
+ * open it is the word for the document a project of this type starts from.
  *
- * The word is the landing seed's Format's own source role (`Format.sourceRoleLabel`, ADR
- * 0167: "Script", "Message"), in the case a sentence uses. It is DATA, not a literal, so
+ * The word is the document's Format's own (`Format.word`, else its source role,
+ * `sourceRoleLabel`, ADR 0167, else its label), in the case a sentence uses. It is DATA, not a literal, so
  * that "Linking from the script", "Materials beside the script" and "There is no Arabic
  * in this script yet" stop saying the video's word to a copywriter (the surface audit of
  * 2026-09-25) and say the type's own instead, with no component learning a type's id.
@@ -216,10 +216,10 @@ export function formatsOfProjectType(type: ProjectType): Format[] {
  * `defaultSourceRoleLabel` above follows for the same reason: those projects hold what
  * that production holds, and the library's own greyed rows already name it.
  */
-export function mainDocumentWordFor(type: ProjectType): string {
+export function documentWordFor(type: ProjectType, open?: Format | null): string {
   const seed = landingSeed(type)
-  const label = seed ? sourceRoleLabelFor(formatFor(seed.formatId)) : null
-  return (label ?? defaultSourceRoleLabel()).toLocaleLowerCase()
+  const format = open ?? (seed && formatFor(seed.formatId))
+  return (format?.word ?? sourceRoleLabelFor(format) ?? defaultSourceRoleLabel()).toLocaleLowerCase()
 }
 
 /** Strict lookup for callers that must tell an unknown id apart from the fallback policy. */

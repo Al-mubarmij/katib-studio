@@ -855,6 +855,7 @@ export const GOOGLE_SEARCH_AD_FORMAT: Format = {
   id: 'format.google-search-ad',
   family: 'advertising',
   label: 'Google search ad',
+  word: 'ad',
   // The unit the destination itself measures in. Reserved in `LengthUnit` since the type
   // was written and spent here for the first time: the ticker reads the document's own
   // character count rather than a clock, because a clock over an ad set means nothing.
@@ -979,6 +980,7 @@ export const MICROSOFT_SEARCH_AD_FORMAT: Format = {
   id: 'format.microsoft-search-ad',
   family: 'advertising',
   label: 'Microsoft search ad',
+  word: 'ad',
   lengthUnit: 'chars',
   editorSurface: 'prose',
   structureTemplate: [
@@ -1055,6 +1057,7 @@ export const META_AD_FORMAT: Format = {
   id: 'format.meta-ad',
   family: 'advertising',
   label: 'Meta ad',
+  word: 'ad',
   // `chars`, like the two search formats above, and the absence of a CAP does not change
   // it: an ad is met at a length, not at a pace, whether or not the destination publishes
   // the number. Measured in words instead, the studio told a writer their Meta ad was a

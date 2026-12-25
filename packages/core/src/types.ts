@@ -378,6 +378,11 @@ export interface Format {
    */
   sourceRoleLabel?: string
   /**
+   * What a sentence calls a document of this Format ("Materials beside the ad"), where the word
+   * above in lower case will not do: a label with a company's name in it. Pack data (ADR 0002).
+   */
+  word?: string
+  /**
    * The structure-slot role whose sections declare the JOB's named lanes (ADR 0193) -
    * a Message's `pillar`. Declared only by a Format written to be CUT FROM, and only
    * where its slots really do name the ideas every asset carries.

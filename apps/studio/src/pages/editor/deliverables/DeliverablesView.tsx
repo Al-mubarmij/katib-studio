@@ -216,7 +216,7 @@ export interface DeliverablesViewProps {
   deliverables: Deliverables
   /**
    * What this kind of project calls its main document in a sentence — "script" in a
-   * video job, "message" in a campaign (`mainDocumentWordFor`, pack data). Every line
+   * video job, "message" in a campaign (`documentWordFor`, pack data). Every line
    * on these pages that names the document reads it, so the translations grid a
    * copywriter opens stops saying the video's word (the surface audit of 2026-09-25).
    */

@@ -531,7 +531,7 @@ const jobHasNode = (c: CommandContext, id: string): boolean =>
 /**
  * What this kind of project calls its main document inside a sentence — "script" in a
  * video job, "message" in a campaign — from the bridge, which read it from the pack
- * (`mainDocumentWordFor`). With nothing resolved it is the open document's own source
+ * (`documentWordFor`). With nothing resolved it is the open document's own source
  * role in prose case, which in the library is the default production's ("script").
  */
 const documentWordOf = (c: CommandContext): string =>

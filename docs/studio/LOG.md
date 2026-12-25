@@ -68,3 +68,4 @@ August 2026 is in [`reference/log-2026-08.md`](reference/log-2026-08.md). Septem
 | 2026-12-25 | — | fixed | Link to comment, a shared project's Copy link, a material's file and every act whose code could not be fetched say so when they fail. | 0237 | — |
 | 2026-12-25 | — | fixed | On a phone, Review writing leaves a kind's page when its last finding goes, and a notice stands over whatever bar is at the foot of the screen. | 0247 | — |
 | 2026-12-25 | — | fixed | A greyed control no longer lights up under the pointer. | 0236 | — |
+| 2026-12-25 | — | fixed | The menus and lists call the open document by its own type's word: a web page, an ad, a short. | 0002 | — |

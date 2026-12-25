@@ -30,9 +30,10 @@ import {
   LONG_VIDEO_BRIEF_PROFILE,
   briefProfileFor,
   deliverablesProfileFor,
+  formatFor,
   formatsOfProjectType,
   listProjectTypes,
-  mainDocumentWordFor,
+  documentWordFor,
   previewFrameFor,
   type ProjectType,
 } from '@katib/packs'
@@ -146,7 +147,7 @@ function factsOf(type: ProjectType) {
     nodes: deliverablesProfileFor(type.deliverablesProfileId)?.nodes.map((node) => node.id) ?? [],
     pinsPromise: briefProfileFor(type.briefProfileId)?.promiseFieldId !== undefined,
     placeholder: type.packagingProfileId !== undefined,
-    word: mainDocumentWordFor(type),
+    word: documentWordFor(type),
   }
 }
 
@@ -397,6 +398,26 @@ function mountBar(props: { pinsPromise: boolean; promisePlaceholder: boolean; id
 }
 
 const strip = () => host?.querySelector('.promise-strip') ?? null
+
+describe('a sentence names the document that is open (ADR 0002)', () => {
+  const campaign = listProjectTypes().find((type) => documentWordFor(type) === 'message')!
+
+  it.each([
+    ['format.web-page', 'web page'],
+    ['format.meta-ad', 'ad'],
+    ['format.google-search-ad', 'ad'],
+    ['format.microsoft-search-ad', 'ad'],
+    ['format.newsletter', 'newsletter'],
+    ['format.message', 'message'],
+    ['format.short-video', 'short'],
+  ])('%s is “%s”', (format, word) => {
+    expect(documentWordFor(campaign, formatFor(format))).toBe(word)
+  })
+
+  it('a project with none open keeps the word of the document it starts from', () => {
+    expect(documentWordFor(campaign, null)).toBe('message')
+  })
+})
 
 describe('the promise strip is pack data (ADR 0002)', () => {
   for (const type of listProjectTypes()) {
