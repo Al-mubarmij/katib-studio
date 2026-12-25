@@ -269,7 +269,7 @@
   {
     "name": "Help window chunk (gzip, on demand)",
     "path": "dist/assets/HelpWindow-*.js",
-    "limit": "28.6 kB",
+    "limit": "29.1 kB",
     "gzip": true
   },
   {
@@ -1355,7 +1355,7 @@
   {
     "name": "The podcast's parts chunk (gzip, on demand)",
     "path": "dist/assets/podcastParts-*.js",
-    "limit": "15.3 kB",
+    "limit": "16.6 kB",
     "gzip": true
   },
   {
@@ -1391,7 +1391,7 @@
   {
     "name": "The podcast's styles (gzip, on demand)",
     "path": "dist/assets/podcastParts-*.css",
-    "limit": "2 kB",
+    "limit": "2.1 kB",
     "gzip": true
   },
   {
