@@ -76,3 +76,4 @@ August 2026 is in [`reference/log-2026-08.md`](reference/log-2026-08.md). Septem
 | 2026-12-25 | — | fixed | "Keywords" above an Arabic document stands at the right, where the writing starts. | 0242 | — |
 | 2026-12-25 | L8 | records | The podcast's first release drawn screen by screen and cut into nine commits. Three lines of ADR 0238 corrected: ideas, questions and guests are documents of the show, a typed episode number is kept, a break is a part. | 0238 0239 | — |
 | 2026-12-25 | — | fixed | On a phone, a tap in the empty space after a short Arabic line puts the caret at that line, no longer in the part below. In the margin beside a heading, the caret goes to the heading. | 0003 0247 | — |
+| 2026-12-25 | — | fixed | The Brief on a desk is filled from a file by one button in the studio’s own form, "Fill from a file…", as on a phone. It was the browser’s file field and a second button. | 0182 0237 | — |

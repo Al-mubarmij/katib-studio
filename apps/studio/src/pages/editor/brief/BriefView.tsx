@@ -1,7 +1,8 @@
-import { Suspense, lazy, useRef, useState } from 'react'
+import { Suspense, lazy, useState, type ReactNode } from 'react'
 import { briefField, setBriefField, type Brief } from '@katib/core'
 import { type BriefField, type BriefProfile } from '@katib/packs'
 import { Bidi, autoDir } from '@katib/ui'
+import { BRIEF_FILES, chooseFile } from '@/shared/chooseFile'
 import { HelpLink } from '@/shared/helpLink'
 import { backTo } from '@/shared/phone/phoneWords'
 import { useWrites } from '@/shared/projectLimit'
@@ -195,12 +196,13 @@ function DeskBriefView({
         )}
       </header>
 
-      {prep ? (
-        <button type="button" className="ed-control" onClick={() => prep.onVisit({ ticked: [] })}>
-          Prep sheet
-        </button>
-      ) : null}
-      <BriefFileImport profile={profile} onImportFile={onImportFile} />
+      <BriefFileImport profile={profile} onImportFile={onImportFile}>
+        {prep ? (
+          <button type="button" className="ed-control" onClick={() => prep.onVisit({ ticked: [] })}>
+            Prep sheet
+          </button>
+        ) : null}
+      </BriefFileImport>
 
       <div className="br-fields">
         {profile.fields.map((field) => {
@@ -377,7 +379,11 @@ function ChoiceField({
 }
 
 /**
- * "A brief you were sent" — the file a client, a producer or an editor wrote it in.
+ * "Fill from a file…" — the file a client, a producer or an editor wrote the brief in. One
+ * button that opens the computer's own file dialog and fills from the file chosen, as
+ * Materials takes a file (`patterns/attaching-a-file.md` row 4) and as the phone's Brief
+ * does in the same words (`PhoneBrief.tsx`). It was the browser's own file field and a second
+ * button.
  *
  * It says what it did in facts and nothing else: how many lines it filled, and every
  * passage it did NOT place with the reason. There is no completeness figure and no
@@ -387,37 +393,32 @@ function ChoiceField({
 function BriefFileImport({
   profile,
   onImportFile,
+  children,
 }: {
   profile: BriefProfile
   onImportFile: (file: File, fields: BriefProfile['fields']) => Promise<BriefFileImportOutcome>
+  /** The page's other act, which stands in the same row. */
+  children: ReactNode
 }) {
   const edits = useWrites()
-  const fileRef = useRef<HTMLInputElement>(null)
   const [outcome, setOutcome] = useState<BriefFileImportOutcome | null>(null)
   const [running, setRunning] = useState(false)
 
-  const run = async () => {
-    const file = fileRef.current?.files?.[0]
-    if (!file) return
-    setRunning(true)
-    setOutcome(await onImportFile(file, profile.fields))
-    setRunning(false)
-  }
+  // The file dialog opens inside the press, which a browser requires.
+  const run = () =>
+    void chooseFile(BRIEF_FILES).then(async (file) => {
+      if (!file) return
+      setRunning(true)
+      setOutcome(await onImportFile(file, profile.fields))
+      setRunning(false)
+    })
 
   return (
-    <section className="br-import" aria-label="Fill this brief from a file">
+    <div className="br-import">
       <div className="br-import__row">
-        <label className="br-import__file">
-          A brief you were sent
-          <input
-            ref={fileRef}
-            type="file"
-            accept=".txt,.md,.markdown,.docx,text/plain,text/markdown,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-            {...edits.pick(running)}
-          />
-        </label>
-        <button type="button" className="br-import__run" {...edits.press(() => void run(), running)}>
-          {running ? 'Reading…' : 'Fill the fields it names'}
+        {children}
+        <button type="button" className="ed-control" {...edits.press(run, running)}>
+          {running ? 'Reading…' : 'Fill from a file…'}
         </button>
       </div>
       {outcome && (
@@ -454,6 +455,6 @@ function BriefFileImport({
           )}
         </div>
       )}
-    </section>
+    </div>
   )
 }

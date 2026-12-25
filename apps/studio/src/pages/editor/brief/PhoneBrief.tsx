@@ -27,7 +27,7 @@ import { briefField, setBriefField } from '@katib/core'
 import { type BriefField } from '@katib/packs'
 import { Bidi, autoDir } from '@katib/ui'
 import { type BriefFileImportOutcome } from '@/features/session/StudioProvider'
-import { chooseFile } from '@/shared/chooseFile'
+import { BRIEF_FILES, chooseFile } from '@/shared/chooseFile'
 import { ChoiceRow, OptionList, PhoneField } from '@/shared/phone/controls'
 import { backTo } from '@/shared/phone/phoneWords'
 import { ListGroup, ListRow } from '@/shared/phone/rows'
@@ -45,11 +45,6 @@ export interface PhoneBriefSeam {
 export interface PhoneBriefProps extends BriefViewProps {
   phone: PhoneBriefSeam
 }
-
-/** The desk's own accept list (`BriefView.tsx`'s file input), copied rather than re-typed a
- *  second time (ADR 0046). */
-const BRIEF_FILE_ACCEPT =
-  '.txt,.md,.markdown,.docx,text/plain,text/markdown,application/vnd.openxmlformats-officedocument.wordprocessingml.document'
 
 type Screen = { kind: 'overview' } | { kind: 'choice'; fieldId: string } | { kind: 'fill'; state: FillState }
 type FillState = { kind: 'running' } | { kind: 'done'; outcome: BriefFileImportOutcome }
@@ -89,7 +84,7 @@ export function PhoneBrief(props: PhoneBriefProps) {
   )
 
   const runImport = useCallback(() => {
-    void chooseFile(BRIEF_FILE_ACCEPT).then((file) => {
+    void chooseFile(BRIEF_FILES).then((file) => {
       if (!file) return
       setScreen({ kind: 'fill', state: { kind: 'running' } })
       void onImportFile(file, profile.fields).then((outcome) => {

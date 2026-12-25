@@ -9,8 +9,8 @@
  * it when nothing is chosen too.
  *
  * `accept` narrows the dialog to the file types the caller can actually use, the same
- * attribute the desk's own `<input type="file">` rows already carry (a Brief's own import
- * row, ADR 0247 P3E) — omitted, the dialog offers everything, this helper's own first shape.
+ * attribute an `<input type="file">` carries (a Brief filled from a file, ADR 0247 P3E). Omitted,
+ * the dialog offers everything.
  */
 export function chooseFile(accept?: string): Promise<File | null> {
   return new Promise((resolve) => {
@@ -28,3 +28,7 @@ export function chooseFile(accept?: string): Promise<File | null> {
     input.click()
   })
 }
+
+/** The files a brief can be filled from, on the desk and on a phone (ADR 0182). */
+export const BRIEF_FILES =
+  '.txt,.md,.markdown,.docx,text/plain,text/markdown,application/vnd.openxmlformats-officedocument.wordprocessingml.document'
