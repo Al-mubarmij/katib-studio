@@ -24,6 +24,7 @@ import { Alert } from '@/shared/phone/Alert'
 import { HistoryLayer } from '@/shared/phone/historyStack'
 import { BarIconButton, TopBar } from '@/shared/phone/TopBar'
 import { Tooltip } from '@/shared/Tooltip'
+import { toastFoot } from '@/shared/phone/toastFoot'
 
 function Act({ label, off = false, className = 'phone-prompter__act', onPress, children }: { label: string; off?: boolean; className?: string; onPress: () => void; children: ReactNode }) {
   return (
@@ -65,7 +66,7 @@ export function PhoneRehearsal(props: RehearsalProps) {
           primary={{ label: 'Done', onPress: close }}
         />
       </div>
-      <div className="phone-prompter__foot" role="group" aria-label={rehearsal.name}>
+      <div ref={toastFoot} className="phone-prompter__foot" role="group" aria-label={rehearsal.name}>
         <p className="phone-prompter__clock">
           {rehearsal.dot === null ? null : <><RecordingDot on={rehearsal.dot} />{' '}</>}
           <span role="status">{status}</span>

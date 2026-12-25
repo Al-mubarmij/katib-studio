@@ -33,7 +33,7 @@
  * Insert is the desk's Insert and Edit menus' groups and words (`app/phoneMenus.ts`'s
  * `buildPhoneInsertMenu`), the same three primitives, one list, no pushed pages.
  */
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { cn } from '@katib/ui'
 import { swatchesFor, type ParagraphDirection, type TextMarkKind } from '@katib/core'
 import { type ControlAvailability } from '@/shared/commandFacts'
@@ -59,6 +59,7 @@ import { usePageHasFocus } from '@/shared/phone/pageHasFocus'
 import { KEYBOARD_AT_LEAST } from '@/shared/phone/visualViewportFrame'
 import { backTo } from '@/shared/phone/phoneWords'
 import { Tooltip } from '@/shared/Tooltip'
+import { toastFoot } from '@/shared/phone/toastFoot'
 import './keyboardSheets.css'
 
 /** The four marks the Format sheet draws itself; Highlight and Text colour are rows (below). */
@@ -140,7 +141,11 @@ export function KeyboardToolbar({
   // The bar's own position the moment a sheet opens, so it stays put while the sheet fills
   // the room the keyboard leaves behind (`FormattingToolbar.tsx`'s head comment).
   const [frozenTop, setFrozenTop] = useState<number | null>(null)
-  const layerRef = useRef<HTMLDivElement>(null)
+  const layerRef = useRef<HTMLDivElement | null>(null)
+  const foot = useCallback((layer: HTMLDivElement | null) => {
+    layerRef.current = layer
+    return toastFoot(layer)
+  }, [])
 
   // A sheet stands in the keyboard's place: the page gives up the keyboard as it opens, and
   // the bar's own position is remembered so it does not jump once the real keyboard goes down
@@ -187,7 +192,7 @@ export function KeyboardToolbar({
 
   return (
     <div
-      ref={layerRef}
+      ref={foot}
       className={cn('pc-keyboard-bar-layer', sheet && 'pc-keyboard-bar-layer--frozen')}
       style={frozenTop !== null ? ({ '--pc-frozen-top': `${frozenTop}px` } as CSSProperties) : undefined}
     >

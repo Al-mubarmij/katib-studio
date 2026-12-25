@@ -114,6 +114,7 @@ import { SegmentedControl } from './SegmentedControl'
 import '@/pages/editor/tension.css'
 import './reviewSheet.css'
 import { OpenToAll, useWrites } from '@/shared/projectLimit'
+import { toastFoot } from '@/shared/phone/toastFoot'
 
 /** A panel's heights: about half the screen first, then the full height (§6.13). */
 const HEIGHTS: readonly SheetHeight[] = ['medium', 'large']
@@ -502,8 +503,15 @@ function FormsPage({ text, props, words, pop, onKept }: { text: string; props: P
   )
 }
 
-function FindingsPage({ category, props, push }: { category: FindingCategory | 'all'; props: PhoneReviewProps; push: (page: Page) => void }) {
+function FindingsPage({ category, props, push, pop }: { category: FindingCategory | 'all'; props: PhoneReviewProps; push: (page: Page) => void; pop: () => void }) {
   const all = category === 'all'
+  // The last of the kind was fixed, ignored or restored: the kinds that are left are a page back.
+  const { counts, total } = tallyFindings(props)
+  const gone = !(all ? total : counts.get(category))
+  useEffect(() => {
+    if (gone) pop()
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, as it goes
+  }, [gone])
   const bodies = useMemo(() => new Map(props.document.sections.map((section) => [section.id, section.body])), [props.document.sections])
   // Line 2 on All names the kind too, as the desk's stamp does on every row of its list.
   const where = (kind: string, place: string): string => (all ? `${kind} · ${place}` : place)
@@ -663,7 +671,7 @@ function PageBody({
 }) {
   switch (page.kind) {
     case 'findings':
-      return <FindingsPage category={page.category} props={props} push={push} />
+      return <FindingsPage category={page.category} props={props} push={push} pop={pop} />
     case 'variations':
       return words === null ? null : (
         <ListGroup>
@@ -741,7 +749,7 @@ function FindingBar({ finding, document, onFixFinding, onChangeWords, onIgnoreFi
       : []),
   ]
   return (
-    <section className="phone-finding-bar" aria-label="Finding">
+    <section ref={toastFoot} className="phone-finding-bar" aria-label="Finding">
       <div className="phone-finding-bar__head">
         <p className="phone-finding-bar__kind">
           {checkLabel(finding)}

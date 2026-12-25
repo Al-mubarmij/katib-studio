@@ -204,8 +204,8 @@ for (const size of PHONE_SIZES) {
       await kept.getByRole('button', { name: /^More actions for / }).tap()
       await page.getByRole('menuitem', { name: 'Restore', exact: true }).tap()
       await settled(page)
-      await sheet.getByRole('button', { name: 'Back to Findings' }).tap()
-      await settled(page)
+      // The last one restored: the kinds stand in the place of an empty page.
+      await expect(sheet.getByRole('button', { name: 'Back to Findings' })).toHaveCount(0)
       await expect(row(sheet, 'Ignored')).toHaveCount(0)
       await expect(row(sheet, kind.name).locator('.phone-item__count')).toHaveText(String(kind.count))
     })

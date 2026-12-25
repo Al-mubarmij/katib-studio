@@ -206,8 +206,8 @@
    lines), the sheets' colour with a hairline edge, radius 10; the text at 15 in the ink, the
    one action at 15 semibold in the accent. A notice that passes carries no Dismiss. Where it
    sits: 16px above the bottom safe area; above the create button (16 + 56 + 16) or a docked
-   toolbar where the screen has one; 8px above the keyboard while it is up; never over a top
-   bar. The rules read the parts' own classes, so a screen needs to say nothing. */
+   toolbar where the screen has one, and 8px above any other bar at its foot, measured
+   (`phone/toastFoot.ts`); 8px above the keyboard while it is up; never over a top bar. */
 @media (width < 37.5rem), (height < 30rem) {
   .toast-region {
     inset-block-end: calc(var(--w-space-4) + env(safe-area-inset-bottom));
@@ -264,7 +264,9 @@
     display: none;
   }
 }
-/* 8px above the keyboard while it is up, on a phone and a tablet alike. */
-:root[data-visual-frame='keyboard'] .toast-region {
-  inset-block-end: calc(var(--visual-keyboard, 0px) + var(--w-space-2));
+/* 8px above the keyboard while it is up, and above a bar at the foot, on a phone and a tablet alike:
+   whatever else the screen has, for these stand over it. */
+:root[data-visual-frame='keyboard'] .toast-region,
+:root .toast-region[style*='--toast-foot'] {
+  inset-block-end: calc(var(--visual-keyboard, 0px) + var(--toast-foot, 0px) + var(--w-space-2));
 }

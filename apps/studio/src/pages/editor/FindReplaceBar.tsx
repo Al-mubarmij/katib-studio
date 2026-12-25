@@ -8,6 +8,7 @@ import { Tooltip } from '@/shared/Tooltip'
 import { ContextMenu } from './ContextMenu'
 import type { MenuBarItem } from './MenuBar'
 import { useWrites } from '@/shared/projectLimit'
+import { toastFoot } from '@/shared/phone/toastFoot'
 
 /**
  * The Find and replace bar — the familiar editor pattern (browser Ctrl+F, VS Code,
@@ -161,7 +162,7 @@ export function FindReplaceBar({
   }
 
   return (
-    <div className={cn('ed-find', phone && 'ed-find--phone')} role="search" aria-label="Find and replace">
+    <div ref={phone ? toastFoot : undefined} className={cn('ed-find', phone && 'ed-find--phone')} role="search" aria-label="Find and replace">
       {/* The disclosure sits at the start of the bar and spans both rows, so the two
           fields stay lined up whether the Replace row is showing or not. On a phone
           "Show replace" lives in Find options instead (head comment). */}

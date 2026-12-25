@@ -33,6 +33,7 @@ import { CLOSE_LABEL, backTo } from '@/shared/phone/phoneWords'
 import { ListGroup } from '@/shared/phone/rows'
 import { Sheet } from '@/shared/phone/Sheet'
 import { Tooltip } from '@/shared/Tooltip'
+import { toastFoot } from '@/shared/phone/toastFoot'
 import './phoneReadAloud.css'
 
 function Act({ label, off = false, expanded, onPress, children }: { label: string; off?: boolean; expanded?: boolean; onPress: () => void; children: ReactNode }) {
@@ -47,7 +48,11 @@ function Act({ label, off = false, expanded, onPress, children }: { label: strin
 
 export function PhoneReadAloud(props: ReadAloudProps) {
   const { onClose } = props
-  const barRef = useRef<HTMLDivElement>(null)
+  const barRef = useRef<HTMLDivElement | null>(null)
+  const foot = useCallback((bar: HTMLDivElement | null) => {
+    barRef.current = bar
+    return toastFoot(bar)
+  }, [])
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [page, setPage] = useState<PassageLanguage | null>(null)
   // The writing's room: between the document's bar and this one.
@@ -72,7 +77,7 @@ export function PhoneReadAloud(props: ReadAloudProps) {
   return (
     <>
       <HistoryLayer onBack={onClose} />
-      <div ref={barRef} className="phone-read-aloud" role="group" aria-label={READ_ALOUD_LABEL}>
+      <div ref={foot} className="phone-read-aloud" role="group" aria-label={READ_ALOUD_LABEL}>
         <p className="phone-read-aloud__note" role="status">
           {note}
         </p>

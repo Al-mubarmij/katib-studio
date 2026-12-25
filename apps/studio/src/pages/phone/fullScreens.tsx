@@ -51,6 +51,7 @@ import { BarIconButton, TopBar } from '@/shared/phone/TopBar'
 import { Tooltip } from '@/shared/Tooltip'
 import { useWakeLock } from '@/shared/useWakeLock'
 import { OpenToAll } from '@/shared/projectLimit'
+import { toastFoot } from '@/shared/phone/toastFoot'
 import { FullScreen } from './FullScreen'
 import { MoreButton } from './MoreButton'
 import './fullScreens.css'
@@ -245,7 +246,7 @@ function PrompterScreen({ from, rehearsing: asked, onRehearsal, onDone }: LensSc
               primary={{ label: 'Done', onPress: leave }}
             />
           </div>
-          <div className="phone-prompter__foot" hidden={!bars}>
+          <div ref={toastFoot} className="phone-prompter__foot" hidden={!bars}>
             <p className="phone-prompter__clock">
               {formatFrontTime(elapsed)} elapsed · {formatFrontTime(remaining)} left
             </p>
