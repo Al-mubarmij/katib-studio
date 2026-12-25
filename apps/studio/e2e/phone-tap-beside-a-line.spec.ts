@@ -135,4 +135,21 @@ for (const lang of ['ar', 'en'] as const) {
       }
     }
   })
+
+  test(`two quick taps beside a line stay in it, in ${lang === 'ar' ? 'Arabic' : 'English'}`, async ({ page }) => {
+    await open(page, lang)
+    const before = await page.locator('.pc-heading-text, .pc-para').allInnerTexts()
+    const width = page.viewportSize()!.width
+    for (const line of (await lines(page)).filter(({ left, right }) => (lang === 'ar' ? left : width - right) > 80)) {
+      await page.waitForTimeout(600)
+      const x = lang === 'ar' ? line.left - 24 : line.right + 24
+      await page.touchscreen.tap(x, line.y)
+      await page.waitForTimeout(60)
+      await page.touchscreen.tap(x, line.y)
+      await page.waitForTimeout(200)
+      const reached = await page.evaluate(() => [...document.querySelectorAll('.pc-heading-text, .pc-para')].flatMap((block, at) => (getSelection()!.containsNode(block, true) ? [at] : [])))
+      expect.soft(reached, `block ${line.block}, letters ${line.from} to ${line.to}`).toEqual([line.block])
+    }
+    expect(await page.locator('.pc-heading-text, .pc-para').allInnerTexts()).toEqual(before)
+  })
 }

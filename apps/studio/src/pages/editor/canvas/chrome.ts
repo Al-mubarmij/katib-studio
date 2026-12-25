@@ -23,7 +23,7 @@ import { type Node as PMNode } from 'prosemirror-model'
 import { Plugin, Selection } from 'prosemirror-state'
 import { Decoration, DecorationSet, type EditorView } from 'prosemirror-view'
 import { onMac } from '@/shared/shortcutLabel'
-import { keepTapOnItsLine, placeCaretNear } from './caret'
+import { keepTapOnItsLine, placeCaretNear, takeLastWordOfLine } from './caret'
 import { bodyPointPosition, findHighlights, matchRanges, type CanvasMatch } from './find'
 import { FOCUS_LIT_CLASS, FOCUS_ON_CLASS, litBlockAt } from './focus'
 import { type SectionToolsSpec } from './headingLine'
@@ -428,6 +428,10 @@ export function anchoredRecordsAt(set: DecorationSet, pos: number): AnchoredReco
   return records
 }
 
+/** A plain press on a paragraph or a title, the empty space beside its lines among it. */
+const onItsWords = (event: MouseEvent): boolean =>
+  event.button === 0 && !event.shiftKey && event.target instanceof Element && event.target.closest('.pc-para, .pc-heading-text') !== null
+
 /** The caret at a click the engine resolved (`handleClick`). */
 function landCaret(view: EditorView, pos: number): void {
   view.dispatch(view.state.tr.setSelection(Selection.near(view.state.doc.resolve(pos))))
@@ -510,6 +514,16 @@ export function chromePlugin(box: ChromeBox): Plugin {
           event.preventDefault()
           return true
         },
+        // The second of two quick taps, which `handleClick` is not told of.
+        click: (view, event) => {
+          if (onItsWords(event)) keepTapOnItsLine(view, event.clientX, event.clientY)
+          return false
+        },
+        // Beside the end of a line a double-click takes its last word, never the break after it.
+        dblclick: (view, event) => {
+          if (onItsWords(event)) takeLastWordOfLine(view, event.clientX, event.clientY)
+          return false
+        },
       },
 
       /**
@@ -565,7 +579,7 @@ export function chromePlugin(box: ChromeBox): Plugin {
           const span = event.target instanceof Element ? event.target.closest('[data-comment-id]') : null
           const id = span?.getAttribute('data-comment-id')
           if (!pick || !id || !view.dom.contains(span)) {
-            keepTapOnItsLine(view, pos, event.clientY)
+            keepTapOnItsLine(view, event.clientX, event.clientY)
             return false
           }
           landCaret(view, pos)

@@ -159,17 +159,19 @@ function awayFrom(node: Node, offset: number, y: number): number {
  * the paragraph below, or in the next section. An iPhone asks for that caret on the tap that
  * opens the keyboard (`WebPage::shouldAllowSingleClickToChangeSelection`).
  *
- * `pos` is where ProseMirror's own reading of the point puts it, which is right. The browser's
- * caret is moved there only when it stands on another line, on the mouse-up, where ProseMirror
- * already puts the caret itself when it cannot trust the browser (`updateSelection`), and
+ * ProseMirror's own reading of the point is right (`posAtCoords`). The browser's caret is moved
+ * there only when it stands on another line, on the mouse-up, where ProseMirror already puts the
+ * caret itself when it cannot trust the browser (`updateSelection`), and
  * ProseMirror reads it as it reads any caret the browser places.
  * A tap on a word keeps the word's edge, and a mouse, which WebKit does not move, keeps its caret.
  */
-export function keepTapOnItsLine(view: EditorView, pos: number, y: number): void {
+export function keepTapOnItsLine(view: EditorView, x: number, y: number): void {
   const drawn = view.dom.ownerDocument.getSelection()
   if (!view.editable || !drawn?.isCollapsed || !drawn.anchorNode || !view.dom.contains(drawn.anchorNode)) return
   try {
-    const { node, offset } = view.domAtPos(pos)
+    const at = view.posAtCoords({ left: x, top: y })
+    if (!at) return
+    const { node, offset } = view.domAtPos(at.pos)
     if (awayFrom(drawn.anchorNode, drawn.anchorOffset, y) <= awayFrom(node, offset, y)) return
     // Where a line breaks at a space, the place after the space is drawn on the next line.
     const next = letterBox(node, offset)
@@ -177,5 +179,46 @@ export function keepTapOnItsLine(view: EditorView, pos: number, y: number): void
     drawn.collapse(node, broken ? offset - 1 : offset)
   } catch {
     // No layout engine to measure with (`placeCaretNear`): the browser's caret stands.
+  }
+}
+
+/** The last word of a line, or the marks that close it, or the spaces after it. */
+const LINE_END = /(?:[\p{L}\p{M}\p{N}_'’]+|[^\s\p{L}\p{M}\p{N}_]+|\s+)$/u
+
+const lettersOf = (text: string) => text.replace(/\s/g, '')
+
+/**
+ * A DOUBLE-CLICK BESIDE THE END OF A LINE SELECTS ITS LAST WORD.
+ *
+ * The browser's own answer there is the line's break: in Chromium and WebKit the place between
+ * this line and the next one, so what was typed next joined the paragraph below, or the next
+ * part's title and words, to this one. Firefox takes the whole paragraph. CodeMirror takes what
+ * the line ends with (`groupAt`: at a line's end it looks back), and so does ProseMirror since it
+ * chooses the word itself (1.43, `getWordAt`): the last word, or the marks that close it.
+ *
+ * It is done on the `dblclick`, when the button is up, so a press held and dragged selects word
+ * by word as the browser does; and only where the browser selected the break or the whole
+ * paragraph. ProseMirror is told at once, so a third press quick after it finds the word selected
+ * and takes the paragraph.
+ */
+export function takeLastWordOfLine(view: EditorView, x: number, y: number): void {
+  const drawn = view.dom.ownerDocument.getSelection()
+  if (!drawn) return
+  try {
+    const { doc } = view.state
+    const end = view.posAtCoords({ left: x, top: y })!.pos
+    const $end = doc.resolve(end)
+    if ($end.nodeAfter && $end.nodeAfter.type.name !== 'hardBreak') return
+    const selected = lettersOf(drawn.toString())
+    if (selected && selected !== lettersOf($end.parent.textContent)) return
+    const line = doc.textBetween($end.start(), end, undefined, '\n').split('\n').at(-1)!
+    const start = end - (LINE_END.exec(line)?.[0].length ?? 0)
+    const from = view.domAtPos(start)
+    const to = view.domAtPos(end)
+    drawn.setBaseAndExtent(from.node, from.offset, to.node, to.offset)
+    view.dispatch(view.state.tr.setSelection(TextSelection.create(doc, start, end)))
+  } catch {
+    // Nothing there to select, or no layout engine to measure with (`placeCaretNear`): the
+    // browser's selection stands.
   }
 }
