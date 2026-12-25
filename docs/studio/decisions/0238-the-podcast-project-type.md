@@ -44,13 +44,14 @@ The copywriting type was first written on the video type's skeleton and rejected
    - The run of show is the page read as a table: a drag moves the part, Cut sends it to Cuts, breaks and reads are locked, and the writer orders what goes first.
    - The guest's sheet holds topic titles and the template's words for a guest, and never a question.
    - The first hand-off holds the script, the run of show, the guest's sheet and the working notes; the rest comes with P-4 to P-7, and Hand off lists only what it makes.
+   - What building the first three units settled. A type names its own parts of the page by `partsId`, so the app names no type, and a podcast names no craft profile. One function in the core gives a part's time wherever one is read. A break's words add to its length; splitting a part leaves the length with the first half, and joining two adds them. An episode shows no Reading clock. The episodes' order is the project's order of documents, a season starts its count at 1, and a copy of an episode keeps its season and type and starts at the first stage with no number. "Sponsor read" has no Arabic word, because none was found attested.
    - Every new field is optional and sits on a record that exists, so the shared-project protocol and the server do not change. A type's data loads with a project of that type, never at the start (ADR 0129).
 
 ## Units
 
 | # | Unit | Size | State |
 |---|---|---|---|
-| P-1 | The show and its episodes: start a podcast; the show's one-pager; the frame; an episode born from it (interview or conversation); parts that are read, from notes or free, with a planned length; the question plan; each part's time and the total; the season with a reason per episode, and its counts; every episode with its stage (ADR 0239 I-2) | L | planned (the owner's go, 2026-09-25) |
+| P-1 | The show and its episodes: start a podcast; the show's one-pager; the frame; an episode born from it (interview or conversation); parts that are read, from notes or free, with a planned length; the question plan; each part's time and the total; the season with a reason per episode, and its counts; every episode with its stage (ADR 0239 I-2) | L | building: P-1a to P-1c landed 2026-12-25, P-1d next |
 | P-2 | The question bank, the guest's file, the backlog to an episode, and the guest's sheet | M | planned |
 | P-3 | The run of show, the breaks and the reads, teases across a break (the running order, ADR 0239 I-1); a music and sound cue line in every Format, as NPR's script form carries them (ADR 0239 I-10) | L | planned |
 | P-4 | The episode page and the feed files: chapters, credits, soundbites, numbers; the host-platform, promotion and translator packs | L | planned |
