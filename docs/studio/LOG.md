@@ -69,3 +69,4 @@ August 2026 is in [`reference/log-2026-08.md`](reference/log-2026-08.md). Septem
 | 2026-12-25 | — | fixed | On a phone, Review writing leaves a kind's page when its last finding goes, and a notice stands over whatever bar is at the foot of the screen. | 0247 | — |
 | 2026-12-25 | — | fixed | A greyed control no longer lights up under the pointer. | 0236 | — |
 | 2026-12-25 | — | fixed | The menus and lists call the open document by its own type's word: a web page, an ad, a short. | 0002 | — |
+| 2026-12-25 | — | fixed | Enter at the end of a translation's row, or above its first word, starts a line there; it did nothing in every row but the last. | 0053 | — |

@@ -32,5 +32,10 @@ for (const language of ['en', 'ar'] as const) {
     await page.keyboard.type('the third')
     await expect(field(page, section, 3)).toHaveValue('the third')
     await expect(field(page, section, 5)).toHaveValue('the last')
+    // Enter at the end of a middle row starts a line in it.
+    await page.keyboard.press('Enter')
+    await page.keyboard.type('again')
+    await expect(field(page, section, 3)).toHaveValue('the third\nagain')
+    await expect(field(page, section, 4)).toHaveValue(words.lines[3])
   })
 }
