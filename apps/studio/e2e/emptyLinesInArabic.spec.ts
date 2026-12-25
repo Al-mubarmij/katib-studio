@@ -30,12 +30,12 @@ for (const [name, seed] of Object.entries(DOCUMENTS)) {
     expect(lines.map(({ what, starts }) => `${what}: ${starts}`)).toEqual(lines.map(({ what }) => `${what}: ${seed.starts}`))
     expect(lines.map(({ what }) => what)).toEqual(['Keywords', 'title', 'number', 'empty title', 'badge', 'badge', 'empty paragraph', 'new paragraph', 'Add section'])
     // The count beside a keyword read alone is a sentence of ours: it runs left to right in both.
-    await page.getByRole('button', { name: 'Keywords' }).click()
+    await page.locator('.ed-lanes-toggle').click()
     await page.getByRole('menuitemradio').last().click()
     const count = page.locator('.ed-lanes-count')
     await expect(count).toHaveText('1 of 3 sections')
     expect(await count.evaluate((el) => getComputedStyle(el).direction)).toBe('ltr')
-    await page.getByRole('button', { name: seed.title }).click()
+    await page.locator('.ed-lanes-toggle').click()
     await page.getByRole('menuitemradio', { name: 'All' }).click()
     await page.locator('.pc-section').nth(2).locator('.pc-para').last().click()
     const caret = await page.evaluate(() => {
