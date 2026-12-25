@@ -222,6 +222,16 @@ describe('a campaign carries the order its emails are read in', () => {
     ).toBe('The proof')
   })
 
+  it('keeps every letter typed before the one ahead of it is saved', async () => {
+    await openCampaign(2)
+    const reason = () => steps()[1]!.querySelector<HTMLInputElement>('.sq-field__reason')!
+    // Each letter goes after what the field shows, as a key press does.
+    for (const letter of 'The proof') type(reason(), reason().value + letter)
+    expect(reason().value).toBe('The proof')
+    await settle()
+    expect(reason().value).toBe('The proof')
+  })
+
   it('isolates the writer\'s own words, so Arabic reads right-to-left in English chrome', async () => {
     await openCampaign(2)
     // The studio's own shipped isolate (`Bidi` -> `<bdi class="isolate-auto">`), not a

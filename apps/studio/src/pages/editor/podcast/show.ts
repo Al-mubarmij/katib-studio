@@ -67,7 +67,6 @@ const kept = new Map<string, { at: string; doc: StudioDocument | null }>()
 /** What is being read, and how many changes are on their way to each. */
 const reading = new Map<string, string>()
 const saving = new Map<string, number>()
-let line: Promise<unknown> = Promise.resolve()
 
 export interface Look {
   /** The season shown, `null` for the latest there is. */
@@ -160,8 +159,7 @@ export function useShow() {
     kept.set(id, { ...held, doc: next })
     saving.set(id, (saving.get(id) ?? 0) + 1)
     changed()
-    line = line.then(async () => {
-      const done = await changeDocument(id, edit)
+    void changeDocument(id, edit).then((done) => {
       const left = (saving.get(id) ?? 1) - 1
       if (left > 0) saving.set(id, left)
       else saving.delete(id)

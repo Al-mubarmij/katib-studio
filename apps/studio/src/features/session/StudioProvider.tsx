@@ -296,6 +296,7 @@ import type { MaterialRemovalSeam } from './materialRemoval'
 export type MaterialSeam = MaterialFileSeam & MaterialRemovalSeam
 import { NoticeToast } from '@/shared/NoticeToast'
 import { useCompactShell } from '@/shared/useCompactShell'
+import { savesInTurn } from './savesInTurn'
 import { flushSync } from 'react-dom'
 import {
   readCanvasHistory,
@@ -2544,13 +2545,19 @@ export function StudioProvider({
   //  1. the loading flag is settled in `finally`, so it always comes back down;
   //  2. the failure becomes a visible notice, never an unhandled rejection.
   // None of them reject, so callers can safely `void` them.
+  // A step's gap and reason typed and not saved yet, by its document (`setSequenceStep`).
+  const typedSteps = useRef(new Map<string, Pick<DocumentSummary, 'sequenceStep'>>())
+  const withTyped = useCallback(
+    (list: DocumentSummary[]) => (typedSteps.current.size === 0 ? list : list.map((doc) => (typedSteps.current.has(doc.id) ? { ...doc, sequenceStep: typedSteps.current.get(doc.id)!.sequenceStep } : doc))),
+    [],
+  )
   const refreshLibrary = useCallback(async () => {
     setLoadingLibrary(true)
     try {
       await recoverBeforeReading()
       const list = await repository.list()
       await typeDataHere(list)
-      setDocuments(list)
+      setDocuments(withTyped(list))
     } catch (error) {
       // Told only when the writer can act on it (the owner, 2026-09-28: an invitee saw the bare
       // sentence on a shared project with nothing to act on; `loadFailure.ts`, L13).
@@ -2567,7 +2574,7 @@ export function StudioProvider({
     } catch (error) {
       console.error('The Trash could not be read', error)
     }
-  }, [repository, recoverBeforeReading, tellLoadFailure, projectTrashSummaries, trashSummaries, typeDataHere])
+  }, [repository, recoverBeforeReading, tellLoadFailure, projectTrashSummaries, trashSummaries, typeDataHere, withTyped])
   useEffect(() => {
     refreshLibraryRef.current = refreshLibrary
   }, [refreshLibrary])
@@ -4537,15 +4544,15 @@ export function StudioProvider({
    * save; any OTHER document in the job is read, changed and saved through the
    * repository, which is the only route a document nobody has open has.
    */
-  const changeDocument = useCallback(
-    async (id: string, change: (doc: StudioDocument) => StudioDocument, coalesceKey?: string): Promise<boolean> => {
+  const saveClosed = useCallback(
+    async (id: string, change: (doc: StudioDocument) => StudioDocument): Promise<boolean> => {
+      // Opened while the change waited its turn.
+      if (activeDocRef.current?.id === id) {
+        applyEdit(change)
+        return true
+      }
       let changed = false
       try {
-        const active = activeDocRef.current
-        if (active?.id === id) {
-          applyEdit(change, { coalesceKey })
-          return true
-        }
         const doc = await repository.get(id)
         if (doc) {
           const next = change(doc)
@@ -4561,15 +4568,41 @@ export function StudioProvider({
     },
     [repository, refreshLibrary, applyEdit],
   )
+  const saveClosedRef = useRef(saveClosed)
+  useEffect(() => {
+    saveClosedRef.current = saveClosed
+  }, [saveClosed])
+  // One line of saves for as long as the studio is open.
+  const [changeClosed] = useState(() => savesInTurn<StudioDocument>((id, change) => saveClosedRef.current(id, change)))
+  const changeDocument = useCallback(
+    async (id: string, change: (doc: StudioDocument) => StudioDocument, coalesceKey?: string): Promise<boolean> => {
+      if (activeDocRef.current?.id !== id) return changeClosed(id, change)
+      applyEdit(change, { coalesceKey })
+      return true
+    },
+    [changeClosed, applyEdit],
+  )
   const moveDocument = useCallback((id: string, toId: string) => changeProject((project) => reorderProjectDocuments(project, id, toId)), [changeProject])
   const setSequenceStep = useCallback(
     async (id: string, patch: { gapDays?: number | null; reason?: string | null }) => {
+      // What is typed about a document that is not open stands in its field at once, before it is
+      // saved, and a library read meanwhile leaves it there: the next letter is typed after it.
+      const row = documentsRef.current.find((doc) => doc.id === id)
+      const step = row && (setSequenceStepPure({ sequenceStep: (typedSteps.current.get(id) ?? row).sequenceStep } as StudioDocument, patch) as Pick<DocumentSummary, 'sequenceStep'>)
+      if (step && activeDocRef.current?.id !== id) {
+        typedSteps.current.set(id, step)
+        setDocuments(withTyped)
+      }
       // Typing a reason merges into one undo step, the way a brief field does:
       // Cmd-Z takes back a phrase, not a letter. The gap is its own step.
       const done = await changeDocument(id, (cur) => setSequenceStepPure(cur, patch), 'reason' in patch ? `sequence:${id}:reason` : undefined)
-      if (!done) setNotice(errorNotice('Sorry, that could not be changed.'))
+      if (typedSteps.current.get(id) === step) typedSteps.current.delete(id)
+      if (!done) {
+        void refreshLibrary()
+        setNotice(errorNotice('Sorry, that could not be changed.'))
+      }
     },
-    [changeDocument],
+    [changeDocument, refreshLibrary, withTyped],
   )
 
   /**
