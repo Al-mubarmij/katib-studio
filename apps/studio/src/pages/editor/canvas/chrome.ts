@@ -22,7 +22,7 @@ import { type Node as PMNode } from 'prosemirror-model'
 import { Plugin, Selection } from 'prosemirror-state'
 import { Decoration, DecorationSet, type EditorView } from 'prosemirror-view'
 import { onMac } from '@/shared/shortcutLabel'
-import { placeCaretNear } from './caret'
+import { keepTapOnItsLine, placeCaretNear } from './caret'
 import { bodyPointPosition, findHighlights, matchRanges, type CanvasMatch } from './find'
 import { FOCUS_LIT_CLASS, FOCUS_ON_CLASS, litBlockAt } from './focus'
 import { type SectionToolsSpec } from './headingLine'
@@ -561,7 +561,10 @@ export function chromePlugin(box: ChromeBox): Plugin {
           const pick = box.current.onPickComment
           const span = event.target instanceof Element ? event.target.closest('[data-comment-id]') : null
           const id = span?.getAttribute('data-comment-id')
-          if (!pick || !id || !view.dom.contains(span)) return false
+          if (!pick || !id || !view.dom.contains(span)) {
+            keepTapOnItsLine(view, pos, event.clientY)
+            return false
+          }
           landCaret(view, pos)
           pick(id)
           return false

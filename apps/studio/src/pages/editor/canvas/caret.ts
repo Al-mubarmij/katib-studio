@@ -57,12 +57,13 @@ function nearestSectionEl(view: EditorView, y: number): HTMLElement | null {
 /**
  * The nearest place in the writing to a point on the screen.
  *
- * It answers with a BODY paragraph, never a heading: this is only asked for clicks that
- * MISSED the text — the gap between two sections, the editor's own padding, the run of
- * empty page under the last paragraph — and a writer who clicks empty page means to
- * write prose, not to rename a section. (Left to itself ProseMirror resolves a click in
- * the gap to the heading just below it, which is how a stray click used to land in a
- * section title.)
+ * For a click ABOVE or BELOW the text it answers with a BODY paragraph, never a heading:
+ * the gap between two sections, the editor's own padding, the run of empty page under the
+ * last paragraph. A writer who clicks empty page means to write prose, not to rename a
+ * section. (Left to itself ProseMirror resolves a click in the gap to the heading just
+ * below it, which is how a stray click used to land in a section title.) A click LEVEL with
+ * a line is that line's, a heading's as much as a paragraph's: the margin beside a heading
+ * puts the caret in the heading, as it does in Google Docs and Word.
  *
  * SECTION-SCOPED FIRST (C-012). The search used to run over every `.pc-para` in the
  * whole document, picking whichever was vertically closest — no section boundary at
@@ -88,9 +89,10 @@ function nearestSectionEl(view: EditorView, y: number): HTMLElement | null {
 export function nearestWritingPos(view: EditorView, x: number, y: number): number | null {
   const scope: ParentNode = nearestSectionEl(view, y) ?? view.dom
   let best: { el: HTMLElement; box: DOMRect; distance: number } | null = null
-  for (const el of scope.querySelectorAll<HTMLElement>('.pc-para')) {
+  for (const el of scope.querySelectorAll<HTMLElement>('.pc-para, .pc-heading-text')) {
     const box = el.getBoundingClientRect()
     const distance = y < box.top ? box.top - y : y > box.bottom ? y - box.bottom : 0
+    if (distance > 0 && !el.classList.contains('pc-para')) continue
     if (best && distance >= best.distance) continue
     best = { el, box, distance }
   }
@@ -125,4 +127,55 @@ export function placeCaretNear(view: EditorView, x: number, y: number): boolean 
   view.dispatch(view.state.tr.setSelection(TextSelection.near(view.state.doc.resolve(clamped), 1)))
   view.focus()
   return true
+}
+
+/** The box of the letter that starts at a place in the page's text, where there is one. */
+function letterBox(node: Node, offset: number): DOMRect | null {
+  if (!(node instanceof Text) || offset < 0 || offset >= node.length) return null
+  const range = node.ownerDocument.createRange()
+  range.setStart(node, offset)
+  range.setEnd(node, offset + 1)
+  return range.getClientRects()[0] ?? null
+}
+
+/** How far `y` is above or below a place in the page: the nearer of the letters each side of
+ *  it, or the block when it is empty. The letters, because WebKit gives no box at all for the
+ *  place itself at the end of a right-to-left line. */
+function awayFrom(node: Node, offset: number, y: number): number {
+  const beside = [letterBox(node, offset - 1), letterBox(node, offset)].filter((box) => box !== null)
+  const boxes = beside.length > 0 ? beside : [(node instanceof Element ? node : node.parentElement!).getBoundingClientRect()]
+  return Math.min(...boxes.map((box) => Math.max(box.top - y, y - box.bottom, 0)))
+}
+
+/**
+ * A TAP AT THE HEIGHT OF A LINE KEEPS THE CARET ON THAT LINE.
+ *
+ * The caret of a press on the words, or in the empty space beside them, is the browser's. In
+ * WebKit a finger's caret then goes to the edge of a word
+ * (`EventHandler::handleMousePressEventSingleClick`, `wordBoundaryForPositionWithoutCrossingLine`),
+ * and at the end of a right-to-left line where spaces are kept (`white-space: pre-wrap`, which
+ * an editor needs) it does not see that the line has ended: after a full stop it takes the end
+ * of the next word, on the next line. So a tap after a short Arabic paragraph put the caret in
+ * the paragraph below, or in the next section. An iPhone asks for that caret on the tap that
+ * opens the keyboard (`WebPage::shouldAllowSingleClickToChangeSelection`).
+ *
+ * `pos` is where ProseMirror's own reading of the point puts it, which is right. The browser's
+ * caret is moved there only when it stands on another line, on the mouse-up, where ProseMirror
+ * already puts the caret itself when it cannot trust the browser (`updateSelection`), and
+ * ProseMirror reads it as it reads any caret the browser places.
+ * A tap on a word keeps the word's edge, and a mouse, which WebKit does not move, keeps its caret.
+ */
+export function keepTapOnItsLine(view: EditorView, pos: number, y: number): void {
+  const drawn = view.dom.ownerDocument.getSelection()
+  if (!view.editable || !drawn?.isCollapsed || !drawn.anchorNode || !view.dom.contains(drawn.anchorNode)) return
+  try {
+    const { node, offset } = view.domAtPos(pos)
+    if (awayFrom(drawn.anchorNode, drawn.anchorOffset, y) <= awayFrom(node, offset, y)) return
+    // Where a line breaks at a space, the place after the space is drawn on the next line.
+    const next = letterBox(node, offset)
+    const broken = next !== null && next.top > y && /\s/.test(node.textContent!.charAt(offset - 1))
+    drawn.collapse(node, broken ? offset - 1 : offset)
+  } catch {
+    // No layout engine to measure with (`placeCaretNear`): the browser's caret stands.
+  }
 }

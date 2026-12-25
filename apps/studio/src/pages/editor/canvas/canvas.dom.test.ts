@@ -1352,6 +1352,19 @@ describe('clicking the page resolves into the section it lands in (C-012)', () =
     expect(placeCaretNear(editor, 50, -500)).toBe(true)
     expect(caretSectionId(editor)).toBe('a')
   })
+
+  it('a click level with a heading, out in the margin, is the heading’s; one above it is still the writing’s', () => {
+    const { view: editor } = mount(chromeWith())
+    const { sectionB } = stubTwoSectionLayout(editor)
+    const heading = sectionB.querySelector('.pc-heading-text')!
+    stubRect(heading, { top: 140, bottom: 170 })
+    const asked = vi.spyOn(editor, 'posAtCoords').mockReturnValue({ pos: editor.posAtDOM(heading, 0), inside: -1 })
+    expect(placeCaretNear(editor, 3, 155)).toBe(true)
+    expect(asked).toHaveBeenCalled()
+    expect(editor.state.selection.$from.parent.type.name).toBe('heading')
+    expect(placeCaretNear(editor, 3, 130)).toBe(true)
+    expect(editor.state.selection.$from.parent.textContent).toBe('third para')
+  })
 })
 
 /**
