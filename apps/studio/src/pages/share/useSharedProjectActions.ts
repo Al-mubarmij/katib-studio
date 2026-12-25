@@ -27,7 +27,7 @@
 import { useRef } from 'react'
 import { renameProject } from '@katib/core'
 import { useStudio } from '@/features/session/StudioProvider'
-import { errorNotice } from '@/features/session/notice'
+import { errorNotice, infoNotice } from '@/features/session/notice'
 import { useAccountContext } from '@/features/account/react/AccountContext'
 import { useStudioStorage } from '@/shared/persistence/studioStorage'
 import { projectLink } from '@/features/sharing/projectLink'
@@ -174,11 +174,12 @@ export function useSharedProjectActions(): SharedProjectActions {
   }
 
   const copyLink = async (sharedId: string): Promise<void> => {
-    // `navigator.clipboard` can be absent (an insecure context); nothing is said either way.
+    // Said as Share's Copy link says it. `navigator.clipboard` can be absent (an insecure context).
     try {
       await navigator.clipboard.writeText(projectLink(sharedId))
+      studioRef.current.showNotice(infoNotice('Link copied.'))
     } catch {
-      // See above.
+      failed('The link could not be copied.')
     }
   }
 

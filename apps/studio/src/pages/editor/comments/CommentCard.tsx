@@ -31,12 +31,14 @@ import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent as Reac
 import type { CommentAuthor, CommentReply, RangeComment } from '@katib/core'
 import { Bidi, autoDir, cn } from '@katib/ui'
 import { initialOf } from '@/features/account/initialOf'
+import { infoNotice } from '@/features/session/notice'
 import { useStudio } from '@/features/session/StudioProvider'
 import { commentChangeLimit } from '@/features/sharing/commentLimits'
 import { roleLimit } from '@/features/sharing/roleLimits'
 import { SignInToComment } from '@/features/sharing/react/SignInToComment'
 import { useAutoGrow } from '@/shared/autoGrow'
 import { MoreIcon } from '@/shared/icons'
+import { FailedLine } from '@/shared/NoticeToast'
 import { useKebabMenu } from '@/shared/overflowCollapse'
 import { Tooltip } from '@/shared/Tooltip'
 import { ContextMenu } from '../ContextMenu'
@@ -313,24 +315,31 @@ export function ReplyForm({ comment, onCancel, postTo }: { comment: RangeComment
   )
 }
 
+/** Link to comment, and how it went, as Share's Copy link says it (`notices-that-pass.md`): done in
+ *  the notice, a failure on the comment itself. `copy` is null in a writer's own project. */
+export function useLinkToComment(linkTo: string | null) {
+  const { showNotice } = useStudio()
+  const [failed, setFailed] = useState(false)
+  const copy = async () => {
+    setFailed(false)
+    try {
+      await navigator.clipboard.writeText(linkTo!)
+      showNotice(infoNotice('Link copied.'))
+    } catch {
+      // Refused, or absent on a page with no secure address.
+      setFailed(true)
+    }
+  }
+  return { copy: linkTo === null ? null : () => void copy(), notCopied: <FailedLine why={failed && 'The link could not be copied.'} /> }
+}
+
 /** A thread's More (rows 16 to 19): Edit and Delete, greyed with the role's reason, and Link to
  *  comment in a shared project. */
-export function threadRows(limit: string | null, linkTo: string | null, edit: () => void, remove: () => void): MenuBarItem[] {
+export function threadRows(limit: string | null, copyLink: (() => void) | null, edit: () => void, remove: () => void): MenuBarItem[] {
   return [
     limitedRow('edit', 'Edit', limit, edit),
     limitedRow('delete', 'Delete', limit, remove),
-    ...(linkTo === null
-      ? []
-      : [
-          {
-            kind: 'action' as const,
-            id: 'link',
-            label: 'Link to comment',
-            run: () => {
-              void navigator.clipboard?.writeText(linkTo)
-            },
-          },
-        ]),
+    ...(copyLink ? [{ kind: 'action' as const, id: 'link', label: 'Link to comment', run: copyLink }] : []),
   ]
 }
 
@@ -369,7 +378,8 @@ export function CommentCard({ comment, picked, onPick, onRelease, replyHere = tr
   const replyLimit = roleLimit(liveRole, 'comment')
   const signInFirst = liveWithoutAccount && replyLimit === null
   const [editing, setEditing] = useState(false)
-  const more = threadRows(limit, linkTo, () => setEditing(true), () => removeRangeComment(comment.id))
+  const { copy, notCopied } = useLinkToComment(linkTo)
+  const more = threadRows(limit, copy, () => setEditing(true), () => removeRangeComment(comment.id))
   const replies = comment.replies ?? []
   return (
     <article
@@ -387,6 +397,7 @@ export function CommentCard({ comment, picked, onPick, onRelease, replyHere = tr
         )}
         <MoreMenu items={more} />
       </CommentHead>
+      {notCopied}
       {showQuote && (
         <q className="w-meta ed-comment-quote" {...autoDir(comment.anchor.quote)}>
           {comment.anchor.quote}

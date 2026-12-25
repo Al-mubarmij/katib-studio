@@ -110,6 +110,9 @@ Every message the studio shows, as ADR 0237 C-4 left it: its words, with each va
 | Sorry, your project could not be exported. | stays | File > Download a copy (.ktb)… | `StudioProvider.tsx`, `exportProject` |
 | Sorry, that file could not be made. | stays | File > Export | `StudioProvider.tsx`, `exportActiveDocument` |
 | Sorry, the checks could not load. | stays, with Reload | Review writing | `EditorPage.tsx`, `runChecksOver` |
+| Sorry, part of the studio could not load. | stays, with Reload | An act whose code could not be fetched: Mark as motif, Needs a source, the acts on Arabic words, a source dragged or put on the page, a material added or removed, a file's Open, Download and Replace, the project's Language | `notice.ts`, `partNotLoaded` |
+| That file could not be opened. Try again. | stays | A material's Open, when its file cannot be had | `materialFileActs.ts`, `openFile` |
+| That file could not be downloaded. Try again. | stays | A material's Download, the same | `materialFileActs.ts`, `downloadFile` |
 | Sorry, this browser could not open its print dialog. | stays | Export as PDF | `StudioProvider.tsx`, `exportActiveDocument` |
 | Preparing the Word file… | stays until the file is made | Export as Word, while the file is made | `StudioProvider.tsx`, `exportActiveDocument` |
 | Sorry, the Word file could not be made. | stays | The same, when it fails | `StudioProvider.tsx`, `exportActiveDocument` |
@@ -197,8 +200,8 @@ Every message the studio shows, as ADR 0237 C-4 left it: its words, with each va
 | This project could not be opened. Try again. | stays | Opening a shared project | `useOpenSharedProject.ts` |
 | Shared with [name]. They can comment. | toast | Naming someone in a comment, who can then comment | `MentionField.tsx` |
 | Shared with [email]. They can comment once they sign in. | toast | The same, for someone with no account yet | `MentionField.tsx` |
-| Link copied. | toast | Copy link, in Share and in Send a page | `ShareWindow.tsx`, `SendPageWindow.tsx`, `copyLink` |
-| The link could not be copied. | inline, under the Copy link that was pressed | The same, when it fails | `ShareWindow.tsx`, `SendPageWindow.tsx`, `NOT_COPIED` |
+| Link copied. | toast | Copy link, in Share, in Send a page and on a shared project's card; Link to comment | `ShareWindow.tsx`, `SendPageWindow.tsx`, `useSharedProjectActions.ts`, `copyLink`; `CommentCard.tsx`, `useLinkToComment` |
+| The link could not be copied. | inline, under the Copy link that was pressed, on the comment for Link to comment, and where a card's other failures are said | The same, when it fails | `ShareWindow.tsx`, `SendPageWindow.tsx`, `NOT_COPIED`; `CommentCard.tsx`, `useSharedProjectActions.ts` |
 | The link could not be created. Try again. | inline, under the form, above Create link | Create link, in Send a page | `SendPageWindow.tsx`, `NOT_CREATED` |
 | The link could not be deleted. Try again. | inline, under the link's row | Delete link, in Send a page | `SendPageWindow.tsx`, `NOT_DELETED` |
 | 1 new comment. · [n] new comments. | toast | Send a page, when comments readers left come onto the document | `SendPageWindow.tsx`, `newComments` |

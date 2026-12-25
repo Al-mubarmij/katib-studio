@@ -366,7 +366,7 @@ import { savedEntry } from './versionHistoryModel'
 import type { VersionView } from './VersionLens'
 import { isShelfTab, type ShelfTab } from './shelfTabs'
 import { useArrangement, useMediaMatch } from '@/shared/useCompactShell'
-import { errorNotice, infoNotice } from '@/features/session/notice'
+import { errorNotice, infoNotice, partNotLoaded } from '@/features/session/notice'
 import type { OutlineFilter } from './outlineFilter'
 import { loadSourceNeeds } from './useSourceNeeds'
 import type { DraggedSource } from './sourceDrag'
@@ -3205,6 +3205,17 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     projectTermsRef.current = projectTerms
   }, [projectTerms])
 
+  /** Do a press's act once the part of the studio it needs has been fetched (ADR 0129), and say so
+   *  where it could not be. */
+  const onDemand = useCallback(
+    <Part,>(load: () => Promise<Part>, act: (part: Part) => unknown, undo?: () => void) =>
+      void load().then(act).catch(() => {
+        undo?.()
+        showNotice(partNotLoaded())
+      }),
+    [showNotice],
+  )
+
   /**
    * Run one Arabic operation over the writer's selection, or over the whole script when
    * nothing is selected (ADR 0174).
@@ -3225,7 +3236,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
    */
   const runArabicOperation = useCallback(
     (op: ArabicOperationId) => {
-      void import('@/features/session/jobWideActs').then(({ applyArabicOperation }) => {
+      onDemand(() => import('@/features/session/jobWideActs'), ({ applyArabicOperation }) => {
         const doc = activeDocumentRef.current
         if (!doc) return
         const selection = rangeActions.current?.read() ?? null
@@ -3252,7 +3263,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
         showNotice({ kind: 'info', text: arabicOperationDone(op, result.count) })
       })
     },
-    [applyDocumentOperation, showNotice],
+    [applyDocumentOperation, onDemand, showNotice],
   )
 
   /**
@@ -4996,7 +5007,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   const markSelected = useCallback((load: () => Promise<{ markWords: (...args: Parameters<typeof MarkWords>) => unknown }>) => {
     const selection = rangeActions.current?.read()
     if (!selection) return
-    void load().then(({ markWords }) => {
+    onDemand(load, ({ markWords }) => {
       const document = activeDocumentRef.current
       if (document)
         void markWords(selection, {
@@ -5016,7 +5027,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
           reveal: (id, focus = false) => revealInProperties({ kind: 'source-link', id, sectionId: selection.sectionId, focus }),
         })
     })
-  }, [applyDocumentOperation, pace, revealInProperties, showNotice])
+  }, [applyDocumentOperation, onDemand, pace, revealInProperties, showNotice])
   /** As needing a source (ADR 0257 VD-15), and as a motif (VD-16). */
   const markSourceNeed = useCallback(() => markSelected(loadSourceNeeds), [markSelected])
   const markMotif = useCallback(() => markSelected(loadMotifUses), [markSelected])
@@ -5113,7 +5124,9 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   }, [pendingInsertCaret, activeDocument])
   const insertSourcePassage = useCallback(
     async (materialId: string, start: number, end: number, place?: { sectionId: string; at: number }) => {
-      const { insertPassageIntoSection } = await import('./exactQuotes')
+      const quotes = await import('./exactQuotes').catch(() => null)
+      if (!quotes) return showNotice(partNotLoaded())
+      const { insertPassageIntoSection } = quotes
       const selection = place ? null : (rangeActions.current?.read() ?? null)
       const caret = selection ? null : (rangeActions.current?.readCaret() ?? null)
       // Rule 1 replaces only words the writer can see: from a view that hides the writing (a
@@ -5135,16 +5148,16 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
       setPickedSectionId(landed.sectionId)
       setPendingInsertCaret({ sectionId: landed.sectionId, position: landed.end, quiet: projectView !== null })
     },
-    [insertMaterialPassage, selectedSection, projectView],
+    [insertMaterialPassage, selectedSection, projectView, showNotice],
   )
   /** A source in the writer's hand (ADR 0257 VD-21), its words or its row in the tree: a drop puts
    *  the words where the line stands, the act above, or links the section under it. */
   const dragSource = useCallback(
     (source: DraggedSource) =>
-      void import('./sourceDrag').then(({ followDrag }) =>
+      onDemand(() => import('./sourceDrag'), ({ followDrag }) =>
         followDrag(source, { view: rangeActions.current?.view.current ?? null, mayEdit: editLimit === null, land: (...words) => void insertSourcePassage(...words), link: linkMaterial }),
       ),
-    [editLimit, insertSourcePassage, linkMaterial],
+    [editLimit, insertSourcePassage, linkMaterial, onDemand],
   )
 
   /**
@@ -5286,11 +5299,12 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   const materialFocusTaken = useCallback(() => setPendingMaterialFocus(null), [])
   /** A file chosen or dropped, kept as a material of its own named for it (§1). */
   const addFileMaterial = useCallback(
-    async (file: File) => {
-      const id = await (await materialFileActsOnDemand()).addFromFile(materialSeam, file)
-      if (id) showAdded(id, null)
-    },
-    [materialSeam, showAdded],
+    (file: File) =>
+      onDemand(materialFileActsOnDemand, async (acts) => {
+        const id = await acts.addFromFile(materialSeam, file)
+        if (id) showAdded(id, null)
+      }),
+    [materialSeam, onDemand, showAdded],
   )
   /**
    * The Navigator's one "+" for materials opens the three ways a material comes in (ADR
@@ -5307,7 +5321,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
         label: 'From a file…',
         run: () =>
           void chooseFile().then((file) => {
-            if (file) void addFileMaterial(file)
+            if (file) addFileMaterial(file)
           }),
       },
       {
@@ -5364,7 +5378,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
       if (!target) return
       event.preventDefault()
       const file = event.dataTransfer.files[0]
-      if (file) void addFileMaterial(file)
+      if (file) addFileMaterial(file)
     },
     [addFileMaterial],
   )
@@ -5377,13 +5391,12 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
         // is given anything to show.
         const tab = window.open('', '_blank')
         if (tab) tab.opener = null
-        void materialFileActsOnDemand().then((acts) => acts.openFile(materialSeam, id, tab))
+        onDemand(materialFileActsOnDemand, (acts) => acts.openFile(materialSeam, id, tab), () => tab?.close())
       },
-      download: (id: string) => void materialFileActsOnDemand().then((acts) => acts.downloadFile(materialSeam, id)),
-      replace: (id: string, file: File) =>
-        void materialFileActsOnDemand().then((acts) => acts.replaceFile(materialSeam, id, file)),
+      download: (id: string) => onDemand(materialFileActsOnDemand, (acts) => acts.downloadFile(materialSeam, id)),
+      replace: (id: string, file: File) => onDemand(materialFileActsOnDemand, (acts) => acts.replaceFile(materialSeam, id, file)),
     }),
-    [materialSeam],
+    [materialSeam, onDemand],
   )
 
   useEffect(() => {

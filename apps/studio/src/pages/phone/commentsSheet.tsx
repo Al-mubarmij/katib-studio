@@ -53,7 +53,7 @@ import { roleLimit } from '@/features/sharing/roleLimits'
 import { SignInToComment } from '@/features/sharing/react/SignInToComment'
 import type { ProjectPerson } from '@/features/sharing/sharingClient'
 import { commentRows } from '@/pages/editor/comments/CommentsTab'
-import { CommentHead, EditableText, ReplyItem, commentSubject, threadRows, useReplyDraft, type MoreOf } from '@/pages/editor/comments/CommentCard'
+import { CommentHead, EditableText, ReplyItem, commentSubject, threadRows, useLinkToComment, useReplyDraft, type MoreOf } from '@/pages/editor/comments/CommentCard'
 import { composeDraftKey, holdsWords, useCommentDrafts, useDraft } from '@/pages/editor/comments/commentDrafts'
 import { commentTime } from '@/pages/editor/comments/commentTime'
 import { ContextMenu } from '@/pages/editor/ContextMenu'
@@ -364,6 +364,7 @@ function KindPopUp({ kind, onKind }: { kind: Kind; onKind: (kind: Kind) => void 
 function Thread({ thread, limit, linkTo, reply }: { thread: RangeComment; limit: string | null; linkTo: string | null; reply: boolean }) {
   const { editRangeComment, removeRangeComment, liveRole, liveWithoutAccount } = useStudio()
   const [editing, setEditing] = useState(false)
+  const { copy, notCopied } = useLinkToComment(linkTo)
   const replyLimit = roleLimit(liveRole, 'comment')
   const signInFirst = liveWithoutAccount && replyLimit === null
   const open = thread.state === 'open'
@@ -373,8 +374,9 @@ function Thread({ thread, limit, linkTo, reply }: { thread: RangeComment; limit:
   return (
     <article className="phone-comment-card" data-comment-id={thread.id} aria-label={commentSubject(thread)}>
       <CommentHead author={thread.author} createdAt={thread.createdAt}>
-        {phoneMore(threadRows(limit, linkTo, () => setEditing(true), () => removeRangeComment(thread.id)))}
+        {phoneMore(threadRows(limit, copy, () => setEditing(true), () => removeRangeComment(thread.id)))}
       </CommentHead>
+      {notCopied}
       {thread.anchor.state !== 'attached' ? (
         <q className="phone-comment-card__quote" {...autoDir(thread.anchor.quote)}>
           {thread.anchor.quote}

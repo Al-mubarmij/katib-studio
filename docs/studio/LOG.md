@@ -65,3 +65,4 @@ August 2026 is in [`reference/log-2026-08.md`](reference/log-2026-08.md). Septem
 | 2026-12-25 | — | fixed | In an Arabic document a line with no letters stands on the right: an empty title and its badges, an empty paragraph, a number alone, and Add section at the foot. | 0242 | — |
 | 2026-12-25 | — | fixed | An Arabic project's brief, teaser, comments list and every list's own download are in Arabic, by the folder's own rule. An English campaign brief says its set answers in words, not ids. | 0243 | — |
 | 2026-12-25 | — | fixed | The interface's dates are in English whatever the browser's language, from one home (`shared/when.ts`), which also holds the one `relativeTime`. | 0243 | — |
+| 2026-12-25 | — | fixed | Link to comment, a shared project's Copy link, a material's file and every act whose code could not be fetched say so when they fail. | 0237 | — |

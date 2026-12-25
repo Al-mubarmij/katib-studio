@@ -34,6 +34,13 @@ export function errorNotice(text: string): Notice {
   return { kind: 'error', text }
 }
 
+/** A part of the studio that a press needed and could not fetch (ADR 0129). A browser remembers a
+ *  part it could not fetch, so a second press would fail as this one did. */
+export const partNotLoaded = (): Notice => ({
+  ...errorNotice('Sorry, part of the studio could not load.'),
+  action: { label: 'Reload', run: () => window.location.reload() },
+})
+
 /** A job under way ("Preparing the Word file…"): stays until its owner takes it down. */
 export function progressNotice(text: string): Notice {
   return { kind: 'info', text, progress: true }

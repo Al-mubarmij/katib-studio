@@ -172,24 +172,29 @@ function fileOf(seam: MaterialFileSeam, id: string): { doc: StudioDocument; file
  * them for, or the server could not be asked (offline, or the file is gone).
  */
 async function localOrFetched(seam: MaterialFileSeam, doc: StudioDocument, file: MaterialFile): Promise<StoredMaterialFile | null> {
-  const kept = await seam.store.get(file.key)
-  if (kept) return kept
-  const sharedId = seam.sharedProjectId(doc.id)
-  if (!sharedId) return null
-  const { filesFromServer } = await import('@/features/sharing/projectFiles')
-  return filesFromServer(seam.store, sharedId).get(file.key)
+  try {
+    const kept = await seam.store.get(file.key)
+    if (kept) return kept
+    const sharedId = seam.sharedProjectId(doc.id)
+    if (!sharedId) return null
+    const { filesFromServer } = await import('@/features/sharing/projectFiles')
+    return await filesFromServer(seam.store, sharedId).get(file.key)
+  } catch {
+    return null
+  }
 }
 
 /**
  * Show material `id`'s kept file in `tab`, the new tab the editor opened inside the press
  * (a tab opened after an await is a pop-up to a browser's blocker), or in a fresh one
- * when the browser gave none. A file whose bytes cannot be had closes the tab again.
+ * when the browser gave none. A file whose bytes cannot be had closes the tab again and says so.
  */
 export async function openFile(seam: MaterialFileSeam, id: string, tab: Window | null): Promise<void> {
   const found = fileOf(seam, id)
   const kept = found && (await localOrFetched(seam, found.doc, found.file))
   if (!found || !kept) {
     tab?.close()
+    if (found) seam.say(errorNotice('That file could not be opened. Try again.'))
     return
   }
   const url = URL.createObjectURL(new Blob([kept.bytes], { type: viewableType(kept.type || found.file.type) }))
@@ -203,6 +208,7 @@ export async function openFile(seam: MaterialFileSeam, id: string, tab: Window |
 export async function downloadFile(seam: MaterialFileSeam, id: string): Promise<void> {
   const found = fileOf(seam, id)
   const kept = found && (await localOrFetched(seam, found.doc, found.file))
+  if (found && !kept) seam.say(errorNotice('That file could not be downloaded. Try again.'))
   if (!found || !kept) return
   downloadBytes({ filename: found.file.name, mime: kept.type || found.file.type, bytes: new Uint8Array(kept.bytes) })
 }

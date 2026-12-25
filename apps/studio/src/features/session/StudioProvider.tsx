@@ -284,7 +284,7 @@ import { registerStudioSw } from '@/shared/pwa/registerStudioSw'
 import { downloadBytes, downloadFile } from '@/shared/download'
 import { newlyDetachedMessage } from './detachedRecords'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
-import { errorNotice, infoNotice, progressNotice, type Notice } from './notice'
+import { errorNotice, partNotLoaded, infoNotice, progressNotice, type Notice } from './notice'
 import { loadFailureNotice, newVersionNotice } from './loadFailure'
 import { hearDimmedReasons } from '@/shared/dimmedReason'
 import type { MaterialFileSeam } from './materialFileActs'
@@ -2319,7 +2319,7 @@ export function StudioProvider({
   )
   const setProjectLanguage = useCallback(
     (choiceId: string) => {
-      void applyProjectLanguage(choiceId)
+      void applyProjectLanguage(choiceId).catch(() => setNotice(partNotLoaded()))
     },
     [applyProjectLanguage],
   )
@@ -5737,7 +5737,10 @@ export function StudioProvider({
     [applyEdit, commitMaterialBody, commitWithCuts, listCuts, live, materialFiles],
   )
   const removeMaterial = useCallback(
-    async (id: string): Promise<boolean> => (await import('./materialRemoval')).removeMaterial(materialSeam, id),
+    async (id: string): Promise<boolean> => {
+      const acts = await import('./materialRemoval').catch(() => setNotice(partNotLoaded()))
+      return acts ? acts.removeMaterial(materialSeam, id) : false
+    },
     [materialSeam],
   )
 

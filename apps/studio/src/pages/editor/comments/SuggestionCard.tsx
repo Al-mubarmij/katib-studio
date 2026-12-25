@@ -22,7 +22,7 @@ import { roleLimit } from '@/features/sharing/roleLimits'
 import { useSuggestionBoard, type SuggestionCardItem } from '@/features/sharing/suggestionBoard'
 import { CheckIcon, CloseIcon } from '@/shared/icons'
 import { Tooltip } from '@/shared/Tooltip'
-import { CommentAction, CommentCard, CommentHead, commentSubject, EditableText, MoreMenu, ReplyForm, ReplyItem, threadRows, type CommentCardProps } from './CommentCard'
+import { CommentAction, CommentCard, CommentHead, commentSubject, EditableText, MoreMenu, ReplyForm, ReplyItem, threadRows, useLinkToComment, type CommentCardProps } from './CommentCard'
 
 /** The card in the margin: a suggestion's, or a comment's. */
 export function MarginCard(props: CommentCardProps) {
@@ -69,6 +69,7 @@ function SuggestionCard({ item, picked, onPick, onRelease, replyHere = true, lin
   const { suggested } = item
   const thread: RangeComment | undefined = activeDocument?.comments?.find((comment) => comment.suggestion === item.id && comment.state === 'open')
   const [editing, setEditing] = useState(false)
+  const { copy, notCopied } = useLinkToComment(linkTo)
   const settleLimit = (accept: boolean): string | null => (suggesting ? suggesting.settleLimit(item.id, accept) : roleLimit(liveRole, 'edit'))
   // As on a comment's card: a viewer sees Reply greyed with the reason, and someone with no
   // account sees "Sign in to comment" in the field's place (S-13).
@@ -97,8 +98,9 @@ function SuggestionCard({ item, picked, onPick, onRelease, replyHere = true, lin
         <ol className="ed-comment-replies">
           <li className="ed-comment-reply" data-reply-id={thread.id}>
             <CommentHead author={thread.author} createdAt={thread.createdAt}>
-              <MoreMenu items={threadRows(threadLimit, linkTo, () => setEditing(true), () => removeRangeComment(thread.id))} />
+              <MoreMenu items={threadRows(threadLimit, copy, () => setEditing(true), () => removeRangeComment(thread.id))} />
             </CommentHead>
+            {notCopied}
             <EditableText body={thread.body} editing={editing} onSave={(text) => editRangeComment(thread.id, text)} onClose={() => setEditing(false)} />
           </li>
           {replies.map((reply) => (

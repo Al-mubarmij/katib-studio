@@ -114,3 +114,13 @@ export async function writeTwoDocumentProject(page: Page, words: TwoDocuments): 
   })
   await page.reload()
 }
+
+/** What the page throws from now on. Safari also counts a refused request as one: the studio's question
+ *  to its server, which a local address may not ask, is left out. */
+export function whatIsThrown(page: Page): string[] {
+  const thrown: string[] = []
+  page.on('pageerror', ({ message }) => {
+    if (!message.includes('due to access control checks')) thrown.push(message)
+  })
+  return thrown
+}
