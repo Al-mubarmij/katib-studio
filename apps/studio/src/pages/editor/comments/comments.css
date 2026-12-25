@@ -208,7 +208,7 @@
   color: var(--w-ink-secondary);
   cursor: pointer;
 }
-.ed-comment-more:hover,
+.ed-comment-more:hover:where(:not([aria-disabled='true'])),
 .ed-comment-more[aria-expanded='true'] {
   color: var(--w-ink-primary);
   background-color: var(--w-surface-sunken);

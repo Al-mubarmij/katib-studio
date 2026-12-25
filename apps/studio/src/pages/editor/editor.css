@@ -117,10 +117,6 @@
   padding-inline: var(--w-space-2);
   cursor: pointer;
 }
-.ed-back:hover {
-  background-color: var(--w-surface-sunken);
-  color: var(--w-ink-primary);
-}
 /* The destination's own name (F6, C-045) — "Library" from the writing, the open
    document's title from a swapped surface. A writer's title can be any length, so it
    truncates here rather than pushing the project name and the promise strip along the
@@ -226,15 +222,6 @@
   }
 }
 
-/* One clearly-visible keyboard focus indicator for every toolbar/banner control
-   (WCAG 2.4.11) — a solid ring, not the old faint tint. The 2px offset lands the
-   ring on the light surface behind each control, so it reads at any fill. */
-.ed-back:focus-visible,
-.ed-document-name:focus-visible,
-.ed-banner-btn:focus-visible {
-  outline: 2px solid var(--w-focus-ring);
-  outline-offset: 2px;
-}
 
 /* ---- pinned promise strip (in the project bar) --------------------------
    Shipped under ADR 0022 at the top of the retired "Write" room; ADR 0023 re-homes it
@@ -771,14 +758,6 @@
   border-radius: var(--w-radius-control);
   cursor: pointer;
 }
-.ed-dock-collapse:hover {
-  color: var(--w-ink-primary);
-  background-color: var(--w-surface-sunken);
-}
-.ed-dock-collapse:focus-visible {
-  outline: 2px solid var(--w-focus-ring);
-  outline-offset: 2px;
-}
 .ed-dock-collapse svg {
   inline-size: var(--w-space-4);
   block-size: var(--w-space-4);
@@ -825,13 +804,6 @@
 .ed-resizer:hover::after,
 .ed-resizer:focus-visible::after {
   background-color: var(--w-accent-nile);
-}
-/* The splitter is now a real keyboard control (accessibility audit fix — arrow keys
-   and Home/End resize it, matching the pointer drag); a keyboard user needs the same
-   outline every other focusable control in the workspace gets. */
-.ed-resizer:focus-visible {
-  outline: 2px solid var(--w-focus-ring);
-  outline-offset: 2px;
 }
 /* The shelf's divider is the same strip turned the other way: it lies along the
    shelf's top edge and drags up and down. */
@@ -906,7 +878,7 @@ body.ed-resizing-rows {
   margin-block-end: var(--w-space-1);
 }
 
-.ed-move:hover:not(:disabled) {
+.ed-move:hover:not(:disabled):where(:not([aria-disabled='true'])) {
   color: var(--w-ink-primary);
   background-color: var(--w-surface-card);
   border-color: var(--w-line-control);
@@ -914,10 +886,6 @@ body.ed-resizing-rows {
 .ed-move:disabled {
   opacity: 0.35;
   cursor: default;
-}
-.ed-move:focus-visible {
-  outline: 2px solid var(--w-focus-ring);
-  outline-offset: 2px;
 }
 .ed-move svg {
   inline-size: var(--w-space-4);
@@ -1039,14 +1007,6 @@ body.ed-resizing-rows {
 /* The Replace disclosure — the same quiet square as the other find buttons, its
    chevron rotating a quarter-turn to point down when the row is open. It aligns with
    the FIRST row's height, so the fold sits where the eye expects it. */
-.ed-find-disclose:hover {
-  color: var(--w-ink-primary);
-  background-color: var(--w-surface-sunken);
-}
-.ed-find-disclose:focus-visible {
-  outline: 2px solid var(--w-focus-ring);
-  outline-offset: 2px;
-}
 .ed-find-disclose svg {
   inline-size: var(--w-space-4);
   block-size: var(--w-space-4);
@@ -1112,10 +1072,6 @@ body.ed-resizing-rows {
   border-radius: var(--w-radius-control);
   cursor: pointer;
 }
-.ed-find-btn:hover:not(:disabled) {
-  color: var(--w-ink-primary);
-  background-color: var(--w-surface-sunken);
-}
 .ed-find-btn svg {
   inline-size: var(--w-space-4);
   block-size: var(--w-space-4);
@@ -1137,10 +1093,6 @@ body.ed-resizing-rows {
   padding-block: var(--w-space-1);
   padding-inline: var(--w-space-3);
   cursor: pointer;
-}
-.ed-find-text-btn:hover:not(:disabled) {
-  color: var(--w-ink-primary);
-  background-color: var(--w-surface-sunken);
 }
 
 /* ON A PHONE (the phone design's §6.8): the row docks in the bar above the keyboard's own
@@ -1238,7 +1190,7 @@ body.ed-resizing-rows {
   font-size: var(--w-text-body);
   font-weight: var(--w-weight-semibold);
 }
-.ed-find--phone .ed-find-text-btn:hover:not(:disabled) {
+.ed-find--phone .ed-find-text-btn:hover:not(:disabled):where(:not([aria-disabled='true'])) {
   color: var(--w-accent-nile);
   background-color: transparent;
 }
@@ -1285,17 +1237,20 @@ body.ed-resizing-rows {
   pointer-events: none;
   transition: opacity var(--w-motion-overlay) var(--w-motion-easing);
 }
-.ed-section-tool:hover {
+.ed-back:hover,
+.ed-dock-collapse:hover,
+.ed-find-disclose:hover,
+.ed-find-btn:hover:not(:disabled):where(:not([aria-disabled='true'])),
+.ed-find-text-btn:hover:not(:disabled):where(:not([aria-disabled='true'])),
+.ed-section-tool:hover:where(:not([aria-disabled='true'])),
+.ed-statusbar-toggle:hover:where(:not([aria-disabled='true'])),
+.ed-lanes-toggle:hover {
   color: var(--w-ink-primary);
   background-color: var(--w-surface-sunken);
 }
-.ed-section-tool--remove:hover {
+.ed-section-tool--remove:hover:where(:not([aria-disabled='true'])) {
   color: var(--w-status-block);
   background-color: var(--w-status-block-tint);
-}
-.ed-section-tool:focus-visible {
-  outline: 2px solid var(--w-focus-ring);
-  outline-offset: 2px;
 }
 .ed-section-tool svg {
   inline-size: var(--w-space-4);
@@ -1337,18 +1292,14 @@ body.ed-resizing-rows {
   cursor: pointer;
   transition: color var(--w-motion-overlay) var(--w-motion-easing);
 }
-.ed-add-section:hover {
+.ed-add-section:hover:where(:not([aria-disabled='true'])) {
   color: var(--w-accent-nile);
-}
-.ed-add-section:focus-visible {
-  outline: 2px solid var(--w-focus-ring);
-  outline-offset: 2px;
 }
 .ed-add-section-icon {
   display: inline-flex;
   color: var(--w-ink-faint);
 }
-.ed-add-section:hover .ed-add-section-icon {
+.ed-add-section:hover:where(:not([aria-disabled='true'])) .ed-add-section-icon {
   color: var(--w-accent-nile);
 }
 .ed-add-section-icon svg {
@@ -1403,13 +1354,6 @@ body.ed-resizing-rows {
  * where it sits, how it says "you are looking at it", and the greyed face. Deliberately
  * NOT `.ed-control--accent` — the accent means a surface's own commit, and this is
  * navigation to the surface that has one ("Make the folder", which stays there).
- *
- * LOADED AFTER `.ed-control`, AND THAT IS LOAD-BEARING. `.ed-handoff[aria-disabled]:hover`
- * and `.ed-control:hover:not(:disabled)` are an exact specificity tie at (0,3,0), so
- * whichever comes last wins — the same source-order trap this stylesheet has now
- * recorded three times. `app/controls.css` loads with the studio, before this sheet, so
- * this rule always comes after it; otherwise a greyed Hand off would light up under the
- * pointer exactly like a live one.
  */
 .ed-handoff {
   flex: none;
@@ -1437,10 +1381,6 @@ body.ed-resizing-rows {
 .ed-handoff[aria-disabled='true'] {
   color: var(--w-ink-faint);
   cursor: default;
-}
-.ed-handoff[aria-disabled='true']:hover {
-  border-color: var(--w-line-control);
-  background-color: transparent;
 }
 
 /* ---- "How this works" ---------------------------------------------------
@@ -1505,7 +1445,7 @@ button.ed-chip,
 label.ed-chip {
   cursor: pointer;
 }
-button.ed-chip:hover:not(:disabled) {
+button.ed-chip:hover:not(:disabled):where(:not([aria-disabled='true'])) {
   color: var(--w-ink-primary);
 }
 .ed-find-btn:disabled,
@@ -1515,6 +1455,20 @@ button.ed-chip:hover:not(:disabled) {
   color: var(--w-ink-faint);
   cursor: default;
 }
+/* One clearly-visible keyboard focus indicator for every toolbar/banner control
+   (WCAG 2.4.11) — a solid ring, not the old faint tint. The 2px offset lands the
+   ring on the light surface behind each control, so it reads at any fill. */
+.ed-back:focus-visible,
+.ed-document-name:focus-visible,
+.ed-banner-btn:focus-visible,
+.ed-resizer:focus-visible,
+.ed-dock-collapse:focus-visible,
+.ed-move:focus-visible,
+.ed-find-disclose:focus-visible,
+.ed-section-tool:focus-visible,
+.ed-add-section:focus-visible,
+.ed-statusbar-toggle:focus-visible,
+.ed-lanes-toggle:focus-visible,
 .ed-find-btn:focus-visible,
 .ed-find-text-btn:focus-visible,
 .ed-chip:focus-visible {
@@ -1527,7 +1481,7 @@ button.ed-chip:hover:not(:disabled) {
   background-color: transparent;
   border-color: var(--w-line-hairline);
 }
-button.ed-chip--outline:hover:not(:disabled) {
+button.ed-chip--outline:hover:not(:disabled):where(:not([aria-disabled='true'])) {
   background-color: var(--w-surface-sunken);
 }
 /* The chip that lands on the PAPER: the per-section marks in the manuscript's hover
@@ -1546,7 +1500,7 @@ button.ed-chip--outline:hover:not(:disabled) {
   border-style: dashed;
   border-color: var(--w-line-strong);
 }
-.ed-chip--ghost:hover {
+.ed-chip--ghost:hover:where(:not([aria-disabled='true'])) {
   color: var(--w-accent-nile);
   border-color: var(--w-accent-nile);
 }
@@ -1595,7 +1549,7 @@ button.ed-chip--outline:hover:not(:disabled) {
   border-radius: var(--w-radius-full);
   cursor: pointer;
 }
-.ed-thread-remove:hover {
+.ed-thread-remove:hover:where(:not([aria-disabled='true'])) {
   color: var(--w-ink-primary);
   background-color: var(--w-surface-card);
 }
@@ -1692,10 +1646,6 @@ button.ed-chip--outline:hover:not(:disabled) {
   padding-inline: var(--w-space-2);
   cursor: pointer;
 }
-.ed-statusbar-toggle:hover {
-  color: var(--w-ink-primary);
-  background-color: var(--w-surface-sunken);
-}
 /* Pressed is accent INK, accent tint and an accent border together — the treatment the
    lens chips wore in the manuscript kicker before F5 moved them here. A word can afford
    a quieter "on" than a wordless glyph can: with no label to read, the pressed state is
@@ -1705,10 +1655,6 @@ button.ed-chip--outline:hover:not(:disabled) {
   color: var(--w-accent-nile);
   background-color: var(--w-accent-nile-tint);
   border-color: var(--w-accent-nile);
-}
-.ed-statusbar-toggle:focus-visible {
-  outline: 2px solid var(--w-focus-ring);
-  outline-offset: 2px;
 }
 /* GREYED, never hidden, and `aria-disabled` rather than the attribute so the sentence in
    `title` can actually be reached (ADR 0047 §2). Since ADR 0137 the only condition that
@@ -1731,12 +1677,6 @@ button.ed-chip--outline:hover:not(:disabled) {
   border-color: transparent;
   opacity: 0.5;
   cursor: default;
-}
-/* Hover must not undo it: the live toggle lights up on hover, so a greyed one that did
-   the same would say "live" at exactly the moment the writer asks the question. */
-.ed-statusbar-toggle[aria-disabled='true']:hover {
-  color: var(--w-ink-faint);
-  background-color: transparent;
 }
 /* The icon-only toggles — the five read lenses and Materials (F5; C-055), joined by
    Navigator and Properties (ADR 0033 §3 addendum) — so the label lives in `aria-label`
@@ -1826,14 +1766,6 @@ button.ed-chip--outline:hover:not(:disabled) {
   padding-block: var(--w-space-1);
   padding-inline: var(--w-space-2);
   cursor: pointer;
-}
-.ed-lanes-toggle:hover {
-  color: var(--w-ink-primary);
-  background-color: var(--w-surface-sunken);
-}
-.ed-lanes-toggle:focus-visible {
-  outline: 2px solid var(--w-focus-ring);
-  outline-offset: 2px;
 }
 .ed-lanes-toggle[aria-pressed='true'] {
   color: var(--w-accent-nile);

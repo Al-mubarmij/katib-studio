@@ -899,9 +899,8 @@
     font-weight: var(--w-weight-regular);
     color: var(--w-accent-nile);
   }
-  .ed-root--phone-page .ed-add-section-icon,
-  .ed-root--phone-page .ed-add-section:hover .ed-add-section-icon {
-    color: var(--w-accent-nile);
+  .ed-root--phone-page .ed-add-section-icon {
+    color: inherit;
   }
   .ed-root--phone-page .ed-add-section-icon svg {
     inline-size: var(--w-space-6);

@@ -66,6 +66,3 @@
   color: var(--w-ink-faint);
   cursor: default;
 }
-.ed-suggestion-settle[aria-disabled='true']:hover {
-  background: transparent;
-}

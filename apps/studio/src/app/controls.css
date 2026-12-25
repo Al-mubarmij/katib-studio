@@ -67,8 +67,8 @@
   color: var(--w-accent-nile);
   font-weight: var(--w-weight-medium);
 }
-.ed-control:hover:not(:disabled),
-.ed-comment-actions button:hover:not(:disabled) {
+.ed-control:hover:not(:disabled):where(:not([aria-disabled='true'])),
+.ed-comment-actions button:hover:not(:disabled):where(:not([aria-disabled='true'])) {
   border-color: var(--w-line-strong);
   background-color: var(--w-surface-sunken);
 }
@@ -88,7 +88,7 @@
   background-color: var(--w-accent-nile-tint);
   color: var(--w-ink-primary);
 }
-.ed-control--primary:hover:not(:disabled) {
+.ed-control--primary:hover:not(:disabled):where(:not([aria-disabled='true'])) {
   border-color: var(--w-accent-nile);
   background-color: color-mix(in oklab, var(--w-accent-nile) 13%, var(--w-surface-card));
 }
@@ -148,7 +148,7 @@ label:has(> .w-visually-hidden) {
   text-decoration: underline;
   text-underline-offset: 2px;
 }
-.ed-link:hover:not(:disabled) {
+.ed-link:hover:not(:disabled):where(:not([aria-disabled='true'])) {
   color: var(--w-ink-primary);
 }
 .ed-link:disabled {

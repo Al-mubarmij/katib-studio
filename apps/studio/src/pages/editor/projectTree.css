@@ -451,8 +451,8 @@
   inline-size: var(--w-space-3);
   block-size: var(--w-space-3);
 }
-.pt-move-btn:hover:not(:disabled),
-.pt-add-btn:hover {
+.pt-move-btn:hover:not(:disabled):where(:not([aria-disabled='true'])),
+.pt-add-btn:hover:where(:not([aria-disabled='true'])) {
   background-color: var(--w-surface-card);
   color: var(--w-ink-primary);
 }
