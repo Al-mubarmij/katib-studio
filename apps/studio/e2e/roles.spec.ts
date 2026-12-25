@@ -72,8 +72,8 @@ interface Place {
   open: (page: Page) => Promise<void>
   /** How many screens, menus and windows in to walk; one when it does not say. */
   depth?: number
-  /** An instrument opens where the list of them was, so the project is opened again for the next one. */
-  afresh?: boolean
+  /** Controls to leave alone here, beside what leaves the project. */
+  skip?: RegExp
 }
 
 const STAGE = '.ed-project-stage'
@@ -99,6 +99,14 @@ const writing = (script: string) => async (page: Page) => {
   await page.locator('.ProseMirror .pc-para').first().click({ position: { x: 5, y: 5 } })
 }
 
+/** The dock's tabs, pressed in the Inspector: from one of Craft's three they would lead to another, and
+ *  its instruments would be seen from there and not gone into. */
+const TABS = /^tab “/
+
+/** The three of Craft, each a place of its own. */
+const craft = (called: string, open: (page: Page) => Promise<void>): Place[] =>
+  ['Method', 'Ideate', 'Memory'].map((name) => ({ name: `${called}, ${name}`, root: RIGHT, skip: TABS, open: async (page) => (await open(page), await page.locator(RIGHT).getByRole('tab', { name, exact: true }).click()) }))
+
 function videoPlaces(language: RolesLanguage): Place[] {
   const words = ROLES[language]
   const script = writing(words.script)
@@ -118,9 +126,10 @@ function videoPlaces(language: RolesLanguage): Place[] {
     { name: 'Top bar', root: '.ed-topbar', open: script },
     { name: 'Navigator', root: LEFT, open: script },
     { name: 'The page', root: 'main', open: script },
+    // Craft before the Inspector, whose own tabs lead to it: it is walked once, and from here its instruments are gone into.
+    ...craft('Craft', tab('Craft')),
     { name: 'Inspector', root: RIGHT, open: tab('Inspector') },
     { name: 'Comments', root: RIGHT, open: tab('Comments') },
-    ...['Method', 'Ideate', 'Memory'].map((name) => ({ name: `Craft, ${name}`, root: RIGHT, afresh: name !== 'Memory', open: async (page: Page) => (await tab('Craft')(page), await page.locator(RIGHT).getByRole('tab', { name, exact: true }).click()) })),
     { name: 'Shelf, Findings', root: '.ed-shelf', open: shelf('Findings') },
     { name: 'Shelf, Rhythm', root: '.ed-shelf', open: shelf('Rhythm') },
     { name: 'Status bar', root: '.ed-statusbar', open: script },
@@ -144,7 +153,9 @@ function videoPlaces(language: RolesLanguage): Place[] {
     { name: 'Names and terms', root: STAGE, open: byRow('Names and terms') },
     { name: 'Keywords', root: STAGE, open: byRow('Keywords') },
     { name: 'A material', root: STAGE, open: byRow('Materials', words.quote) },
-    { name: 'Outline', root: 'main', open: async (page) => (await script(page), await byMenu('View', /^Outline$/)(page), await expect(page.getByRole('main').getByRole('combobox', { name: 'Filter' })).toBeVisible()) },
+    // The Outline puts the caret in a section's title. A title is the page's writing and not a control, so
+    // there is nothing to grey: what a commenter types there has its own check below.
+    { name: 'Outline', root: 'main', skip: /“Manuscript”/, open: async (page) => (await script(page), await byMenu('View', /^Outline$/)(page), await expect(page.getByRole('main').getByRole('combobox', { name: 'Filter' })).toBeVisible()) },
     { name: 'A name', root: STAGE, open: async (page) => (await byRow('Names and terms')(page), await page.locator(STAGE).getByRole('button', { name: `Open ${words.name}` }).click()) },
     { name: 'Shorts', root: 'main', open: async (page) => (await script(page), await byMenu('View', /^Shorts/)(page)) },
     { name: 'Teleprompter', root: 'main', open: async (page) => (await script(page), await byMenu('View', /^Teleprompter/)(page)) },
@@ -162,6 +173,7 @@ function campaignPlaces(language: RolesLanguage): Place[] {
   const words = ROLES[language]
   const message = writing(words.message)
   return [
+    ...craft('Campaign: Craft', async (page) => (await message(page), await page.getByRole('tab', { name: 'Craft', exact: true }).click())),
     { name: 'Campaign: Navigator', root: LEFT, open: message },
     { name: 'Campaign: Inspector', root: RIGHT, open: message },
     { name: 'Campaign: the ad’s Inspector', root: RIGHT, open: writing(words.ad) },
@@ -176,12 +188,17 @@ function campaignPlaces(language: RolesLanguage): Place[] {
 /** What leaves the project, the page or the browser, or puts the panels away; and Help, which is no project's. */
 const LEAVES = /“(Show navigator|Show properties|Show shelf|Hide panels|Hide navigator|Hide properties|Default layout|Restore saved layout|Back to the Library|Library|Close|New project…|Open the tutorial project|Sign out|Download|Add a Project Copy|Reload|Studio help|How this works|What is this|Preferences)/
 
-/** The Outline puts the caret in a section's title. A title is the page's writing and not a control, so
- *  there is nothing to grey: what a commenter types there has its own check below. */
-const OUTLINE_LEAVES = new RegExp(`${LEAVES.source}|“Manuscript”`)
-
 /** A few of what a role never limits, one from each kind (ADR 0236 §1.8). */
 const OPEN_TO_ALL = ['Download a copy (.ktb)…', 'Teleprompter', 'Read Aloud', 'Find and replace', 'Outline', 'Hand off']
+
+/**
+ * What the last visit left open, put away: Craft keeps the instrument that was open and Findings its
+ * filter, a reload or not, and the walk comes back for the rows they stand in front of.
+ */
+async function uncover(page: Page): Promise<void> {
+  for (const over of [page.locator(RIGHT).getByRole('button', { name: /^‹/ }), page.locator('.ed-shelf').getByRole('button', { name: /^All ?\d*$/ })])
+    if (await over.first().isVisible()) await over.first().click({ timeout: 2000 }).catch(() => undefined)
+}
 
 /** A place brought up from wherever the walk is, or from the project's address when it cannot be. */
 async function bring(page: Page, id: string, words: string, place: Place): Promise<void> {
@@ -204,7 +221,7 @@ async function walkAll(page: Page, walk: Walk, id: string, words: string, places
       walk,
       place.name,
       () => bring(page, id, words, place),
-      { sentence: REFUSED, root: place.root, depth: place.depth ?? 1, skip: place.name === 'Outline' ? OUTLINE_LEAVES : LEAVES, reset: place.afresh ? () => openProject(page, id, words) : undefined },
+      { sentence: REFUSED, root: place.root, depth: place.depth ?? 1, skip: place.skip ? new RegExp(`${LEAVES.source}|${place.skip.source}`) : LEAVES, uncover: () => uncover(page) },
       seen,
     ).catch((error: unknown) => walk.leaks.push({ surface: place.name, control: `could not be walked: ${String(error).split('\n').slice(0, 3).join(' ')}` }))
   }

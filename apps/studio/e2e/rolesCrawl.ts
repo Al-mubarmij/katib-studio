@@ -68,8 +68,8 @@ export interface WalkOptions {
   depth?: number
   /** One step back to where the walk was, tried before the surface is opened again. */
   back?: () => Promise<void>
-  /** The project opened again from its address, for a control that `open` does not bring back. */
-  reset?: () => Promise<void>
+  /** What a surface keeps open from the last visit and draws over its own list, put away. */
+  uncover?: () => Promise<void>
   /** Controls to leave alone: they leave the project or the browser. */
   skip?: RegExp
 }
@@ -99,6 +99,8 @@ function look(page: Page, root: string): Promise<Screen> {
         found.add(element)
     const count = new Map<string, number>()
     const controls: Control[] = []
+    // A name given on an earlier look can stand on something hidden since, which a press would wait for.
+    for (const named of document.querySelectorAll('[data-walk]')) named.removeAttribute('data-walk')
     for (const element of found) {
       const label = (element as HTMLInputElement).labels?.[0]
       // A radio or a tick box drawn by its label is there when the label is.
@@ -138,9 +140,9 @@ function look(page: Page, root: string): Promise<Screen> {
   }, root)
 }
 
-/** The control again, where a count in its name has come in or changed since. */
+/** The control again, where a count in its name has come in or changed since, or its tick has. */
 function again(screen: Screen, key: string): Control | undefined {
-  const plain = (name: string) => name.replace(/\d+(?=”)/, '')
+  const plain = (name: string) => name.replace(/\d+(?=”)/, '').replace('“✓', '“')
   return screen.controls.find((each) => each.key === key) ?? screen.controls.find((each) => plain(each.key) === plain(key))
 }
 
@@ -209,11 +211,12 @@ export async function arrived(page: Page, root: string): Promise<Screen> {
  * after another and it holds still between them, so one look too early would take a card that is on
  * its way for one that is gone, and walk nothing in it.
  */
-async function withControl(page: Page, root: string, key: string): Promise<Control | undefined> {
+async function withControl(page: Page, { root, uncover }: WalkOptions, key: string): Promise<Control | undefined> {
   const until = Date.now() + 5000
   for (;;) {
     const control = again(await settled(page, root), key)
     if (control || Date.now() > until) return control
+    await uncover?.()
     await page.waitForTimeout(100)
   }
 }
@@ -272,7 +275,7 @@ export function newWalk(): Walk {
 
 /** Walk one surface, and every screen, menu and window it opens. `open` brings it up from anywhere. */
 export async function walkSurface(page: Page, walk: Walk, name: string, open: () => Promise<void>, options: WalkOptions, seen = new Set<string>(), known: ReadonlySet<string> = new Set()): Promise<void> {
-  const { sentence, root, touch = false, depth = 2, skip, back, reset } = options
+  const { sentence, root, touch = false, depth = 2, skip, back } = options
   await open()
   if (await refused(page, sentence, 150)) walk.leaks.push({ surface: name, control: 'only by opening it' })
   const first = await arrived(page, root)
@@ -306,17 +309,16 @@ export async function walkSurface(page: Page, walk: Walk, name: string, open: ()
       control = again(stepped, key)
       if (signature(stepped) !== sign) {
         await open()
-        control = await withControl(page, root, key)
+        control = await withControl(page, options, key)
       }
-    }
-    if (!control && reset) {
-      // An instrument stays open where the list of them was: from the start, once.
-      await reset()
-      await open()
-      control = await withControl(page, root, key)
     }
     if (!control) {
       walk.gone.push(at)
+      continue
+    }
+    if (control.state !== 'open') {
+      // What the walk pressed before it turned it off: Make the folder, with every item unticked.
+      walk.gone.push({ surface: name, control: `${key} (off by its turn)` })
       continue
     }
     await refused(page, sentence, 0)
@@ -356,14 +358,17 @@ export async function walkSurface(page: Page, walk: Walk, name: string, open: ()
     }
   }
   for (const each of inside) {
+    let lost = false
     await walkSurface(
       page,
       walk,
       each.name,
       async () => {
         await open()
-        const control = await withControl(page, root, each.key)
+        const control = await withControl(page, options, each.key)
         if (control) await operate(page, control, touch).catch(() => undefined)
+        else if (!lost) walk.gone.push({ surface: each.name, control: 'its own way in' })
+        lost ||= !control
       },
       { ...options, depth: depth - 1 },
       seen,
