@@ -79,11 +79,12 @@ async function goTo(page: Page, id: string, steps: readonly Step[]): Promise<voi
   }
 }
 
-/** The walk in three, so that they can run side by side: what is reached through the script, the
- *  rest of the video project, and the Campaign. */
-const PARTS = ['script', 'video', 'campaign'] as const
+/** The walk in four, so that they can run side by side: what is reached through the script, what
+ *  stands inside another of the video project's screens, those screens, and the Campaign. */
+const PARTS = ['script', 'inside', 'video', 'campaign'] as const
 type Part = (typeof PARTS)[number]
-const partOf = ([which, [first]]: ReturnType<typeof places>[number], language: RolesLanguage): Part => (which === 'campaign' ? which : first === ROLES[language].script ? 'script' : 'video')
+const partOf = ([which, steps]: ReturnType<typeof places>[number], language: RolesLanguage): Part =>
+  which === 'campaign' ? which : steps[0] === ROLES[language].script ? 'script' : steps.length > 1 ? 'inside' : 'video'
 
 /** Walk each of a part's places, and what each opens where the list above does not name it. */
 async function walkAll(page: Page, walk: Walk, ids: Record<'video' | 'campaign', string>, language: RolesLanguage, part: Part): Promise<void> {

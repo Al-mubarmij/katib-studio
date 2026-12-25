@@ -204,6 +204,20 @@ export async function arrived(page: Page, root: string): Promise<Screen> {
   return last
 }
 
+/**
+ * A surface opened again, once the control the walk came back for is on it. Its parts come in one
+ * after another and it holds still between them, so one look too early would take a card that is on
+ * its way for one that is gone, and walk nothing in it.
+ */
+async function withControl(page: Page, root: string, key: string): Promise<Control | undefined> {
+  const until = Date.now() + 5000
+  for (;;) {
+    const control = again(await settled(page, root), key)
+    if (control || Date.now() > until) return control
+    await page.waitForTimeout(100)
+  }
+}
+
 /** The controls of `expected` that a surface just opened never comes to have. */
 export async function neverThere(page: Page, root: string, expected: readonly string[]): Promise<string[]> {
   const until = Date.now() + 5000
@@ -282,24 +296,24 @@ export async function walkSurface(page: Page, walk: Walk, name: string, open: ()
       walk.open.push(at)
       continue
     }
-    let now = await look(page, root)
+    const now = await look(page, root)
+    let control = again(now, key)
     if (signature(now) !== sign) {
       // Back the way a person goes back, and from the start when that is not the way.
       await page.keyboard.press('Escape')
       await back?.()
-      now = await settled(page, root)
-      if (signature(now) !== sign) {
+      const stepped = await settled(page, root)
+      control = again(stepped, key)
+      if (signature(stepped) !== sign) {
         await open()
-        now = await settled(page, root)
+        control = await withControl(page, root, key)
       }
     }
-    let control = again(now, key)
     if (!control && reset) {
       // An instrument stays open where the list of them was: from the start, once.
       await reset()
       await open()
-      now = await settled(page, root)
-      control = again(now, key)
+      control = await withControl(page, root, key)
     }
     if (!control) {
       walk.gone.push(at)
@@ -348,8 +362,7 @@ export async function walkSurface(page: Page, walk: Walk, name: string, open: ()
       each.name,
       async () => {
         await open()
-        const now = await settled(page, root)
-        const control = again(now, each.key)
+        const control = await withControl(page, root, each.key)
         if (control) await operate(page, control, touch).catch(() => undefined)
       },
       { ...options, depth: depth - 1 },
