@@ -613,3 +613,9 @@ Three rows move. `Editor's phone screens chunk` from **4.8 kB** to **4.95 kB** (
 The start pays 0.3 kB, for a section that must stay, a Format with stages left out of Add document, an episode's idea kept in its summary and the brief's name for the line it pins: `entry JS` stands at 191.59 of 196 kB, and everything a writer loads at 342.55 of 347. `every JS chunk` stands at 483.95 of 484.5, and `every CSS file` at 41 of 41.
 
 Three rows move. `Help window chunk` from **27.6 kB** to **28 kB** (27.94), for starting an episode and what each one has; `Phone menus chunk` from **3.3 kB** to **3.4 kB** (3.32), for a type's rows on the create button; and by ADR 0257's Decision 4 `Phone studio, all on-demand chunks (gzip)` from **153.3 kB** to **153.6 kB** (153.32).
+
+## Addendum, 2026-12-25 (ADR 0238) — P-1a to P-1d together
+
+The four units were measured apart, and together they pass three rows. `The podcast's parts chunk` moves from **11.6 kB** to **13.1 kB** (11.93 measured) and `The podcast's records chunk` from **2.3 kB** to **2.5 kB** (2.31), both by the ten-per-cent method and both fetched with a podcast project. `every JS chunk` moves from **484.5 kB** to **487 kB** (485.61, 484.19 before the type): 0.5 kB of it is what the editor and the start carry so that a type can add to them, and 0.9 kB is two small modules, a field that grows with its words (`autoGrow.ts`) and the ladders a section is marked against (`ladders.ts`), which the bundler now keeps in chunks of their own.
+
+The start's limits do not move: `entry JS` stands at 192.35 of 196 kB.

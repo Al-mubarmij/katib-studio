@@ -177,7 +177,7 @@
       "!dist/assets/PhoneEpisodeFacts-*.js",
       "!dist/assets/PhoneTemplateRows-*.js"
     ],
-    "limit": "484.5 kB",
+    "limit": "487 kB",
     "gzip": true
   },
   {
@@ -1341,13 +1341,13 @@
   {
     "name": "The podcast's records chunk (gzip, on demand)",
     "path": "dist/assets/podcast-*.js",
-    "limit": "2.3 kB",
+    "limit": "2.5 kB",
     "gzip": true
   },
   {
     "name": "The podcast's parts chunk (gzip, on demand)",
     "path": "dist/assets/podcastParts-*.js",
-    "limit": "11.6 kB",
+    "limit": "13.1 kB",
     "gzip": true
   },
   {
