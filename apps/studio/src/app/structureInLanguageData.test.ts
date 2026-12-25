@@ -32,7 +32,15 @@ describe('every structure a Format declares in a language of its own', () => {
   it('the walk finds the Formats it is meant to walk, and the ones that declare Arabic', () => {
     expect(listFormats().some((format) => format.id === 'format.long-video')).toBe(true)
     const arabic = listFormats().filter((format) => format.structureIn?.ar)
-    expect(arabic.map((format) => format.id).sort()).toEqual(['format.long-video', 'format.short-video'])
+    expect(arabic.map((format) => format.id).sort()).toEqual([
+      'format.long-video',
+      'format.podcast-conversation',
+      'format.podcast-guest',
+      'format.podcast-interview',
+      'format.podcast-solo',
+      'format.podcast-template',
+      'format.short-video',
+    ])
   })
 
   it('writes every Arabic part in Arabic script', () => {

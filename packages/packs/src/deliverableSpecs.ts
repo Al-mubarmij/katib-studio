@@ -32,6 +32,7 @@
  */
 
 import { isSpokenSurface, type Format } from '@katib/core'
+import { arrivedTypes } from './lateTypes'
 
 /** A published editorial standard from a named body. Never presented as enforced. */
 export interface DeliverableNorm {
@@ -518,20 +519,20 @@ export const ARABIC_REGISTERS: readonly RegisterOption[] = [
  * The three numeral families CLDR names (UTS #35 Part 3). `latn` is the default, so a
  * translation left on it stores nothing. The sample previews the family beside its name.
  */
-const NUMERAL_SYSTEMS: readonly NumeralSystemOption[] = [
+export const NUMERAL_SYSTEMS: readonly NumeralSystemOption[] = [
   { id: 'latn', label: 'Western', sample: '0123456789' },
   { id: 'arab', label: 'Arabic-Indic', sample: '٠١٢٣٤٥٦٧٨٩' },
   { id: 'arabext', label: 'Extended (Eastern)', sample: '۰۱۲۳۴۵۶۷۸۹' },
 ]
 
 /** The script's own numbers: as typed, by the words around (Word's Context), or in one family. */
-const SCRIPT_NUMERALS: readonly OutgoingOption[] = [
+export const SCRIPT_NUMERALS: readonly OutgoingOption[] = [
   { id: '', label: 'As typed' },
   { id: 'context', label: 'By the words around' },
   ...NUMERAL_SYSTEMS,
 ]
 
-const CALENDARS: readonly OutgoingOption[] = [
+export const CALENDARS: readonly OutgoingOption[] = [
   { id: '', label: 'Gregorian' },
   { id: 'hijri', label: 'Hijri' },
   { id: 'both', label: 'Gregorian and Hijri' },
@@ -824,58 +825,13 @@ export const LONG_VIDEO_DELIVERABLES_PROFILE = {
   // the registry below still holds it as a `DeliverablesProfile` (ADR 0213).
 } satisfies DeliverablesProfile
 
-/**
- * THE CAMPAIGN's deliverable set (ADR 0213) — what a copy job hands over that is derived
- * from the Message, and nothing else.
- *
- * ADR 0158 declared no profile at all for this type, on the stated ground that the
- * designer's per-asset notes did not exist yet. Those notes shipped as a section field
- * declared by the publish RECIPE (`PublishRecipe.sectionNote`, ADR 0195), written in the
- * Inspector beside the section they belong to, so they are not a node here and this
- * profile does not carry a second copy of them. What the absent profile actually cost was
- * something else: with no profile, a Campaign has no Deliverables view, so the Arabic of
- * a copy job could not be written anywhere in the app, and File ▸ Publish offered no
- * language to hand the deck over in.
- *
- * ONE node, and the absences are the design:
- *  · NO shot list, on-screen text, quote cards, caption draft, pronunciation guide,
- *    shorts export or teaser post. Every one of those is paperwork for a shoot.
- *  · NO editor handoff node. A campaign's hand off is the deck — one folder per document,
- *    declared by `publish.campaign` (ADR 0158) — and a second read-only page beside it
- *    would be a second home for one fact (ADR 0013).
- *  · NO footage vocabulary, delivery marks, screen notes, caption norms, shot columns,
- *    short columns or frame. The fields are optional above precisely so that this profile
- *    can decline them rather than declare a video's words it will never print.
- */
-export const CAMPAIGN_DELIVERABLES_PROFILE = {
-  id: 'deliverables.campaign',
-  label: 'Campaign',
-  nodes: [
-    {
-      id: 'deliverable.translations',
-      label: 'Translations',
-      blurb:
-        'The copy in other languages, section by section. Type or paste each one — the studio never translates.',
-      // No `requires`: every document in a campaign is written words, and every one of
-      // them is handed over in whichever languages the campaign runs in. The Message and
-      // each asset cut from it carry this node alike.
-    },
-  ],
-  languages: WRITTEN_LANGUAGES,
-  arabicRegisters: ARABIC_REGISTERS,
-  numeralSystems: NUMERAL_SYSTEMS,
-  scriptNumerals: SCRIPT_NUMERALS,
-  calendars: CALENDARS,
-} satisfies DeliverablesProfile
-
 const PROFILES: Record<string, DeliverablesProfile> = {
   [LONG_VIDEO_DELIVERABLES_PROFILE.id]: LONG_VIDEO_DELIVERABLES_PROFILE,
-  [CAMPAIGN_DELIVERABLES_PROFILE.id]: CAMPAIGN_DELIVERABLES_PROFILE,
 }
 
 /** Every registered deliverables profile, in registration order. */
 export function listDeliverablesProfiles(): DeliverablesProfile[] {
-  return Object.values(PROFILES)
+  return [...Object.values(PROFILES), ...arrivedTypes().flatMap(({ deliverables }) => deliverables ?? [])]
 }
 
 /**
@@ -886,7 +842,7 @@ export function listDeliverablesProfiles(): DeliverablesProfile[] {
  */
 export function deliverablesProfileFor(id: string | null | undefined): DeliverablesProfile | null {
   if (!id) return null
-  return PROFILES[id] ?? null
+  return PROFILES[id] ?? arrivedTypes().find(({ deliverables }) => deliverables?.id === id)?.deliverables ?? null
 }
 
 /**

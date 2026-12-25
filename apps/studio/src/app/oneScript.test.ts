@@ -2,11 +2,12 @@ import { describe, expect, it } from 'vitest'
 import {
   BLANK_PROJECT_TYPE,
   LONG_VIDEO_PROJECT_TYPE,
-  CAMPAIGN_PROJECT_TYPE,
   formatsAtDocumentLimit,
   listFormats,
   standaloneFormatsFor,
 } from '@katib/packs'
+import { CAMPAIGN_PROJECT_TYPE } from '@katib/packs/campaign'
+import { TYPE_DATA as PODCAST_DATA } from '@katib/packs/podcast'
 import {
   commandEnabled,
   commandUnavailableReason,
@@ -149,7 +150,8 @@ describe('the from-scratch add is a pack declaration (ADR 0135)', () => {
       .map((format) => format.id)
     // The MESSAGE joined them in ADR 0231: a second Message is a whole alternative
     // written from the same brief, born blank rather than cut from the first.
-    expect(canBeBornBlank).toEqual([SHORT, MESSAGE, NAMING, MICROCOPY])
+    // A show's episodes, guests and pages are each begun blank (ADR 0238).
+    expect(canBeBornBlank).toEqual([SHORT, MESSAGE, NAMING, MICROCOPY, ...PODCAST_DATA.formats.map(({ id }) => id)])
     // The type's half: which of them THIS job offers. A video project offers the Short
     // and not the campaign's naming sheet; a campaign offers the reverse. Before ADR 0207
     // the generator read the Format's half alone, so a Campaign showed "Add a Short".

@@ -7,15 +7,8 @@ import {
   runChecks,
   type StudioDocument,
 } from '@katib/core'
-import {
-  CAMPAIGN_PROJECT_TYPE,
-  LONG_VIDEO_PROJECT_TYPE,
-  MESSAGE_FORMAT,
-  NAMING_FORMAT,
-  findFormat,
-  listFormats,
-  standaloneFormatsFor,
-} from '@katib/packs'
+import { LONG_VIDEO_PROJECT_TYPE, findFormat, listFormats, standaloneFormatsFor } from '@katib/packs'
+import { CAMPAIGN_PROJECT_TYPE, MESSAGE_FORMAT, NAMING_FORMAT } from '@katib/packs/campaign'
 
 /**
  * THE NAMING SHEET (roadmap M14, ADR 0207) — the campaign's names and taglines.

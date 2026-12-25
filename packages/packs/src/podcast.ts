@@ -1,0 +1,297 @@
+/**
+ * THE PODCAST'S RECORDS, whole (ADR 0238): one project is one show, and its episodes, its ideas,
+ * its guests, its questions and what every episode has are documents of it. They arrive with a
+ * podcast project and never at the start (`lateTypes.ts`), so nothing the start holds may
+ * import this file.
+ *
+ * WHAT IT DOES NOT DECLARE, each for a reason: no `packagingProfileId`, since a host platform's
+ * episode page is P-4's; no story-structure methods, which measure a drama; no Shorts and no
+ * camera frame, which are a video's. Its deliverables and its hand-off come with the units that
+ * make them (P-2b, P-3c), and until then it lists none.
+ *
+ * THE ARABIC (ADR 0243 §2). An episode's parts are the ones Arabic shows use: «المقدمة», the
+ * points or «محاور» the producer builds it from, each named by what it says, «فاصل» for a break,
+ * and «الخاتمة» (`research/arabic-section-role-words.md`, "A podcast's parts"). No attested word
+ * was found for a sponsor read, so it has none. The headings a guest's page starts with and
+ * «للضيف» are a first pass (`open-questions/A-waiting-on-the-owner.md`, A12), so they name the
+ * page a writer sees and no delivery's `labels` (ADR 0219).
+ */
+import { ENGLISH_SPEAKING_SOURCE, type CheckId, type Format, type SectionSlot, type StructurePart } from '@katib/core'
+import type { BriefProfile } from './briefProfiles'
+import { ON_EVERY_FORMAT } from './formats'
+import type { TypeData } from './lateTypes'
+import type { ProjectType } from './projectTypes'
+
+/* ---- The parts ----------------------------------------------------------------------- */
+
+const INTRO: SectionSlot = { role: 'intro', label: 'Intro', labels: { ar: 'المقدمة' }, max: 1 }
+const TOPIC: SectionSlot = { role: 'topic', label: 'Topic', labels: { ar: 'محور' } }
+const SECTION: SectionSlot = { role: 'section', label: 'Section', labels: { ar: 'القسم' }, seed: false }
+const BREAK: SectionSlot = { role: 'break', label: 'Break', labels: { ar: 'فاصل' }, seed: false }
+const SPONSOR: SectionSlot = { role: 'sponsor', label: 'Sponsor read', seed: false }
+const OUTRO: SectionSlot = { role: 'outro', label: 'Outro', labels: { ar: 'الخاتمة' }, max: 1 }
+
+/** One of a Format's own parts, as a new document starts with it. */
+const part = ({ role, label }: SectionSlot): StructurePart => ({ role, title: label })
+
+const INTRO_AR: StructurePart = { role: 'intro', title: 'المقدمة' }
+const TOPIC_AR: StructurePart = { role: 'topic', title: '', word: 'محور' }
+const SECTION_AR: StructurePart = { role: 'section', title: '' }
+const BREAK_AR: StructurePart = { role: 'break', title: 'فاصل', seed: false }
+const OUTRO_AR: StructurePart = { role: 'outro', title: 'الخاتمة' }
+
+/* ---- What an episode is written in ---------------------------------------------------- */
+
+const SPOKEN_CHECKS: readonly CheckId[] = [
+  'filler', 'echo', 'weak-opening', 'number', 'cliche', 'filter-word',
+  'coverage',
+  'constraint',
+  'must-say',
+  'must-not-say',
+  ...ON_EVERY_FORMAT,
+  'motif',
+]
+
+/** What every spoken page of a show has in common. The pace is the video script's, a person
+ *  speaking, from the same published source. */
+const SPOKEN = {
+  family: 'podcast',
+  lengthUnit: 'run-min',
+  tempoWpm: 150,
+  tempoSource: ENGLISH_SPEAKING_SOURCE,
+  editorSurface: 'teleprompter',
+  timelineLanes: ['threads', 'promises', 'motifs', 'held-beats', 'takes'],
+  previewLenses: ['preview.teleprompter', 'preview.outline'],
+  shipPresets: ['export.autocue', 'export.docx', 'export.pdf', 'export.plaintext'],
+  repurposeTargets: [],
+  standaloneCreation: true,
+  checkIds: SPOKEN_CHECKS,
+  methodTags: ['podcast'],
+  partsInLanguage: true,
+} as const satisfies Partial<Format>
+
+export const PODCAST_INTERVIEW_FORMAT: Format = {
+  ...SPOKEN,
+  id: 'format.podcast-interview',
+  label: 'Interview',
+  word: 'episode',
+  structureTemplate: [INTRO, TOPIC, SECTION, BREAK, SPONSOR, OUTRO],
+  starts: [INTRO, TOPIC, TOPIC, OUTRO].map(part),
+  structureIn: { ar: [INTRO_AR, TOPIC_AR, TOPIC_AR, BREAK_AR, OUTRO_AR] },
+} as Format
+
+export const PODCAST_CONVERSATION_FORMAT: Format = {
+  ...SPOKEN,
+  id: 'format.podcast-conversation',
+  label: 'Conversation',
+  word: 'episode',
+  structureTemplate: [INTRO, TOPIC, SECTION, BREAK, SPONSOR, OUTRO],
+  starts: [INTRO, TOPIC, TOPIC, TOPIC, OUTRO].map(part),
+  structureIn: { ar: [INTRO_AR, TOPIC_AR, TOPIC_AR, TOPIC_AR, BREAK_AR, OUTRO_AR] },
+} as Format
+
+export const PODCAST_SOLO_FORMAT: Format = {
+  ...SPOKEN,
+  id: 'format.podcast-solo',
+  label: 'Solo',
+  word: 'episode',
+  structureTemplate: [INTRO, { ...SECTION, seed: true }, BREAK, SPONSOR, OUTRO],
+  structureIn: { ar: [INTRO_AR, SECTION_AR, BREAK_AR, OUTRO_AR] },
+} as Format
+
+/**
+ * WHAT EVERY EPISODE HAS (`patterns/an-episode-template.md`): the show's intro and outro, the
+ * place the episode's own parts go between them, and what every guest is told. A recurring
+ * part, a break or a standing read is added before or after "The episode".
+ */
+export const PODCAST_TEMPLATE_FORMAT: Format = {
+  ...SPOKEN,
+  id: 'format.podcast-template',
+  label: 'Episode template',
+  word: 'template',
+  structureTemplate: [
+    INTRO,
+    SECTION,
+    BREAK,
+    SPONSOR,
+    { role: 'episode', label: 'The episode', labels: { ar: 'الحلقة' }, max: 1 },
+    OUTRO,
+    { role: 'for-guest', label: 'For the guest', max: 1 },
+  ],
+  structureIn: {
+    ar: [INTRO_AR, BREAK_AR, { role: 'episode', title: 'الحلقة' }, OUTRO_AR, { role: 'for-guest', title: 'للضيف' }],
+  },
+} as Format
+
+/* ---- The show's own pages -------------------------------------------------------------- */
+
+/** A page about the show, read and never spoken. */
+const PAGE = {
+  family: 'podcast',
+  lengthUnit: 'words',
+  editorSurface: 'prose',
+  timelineLanes: ['threads', 'takes'],
+  previewLenses: ['preview.outline'],
+  shipPresets: ['export.docx', 'export.pdf', 'export.plaintext'],
+  repurposeTargets: [],
+  standaloneCreation: true,
+  checkIds: ON_EVERY_FORMAT,
+  methodTags: ['podcast'],
+  partsInLanguage: true,
+} as const satisfies Partial<Format>
+
+/** One part to an idea: its name, and whatever the writer has under it. The parts have no job
+ *  to name, so none is offered. */
+export const PODCAST_IDEAS_FORMAT: Format = {
+  ...PAGE,
+  id: 'format.podcast-ideas',
+  label: 'Ideas',
+  word: 'page',
+  structureTemplate: [],
+  starts: [{ title: '' }],
+} as Format
+
+/** One part to a theme, with its questions under it. */
+export const PODCAST_QUESTIONS_FORMAT: Format = {
+  ...PAGE,
+  id: 'format.podcast-questions',
+  label: 'Questions',
+  word: 'page',
+  structureTemplate: [],
+  starts: [{ title: '' }],
+} as Format
+
+export const PODCAST_GUEST_FORMAT: Format = {
+  ...PAGE,
+  id: 'format.podcast-guest',
+  label: 'Guest',
+  word: 'page',
+  structureTemplate: [
+    { role: 'who', label: 'Who they are', max: 1 },
+    { role: 'why', label: 'Why them', max: 1 },
+    { role: 'talk-about', label: 'To talk about', max: 1 },
+    { role: 'leave-out', label: 'To leave out', max: 1 },
+  ],
+  structureIn: {
+    ar: [
+      { role: 'who', title: 'التعريف بالضيف' },
+      { role: 'why', title: 'سبب الاستضافة' },
+      { role: 'talk-about', title: 'ما سنتحدث عنه' },
+      { role: 'leave-out', title: 'ما لن نتطرق إليه' },
+    ],
+  },
+} as Format
+
+/** The Formats an episode is written in, in the order New episode offers them. */
+export const EPISODE_FORMAT_IDS = [
+  PODCAST_INTERVIEW_FORMAT.id,
+  PODCAST_CONVERSATION_FORMAT.id,
+  PODCAST_SOLO_FORMAT.id,
+] as const
+
+/* ---- The show -------------------------------------------------------------------------- */
+
+/**
+ * THE SHOW'S ONE-PAGER: what Lower Street's show one-pager and NPR's founding questions both
+ * ask before a first episode (`reference/podcast-grounding-hand-off-2026-09-25.md` E1, N6). Every field is
+ * optional, and nothing reads one back against an episode (ADR 0004).
+ */
+export const PODCAST_BRIEF_PROFILE: BriefProfile = {
+  id: 'brief.podcast',
+  label: 'Brief',
+  fields: [
+    {
+      id: 'show',
+      label: 'What the show is',
+      help: 'One sentence: what the show is about, and whose story it tells.',
+      shape: 'block',
+      placeholder: 'People who cook for a living, on the work nobody at the table sees…',
+    },
+    {
+      id: 'audience',
+      label: 'Who it’s for',
+      help: 'The one person you are talking to. The trade calls this the target audience.',
+      shape: 'block',
+      aliases: ['audience', 'target audience', 'الجمهور', 'الجمهور المستهدف', 'الشريحة المستهدفة', 'الفئة المستهدفة'],
+      placeholder: 'Who is listening, and what they already know…',
+    },
+    {
+      id: 'listener-leaves-with',
+      label: 'What a listener leaves with',
+      help: 'What they know, feel or can do after an episode.',
+      shape: 'block',
+      placeholder: 'One thing they will repeat at dinner…',
+    },
+    {
+      id: 'never-does',
+      label: 'What it never does',
+      help: 'What the show stays away from.',
+      shape: 'block',
+      placeholder: 'No recipes, no famous chefs…',
+    },
+    {
+      id: 'people',
+      label: 'Who is on it',
+      help: 'The hosts, and the people who make it.',
+      shape: 'block',
+      placeholder: 'Who hosts, who produces, who edits…',
+    },
+    {
+      id: 'schedule',
+      label: 'How often and how long',
+      help: 'When an episode comes out, and how long it runs.',
+      shape: 'line',
+      placeholder: 'Every other Tuesday, about 45 minutes…',
+    },
+  ],
+  promiseFieldId: 'show',
+}
+
+export const PODCAST_PROJECT_TYPE: ProjectType = {
+  id: 'project.podcast',
+  partsId: 'podcast',
+  label: 'Podcast',
+  blurb: 'A show and its episodes, from the first idea to the recording.',
+  // Offered once the journey is whole (P-3c). Until then the checks make one by writing records.
+  hidden: true,
+  documents: [
+    { title: 'Ideas', formatId: PODCAST_IDEAS_FORMAT.id },
+    { title: 'Questions', formatId: PODCAST_QUESTIONS_FORMAT.id },
+    { title: 'Episode template', formatId: PODCAST_TEMPLATE_FORMAT.id, landing: true },
+  ],
+  singleDocumentFormatIds: [PODCAST_IDEAS_FORMAT.id, PODCAST_QUESTIONS_FORMAT.id, PODCAST_TEMPLATE_FORMAT.id],
+  standaloneFormatIds: [
+    ...EPISODE_FORMAT_IDS,
+    PODCAST_GUEST_FORMAT.id,
+    PODCAST_IDEAS_FORMAT.id,
+    PODCAST_QUESTIONS_FORMAT.id,
+    PODCAST_TEMPLATE_FORMAT.id,
+  ],
+  rootNodes: [
+    'brief',
+    { id: 'episodes', label: 'Episodes', formatIds: EPISODE_FORMAT_IDS, empty: 'No episodes yet.' },
+    { id: 'ideas', label: 'Ideas', formatIds: [PODCAST_IDEAS_FORMAT.id], page: 'parts' },
+    { id: 'guests', label: 'Guests', formatIds: [PODCAST_GUEST_FORMAT.id], empty: 'No guests yet.' },
+    { id: 'questions', label: 'Questions', formatIds: [PODCAST_QUESTIONS_FORMAT.id], page: 'parts' },
+    { id: 'template', label: 'Episode template', formatIds: [PODCAST_TEMPLATE_FORMAT.id], page: 'plain' },
+    'materials',
+    'terms',
+    'keywords',
+  ],
+  deliverableSetIds: [],
+  briefProfileId: PODCAST_BRIEF_PROFILE.id,
+}
+
+export const TYPE_DATA: TypeData = {
+  type: PODCAST_PROJECT_TYPE,
+  formats: [
+    PODCAST_INTERVIEW_FORMAT,
+    PODCAST_CONVERSATION_FORMAT,
+    PODCAST_SOLO_FORMAT,
+    PODCAST_TEMPLATE_FORMAT,
+    PODCAST_IDEAS_FORMAT,
+    PODCAST_QUESTIONS_FORMAT,
+    PODCAST_GUEST_FORMAT,
+  ],
+  brief: PODCAST_BRIEF_PROFILE,
+}

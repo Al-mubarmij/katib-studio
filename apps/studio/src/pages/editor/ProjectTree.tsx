@@ -370,7 +370,7 @@ export function ProjectTree({
             // learns nothing about menus, and the same attribute serves any later
             // surface that needs to know what a row stands for.
             data-tree-section-id={
-              row.action.kind === 'locate-section' ? row.action.sectionId : undefined
+              row.action.kind === 'locate-section' && row.action.documentId === undefined ? row.action.sectionId : undefined
             }
             // The same handle for a DOCUMENT row (ADR 0038), so a right-click on the
             // Script can offer what it turns into. Same posture as the line above: a data

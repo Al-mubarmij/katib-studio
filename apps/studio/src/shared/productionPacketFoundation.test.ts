@@ -78,7 +78,8 @@ describe('recipient-neutral pack seams', () => {
     for (const id of ['publish.long-video', 'publish.campaign']) {
       expect(findDeliverableSet(id)?.artifactIds.length, id).toBeGreaterThan(0)
     }
-    for (const format of listFormats()) {
+    // A podcast's Formats name none until its hand-off is built (ADR 0238, P-3c).
+    for (const format of listFormats().filter(({ family }) => family !== 'podcast')) {
       const declared = format.deliverableSetIds ?? []
       // WHICH sets a Format declares is WHICH jobs it can belong to. The engine requires
       // the document's own Format to vouch for the set being assembled (ADR 0021), so a

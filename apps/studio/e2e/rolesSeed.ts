@@ -82,7 +82,7 @@ function place(text: string, words: string) {
   return { start, end, quote: words, prefix: text.slice(Math.max(0, start - 32), start), suffix: text.slice(end, end + 32), state: 'attached' as const }
 }
 
-const manuscript = (document: StudioDocument): unknown => {
+export const manuscript = (document: StudioDocument): unknown => {
   const s = canvasSchema
   const text = (words: string) => (words ? [s.text(words)] : [])
   return s

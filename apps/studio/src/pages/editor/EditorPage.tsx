@@ -197,9 +197,10 @@ import {
   defaultExpanded,
   deliverablesNodeId,
   documentBranchIds,
-  DOCUMENTS_ID,
+  documentListId,
   MATERIALS_ID,
   NAVIGATOR_PANELS,
+  isTypeView,
   projectViewTitle,
   type NavigatorPanelId,
   type NavigatorSectionId,
@@ -221,7 +222,7 @@ import {
   type DocksGivingWay,
   type TabletPanel,
 } from './materials/besideWidth'
-import { roleLabel } from './InspectorTab'
+import { roleInLists } from './InspectorTab'
 
 /**
  * The surfaces a writer OPENS, fetched when they open them (ADR 0188).
@@ -350,6 +351,9 @@ import { CommentDraftsContext, composeDraftKey, createCommentDrafts, holdsWords,
 import { escapeFrom, inCommentHome } from './comments/commentRelease'
 import { answerKey, keyAnswered } from '@/shared/answeredKeys'
 import { anchoredChooserRows } from './anchoredRecords'
+import { useClosedParts } from './closedParts'
+import type { ReadBesidePaneProps } from './materials/ReadBesidePane'
+import { TypeContext, useTypeParts, type TypeActs, type TypeParts } from './typeParts'
 import { type MenuBarAction, type MenuBarItem } from './MenuBar'
 import { materialName } from './materials/materialName'
 import { chooseFile } from '@/shared/chooseFile'
@@ -710,6 +714,9 @@ export type CommandableProjectView = 'brief' | 'packaging' | 'deliverables'
  * command greys out.
  */
 export interface EditorCommandBridge {
+  /** The open type's own rows for the menus (`typeParts.ts`), which the shell reads as it reads
+   *  every contributed row. */
+  typeRows?: readonly unknown[]
   /**
    * The section the writer is working IN — what the section commands act on. `reel`
    * rides along because Edit ▸ Mark for reel has to say which way it will flip.
@@ -1174,7 +1181,9 @@ function projectStageLabel(
   view: ProjectViewId,
   activeDeliverableId: string | null,
   deliverablesProfile: DeliverablesProfile | null,
+  typeParts: TypeParts | null,
 ): string {
+  if (isTypeView(view)) return typeParts?.views?.[view]?.title ?? ''
   if (view === 'deliverables' && activeDeliverableId !== null && deliverablesProfile) {
     const child = deliverableNodeFor(deliverablesProfile, activeDeliverableId)
     if (child) return `${projectViewTitle(view)} > ${child.label}`
@@ -1336,6 +1345,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     // The language the project is set to (ADR 0243 §1): the status bar's word, and the
     // hand-off's first Delivery language.
     projectLanguage,
+    openedAsProject,
   } = useStudio()
   const scriptVariety = scriptVarietyOf(projectLanguage)
   // The one storage door (T1-8, ADR 0235 §4) — the writer's own view state (docked
@@ -1368,10 +1378,17 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   // The project you are inside, resolved to its TYPE (DATA, ADR 0023). A project with
   // no recorded type — every project made before types existed — resolves to the plain
   // type, so it shows only the nodes it really has and nothing on disk is rewritten.
+  // THE TYPE'S OWN PARTS OF THE PAGE (`typeParts.ts`): this page's one opening for them.
+  const studio = useStudio()
+  const studioRef = useRef(studio)
+  useEffect(() => {
+    studioRef.current = studio
+  })
   const activeProjectType = useMemo(
     () => projectTypeFor(activeProject ? projectTypeIdOf(activeProject) : null),
     [activeProject],
   )
+  const typeParts = useTypeParts(activeProjectType.partsId)
   /**
    * What the chrome CALLS the project you are inside — the resolved record's own current
    * name, never a constant.
@@ -1405,10 +1422,10 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   const sectionRoleLabels = useMemo(() => {
     const labels: Record<string, string> = {}
     for (const slot of activeFormat?.structureTemplate ?? []) {
-      labels[slot.role] = roleLabel(slot.role, activeFormat)
+      labels[slot.role] = roleInLists(slot.role, activeFormat, projectLanguage.language)
     }
     return labels
-  }, [activeFormat])
+  }, [activeFormat, projectLanguage.language])
   /**
    * THE FIRST-SAVE NAME (2026-08-17). A typed project is named after its type until
    * the writer says otherwise, which is how a Library fills up with four projects all
@@ -2071,7 +2088,10 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   const besideMaterial = besideOpen ? materialById(besideMaterialId) : null
   /** Opened with nothing to read: the pane shows its way to add one (the owner, 2026-09-26). */
   const besideEmpty = besideOpen && besideMaterialId === null && (activeDocument?.materials ?? []).length === 0
-  const besideShowing = besideMaterial !== null || besideEmpty
+  // Something of the type's own in the same pane (a guest's answers), by its id.
+  const [ownPane, setOwnPane] = useState<string | null>(null)
+  const OwnPane = ownPane === null ? undefined : typeParts?.pane?.Pane
+  const besideShowing = besideMaterial !== null || besideEmpty || OwnPane !== undefined
 
   /**
    * Show one material in the pane beside the writing (ADR 0244 §3). A second one takes
@@ -2083,6 +2103,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   const showBeside = useCallback((materialId: string, reveal?: { start: number; end: number }) => {
     setBesideMaterialId(materialId)
     setBesideOpen(true)
+    setOwnPane(null)
     setProjectView(null)
     // Words to show travel with this one opening only: a pane opened later without any
     // shows the material as it was left, never these words again.
@@ -2114,13 +2135,13 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
    */
   const toggleReadBeside = useCallback(
     (materialId: string) => {
-      if (besideShowing && besideMaterialId === materialId) {
+      if (besideShowing && !ownPane && besideMaterialId === materialId) {
         setBesideOpen(false)
         return
       }
       showBeside(materialId)
     },
-    [besideShowing, besideMaterialId, showBeside],
+    [besideShowing, besideMaterialId, ownPane, showBeside],
   )
 
   /** The empty pane's "Add material" takes the keyboard when the Materials button opened it. */
@@ -2135,9 +2156,13 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
    * 2026-09-26). Read at CALL time through the ref (ADR 0153), so the callback does not
    * change on every keystroke.
    */
+  const closeBeside = useCallback(() => {
+    setBesideOpen(false)
+    setOwnPane(null)
+  }, [])
   const toggleBesidePane = useCallback(() => {
     if (besideShowing) {
-      setBesideOpen(false)
+      closeBeside()
       return
     }
     const materials = activeDocumentRef.current?.materials ?? []
@@ -2150,12 +2175,12 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     setBesideOpen(true)
     setProjectView(null)
     setPendingAddFocus(true)
-  }, [besideShowing, besideMaterialId, showBeside])
+  }, [besideShowing, besideMaterialId, showBeside, closeBeside])
 
   /** Does the pane show this material right now: the per-material menu rows' tick. */
   const isBeside = useCallback(
-    (materialId: string) => besideShowing && besideMaterialId === materialId,
-    [besideShowing, besideMaterialId],
+    (materialId: string) => besideShowing && !ownPane && besideMaterialId === materialId,
+    [besideShowing, besideMaterialId, ownPane],
   )
 
   // Opening a different document re-opens ITS branch, so the tree always shows where
@@ -2166,15 +2191,20 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   useEffect(() => {
     if (!activeDocId) return
     setProjectView(null)
+    setOwnPane(null)
     setActiveDeliverableId(null)
     setExpandedNodes((current) => {
       const next = new Set(current)
       for (const id of documentBranchIds(activeDocId)) next.add(id)
       // No project node to re-open on the way: the tree roots at the project's children,
       // so Documents is the outermost thing that can be collapsed at all.
-      next.add(DOCUMENTS_ID)
+      next.add(documentListId(activeProjectType, activeDocFormatId))
       return next
     })
+    // A project of a type that opens on a view opens there; a phone opens the project's screen.
+    if (activeProjectType.opensOn && !isCompactRef.current && openedAsProject()) setProjectView(activeProjectType.opensOn)
+    // The type and the Format are the document's, read as it opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeDocId])
 
   const toggleNode = useCallback((id: string) => {
@@ -2202,6 +2232,8 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   const [previewLens, setPreviewLens] = useState(false)
   // Side by side — the job's alternatives read against each other (ADR 0232).
   const [sideBySideLens, setSideBySideLens] = useState(false)
+  // A lens of the type's own, by its id (`typeParts.ts`).
+  const [ownLens, setOwnLens] = useState<string | null>(null)
   // The Outline's columns (ADR 0250): one studio-wide layout, kept where the dock widths are
   // kept, and the sort, which lasts only while the studio is open and never moves a section
   // (Scrivener's own rule, "it will not impact the underlying order").
@@ -2246,12 +2278,18 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     setPrompterLens(target === 'rehearse' || target === 'record' ? target : target === 'prompter')
     setPreviewLens(target === 'preview')
     setSideBySideLens(target === 'sideBySide')
+    setOwnLens(null)
     setVersionView(target === 'comparison' ? comparison : null)
     // On the desk the page in the centre IS Version history's (S-14): any other lens closes
     // it, and the dock comes back. A phone's list is a screen of its own, left by its Back.
     if (target !== 'comparison' && !isCompact) setPropertiesTab((tab) => (tab === 'history' ? 'inspector' : tab))
   }, [isCompact])
   const leaveLens = useCallback(() => transitionReadLens('manuscript'), [transitionReadLens])
+  const showOwnLens = useCallback((id: string | null) => {
+    if (id !== null) setProjectView(null)
+    transitionReadLens('manuscript')
+    setOwnLens(id)
+  }, [transitionReadLens])
   // Rehearse timings (ADR 0257 VD-8): into it, back to the Teleprompter, or, its times kept, to
   // the Outline with them shown, as PowerPoint goes to Slide Sorter.
   const moveRehearsal = useCallback((to: RehearsalMove) => {
@@ -2570,13 +2608,13 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     setShowNavigator(true)
     setShowProperties(true)
     setShowShelf(false)
-    setBesideOpen(false)
+    closeBeside()
     setLeftWidth(LEFT_DEFAULT)
     setRightWidth(RIGHT_DEFAULT)
     setShelfHeight(SHELF_DEFAULT)
     setBesideWidth(BESIDE_DEFAULT)
     setEditorWidth('standard')
-  }, [setEditorWidth, setShowNavigator, setShowProperties, setShowShelf])
+  }, [setEditorWidth, setShowNavigator, setShowProperties, setShowShelf, closeBeside])
 
   // Distraction-free writing: hide everything around the page, leave the sizes as they
   // are so returning to them keeps the writer's chosen arrangement. Which is why this
@@ -2586,8 +2624,8 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     setShowNavigator(false)
     setShowProperties(false)
     setShowShelf(false)
-    setBesideOpen(false)
-  }, [setShowNavigator, setShowProperties, setShowShelf])
+    closeBeside()
+  }, [setShowNavigator, setShowProperties, setShowShelf, closeBeside])
 
   const saveCurrentLayout = useCallback(() => {
     writeSavedLayout(
@@ -2705,10 +2743,10 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     const inRow = onPhoneList || (!isCompactRef.current && (openContextMenuKind.current === 'tree-document' || projectView !== null))
     if (inRow && !onPhoneList) {
       setShowNavigator(true)
-      setExpandedNodes((current) => (current.has(DOCUMENTS_ID) ? current : new Set(current).add(DOCUMENTS_ID)))
+      setExpandedNodes((current) => new Set(current).add(documentListId(activeProjectType, activeDocFormatId)))
     }
     setRenamingDocument(inRow ? 'row' : 'bar')
-  }, [projectView, setShowNavigator])
+  }, [projectView, setShowNavigator, activeProjectType, activeDocFormatId])
   const endRename = useCallback(
     (name: string | null) => {
       setRenamingDocument(null)
@@ -2974,6 +3012,24 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     },
     [activeDocId, locateSection, openDocument, revealSection],
   )
+
+  const typeActs = useMemo<TypeActs>(() => ({
+    view: projectView,
+    showView: setProjectView,
+    lens: projectView === null ? ownLens : null,
+    showLens: showOwnLens,
+    pane: ownPane,
+    showPane: (id) => {
+      setOwnPane(id)
+      if (id !== null) setProjectView(null)
+    },
+    goToSection: locateSectionInDocument,
+    caret: () => rangeActions.current?.readCaret() ?? null,
+  }), [projectView, ownLens, showOwnLens, ownPane, locateSectionInDocument])
+  const type = useMemo(() => typeParts && { parts: typeParts, acts: typeActs }, [typeParts, typeActs])
+  const typeRows = useMemo(() => typeParts?.commands?.(typeActs, () => studioRef.current), [typeParts, typeActs])
+  const OwnLens = projectView === null && ownLens !== null ? typeParts?.lenses?.[ownLens]?.Lens : undefined
+  const OwnView = projectView !== null && isTypeView(projectView) ? typeParts?.views?.[projectView]?.View : undefined
 
   /** Go to one place a name is written (ADR 0257 VD-2): those exact words, in any document. */
   const goToTermPlace = useCallback(
@@ -3688,9 +3744,17 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
         // (`canvas/titleOffPage.ts`), so a new name shows the moment it is given.
         title: doc.id === activeDocument.id ? activeDocument.title : doc.title,
         formatLabel: formatFor(doc.formatId).label,
+        formatId: doc.formatId,
         ...(documentStanding.has(doc.id) ? { standing: documentStanding.get(doc.id) } : {}),
       }))
   }, [documents, activeDocument, activeProject, documentStanding])
+  const projectId = activeProject?.id
+  const closedParts = useClosedParts(
+    activeProjectType,
+    useMemo(() => documents.filter((doc) => projectIdOf(doc) === projectId), [documents, projectId]),
+    activeDocId,
+    readDocument,
+  )
 
   /**
    * The job's sequence, derived (ADR 0205): its steps in the project's own document
@@ -3829,6 +3893,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
             documents: projectDocuments,
             activeDocumentId: activeDocument.id,
             sections: activeDocument.sections,
+            closedParts,
             roleLabels: sectionRoleLabels,
             cuts: documentCuts,
             // A shared document's versions are mostly the server's, which the panel reads
@@ -3860,6 +3925,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
       activeDocument,
       activeProjectType,
       projectDocuments,
+      closedParts,
       sectionRoleLabels,
       documentCuts,
       historyVersions.length,
@@ -3951,7 +4017,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
           openVersions()
           break
         case 'locate-section':
-          locateSection(action.sectionId)
+          locateSectionInDocument(action.documentId ?? activeDocId ?? '', action.sectionId)
           break
         case 'restore-cut': {
           // The tree's row holds no line for it, so a cut that cannot come back says why in a
@@ -3972,7 +4038,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
       openDocument,
       openNavigatorPanel,
       openMaterial,
-      locateSection,
+      locateSectionInDocument,
       restoreCutAndShow,
       openVersions,
       showNotice,
@@ -5436,7 +5502,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   const [readAloudOver, setReadAloudOver] = useState<string | null | false>(false)
   const readingAloud =
     readAloudOver === activeDocId &&
-    !((isCompact ? phoneRoundGoes : projectView) || phoneRound || outlineLens || reelsLens || prompterLens || previewLens || sideBySideLens || versionView || versionsOpen)
+    !((isCompact ? phoneRoundGoes : projectView) || phoneRound || outlineLens || reelsLens || prompterLens || previewLens || sideBySideLens || ownLens || versionView || versionsOpen)
   useEffect(() => {
     if (!readingAloud) setReadAloudOver(false)
   }, [readingAloud])
@@ -5859,6 +5925,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   )
   const commandBridge = useMemo<EditorCommandBridge>(
     () => ({
+      typeRows,
       selectedSection: selectedId
         ? { id: selectedId, title: selectedTitle, hasContent: selectedHasContent, reel: selectedReel }
         : null,
@@ -6139,6 +6206,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
       startBreathMark,
       documentDeliverableNodes,
       hasDeliverableNode,
+      typeRows,
       handoff,
     ],
   )
@@ -6203,6 +6271,11 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   const statusClusterEntries: StatusClusterEntry[] = [
     { kind: 'toggle', label: 'Focus', Icon: FocusIcon, pressed: focusLens, press: pressFocusLens },
     { kind: 'toggle', label: 'Outline', Icon: OutlineIcon, pressed: manuscriptOnScreen && outlineLens, press: () => pressReadLens('outline', outlineLens) },
+    // The type's own ways to read the page.
+    ...Object.entries(typeParts?.lenses ?? {}).map(([id, { label, Icon }]): StatusToggleEntry => {
+      const pressed = manuscriptOnScreen && ownLens === id
+      return { kind: 'toggle', label, Icon, pressed, press: () => showOwnLens(pressed ? null : id) }
+    }),
     // THREE OF THE SIX LENSES BELONG TO A FORMAT, and the rail says so the same way the
     // three view switchers below already do — greyed with the reason, never missing
     // (ADR 0169, and ADR 0013's greyed-not-hidden rule). Each condition is the pack's own
@@ -6439,7 +6512,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   // A phone draws its own material page and sheet in the desk page's and pane's places, with
   // the same props and a `phone` seam (ADR 0247 P2G).
   const MaterialPageView = isCompact ? PhoneMaterialPage : MaterialView
-  const BesideView = isCompact ? PhoneMaterialBeside : ReadBesidePane
+  const Beside = (OwnPane ?? (isCompact ? PhoneMaterialBeside : ReadBesidePane)) as ComponentType<ReadBesidePaneProps & { shown: string }>
   // The bar's "View comment" (`a-comment-on-a-phone.md` row 6): the thread of the comment the
   // caret picked, as a tap on its words in Reading View opens it. The keyboard goes down first,
   // so the sheet stands at its own height with the words in view above it. The Insert sheet's
@@ -6791,6 +6864,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
 
   return (
     // What this person's role keeps them from, for every control on the page (`projectLimit.ts`).
+    <TypeContext.Provider value={type}>
     <ProjectLimit.Provider value={editLimit}>
     {/* The words typed into a comment's box or Reply field, the page's to keep (`commentDrafts.ts`). */}
     <CommentDraftsContext.Provider value={commentDrafts}>
@@ -7111,6 +7185,10 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
                 onRestored={closeVersions}
               />
             </Suspense>
+          ) : OwnLens && !isCompact ? (
+            <Suspense fallback={<p className="app-shell__view-loading">Opening…</p>}>
+              <OwnLens phone={false} onClose={leaveLens} />
+            </Suspense>
           ) : null}
           banner={crashBanner}
           findBar={
@@ -7173,7 +7251,9 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
             adds one (the owner, 2026-09-26), and with none it opens empty, with its add. */}
         {besideShowing && (
           <Suspense fallback={null}>
-          <BesideView
+          <Beside
+            shown={ownPane ?? ''}
+            otherRows={typeParts?.pane?.rows(typeActs)}
             documentWord={documentWord}
             material={besideMaterial}
             materials={activeDocument?.materials ?? []}
@@ -7199,7 +7279,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
             onLinkPassage={completePassageLink}
             onJumpPassage={jumpToLinkedPassage}
             onUnlinkPassage={unlinkMaterialPassage}
-            onClose={() => setBesideOpen(false)}
+            onClose={closeBeside}
             onOpenFull={openMaterial}
             focusToken={readerFocusToken}
             takeFocus={
@@ -7262,7 +7342,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
         <div
           className="ed-project-stage"
           role="main"
-          aria-label={prepShows ? `${projectViewTitle('brief')} > Prep sheet` : projectStageLabel(projectView, activeDeliverableId, deliverablesProfile)}
+          aria-label={prepShows ? `${projectViewTitle('brief')} > Prep sheet` : projectStageLabel(projectView, activeDeliverableId, deliverablesProfile, typeParts)}
         >
         {/* THE SAME `crashBanner` VALUE, RENDERED A SECOND TIME (ADR 0041, second
             addendum; register found-item F5). The banner states a project-wide fact,
@@ -7574,12 +7654,19 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
             // same seam Packaging's and Deliverables' phone screens already use.
             phone={phoneBackToProject}
           />
+        ) : isTypeView(projectView) ? (
+          OwnView && <OwnView phone={phoneBackToProject} />
         ) : (
           <ProjectNodeView view={projectView} />
         )}
         </Suspense>
         </div>
         )}
+        {OwnLens && isCompact ? (
+          <Suspense fallback={null}>
+            <OwnLens phone onClose={leaveLens} />
+          </Suspense>
+        ) : null}
 
         {propertiesShown && isCompact && propertiesTab !== 'history' ? (
           <Suspense fallback={null}>
@@ -8171,5 +8258,6 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     )}
     </CommentDraftsContext.Provider>
     </ProjectLimit.Provider>
+    </TypeContext.Provider>
   )
 }

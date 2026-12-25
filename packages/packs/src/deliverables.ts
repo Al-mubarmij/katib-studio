@@ -13,7 +13,8 @@
  * actually declares.
  */
 import { publishSetDefinition, type DeliverableSetDefinition, type Format } from '@katib/core'
-import { CAMPAIGN_PUBLISH_RECIPE, LONG_VIDEO_PUBLISH_RECIPE } from './publishRecipes'
+import { arrivedTypes, type TypeData } from './lateTypes'
+import { LONG_VIDEO_PUBLISH_RECIPE } from './publishRecipes'
 
 export interface DeliverableSetRegistryIssue {
   id: string
@@ -120,19 +121,21 @@ export function createDeliverableSetRegistry(
  * no test had to learn anything new.
  */
 let firstParty: DeliverableSetRegistry | null = null
+/** The late types it was built with: when more arrive, it is built again (ADR 0238). */
+let builtWith: readonly TypeData[] | null = null
 
 function firstPartyRegistry(): DeliverableSetRegistry {
-  if (firstParty) return firstParty
+  if (firstParty && builtWith === arrivedTypes()) return firstParty
   const result = createDeliverableSetRegistry([
     publishSetDefinition(LONG_VIDEO_PUBLISH_RECIPE),
-    // The second set, and the first that is not a video's — the campaign's copy deck
-    // (roadmap row 0, ADR 0158). Derived from its recipe for the same reason the first
-    // one is: the artifacts a Format vouches for cannot drift from the ones the recipe
-    // declares.
-    publishSetDefinition(CAMPAIGN_PUBLISH_RECIPE),
+    // A late type's own, the campaign's copy deck first (roadmap row 0, ADR 0158). Derived
+    // from its recipe for the same reason the video's is: the artifacts a Format vouches for
+    // cannot drift from the ones the recipe declares.
+    ...arrivedTypes().flatMap(({ recipe }) => (recipe ? [publishSetDefinition(recipe)] : [])),
   ])
   if (!result.ok) throw new Error('Invalid first-party Deliverable Set registry')
   firstParty = result.registry
+  builtWith = arrivedTypes()
   return firstParty
 }
 

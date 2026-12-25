@@ -134,6 +134,7 @@ import {
   type CanvasFind,
   type CanvasMarkVisibility,
 } from './chrome'
+import { useType } from '../typeParts'
 import { type PhoneSectionLine, type SectionToolsHandlers, type SectionToolsInfo } from './sectionTools'
 import { type CanvasDoc } from './sync'
 import '../takes.css'
@@ -734,6 +735,12 @@ export function ProseCanvas({
   const sourceNeeds = useMemo(() => sections.flatMap((section) => sourceNeedsOf(section).map((need) => ({ ...need, sectionId: section.id, attached: true }))), [sections])
   const sourceNeedMark = useSourceNeeds(sourceNeeds.length > 0)?.sourceNeedMark
 
+  const type = useType()
+  const own = useMemo(
+    () => (!lensOn && activeDocument && activeFormat && type?.parts.page?.({ document: activeDocument, format: activeFormat, language: contentLanguage ?? null, tempo, acts: type.acts })) || null,
+    [lensOn, activeDocument, activeFormat, type, contentLanguage, tempo],
+  )
+
   const chrome = useMemo<CanvasChrome>(
     // A read lens replaces the page, so nothing is drawn over it while one is up.
     () => ({
@@ -741,6 +748,7 @@ export function ProseCanvas({
       focus: focus && !lensOn,
       sections: sectionInfo,
       handlers,
+      own,
       marks: marks ?? ALL_MARKS_SHOWN,
       // The anchored records, each at its own words (`placed`, below): a detached one has no
       // words left and draws nothing (ADR 0025, ADR 0054, ADR 0072).
@@ -785,6 +793,7 @@ export function ProseCanvas({
       deliverables,
       sourceNeeds,
       sourceNeedMark,
+      own,
       phone,
       phoneLine,
       readingView,

@@ -11,12 +11,12 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { briefOf, type PublishRecipe, type StudioDocument } from '@katib/core'
 import {
-  CAMPAIGN_PUBLISH_RECIPE,
   LONG_VIDEO_BRIEF_PROFILE,
   LONG_VIDEO_FORMAT,
   LONG_VIDEO_PUBLISH_RECIPE,
   deliverablesProfileFor,
 } from '@katib/packs'
+import { CAMPAIGN_PUBLISH_RECIPE } from '@katib/packs/campaign'
 import type * as PagesToSendModule from '@katib/packs/pagesToSend'
 import { StudioProvider } from '@/features/session/StudioProvider'
 import { HelpLinkProvider } from '@/shared/helpLink'

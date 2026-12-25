@@ -1,7 +1,8 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { LONG_VIDEO_FORMAT, SALES_PAGE_FORMAT } from '@katib/packs'
+import { LONG_VIDEO_FORMAT } from '@katib/packs'
+import { SALES_PAGE_FORMAT } from '@katib/packs/campaign'
 import type {
   DocumentRepository,
   Format,

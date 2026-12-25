@@ -48,6 +48,12 @@ const NO_LIVE_DOCUMENT: readonly { id: string; because: string }[] = [
       'The resolver’s fallback (ADR 0023 §3). It caps nothing and its documents ' +
       'are cut from nothing, so every document it holds is its own and goes over.',
   },
+  {
+    id: 'project.podcast',
+    because:
+      'A show’s episodes stand beside each other and none is an alternative to another ' +
+      '(ADR 0238); the hand-off is the episode that is open.',
+  },
 ]
 
 describe('the live document is declared per project type', () => {

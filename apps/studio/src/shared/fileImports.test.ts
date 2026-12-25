@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { emptyBrief, zipArchive } from '@katib/core'
-import { CAMPAIGN_BRIEF_PROFILE, LONG_VIDEO_BRIEF_PROFILE } from '@katib/packs'
+import { LONG_VIDEO_BRIEF_PROFILE } from '@katib/packs'
+import { CAMPAIGN_BRIEF_PROFILE } from '@katib/packs/campaign'
 import { readBriefFile, readMaterialText, UnreadableBriefFileError } from './fileImports'
 
 /**

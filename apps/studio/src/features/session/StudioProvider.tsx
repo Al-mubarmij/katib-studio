@@ -246,6 +246,7 @@ import {
 } from '@katib/core'
 import {
   deliverablesProfileFor,
+  fetchTypeData,
   findPublishRecipe,
   formatFor,
   landingSeed,
@@ -333,6 +334,9 @@ const SEARCH_FAILED = 'Sorry, your documents could not be searched.'
 
 /** A change to the project's own names and terms, as `editProjectTerms` takes it. */
 type NamesEdit = (entries: readonly LexiconEntry[]) => readonly LexiconEntry[]
+
+/** Finishes a document just made, before it is saved and opened (`createDocument`). */
+export type DocumentShape = (made: StudioDocument) => StudioDocument | Promise<StudioDocument>
 
 /** What one act does to the documents of a job: the ones it changed, changed. */
 export type ChangeEveryDocument = (documents: readonly TermRenameInput[]) => TermRenameResult[]
@@ -489,8 +493,10 @@ export interface StudioValue {
   /**
    * Make a document IN A PROJECT. `projectId` is required on purpose (ADR 0049 §2):
    * a document is never born outside a project, and the compiler is what enforces it.
+   * `shape` finishes it before it is saved and opened: an episode's parts from the show's
+   * template, an idea's notes as its first topic (ADR 0238).
    */
-  createDocument: (formatId: string, projectId: string) => Promise<void>
+  createDocument: (formatId: string, projectId: string, title?: string, shape?: DocumentShape) => Promise<void>
   /**
    * Cut one marked short out into its own Short document, in the same project
    * (ADR 0037 §4). Nothing is removed from the script; the mark and its plan stay.
@@ -554,6 +560,12 @@ export interface StudioValue {
     id: string,
     patch: { gapDays?: number | null; reason?: string | null },
   ) => Promise<void>
+  /**
+   * Change one document of the project, open or not: a stage chosen in a list of episodes. The
+   * open one takes it as an edit, one step of Undo; another is read, changed and saved. False
+   * when it could not be, for the control to say beside itself.
+   */
+  changeDocument: (id: string, change: (doc: StudioDocument) => StudioDocument, coalesceKey?: string) => Promise<boolean>
   /** Search every document's text ("have I written this before?"). Never rejects: a read that
    *  fails answers with no hits and the sentence the search results say in their status line. */
   searchLibrary: (query: string) => Promise<LibrarySearch>
@@ -615,6 +627,8 @@ export interface StudioValue {
   closeNewProjectWindow: () => void
   /** Open a project: go INSIDE it and land on its first document (ADR 0023). */
   openProject: (projectId: string) => Promise<void>
+  /** Was the document on the page opened by opening its project (`ProjectType.opensOn`)? */
+  openedAsProject: () => boolean
   /**
    * The project the open document belongs to, resolved through `projectIdOf` — so an
    * unfiled document reads as the default project rather than as nothing. Null in the
@@ -1984,6 +1998,28 @@ export function StudioProvider({
       console.error('An interrupted change could not be finished', error)
     }
   }, [recoverLifecycle])
+  /**
+   * The records of a project's type, and of the Formats its documents are in, brought before
+   * any of it is on the page (`lateTypes.ts`): undefined when they are all here, so what needs
+   * nothing goes on in the same turn. The studio reads a type at once in some sixty places;
+   * waiting here, in the few places a project comes on screen or grows, is what keeps every one
+   * of them from meeting a "Blank project" or a "Video script" that is neither.
+   */
+  const typeDataOf = useCallback(
+    (project: Project | null | undefined, documents: readonly { formatId: string }[] = []) =>
+      fetchTypeData([project ? projectTypeIdOf(project) : null, ...documents.map((document) => document.formatId)]),
+    [],
+  )
+  /** The same for a list just read, while a project is open: only that project's own. */
+  const typeDataHere = useCallback(
+    (list: readonly DocumentSummary[], projects: readonly Project[] = projectsRef.current) => {
+      const open = activeDocRef.current
+      if (!open) return undefined
+      const id = projectIdOf(open)
+      return typeDataOf(projects.find((project) => project.id === id), list.filter((summary) => projectIdOf(summary) === id))
+    },
+    [typeDataOf],
+  )
   // The reload a new version's notice offers, once the service worker has one waiting (ADR 0113).
   const updateStudioRef = useRef<(() => void) | null>(null)
   /** Tells a failed read of the library or the projects, when the writer can act on it. */
@@ -2510,6 +2546,7 @@ export function StudioProvider({
     try {
       await recoverBeforeReading()
       const list = await repository.list()
+      await typeDataHere(list)
       setDocuments(list)
     } catch (error) {
       // Told only when the writer can act on it (the owner, 2026-09-28: an invitee saw the bare
@@ -2527,7 +2564,7 @@ export function StudioProvider({
     } catch (error) {
       console.error('The Trash could not be read', error)
     }
-  }, [repository, recoverBeforeReading, tellLoadFailure, projectTrashSummaries, trashSummaries])
+  }, [repository, recoverBeforeReading, tellLoadFailure, projectTrashSummaries, trashSummaries, typeDataHere])
   useEffect(() => {
     refreshLibraryRef.current = refreshLibrary
   }, [refreshLibrary])
@@ -2696,13 +2733,14 @@ export function StudioProvider({
       for (let index = 0; index < reconciled.length; index += 1) {
         if (reconciled[index] !== supplied[index]) await projectsRepo.save(reconciled[index]!)
       }
+      await typeDataHere(summaries, reconciled)
       setProjects(reconciled)
     } catch (error) {
       setProjects(withDefaultProject([], nowIso()))
       console.error('The projects could not be read', error)
       tellLoadFailure(error, errorNotice('Sorry, your projects could not be loaded.'), () => void refreshProjectsRef.current())
     }
-  }, [projectsRepo, repository, recoverBeforeReading, tellLoadFailure])
+  }, [projectsRepo, repository, recoverBeforeReading, tellLoadFailure, typeDataHere])
   useEffect(() => {
     refreshProjectsRef.current = refreshProjects
   }, [refreshProjects])
@@ -2863,7 +2901,7 @@ export function StudioProvider({
    * on disk is rewritten and nothing already stored becomes unreachable (ADR 0023 §3).
    * What changed is only where NEW work can land.
    */
-  const createDocumentAction = useCallback(
+  const makeDocument = useCallback(
     async (
       formatId: string,
       projectId: string,
@@ -2872,34 +2910,47 @@ export function StudioProvider({
       // (N6). Absent for every ordinary New — a fresh Script starts empty as it always
       // has, and the option exists so the tutorial project can be a REAL project.
       content?: DocumentSeedContent,
-    ) => {
+      shape?: DocumentShape,
+    ): Promise<StudioDocument> => {
+      const owner = projectsRef.current.find((candidate) => candidate.id === projectId)
+      await typeDataOf(owner, [{ formatId }])
+      const format = formatFor(formatId)
+      // The project's language picks the structure a document starts from, that
+      // language's own where the pack declares one (ADR 0243 §2); a project that never
+      // chose starts from the pack's own, as it always has.
+      const created = createDocument(format, {
+        now: nowIso(),
+        ...(content ? { content } : {}),
+        language: projectLanguageChoiceFor(owner).language,
+      })
+      // A project type may name the document it seeds ("Script"), so the tree reads
+      // as the production rather than as three "Untitled"s. A blank New still uses
+      // the format's own default title — this only overrides when a name is given.
+      const named = title?.trim() ? { ...created, title: title.trim() } : created
+      // A second document of the same type, made before either is renamed, would
+      // otherwise collide on the same "Untitled <Format>" default — the tree's own
+      // naming rule gives it a numeral suffix instead (G14, build-wave grounding
+      // 2026-08-27; ADR 0063 addendum).
+      const siblingTitles = documentsInProjectOrder(projectId).map((sibling) => sibling.title)
+      const deduped = {
+        ...named,
+        title: disambiguateDocumentTitle(named.title, format.label, siblingTitles),
+      }
+      const filed = fileDocumentInProject(deduped, projectId)
+      const doc = shape ? await shape(filed) : filed
+      await repository.save(doc)
+      return doc
+    },
+    [repository, documentsInProjectOrder, typeDataOf],
+  )
+  /** The document a project was opened on, or 'new' for the one a new project is about to be. */
+  const openedAsProjectRef = useRef<string | null>(null)
+  const createDocumentAction = useCallback(
+    async (formatId: string, projectId: string, title?: string, shape?: DocumentShape, content?: DocumentSeedContent) => {
       if (!protectVisibleWork('start a new document')) return
       try {
-        const format = formatFor(formatId)
-        // The project's language picks the structure a document starts from, that
-        // language's own where the pack declares one (ADR 0243 §2); a project that never
-        // chose starts from the pack's own, as it always has.
-        const owner = projectsRef.current.find((candidate) => candidate.id === projectId)
-        const created = createDocument(format, {
-          now: nowIso(),
-          ...(content ? { content } : {}),
-          language: projectLanguageChoiceFor(owner).language,
-        })
-        // A project type may name the document it seeds ("Script"), so the tree reads
-        // as the production rather than as three "Untitled"s. A blank New still uses
-        // the format's own default title — this only overrides when a name is given.
-        const named = title?.trim() ? { ...created, title: title.trim() } : created
-        // A second document of the same type, made before either is renamed, would
-        // otherwise collide on the same "Untitled <Format>" default — the tree's own
-        // naming rule gives it a numeral suffix instead (G14, build-wave grounding
-        // 2026-08-27; ADR 0063 addendum).
-        const siblingTitles = documentsInProjectOrder(projectId).map((sibling) => sibling.title)
-        const deduped = {
-          ...named,
-          title: disambiguateDocumentTitle(named.title, format.label, siblingTitles),
-        }
-        const doc = fileDocumentInProject(deduped, projectId)
-        await repository.save(doc)
+        const doc = await makeDocument(formatId, projectId, title, content, shape)
+        openedAsProjectRef.current = openedAsProjectRef.current === 'new' ? doc.id : null
         currentVersionIdRef.current = null // a fresh document: its first save is a root
         resetHistory()
         takesRef.current = emptyTakes()
@@ -2918,7 +2969,7 @@ export function StudioProvider({
       await refreshLibrary()
       await refreshProjects()
     },
-    [repository, refreshLibrary, refreshProjects, resetHistory, protectVisibleWork, documentsInProjectOrder],
+    [makeDocument, refreshLibrary, refreshProjects, resetHistory, protectVisibleWork],
   )
 
   /**
@@ -3123,6 +3174,7 @@ export function StudioProvider({
   const showDocument = useCallback(
     (loaded: StudioDocument) => {
       const { id } = loaded
+      if (openedAsProjectRef.current !== id) openedAsProjectRef.current = null
       // Fold any legacy freeform notes into the Materials model, and any legacy single
       // `source` line plus the retired Sourcing/Rights facts into each material's
       // sources list (ADR 0170), on open — both lossless and idempotent. These are
@@ -3172,9 +3224,16 @@ export function StudioProvider({
         await refreshLibrary()
         return
       }
+      try {
+        const inProject = documentsInProjectOrder(projectIdOf(loaded))
+        await typeDataOf(projectOf(loaded) ?? (await projectsRepo.list()).find(({ id: own }) => own === projectIdOf(loaded)), [loaded, ...inProject])
+      } catch {
+        setNotice(partNotLoaded())
+        return
+      }
       showDocument(loaded)
     },
-    [repository, refreshLibrary, protectVisibleWork, saveOnTheWayOut, showDocument],
+    [repository, refreshLibrary, protectVisibleWork, saveOnTheWayOut, showDocument, documentsInProjectOrder, projectOf, projectsRepo, typeDataOf],
   )
 
   useEffect(() => {
@@ -3214,21 +3273,23 @@ export function StudioProvider({
     () =>
       oneAtATime(async () => {
         const list = await repository.list()
+        await typeDataHere(list)
         setDocuments(list)
         setTrashedDocuments(trashSummaries())
         setTrashedProjects(projectTrashSummaries())
       }),
-    [repository, trashSummaries, projectTrashSummaries],
+    [repository, trashSummaries, projectTrashSummaries, typeDataHere],
   )
   const projectsAgain = useMemo(
     () =>
       oneAtATime(async () => {
         const [stored, summaries] = await Promise.all([projectsRepo.list(), repository.list()])
         const next = reconcileProjectDocumentOrder(withDefaultProject(stored, nowIso()), summaries)
+        await typeDataHere(summaries, next)
         projectsRef.current = next
         setProjects(next)
       }),
-    [projectsRepo, repository],
+    [projectsRepo, repository, typeDataHere],
   )
   // The writer's own document open here, as another tab left it. Read again only while nothing
   // on the page waits for Save, the rule a desktop editor keeps for a file changed on disk; moved
@@ -3937,14 +3998,17 @@ export function StudioProvider({
       for (const seed of seeds) {
         // The landing document is created LAST so it is the one left open — the writer
         // ends up in it, writing immediately, with no extra click.
+        // The others are made without being opened, so none of them passes over the screen.
         if (seed === landing) continue
-        await createDocumentAction(seed.formatId, projectId, seedTitle(seed), await seedContent(seed))
+        await makeDocument(seed.formatId, projectId, seedTitle(seed), await seedContent(seed))
       }
       if (landing) {
+        openedAsProjectRef.current = 'new'
         await createDocumentAction(
           landing.formatId,
           projectId,
           seedTitle(landing),
+          undefined,
           await seedContent(landing),
         )
       }
@@ -3989,6 +4053,7 @@ export function StudioProvider({
     },
     [
       createDocumentAction,
+      makeDocument,
       resetHistory,
       repository,
       clearBackup,
@@ -4001,6 +4066,12 @@ export function StudioProvider({
 
   const createProjectOfType = useCallback(
     async (typeId: string, languageId?: string): Promise<void> => {
+      try {
+        await fetchTypeData([typeId])
+      } catch {
+        setNotice(partNotLoaded())
+        return
+      }
       const type = projectTypeFor(typeId)
       // A type that seeds documents names the project after the production ("Long
       // video"); a type that seeds nothing keeps the plain "Untitled project" the
@@ -4034,10 +4105,12 @@ export function StudioProvider({
     async (projectId: string): Promise<void> => {
       const first = documentsInProjectOrder(projectId)[0]
       if (!first) return
+      openedAsProjectRef.current = first.id
       await openDocument(first.id)
     },
     [openDocument, documentsInProjectOrder],
   )
+  const openedAsProject = useCallback(() => openedAsProjectRef.current !== null && openedAsProjectRef.current === activeDocRef.current?.id, [])
 
   const clearJustCreatedProject = useCallback(() => setJustCreatedProjectId(null), [])
 
@@ -4460,33 +4533,38 @@ export function StudioProvider({
    * save; any OTHER document in the job is read, changed and saved through the
    * repository, which is the only route a document nobody has open has.
    */
-  const setSequenceStep = useCallback(
-    async (id: string, patch: { gapDays?: number | null; reason?: string | null }) => {
+  const changeDocument = useCallback(
+    async (id: string, change: (doc: StudioDocument) => StudioDocument, coalesceKey?: string): Promise<boolean> => {
+      let changed = false
       try {
         const active = activeDocRef.current
         if (active?.id === id) {
-          // Typing a reason merges into one undo step, the way a brief field does:
-          // Cmd-Z takes back a phrase, not a letter. The gap is its own step.
-          applyEdit((cur) => setSequenceStepPure(cur, patch), {
-            coalesceKey: 'reason' in patch ? `sequence:${id}:reason` : undefined,
-          })
-          return
+          applyEdit(change, { coalesceKey })
+          return true
         }
         const doc = await repository.get(id)
-        if (!doc) {
-          setNotice(errorNotice('Sorry, that could not be changed.'))
-          await refreshLibrary()
-          return
+        if (doc) {
+          const next = change(doc)
+          if (next === doc) return true
+          await repository.save({ ...next, updatedAt: nowIso() })
+          changed = true
         }
-        const next = setSequenceStepPure(doc, patch)
-        if (next === doc) return
-        await repository.save({ ...next, updatedAt: nowIso() })
       } catch {
-        setNotice(errorNotice('Sorry, that could not be changed.'))
+        // Told by the answer.
       }
       await refreshLibrary()
+      return changed
     },
     [repository, refreshLibrary, applyEdit],
+  )
+  const setSequenceStep = useCallback(
+    async (id: string, patch: { gapDays?: number | null; reason?: string | null }) => {
+      // Typing a reason merges into one undo step, the way a brief field does:
+      // Cmd-Z takes back a phrase, not a letter. The gap is its own step.
+      const done = await changeDocument(id, (cur) => setSequenceStepPure(cur, patch), 'reason' in patch ? `sequence:${id}:reason` : undefined)
+      if (!done) setNotice(errorNotice('Sorry, that could not be changed.'))
+    },
+    [changeDocument],
   )
 
   /**
@@ -6671,6 +6749,7 @@ export function StudioProvider({
     eraseDocumentPermanently,
     renameDocument,
     setSequenceStep,
+    changeDocument,
     searchLibrary,
     exportProject,
     exportActiveDocument,
@@ -6686,6 +6765,7 @@ export function StudioProvider({
     openNewProjectWindow,
     closeNewProjectWindow,
     openProject,
+    openedAsProject,
     activeProject,
     renameProject: renameProjectAction,
     linkProjectToServer: linkProjectToServerAction,

@@ -100,6 +100,7 @@ import './clips.css'
 import './promises.css'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import { useWrites } from '@/shared/projectLimit'
+import { useType, useTypeFacts, type TypeParts, type TypeRowProps } from './typeParts'
 import { DAY_AND_TIME, relativeTime, when } from '@/shared/when'
 
 /**
@@ -202,6 +203,14 @@ const titleCase = (s: string): string =>
     .filter(Boolean)
     .map(capitalize)
     .join(' ')
+
+/**
+ * What the studio calls a role where it lists them: the Inspector's Role, a phone's, the
+ * outline's note. The Format's label, or its name in the project's language where the Format's
+ * parts go by it (`Format.partsInLanguage`); a part that language has no word for keeps the label.
+ */
+export const roleInLists = (role: string, format: Format | null, language: string | null | undefined): string =>
+  (format?.partsInLanguage && roleWordIn(format, role, language)) || roleLabel(role, format)
 
 /**
  * A section's `role` is the internal slot id from the Format's structure
@@ -1580,7 +1589,7 @@ function TwoClocksRow() {
  * option rather than silently dropped: nothing is lost because a pack changed.
  */
 function SectionRoleRow({ section, format }: { section: Section; format: Format | null }) {
-  const { setSectionRole } = useStudio()
+  const { setSectionRole, projectLanguage } = useStudio()
   const slots = format?.structureTemplate ?? []
   if (slots.length === 0 && !section.role) return null
   return (
@@ -1589,7 +1598,7 @@ function SectionRoleRow({ section, format }: { section: Section; format: Format 
       label="Role"
       none="No role"
       value={section.role}
-      choices={slots.map((slot) => ({ id: slot.role, label: slot.label }))}
+      choices={slots.map((slot) => ({ id: slot.role, label: roleInLists(slot.role, format, projectLanguage.language) }))}
       onChoose={(role) => setSectionRole(section.id, role)}
     />
   )
@@ -2015,6 +2024,16 @@ function Read({ of, section }: { of: StudioDocument; section?: Section }) {
   )
 }
 
+/** The open type's rows for one place on the Inspector (`typeParts.ts`). */
+export function TypeRows({ at, section, tempo, push }: Pick<TypeRowProps, 'section' | 'tempo' | 'push'> & { at: NonNullable<TypeParts['rows']>[number]['at'] }) {
+  const { activeDocument, activeFormat } = useStudio()
+  const rows = useType()?.parts.rows
+  if (!rows || !activeDocument || !activeFormat) return null
+  return rows.map(({ at: place, Row: TypeRow }, index) =>
+    place === at ? <TypeRow key={index} document={activeDocument} format={activeFormat} section={section} tempo={tempo} push={push} /> : null,
+  )
+}
+
 export function InspectorTab({
   section,
   format,
@@ -2042,6 +2061,8 @@ export function InspectorTab({
   sectionNote,
 }: InspectorTabProps) {
   const { activeDocument } = useStudio()
+  const Facts = useTypeFacts()
+  if (Facts) return <div className="ed-insp"><Facts /></div>
   return (
     <div className="ed-insp">
       <section className="ed-insp-card" aria-label="Selected section">
@@ -2053,6 +2074,7 @@ export function InspectorTab({
             </div>
             <SectionRoleRow section={section} format={format} />
             <SectionStageRow section={section} format={format} />
+            <TypeRows at="section" section={section} tempo={tempo} />
             <Row label="Words">{chromeCount(countWords(section.body))}</Row>
             <SectionCapRow section={section} format={format} />
             {/* "Runtime" is how long this beat PLAYS, counted at the speaking clock the
@@ -2067,11 +2089,14 @@ export function InspectorTab({
             ) : null}
             {activeDocument ? <Read of={activeDocument} section={section} /> : null}
             <ReelRow section={section} tempo={tempo} />
+            <TypeRows at="section-end" section={section} tempo={tempo} />
           </>
         ) : (
           <p className="w-empty ed-insp-empty">No section selected. Scroll to or click a section.</p>
         )}
       </section>
+
+      <TypeRows at="card" section={section} tempo={tempo} />
 
       <ThreadsGroup key={section?.id ?? 'no-section'} section={section} onJumpToSection={onJumpToSection} />
 
@@ -2112,6 +2137,7 @@ export function InspectorTab({
             writes
           />
         </div>
+        <TypeRows at="document" section={section} tempo={tempo} />
         <Row label="Length">{readout}</Row>
         <ImportFactRow />
         <TwoClocksRow />

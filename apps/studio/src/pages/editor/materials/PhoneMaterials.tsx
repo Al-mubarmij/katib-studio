@@ -1081,7 +1081,7 @@ function EmptyBeside({ addRows, onClose, phone }: PhoneBesideProps) {
 }
 
 function BesideSheet(props: PhoneBesideProps & { material: MaterialItem }) {
-  const { material, materials, onShow, onOpenFull, onClose, focusToken, passageTarget, phone } = props
+  const { material, materials, onShow, onOpenFull, onClose, focusToken, passageTarget, phone, otherRows } = props
   const idPrefix = `pmb-${material.id}`
   const state = useReaderState(material, props.reveal)
   const [keyword, setKeyword] = useState(false)
@@ -1101,6 +1101,7 @@ function BesideSheet(props: PhoneBesideProps & { material: MaterialItem }) {
   const more: MenuBarItem[] = [
     { kind: 'action', id: 'material.open-full', label: 'Open in full', run: () => onOpenFull(material.id) },
     { kind: 'separator', id: 'material.show-separator' },
+    ...(otherRows ?? []),
     ...materialRows(materials, material.id, onShow),
   ]
   return (

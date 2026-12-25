@@ -55,6 +55,8 @@ export interface ReadBesidePaneProps extends Omit<PaneMaterialProps, 'material' 
   onShow: (materialId: string) => void
   /** The ways a material comes in: the Navigator's own "Add material" rows, the same ones. */
   addRows: readonly MenuBarItem[]
+  /** What else the pane can show here (a guest's answers), first in the title's menu. */
+  otherRows?: readonly MenuBarItem[]
   /** Drag to resize the pane: the pointer pattern the docks' dividers use. */
   onResizeStart: (e: ReactPointerEvent) => void
   /** The pane's width and its bounds: the keys and Home/End resize it too. */
@@ -119,7 +121,7 @@ export function ReadBesidePane(props: ReadBesidePaneProps) {
           {...props}
           material={material}
           takeFocus={takeFocus === 'add' ? null : takeFocus}
-          switcher={<MaterialSwitch materials={props.materials} shownId={material.id} onShow={props.onShow} addRows={props.addRows} />}
+          switcher={<MaterialSwitch materials={props.materials} shownId={material.id} onShow={props.onShow} addRows={props.addRows} otherRows={props.otherRows} />}
         />
       ) : (
         <PaneEmpty {...props} />
@@ -145,14 +147,16 @@ function MaterialSwitch({
   shownId,
   onShow,
   addRows,
+  otherRows = [],
 }: {
   materials: readonly MaterialItem[]
   shownId: string
   onShow: (materialId: string) => void
   addRows: readonly MenuBarItem[]
+  otherRows?: readonly MenuBarItem[]
 }) {
   const kebab = useKebabMenu(true)
-  const rows: MenuBarItem[] = [...materialRows(materials, shownId, onShow), { kind: 'separator', id: 'material.show-separator' }, ...addRows]
+  const rows: MenuBarItem[] = [...otherRows, ...materialRows(materials, shownId, onShow), { kind: 'separator', id: 'material.show-separator' }, ...addRows]
   return (
     <>
       <Tooltip label={MATERIALS}>

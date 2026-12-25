@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import { type Section } from '@katib/core'
-import { BLANK_PROJECT_TYPE, CAMPAIGN_PROJECT_TYPE, LONG_VIDEO_PROJECT_TYPE } from '@katib/packs'
+import { BLANK_PROJECT_TYPE, LONG_VIDEO_PROJECT_TYPE, type ProjectDocumentsNode } from '@katib/packs'
+import { CAMPAIGN_PROJECT_TYPE } from '@katib/packs/campaign'
+import { PODCAST_PROJECT_TYPE } from '@katib/packs/podcast'
 import { type Cut } from '@/shared/persistence/cutsStore'
 import {
   buildPhoneProjectScreen,
   buildProjectTree,
   defaultExpanded,
   documentBranchIds,
+  documentListId,
   DOCUMENTS_ID,
   treeSelectionFor,
   type ProjectTreeInput,
@@ -734,5 +737,72 @@ describe("a project's own screen on a phone (Part 5)", () => {
     const screen = phone()
     const desk = new Set(labels(buildProjectTree(input({ expanded: new Set([DOCUMENTS_ID, ...documentBranchIds(DOC_ID)]) }))))
     for (const row of [...(screen.documentRows?.rows ?? []), ...screen.projectRows]) expect(desk.has(row.label), row.label).toBe(true)
+  })
+})
+
+describe("a show's own rows (ADR 0238)", () => {
+  const doc = (id: string, title: string, kind: string) => ({ id, title, formatLabel: kind, formatId: `format.podcast-${kind}` })
+  const show = (over: Partial<ProjectTreeInput> = {}): ProjectTreeInput =>
+    input({
+      projectType: PODCAST_PROJECT_TYPE,
+      documents: [
+        doc('ideas', 'Ideas', 'ideas'),
+        doc('questions', 'Questions', 'questions'),
+        doc('template', 'Episode template', 'template'),
+        doc('e1', 'Salt', 'interview'),
+        doc('e2', 'Night bakers', 'solo'),
+        doc('g1', 'Salma', 'guest'),
+      ],
+      activeDocumentId: 'e1',
+      deliverableNodes: [],
+      showsPackaging: false,
+      showsReels: false,
+      closedParts: { ideas: [{ id: 'i1', title: 'The baker who stopped' }, { id: 'i2', title: '', empty: true }] },
+      expanded: new Set(),
+      ...over,
+    })
+  const tops = (rows: TreeRow[]) => rows.filter((row) => row.depth === 0).map((row) => row.label)
+
+  it('stand in the show\'s order, with no Documents row while each document has a place', () => {
+    expect(tops(buildProjectTree(show()))).toEqual(['Brief', 'Episodes', 'Ideas', 'Guests', 'Questions', 'Episode template', 'Materials', 'Names and terms', 'Keywords'])
+  })
+
+  it('count what each holds, and count an empty untitled idea as none', () => {
+    const rows = buildProjectTree(show())
+    expect(['Episodes', 'Ideas', 'Guests', 'Questions'].map((label) => find(rows, label)?.count)).toEqual([2, 1, 1, undefined])
+  })
+
+  it('a list opens onto its documents, and a page opens itself', () => {
+    const rows = buildProjectTree(show({ expanded: new Set(['episodes', 'doc:ideas'].flatMap((id) => [id, `node:${id}`, `root:${id}`])) }))
+    expect(find(rows, 'Salt')?.action).toEqual({ kind: 'open-document', documentId: 'e1' })
+    expect(find(rows, 'Ideas')?.action).toEqual({ kind: 'open-document', documentId: 'ideas' })
+    expect(find(rows, 'The baker who stopped')?.action).toEqual({ kind: 'locate-section', sectionId: 'i1', documentId: 'ideas' })
+  })
+
+  it('keeps a document of a Format no row names, under Documents', () => {
+    const rows = buildProjectTree(show({ documents: [...show().documents, { id: 'x', title: 'Letter', formatLabel: 'Newsletter', formatId: 'format.newsletter' }] }))
+    expect(find(rows, 'Documents')?.count).toBe(1)
+  })
+
+  it('says so where the show has no episode yet, and offers no row for a page that was deleted', () => {
+    const rows = buildProjectTree(show({ documents: [doc('ideas', 'Ideas', 'ideas')], activeDocumentId: 'ideas', expanded: new Set([documentListId(PODCAST_PROJECT_TYPE, 'format.podcast-interview')]) }))
+    expect(labels(rows)).toContain('No episodes yet.')
+    expect(labels(rows)).not.toContain('Questions')
+  })
+
+  it('opens a list on its own view where the type gives it one', () => {
+    const [brief, episodes, ...rest] = PODCAST_PROJECT_TYPE.rootNodes
+    const projectType = { ...PODCAST_PROJECT_TYPE, rootNodes: [brief!, { ...(episodes as ProjectDocumentsNode), view: { id: 'type.episodes', all: 'All episodes' } } as ProjectDocumentsNode, ...rest] }
+    const row = find(buildProjectTree(show({ projectType, activeView: 'type.episodes' })), 'Episodes')
+    expect(row).toMatchObject({ action: { kind: 'open-view', view: 'type.episodes' }, expandable: true, current: true })
+    expect(buildPhoneProjectScreen(show({ projectType })).documentsAll).toMatchObject({ label: 'All episodes', count: 2, action: { kind: 'open-view', view: 'type.episodes' } })
+  })
+
+  it('on a phone are Episodes, then the other rows, then the project\'s', () => {
+    const screen = buildPhoneProjectScreen(show())
+    expect(screen.documentsTitle).toBe('Episodes')
+    expect(labels(screen.documents)).toEqual(['Salt', 'Night bakers'])
+    expect(screen.typeRows?.map(({ label, count }) => [label, count])).toEqual([['Ideas', 1], ['Guests', 1], ['Questions', undefined], ['Episode template', undefined]])
+    expect(labels(screen.projectRows)).toEqual(['Brief', 'Materials', 'Names and terms', 'Keywords'])
   })
 })

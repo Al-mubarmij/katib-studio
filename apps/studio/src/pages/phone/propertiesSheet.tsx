@@ -78,7 +78,8 @@ import { autoDir, Bidi, cn } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import { KeywordField } from '@/pages/editor/KeywordField'
-import { roleLabel, shortCommentText, useLaneCarriers } from '@/pages/editor/InspectorTab'
+import { roleInLists, roleLabel, shortCommentText, TypeRows, useLaneCarriers } from '@/pages/editor/InspectorTab'
+import { useTypeFacts, type TypePage } from '@/pages/editor/typeParts'
 import { type MenuBarAction, type MenuBarItem } from '@/pages/editor/MenuBar'
 import { useExactQuotes } from '@/pages/editor/useExactQuotes'
 import { useFetched } from '@/pages/editor/useFetched'
@@ -156,6 +157,7 @@ type Page =
   | { kind: 'translate'; linkId: string }
   | { kind: 'held'; beatId: string | null }
   | { kind: 'craft'; page: CraftPageId; title: string }
+  | { kind: 'type'; page: TypePage }
 
 export interface PhonePropertiesProps {
   onClose: () => void
@@ -235,6 +237,8 @@ export function PhoneProperties(props: PhonePropertiesProps) {
         return at.beatId === null ? 'Add Held Beat' : 'Edit Held Beat'
       case 'craft':
         return at.title
+      case 'type':
+        return at.page.title
     }
   }
   const rootTitle = tab === 'craft' ? 'Craft' : 'Inspector'
@@ -383,6 +387,8 @@ function Inspector(props: PhonePropertiesProps & { push: (page: Page) => void; o
   const { section } = props
   const { activeDocument, activeFormat } = useStudio()
   const motifs = useFetched(!!activeDocument?.motifs && activeFormat?.timelineLanes.includes('motifs') === true, loadMotifs)
+  const Facts = useTypeFacts()
+  if (Facts) return <Facts push={(page) => props.push({ kind: 'type', page })} />
   return (
     <>
       {section ? <SectionGroup {...props} section={section} /> : (
@@ -390,6 +396,7 @@ function Inspector(props: PhonePropertiesProps & { push: (page: Page) => void; o
           <ListRow title="No section selected." className="phone-item--none" />
         </ListGroup>
       )}
+      <TypeRows at="card" section={section} tempo={props.tempo} push={(page) => props.push({ kind: 'type', page })} />
       <TakesGroup section={section} push={props.push} />
       {section ? <KeywordsGroup section={section} push={props.push} /> : null}
       {section ? <CarriedGroup section={section} onClose={props.onClose} /> : null}
@@ -405,7 +412,7 @@ function Inspector(props: PhonePropertiesProps & { push: (page: Page) => void; o
 
 /** The section's own group, headed by its title: what it is, then its facts (mock 23). */
 function SectionGroup({ section, tempo, push }: PhonePropertiesProps & { section: Section; push: (page: Page) => void }) {
-  const { activeDocument, activeFormat, toggleReel } = useStudio()
+  const { activeDocument, activeFormat, projectLanguage, toggleReel } = useStudio()
   const format = activeFormat
   const slots = format?.structureTemplate ?? []
   const ladder = ladderFor(format?.sectionLadderId)
@@ -416,7 +423,7 @@ function SectionGroup({ section, tempo, push }: PhonePropertiesProps & { section
   return (
     <ListGroup heading={titleOfSection(section)} typedHeading footer={cap ? cap.limitSource : undefined}>
       {slots.length > 0 || section.role ? (
-        <ChoiceRow label="Role" answer={section.role ? roleLabel(section.role, format) : 'No role'} onPress={() => push({ kind: 'role' })} />
+        <ChoiceRow label="Role" answer={section.role ? roleInLists(section.role, format, projectLanguage.language) : 'No role'} onPress={() => push({ kind: 'role' })} />
       ) : null}
       {ladder ? (
         <ChoiceRow label="Awareness" answer={rung?.label ?? (section.stage ? capitalize(section.stage) : 'Not marked')} onPress={() => push({ kind: 'awareness' })} />
@@ -425,10 +432,12 @@ function SectionGroup({ section, tempo, push }: PhonePropertiesProps & { section
       {reelable && marked && activeDocument ? (
         <FactRow label="Appears at" value={formatFrontTime(sectionFrontTimeSeconds(activeDocument, section, tempo, activeFormat))} />
       ) : null}
+      <TypeRows at="section" section={section} tempo={tempo} push={(page) => push({ kind: 'type', page })} />
       <FactRow label="Words" value={chromeCount(countWords(section.body))} />
       {cap ? <FactRow label="Length" value={capSentence(capCount(section.body, cap), cap.unit)} /> : null}
       {isSpokenSurface(format) ? <FactRow label="Runtime" value={`≈ ${formatMinutes(runtimeMinutesForText(section.body, tempo))}`} /> : null}
       {activeDocument ? <Read of={activeDocument} section={section} /> : null}
+      <TypeRows at="section-end" section={section} tempo={tempo} push={(page) => push({ kind: 'type', page })} />
     </ListGroup>
   )
 }
@@ -873,7 +882,7 @@ function NumberRow({
 }
 
 /** DOCUMENT, last: the whole piece's facts, its status and its runtime goal (mock 23c). */
-function DocumentGroup({ readout, promise, push }: PhonePropertiesProps & { push: (page: Page) => void }) {
+function DocumentGroup({ readout, promise, push, section, tempo }: PhonePropertiesProps & { push: (page: Page) => void }) {
   const { activeDocument, activeFormat, twoClocks, editTarget } = useStudio()
   const { pace } = usePreferences()
   if (!activeDocument) return null
@@ -886,6 +895,7 @@ function DocumentGroup({ readout, promise, push }: PhonePropertiesProps & { push
       {promise ? <ListRow title="Promise" detail={promise} className="phone-properties__promise" /> : null}
       <FactRow label="Format" value={activeFormat?.label ?? 'Document'} />
       <ChoiceRow label="Status" answer={capitalize(activeDocument.status)} onPress={() => push({ kind: 'status' })} />
+      <TypeRows at="document" section={section} tempo={tempo} push={(page) => push({ kind: 'type', page })} />
       <FactRow label="Length" value={readout} />
       {record ? (
         <FactRow
@@ -955,7 +965,7 @@ interface PageBodyProps {
 
 function PageBody({ page, props, held, onHeld, heldValid, push, pop, worryToken }: PageBodyProps) {
   const { section } = props
-  const { activeDocument, activeFormat: format, setSectionRole, setSectionStage, setStatus } = useStudio()
+  const { activeDocument, activeFormat: format, projectLanguage, setSectionRole, setSectionStage, setStatus } = useStudio()
   const needs = useFetched(page.kind === 'need', loadNeeds)
   const motifs = useFetched(page.kind === 'motif', loadMotifs)
   switch (page.kind) {
@@ -968,7 +978,7 @@ function PageBody({ page, props, held, onHeld, heldValid, push, pop, worryToken 
           legend="Role"
           options={[
             { id: '', label: 'No role' },
-            ...slots.map((slot) => ({ id: slot.role, label: slot.label })),
+            ...slots.map((slot) => ({ id: slot.role, label: roleInLists(slot.role, format, projectLanguage.language) })),
             ...(section.role && !known ? [{ id: section.role, label: roleLabel(section.role, format) }] : []),
           ]}
           value={section.role ?? ''}
@@ -999,6 +1009,10 @@ function PageBody({ page, props, held, onHeld, heldValid, push, pop, worryToken 
         />
       )
     }
+    case 'type':
+      return activeDocument && format ? (
+        <page.page.Page document={activeDocument} format={format} section={section} tempo={props.tempo} push={(next) => push({ kind: 'type', page: next })} pop={pop} />
+      ) : null
     case 'status':
       return (
         <OptionList

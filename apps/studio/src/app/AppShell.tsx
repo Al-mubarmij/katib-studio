@@ -13,7 +13,9 @@ import {
   defaultSourceRoleLabel,
   deliverablesProfileFor,
   formatsAtDocumentLimit,
+  fetchOfferedTypeData,
   listFormats,
+  listStandaloneFormats,
   standaloneFormatsFor,
   PROJECT_LANGUAGE_CHOICES,
   projectTypeFor,
@@ -65,7 +67,8 @@ const EditorPage = lazy(() =>
 )
 
 const HelpWindow = lazy(() =>
-  import('@/pages/help/HelpWindow').then((m) => ({ default: m.HelpWindow })),
+  // Help lists every Format a writer may start in, so it opens once they are all here.
+  Promise.all([import('@/pages/help/HelpWindow'), fetchOfferedTypeData()]).then(([m]) => ({ default: m.HelpWindow })),
 )
 /** About, on the same latch: names, a symbol and the window's own frame, for a window most writers
  *  open once or never (ADR 0129). */
@@ -215,17 +218,22 @@ function AppShellInner() {
   // is exactly what greys out the editor-only rows there.
   const [editorBridge, setEditorBridge] = useState<EditorCommandBridge | null>(null)
 
-  // The formats are DATA (the packs), read once — File ▸ Add document is never hardcoded.
+  // The formats are DATA (the packs) — File ▸ Add document is never hardcoded.
   // `standaloneCreation` rides along because it is the pack's own declaration of which
-  // Formats can be created from scratch (ADR 0135) — the registry filters on it.
+  // Formats can be created from scratch (ADR 0135) — the registry filters on it. Read again
+  // for each project, since a type's own Formats arrive with it (`lateTypes.ts`); with none
+  // open the rows are greyed, and the ones that can start blank are all there is to name.
   const formats = useMemo(
     () =>
-      listFormats().map((f) => ({
-        id: f.id,
-        label: f.label,
-        ...(f.standaloneCreation === true ? { standaloneCreation: true } : {}),
-      })),
-    [],
+      studio.activeProject === null
+        ? listStandaloneFormats()
+        : listFormats().map((f) => ({
+            id: f.id,
+            label: f.label,
+            word: f.word,
+            ...(f.standaloneCreation === true ? { standaloneCreation: true } : {}),
+          })),
+    [studio.activeProject],
   )
   const exportEntries = useMemo(() => exportMenuEntries(studio.activeFormat), [studio.activeFormat])
 
@@ -252,10 +260,7 @@ function AppShellInner() {
     // exist: a command that does not apply is greyed with its reason, never hidden
     // (ADR 0013; the standing "Open a project first." of ADR 0047). So with nothing open
     // every Format that declares the capability is listed, and every row greys itself.
-    if (!project)
-      return listFormats()
-        .filter((format) => format.standaloneCreation === true)
-        .map((format) => format.id)
+    if (!project) return listStandaloneFormats().map((format) => format.id)
     return standaloneFormatsFor(projectTypeFor(projectTypeIdOf(project)), listFormats())
   }, [studio.activeProject])
 
@@ -665,7 +670,7 @@ function AppShellInner() {
       signedIn: studio.signedIn,
       projectRole: studio.liveRole,
       projectWithoutAccount: studio.liveWithoutAccount,
-      contributed: suggestionRows,
+      contributed: editorBridge?.typeRows ? [...(suggestionRows ?? []), ...editorBridge.typeRows] : suggestionRows,
       canUndo: studio.canUndo,
       canRedo: studio.canRedo,
       formats,

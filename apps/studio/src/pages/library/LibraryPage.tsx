@@ -40,7 +40,7 @@ import {
   type Project,
   type SearchHit,
 } from '@katib/core'
-import { listFormats, projectTypeFor } from '@katib/packs'
+import { projectTypeFor } from '@katib/packs'
 import { autoDir } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { DEFAULT_PROJECT_KEPT_WHY } from '@/shared/commandFacts'
@@ -63,6 +63,7 @@ import type { UnsyncedProject } from '@/pages/share/OfflineChangesWindow'
 import { OfflineChangesBanner } from './OfflineChangesBanner'
 import { cardFacts, frontDoorProjects, libraryEntries, offerableProjects } from './projectsView'
 import { useCopiesHere } from './useCopiesHere'
+import { useOfferedFormats } from './useOfferedFormats'
 import './library.css'
 
 // The phone's library (ADR 0247 point 4), its own chunk: fetched only under 600px, so the
@@ -185,10 +186,10 @@ export function LibraryPage({ onShare, onReviewOfflineChanges, menus }: LibraryP
     showNotice,
   } = useStudio()
 
-  // The Formats older writing can be imported as — DATA (ADR 0002), read once. The
-  // production kinds a writer may start are the New project window's (ADR 0243).
+  // The Formats older writing can be imported as; the production kinds a writer may start are
+  // the New project window's (ADR 0243).
   const storage = useStudioStorage()
-  const formats = useMemo(() => listFormats(), [])
+  const formats = useOfferedFormats(backCatalogueImportOpen, showNotice)
 
   /**
    * Is the Trash page showing? A drill-down INSIDE the launcher, not a third
@@ -547,7 +548,7 @@ export function LibraryPage({ onShare, onReviewOfflineChanges, menus }: LibraryP
     </div>
   )
 
-  const backCatalogue = backCatalogueImportOpen && (
+  const backCatalogue = backCatalogueImportOpen && formats && (
     <Suspense fallback={null}>
       <BackCatalogueImport
         projects={importDestinations}
@@ -692,9 +693,9 @@ export function LibraryPage({ onShare, onReviewOfflineChanges, menus }: LibraryP
           projectCount={entries.length}
           trashCount={trashCountLabel(trashCount)}
           importWriting={{
-            open: backCatalogueImportOpen,
+            open: backCatalogueImportOpen && formats !== null,
             projects: importDestinations,
-            formats,
+            formats: formats ?? [],
             defaultProjectId: importDefaultProjectId,
             onImport: importBackCatalogue,
             onClose: closeBackCatalogueImport,

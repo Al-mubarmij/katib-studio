@@ -17,6 +17,7 @@
  * The arithmetic behind the drawing lives in `find.ts` and `focus.ts`, both pure and
  * both tested. This file only assembles.
  */
+import type { TypeOnPage } from '../typeParts'
 import type { SourceNeed } from '@katib/core'
 import { type Node as PMNode } from 'prosemirror-model'
 import { Plugin, Selection } from 'prosemirror-state'
@@ -100,6 +101,8 @@ export interface CanvasChrome {
   /** What each section is showing in its tool row, keyed by section id. */
   sections: ReadonlyMap<string, SectionToolsInfo>
   handlers: SectionToolsHandlers
+  /** What the open project's type draws on the page itself (`typeParts.ts`). */
+  own?: TypeOnPage | null
   /** Which anchored kinds to draw. Absent means all of them (the default). */
   marks?: CanvasMarkVisibility
   comments?: readonly { id: string; sectionId: string; start: number; end: number; state: 'open' | 'resolved'; attached: boolean }[]
@@ -249,10 +252,10 @@ const UNKNOWN_SECTION: SectionToolsInfo = {
  * happens when a match moves or a take is recorded, and not on every React render.
  */
 export function chromeSignature(chrome: CanvasChrome): string {
-  const { sections, phoneLine, sourceNeedMark, handlers: _handlers, ...drawn } = chrome
+  const { sections, phoneLine, sourceNeedMark, handlers: _handlers, own, ...drawn } = chrome
   // Everything here is a plain fact (a place, a count, a word or a switch); the functions among
   // them are left out by `stringify`, and the two parts fetched later count once they are here.
-  return JSON.stringify([!!phoneLine, !!sourceNeedMark, [...sections], drawn])
+  return JSON.stringify([!!phoneLine, !!sourceNeedMark, [...sections], drawn, own?.key])
 }
 
 /** Which section the caret is standing in, as a document position (or -1). */
@@ -846,6 +849,7 @@ export function chromePlugin(box: ChromeBox): Plugin {
           }
         })
         toolRows = drawnRows
+        if (chrome.own) decorations.push(...chrome.own.draw(state))
 
         if (decorations.length === 0) return null
         return DecorationSet.create(doc, decorations)

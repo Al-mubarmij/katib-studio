@@ -178,6 +178,7 @@ const NEW_GLYPHS: Readonly<Record<string, typeof FolderIcon>> = {
 const PROJECT: readonly Entry[] = [
   { local: LOCAL_ACTS.handOff },
   'break',
+  { prefix: 'type.project.' },
   { ids: ['file.share'] },
   { local: LOCAL_ACTS.rename },
   { group: 'Language', entries: [{ prefix: 'file.language.' }] },
@@ -217,6 +218,8 @@ const VIEW_OPTIONS: readonly Entry[] = [
 /** The document's More (§6.9): a menu sheet, it is long. */
 const DOCUMENT: readonly Entry[] = [
   { local: LOCAL_ACTS.askToEdit },
+  'break',
+  { prefix: 'type.document.' },
   'break',
   { ids: ['view.readAloud', 'view.lens.teleprompter', 'view.lens.preview', 'view.lens.sideBySide'] },
   'break',
@@ -269,6 +272,9 @@ const TABLET_PAGE_HEAD: readonly Entry[] = [
   { id: 'file.versionHistory', as: 'Version history' },
   { ids: ['file.lockDraft', 'file.backupNow'] },
   'break',
+  { prefix: 'type.document.' },
+  { prefix: 'type.insert.' },
+  'break',
   { group: 'View', entries: TABLET_VIEW },
   { group: 'Export', entries: [{ prefix: 'file.export.' }] },
   'break',
@@ -287,6 +293,7 @@ const SIDEBAR_AND_PAGE: readonly Entry[] = [
   {
     group: 'Project',
     entries: [
+      { prefix: 'type.project.' },
       { ids: ['file.share', 'file.exportProject', 'file.showDeletedDocuments'] },
       'break',
       { ids: ['file.trashProject'] },
@@ -556,6 +563,8 @@ const INSERT: readonly Entry[] = [
   { ids: ['edit.addBreathMark', 'edit.insertSectionHere', 'edit.splitSection'] },
   'break',
   { ids: ['edit.addTake', 'edit.addHeldBeat'] },
+  'break',
+  { prefix: 'type.insert.' },
 ]
 
 /** The Insert sheet's rows, resolved against the live context (§6.6). */
@@ -571,6 +580,8 @@ export function buildPhoneInsertMenu(ctx: CommandContext): BuiltContextMenu {
  */
 const SECTION: readonly Entry[] = [
   { id: 'view.toggleProperties', as: 'Properties' },
+  'break',
+  { prefix: 'type.section.' },
   'break',
   { id: 'edit.addSection', as: 'Add section' },
   { ids: ['edit.joinSectionWithNext'] },

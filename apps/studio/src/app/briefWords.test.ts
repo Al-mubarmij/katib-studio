@@ -2,7 +2,8 @@
  *  of every profile has its Arabic, and an answer goes out in words, never as the id it is kept by. */
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_PUBLISH_CHROME, PUBLISH_SERIALIZERS, shotListRows, type PublishContext, type StudioDocument } from '@katib/core'
-import { briefFieldsIn, CAMPAIGN_BRIEF_PROFILE, LONG_VIDEO_BRIEF_PROFILE, publishChromeFor } from '@katib/packs'
+import { briefFieldsIn, LONG_VIDEO_BRIEF_PROFILE, publishChromeFor } from '@katib/packs'
+import { CAMPAIGN_BRIEF_PROFILE } from '@katib/packs/campaign'
 
 const PROFILES = [LONG_VIDEO_BRIEF_PROFILE, CAMPAIGN_BRIEF_PROFILE]
 const ARABIC = /^[\u0600-\u06FF\s]+$/

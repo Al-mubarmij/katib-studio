@@ -26,15 +26,17 @@
 import type { Format, StructurePart } from './types'
 
 /** What these readings need of a Format. */
-export type FormatStructure = Pick<Format, 'structureTemplate' | 'structureIn'>
+export type FormatStructure = Pick<Format, 'structureTemplate' | 'structureIn' | 'starts'>
 
 /**
  * The parts a new document of `format` starts with in `language`: that language's own
- * structure where the pack declares one, else the pack's own (every slot that seeds).
+ * structure where the pack declares one, else the pack's own (`starts`, or every slot that
+ * seeds once).
  */
 export function seedStructure(format: FormatStructure, language: string | null | undefined): readonly StructurePart[] {
   const own = language ? format.structureIn?.[language] : undefined
-  if (own) return own
+  if (own) return own.filter((part) => part.seed !== false)
+  if (format.starts) return format.starts
   return format.structureTemplate
     .filter((slot) => slot.seed !== false)
     .map((slot) => ({ role: slot.role, title: slot.label }))
@@ -51,6 +53,7 @@ export function roleWordIn(format: FormatStructure, role: string, language: stri
   const slot = format.structureTemplate.find((candidate) => candidate.role === role)
   if (!slot) return null
   const own = language ? format.structureIn?.[language] : undefined
-  if (own) return own.find((part) => part.role === role)?.title ?? ''
+  const part = own?.find((candidate) => candidate.role === role)
+  if (own) return part?.word ?? part?.title ?? ''
   return slot.label
 }

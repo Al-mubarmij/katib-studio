@@ -50,6 +50,7 @@ import {
   type PublishItem,
   type PublishRecipe,
 } from '@katib/core'
+import { arrivedTypes } from './lateTypes'
 
 /**
  * The long-video recipe: the script, the packaging, and what the edit needs.
@@ -430,210 +431,14 @@ export const LONG_VIDEO_PUBLISH_RECIPE: PublishRecipe = {
   // The page this recipe can send as a link is named in `pagesToSend.ts` (ADR 0235 L-2).
 }
 
-/**
- * The campaign recipe — THE COPY DECK (roadmap row 0, ADR 0158). The first hand off in
- * this file that is not a video's, and the proof that the folder is really data.
- *
- * A copywriter hands over ONE document, and the whole engagement is that document: a copy
- * deck, holding every piece of copy for one client project, laid out so the client can
- * approve it and the designer can build from it
- * (`research/copywriting-deliverables-and-tools.md` §1, three practitioner sources
- * agreeing; the chapter is `reference/copywriting-studio/03-copy-deck-and-hand-off.md`).
- *
- * THE DECK IS NOT A NEW SERIALIZER. A campaign is a JOB of several documents — the
- * Message and every asset cut from it — and the packet engine already gives a job's hand
- * off one folder per document (ADR 0037 §3). So the deck IS that folder: the Message
- * first, then each asset, each as its own document to read. What still has to be built
- * for the deck to be the trade's deck is named and not pretended at: the title page with
- * its version panel, the front matter from the brief, and the per-asset notes column for
- * the designer. Each is its own unit.
- *
- * TWO FOLDERS, numbered on the same convention the video's four use: the work, then the
- * writer's own material, present and named and OFF.
- *
- * WHAT IS NOT IN THE FOLDER, and why each is a decision:
- *  · The `.docx`. The trade's deck IS a Word file, and File ▸ Export ▸ Microsoft Word
- *    produces one — but the packet engine writes TEXT and Word is bytes built in the app
- *    behind a lazy import (ADR 0143), so putting it inside the folder is a change to the
- *    engine, not a line here.
- *  · The designer's per-asset notes column — the deck's most load-bearing convention, and
- *    a unit of its own. It goes OUT with the deck, which is why it is a deliverable in the
- *    seam ADR 0025 built rather than a comment (comments are the writer's own and stay).
- *  · The one-page hand off (`publish.deliverables.handoff`), which ADR 0081 called
- *    format-neutral and building this disproved for a non-spoken document. That page
- *    titles itself "editor handoff", says "The script and everything derived from it", and
- *    appends a Captions block built from the copy — a video artifact derived from a
- *    document nobody will ever say out loud. The leak is not this recipe's to fix and is
- *    not ignored: it reaches every Newsletter, Thread and Article handed off from a video
- *    job today, so it is recorded in ADR 0158 with the seam it belongs at.
- *  · Turnover presets. The video's three exist because three different people receive
- *    different subsets of one cut. A campaign really does have three recipients — client,
- *    designer, developer (part 1 §12) — but two of those packs are made of artifacts that
- *    do not exist yet (the notes, the keyed strings), so a preset row now would offer a
- *    choice that is not one. It lands with them.
- */
-export const CAMPAIGN_PUBLISH_RECIPE: PublishRecipe = {
-  id: 'publish.campaign',
-  label: 'Copy deck',
-  blurb: 'Every piece of copy for this campaign, ready to approve and to build from.',
-  folders: [
-    { name: '01-copy-deck', label: 'The copy deck' },
-    { name: '02-for-the-developer', label: 'The copy as keyed strings' },
-    { name: '03-working-notes', label: 'The writer’s own material' },
-  ],
-  items: [
-    {
-      id: 'copy',
-      label: 'The copy',
-      note: 'The message and every asset cut from it, each as a document to read.',
-      folder: '01-copy-deck',
-      nature: 'out',
-      // ONE file per document, and the engine gives each document its own folder inside
-      // `01-copy-deck` when a job hands off several (ADR 0037 §3) — which is what makes
-      // this one line a deck rather than a single file. `publish.script.master` is
-      // `toMarkdown`: format-neutral, already shipped, and not a video artifact, which is
-      // why a campaign reuses it unchanged. Nothing spoken is named here at all.
-      files: [{ artifactId: 'publish.script.master', filename: 'copy.md' }],
-    },
-    {
-      id: 'options',
-      label: 'Options considered',
-      note: 'For every slot where you wrote more than one line and said why: the line in the deck, and the ones you set aside with your reason for each. Only the versions you named or gave a reason to.',
-      folder: '01-copy-deck',
-      nature: 'out',
-      // In the deck rather than in the working notes, and on by default, because a copy
-      // deck presenting more than one option states each one WITH its rationale, in the
-      // delivered document — named trade practice, not a preference
-      // (research/copywriting-studio-features.md, addendum §3). It writes nothing at all
-      // until a version carries a name or a reason (ADR 0194), so a campaign whose
-      // writer never said why hands off exactly the bytes it always did.
-      files: [{ artifactId: 'publish.campaign.options', filename: 'options-considered.txt' }],
-    },
-    {
-      id: 'strings',
-      label: 'The copy as keyed strings',
-      // The second sentence changed with ADR 0212: a strings sheet's writer types the key
-      // themselves, so "the keys come from the document and section titles" was true of
-      // every document until one of them keyed its own.
-      note: 'The same copy with a key beside each piece, for whoever puts it into the page. On a strings sheet the keys are the ones you typed; everywhere else they come from the document and section titles.',
-      folder: '02-for-the-developer',
-      nature: 'out',
-      // A DIFFERENT FORM of the same words, not a second version of them (ADR 0195). It
-      // is what a developer's turnover package holds that a designer's does not, and it
-      // is transcribed from Ditto's shipped Dev IDs — a stable key per string, exported
-      // for engineering (`research/copywriting-deliverables-and-tools.md` §2.3). CSV for
-      // the person reading it and JSON for the file they paste into; one row builder, so
-      // the two can never disagree.
-      files: [
-        { artifactId: 'publish.copy.strings-csv', filename: 'copy-strings.csv' },
-        { artifactId: 'publish.copy.strings-json', filename: 'copy-strings.json' },
-      ],
-    },
-    // ---- the writer's own material. Declared, named, and OFF. -----------------
-    {
-      id: 'brief',
-      label: 'Brief',
-      note: 'What the copy must do, the one idea, who it is for, what they should do, the tone of voice, and what must and must not be said. Yours. Send it only if you want the recipient reading the copy against it.',
-      folder: '03-working-notes',
-      nature: 'internal',
-      // The JOB'S brief, exactly as the video's is (ADR 0037 §1): one brief for the
-      // campaign, not one per asset — which is the whole point of a campaign.
-      scope: 'job',
-      files: [{ artifactId: 'publish.internal.brief', filename: 'brief.txt' }],
-    },
-    {
-      id: 'research',
-      label: 'Research',
-      note: 'Your sources and the working notes you kept about them.',
-      folder: '03-working-notes',
-      nature: 'internal',
-      files: [{ artifactId: 'publish.internal.research', filename: 'research.txt' }],
-    },
-    {
-      id: 'comments',
-      label: 'Comments',
-      note: 'Your margin notes on the copy, open and resolved.',
-      folder: '03-working-notes',
-      nature: 'internal',
-      files: [{ artifactId: 'publish.internal.comments', filename: 'comments.csv' }],
-    },
-  ],
-  /**
-   * THE NOTE THAT GOES OUT WITH EACH SECTION (ADR 0195) — the copy deck's own notes
-   * column, which all three practitioner sources call the deck's most load-bearing
-   * convention and none of them puts in a document of its own: the SAME deck serves the
-   * client approving the words and the person building from them
-   * (`research/copywriting-deliverables-and-tools.md` §1). So it travels inside
-   * `copy.md`, under the section it belongs to, and never as a file beside it.
-   */
-  sectionNote: {
-    label: 'Notes',
-    blurb: 'What the next person needs to build this. It goes out with the deck.',
-    hint: 'Where this sits, what the link points at, what the picture shows',
-  },
-  /**
-   * WHAT A DECK ASKS TO BE LOOKED AT BEFORE IT GOES (ADR 0195, roadmap M12, pain 12).
-   * Four plain facts, each read off something the writer already made. None of them
-   * blocks anything, and a missing NOTE is deliberately not among them: the note is
-   * optional by design, and a line for every section without one would bury the four
-   * that mean something.
-   */
-  handoffChecks: [
-    { id: 'empty-section' },
-    // "Which claims lack proof", said the only way the studio honestly can: the Message
-    // declares a Proof part, and this deck has no section for it. Nothing here reads a
-    // sentence and decides it is a claim.
-    { id: 'missing-part', roleIds: ['proof'] },
-    // The three lines the deck's front matter recaps (research §1). The other three
-    // brief lines are the writer's own working ground and are not named here.
-    { id: 'empty-brief-field', fieldIds: ['objective', 'tone-of-voice', 'mandatories'] },
-    { id: 'open-promise' },
-  ],
-  /**
-   * PER-RECIPIENT PACKAGES (ADR 0103, FILM-009) — the same deck, three named subsets.
-   * A copy deck goes to a client to approve, to a designer to lay out and to a developer
-   * to implement (research §1), and each preset is what that person needs and nothing
-   * else. They differ in FILES, never in words: the notes are inside the deck for all
-   * three, because that is where the trade keeps them.
-   */
-  turnoverPresets: [
-    // The words, and the brief they were written against, which is what an approval is
-    // measured by. The item's own note already says that is the reason to send it.
-    { id: 'client', label: 'For the client', itemIds: ['copy', 'brief'] },
-    // The words with their notes. Nothing of the writer's own.
-    { id: 'designer', label: 'For the designer', itemIds: ['copy'] },
-    { id: 'developer', label: 'For the developer', itemIds: ['copy', 'strings'] },
-  ],
-  // The same two the video states, for the same two reasons — a campaign's cuts and saved
-  // versions are its own working history, and a copy of the project is what carries them.
-  neverIncluded: [
-    {
-      label: 'Cuts',
-      reason:
-        'Removed sections and takes are the document’s working history. They are kept so you can bring them back. The one exception is a version you named or gave a reason to: that is an option rather than history, and it goes out under Options considered.',
-    },
-    {
-      label: 'Versions',
-      reason:
-        'Saved versions are the document’s own history. A copy of the whole project (File > Download a copy) is what carries them. The start-here page names the one version this folder was handed off at, and what you wrote about it.',
-    },
-  ],
-  // THE VERSION PANEL (ADR 0198). Declared here and nowhere else: a client reads a copy
-  // deck as one of several rounds and asks which round this is; a video packet goes to a
-  // crew who shoot what is in front of them, so it declares none and its start-here page
-  // is byte-identical to every one it has ever produced.
-  versionPanel: true,
-}
-
 const RECIPES: Record<string, PublishRecipe> = {
   [LONG_VIDEO_PUBLISH_RECIPE.id]: LONG_VIDEO_PUBLISH_RECIPE,
-  [CAMPAIGN_PUBLISH_RECIPE.id]: CAMPAIGN_PUBLISH_RECIPE,
 }
 
 /** Strict lookup. An unknown or absent id means this project has nothing to publish. */
 export function findPublishRecipe(id: string | null | undefined): PublishRecipe | undefined {
   if (!id) return undefined
-  return RECIPES[id]
+  return RECIPES[id] ?? arrivedTypes().find(({ recipe }) => recipe?.id === id)?.recipe
 }
 
 /** The items in one folder, in declared order — how the index page groups them. */

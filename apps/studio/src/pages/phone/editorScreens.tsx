@@ -442,7 +442,9 @@ export function ProjectScreen({
   hidden = false,
   onLand,
 }: ProjectScreenProps) {
-  const opened = screen.documents.find((row) => row.current)?.action
+  const { documents, typeRows = [], lists } = screen
+  // Wherever its row stands: a show's guest is in a list a row pushes.
+  const opened = [...documents, ...typeRows, ...Object.values(lists).flatMap((pushedList) => pushedList.rows)].find((row) => row.current)?.action
   const openedId = opened?.kind === 'open-document' ? opened.documentId : null
   // Before the first paint of the document just opened: a result lands on its page.
   useLayoutEffect(() => {
@@ -456,19 +458,28 @@ export function ProjectScreen({
     if (row.id in screen.lists) onPush(row.id)
     else onOpen(row)
   }
+  const documentRow = (row: TreeRow) =>
+    row.current && renaming ? (
+      <li key={row.id} className="phone-item phone-item--1 is-current is-editing">
+        {renaming}
+      </li>
+    ) : (
+      <DocumentRow key={row.id} row={row} onOpen={() => onOpen(row)} menu={row.current ? documentMenu : undefined} />
+    )
   return (
     <div className="phone-project-screen" hidden={hidden}>
-      <ListGroup heading="Documents">
-        {screen.documents.map((row) =>
-          row.current && renaming ? (
-            <li key={row.id} className="phone-item phone-item--1 is-current is-editing">
-              {renaming}
-            </li>
-          ) : (
-            <DocumentRow key={row.id} row={row} onOpen={() => onOpen(row)} menu={row.current ? documentMenu : undefined} />
-          ),
-        )}
+      <ListGroup heading={screen.documentsTitle ?? 'Documents'}>
+        {documents.map(documentRow)}
+        {documents.length === 0 && screen.documentsEmpty ? <ListRow title={screen.documentsEmpty} disabled /> : null}
+        {screen.documentsAll ? <ProjectRow row={screen.documentsAll} onPress={() => onOpen(screen.documentsAll!)} /> : null}
       </ListGroup>
+      {typeRows.length > 0 ? (
+        <ListGroup>
+          {typeRows.map((row) =>
+            row.action.kind === 'open-document' ? documentRow(row) : <ProjectRow key={row.id} row={row} onPress={() => tap(row)} />,
+          )}
+        </ListGroup>
+      ) : null}
       {screen.documentRows ? (
         <ListGroup heading={screen.documentRows.title} typedHeading>
           {screen.documentRows.rows.map((row) => (
@@ -555,6 +566,7 @@ function DocumentRow({ row, onOpen, menu }: { row: TreeRow; onOpen: () => void; 
         }}
         title={row.label}
         detail={detail || undefined}
+        count={row.count}
         current={row.current}
         chevron
         onPress={onOpen}

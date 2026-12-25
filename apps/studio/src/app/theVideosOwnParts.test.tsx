@@ -26,7 +26,6 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { emptyBrief, isSpokenSurface } from '@katib/core'
 import {
-  CAMPAIGN_BRIEF_PROFILE,
   LONG_VIDEO_BRIEF_PROFILE,
   briefProfileFor,
   deliverablesProfileFor,
@@ -37,6 +36,7 @@ import {
   previewFrameFor,
   type ProjectType,
 } from '@katib/packs'
+import { CAMPAIGN_BRIEF_PROFILE } from '@katib/packs/campaign'
 import { resolveCommands, type CommandContext } from './commands'
 import { buildToolbarOverflowMenu, toolbarOverflowCommandIds } from './contextMenus'
 import { type EditorCommandBridge } from '@/pages/editor/EditorPage'
@@ -117,6 +117,20 @@ const EXPECTED: Record<string, TypeRow> = {
     pinsPromise: true,
     placeholder: false,
     word: 'message',
+  },
+  // A show is spoken, with its silences held, and read on a prompter; it has no picture and no
+  // Short (ADR 0238). Its
+  // brief pins what the show is; it has no Packaging, and its hand-off is its last unit's.
+  'project.podcast': {
+    speaks: true,
+    reel: false,
+    prompter: true,
+    frame: false,
+    heldBeats: true,
+    nodes: [],
+    pinsPromise: true,
+    placeholder: false,
+    word: 'template',
   },
   // The blank fallback declares nothing, so by the pack it has none of these; a project
   // it resolves to keeps whatever its own documents carry (`EditorPage` adds them).

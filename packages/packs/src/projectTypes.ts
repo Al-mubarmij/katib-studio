@@ -11,6 +11,9 @@
  * A *Campaign project* contains a *Message document* in the *Message format*, plus every
  * asset cut from it — the first type in this file that is not a video at all (ADR 0158).
  *
+ * A type whose records are large, or that few projects are, keeps them in a file of its own
+ * (`campaign.ts`, `podcast.ts`) that arrives with the first project of it (`lateTypes.ts`).
+ *
  * A type is a template, never a gate: it declares which document(s) a new project
  * starts with, which root nodes its tree shows, which deliverable sets it declares,
  * and which publish recipe it will use. It is read at create time and at render time;
@@ -77,6 +80,28 @@ export type ProjectRootNodeId =
   // The as-recorded/translated TRANSCRIPT root node was CUT (de-personalization #6):
   // what was actually said is a post-production record. Translations of the script now
   // live per-document under Deliverables (`deliverable.translations`), not at the project.
+
+/**
+ * A root row of a type's own that holds the project's documents of the Formats it names, under
+ * their own name (ADR 0238): a show's Episodes, Guests, Ideas. A type that lists any has no
+ * `documents` row; a document of a Format none of them names stands under Documents after them.
+ */
+export interface ProjectDocumentsNode {
+  /** Unique among the type's rows. */
+  id: string
+  label: string
+  formatIds: readonly string[]
+  /** What the row says, open, when it holds no document. */
+  empty?: string
+  /**
+   * The project holds one document of this Format, and the row is that document: a press opens
+   * its page. `parts` also counts and lists its sections under it. Absent is a list of documents.
+   */
+  page?: 'plain' | 'parts'
+  /** The view the row opens (`type.episodes`), and what its row under the list is called on a
+   *  phone ("All episodes"). Absent, a press only opens the list. */
+  view?: { id: `type.${string}`; all: string }
+}
 
 /**
  * The nodes that hang under EACH DOCUMENT rather than under the project (ADR 0037).
@@ -156,6 +181,9 @@ export interface ProjectType {
   label: string
   /** One honest sentence for the menu row and the tree's project node. */
   blurb: string
+  /** The set of screens and rows the studio has for this type alone, fetched with a project of it
+   *  (ADR 0238; the app's `typeParts.ts`). Absent, it has none. */
+  partsId?: string
   /**
    * Kept out of `File ▸ New project` (N6). Two types use it, for the same reason from
    * opposite ends: neither is a PRODUCTION a writer chooses between.
@@ -270,8 +298,10 @@ export interface ProjectType {
    * so a list can never offer a row the Format refuses.
    */
   standaloneFormatIds?: readonly string[]
+  /** The view a project of this type opens on, by the view's id. Absent is the writing. */
+  opensOn?: `type.${string}`
   /** The tree's root nodes for this type, in display order. */
-  rootNodes: readonly ProjectRootNodeId[]
+  rootNodes: readonly (ProjectRootNodeId | ProjectDocumentsNode)[]
   /**
    * The nodes shown under EACH of this type's documents, in display order (ADR 0037).
    * Absent or empty means a document row expands to its own records and nothing else,
@@ -443,130 +473,6 @@ export const LONG_VIDEO_PROJECT_TYPE: ProjectType = {
   // the scene card. They are the ones a script is written with (ADR 0192).
   craftProfileId: 'craft.story-structure',
   publishRecipeId: 'publish.long-video',
-}
-
-/**
- * THE CAMPAIGN — the first project type that is not a video (roadmap row 0, ADR 0158).
- *
- * A copywriter's unit of work is not a document. It is ONE IDEA that has to become thirty
- * assets, on several platforms, in two languages, approved by a client and built by a
- * designer — and the pain no tool solves is that those assets drift apart from the idea
- * and from each other (`reference/copywriting-studio/01-pains-and-answers.md` §1). So a
- * Campaign project is not a folder of copy: it is one **Message** and the assets cut from
- * it, each keeping the birth record of the sentence it came from (ADR 0149 phases 1–2).
- *
- * That is why the Message is the landing seed and the only document capped at one. Assets
- * are deliberately NOT capped: a campaign has as many as the work needs, which is the
- * difference between this type and the video's one-script rule (ADR 0029).
- *
- * WHAT IT DELIBERATELY DOES NOT DECLARE, each an absence with a reason:
- *  · NO `packagingProfileId`. YouTube's published limits are a fact about YouTube. A
- *    campaign's destinations — the search-ad card, the result row, the inbox row — are
- *    real and are the next unit's, each a profile of its own that declares its own
- *    fields, caps and postures (part 2 §5's first new seam). Borrowing the video's would
- *    be exactly the assumption this type exists to break.
- *  · NO spoken anything. No teleprompter, no shot list, no captions, no Shorts, no spoken
- *    clock — and none of that is written as a rule about campaigns. Every one of those
- *    instruments already follows the FORMAT's own surface and declared capabilities
- *    (ADR 0081, ADR 0149 phase 2b), so they gate themselves off.
- *  · It DOES declare a `deliverablesProfileId` since ADR 0213, and that line is the
- *    correction of an absence this ADR originally recorded on purpose. The reason given
- *    then was that the designer's per-asset notes were a unit of their own; they shipped
- *    as a section field declared by the publish recipe (ADR 0195), not as a deliverable
- *    node, so nothing was waiting on them. What the absence cost meanwhile was the
- *    Arabic: with no profile there is no Deliverables view, and a copywriter could not
- *    write a campaign's second language anywhere in the app.
- */
-export const CAMPAIGN_PROJECT_TYPE: ProjectType = {
-  id: 'project.campaign',
-  label: 'Campaign',
-  blurb: 'One message, and every asset cut from it, handed over as one deck.',
-  documents: [{ title: 'Message', formatId: 'format.message', landing: true }],
-  // NO `singleDocumentFormatIds`, and the line that used to sit here said "One Message
-  // per campaign … a second message is a second campaign" (ADR 0158). That is no longer
-  // true and is amended rather than softened (ADR 0231): a copywriter writes two or three
-  // whole alternatives from the same brief and culls to the one the client sees — "never
-  // send one" (`research/copywriting-discovery-client-side-edges-and-unbuilt.md` F5) — so
-  // the job holds every one of them. What the cap was really carrying is below: exactly
-  // one Message is live, and the assets are read against that one.
-  liveDocumentFormatId: 'format.message',
-  // The campaign's from-scratch documents (ADR 0207, ADR 0212, ADR 0231): a naming sheet
-  // and a product-strings sheet are both written FOR the message rather than cut from its
-  // prose, which is the Short's relation to an episode one medium over. The MESSAGE joins
-  // them because a second Message is a whole alternative written from the same brief, not
-  // a document cut from the first — the same "related by production, not derivation" the
-  // Short's own declaration rests on. Uncapped, like every other asset.
-  standaloneFormatIds: ['format.message', 'format.naming', 'format.microcopy'],
-  // `terms` is declared here for the same reason every other shipped type declares it
-  // (ADR 0186): a campaign carries the brand's own names, a coined product name and the
-  // spelling this campaign has settled on, and none of those is a word any dictionary
-  // holds. The guard in `namesAndTerms.test.ts` makes a new type decide rather than
-  // inherit; this type decides yes.
-  rootNodes: ['brief', 'documents', 'sequence', 'materials', 'terms', 'keywords'],
-  documentNodes: ['deliverables'],
-  // All three, because all three are the campaign's own pain (ADR 0193): the pillars the
-  // Message declares and an asset does not carry, a promise made in one document that no
-  // other keeps, and a proof nothing draws on. The Message's `laneRole` and `proofRole`
-  // are the other half of the declaration (`formats.ts`).
-  jobObservations: ['pillar', 'payoff', 'proof'],
-  /*
-   * ONE WORDING RULE TO START WITH: the certainty words (ADR 0227, ruling the A24 line
-   * ADR 0223 §3 item 4 made). A campaign's copy reaches for a word that promises a
-   * result, and the rule says beside it that a certainty word needs a proof. The studio
-   * never judges whether the proof is there or whether it holds — the finding says the
-   * word is here and the reason the writer's brand gave, and stops (ADR 0004).
-   *
-   * WHY THESE WORDS AND NOT THE OBVIOUS ONES. "Best", "leading", "premier", "best
-   * selling", "no 1" and "number one" are already the superlative check's, from the one
-   * regulator that publishes an enumeration (`checks.ts`, `research/superlative-and-
-   * unsupported-claims.md`). Restating them here would report one word twice on one
-   * span, so the list holds the certainty words no published list holds — which is
-   * exactly why they are the WRITER's rule rather than the studio's check.
-   *
-   * THE ARABIC IS NOT A TRANSLATION OF THE ENGLISH, and it carries الأفضل where the
-   * English does not. `ARABIC_SUPERLATIVES` is empty on purpose, because no regulator in
-   * the region publishes a list and `checks.ts` refuses to invent one; a writer's own
-   * rule is the studio's answer to that silence, and it is the writer's to edit.
-   */
-  constraints: [
-    {
-      id: 'say-instead',
-      rules: [
-        {
-          avoid: ['guaranteed', 'always', 'proven', 'risk free', 'مضمون', 'دائما', 'الأفضل'],
-          reason: 'A certainty word needs a proof beside it.',
-        },
-      ],
-    },
-  ],
-  // Empty on purpose, exactly as the video type's is — see the field's own note. The set
-  // is declared by each Format, and the recipe is named by `publishRecipeId` below.
-  deliverableSetIds: [],
-  // The client's brief, in the six lines a copy deck's own front matter recaps (ADR 0026,
-  // ADR 0158): what the copy must do, the one idea, who it is for, what they should do,
-  // the tone of voice, and what must and must not be said.
-  briefProfileId: 'brief.campaign',
-  // A campaign's emails are written to be read one after another, so the job carries
-  // the order, the spacing and the reason for each step (ADR 0205). The video type
-  // declares none: a Short and a newsletter cut from one script are alternatives, not
-  // a series.
-  sequenceProfileId: 'sequence.email',
-  // What a campaign hands over that is DERIVED from the copy: the other languages it
-  // runs in, and nothing else (ADR 0213). The profile declares one node and declines
-  // every video-shaped field, which is what made it a pack-contract change rather than
-  // one line: the shot columns, footage vocabulary, caption norms, short columns and
-  // frame are optional now, so a kind that is never shot declares none of them.
-  deliverablesProfileId: 'deliverables.campaign',
-  // What a hand-off folder for a campaign holds: the deck — the Message and every asset,
-  // each in its own folder — and the writer's own material named and left behind
-  // (ADR 0027).
-  // The published copy structures, ordered by the two closed choices on the brief
-  // (ADR 0192). The story-structure methods are NOT offered here: an act ruler measures
-  // a drama in acts and the fifteen-step sheet is a story's, and a campaign tells no
-  // story — the same reason this type's brief declares no story spine. Offering them
-  // anyway is one word in this field.
-  craftProfileId: 'craft.copy-structure',
-  publishRecipeId: 'publish.campaign',
 }
 
 /** The document a new project of this type opens on — its landing seed, or the first. */

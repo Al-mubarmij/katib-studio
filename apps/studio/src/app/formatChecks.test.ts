@@ -8,7 +8,8 @@ import {
   type CheckId,
   type StudioDocument,
 } from '@katib/core'
-import { briefProfiles, formatFor, listFormats, MESSAGE_FORMAT } from '@katib/packs'
+import { briefProfiles, formatFor, listFormats } from '@katib/packs'
+import { MESSAGE_FORMAT } from '@katib/packs/campaign'
 
 /**
  * A FORMAT DECLARES WHICH CHECKS RUN OVER IT (ADR 0191).

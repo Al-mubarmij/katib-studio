@@ -1,29 +1,20 @@
 /**
  * The pack registries — formats and project types are DATA, resolved by id (ADR 0002).
- * First-party only for now: no plugin SDK, no marketplace, no dynamic loading
- * (salvage §5 — first-party packs are the correct end state for now).
+ * First-party only for now: no plugin SDK, no marketplace (salvage §5 — first-party packs
+ * are the correct end state for now). A type whose records arrive with a project of its kind
+ * is read here beside the ones the start holds (`lateTypes.ts`).
  */
 import { sourceRoleLabelFor, type Format } from '@katib/core'
 import {
   ARTICLE_FORMAT,
-  GOOGLE_SEARCH_AD_FORMAT,
-  LINE_SHEET_FORMAT,
-  LANDING_PAGE_FORMAT,
   LONG_VIDEO_FORMAT,
-  MESSAGE_FORMAT,
-  META_AD_FORMAT,
-  MICROSOFT_SEARCH_AD_FORMAT,
-  MICROCOPY_FORMAT,
-  NAMING_FORMAT,
   NEWSLETTER_FORMAT,
-  SALES_PAGE_FORMAT,
   SHORT_VIDEO_FORMAT,
   THREAD_FORMAT,
-  WEB_PAGE_FORMAT,
 } from './formats'
+import { LATE_TYPES, arrivedTypes } from './lateTypes'
 import {
   BLANK_PROJECT_TYPE,
-  CAMPAIGN_PROJECT_TYPE,
   LONG_VIDEO_PROJECT_TYPE,
   landingSeed,
   type ProjectType,
@@ -39,54 +30,38 @@ const FORMATS: Record<string, Format> = {
   // only because the Video script's own `repurposeTargets` names them.
   [THREAD_FORMAT.id]: THREAD_FORMAT,
   [ARTICLE_FORMAT.id]: ARTICLE_FORMAT,
-  // Roadmap row 0's Format (ADR 0158) — the Campaign's source document, and the first
-  // here that belongs to no video's job. Registered like any other, so `formatFor`
-  // resolves it and File ▸ New lists it with the rest.
-  [MESSAGE_FORMAT.id]: MESSAGE_FORMAT,
-  // The campaign's ad assets (ADR 0206), registered like every other Format so
-  // `formatFor` resolves them and a document written in one is an ordinary document.
-  // They are reachable only as a repurpose target — the Message's own
-  // `repurposeTargets` names them — because none of them declares `standaloneCreation`:
-  // an ad set that is not cut from a Message is an ad set cut from nothing.
-  [GOOGLE_SEARCH_AD_FORMAT.id]: GOOGLE_SEARCH_AD_FORMAT,
-  [MICROSOFT_SEARCH_AD_FORMAT.id]: MICROSOFT_SEARCH_AD_FORMAT,
-  [META_AD_FORMAT.id]: META_AD_FORMAT,
-  // M14's Format (ADR 0207) — the campaign's names and taglines. Registered like any
-  // other; which project type OFFERS it from scratch is the type's own declaration
-  // (`standaloneFormatIds`), never this registry's business.
-  [NAMING_FORMAT.id]: NAMING_FORMAT,
-  // C6's Format (ADR 0214) — the campaign's load-bearing lines, and the first home the
-  // studio gives the organic social caption. Registered like any other; it is offered
-  // where the Message names it as a repurpose target, and nowhere else.
-  [LINE_SHEET_FORMAT.id]: LINE_SHEET_FORMAT,
-  // The page an ad sends people to (ADR 0211) — the other half of the campaign's first
-  // two assets, registered on the same terms: derive-only, because a landing page written
-  // for no campaign is a page with no offer on it.
-  [LANDING_PAGE_FORMAT.id]: LANDING_PAGE_FORMAT,
-  // The campaign's web page (ADR 0210), registered like every other Format so `formatFor`
-  // resolves it and a page is an ordinary document. Reachable only as a repurpose target —
-  // the Message's own `repurposeTargets` names it — because it declares no
-  // `standaloneCreation`: a page cut from no message is a page with nothing to say.
-  [WEB_PAGE_FORMAT.id]: WEB_PAGE_FORMAT,
-  // C4's Format (ADR 0212) — the campaign's product strings. Registered like any other;
-  // which project type OFFERS it from scratch is the type's own declaration.
-  [MICROCOPY_FORMAT.id]: MICROCOPY_FORMAT,
-  // The campaign's long sales page (ADR 0216), registered like every other Format so
-  // `formatFor` resolves it and a sales page is an ordinary document on the one canvas.
-  // Reachable only as a repurpose target — the Message's own `repurposeTargets` names it —
-  // because it declares no `standaloneCreation`: a page that sells nothing in particular
-  // is a page with nothing to say.
-  [SALES_PAGE_FORMAT.id]: SALES_PAGE_FORMAT,
 }
 
-/** Every registered format, in registration order — for the "start any format" picker (ADR 0007). */
+/** Every registered format whose record is here, in registration order. */
 export function listFormats(): Format[] {
-  return Object.values(FORMATS)
+  return [...Object.values(FORMATS), ...arrivedTypes().flatMap(({ formats }) => formats)]
+}
+
+/** Those of the types a writer may start: what a list of all of them shows (ADR 0007), once
+ *  `fetchOfferedTypeData` has brought them. */
+export function listOfferedFormats(): Format[] {
+  return [...Object.values(FORMATS), ...arrivedTypes().flatMap(({ type, formats }) => (type.hidden ? [] : formats))]
+}
+
+/**
+ * The Formats that can be started from scratch, for `File > Add document`'s greyed rows with
+ * no project open. A late type's are named by the start's own record of it.
+ */
+export function listStandaloneFormats(): { id: string; label: string; standaloneCreation: true }[] {
+  return [
+    ...Object.values(FORMATS).filter(({ standaloneCreation }) => standaloneCreation),
+    ...LATE_TYPES.flatMap(({ hidden, startsBlank }) => (hidden ? [] : startsBlank)),
+  ].map(({ id, label }) => ({ id, label, standaloneCreation: true }))
 }
 
 /** Strict lookup for callers that must distinguish an unknown id from the fallback policy. */
 export function findFormat(id: string): Format | undefined {
-  return FORMATS[id]
+  if (FORMATS[id]) return FORMATS[id]
+  for (const { formats } of arrivedTypes()) {
+    const found = formats.find((format) => format.id === id)
+    if (found) return found
+  }
+  return undefined
 }
 
 /**
@@ -94,7 +69,7 @@ export function findFormat(id: string): Format | undefined {
  * never crashes the shell (the fallback-pack rule; salvage §6).
  */
 export function formatFor(id: string): Format {
-  return FORMATS[id] ?? LONG_VIDEO_FORMAT
+  return findFormat(id) ?? LONG_VIDEO_FORMAT
 }
 
 /* ---- project types (ADR 0023) ------------------------------------------------
@@ -105,10 +80,15 @@ export function formatFor(id: string): Format {
  */
 const PROJECT_TYPES: Record<string, ProjectType> = {
   [LONG_VIDEO_PROJECT_TYPE.id]: LONG_VIDEO_PROJECT_TYPE,
-  // The second PRODUCTION a writer can start, and the first that is not a video (roadmap
-  // row 0, ADR 0158). Not hidden — it is a production kind, so it belongs in File ▸ New
-  // project, which is exactly what this line does and the only code change it needs.
-  [CAMPAIGN_PROJECT_TYPE.id]: CAMPAIGN_PROJECT_TYPE,
+  // The productions whose records arrive with a project of their kind, the Campaign first
+  // (roadmap row 0, ADR 0158). Until then each is its name and its line, and no more
+  // (`lateTypes.ts`); `resolve` below puts the whole record in its place.
+  ...Object.fromEntries(
+    LATE_TYPES.map(({ id, label, blurb, hidden }) => [
+      id,
+      { id, label, blurb, hidden, documents: [], rootNodes: [], deliverableSetIds: [] } satisfies ProjectType,
+    ]),
+  ),
   // Registered and resolvable like any other, but `hidden`: it is the FALLBACK every
   // untyped project and every unknown pack id resolves to (`projectTypeFor` below), not
   // a production a writer picks. Removing it would orphan those projects; offering it
@@ -119,6 +99,10 @@ const PROJECT_TYPES: Record<string, ProjectType> = {
   // the New project rows; it is offered from Help instead (N6).
   [TUTORIAL_PROJECT_TYPE.id]: TUTORIAL_PROJECT_TYPE,
 }
+
+/** A type's whole record where it has arrived, else what the start holds of it. */
+const resolve = (id: string): ProjectType | undefined =>
+  arrivedTypes().find(({ type }) => type.id === id)?.type ?? PROJECT_TYPES[id]
 
 /**
  * The types the New project window offers — every registered type that is not hidden.
@@ -132,12 +116,12 @@ const PROJECT_TYPES: Record<string, ProjectType> = {
  * so a type can never be offered on one screen and withheld on another.
  */
 export function listOfferedProjectTypes(): ProjectType[] {
-  return Object.values(PROJECT_TYPES).filter((type) => type.hidden !== true)
+  return listProjectTypes().filter((type) => type.hidden !== true)
 }
 
 /** Every registered project type, in registration order — hidden ones included. */
 export function listProjectTypes(): ProjectType[] {
-  return Object.values(PROJECT_TYPES)
+  return Object.keys(PROJECT_TYPES).flatMap((id) => resolve(id) ?? [])
 }
 
 /**
@@ -193,7 +177,7 @@ export function formatsOfProjectType(type: ProjectType): Format[] {
   while (queue.length > 0) {
     const id = queue.shift() as string
     if (held.has(id)) continue
-    const format = FORMATS[id]
+    const format = findFormat(id)
     if (!format) continue
     held.set(id, format)
     queue.push(...format.repurposeTargets)
@@ -224,7 +208,7 @@ export function documentWordFor(type: ProjectType, open?: Format | null): string
 
 /** Strict lookup for callers that must tell an unknown id apart from the fallback policy. */
 export function findProjectType(id: string): ProjectType | undefined {
-  return PROJECT_TYPES[id]
+  return resolve(id)
 }
 
 /**
@@ -236,5 +220,5 @@ export function findProjectType(id: string): ProjectType | undefined {
  */
 export function projectTypeFor(id: string | null | undefined): ProjectType {
   if (!id) return BLANK_PROJECT_TYPE
-  return PROJECT_TYPES[id] ?? BLANK_PROJECT_TYPE
+  return resolve(id) ?? BLANK_PROJECT_TYPE
 }

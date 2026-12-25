@@ -10,12 +10,7 @@ import {
   type StudioDocument,
 } from '@katib/core'
 import {
-  CAMPAIGN_BRIEF_PROFILE,
-  CAMPAIGN_PROJECT_TYPE,
   LONG_VIDEO_PROJECT_TYPE,
-  MESSAGE_FORMAT,
-  MICROCOPY_FORMAT,
-  NAMING_FORMAT,
   findFormat,
   formatFor,
   listFormats,
@@ -23,6 +18,13 @@ import {
   publishLanguageFor,
   standaloneFormatsFor,
 } from '@katib/packs'
+import {
+  CAMPAIGN_BRIEF_PROFILE,
+  CAMPAIGN_PROJECT_TYPE,
+  MESSAGE_FORMAT,
+  MICROCOPY_FORMAT,
+  NAMING_FORMAT,
+} from '@katib/packs/campaign'
 import { exportLabelsFor } from '@/pages/editor/deliverables/exportLabels'
 
 /** The developer's file, built exactly the way the packet engine builds it. */

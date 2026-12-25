@@ -38,7 +38,7 @@ import { LIMITS_ON_USE } from '@katib/core/sharedProject/limits'
 import {
   LONG_VIDEO_DELIVERABLES_PROFILE,
   YOUTUBE_PACKAGING_PROFILE,
-  listFormats,
+  listOfferedFormats,
 } from '@katib/packs'
 
 /* ---- the shape of a page --------------------------------------------------- */
@@ -1287,7 +1287,7 @@ function formatsPage(): HelpPage {
         // (ADR 0042 §1) where that pace comes from, the same citation `tempoSource`
         // carries everywhere else, so this page cannot print a bare number the rest of
         // the studio always labels.
-        items: listFormats().map((format) => ({
+        items: listOfferedFormats().map((format) => ({
           term: format.label,
           note:
             !statesAPace(format)
@@ -1335,7 +1335,7 @@ function formatsPage(): HelpPage {
  * one's menu row in that Format's own source role.
  */
 function repurposingPage(): HelpPage {
-  const formats = listFormats()
+  const formats = listOfferedFormats()
   const sources = formats.filter((format) => repurposeTargetsFor(format, formats).length > 0)
   // Every Format any source turns into, deduped, in the order the sources declare them.
   const targets = sources.flatMap((format) => repurposeTargetsFor(format, formats))

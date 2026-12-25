@@ -253,6 +253,13 @@ export interface StructurePart {
    * middle parts: its heading starts empty, and its role has no word on the page.
    */
   title: string
+  /**
+   * The role's word on the page where it is not the part's name: an Arabic episode's topic
+   * starts with an empty heading, and is a «محور» once the writer has named it (ADR 0238).
+   */
+  word?: string
+  /** `false` gives the role its word in this language and starts no document with the part. */
+  seed?: false
 }
 
 /**
@@ -329,6 +336,16 @@ export interface Format {
    * core's `seedStructure`, `roleWordIn` and `withStructureIn` (`structureInLanguage.ts`).
    */
   structureIn?: Readonly<Record<string, readonly StructurePart[]>>
+  /**
+   * The parts a new document starts with, where they are not each seeding slot of
+   * `structureTemplate` once (ADR 0238): an interview starts with two topics, and a page of
+   * ideas with one part that has no job and no name. A language's own structure above is
+   * read first.
+   */
+  starts?: readonly StructurePart[]
+  /** The parts go by their names in the project's language wherever the studio lists them, the
+   *  Inspector and the outline included, not only beside a heading (ADR 0238). */
+  partsInLanguage?: true
   timelineLanes: TimelineLane[]
   /** Preview lens ids; the first is the Format's native default. */
   previewLenses: string[]

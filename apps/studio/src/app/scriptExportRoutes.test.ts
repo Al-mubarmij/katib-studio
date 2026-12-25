@@ -6,11 +6,11 @@ import { exportMenuEntries, type ExportPresetId } from '@katib/core'
 import {
   ARTICLE_FORMAT,
   LONG_VIDEO_FORMAT,
-  MESSAGE_FORMAT,
   NEWSLETTER_FORMAT,
   SHORT_VIDEO_FORMAT,
   THREAD_FORMAT,
 } from '@katib/packs'
+import { MESSAGE_FORMAT } from '@katib/packs/campaign'
 import { commandEnabled, resolveCommands, type CommandContext } from './commands'
 
 // A guard that reads the whole source tree takes seconds when other work shares the

@@ -69,6 +69,21 @@ and Arabic press-release wires for boilerplate.
 | **Proof** (campaign message) | A number, a result, or a customer's own words a claim can rest on | **None found for the specific "reason to believe"/"proof point" marketing sense.** General Arabic vocabulary for "proof"/"evidence" exists ("دليل", "إثبات", "برهان"), and Arabic rhetoric has a real classical distinction between "التصور" (conception) and "التصديق" (assent/belief) — but no Arabic marketing/advertising source was found using any of these, or a compound of them, as a named category for a campaign's supporting numbers/results/testimonials the way English marketing names "reasons to believe" or "proof points." Advertising-regulation sources (Saudi medical-device advertising rules) discuss the DUTY not to make unsubstantiated claims, but do not name the substantiating evidence itself as a category. | None | hbrarabic.com (عبء الإثبات — a legal, not marketing, sense; إثبات المفهوم — Proof of Concept, a different concept); no Arabic marketing source found naming "reason to believe"/"proof point", checked 2026-09-05 |
 | **Boilerplate** (campaign message) | The standing "about the company" paragraph at the end of a press release or asset | **"نبذة عن الشركة"** (a brief about the company) — settled. Confirmed as the live, standard heading across multiple REAL Arabic-language press releases distributed on PRNewswire's own Arabic wire (prnewswire.com/ae/ar — a genuine Arabic press-release wire, exactly the source class this brief asked for), and explicitly described in Arabic press-release-writing guidance as "فقرة موجزة وثابتة تصف شركتك... تتكرر هذه الفقرة في جميع بياناتك الصحفية" (a concise, FIXED paragraph describing your company... repeated across all your press releases) — matching the English "boilerplate" concept exactly, both the content and the reuse-unchanged practice. | Settled (a real press-release wire's own live usage across multiple releases, plus explicit trade guidance describing the exact reuse convention) | site-search across prnewswire.com/ae/ar/news-releases/* (8 real live Arabic press releases using "نبذة عن" as a heading); thedar.ai/ar/blogs/how-to-write-a-successful-press-release (title/snippet, fetch blocked), checked 2026-09-05 |
 
+## A podcast's parts (2026-12-25, for ADR 0238)
+
+From sources read for ADR 0238 and ADR 0243; nothing here is composed.
+
+| Part | Arabic | Where it stands |
+|---|---|---|
+| Intro | «المقدمة» | the opening of an Arabic script, as the video script's (ADR 0243 §2) |
+| Topic | «محور», plural «محاور» | Thmanyah on *Sqrat*'s interviews, 2022-10-23: "معتمدًا على المحاور ذاتها التي عملنا على إعدادها" (`../reference/podcast-grounding-work-2026-09-25.md`, X2) |
+| Section | «القسم» | the table above |
+| Break | «فاصل», plural «الفواصل» | Thmanyah on sound in podcasts, 2022-08-21: "لحظات الصمت، والفواصل" (the same file, X5) |
+| The episode | «الحلقة» | Thmanyah, 2022-08-07 and 2022-10-23: "إعداد حلقة", "بعد 100 حلقة" (the same file, X2, X3) |
+| Outro | «الخاتمة» | the close of an Arabic script, as the video script's (ADR 0243 §2) |
+
+No attested word was found for a sponsor read in the pass of 2026-09-25, or for the headings of a guest's page and of what a guest is told before a recording (two searches, 2026-12-25). A sponsor read has none; the others start as a first pass (row A12 of the owner's queue) and no delivery prints them as a label.
+
 ## Found along the way
 
 - **The studio already ships a THIRD live form of "Hook," in a different context, that this

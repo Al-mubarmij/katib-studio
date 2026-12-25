@@ -1,4 +1,4 @@
-import { projectViewTitle, type ProjectViewId } from './projectTreeModel'
+import { projectViewTitle, type StudioViewId } from './projectTreeModel'
 
 /**
  * The middle pane for a project view whose DATA this project does not have.
@@ -20,11 +20,11 @@ import { projectViewTitle, type ProjectViewId } from './projectTreeModel'
  * form this view transcribes.
  */
 interface ProjectNodeViewProps {
-  view: ProjectViewId
+  view: StudioViewId
 }
 
 /** What each view is for, and why this project has nothing in it. Its name is `projectViewTitle`. */
-const VIEWS: Record<ProjectViewId, { blurb: string; note: string }> = {
+const VIEWS: Record<StudioViewId, { blurb: string; note: string }> = {
   terms: {
     blurb:
       'The words this project spells its own way: the people in it, the places, and any term it coined.',

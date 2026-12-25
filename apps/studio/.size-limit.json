@@ -169,7 +169,10 @@
       "!dist/assets/readLenses-*.js",
       "!dist/assets/sourceDrag-*.js",
       "!dist/assets/briefWords-*.js",
-      "!dist/assets/toastFoot-*.js"
+      "!dist/assets/toastFoot-*.js",
+      "!dist/assets/campaign-*.js",
+      "!dist/assets/podcast-*.js",
+      "!dist/assets/podcastParts-*.js"
     ],
     "limit": "484.5 kB",
     "gzip": true
@@ -273,7 +276,7 @@
   {
     "name": "Shelf chunk (gzip, on demand)",
     "path": "dist/assets/Shelf-*.js",
-    "limit": "6.6 kB",
+    "limit": "6.7 kB",
     "gzip": true
   },
   {
@@ -563,7 +566,7 @@
   {
     "name": "Editor's phone screens chunk (gzip, on demand)",
     "path": "dist/assets/editorScreens-*.js",
-    "limit": "4.65 kB",
+    "limit": "4.8 kB",
     "gzip": true
   },
   {
@@ -773,7 +776,7 @@
   {
     "name": "Properties on a phone chunk (gzip, on demand)",
     "path": "dist/assets/propertiesSheet-*.js",
-    "limit": "9.4 kB",
+    "limit": "9.5 kB",
     "gzip": true
   },
   {
@@ -1181,7 +1184,7 @@
   {
     "name": "A brief's words in the writing's language chunk (gzip, on demand)",
     "path": "dist/assets/briefWords-*.js",
-    "limit": "1 kB",
+    "limit": "1.1 kB",
     "gzip": true
   },
   {
@@ -1302,7 +1305,7 @@
       "dist/assets/historyAndCuts-*.css",
       "dist/assets/phoneReadAloud-*.css"
     ],
-    "limit": "152.2 kB",
+    "limit": "153.3 kB",
     "gzip": true
   },
   {
@@ -1324,6 +1327,24 @@
     "name": "Mode button and review box stylesheet (gzip, on demand)",
     "path": "dist/assets/suggesting-*.css",
     "limit": "0.48 kB",
+    "gzip": true
+  },
+  {
+    "name": "The Campaign's records chunk (gzip, on demand)",
+    "path": "dist/assets/campaign-*.js",
+    "limit": "7.7 kB",
+    "gzip": true
+  },
+  {
+    "name": "The podcast's records chunk (gzip, on demand)",
+    "path": "dist/assets/podcast-*.js",
+    "limit": "2.3 kB",
+    "gzip": true
+  },
+  {
+    "name": "The podcast's parts chunk (gzip, on demand)",
+    "path": "dist/assets/podcastParts-*.js",
+    "limit": "0.1 kB",
     "gzip": true
   },
   {

@@ -6,6 +6,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./campaign": "./src/campaign.ts",
+    "./podcast": "./src/podcast.ts",
     "./pagesToSend": "./src/pagesToSend.ts"
   },
   "scripts": {

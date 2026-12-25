@@ -45,6 +45,11 @@ const ALWAYS_LOADED_ROOTS = [ENTRY, join(STUDIO_ROOT, 'src/pages/editor/EditorPa
 
 /** Each surface a writer OPENS, the module that is its chunk, and the row that measures it. */
 const ON_DEMAND: readonly { surface: string; module: string; row: string | null }[] = [
+  // A project type whose records come with its project (`packs/src/lateTypes.ts`, ADR 0238), and
+  // what a type puts into the editor's openings (`pages/editor/typeParts.ts`).
+  { surface: 'the Campaign’s records', module: 'packages/packs/src/campaign.ts', row: "The Campaign's records chunk (gzip, on demand)" },
+  { surface: 'the podcast’s records', module: 'packages/packs/src/podcast.ts', row: "The podcast's records chunk (gzip, on demand)" },
+  { surface: 'the podcast’s parts', module: 'apps/studio/src/pages/editor/podcast/podcastParts.ts', row: "The podcast's parts chunk (gzip, on demand)" },
   {
     surface: 'the editor',
     module: 'apps/studio/src/pages/editor/EditorPage.tsx',
@@ -595,7 +600,9 @@ function resolveSpecifier(specifier: string, fromFile: string): string | null {
   if (specifier.endsWith('.css')) return null
   let base: string
   if (specifier.startsWith('@katib/')) {
-    base = join(REPO_ROOT, 'packages', specifier.slice('@katib/'.length), 'src/index')
+    // `@katib/packs/campaign` is a module of the package, and `@katib/packs` its index.
+    const [name, module = 'index'] = specifier.slice('@katib/'.length).split('/')
+    base = join(REPO_ROOT, 'packages', name!, 'src', module)
   } else if (specifier.startsWith('@/')) {
     base = join(STUDIO_ROOT, 'src', specifier.slice(2))
   } else if (specifier.startsWith('.')) {

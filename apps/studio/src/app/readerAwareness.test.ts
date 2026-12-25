@@ -9,8 +9,6 @@ import {
 import { craftTemplate } from '@katib/core/craftCatalogue'
 import {
   BLANK_PROJECT_TYPE,
-  CAMPAIGN_BRIEF_PROFILE,
-  CAMPAIGN_PROJECT_TYPE,
   LONG_VIDEO_BRIEF_PROFILE,
   LONG_VIDEO_PROJECT_TYPE,
   TUTORIAL_PROJECT_TYPE,
@@ -20,6 +18,7 @@ import {
   craftProfiles,
   listProjectTypes,
 } from '@katib/packs'
+import { CAMPAIGN_BRIEF_PROFILE, CAMPAIGN_PROJECT_TYPE } from '@katib/packs/campaign'
 
 /**
  * THE READER IN THE BRIEF (ADR 0192) — the two seams this unit opened, guarded where
@@ -94,6 +93,12 @@ describe('the closed-choice brief field', () => {
 describe('the craft catalogue, declared per project type', () => {
   it('gives every project type a profile that exists', () => {
     for (const type of listProjectTypes()) {
+      // A show names none: the story structures measure a drama (ADR 0238). Its Method list
+      // still offers the writer's own constraints.
+      if (type.id === 'project.podcast') {
+        expect(type.craftProfileId).toBeUndefined()
+        continue
+      }
       expect(
         craftProfileFor(type.craftProfileId),
         `${type.id} names a craft profile nothing resolves`,

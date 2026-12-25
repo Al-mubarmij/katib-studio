@@ -36,6 +36,19 @@ import {
 /* ---- the pack data ------------------------------------------------------------- */
 
 /** What each first-party Format carries under Deliverables, in declared order. */
+/** What any spoken document carries that cannot mark a Short. */
+const SPOKEN: readonly string[] = [
+  'deliverable.shot-list',
+  'deliverable.on-screen-text',
+  'deliverable.quote-cards',
+  'deliverable.captions',
+  'deliverable.translations',
+  'deliverable.dubbing-script',
+  'deliverable.pronunciation',
+  'deliverable.teaser',
+  'deliverable.handoff',
+]
+
 const DELIVERABLES_BY_FORMAT: Record<string, readonly string[]> = {
   'format.long-video': [
     'deliverable.shot-list',
@@ -86,6 +99,16 @@ const DELIVERABLES_BY_FORMAT: Record<string, readonly string[]> = {
   'format.lines': ['deliverable.translations', 'deliverable.handoff'],
   // The campaign's landing page (ADR 0211). Written, not shot or spoken, so the same two.
   'format.landing-page': ['deliverable.translations', 'deliverable.handoff'],
+  // A show's (ADR 0238), as they would stand in a video's job: what is spoken keeps what any
+  // spoken document does, and its own pages carry what the written Formats carry. A podcast
+  // project declares its own list, which has none of the shoot's.
+  'format.podcast-interview': SPOKEN,
+  'format.podcast-conversation': SPOKEN,
+  'format.podcast-solo': SPOKEN,
+  'format.podcast-template': SPOKEN,
+  'format.podcast-ideas': ['deliverable.translations', 'deliverable.handoff'],
+  'format.podcast-questions': ['deliverable.translations', 'deliverable.handoff'],
+  'format.podcast-guest': ['deliverable.translations', 'deliverable.handoff'],
   // The campaign's web page (ADR 0210). Written, not shot or spoken, so the same two —
   // and the row is here rather than derived for the reason the header gives: when a
   // Format's scope changes, a person should have to look.

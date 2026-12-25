@@ -105,7 +105,7 @@ export default defineConfig({
     include: ['src/**/*.{test,spec}.{ts,tsx}'],
     // jsdom lacks the two measuring calls and the Web Animations API; this fills them
     // in so a real-browser behaviour cannot read as a test-only crash. See its header.
-    setupFiles: ['./src/testBrowserGaps.ts', './src/testCleanup.ts', './src/testWaits.ts'],
+    setupFiles: ['./src/testBrowserGaps.ts', './src/testCleanup.ts', './src/testWaits.ts', './src/testTypeData.ts'],
     // One named test timeout, 20 s, replacing vitest's 5 s. The suite's integration tests
     // render the real app in jsdom (the shell, the editor, ProseMirror). Measured with the
     // machine busy (load 19 to 36 on 8 cores, other agents building at the same time), a

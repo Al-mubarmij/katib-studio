@@ -16,11 +16,8 @@
  */
 import { describe, expect, it } from 'vitest'
 import {
-  CAMPAIGN_DELIVERABLES_PROFILE,
-  CAMPAIGN_PROJECT_TYPE,
   LONG_VIDEO_DELIVERABLES_PROFILE,
   LONG_VIDEO_PROJECT_TYPE,
-  MESSAGE_FORMAT,
   deliverableNodesFor,
   deliverablesProfileFor,
   dubbingWordsFor,
@@ -29,6 +26,11 @@ import {
   profileDataGaps,
   type DeliverablesProfile,
 } from '@katib/packs'
+import {
+  CAMPAIGN_DELIVERABLES_PROFILE,
+  CAMPAIGN_PROJECT_TYPE,
+  MESSAGE_FORMAT,
+} from '@katib/packs/campaign'
 import { exportLabelsFor } from '@/pages/editor/deliverables/exportLabels'
 
 describe('every shipped deliverables profile', () => {

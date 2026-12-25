@@ -16,6 +16,7 @@ import {
   LONG_VIDEO_FORMAT,
   deliverableSetsForFormat,
   listFormats,
+  projectTypeFor,
 } from '@katib/packs'
 import { exportLabelsFor } from '../deliverables/exportLabels'
 
@@ -344,8 +345,20 @@ const WITHHELD_BY_SURFACE: Record<string, readonly string[]> = {
   'format.sales-page': [],
 }
 
+/**
+ * A podcast's Formats declare no set until its hand-off is built (ADR 0238, P-3c). The type is
+ * hidden until then, and the first check below fails the day it is offered without one.
+ */
+const NO_SET_YET = listFormats().filter(({ family }) => family === 'podcast')
+const WITH_A_SET = listFormats().filter((format) => !NO_SET_YET.includes(format))
+
 describe('a Format may declare only a Deliverable Set whose deliverables it can produce', () => {
-  it.each(listFormats())('$id writes at least one file of every set it declares', (format) => {
+  it('a type whose Formats declare no set is not offered to writers', () => {
+    expect(NO_SET_YET.flatMap((format) => format.deliverableSetIds ?? [])).toEqual([])
+    expect(projectTypeFor('project.podcast').hidden).toBe(true)
+  })
+
+  it.each(WITH_A_SET)('$id writes at least one file of every set it declares', (format) => {
     const { definitions, unknownIds } = deliverableSetsForFormat(format)
     expect(unknownIds).toEqual([])
     expect(definitions.length).toBeGreaterThan(0)
@@ -358,7 +371,7 @@ describe('a Format may declare only a Deliverable Set whose deliverables it can 
     }
   })
 
-  it.each(listFormats())('$id leaves no file of a declared set unwritable', (format) => {
+  it.each(WITH_A_SET)('$id leaves no file of a declared set unwritable', (format) => {
     for (const definition of deliverableSetsForFormat(format).definitions) {
       const fit = fitOfSetForFormat(format, definition)
       // Not "every file is written" — a file whose data the writer never entered is
@@ -371,7 +384,7 @@ describe('a Format may declare only a Deliverable Set whose deliverables it can 
     }
   })
 
-  it.each(listFormats())('$id withholds exactly what the table says, and no more', (format) => {
+  it.each(WITH_A_SET)('$id withholds exactly what the table says, and no more', (format) => {
     const declared = WITHHELD_BY_SURFACE[format.id]
     expect(declared, `Format “${format.id}” has no row in WITHHELD_BY_SURFACE.`).toBeDefined()
     const withheld = deliverableSetsForFormat(format).definitions.flatMap(

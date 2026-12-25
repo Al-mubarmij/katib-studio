@@ -11,11 +11,7 @@ import {
   type StudioDocument,
 } from '@katib/core'
 import {
-  CAMPAIGN_BRIEF_PROFILE,
-  CAMPAIGN_PROJECT_TYPE,
-  CAMPAIGN_PUBLISH_RECIPE,
   LONG_VIDEO_PUBLISH_RECIPE,
-  MESSAGE_FORMAT,
   defaultPublishSelection,
   formatFor,
   landingSeed,
@@ -23,6 +19,12 @@ import {
   publishLanguageFor,
   publishRecipeFor,
 } from '@katib/packs'
+import {
+  CAMPAIGN_BRIEF_PROFILE,
+  CAMPAIGN_PROJECT_TYPE,
+  CAMPAIGN_PUBLISH_RECIPE,
+  MESSAGE_FORMAT,
+} from '@katib/packs/campaign'
 import { exportLabelsFor } from '@/pages/editor/deliverables/exportLabels'
 
 /**

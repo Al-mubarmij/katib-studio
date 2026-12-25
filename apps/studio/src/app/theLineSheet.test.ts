@@ -7,12 +7,8 @@ import {
   runChecks,
   type StudioDocument,
 } from '@katib/core'
-import {
-  LINE_SHEET_FORMAT,
-  MESSAGE_FORMAT,
-  findFormat,
-  listFormats,
-} from '@katib/packs'
+import { findFormat, listFormats } from '@katib/packs'
+import { LINE_SHEET_FORMAT, MESSAGE_FORMAT } from '@katib/packs/campaign'
 
 /**
  * THE LINE SHEET (roadmap C6, ADR 0214) — a campaign's load-bearing lines, and the first

@@ -1,12 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createDocument, manuscriptPrintHtml, setHandoffNote, type StudioDocument } from '@katib/core'
-import {
-  CAMPAIGN_PROJECT_TYPE,
-  LONG_VIDEO_PROJECT_TYPE,
-  MESSAGE_FORMAT,
-  findPublishRecipe,
-  landingSeed,
-} from '@katib/packs'
+import { LONG_VIDEO_PROJECT_TYPE, findPublishRecipe, landingSeed } from '@katib/packs'
+import { CAMPAIGN_PROJECT_TYPE, MESSAGE_FORMAT } from '@katib/packs/campaign'
 
 /**
  * THE NOTE TRAVELS INTO THE EXPORTED FILES (ADR 0209, following ADR 0195).

@@ -1,0 +1,132 @@
+/**
+ * WHAT ONE KIND OF PROJECT ADDS TO THE PAGE (ADR 0238): the views, the rows, the lens, the pane
+ * and the menu rows only a project of that type has. The type's folder holds them
+ * (`podcast/`), they are fetched when a project of the type opens, and a project of another
+ * type fetches nothing and is drawn as it always was.
+ *
+ * The page reads each opening in one place: `EditorPage` the views, the lens, the pane, the
+ * menus and what is drawn on the page; `InspectorTab` and the phone's Properties the rows. A
+ * part reads and changes the work through `useStudio()`, as every part of the studio does; what
+ * only the page can do (go to a part, show a view) is in `TypeActs`, by `useType()`.
+ *
+ * A part is given what a phone's screens are given, so each holds its own phone form.
+ */
+import { createContext, useContext, useEffect, useState, type ComponentType } from 'react'
+import type { EditorState } from 'prosemirror-state'
+import type { Decoration } from 'prosemirror-view'
+import type { Format, Section, StudioDocument } from '@katib/core'
+import type { MenuBarItem } from './MenuBar'
+import type { ReadBesidePaneProps } from './materials/ReadBesidePane'
+import type { useStudio } from '@/features/session/StudioProvider'
+import { isTypeView, type ProjectViewId, type TypeViewId } from './projectTreeModel'
+
+/** What the page lends a type's parts. */
+export interface TypeActs {
+  /** The view in the middle, or null while the writing is. */
+  view: ProjectViewId | null
+  showView: (view: ProjectViewId | null) => void
+  /** The type's lens or pane showing, by its id, or null. */
+  lens: string | null
+  showLens: (id: string | null) => void
+  pane: string | null
+  showPane: (id: string | null) => void
+  /** To a part's heading, in this document or another. */
+  goToSection: (documentId: string, sectionId: string) => void
+  /** Where the caret is in the writing, or null outside it. */
+  caret: () => { sectionId: string; position: number } | null
+}
+
+/** A page a phone's Properties pushes from a row: a list to choose from, a field. */
+export interface TypePage {
+  title: string
+  Page: ComponentType<TypeRowProps & { pop: () => void }>
+}
+
+/** A row of the Inspector, or a card under its Section card. */
+export interface TypeRowProps {
+  document: StudioDocument
+  format: Format
+  /** The section selected; a `document` row is drawn without one too. */
+  section: Section | null
+  /** The writer's speaking pace here, in words a minute. */
+  tempo: number
+  /** Given on a phone, whose rows are `shared/phone/rows` and whose choices are pages. */
+  push?: (page: TypePage) => void
+}
+
+export interface TypeParts {
+  /** What fills the middle for a root row or a menu row that opens a view, and what the
+   *  Inspector shows while it does, for the row selected in it. */
+  views?: Readonly<Record<TypeViewId, {
+    title: string
+    View: ComponentType<{ phone: { back: { accessibleName: string; onBack: () => void } } }>
+    Facts?: ComponentType<{ push?: (page: TypePage) => void }>
+  }>>
+  /**
+   * Rows and cards of the Inspector, in order: under the section's Role (`section`), after its
+   * Words (`section-end`), a card of its own under the Section card (`card`), or under the
+   * document's Status (`document`). Each draws nothing where it does not apply.
+   */
+  rows?: readonly { at: 'section' | 'section-end' | 'card' | 'document'; Row: ComponentType<TypeRowProps> }[]
+  /** Ways to read the page, in the page's place on the desk and over it on a phone. A named one
+   *  has its button in the status bar after the Outline's. */
+  lenses?: Readonly<Record<string, {
+    label: string
+    Icon: ComponentType<{ className?: string; size?: number }>
+    Lens: ComponentType<{ phone: boolean; onClose: () => void }>
+  }>>
+  /** The pane beside the page holding something other than a material, and the rows that show
+   *  it in the menu of the pane's title. */
+  pane?: {
+    rows: (acts: TypeActs) => MenuBarItem[]
+    Pane: ComponentType<ReadBesidePaneProps & { shown: string }>
+  }
+  /** What is drawn on the page itself. `key` says when to draw again. */
+  page?: (read: { document: StudioDocument; format: Format; language: string | null; tempo: number; acts: TypeActs }) => TypeOnPage | null
+  /**
+   * Rows for the menus and the palette, in the registry's own shape (`app/commands.ts`'s
+   * `Command`). A phone's menus take them by id: `type.document.`, `type.section.` and
+   * `type.insert.` on the page's More, a heading's menu and Insert, `type.project.` on the
+   * project's More. `studio` reads the work as it is when a row is pressed.
+   */
+  commands?: (acts: TypeActs, studio: () => ReturnType<typeof useStudio>) => readonly unknown[]
+}
+
+export interface TypeOnPage {
+  key: string
+  draw: (state: EditorState) => readonly Decoration[]
+}
+
+const PARTS: Readonly<Record<string, () => Promise<{ PARTS: TypeParts }>>> = {
+  podcast: () => import('./podcast/podcastParts'),
+}
+
+/** The type's parts, once they are here; null for a type with none, and where they could not
+ *  be fetched. */
+export function useTypeParts(partsId: string | undefined): TypeParts | null {
+  const [held, setHeld] = useState<{ partsId: string; parts: TypeParts } | null>(null)
+  useEffect(() => {
+    let live = true
+    if (partsId === undefined) return
+    void PARTS[partsId]?.().then(
+      ({ PARTS: parts }) => live && setHeld({ partsId, parts }),
+      () => undefined,
+    )
+    return () => {
+      live = false
+    }
+  }, [partsId])
+  return held && held.partsId === partsId ? held.parts : null
+}
+
+export const TypeContext = createContext<{ parts: TypeParts; acts: TypeActs } | null>(null)
+
+/** The open project's type's parts and what the page lends them, or null for a type with none. */
+export const useType = () => useContext(TypeContext)
+
+/** What the Inspector shows in place of its own rows while a view of the type's is up. */
+export function useTypeFacts() {
+  const type = useType()
+  const view = type?.acts.view
+  return view && isTypeView(view) ? type.parts.views?.[view]?.Facts : undefined
+}

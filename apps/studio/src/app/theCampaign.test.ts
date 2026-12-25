@@ -18,10 +18,6 @@ import {
   type StudioDocument,
 } from '@katib/core'
 import {
-  CAMPAIGN_BRIEF_PROFILE,
-  CAMPAIGN_PROJECT_TYPE,
-  CAMPAIGN_PUBLISH_RECIPE,
-  MESSAGE_FORMAT,
   briefProfileFor,
   defaultPublishSelection,
   deliverableSetsForFormat,
@@ -37,6 +33,12 @@ import {
   publishRecipeFor,
   standaloneFormatsFor,
 } from '@katib/packs'
+import {
+  CAMPAIGN_BRIEF_PROFILE,
+  CAMPAIGN_PROJECT_TYPE,
+  CAMPAIGN_PUBLISH_RECIPE,
+  MESSAGE_FORMAT,
+} from '@katib/packs/campaign'
 import { exportLabelsFor } from '@/pages/editor/deliverables/exportLabels'
 
 /**

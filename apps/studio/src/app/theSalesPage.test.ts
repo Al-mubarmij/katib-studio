@@ -1,15 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { createDocument, isSpokenSurface, type SectionSlot } from '@katib/core'
 import {
-  MESSAGE_FORMAT,
   READER_AWARENESS_LADDER,
-  SALES_PAGE_FORMAT,
   findFormat,
   formatFor,
   ladderFor,
   ladderRungFor,
   listFormats,
 } from '@katib/packs'
+import { MESSAGE_FORMAT, SALES_PAGE_FORMAT } from '@katib/packs/campaign'
 
 /**
  * THE LONG SALES PAGE (roadmap row C7, ADR 0216) — the campaign's stage-sequenced

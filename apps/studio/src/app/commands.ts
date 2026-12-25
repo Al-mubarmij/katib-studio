@@ -143,7 +143,7 @@ export interface CommandContext {
    * `standaloneCreation` is the Format's own pack declaration (ADR 0135): only a Format
    * that declares it gets a from-scratch creation row in the File menu.
    */
-  formats: readonly { id: string; label: string; standaloneCreation?: boolean }[]
+  formats: readonly { id: string; label: string; word?: string; standaloneCreation?: boolean }[]
   /**
    * The Formats the open project may not take ANOTHER document of, because its type
    * declares a limit of one and it already has one (ADR 0029 — one project is one
@@ -565,6 +565,12 @@ const NOT_BUILT_YET = (what: string) =>
  */
 export type CommandEntry = Command | ((ctx: CommandContext) => Command[])
 
+/** A Format as File ▸ Add document adds it: "a Short", "a Solo episode", "an Ideas page". */
+const addedAs = ({ label, word }: { label: string; word?: string }): string => {
+  const named = (word === 'page' || word === 'episode') && !label.toLowerCase().endsWith(word) ? `${label} ${word}` : label
+  return `${/^[aeiou]/i.test(named) ? 'an' : 'a'} ${named}`
+}
+
 /** In the editor and nowhere else — the library greys these out rather than hiding them. */
 const inEditor = (ctx: CommandContext): boolean => ctx.editor !== null
 /** What the rows that set a paragraph share: a body paragraph in reach, since the title and a section
@@ -803,7 +809,7 @@ const REGISTRY: CommandEntry[] = [
     return creatable.map((format) => ({
       id: `file.addDocument.${format.id}`,
       needs: 'edit',
-      label: `Add ${/^[aeiou]/i.test(format.label) ? 'an' : 'a'} ${format.label}`,
+      label: `Add ${addedAs(format)}`,
       menu: ['File', 'Add document'],
       group: 'new',
       enabled: (c: CommandContext) =>

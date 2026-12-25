@@ -21,6 +21,11 @@ const FIELDS_AR: Readonly<Record<string, string>> = {
   'market-sophistication': 'كم سمع السوق هذا الوعد',
   'last-result': 'نتيجة العمل السابق',
   'read-back': 'الموجز كما فهمته',
+  show: 'التعريف بالبرنامج',
+  'listener-leaves-with': 'ما يخرج به المستمع',
+  'never-does': 'ما لا نفعله أبدًا',
+  people: 'فريق البرنامج',
+  schedule: 'موعد الحلقات ومدتها',
 }
 
 const ANSWERS_AR: Readonly<Record<string, string>> = {

@@ -1,6 +1,7 @@
 /** The prep sheet is data (ADR 0257 VD-20): a brief profile that has one has its words, in both languages. */
 import { describe, expect, it } from 'vitest'
-import { CAMPAIGN_BRIEF_PROFILE, LONG_VIDEO_BRIEF_PROFILE, prepSheetWordsFor } from '@katib/packs'
+import { LONG_VIDEO_BRIEF_PROFILE, prepSheetWordsFor } from '@katib/packs'
+import { CAMPAIGN_BRIEF_PROFILE } from '@katib/packs/campaign'
 
 describe('the words of a prep sheet', () => {
   it('are there for a profile that has a sheet, and for no other', () => {

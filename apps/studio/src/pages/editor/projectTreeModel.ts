@@ -30,7 +30,7 @@
  * Nothing here invents data. Every row reads a record the studio already keeps.
  */
 import { type DocumentMaterialUsage, type Section } from '@katib/core'
-import { SHORTS_DELIVERABLE_ID, deliverableListNodes, type ProjectRootNodeId, type ProjectType } from '@katib/packs'
+import { SHORTS_DELIVERABLE_ID, deliverableListNodes, type ProjectDocumentsNode, type ProjectRootNodeId, type ProjectType } from '@katib/packs'
 import { type Cut } from '@/shared/persistence/cutsStore'
 
 /** What clicking a row does. `branch` rows only expand; they are not a destination. */
@@ -87,7 +87,7 @@ export type TreeAction =
   /** Reveal a list in the container that already owns it (Versions → Version history). */
   | { kind: 'reveal'; target: 'history' }
   /** Jump to a section and pulse it. */
-  | { kind: 'locate-section'; sectionId: string }
+  | { kind: 'locate-section'; sectionId: string; /** Its document, when that is not the open one. */ documentId?: string }
   /** Restore a cut section, in place, from its row. */
   | { kind: 'restore-cut'; cutId: string }
 
@@ -101,7 +101,10 @@ export type TreeAction =
  * for the Publish view exactly as it is for Packaging, and no row can claim currency
  * for a node that does not exist.
  */
-export type ProjectViewId =
+export type ProjectViewId = StudioViewId | TypeViewId
+/** A view of one project type's own, named and drawn by the type (`typeParts.ts`). */
+export type TypeViewId = `type.${string}`
+export type StudioViewId =
   | 'brief'
   | 'sequence'
   | 'packaging'
@@ -117,7 +120,7 @@ export type ProjectViewId =
  * (`ProjectNodeView`). `sequence` is last on purpose: the two integration walks that open every
  * view in turn read this object's key order, and it is the one view of another kind of project.
  */
-const VIEW_TITLES: Record<ProjectViewId, string> = {
+const VIEW_TITLES: Record<StudioViewId, string> = {
   terms: 'Names and terms',
   keywords: 'Keywords',
   brief: 'Brief',
@@ -128,8 +131,10 @@ const VIEW_TITLES: Record<ProjectViewId, string> = {
   sequence: 'Sequence',
 }
 
+export const isTypeView = (view: ProjectViewId): view is TypeViewId => view.startsWith('type.')
+
 /** What this view is called. */
-export function projectViewTitle(view: ProjectViewId): string {
+export function projectViewTitle(view: StudioViewId): string {
   return VIEW_TITLES[view]
 }
 
@@ -138,7 +143,7 @@ export function projectViewTitle(view: ProjectViewId): string {
  * way-back rule (C-045) has to hold for every view: a new one cannot join the union without a
  * title here, and `app/wayBackAndMarking.integration.test.tsx` walks this list.
  */
-export const PROJECT_VIEW_IDS = Object.keys(VIEW_TITLES) as ProjectViewId[]
+export const PROJECT_VIEW_IDS = Object.keys(VIEW_TITLES) as StudioViewId[]
 
 /**
  * The one list that still keeps a rich Navigator section of its own. Materials left this
@@ -228,11 +233,21 @@ export interface TreeMaterial {
   title: string
 }
 
+/** A part of a page whose root row lists its parts. */
+export interface TreePart {
+  id: string
+  title: string
+  /** Nothing is written in it. */
+  empty?: boolean
+}
+
 /** A document as the tree needs to see it — the summary fields, not the whole record. */
 export interface TreeDocument {
   id: string
   title: string
   formatLabel: string
+  /** Its Format, for a type whose rows each hold their own (`ProjectDocumentsNode`). */
+  formatId?: string
   /**
    * Where this one stands in the job, in the caller's own words (ADR 0231), or absent —
    * which is what a job with nothing to choose between says, and what every project made
@@ -256,6 +271,9 @@ export interface ProjectTreeInput {
   activeDocumentId: string | null
   /** The open document's sections, in order. */
   sections: readonly Section[]
+  /** The parts of a closed document whose own root row lists them (a show's Ideas), as they
+   *  were last read. One not read yet is absent, and its row shows no count. */
+  closedParts?: Readonly<Record<string, readonly TreePart[]>>
   /**
    * The writer-facing label for each section role the active Format declares, keyed by
    * role id — so the outline can say what a beat IS ("Hook", "Sponsor read") beside its
@@ -334,7 +352,22 @@ export interface ProjectTreeInput {
  * survive editing (the "selection lost on refresh" failure mode).
  */
 export const DOCUMENTS_ID = 'node:documents'
-const rootNodeId = (node: ProjectRootNodeId): string => `node:${node}`
+const rootNodeId = (node: string): string => `node:${node}`
+/** The one document a root row is, or undefined: the row holds a list, or its page is gone. */
+const pageOf = (node: ProjectDocumentsNode, held: readonly TreeDocument[]): TreeDocument | undefined =>
+  node.page && held.length === 1 ? held[0] : undefined
+const heldBy = (node: ProjectDocumentsNode, documents: readonly TreeDocument[]): TreeDocument[] =>
+  documents.filter((doc) => doc.formatId !== undefined && node.formatIds.includes(doc.formatId))
+
+/** A type's own rows of documents, in its order, each with the documents it holds. */
+const documentsNodes = (type: ProjectType): ProjectDocumentsNode[] =>
+  type.rootNodes.filter((node): node is ProjectDocumentsNode => typeof node !== 'string')
+
+/** The documents no row of the type's holds: they stand under Documents, so none is lost. */
+function unheld(type: ProjectType, documents: readonly TreeDocument[]): readonly TreeDocument[] {
+  const nodes = documentsNodes(type)
+  return nodes.length === 0 ? [] : documents.filter((doc) => !nodes.some((node) => node.formatIds.includes(doc.formatId ?? '')))
+}
 const documentNodeId = (docId: string): string => `doc:${docId}`
 /** A per-document group, e.g. `doc:abc/sections`. */
 const groupId = (docId: string, group: string): string => `doc:${docId}/${group}`
@@ -413,9 +446,20 @@ export function buildProjectTree(input: ProjectTreeInput): TreeRow[] {
   // Straight into the project's own nodes: the tree's top level IS the project's
   // children, and every one of them is visible without a chevron press, because there is
   // no longer a row above them that could be shut.
+  const last = documentsNodes(input.projectType).at(-1)
   for (const node of input.projectType.rootNodes) {
+    if (typeof node !== 'string') {
+      const held = heldBy(node, input.documents)
+      const page = pageOf(node, held)
+      if (page) pushPage(node, page, input, push, isOpen)
+      // A page whose document was deleted has no row until it is put back.
+      else if (!node.page || held.length > 0) pushDocuments(input, push, isOpen, rootNodeId(node.id), node.label, held, node.empty, node.view?.id)
+      const others = node === last ? unheld(input.projectType, input.documents) : []
+      if (others.length > 0) pushDocuments(input, push, isOpen, DOCUMENTS_ID, ROOT_LABELS.documents, others)
+      continue
+    }
     if (node === 'documents') {
-      pushDocuments(input, push, isOpen)
+      pushDocuments(input, push, isOpen, DOCUMENTS_ID, ROOT_LABELS.documents, input.documents)
       continue
     }
     if (node === 'materials') {
@@ -569,21 +613,81 @@ function pushMaterials(
   }
 }
 
-function pushDocuments(
+/**
+ * What a page's row counts and lists: its parts that hold something. The part a new page is
+ * born with holds nothing until the writer writes in it, and a new show counts no ideas.
+ */
+function partsOf(page: TreeDocument, input: Omit<ProjectTreeInput, 'expanded'>): readonly TreePart[] {
+  const parts: readonly TreePart[] =
+    page.id === input.activeDocumentId
+      ? input.sections.map(({ id, title, body }) => ({ id, title, empty: title.trim() === '' && body.trim() === '' }))
+      : (input.closedParts?.[page.id] ?? [])
+  return parts.filter((part) => !part.empty)
+}
+
+/**
+ * A root row that IS a document (ADR 0238): a show's Ideas, Questions and Episode template.
+ * Its press opens the page. A page of parts lists them under it, open or closed, since the
+ * show keeps its ideas there and not in the page that happens to be open. Its Cuts stand
+ * last while it has any: the tree is the only way to that tray.
+ */
+function pushPage(
+  node: ProjectDocumentsNode,
+  page: TreeDocument,
   input: ProjectTreeInput,
   push: (row: TreeRow) => void,
   isOpen: (id: string) => boolean,
 ): void {
+  const id = documentNodeId(page.id)
+  const open = page.id === input.activeDocumentId
+  const parts = node.page === 'parts' ? partsOf(page, input) : []
+  const cuts = open ? input.cuts.length : 0
   push({
-    id: DOCUMENTS_ID,
-    label: ROOT_LABELS.documents,
+    id,
+    label: page.title || node.label,
     depth: 0,
-    action: { kind: 'branch' },
-    expandable: true,
-    count: countOf(input.documents.length),
+    action: { kind: 'open-document', documentId: page.id },
+    ...(parts.length + cuts > 0 ? { expandable: true } : {}),
+    count: countOf(parts.length),
+    current: open && input.activeView === null,
   })
-  if (!isOpen(DOCUMENTS_ID)) return
-  if (input.documents.length === 0) push(emptyRow(DOCUMENTS_ID, 1, EMPTY_NOTES.documents))
+  if (!isOpen(id)) return
+  for (const part of parts) {
+    push({
+      id: `${id}/${part.id}`,
+      label: part.title || 'Untitled section',
+      depth: 1,
+      action: { kind: 'locate-section', sectionId: part.id, ...(open ? {} : { documentId: page.id }) },
+      ...(open && input.activeView === null && input.visibleSectionId === part.id ? { location: true } : {}),
+      ...(open ? { reorder: { group: id, id: part.id } } : {}),
+    })
+  }
+  if (cuts > 0) {
+    push({ id: groupId(page.id, 'cuts'), label: GROUP_LABELS.cuts, depth: 1, action: { kind: 'open-panel', panel: 'cuts' }, count: cuts })
+  }
+}
+
+function pushDocuments(
+  input: ProjectTreeInput,
+  push: (row: TreeRow) => void,
+  isOpen: (id: string) => boolean,
+  listId: string,
+  label: string,
+  documents: readonly TreeDocument[],
+  empty: string = EMPTY_NOTES.documents,
+  view?: TypeViewId,
+): void {
+  push({
+    id: listId,
+    label,
+    depth: 0,
+    action: view ? { kind: 'open-view', view } : { kind: 'branch' },
+    expandable: true,
+    count: countOf(documents.length),
+    ...(view ? { current: input.activeView === view } : {}),
+  })
+  if (!isOpen(listId)) return
+  if (documents.length === 0) push(emptyRow(listId, 1, empty))
 
   // A2e (ADR 0063): the format badge is a QUALIFIER, not structure — it earns its place
   // only when there is a sibling of ANOTHER format to tell apart. In a project whose
@@ -595,9 +699,9 @@ function pushDocuments(
   // "Single-child groups and one-type badges". The "Documents" GROUP above is a structural
   // CONTAINER, not a qualifier, so it stays regardless of child count (Scrivener's Draft,
   // Resolve's Master) — that half of A2e is already how this model behaves.
-  const showFormatNote = new Set(input.documents.map((doc) => doc.formatLabel)).size >= 2
+  const showFormatNote = new Set(documents.map((doc) => doc.formatLabel)).size >= 2
 
-  for (const doc of input.documents) {
+  for (const doc of documents) {
     const active = doc.id === input.activeDocumentId
     const nodeId = documentNodeId(doc.id)
     // G14 (build-wave grounding 2026-08-27, ADR 0063 addendum): a singleton document's
@@ -782,6 +886,12 @@ export function documentBranchIds(docId: string): string[] {
   return [documentNodeId(docId), groupId(docId, 'sections')]
 }
 
+/** The root list a document of this Format stands in, which is opened with it. */
+export function documentListId(type: ProjectType, formatId: string | null): string {
+  const node = documentsNodes(type).find((candidate) => candidate.formatIds.includes(formatId ?? ''))
+  return node ? rootNodeId(node.id) : DOCUMENTS_ID
+}
+
 /* ---- The project's own screen on a phone (ADR 0247; the phone design's Part 5) ---------- */
 
 /**
@@ -804,7 +914,16 @@ export function documentBranchIds(docId: string): string[] {
  * outputs the list holds, as its row on the design does.
  */
 export interface PhoneProjectScreen {
+  /** What heads the list of documents where it is not "Documents": a type's own first list (a
+   *  show's "Episodes"), with what it says while it is empty. */
+  documentsTitle?: string
+  documentsEmpty?: string
+  /** The row under it that opens the list's own view ("All episodes"). */
+  documentsAll?: TreeRow
   documents: TreeRow[]
+  /** The type's other rows of documents (a show's Ideas, Guests, Questions and Episode
+   *  template), in its order; a list pushes, a page opens. */
+  typeRows?: TreeRow[]
   /** The open document's rows under its title; null while no document is open. */
   documentRows: { title: string; rows: TreeRow[] } | null
   projectRows: TreeRow[]
@@ -835,15 +954,34 @@ export const MATERIALS_ID = rootNodeId('materials')
 export function buildPhoneProjectScreen(input: Omit<ProjectTreeInput, 'expanded'>): PhoneProjectScreen {
   // A single 48px line, always (Part 5's own DOCUMENTS row: three titles of three different
   // Formats, one 48px row each) — never the desk tree's 64px row with the Format as line 2.
-  const documents: TreeRow[] = input.documents.map((doc) => ({
+  const rowOf = (doc: TreeDocument): TreeRow => ({
     id: documentNodeId(doc.id),
     label: doc.title || 'Untitled',
     depth: 0,
     action: { kind: 'open-document', documentId: doc.id },
     current: doc.id === input.activeDocumentId,
-  }))
-
+  })
   const lists: Record<string, PhoneProjectList> = {}
+  // A type with rows of its own: its first list heads the screen, and the rest are rows.
+  const [head, ...others] = documentsNodes(input.projectType)
+  const documents: TreeRow[] = (head ? heldBy(head, input.documents) : input.documents).map(rowOf)
+  const typeRows: TreeRow[] = []
+  const pushList = (id: string, label: string, held: readonly TreeDocument[], empty?: string) => {
+    typeRows.push({ id, label, depth: 0, action: { kind: 'branch' }, count: countOf(held.length) })
+    lists[id] = { title: label, rows: held.map(rowOf), ...(empty ? { empty } : {}) }
+  }
+  const allOf = (node: ProjectDocumentsNode, held: readonly TreeDocument[]): TreeRow | undefined =>
+    node.view && { id: `${rootNodeId(node.id)}/all`, label: node.view.all, depth: 0, action: { kind: 'open-view', view: node.view.id }, count: countOf(held.length) }
+  for (const node of others) {
+    const held = heldBy(node, input.documents)
+    const page = pageOf(node, held)
+    if (page) typeRows.push({ ...rowOf(page), label: page.title || node.label, count: node.page === 'parts' ? countOf(partsOf(page, input).length) : undefined })
+    else if (node.view) typeRows.push({ ...allOf(node, held)!, label: node.label })
+    else if (!node.page || held.length > 0) pushList(rootNodeId(node.id), node.label, held, node.empty)
+  }
+  const strays = unheld(input.projectType, input.documents)
+  if (strays.length > 0) pushList(DOCUMENTS_ID, ROOT_LABELS.documents, strays)
+
   const open = input.documents.find((doc) => doc.id === input.activeDocumentId) ?? null
   let documentRows: PhoneProjectScreen['documentRows'] = null
   if (open) {
@@ -918,7 +1056,7 @@ export function buildPhoneProjectScreen(input: Omit<ProjectTreeInput, 'expanded'
 
   const projectRows: TreeRow[] = []
   for (const node of input.projectType.rootNodes) {
-    if (node === 'documents') continue
+    if (node === 'documents' || typeof node !== 'string') continue
     if (node === 'materials') {
       // The row pushes the Materials list of mock 61, the one list (P2G's `PhoneMaterials`,
       // which the screen draws in the list's place, `ProjectScreen`'s `drawn`): its rows, its
@@ -935,5 +1073,11 @@ export function buildPhoneProjectScreen(input: Omit<ProjectTreeInput, 'expanded'
     }
     projectRows.push({ id: rootNodeId(node), label: ROOT_LABELS[node], depth: 0, action: { kind: 'open-view', view: node } })
   }
-  return { documents, documentRows, projectRows, lists }
+  return {
+    ...(head ? { documentsTitle: head.label, documentsEmpty: head.empty, documentsAll: allOf(head, heldBy(head, input.documents)), typeRows } : {}),
+    documents,
+    documentRows,
+    projectRows,
+    lists,
+  }
 }
