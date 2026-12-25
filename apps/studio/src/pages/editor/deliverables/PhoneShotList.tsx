@@ -25,7 +25,7 @@ import { Facts, ListGroup, ListRow, PlainList } from '@/shared/phone/rows'
 import type { TopBarBack } from '@/shared/phone/TopBar'
 import { useFetched } from '../useFetched'
 import { type DeliverablesViewProps } from './DeliverablesView'
-import { exportLabelsFor } from './exportLabels'
+import { deliveredIn, exportLabelsFor } from './exportLabels'
 import { DESTRUCTIVE_ROWS, EmptyLine, InstrumentScreen, REMOVE_ROW, TypedHeading, menuAct, underLines, useRemovalNotice } from './phoneInstrument'
 import { useWrites } from '@/shared/projectLimit'
 
@@ -65,11 +65,12 @@ function groupBySection(rows: readonly ShotListRow[], sections: readonly { id: s
 }
 
 export function PhoneShotList(props: PhoneNodeProps) {
-  const { numerals } = outgoingOf(props.project)
-  const { document: doc, format, profile, deliverables, node, documentWord, language, back, ownWords, onEdit, onEditShotRow, onRemoveShotRow, onLocateSection } = props
+  const { document: doc, format, profile, deliverables, node, documentWord, language, project, back, ownWords, onEdit, onEditShotRow, onRemoveShotRow, onLocateSection } = props
+  const { numerals } = outgoingOf(project)
   const rows = useMemo(() => shotListRows(doc, deliverables), [doc, deliverables])
   const columns: ShotColumns = deliverablesVocabOverlayFor(profile.id, language)?.shotColumns ?? profile.shotColumns ?? NO_SHOT_COLUMNS
   const labels = useMemo(() => exportLabelsFor(profile), [profile])
+  const own = useMemo(() => deliveredIn(profile, { document: doc, language, project }), [profile, doc, language, project])
   const { pace } = usePreferences()
   // The same derived Start and End the desk's table and the handed-off files read (ADR 0172).
   const spans = useMemo(
@@ -131,8 +132,8 @@ export function PhoneShotList(props: PhoneNodeProps) {
       back={back}
       helpTopic="deliverable.shot-list"
       rows={[
-        menuAct('download-csv', 'Download CSV', () => downloadFile(shownFile(doc, numerals, (shown) => shotListCsv(shown, labels, spans)))),
-        menuAct('download-page', 'Download a readable page', () => downloadFile(shownFile(doc, numerals, (shown) => shotListHtml(shown, labels, spans)))),
+        menuAct('download-csv', 'Download CSV', () => downloadFile(shownFile(doc, numerals, (shown) => shotListCsv(shown, own.labels, spans, own.language, own.chrome)))),
+        menuAct('download-page', 'Download a readable page', () => downloadFile(shownFile(doc, numerals, (shown) => shotListHtml(shown, own.labels, spans, own.language, own.chrome)))),
       ]}
     >
       {rows.length === 0 ? (

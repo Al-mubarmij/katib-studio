@@ -25,7 +25,7 @@ import { HelpLink } from '@/shared/helpLink'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import { type DeliverablesViewProps } from './DeliverablesView'
 import { useExactQuotes } from '../useExactQuotes'
-import { exportLabelsFor } from './exportLabels'
+import { deliveredIn } from './exportLabels'
 import { useWrites } from '@/shared/projectLimit'
 
 /**
@@ -64,6 +64,7 @@ interface ScreenNotesViewProps extends DeliverablesViewProps {
 
 export function ScreenNotesView({
   document: doc,
+  language,
   project,
   format,
   profile,
@@ -87,7 +88,7 @@ export function ScreenNotesView({
   // that somehow reaches here without one, exactly as the preview lens's read always has.
   const holdSeconds = profile.defaultGraphicHoldSeconds ?? GRAPHIC_HOLD_FALLBACK_SECONDS
   const notes = useMemo(() => screenNotesOfKind(deliverables, kind), [deliverables, kind])
-  const labels = useMemo(() => exportLabelsFor(profile), [profile])
+  const own = useMemo(() => deliveredIn(profile, { document: doc, language, project }), [profile, doc, language, project])
   // The downloaded file states each graphic's own display window — the SAME one deriver
   // the hand-off packet reads (ADR 0172), counted at the SAME pace (ADR 0042 §1's ladder,
   // through `handoffSpans`), so the file this button writes and the file the packet writes
@@ -159,7 +160,7 @@ export function ScreenNotesView({
           onClick={() =>
             downloadFile(
               shownFile(doc, outgoingOf(project).numerals, (shown) =>
-                kind === 'quote-card' ? quoteCardsText(shown, labels, undefined, undefined, spans) : onScreenTextCsv(shown, labels, undefined, undefined, spans),
+                kind === 'quote-card' ? quoteCardsText(shown, own.labels, own.language, own.chrome, spans) : onScreenTextCsv(shown, own.labels, own.language, own.chrome, spans),
               ),
             )
           }

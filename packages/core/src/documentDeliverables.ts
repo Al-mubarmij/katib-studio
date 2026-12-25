@@ -1465,6 +1465,14 @@ export function screenNoteSourcePull(
 
 /* ---- the shot list, as rows ------------------------------------------------ */
 
+/** What a list calls a section with no title, and one that is gone: the screen's words, or a file's in
+ *  its own language (`PublishChrome.editorHandoff`). */
+export interface SectionWords {
+  untitledSection: string
+  removedSection: string
+}
+const SCREEN_WORDS: SectionWords = { untitledSection: 'Untitled section', removedSection: 'Section removed' }
+
 export interface ShotListRow {
   /** The shot row's own id — for the view's key, reveal target and edit/remove calls. */
   id: string
@@ -1488,7 +1496,7 @@ export interface ShotListRow {
  * destroy words the writer typed), listed last with its section named "Section removed".
  * A section with no marked passages has no rows: who decides a row exists is the writer.
  */
-export function shotListRows(doc: StudioDocument, deliverables: Deliverables): ShotListRow[] {
+export function shotListRows(doc: StudioDocument, deliverables: Deliverables, words: SectionWords = SCREEN_WORDS): ShotListRow[] {
   const rows = deliverables.shots ?? []
   const bySection = new Map<string, ShotRow[]>()
   for (const row of rows) {
@@ -1517,11 +1525,11 @@ export function shotListRows(doc: StudioDocument, deliverables: Deliverables): S
     // Attached first, in the order the marks fall; a detached row's `start` is stale, so
     // it keeps its place in the section rather than jumping the queue on a dead number.
     list.sort((a, b) => Number(a.anchor.state !== 'attached') - Number(b.anchor.state !== 'attached') || a.anchor.start - b.anchor.start)
-    for (const row of list) push(row, section.title || 'Untitled section')
+    for (const row of list) push(row, section.title || words.untitledSection)
   }
   // Whatever is left is anchored to a section this document no longer has — inert, kept.
   for (const list of bySection.values()) {
-    for (const row of list) push(row, 'Section removed')
+    for (const row of list) push(row, words.removedSection)
   }
   return out
 }
@@ -1541,14 +1549,14 @@ export interface ShortRow {
  * The marked short candidates, in script order. `section.reel === true` is the mark
  * the writer already makes in the manuscript; nothing here infers a candidate.
  */
-export function shortRows(doc: StudioDocument, deliverables: Deliverables): ShortRow[] {
+export function shortRows(doc: StudioDocument, deliverables: Deliverables, words: SectionWords = SCREEN_WORDS): ShortRow[] {
   const rows: ShortRow[] = []
   doc.sections.forEach((section, index) => {
     if (section.reel !== true) return
     rows.push({
       sectionId: section.id,
       ordinal: index + 1,
-      sectionTitle: section.title || 'Untitled section',
+      sectionTitle: section.title || words.untitledSection,
       text: section.body.trim(),
       plan: shortPlanFor(deliverables, section.id),
     })

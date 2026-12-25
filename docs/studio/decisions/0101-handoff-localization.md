@@ -137,7 +137,7 @@ effect of this pass. Also not localized: the month name inside
 mechanism from the digit-only `toNumerals` map — mixing one in without the other risks
 a half-translated date sentence); `comment.state` (`open`/`resolved`, the comment's own
 internal workflow value, not in the assessment's own inventory, and this item is
-`nature: 'internal'`, off by default).
+`nature: 'internal'`, off by default; since 2026-12-25 it is written in the packet's language).
 
 ### The language default — no picker, exercised end to end
 

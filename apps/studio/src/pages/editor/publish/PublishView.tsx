@@ -37,6 +37,7 @@ import {
 } from '@katib/core'
 import {
   isPublishLanguageCatalogued,
+  briefFieldsIn,
   publishChromeFor,
   publishRecipeFor,
   type BriefProfile,
@@ -445,7 +446,7 @@ function DeskPublishView(props: PublishViewProps) {
       // notes with the catalogued translation, when one applies (`deliverablesVocab.ts`).
       labels: exportLabelsFor(deliverablesProfile, language),
       chapterClock,
-      briefFields: briefProfile?.fields.map((field) => ({ id: field.id, label: field.label })) ?? [],
+      briefFields: briefFieldsIn(briefProfile, languageCode),
       // The JOB's brief, so a handed-off `brief.txt` says the same thing the Brief node
       // does however the project came to have it — and says it once per job rather than
       // differently for each document in it (ADR 0037 §1).
@@ -482,6 +483,7 @@ function DeskPublishView(props: PublishViewProps) {
       formatOf,
       pace,
       language,
+      languageCode,
       chrome,
       deliveryRecipe,
       prepSheet,

@@ -42,7 +42,7 @@ import { backTo } from '@/shared/phone/phoneWords'
 import { ListGroup, ListRow, PlainList } from '@/shared/phone/rows'
 import { useExactQuotes } from '../useExactQuotes'
 import { useFetched } from '../useFetched'
-import { exportLabelsFor } from './exportLabels'
+import { deliveredIn } from './exportLabels'
 import { DESTRUCTIVE_ROWS, EmptyLine, FrameCard, InstrumentScreen, REMOVE_ROW, menuAct, useRemovalNotice } from './phoneInstrument'
 import type { PhoneNodeProps } from './PhoneShotList'
 import { LowerThirdFrame, QuoteCardFrame } from './ScreenNotesView'
@@ -115,6 +115,7 @@ interface ScreenNoteInstrumentProps extends PhoneNodeProps {
 
 function ScreenNoteInstrument({
   document: doc,
+  language,
   project,
   format,
   profile,
@@ -136,7 +137,7 @@ function ScreenNoteInstrument({
   const spec = screenNoteSpecFor(profile, kind)
   const holdDefault = profile.defaultGraphicHoldSeconds ?? GRAPHIC_HOLD_FALLBACK_SECONDS
   const notes = useMemo(() => screenNotesOfKind(deliverables, kind), [deliverables, kind])
-  const labels = useMemo(() => exportLabelsFor(profile), [profile])
+  const own = useMemo(() => deliveredIn(profile, { document: doc, language, project }), [profile, doc, language, project])
   const { pace } = usePreferences()
   const spans = useMemo(() => handoffSpans(doc, format, pace, holdDefault), [doc, format, pace, holdDefault])
   const [openId, setOpenId] = useState<string | null>(null)
@@ -219,7 +220,7 @@ function ScreenNoteInstrument({
         menuAct('download', kind === 'quote-card' ? 'Download the text list' : 'Download CSV', () =>
           downloadFile(
             shownFile(doc, outgoingOf(project).numerals, (shown) =>
-              kind === 'quote-card' ? quoteCardsText(shown, labels, undefined, undefined, spans) : onScreenTextCsv(shown, labels, undefined, undefined, spans),
+              kind === 'quote-card' ? quoteCardsText(shown, own.labels, own.language, own.chrome, spans) : onScreenTextCsv(shown, own.labels, own.language, own.chrome, spans),
             ),
           ),
         ),

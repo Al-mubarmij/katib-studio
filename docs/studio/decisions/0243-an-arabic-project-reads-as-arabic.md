@@ -44,7 +44,7 @@ The first word pass translated the studio's English role names. The owner turned
    - The role's word beside a heading shows from the first letter the writer types, in the project's language, on every page. A part with an empty title shows no word.
    - Context, Payoff beat and Sponsor read have no Arabic part. On an Arabic page they show no word, and they stay in the Inspector's English Role choice.
    - The pack's `SectionSlot.labels` stay the delivery's words (ADR 0219). They no longer seed, and no longer name a role on the page.
-   - The deliverables' column heads and the file names follow the project's language.
+   - The deliverables' column heads, the file names, the brief's field names and set answers, and every list's own download follow the project's language, or with none set the one its writing is in, by the one rule the folder has (`deliveredIn`, `exportLabels.ts`).
    - The studio writes no Arabic word of its own. Every Arabic word is the owner's or a named source's.
 3. **Arabic keeps its letters joined and its lines whole.**
    - Where writer text carries tracking or capitals, a `:lang(ar)` reset sets `letter-spacing: normal` and `text-transform: none`: `.w-stamp`, `.pc-marker`, `.ed-delivery-marker`, `.tp-cue`, `.pv-cue` and `.pc-title` (a rule that went with the page's title line on 2026-09-26).

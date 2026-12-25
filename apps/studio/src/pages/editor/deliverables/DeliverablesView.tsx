@@ -147,7 +147,7 @@ import { downloadFile } from '@/shared/download'
 import { ScreenNotesView } from './ScreenNotesView'
 import { HandoffView } from './HandoffView'
 import { ShortFrame, TeaserFrame } from './ShortFrame'
-import { exportLabelsFor, translationCodeIn } from './exportLabels'
+import { deliveredIn, translationCodeIn } from './exportLabels'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import { HelpLink } from '@/shared/helpLink'
 import { useWrites } from '@/shared/projectLimit'
@@ -453,7 +453,7 @@ function ShotList({
   // the same ones the shot list's files carry (ADR 0243 §2).
   const columns =
     deliverablesVocabOverlayFor(profile.id, language)?.shotColumns ?? profile.shotColumns ?? NO_SHOT_COLUMNS
-  const labels = useMemo(() => exportLabelsFor(profile), [profile])
+  const own = useMemo(() => deliveredIn(profile, { document: doc, language, project }), [profile, doc, language, project])
   const deliveryMarks = profile.deliveryMarks ?? []
   const hasDelivery = deliveryMarks.length > 0
   // Who speaks each row (ADR 0257 VD-13), where the profile has a word for it.
@@ -532,8 +532,8 @@ function ShotList({
       <Head title={node.label} helpTopic="deliverable.shot-list" />
 
       <div className="dl-actions">
-        <DownloadButton label="Download CSV" file={() => shownFile(doc, outgoingOf(project).numerals, (shown) => shotListCsv(shown, labels, spans))} />
-        <DownloadButton label="Download a readable page" file={() => shownFile(doc, outgoingOf(project).numerals, (shown) => shotListHtml(shown, labels, spans))} />
+        <DownloadButton label="Download CSV" file={() => shownFile(doc, outgoingOf(project).numerals, (shown) => shotListCsv(shown, own.labels, spans, own.language, own.chrome))} />
+        <DownloadButton label="Download a readable page" file={() => shownFile(doc, outgoingOf(project).numerals, (shown) => shotListHtml(shown, own.labels, spans, own.language, own.chrome))} />
       </div>
 
       {/* The how-to note that used to sit here duplicated the shot-list blurb's own
@@ -706,7 +706,7 @@ function ShotList({
 
 /* ---- captions --------------------------------------------------------------- */
 
-function Captions({ document: doc, scriptVariety, project, format, profile, node, documentWord }: NodeProps) {
+function Captions({ document: doc, language, scriptVariety, project, format, profile, node, documentWord }: NodeProps) {
   const { pace } = usePreferences()
   const norms = profile.captions ?? NO_CAPTION_NORMS
   const rules = useMemo(() => captionRulesOf(norms), [norms])
@@ -724,7 +724,7 @@ function Captions({ document: doc, scriptVariety, project, format, profile, node
         : derivedCaptions(inShownNumerals(doc, numerals), rules),
     [doc, shown, rules, numerals],
   )
-  const labels = useMemo(() => exportLabelsFor(profile), [profile])
+  const own = useMemo(() => deliveredIn(profile, { document: doc, language, project }), [profile, doc, language, project])
   // A shown translation's numeral display profile (LEX-015): the family its caption cue
   // lines render their digits in. DISPLAY only — the stored translation string is never
   // touched, so the downloaded draft stays canonical; this maps what a reader sees here.
@@ -783,7 +783,7 @@ function Captions({ document: doc, scriptVariety, project, format, profile, node
       <div className="dl-actions">
         <DownloadButton
           label="Download the untimed draft"
-          file={() => (shown ? translationCaptionsText(doc, shown, labels) : shownFile(inItsVariety(doc, scriptVariety), numerals, (out) => captionsText(out, labels)))}
+          file={() => (shown ? translationCaptionsText(doc, shown, own.labels, own.chrome) : shownFile(inItsVariety(doc, scriptVariety), numerals, (out) => captionsText(out, own.labels, own.chrome)))}
         />
       </div>
 
@@ -1356,7 +1356,7 @@ function Translations({
 
 /* ---- pronunciation ---------------------------------------------------------- */
 
-function Pronunciation({ document: doc, project, deliverables, node, onEdit, documentWord }: NodeProps) {
+function Pronunciation({ document: doc, language, project, profile, deliverables, node, onEdit, documentWord }: NodeProps) {
   const edits = useWrites()
   const terms = deliverables.terms ?? []
   return (
@@ -1371,7 +1371,7 @@ function Pronunciation({ document: doc, project, deliverables, node, onEdit, doc
         >
           Add a term
         </button>
-        <DownloadButton label="Download CSV" file={() => shownFile(doc, outgoingOf(project).numerals, pronunciationCsv)} />
+        <DownloadButton label="Download CSV" file={() => shownFile(doc, outgoingOf(project).numerals, (shown) => pronunciationCsv(shown, deliveredIn(profile, { document: doc, language, project }).chrome))} />
       </div>
 
       {terms.length === 0 ? (
@@ -1517,6 +1517,7 @@ export const SHORT_FIELDS: readonly ShortFieldSpec[] = [...SHORT_SCRIPT_FIELDS, 
 
 function Shorts({
   document: doc,
+  language,
   project,
   format,
   profile,
@@ -1528,7 +1529,7 @@ function Shorts({
   const edits = useWrites()
   const { pace, requestPaceFocus } = usePreferences()
   const rows = useMemo(() => shortRows(doc, deliverables), [doc, deliverables])
-  const labels = useMemo(() => exportLabelsFor(profile), [profile])
+  const own = useMemo(() => deliveredIn(profile, { document: doc, language, project }), [profile, doc, language, project])
   // Which short the frame is drawing. The row the writer last touched, falling back to
   // the first — the same "one selected thing, previewed beside its fields" shape
   // Packaging uses, rather than a frame per row shouting at once.
@@ -1544,7 +1545,7 @@ function Shorts({
       <Head title={node.label} helpTopic="shorts" />
 
       <div className="dl-actions">
-        <DownloadButton label="Download CSV" file={() => shownFile(doc, outgoingOf(project).numerals, (shown) => shortsCsv(shown, labels, format, pace))} />
+        <DownloadButton label="Download CSV" file={() => shownFile(doc, outgoingOf(project).numerals, (shown) => shortsCsv(shown, own.labels, format, pace, own.language, own.chrome))} />
       </div>
       <p className="w-note dl-facts__src">
         Each duration is counted {basis.sentence}

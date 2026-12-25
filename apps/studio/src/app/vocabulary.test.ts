@@ -349,7 +349,7 @@ const RESERVED: ReservedWord[] = [
       // The teaser packet file itself (ADR 0144 addendum, §A19) reads the premiere
       // moment back, in the same "Premiere time" words the teaser page already
       // reads it back in.
-      /^packages\/core\/src\/publish\.ts$/,
+      /^packages\/core\/src\/publishChrome\.ts$/,
     ],
   },
   {

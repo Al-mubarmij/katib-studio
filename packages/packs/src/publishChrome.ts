@@ -117,6 +117,7 @@ export const PUBLISH_CHROME_AR: PublishChrome = {
     shortsHeading: 'مقاطع قصيرة للقص',
     captionsHeading: 'الترجمة النصية',
     untitledSection: 'قسم بلا عنوان',
+    removedSection: 'قسم محذوف',
     translatorNoteLabel: 'ملاحظة للمترجم:',
     doNotTranslateLabel: 'لا تُترجم:',
     keptAsIsSuffix: '[تُبقى كما هي]',
@@ -125,6 +126,13 @@ export const PUBLISH_CHROME_AR: PublishChrome = {
     quotedLineHeader: 'السطر المقتبس',
     noteHeader: 'ملاحظة',
     stateHeader: 'الحالة',
+    open: 'مفتوح',
+    resolved: 'مغلق',
+  },
+  teaser: {
+    picture: 'الصورة',
+    caption: 'التسمية التوضيحية',
+    premiere: 'موعد العرض الأول',
   },
   // ADR 0195. "المفتاح" is the ordinary Arabic word for a key/identifier; the key VALUES
   // themselves stay in Latin letters, because they are typed into code.

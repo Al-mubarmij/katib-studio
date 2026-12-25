@@ -38,7 +38,7 @@ import {
   type PublishPart,
   type StudioDocument,
 } from '@katib/core'
-import { isPublishLanguageCatalogued, publishChromeFor, publishRecipeFor } from '@katib/packs'
+import { briefFieldsIn, isPublishLanguageCatalogued, publishChromeFor, publishRecipeFor } from '@katib/packs'
 import { downloadBytes, handoffMessage, humanBytes, type Handoff } from '@/shared/download'
 import { sha256 } from '@/shared/sha256'
 import { useStudioStorage } from '@/shared/persistence/studioStorage'
@@ -143,7 +143,7 @@ export function PhonePublish(props: PhonePublishProps) {
       prepSheet,
       labels: exportLabelsFor(deliverablesProfile, language),
       chapterClock,
-      briefFields: briefProfile?.fields.map((field) => ({ id: field.id, label: field.label })) ?? [],
+      briefFields: briefFieldsIn(briefProfile, languageCode),
       brief,
       takes: target.id === doc.id ? takes : takesStore.readTakes(target.id),
       ownWords,
@@ -153,7 +153,7 @@ export function PhonePublish(props: PhonePublishProps) {
       chrome,
       sectionNote: deliveryRecipe.sectionNote,
     }),
-    [written, deliverablesProfile, briefProfile, brief, ownWords, chapterClock, formatOf, pace, language, chrome, deliveryRecipe, prepSheet, doc.id, takes, takesStore],
+    [written, deliverablesProfile, briefProfile, brief, ownWords, chapterClock, formatOf, pace, language, languageCode, chrome, deliveryRecipe, prepSheet, doc.id, takes, takesStore],
   )
 
   const context = useMemo(() => contextFor(doc), [contextFor, doc])

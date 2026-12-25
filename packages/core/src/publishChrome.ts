@@ -141,6 +141,7 @@ export interface PublishChrome {
     shortsHeading: string
     captionsHeading: string
     untitledSection: string
+    removedSection: string
     translatorNoteLabel: string
     doNotTranslateLabel: string
     keptAsIsSuffix: string
@@ -149,6 +150,13 @@ export interface PublishChrome {
     quotedLineHeader: string
     noteHeader: string
     stateHeader: string
+    open: string
+    resolved: string
+  }
+  teaser: {
+    picture: string
+    caption: string
+    premiere: string
   }
   /**
    * The keyed-strings file's column headers (ADR 0195). The KEY itself is never
@@ -298,6 +306,7 @@ export const DEFAULT_PUBLISH_CHROME: PublishChrome = {
     shortsHeading: 'Shorts to cut',
     captionsHeading: 'Captions',
     untitledSection: 'Untitled section',
+    removedSection: 'Section removed',
     translatorNoteLabel: 'Note for the translator:',
     doNotTranslateLabel: 'Do not translate:',
     keptAsIsSuffix: '[kept as-is]',
@@ -306,6 +315,13 @@ export const DEFAULT_PUBLISH_CHROME: PublishChrome = {
     quotedLineHeader: 'Quoted line',
     noteHeader: 'Note',
     stateHeader: 'State',
+    open: 'open',
+    resolved: 'resolved',
+  },
+  teaser: {
+    picture: 'Picture',
+    caption: 'Caption',
+    premiere: 'Premiere time',
   },
   copyStrings: {
     keyHeader: 'Key',

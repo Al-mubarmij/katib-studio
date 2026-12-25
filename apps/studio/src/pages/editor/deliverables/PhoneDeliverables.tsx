@@ -57,7 +57,7 @@ import { ListGroup, ListRow, PlainList } from '@/shared/phone/rows'
 import type { TopBarBack } from '@/shared/phone/TopBar'
 import { OpenToAll } from '@/shared/projectLimit'
 import { type DeliverablesViewProps, type PhoneDeliverablesSeam } from './DeliverablesView'
-import { exportLabelsFor } from './exportLabels'
+import { deliveredIn } from './exportLabels'
 import { HandoffView } from './HandoffView'
 import { EmptyLine, FrameCard, InstrumentScreen, PlainHeading, menuAct } from './phoneInstrument'
 import { PhonePronunciation } from './PhonePronunciation'
@@ -178,7 +178,7 @@ function DeliverablesList({ nodes, document: doc, deliverables, profile, phone, 
 
 /* ---- captions (§7.5) ------------------------------------------------------------------ */
 
-function PhoneCaptions({ document: doc, scriptVariety, project, format, profile, node, documentWord, back }: PhoneNodeProps) {
+function PhoneCaptions({ document: doc, language, scriptVariety, project, format, profile, node, documentWord, back }: PhoneNodeProps) {
   const { pace } = usePreferences()
   const norms = profile.captions ?? NO_CAPTION_NORMS
   const rules = useMemo(() => captionRulesOf(norms), [norms])
@@ -192,7 +192,7 @@ function PhoneCaptions({ document: doc, scriptVariety, project, format, profile,
     () => (shown ? captionsFromSections(translationCaptionBodies(doc, shown), rules) : derivedCaptions(inShownNumerals(doc, numerals), rules)),
     [doc, shown, rules, numerals],
   )
-  const labels = useMemo(() => exportLabelsFor(profile), [profile])
+  const own = useMemo(() => deliveredIn(profile, { document: doc, language, project }), [profile, doc, language, project])
   const numeralSystem = shown?.numerals ?? null
   const speaking = formatSeconds(documentPlayableRuntimeMinutes(doc, spokenWpm(doc, format, pace), format) * 60)
   const original = `Original (the ${documentWord})`
@@ -222,7 +222,7 @@ function PhoneCaptions({ document: doc, scriptVariety, project, format, profile,
       helpTopic="deliverable.captions"
       rows={[
         menuAct('download-draft', 'Download the untimed draft', () =>
-          downloadFile(shown ? translationCaptionsText(doc, shown, labels) : shownFile(inItsVariety(doc, scriptVariety), numerals, (out) => captionsText(out, labels))),
+          downloadFile(shown ? translationCaptionsText(doc, shown, own.labels, own.chrome) : shownFile(inItsVariety(doc, scriptVariety), numerals, (out) => captionsText(out, own.labels, own.chrome))),
         ),
       ]}
     >

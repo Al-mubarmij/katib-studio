@@ -1,13 +1,15 @@
 /**
  * What a production calls the parts of its prep sheet (ADR 0257 VD-20), in English and in Arabic. A
  * brief profile that declares `prepSheet` has its words here (`prepSheetWords.test.ts` holds the two
- * together). The Arabic of the brief's fields is the trade's own where the profile has it as an alias.
+ * together). The Arabic of the brief's fields is `briefWords.ts`'s.
  *
  * A file of its own, so that it comes with the sheet and not with the start (ADR 0129).
  *
  * The Arabic is a first pass and waits for a native reader (`open-questions/A-waiting-on-the-owner.md`).
  */
 import type { PrepWords } from '@katib/core'
+import { LONG_VIDEO_BRIEF_PROFILE } from './briefProfiles'
+import { arabicFieldNames } from './briefWords'
 
 const EN: PrepWords = {
   language: { code: 'en', dir: 'ltr' },
@@ -23,7 +25,7 @@ const AR: PrepWords = {
   language: { code: 'ar', dir: 'rtl' },
   name: 'ورقة التحضير',
   parts: { brief: 'الموجز', materials: 'المواد', names: 'الأسماء والمصطلحات', keywords: 'الكلمات المفتاحية', said: 'في مشاريعك الأخرى' },
-  fields: { 'key-message': 'الرسالة الرئيسية', audience: 'الجمهور المستهدف', 'call-to-action': 'الدعوة لاتخاذ إجراء', angle: 'الزاوية' },
+  fields: /* @__PURE__ */ arabicFieldNames(LONG_VIDEO_BRIEF_PROFILE),
   untitled: 'بلا عنوان',
   untitledSection: 'قسم بلا عنوان',
   untitledMaterial: 'مادة بلا عنوان',

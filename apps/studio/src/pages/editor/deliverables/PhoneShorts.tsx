@@ -23,17 +23,17 @@ import { DockedToolbar } from '@/shared/phone/DockedToolbar'
 import { backTo } from '@/shared/phone/phoneWords'
 import { ListGroup, ListRow, PlainList } from '@/shared/phone/rows'
 import { SHORT_FIELDS, type ShortFieldSpec } from './DeliverablesView'
-import { exportLabelsFor } from './exportLabels'
+import { deliveredIn } from './exportLabels'
 import { DESTRUCTIVE_ROWS, EmptyLine, FrameCard, InstrumentScreen, REMOVE_ROW, menuAct, underLines, useRemovalNotice } from './phoneInstrument'
 import type { PhoneNodeProps } from './PhoneShotList'
 import { ShortFrame } from './ShortFrame'
 import { useWrites } from '@/shared/projectLimit'
 
-export function PhoneShorts({ document: doc, project, format, profile, deliverables, node, back, onEdit, onLocateSection }: PhoneNodeProps) {
+export function PhoneShorts({ document: doc, language, project, format, profile, deliverables, node, back, onEdit, onLocateSection }: PhoneNodeProps) {
   const { pace } = usePreferences()
   const { toggleReel } = useStudio()
   const rows = useMemo(() => shortRows(doc, deliverables), [doc, deliverables])
-  const labels = useMemo(() => exportLabelsFor(profile), [profile])
+  const own = useMemo(() => deliveredIn(profile, { document: doc, language, project }), [profile, doc, language, project])
   const [openId, setOpenId] = useState<string | null>(null)
   const index = rows.findIndex((row) => row.sectionId === openId)
   const notify = useRemovalNotice()
@@ -74,7 +74,7 @@ export function PhoneShorts({ document: doc, project, format, profile, deliverab
       title={node.label}
       back={back}
       helpTopic="shorts"
-      rows={[menuAct('download-csv', 'Download CSV', () => downloadFile(shownFile(doc, outgoingOf(project).numerals, (shown) => shortsCsv(shown, labels, format, pace))))]}
+      rows={[menuAct('download-csv', 'Download CSV', () => downloadFile(shownFile(doc, outgoingOf(project).numerals, (shown) => shortsCsv(shown, own.labels, format, pace, own.language, own.chrome))))]}
     >
       {rows.length === 0 ? (
         <EmptyLine>Nothing marked yet.</EmptyLine>

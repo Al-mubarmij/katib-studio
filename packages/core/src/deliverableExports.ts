@@ -260,7 +260,7 @@ function shotTable(
       columns.notes,
     ],
   ]
-  for (const entry of shotListRows(doc, deliverables)) {
+  for (const entry of shotListRows(doc, deliverables, chrome.editorHandoff)) {
     const mark = entry.row.delivery ?? ''
     rows.push([
       localizeDigits(String(entry.ordinal), language),
@@ -831,6 +831,7 @@ function shortsTable(
   format: Format | null | undefined,
   pace: PaceDefaults | undefined = undefined,
   language: PublishLanguage = DEFAULT_PUBLISH_LANGUAGE,
+  chrome: PublishChrome = DEFAULT_PUBLISH_CHROME,
 ): string[][] {
   const deliverables = deliverablesOf(doc)
   const columns = labels.shortColumns
@@ -853,7 +854,7 @@ function shortsTable(
       columns.script,
     ],
   ]
-  for (const short of shortRows(doc, deliverables)) {
+  for (const short of shortRows(doc, deliverables, chrome.editorHandoff)) {
     rows.push([
       localizeDigits(String(short.ordinal), language),
       short.sectionTitle,
@@ -876,11 +877,12 @@ export function shortsCsv(
   format: Format | null | undefined,
   pace: PaceDefaults | undefined = undefined,
   language: PublishLanguage = DEFAULT_PUBLISH_LANGUAGE,
+  chrome: PublishChrome = DEFAULT_PUBLISH_CHROME,
 ): ExportedFile {
   return {
     filename: `${fileNameStem(doc.title)}-shorts.csv`,
     mime: CSV_MIME,
-    content: toCsv(shortsTable(doc, labels, format, pace, language)),
+    content: toCsv(shortsTable(doc, labels, format, pace, language, chrome)),
   }
 }
 
@@ -1125,7 +1127,7 @@ export function editorHandoffHtml(
   // The project's own words, blank rows dropped the same way the pronunciation list drops
   // its own: a row the writer opened and never filled in is not a fact to hand anyone.
   const named = ownWords.filter((entry) => entry.word.trim().length > 0)
-  const shorts = shortRows(doc, deliverables)
+  const shorts = shortRows(doc, deliverables, chrome.editorHandoff)
   // Derived from the prose, so — unlike every other block on this page — it would
   // otherwise appear for a Format that produces no spoken words at all (ADR 0156).
   const captions = isSpokenSurface(format) ? captionTranscript(derivedCaptions(doc, labels.captions)) : ''
@@ -1270,7 +1272,7 @@ export function shortsHtml(
   language: PublishLanguage = DEFAULT_PUBLISH_LANGUAGE,
   chrome: PublishChrome = DEFAULT_PUBLISH_CHROME,
 ): ExportedFile {
-  const [header = [], ...rows] = shortsTable(doc, labels, format, pace, language)
+  const [header = [], ...rows] = shortsTable(doc, labels, format, pace, language, chrome)
   return {
     filename: `${fileNameStem(doc.title)}-shorts.html`,
     mime: 'text/html',

@@ -1,4 +1,4 @@
-import { type DeliverableExportLabels, type DubbingWords, type PublishLanguage, type Translation } from '@katib/core'
+import { documentIsPredominantlyArabic, outgoingOf, type DeliverableExportLabels, type DubbingWords, type Project, type PublishChrome, type PublishLanguage, type StudioDocument, type Translation } from '@katib/core'
 import {
   captionRulesOf,
   deliverablesVocabOverlayFor,
@@ -6,6 +6,8 @@ import {
   dubbingWordsFor,
   footageTypeLabel,
   projectLanguageChoiceById,
+  publishChromeFor,
+  publishLanguageFor,
   screenNoteSpecFor,
   NO_CAPTION_NORMS,
   NO_SHORT_COLUMNS,
@@ -23,9 +25,7 @@ import {
  * seam `ChapterClock` and `ChapterRules` use for packaging.
  *
  * `language` (ADR 0101 §1a follow-up) is OPTIONAL and defaults to the profile's own
- * English fields, exactly as before — a caller that never mentions a language (every
- * caller before this parameter existed, and the Deliverables node's own download
- * buttons today) gets byte-identical labels. When a catalogued language IS given (only
+ * English fields: the words of the screen. A file's are `deliveredIn`'s, below. When a catalogued language IS given (only
  * `'ar'` today, `deliverablesVocab.ts`), each field is overlaid from that catalog with
  * the profile's own English value as the per-field fallback, so an id the overlay does
  * not name (should the catalog ever fall behind the profile) still resolves rather than
@@ -71,6 +71,28 @@ export function exportLabelsFor(
     dubbing: dubbingLabelsFor(profile, language?.code),
     translationCode: (translation) => translationCodeIn(profile, translation),
   }
+}
+
+/** Everything a deliverable's own download is written in. */
+export interface DeliveredIn {
+  labels: DeliverableExportLabels
+  language: PublishLanguage
+  chrome: PublishChrome
+}
+
+/**
+ * What a deliverable's own download is written in (ADR 0243 §2): the project's language, or else the
+ * writing's, with the project's dates, which is what Hand off starts in. The one home of it, so that
+ * a list taken on its own and the same list in the folder read the same.
+ */
+export function deliveredIn(
+  profile: DeliverablesProfile | null,
+  { document, language, project }: { document: StudioDocument; language?: string | null; project?: Pick<Project, 'metadata'> | null },
+): DeliveredIn {
+  const code = language ?? (documentIsPredominantlyArabic(document) ? 'ar' : 'en')
+  const { calendar } = outgoingOf(project)
+  const own: PublishLanguage = { ...publishLanguageFor(code), ...(calendar && { calendar }) }
+  return { labels: exportLabelsFor(profile, own), language: own, chrome: publishChromeFor(code) }
 }
 
 /** The dubbing script's words (ADR 0257 VD-14): its own, and the shot list's for the columns both have. */

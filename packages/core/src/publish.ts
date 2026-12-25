@@ -313,8 +313,9 @@ export interface PublishContext {
   labels: DeliverableExportLabels
   /** How a section's spoken length is measured, for the chapter list (ADR 0024). */
   chapterClock: ChapterClock
-  /** The brief's fields in pack order, so `brief.txt` reads as the Brief node does. */
-  briefFields: readonly { id: string; label: string }[]
+  /** The brief's fields in pack order, so `brief.txt` reads as the Brief node does: the screen's
+   *  name for each, and the file's, with what a set answer is called in it (its id is what is kept). */
+  briefFields: readonly { id: string; label: string; written?: string; answers?: Readonly<Record<string, string>> }[]
   /**
    * The JOB'S brief (ADR 0037 §1). Passed in like `labels` and `chapterClock` rather
    * than read off the document, because it belongs to the PROJECT now and a serializer
@@ -704,24 +705,24 @@ export const PUBLISH_SERIALIZERS: Readonly<Record<string, PublishSerializer>> = 
   //
   // Two labelled blocks, the SAME shape `publish.internal.brief` already writes for a
   // labelled field ("Picture\n<words>", a blank line, "Caption\n<words>") — nothing new
-  // invented. The premiere moment is read back from Packaging, through the SAME
+  // invented, in the packet's language. The premiere moment is read back from Packaging, through the SAME
   // reader-facing sentence the teaser page itself reads it through (`premiereTimeText`)
   // — never a second date formatter, and never printed at all when no premiere is set.
   // Blank when the writer has written neither field, so the packet leaves the file out
   // entirely rather than handing over an empty stub.
-  'publish.deliverables.teaser': ({ document, language }) => {
+  'publish.deliverables.teaser': ({ document, language = DEFAULT_PUBLISH_LANGUAGE, chrome = DEFAULT_PUBLISH_CHROME }) => {
     const plan = teaserPlanOf(deliverablesOf(document))
+    const own = chrome.teaser
     const blocks = [
-      plan.picture.trim() ? `Picture\n${plan.picture.trim()}` : '',
-      plan.caption.trim() ? `Caption\n${plan.caption.trim()}` : '',
+      plan.picture.trim() ? `${own.picture}\n${plan.picture.trim()}` : '',
+      plan.caption.trim() ? `${own.caption}\n${plan.caption.trim()}` : '',
     ].filter((block) => block.length > 0)
     if (blocks.length === 0) return ''
-    // This file's own words are English, and so is its Hijri date.
     const { premiereAt } = packagingOf(document)
-    const words = premiereTimeText(premiereAt)
-    const premiere = words && inCalendar(words, new Date(premiereAt ?? ''), { ...DEFAULT_PUBLISH_LANGUAGE, calendar: language?.calendar }, true)
+    const words = localizeDigits(premiereTimeText(premiereAt, language.code === 'ar'), language)
+    const premiere = words && inCalendar(words, new Date(premiereAt ?? ''), language, true)
     const body = blocks.join('\n\n')
-    return premiere ? `${body}\n\nPremiere time: ${premiere}\n` : `${body}\n`
+    return premiere ? `${body}\n\n${own.premiere}: ${premiere}\n` : `${body}\n`
   },
 
   // ---- what the edit needs (ADR 0025's own serializers, unchanged) ------------
@@ -801,8 +802,8 @@ export const PUBLISH_SERIALIZERS: Readonly<Record<string, PublishSerializer>> = 
     hasTerms(document) ? pronunciationCsv(document, chrome).content : '',
   'publish.deliverables.pronunciation-html': ({ document, language, chrome }) =>
     hasTerms(document) ? pronunciationHtml(document, language, chrome).content : '',
-  'publish.deliverables.shorts-csv': ({ document, labels, format, pace, language }) =>
-    hasShorts(document) ? shortsCsv(document, labels, format, pace, language).content : '',
+  'publish.deliverables.shorts-csv': ({ document, labels, format, pace, language, chrome }) =>
+    hasShorts(document) ? shortsCsv(document, labels, format, pace, language, chrome).content : '',
   'publish.deliverables.shorts-html': ({ document, labels, format, pace, language, chrome }) =>
     hasShorts(document) ? shortsHtml(document, labels, format, pace, language, chrome).content : '',
 
@@ -812,7 +813,7 @@ export const PUBLISH_SERIALIZERS: Readonly<Record<string, PublishSerializer>> = 
     const blocks = briefFields
       .map((field) => {
         const text = (brief.fields[field.id] ?? '').trim()
-        return text ? `${field.label}\n${text}` : ''
+        return text ? `${field.written ?? field.label}\n${field.answers?.[text] ?? text}` : ''
       })
       .filter((block) => block.length > 0)
     return blocks.length > 0 ? `${blocks.join('\n\n')}\n` : ''
@@ -851,11 +852,6 @@ export const PUBLISH_SERIALIZERS: Readonly<Record<string, PublishSerializer>> = 
     // this file no longer has a rights note to caveat.
     return blocks.length > 0 ? `${blocks.join('\n\n---\n\n')}\n` : ''
   },
-  // `comment.state` (open/resolved, the comment's own workflow status — distinct from
-  // `comment.anchor.state`, attached/detached) is left as the studio's internal English
-  // value here: it is not in ADR 0101's own chrome inventory, and this item is
-  // `nature: 'internal'` (off by default) — named as a small remaining gap in the ADR
-  // rather than silently left unmentioned.
   'publish.internal.comments': ({ document, language, chrome: chromeIn }) => {
     const chrome = chromeIn ?? DEFAULT_PUBLISH_CHROME
     const lang = language ?? DEFAULT_PUBLISH_LANGUAGE
@@ -869,7 +865,7 @@ export const PUBLISH_SERIALIZERS: Readonly<Record<string, PublishSerializer>> = 
         localizeDigits(String(index + 1), lang),
         comment.anchor.quote,
         comment.body,
-        comment.state,
+        comment.state === 'resolved' ? chrome.comments.resolved : chrome.comments.open,
         comment.anchor.state === 'attached' ? chrome.attached : chrome.detached,
       ])
     })
@@ -1270,7 +1266,10 @@ export function publishItemHasContent(item: PublishItem, context: PublishContext
 // Gregorian, the defaults, change no byte.
 // 2026-12-24e: a video project's folder can carry its prep sheet (ADR 0257 VD-20), held back unless
 // the writer ticks it. A folder without it changes no byte.
-const PUBLISH_BUILDER_REVISION = '2026-12-24e'
+// 2026-12-25: a brief's set answers go out in words, not as the ids they are kept by, and an Arabic
+// packet's brief, teaser and comments have Arabic names (ADR 0243 §2). A teaser's premiere is
+// written in English, or in Arabic there, whatever the browser's language.
+const PUBLISH_BUILDER_REVISION = '2026-12-25'
 
 /**
  * The recipe as a STATIC Deliverable Set — everything it can make, in declared order.

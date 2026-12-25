@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { documentIsPredominantlyArabic, dubbingCounts, dubbingCsv, dubbingDapt, dubbingEstimate, dubbingScript, dubbingTable, exportPresetFacts, inItsVariety, inShownNumerals, outgoingOf, translationsOf, type DubbingEvent, type DubbingFileOptions, type DubbingLanguage, type DubbingScript, type Section, type Translation } from '@katib/core'
+import { dubbingCounts, dubbingCsv, dubbingDapt, dubbingEstimate, dubbingScript, dubbingTable, exportPresetFacts, inItsVariety, inShownNumerals, outgoingOf, translationsOf, type DubbingEvent, type DubbingFileOptions, type DubbingLanguage, type DubbingScript, type Section, type Translation } from '@katib/core'
 import { publishLanguageFor } from '@katib/packs'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import { errorNotice } from '@/features/session/notice'
@@ -7,7 +7,7 @@ import { useStudio } from '@/features/session/StudioProvider'
 import { downloadBytes, downloadFile } from '@/shared/download'
 import type { WordTable } from '@/shared/exportDocx'
 import type { DeliverablesViewProps } from './DeliverablesView'
-import { exportLabelsFor, translationCodeIn } from './exportLabels'
+import { deliveredIn, exportLabelsFor, translationCodeIn } from './exportLabels'
 
 /** The Word file: the table under what its times are and what is missing, and columns for the number,
  *  the section, the two times and the speaker that leave the rest of the page to the words. */
@@ -34,9 +34,8 @@ export function useDubbing({ document: doc, format, profile, language, scriptVar
   }, [script])
   const translations: ReadonlyMap<string, Translation> = useMemo(() => new Map(translationsOf(doc).map((translation) => [translation.id, translation])), [doc])
   const words = exportLabelsFor(profile, publishLanguageFor(language)).dubbing!
-  // A file is in the project's language or else the writing's, as the hand-off's folder is.
-  const own = publishLanguageFor(language ?? (documentIsPredominantlyArabic(doc) ? 'ar' : 'en'))
-  const options = { words: exportLabelsFor(profile, own).dubbing!, format, language: own }
+  const { labels, language: own } = deliveredIn(profile, { document: doc, language, project })
+  const options = { words: labels.dubbing!, format, language: own }
   const csv = () => dubbingCsv(doc, script, options)
   return {
     script,

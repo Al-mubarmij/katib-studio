@@ -391,3 +391,11 @@ thinner-ICU runtime, not the normal path).
 - **Two ways to hand back corrections:** either edit the string values in place yourself,
   or mark up a copy of this sheet's tables with the corrected Arabic in a new column and
   hand it to a session to apply — either way, only the string VALUES should change.
+
+## Added since, none of them checked
+
+Moved here from §A12 on 2026-12-25, word for word, when the owner's queue passed its size; new ones are added here.
+
+Added since (VD-6, ADR 0257), in `packages/packs/src/publishChrome.ts` under `quoteCards`: «الترجمة» (Translation), «الترجمة: مسودة» (Translation: Draft), «الترجمة: {name}، {date}» (Translation: name, date); and (VD-12) under `packaging`, YouTube's own words, «اختبار A/B» (A/B test). And (VD-13) in `deliverablesVocab.ts`, the shot list's column «المتحدث» (Speaker), the word the quote card already has. And (VD-14) all of `packages/packs/src/dubbingWords.ts`, the words of the dubbing script and its files, and in `publishRecipeVocab.ts` its name «نص الدبلجة» and its note. And (VD-15) the sources table: `sourcesTable` in `publishChrome.ts` and `sources-table` in `publishRecipeVocab.ts`; the kinds in `materialKinds.ts` are Zotero's own Arabic. And (VD-19) in core's `publishChrome.ts`, both calendars: «١٥ رجب ١٤٤٨ هـ الموافق ٢٤ ديسمبر ٢٠٢٦». And (VD-20) all of `packages/packs/src/prepSheetWords.ts`, the words of the prep sheet, and in `publishRecipeVocab.ts` its name «ورقة التحضير» and its note. And (VD-17) `wordingRules` in `publishChrome.ts` («كلمات لا نستخدمها», «كلمات للمراجعة», «البديل») and in `publishRecipeVocab.ts` «قواعد الكلمات» and its note.
+
+And (2026-12-25) the words §A12 names: `briefWords.ts`, and in `publishChrome.ts` the teaser's, a comment's and a removed section's.

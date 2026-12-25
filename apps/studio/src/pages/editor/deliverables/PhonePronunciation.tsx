@@ -20,6 +20,7 @@ import { DockedToolbar } from '@/shared/phone/DockedToolbar'
 import { backTo } from '@/shared/phone/phoneWords'
 import { ListRow, PlainList } from '@/shared/phone/rows'
 import { DESTRUCTIVE_ROWS, EmptyLine, InstrumentScreen, REMOVE_ROW, menuAct, useRemovalNotice } from './phoneInstrument'
+import { deliveredIn } from './exportLabels'
 import type { PhoneNodeProps } from './PhoneShotList'
 import { useWrites } from '@/shared/projectLimit'
 
@@ -30,7 +31,7 @@ type TermField = 'term' | 'respelling' | 'transliteration' | 'ipa' | 'variant'
 const isEmpty = (term: PronunciationTerm) =>
   !term.term.trim() && !term.respelling.trim() && !(term.ipa ?? '').trim() && !(term.transliteration ?? '').trim() && !(term.variant ?? '').trim()
 
-export function PhonePronunciation({ document: doc, project, deliverables, node, back, onEdit }: PhoneNodeProps) {
+export function PhonePronunciation({ document: doc, language, project, profile, deliverables, node, back, onEdit }: PhoneNodeProps) {
   const terms = deliverables.terms ?? []
   const [openId, setOpenId] = useState<string | null>(null)
   // The term made from the create button, focused on Term and dropped if it stays empty.
@@ -82,7 +83,7 @@ export function PhonePronunciation({ document: doc, project, deliverables, node,
       title={node.label}
       back={back}
       helpTopic="deliverable.pronunciation"
-      rows={[menuAct('download-csv', 'Download CSV', () => downloadFile(shownFile(doc, outgoingOf(project).numerals, pronunciationCsv)))]}
+      rows={[menuAct('download-csv', 'Download CSV', () => downloadFile(shownFile(doc, outgoingOf(project).numerals, (shown) => pronunciationCsv(shown, deliveredIn(profile, { document: doc, language, project }).chrome))))]}
     >
       {terms.length === 0 ? (
         <EmptyLine>No terms yet.</EmptyLine>

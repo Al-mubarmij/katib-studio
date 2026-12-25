@@ -1997,6 +1997,7 @@ describe('numbers and dates that go out another way than they were typed (ADR 02
     const teaser = (language?: PublishLanguage) => wrote('publish.deliverables.teaser', { ...CONTEXT(plan), language })
     expect(teaser({ code: 'en', dir: 'ltr' })).toBe(teaser())
     expect(teaser()).toContain(`Premiere time: ${premiereTimeText('2026-12-24T18:00')}\n`)
-    expect(teaser({ code: 'ar', dir: 'rtl', calendar: 'both' })).toContain('(15 Rajab 1448 AH)')
+    expect(teaser({ code: 'en', dir: 'ltr', calendar: 'both' })).toContain('(15 Rajab 1448 AH)')
+    expect(teaser({ code: 'ar', dir: 'rtl', calendar: 'both' })).toMatch(/: ١٥ رجب ١٤٤٨ هـ الموافق ٢٤ ديسمبر ٢٠٢٦ .*٦:٠٠/)
   })
 })
