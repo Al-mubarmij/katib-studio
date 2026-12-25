@@ -1,7 +1,7 @@
 # ADR 0238 — The podcast project type: a show, its episodes, and its own instruments
 
 - **Status:** Accepted (2026-09-25). The type is the owner's call of that day: "a podcast project type is of course needed, but i don't want generic things, i want the project type to have it's studio capabilities not only the capabilities made for youtube type and then you disable the inapplicable, you should add all the features that suits that project type and that augment the user", and "leave ai things now". The owner saw the plan and gave the go the same day, "continue do all of what you said", on P-1 and the six calls as recommended. The same day the owner ruled that the studio is not a text editor; before P-1 builds, a discovery pass on what a studio for each type's work does checks these units for any instrument they miss.
-- **Date:** 2026-09-25, amended 2026-12-25 (points 1, 7 and 10, and the break as a part)
+- **Date:** 2026-09-25, amended 2026-12-25 (points 1, 7 and 10, and the break as a part) and 2026-12-26 (point 11)
 - **Numbering:** 0238, claimed on the `adr-numbers` ledger from the branch `unit/podcast-type` before this ADR was written (ADR 0185).
 - **Builds on:** ADR 0002 and ADR 0222 §3 and §7 (a type's features are its own, declared as data), ADR 0154 (the video is the first type, never the product), ADR 0237 (every surface copies a pattern record), ADR 0205 (the Sequence), ADR 0149 and ADR 0167 (derived documents), ADR 0017 (Held Beats), ADR 0053 (translations), ADR 0073 and ADR 0186 (pronunciation, terms), ADR 0208 (length caps), ADR 0219 (Arabic labels only where attested).
 - **Answers:** roadmap row L8.
@@ -52,6 +52,19 @@ The copywriting type was first written on the video type's skeleton and rejected
    - What starting an episode settled. A new episode holds its idea (`fromIdea`), and the idea holds nothing, so moving the episode to the Trash frees the idea; a copy of the episode does not carry it. Undo takes back no new document anywhere in the studio, and the Trash is the way back here too. A part taken from the template keeps the words it took, by ADR 0149's model: when the template's words change, the part says so and offers them, and nothing changes by itself. A part added to the template later is the next episode's. "The episode" in the template moves but cannot be written in, joined or removed. "For the guest" stays in the template. A show with no template starts an episode with the Format's own parts. The Formats of an episode are not in Add document, since New episode starts them.
    - Every new field is optional and sits on a record that exists, so the shared-project protocol and the server do not change. A type's data loads with a project of that type, never at the start (ADR 0129).
 
+11. **After the recording (2026-12-26),** from its own design, `reference/podcast-episode-page-2026-12-26.md`:
+   - An episode has three more pages under Deliverables: Chapters, Episode page and Soundbites. Nothing reads the audio, uploads or publishes.
+   - A chapter is a titled part, and its title is the part's own heading, changed there. Breaks and sponsor reads start unticked. Its time is the one in the finished audio file and is kept on the part; until it is known it is an estimate marked ≈, the planned lengths added up.
+   - The times come from a list read in, a time typed, a shift of one chapter and all after it, or the writer keeping the estimates. A typed time moves the estimates around it by their planned lengths. A break's ads are never counted in, since a host adds them later and hosts differ on whether the times then move. A marker that fits no chapter is not used and never reaches a listener.
+   - No file for a host or a player carries an estimate. Until the times are in, the page lists titles without times.
+   - The episode page is a document of its own Format, belonging to its episode, made when an editor first opens it. Its filled parts are read from the episode, the guest, the sources, the reads and the template. "Turn into text" makes one ordinary writing, and Undo brings it back.
+   - The Episode template gains For the listener and Credits. An episode keeps its own credits only where they differ, and once it is Published. Credits stay on documents, because an older copy drops a field it does not know from a term. A role the credit standard does not have is on the page and left out of the feed's tags, where a person with no role reads as a host.
+   - A soundbite is a property of the part, as an asked question is; its words are marked in the script or pasted.
+   - An episode gains Explicit and its finished length, and the show its seasons' names. A title carries no number.
+   - The hand-off gains `04-episode-page` and `05-promotion`, and the working notes move to `06`. The packs are host platform, promotion and translator.
+   - A platform's rules are stated as counts and stop nothing.
+   - Out: playing the audio, reading markers inside a sound file, and AI titles, summaries and clips. For later: the second-language episode, timed links, chapter pictures and the transcript.
+
 ## Units
 
 | # | Unit | Size | State |
@@ -59,7 +72,7 @@ The copywriting type was first written on the video type's skeleton and rejected
 | P-1 | The show and its episodes: start a podcast; the show's one-pager; the frame; an episode born from it (interview or conversation); parts that are read, from notes or free, with a planned length; the question plan; each part's time and the total; the season with a reason per episode, and its counts; every episode with its stage (ADR 0239 I-2) | L | landed 2026-12-25, P-1a to P-1d |
 | P-2 | The question bank, the guest's file, the backlog to an episode, and the guest's sheet | M | landed 2026-12-26, P-2a and P-2b |
 | P-3 | The run of show, the breaks and the reads, teases across a break (the running order, ADR 0239 I-1); a music and sound cue line in every Format, as NPR's script form carries them (ADR 0239 I-10) | L | planned |
-| P-4 | The episode page and the feed files: chapters, credits, soundbites, numbers; the host-platform, promotion and translator packs | L | planned |
+| P-4 | The episode page and the feed files: chapters, credits, soundbites, numbers; the host-platform, promotion and translator packs. Five commits: P-4a Chapters, P-4b the page, P-4c credits and numbers, P-4d soundbites, P-4e the feed tags and the packs | L | designed 2026-12-26 |
 | P-5 | Tape on the page (story and briefing), the tape log, pickups, sources for claims, and the editor's pack; the editor's time-coded notes coming back against the run of show (ADR 0239 I-5) | L | planned |
 | P-6 | The table read in the prompter: timed slots for tape and from-notes parts, a copy for each speaker; the guest's own view of the prompter and the questions on the reader's link, as Riverside shares its teleprompter with guests | M | planned |
 | P-7 | Fiction: the radio-drama page, actors' sides and the cue list | L | planned |
