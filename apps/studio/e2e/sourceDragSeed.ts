@@ -55,7 +55,10 @@ export const row = (page: Page, source: Language): Locator => page.locator(`[dat
 
 export async function openBranch(page: Page): Promise<void> {
   const branch = page.locator('[data-materials-branch]')
-  if ((await branch.getAttribute('aria-expanded')) !== 'true') await branch.click()
+  await expect(async () => {
+    if ((await branch.getAttribute('aria-expanded')) !== 'true') await branch.click()
+    await expect(branch).toHaveAttribute('aria-expanded', 'true', { timeout: 1000 })
+  }).toPass()
 }
 
 /** The source beside the writing: View ▸ Read beside ▸ its name. */
