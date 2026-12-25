@@ -42,6 +42,8 @@ import {
   arabicOperationEdits,
   type ArabicOperationId,
 } from './arabicOperations'
+import { mustSayOf, takesMustSay } from './partNotes'
+import { lengthIsApart } from './plannedLength'
 import { constraintsOf, wordingRulesOf, type ActiveConstraint, type WordingRule } from './craftInstruments'
 import { splitSentences } from './sentences'
 import type { QuoteReading } from './exactQuotes'
@@ -1115,6 +1117,31 @@ export function findMustSay(doc: StudioDocument, terms: readonly string[]): Chec
     )
 }
 
+/** One line a sponsor asked for, and whether the read says it. */
+export interface MustSayLine {
+  line: string
+  said: boolean
+}
+
+/**
+ * What a read must say, line by line (ADR 0238 P-3a), each looked for in the read's words and not
+ * in its title, which nobody says. The words are the same with their marks or without them, in the
+ * line as in the read, as with letter case.
+ */
+export function mustSayLines(section: Pick<Section, 'body' | 'mustSay'>): MustSayLine[] {
+  const words = normalize(arabicTokenKey(section.body))
+  return briefTerms(mustSayOf(section)).map((line) => ({ line, said: termSpans(words, arabicTokenKey(line)).length > 0 }))
+}
+
+/** A line a read does not say yet, in the read, where it is to be written. */
+export function findUnsaidInRead(section: Section): CheckFinding[] {
+  return mustSayLines(section)
+    .filter(({ said }) => !said)
+    .map(({ line }) =>
+      makeFinding('must-say', 'Must say', section.id, section.title, `The must-say line "${line}" does not appear in this section.`, line),
+    )
+}
+
 /**
  * MUST NOT SAY — a term the brief rules out, standing in the copy.
  *
@@ -1970,9 +1997,11 @@ export function runChecks(doc: StudioDocument, inputs: CheckInputs = {}): CheckF
       ...(runs('number') ? findNumbers(id, title, body) : []),
       ...(runs('cliche') ? findCliches(id, title, body) : []),
       ...(runs('filter-word') ? findFilterWords(id, title, body) : []),
+      ...(runs('must-say') && takesMustSay(section, inputs.format) ? findUnsaidInRead(section) : []),
       ...findMustNotSay(id, title, body, mustNotSay),
       ...(runs('superlative') ? findSuperlatives(id, title, body) : []),
-      ...coverage.filter((f) => f.sectionId === id),
+      // A break is whole with no words in it: its length is the ads'.
+      ...(lengthIsApart(section, inputs.format) ? [] : coverage.filter((f) => f.sectionId === id)),
       ...findBidiHazards(id, title, body),
       ...findArabicHygiene(id, title, body),
       ...(arabicStems ? findArabicSpelling(id, title, body, arabicStems) : []),

@@ -36,6 +36,10 @@ export function saidOf(section: Pick<Section, 'role' | 'spoken'>, format: Format
   return spoken === 'read' || spoken === 'notes' || spoken === 'free' ? spoken : (said ?? 'read')
 }
 
+/** Is this part's length something else's, a break's ads, with any words in it adding their own? */
+export const lengthIsApart = (section: Pick<Section, 'role'>, format: Format | null | undefined): boolean =>
+  format?.structureTemplate?.some((slot) => slot.role === section.role && slot.lengthApart) === true
+
 export interface PartLength {
   said: Said
   /** The time it counts for. */
@@ -57,7 +61,7 @@ export function partLength(section: Section, format: Format | null | undefined, 
   if (said === null) return null
   const planned = plannedSecondsOf(section)
   const words = runtimeMinutesForText(section.body, wpm) * 60 + heldSeconds
-  const apart = format!.structureTemplate.some((slot) => slot.role === section.role && slot.lengthApart)
+  const apart = lengthIsApart(section, format)
   const open = planned === undefined && (apart || said !== 'read')
   const seconds = apart ? (planned ?? 0) + words : (planned ?? (said === 'read' ? words : 0))
   return { said, seconds, words, open, ...(planned === undefined ? {} : { planned }) }

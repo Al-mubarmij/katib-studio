@@ -405,7 +405,7 @@ export function buildHeldBeatBadge(
 const PLUS_PATH = 'M12 6v12M6 12h12'
 const REMOVE_PATH = 'M7 7l10 10M17 7L7 17'
 
-function icon(path: string): SVGSVGElement {
+export function icon(path: string): SVGSVGElement {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
   svg.setAttribute('viewBox', '0 0 24 24')
   svg.setAttribute('fill', 'none')

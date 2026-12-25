@@ -43,6 +43,7 @@ _A pattern record (ADR 0237), written from `TEMPLATE.md` for the podcast's first
 - With no target there is no must-start column, no "over", and the cut list says only the end.
 - A length that comes from the words has the sign every estimate in the studio has. A typed length has none.
 - On a phone it is a sheet, as the Outline is there, with Edit and a close. A row is the start, the title and the length; a press opens the part's own screen in the sheet, with its length, its place on the cut list and its cue. Edit gives each row its handle.
+- A sound cue is typed in the part's row of the Inspector, "None" greyed while there is none, and on a page of Properties on a phone. On the page it stands between the title and the words, with a speaker before it, on the side the title starts; a press on it goes to where it is typed. It is not in the part's word count, its time or the prompter.
 - In a viewer's or a commenter's copy the table reads the same and nothing in it can be changed; each control is greyed and says why.
 
 ## Differences
@@ -61,3 +62,4 @@ _A pattern record (ADR 0237), written from `TEMPLATE.md` for the podcast's first
 | 10 | Open on the page | On a phone, from a part's screen to its words. | ADR 0247 |
 | 10 | If it runs long: Stays, Cut [n]th | The part's row in the Inspector, for one not on the list. | ADR 0238 |
 | 1 | Sound cue | A line on a part saying what is heard as it starts, in the table under the title and on the page over the words. | ADR 0239 I-10 |
+| 1 | None | Greyed in the cue's field, and beside its name on a phone, while there is no cue. | ADR 0238 |

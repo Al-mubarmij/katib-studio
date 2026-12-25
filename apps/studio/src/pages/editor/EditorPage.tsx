@@ -355,7 +355,7 @@ import { answerKey, keyAnswered } from '@/shared/answeredKeys'
 import { anchoredChooserRows } from './anchoredRecords'
 import { useClosedParts } from './closedParts'
 import type { ReadBesidePaneProps } from './materials/ReadBesidePane'
-import { TypeContext, useTypeParts, type TypeActs, type TypeParts } from './typeParts'
+import { TypeContext, useTypeParts, type TypeActs, type TypePage, type TypeParts } from './typeParts'
 import { type MenuBarAction, type MenuBarItem } from './MenuBar'
 import { materialName } from './materials/materialName'
 import { chooseFile } from '@/shared/chooseFile'
@@ -393,8 +393,8 @@ const loadMotifUses = () => import('./motifUses')
  * reference/p11-grounding-2026-08-23.md.
  */
 type PropertiesRevealTarget =
-  // `control`: another control of the part's, by its id.
-  | { kind: 'role'; sectionId: string; control?: string }
+  // `control`: another control of the part's, by its id; `page`: what a phone shows for it.
+  | { kind: 'role'; sectionId: string; control?: string; page?: TypePage }
   | { kind: 'runtime-target' }
   // `reply` (S-9, a comment email's Reply): the card's Reply field takes the caret.
   // A source link's row, that of words that need a source, or a motif's (their ids are their own);
@@ -792,7 +792,7 @@ export interface EditorCommandBridge {
    * the per-section "+" and the button at the foot of the page all take one route — the
    * page is the only place that knows how to scroll, focus and pulse (N1).
    */
-  addSection: (afterId?: string) => void
+  addSection: (afterId?: string, role?: string) => void
   /**
    * Divide the section at the writer's caret (ADR 0166). Like `addBreathMark` it needs
    * no selection, only a place in the writing, so the registry gates it on
@@ -2957,8 +2957,8 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
 
   /** Add a section, then reveal it — the one route every "+" in the studio takes. */
   const addSectionAndReveal = useCallback(
-    (afterId?: string) => {
-      const id = addSection(afterId)
+    (afterId?: string, role?: string) => {
+      const id = addSection(afterId, role)
       if (id) revealSection(id)
     },
     [addSection, revealSection],
@@ -3081,7 +3081,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
       if (id !== null) setProjectView(null)
     },
     goToSection: locateSectionInDocument,
-    showField: (sectionId, control) => revealInProperties({ kind: 'role', sectionId, control }),
+    showField: (sectionId, control, page) => revealInProperties({ kind: 'role', sectionId, control, page }),
     caret: () => rangeActions.current?.readCaret() ?? null,
   }), [projectView, ownLens, showOwnLens, ownPane, locateSectionInDocument, revealInProperties])
   const type = useMemo(() => (typeParts ? { parts: typeParts, acts: typeActs } : null), [typeParts, typeActs])

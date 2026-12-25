@@ -35,8 +35,9 @@ export interface TypeActs {
   goToSection: (documentId: string, sectionId: string) => void
   /** Where the caret is in the writing, or null outside it. */
   caret: () => { sectionId: string; position: number } | null
-  /** To the Inspector, on a part, with the caret in the control of this id. */
-  showField: (sectionId: string, id: string) => void
+  /** To the Inspector, on a part, with the caret in the control of this id; on a phone, to the
+   *  page of Properties that holds it. */
+  showField: (sectionId: string, id: string, page?: TypePage) => void
 }
 
 /** A page a phone's Properties pushes from a row: a list to choose from, a field. */

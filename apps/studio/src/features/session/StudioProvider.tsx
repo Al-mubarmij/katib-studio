@@ -839,9 +839,10 @@ export interface StudioValue {
   reorderSections: (fromId: string, toId: string) => void
   /**
    * Add a blank section after `afterId` (or at the end), and hand back its id so the
-   * screen can reveal it — null when there was no document to add to.
+   * screen can reveal it — null when there was no document to add to. `role` is the job it
+   * is added to do, from a row that names one (a break).
    */
-  addSection: (afterId?: string) => string | null
+  addSection: (afterId?: string, role?: string) => string | null
   /**
    * Divide the section the writer is in at a body offset, and hand back the new
    * section's id so the screen can reveal it — null when the place is not a real one
@@ -5127,8 +5128,8 @@ export function StudioProvider({
    * add to; nothing about the edit itself changed.
    */
   const addSection = useCallback(
-    (afterId?: string): string | null => {
-      const created = blankSection()
+    (afterId?: string, role?: string): string | null => {
+      const created = { ...blankSection(), ...(role === undefined ? {} : { role }) }
       let added = false
       applyEdit((cur) => {
         const at = afterId
@@ -6640,7 +6641,8 @@ export function StudioProvider({
    *
    * Gated on pack data, not on a project type's name: a type declares `'payoff'` among
    * its `jobObservations` when a promise in it legitimately crosses documents (the
-   * Campaign does; a video job, whose promises are paid off inside the script, does not),
+   * Campaign does; a video job, whose promises are paid off inside the script, does not), or
+   * that its promises cross and no more (a podcast's episodes, ADR 0238),
    * so the read does not happen at all where the capability is not declared.
    *
    * What the writer's OWN document keeps is deliberately left in: the consumer subtracts
@@ -6674,9 +6676,8 @@ export function StudioProvider({
   }, [documents, activeDocument])
   useEffect(() => {
     const doc = activeDocRef.current
-    const declares =
-      activeProjectTypeId !== null &&
-      (projectTypeFor(activeProjectTypeId).jobObservations ?? []).includes('payoff')
+    const type = activeProjectTypeId === null ? null : projectTypeFor(activeProjectTypeId)
+    const declares = type?.promisesCross === true || type?.jobObservations?.includes('payoff') === true
     if (!doc || !declares || siblingIds === '') {
       setJobPromises([])
       setPromisesKeptElsewhere([])

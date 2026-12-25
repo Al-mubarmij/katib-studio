@@ -262,6 +262,12 @@ export interface ProjectType {
    */
   jobObservations?: readonly JobObservationId[]
   /**
+   * A promise set up in one document of this type may be paid off in another (ADR 0193), so the
+   * payoff is offered there: a podcast's tease for the next episode. A type that declares
+   * `'payoff'` above offers it too, and lists the open ones in Review writing.
+   */
+  promisesCross?: true
+  /**
    * The job-scoped constraints a project of this type starts under (ADR 0227) — today,
    * the wording rules in its Craft drawer's rack.
    *

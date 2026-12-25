@@ -61,6 +61,11 @@ describe('an episode started from the template', () => {
     expect(topic!.id).not.toBe(intro!.id)
   })
 
+  it('brings what a read must say and a part\'s sound cue', () => {
+    const parts = [{ ...FOUR[0]!, soundCue: 'Theme' }, FOUR[1]!, { ...part('r', 'section', 'Rihla'), mustSay: 'the code bread' }]
+    expect(start({ template: template(parts) }).sections.map(({ mustSay, soundCue }) => mustSay ?? soundCue)).toEqual(['Theme', undefined, undefined, 'the code bread'])
+  })
+
   it('takes the target, and the latest season, whose next number is counted', () => {
     const doc = start({ template: template(FOUR, { target: { minutes: 45 } }), episodes: [{}, { season: 3 }, { season: 2 }] })
     expect([doc.target, doc.season, doc.episodeNumber]).toEqual([{ minutes: 45 }, 3, undefined])

@@ -64,6 +64,7 @@ import {
   SAVE_LINE_WHY,
   SINGLE_SECTION_SELECTION_WHY,
 } from '@/shared/commandFacts'
+import { shortenForLabel } from '@/shared/shortenForLabel'
 import { formatShortcut, onMac, parseShortcut, type ShortcutSpec } from '@/shared/shortcutLabel'
 
 // The formatter belongs below this layer now, so the formatting toolbar can reach it
@@ -73,16 +74,6 @@ export { formatShortcut } from '@/shared/shortcutLabel'
 
 /** Which screen is showing. Not a mode (ADR 0003) — just where the writer is. */
 export type CommandView = 'library' | 'editor'
-
-/** How much of a title a menu label shows before it trails off. */
-const MAX_TARGET_CHARS = 24
-
-/** Fit a title into a menu label without letting it run off the menu. */
-export function shortenForLabel(text: string): string {
-  const trimmed = text.trim()
-  if (trimmed.length <= MAX_TARGET_CHARS) return trimmed
-  return `${trimmed.slice(0, MAX_TARGET_CHARS - 1).trimEnd()}…`
-}
 
 /**
  * Everything a command may need, assembled once per render by the AppShell from
@@ -216,7 +207,7 @@ export interface CommandContext {
   moveProjectToTrash?: () => void
   /** Write the open document out as a file (File ▸ Export ▸ …). */
   exportFile: (preset: ExportPresetId) => void
-  addSection: (afterId?: string) => void
+  addSection: (afterId?: string, role?: string) => void
   removeSection: (id: string) => void
   /** File a new take for a section — keeps the current words, opens it up to rewrite. */
   addTake: (sectionId: string) => void
@@ -1793,6 +1784,8 @@ const REGISTRY: CommandEntry[] = [
     // section, never after an untitled one the label could not name (ADR 0242 §7).
     run: (c) => c.addSection(addSectionAfter(c)?.id),
   },
+  // A type's own sections to add (`typeParts.ts`), under the one every type has.
+  (c) => contributedRows(c, true),
   {
     id: 'edit.removeSection',
     needs: 'edit',
@@ -2353,7 +2346,7 @@ const REGISTRY: CommandEntry[] = [
    * keyboard layouts — the same reason recorded in the F5 note above this section, in a
    * studio used in Arabic.
    */
-  (c) => (c.contributed ?? []) as Command[],
+  (c) => contributedRows(c, false),
   {
     id: 'view.back',
     label: (c) => c.editor?.back.accessibleName ?? 'Back',
@@ -3107,6 +3100,10 @@ const REGISTRY: CommandEntry[] = [
     run: (c) => c.openAbout(),
   },
 ]
+
+/** The rows made where they are drawn: a type's sections to add, or the rest. */
+const contributedRows = (c: CommandContext, inserts: boolean) =>
+  ((c.contributed ?? []) as Command[]).filter(({ id }) => id.startsWith('type.insert.') === inserts)
 
 /** Every command that applies right now, in registry order (contributors expanded). */
 export function resolveCommands(ctx: CommandContext): Command[] {

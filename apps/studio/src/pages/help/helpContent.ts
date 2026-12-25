@@ -33,7 +33,7 @@
  * sentences. A prose copy would drift the first time a pack changed, and drift is the
  * exact failure N3 had to write a compiler-backed test to stop.
  */
-import { findSearchSpans, repurposeTargetsFor, sourceRoleLabelFor, statesAPace } from '@katib/core'
+import { findSearchSpans, plansLengths, repurposeTargetsFor, sourceRoleLabelFor, statesAPace } from '@katib/core'
 import { LIMITS_ON_USE } from '@katib/core/sharedProject/limits'
 import {
   LONG_VIDEO_DELIVERABLES_PROFILE,
@@ -1757,6 +1757,52 @@ const PODCAST: HelpPage = {
   ],
 }
 
+/** Listed while a project whose parts say how they are said is in the studio (`lateTypes.ts`). */
+const PODCAST_PARTS: HelpPage = {
+  id: 'podcast-parts',
+  title: 'The parts of an episode',
+  summary: 'How each part is said and how long it is, the breaks, and what a sponsor asked for.',
+  section: 'The pipeline',
+  keywords: ['podcast', 'said', 'notes', 'unscripted', 'length', 'break', 'ads', 'sponsor', 'must say', 'sound cue', 'music', 'tease'],
+  blocks: [
+    {
+      kind: 'facts',
+      items: [
+        {
+          term: 'Said',
+          note: 'Word for word, From notes or Unscripted. Choose it in the Inspector.',
+          phone: { note: 'Word for word, From notes or Unscripted. Choose it in Properties.' },
+        },
+        {
+          term: 'Length',
+          note: 'Type 8 for eight minutes, or 8:30. A part read word for word takes its words’ time until you type one. The status bar adds them up.',
+          phone: { note: 'Type 8 for eight minutes, or 8:30. A part read word for word takes its words’ time until you type one. The Outline adds them up.' },
+        },
+        {
+          term: 'Break',
+          note: 'Insert > Add break. Its length is called Ads. Words you write in it are said going in, and add their own time.',
+          phone: { note: 'Insert, then Add break. Its length is called Ads. Words you write in it are said going in, and add their own time.' },
+        },
+        {
+          term: 'Sponsor read',
+          note: 'Insert > Add sponsor read. Type what the sponsor asked for under Must say, one to a line. A line is ticked while its words are in the read, and Review writing lists the ones that are missing. Capitals and Arabic diacritics make no difference.',
+          phone: { note: 'Insert, then Add sponsor read. Type what the sponsor asked for under Must say in Properties, one to a line. A line is ticked while its words are in the read, and Review writing lists the ones that are missing. Capitals and Arabic diacritics make no difference.' },
+        },
+        {
+          term: 'Tease',
+          note: 'Mark the words going into the break as a setup, and the part that answers them as the payoff, from the Markers menu. The payoff can be in a later episode.',
+          phone: { note: 'Mark the break as a setup and the part that answers it as the payoff, from each one’s More. The payoff can be in a later episode.' },
+        },
+        {
+          term: 'Sound cue',
+          note: 'What is heard as the part starts. Type it in the Inspector, and it stands over the part’s words.',
+          phone: { note: 'What is heard as the part starts. Type it in Properties, and it stands over the part’s words.' },
+        },
+      ],
+    },
+  ],
+}
+
 export function buildHelpPages(): HelpPage[] {
   return [
     GETTING_STARTED,
@@ -1789,6 +1835,7 @@ export function buildHelpPages(): HelpPage[] {
     formatsPage(),
     repurposingPage(),
     ...(arrivedTypes().some(({ formats }) => formats.some((format) => format.stages)) ? [PODCAST] : []),
+    ...(arrivedTypes().some(({ formats }) => formats.some(plansLengths)) ? [PODCAST_PARTS] : []),
     SHARING,
   ]
 }

@@ -51,10 +51,10 @@ import {
   commandLabel,
   commandUnavailableReason,
   resolveCommands,
-  shortenForLabel,
   type Command,
   type CommandContext,
 } from './commands'
+import { shortenForLabel } from '@/shared/shortenForLabel'
 
 /** A screen of the phone's stack with a More, or the tablet's one screen of sidebar and page. */
 export type PhoneScreen = 'library' | 'trash' | EditorScreen
@@ -573,11 +573,11 @@ const INSERT: readonly Entry[] = [
     ],
   },
   'break',
-  { ids: ['edit.addBreathMark', 'edit.insertSectionHere', 'edit.splitSection'] },
+  { ids: ['edit.addBreathMark', 'edit.insertSectionHere'] },
+  { prefix: 'type.insert.' },
+  { ids: ['edit.splitSection'] },
   'break',
   { ids: ['edit.addTake', 'edit.addHeldBeat'] },
-  'break',
-  { prefix: 'type.insert.' },
 ]
 
 /** The Insert sheet's rows, resolved against the live context (§6.6). */

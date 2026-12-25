@@ -31,6 +31,13 @@ _A pattern record (ADR 0237), written from `TEMPLATE.md` for the podcast's first
 ## Sizes, states and gestures
 
 - A break is a part of its own. Its time is the ads' length and the time of any words in it.
+- Insert has a row for each, "Add break after [the part]" and "Add sponsor read after [the part]", under Add section. The new part stands after the one the writer is in, its title empty with the caret in it. An untitled part is named by its role.
+- Must say is a card under the Section card. With nothing in it, it is the field. Leaving the field, or Escape, shows the lines with their ticks and Edit, which opens the field again with the caret at the end.
+- A tick is looked for in the read's words and not in its title, which nobody says. Whole words count, in the order they were sent. A bullet or a number in front of a line is not part of it.
+- Review writing lists each missing line under Must say, and a press on it goes to the read.
+- Divided, a read's first part keeps the lines. Joined, both parts' lines are kept.
+- On a phone the card is a group in Properties, each line a row read to its end, and Edit the last row. The ticks stand in one column, on the side the episode's writing starts, each line's words against its own.
+- A viewer and a commenter read the lines and the ticks. Edit is greyed and says why.
 - A sponsor read for every episode is written on the episode template and arrives with its Must say.
 - A tick is by the words themselves, letter case and Arabic diacritics aside. It says that the words are there and nothing about the read.
 - The setup and payoff marks are the ones a script has (ADR 0133). A promise for a later episode is paid in that episode (ADR 0193).
@@ -42,6 +49,9 @@ _A pattern record (ADR 0237), written from `TEMPLATE.md` for the podcast's first
 | 1 | Sponsor read | The role's word, as in a video script. | ADR 0039 |
 | 3 | Must say | The brief's own words for it, shortened. | ADR 0191 |
 | 3 | Edit | Opens the lines for typing. | ADR 0191 |
+| 3 | + In the read, Not in the read | The two ticks' names, where a pointer rests on one and to a screen reader. No source ticks a sponsor's points. | ADR 0004 |
+| 1 | + Add sponsor read after "[part]" | The form Add section has. | ADR 0242 |
+| 4 | + Add break after "[part]" | The same. | ADR 0242 |
 | 3 | One to a line | The field's hint. | ADR 0191 |
 | 4 | Break | The role's word; in Arabic «فاصل», the word Thmanyah's teams use. | ADR 0219 |
 | 4 | Ads | The length's name on a break. | ADR 0238 |

@@ -204,6 +204,8 @@ export interface SectionSlot {
   said?: Said | 'never'
   /** The length typed is something else's, a break's ads, and the part's words add their own. */
   lengthApart?: true
+  /** A part of this role is read for someone who asked for things to be said (`partNotes.ts`). */
+  mustSay?: true
   min?: number
   max?: number
   hint?: string

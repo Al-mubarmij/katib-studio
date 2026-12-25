@@ -823,6 +823,9 @@ function parseSection(value: unknown, path: string): Section {
   // How it is said and the time it is given (ADR 0238), the same way (`saidOf`, `plannedSecondsOf`).
   if (value.spoken !== undefined) section.spoken = value.spoken as Section['spoken']
   if (value.plannedSeconds !== undefined) section.plannedSeconds = value.plannedSeconds as number
+  // What it must say and what is heard as it starts, the same way (`mustSayOf`, `soundCueOf`).
+  if (value.mustSay !== undefined) section.mustSay = value.mustSay as string
+  if (value.soundCue !== undefined) section.soundCue = value.soundCue as string
   // The words of it that still need a source (VD-15), the same way (`sourceNeedsOf`).
   for (const [key, need] of Object.entries(value)) if (key.startsWith('need:')) section[key as `need:${string}`] = need as SourceNeed
   return section

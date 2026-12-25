@@ -247,6 +247,11 @@ export interface Section {
   /** The time the writer gives this part, in whole seconds (ADR 0238). Read it through
    *  `plannedSecondsOf`. */
   plannedSeconds?: number
+  /** What a sponsor asked to have said in this read, one to a line (ADR 0238). Read it through
+   *  `mustSayOf`. */
+  mustSay?: string
+  /** What is heard as this part starts (ADR 0238). Read it through `soundCueOf`. */
+  soundCue?: string
   /** Words of it that still need a source (ADR 0257 VD-15), a property a mark, by the mark's id. */
   [need: `need:${string}`]: SourceNeed
 }

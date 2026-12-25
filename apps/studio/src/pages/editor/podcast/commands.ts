@@ -2,11 +2,12 @@
  * The podcast's rows in the menus and the palette (ADR 0238): New episode and New idea with
  * File's other new things, and Start episode where a script has "Make this a Short document",
  * while an idea is the part the writer is in. A phone's create button takes `type.new.`, and an
- * idea's own menu there `type.section.`.
+ * idea's own menu there `type.section.`. Insert's rows for a part are `insertParts.ts`'s.
  *
  * Precedent: `reference/patterns/an-episode-template.md`, `reference/patterns/an-episode-idea.md`.
  */
 import type { TypeParts } from '../typeParts'
+import { insertParts } from './insertParts'
 import { episodeOfIdea, EPISODE_FORMATS, isIdeas, newEpisode, newIdea } from './startEpisode'
 
 /** What these rows read of the registry's context (`app/commands.ts`). */
@@ -22,6 +23,7 @@ export const commands: NonNullable<TypeParts['commands']> = (acts, studio) => {
     return idea === null ? undefined : episodeOfIdea(studio(), idea)
   }
   return [
+    ...insertParts(acts, studio),
     ...EPISODE_FORMATS.map(({ id, label }) => ({
       id: `type.new.${id}`,
       needs: 'edit',

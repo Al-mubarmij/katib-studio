@@ -619,3 +619,7 @@ Three rows move. `Help window chunk` from **27.6 kB** to **28 kB** (27.94), for 
 The four units were measured apart, and together they pass three rows. `The podcast's parts chunk` moves from **11.6 kB** to **13.1 kB** (11.93 measured) and `The podcast's records chunk` from **2.3 kB** to **2.5 kB** (2.31), both by the ten-per-cent method and both fetched with a podcast project. `every JS chunk` moves from **484.5 kB** to **487 kB** (485.61, 484.19 before the type): 0.5 kB of it is what the editor and the start carry so that a type can add to them, and 0.9 kB is two small modules, a field that grows with its words (`autoGrow.ts`) and the ladders a section is marked against (`ladders.ts`), which the bundler now keeps in chunks of their own.
 
 The start's limits do not move: `entry JS` stands at 192.35 of 196 kB.
+
+## Addendum, 2026-12-25 (ADR 0238, P-3a) — a break, a sponsor's read and a sound cue
+
+Measured with P-1a to P-1d under it. Three rows move, all fetched on demand: `The podcast's parts chunk` from **13.1 kB** to **15.3 kB** (13.93, 11.93 before), `The podcast's styles` from **1.55 kB** to **2 kB** (1.79) and `Help window chunk` from **28 kB** to **28.6 kB** (28.46). The start's limits do not move: `entry JS` stands at 192.6 of 196 kB and everything a writer loads at 344.33 of 347.

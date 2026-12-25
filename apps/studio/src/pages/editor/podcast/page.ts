@@ -1,6 +1,6 @@
 /**
- * What the podcast draws on the page itself: each part's length (`PartCard.tsx`), and in the
- * template the place of the episode.
+ * What the podcast draws on the page itself: each part's length (`PartCard.tsx`), its sound cue
+ * (`soundCue.tsx`), and in the template the place of the episode.
  *
  * In the template, "The episode" is a place and not a part to write in: it stands between two
  * rules in the quieter ink, takes no caret and has no tools of its own. It moves by the tree and the Outline as any part does, and it cannot be
@@ -10,6 +10,7 @@ import { Decoration } from 'prosemirror-view'
 import { EPISODE_PLACE } from '@katib/core/episodeBirth'
 import type { TypeOnPage, TypeParts } from '../typeParts'
 import { partsPage } from './PartCard'
+import { cuesPage } from './soundCue'
 import { isTemplate } from './startEpisode'
 import './podcast.css'
 
@@ -29,8 +30,16 @@ function episodePlace({ document, format }: Parameters<NonNullable<TypeParts['pa
   }
 }
 
-export const page: NonNullable<TypeParts['page']> = (read) => {
-  const lengths = partsPage(read)
-  const place = episodePlace(read)
-  return lengths && place ? { ...lengths, ...place, key: `${place.key} ${lengths.key}` } : (lengths ?? place)
+/** What several parts of the type put on the page, as one: every drawing, and the one heading and
+ *  small line there is. */
+function together(...all: readonly (TypeOnPage | null)[]): TypeOnPage | null {
+  const parts = all.filter((part) => part !== null)
+  if (parts.length === 0) return null
+  return {
+    ...(Object.assign({}, ...parts) as TypeOnPage),
+    key: parts.map(({ key }) => key).join(' '),
+    draw: (state) => parts.flatMap(({ draw }) => draw?.(state) ?? []),
+  }
 }
+
+export const page: NonNullable<TypeParts['page']> = (read) => together(partsPage(read), episodePlace(read), cuesPage(read))

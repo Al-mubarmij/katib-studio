@@ -31,7 +31,7 @@ const INTRO: SectionSlot = { role: 'intro', label: 'Intro', labels: { ar: 'ال�
 const TOPIC: SectionSlot = { role: 'topic', label: 'Topic', labels: { ar: 'محور' }, said: 'notes' }
 const SECTION: SectionSlot = { role: 'section', label: 'Section', labels: { ar: 'القسم' }, seed: false, said: 'notes' }
 const BREAK: SectionSlot = { role: 'break', label: 'Break', labels: { ar: 'فاصل' }, seed: false, said: 'read', lengthApart: true }
-const SPONSOR: SectionSlot = { role: 'sponsor', label: 'Sponsor read', seed: false, said: 'read' }
+const SPONSOR: SectionSlot = { role: 'sponsor', label: 'Sponsor read', seed: false, said: 'read', mustSay: true }
 const OUTRO: SectionSlot = { role: 'outro', label: 'Outro', labels: { ar: 'الخاتمة' }, max: 1, said: 'read' }
 
 /** One of a Format's own parts, as a new document starts with it. */
@@ -299,6 +299,8 @@ export const PODCAST_PROJECT_TYPE: ProjectType = {
     'keywords',
   ],
   deliverableSetIds: [],
+  // A tease can be for the next episode (`patterns/a-sponsor-read.md`).
+  promisesCross: true,
   briefProfileId: PODCAST_BRIEF_PROFILE.id,
 }
 

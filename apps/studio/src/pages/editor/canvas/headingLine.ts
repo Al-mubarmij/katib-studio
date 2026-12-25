@@ -201,7 +201,11 @@ export const headingLineView: NodeViewConstructor = (initial, _view, _getPos, de
       note?.remove()
       note = spec.headingNote?.build() ?? null
       noteKey = spec.headingNote?.key ?? ''
-      if (note) h2.after(note)
+      if (note) {
+        // Beside the writing and no part of it: the arrow keys go past.
+        note.contentEditable = 'false'
+        h2.after(note)
+      }
     }
     const wanted = spec.sectionTools
     if (!wanted) {

@@ -44,6 +44,7 @@ _A pattern record (ADR 0237), written from `TEMPLATE.md` for the podcast's first
 |---|---|---|---|
 | 1 | Length | A plain word; the trade's is an abbreviation. | the owner's plain-words rule, 2026-09-12 |
 | 2 | Words take | Under a typed length, for a part read word for word. "Actual" is the recording's word, and there is none yet. | ADR 0238 |
+| 1 | Ads | The row's name on a break, whose length is the ads'. | ADR 0238 |
 | 3 | Said | The row's name. | ADR 0238 |
 | 3 | Word for word | Its first choice. | ADR 0238 |
 | 4 | From notes | The ADR's words. | ADR 0238 |

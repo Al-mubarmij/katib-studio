@@ -127,6 +127,7 @@ import {
 import { marksOf, normaliseTextMarks, type TextMark } from './textMarks'
 import { translationsOf, type Translation } from './translations'
 import { translatorNotesOf, type TranslatorNotes } from './translatorNotes'
+import { joinNotes } from './partNotes'
 import { joinedLength } from './plannedLength'
 import { joinedRead } from './sectionRead'
 import { placeSourceNeeds, sourceNeedAt, type SourceNeed } from './sourceNeeds'
@@ -510,6 +511,7 @@ export function joinSectionWithNext(
   if (read) merged.read = read
   const planned = joinedLength(first, secondSection)
   if (planned !== undefined) merged.plannedSeconds = planned
+  joinNotes(first, secondSection, merged)
   if (first.paragraphDirections !== undefined || secondSection.paragraphDirections !== undefined) {
     withDirections(merged, [
       ...paragraphDirectionsOf(first),

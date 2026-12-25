@@ -9,6 +9,7 @@ import { useId, useState, type KeyboardEvent } from 'react'
 import {
   formatLength,
   heldBeatSecondsIn,
+  lengthIsApart,
   partLength,
   plansLengths,
   readLength,
@@ -48,6 +49,8 @@ export function PartRows({ document, format, section, tempo, push }: TypeRowProp
     <LengthField
       key={section.id}
       id={fieldId(section.id)}
+      // A break's is the ads', and its words add their own.
+      label={lengthIsApart(section, format) ? 'Ads' : 'Length'}
       planned={length.planned}
       // What it adds with none typed, greyed: a read part's words' time, or nothing.
       placeholder={formatLength(length.open ? 0 : length.seconds)}
@@ -101,7 +104,7 @@ function SaidPage({ document, format, section, pop }: TypeRowProps & { pop: () =
 }
 
 /** The length typed. Return or leaving the field keeps it, Escape puts it back (Rundown Studio). */
-function LengthField({ id, planned, placeholder, phone, onKeep }: { id: string; planned: number | undefined; placeholder: string; phone: boolean; onKeep: (seconds: number | null) => void }) {
+function LengthField({ id, label, planned, placeholder, phone, onKeep }: { id: string; label: string; planned: number | undefined; placeholder: string; phone: boolean; onKeep: (seconds: number | null) => void }) {
   const edits = useWrites()
   const shown = planned === undefined ? '' : formatLength(planned)
   const [typed, setTyped] = useState<string | null>(null)
@@ -154,7 +157,7 @@ function LengthField({ id, planned, placeholder, phone, onKeep }: { id: string; 
     return (
       <li className="phone-item phone-item--1">
         <label className="phone-item__main phone-properties__number" htmlFor={id}>
-          <span className="phone-item__line1">Length</span>
+          <span className="phone-item__line1">{label}</span>
           {input}
         </label>
         {said}
@@ -163,7 +166,7 @@ function LengthField({ id, planned, placeholder, phone, onKeep }: { id: string; 
   return (
     <>
       <div className="ed-insp-row">
-        <label className="w-label ed-insp-key" htmlFor={id}>Length</label>
+        <label className="w-label ed-insp-key" htmlFor={id}>{label}</label>
         <span className="w-value ed-insp-val">{input}</span>
       </div>
       {said}

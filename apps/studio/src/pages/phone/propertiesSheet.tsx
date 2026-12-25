@@ -134,7 +134,7 @@ const HIDE_PROPERTIES = 'Hide properties'
 
 /** What the page asked the sheet to show: the desk's reveals (`EditorPage`'s `revealInProperties`). */
 export type PhonePropertiesReveal =
-  | { kind: 'role'; token: number }
+  | { kind: 'role'; page?: TypePage; token: number }
   | { kind: 'runtime-target'; token: number }
   | { kind: 'source-link'; id: string; token: number; focus?: boolean }
   | { kind: 'promises'; token: number }
@@ -270,7 +270,7 @@ export function PhoneProperties(props: PhonePropertiesProps) {
     if (!reveal) return
     if (reveal.kind === 'role') {
       onTab('inspector')
-      setPages([{ kind: 'role' }])
+      setPages([reveal.page ? { kind: 'type', page: reveal.page } : { kind: 'role' }])
       onRevealed()
       return
     }

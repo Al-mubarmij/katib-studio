@@ -1,0 +1,39 @@
+/**
+ * WHAT A PART OF AN EPISODE CARRIES BESIDE ITS WORDS (ADR 0238 P-3a): what a sponsor asked to
+ * have said in a read, one to a line, and what is heard as the part starts. Both are the writer's
+ * text, absent until there is some; which of the lines are in the read is worked out each time
+ * from its words (`mustSayLines`, `checks.ts`).
+ */
+import type { Section, StudioDocument } from './document'
+import type { Format } from './types'
+
+type PartNote = 'mustSay' | 'soundCue'
+
+/** The text of one, or none; a damaged one is none, so a file with it still opens. */
+const textOf = (value: unknown): string => (typeof value === 'string' ? value : '')
+
+export const mustSayOf = (section: Pick<Section, 'mustSay'>): string => textOf(section.mustSay)
+
+/** What is heard as a part starts, on one line, as it was typed. */
+export const soundCueOf = (section: Pick<Section, 'soundCue'>): string => textOf(section.soundCue)
+
+/** Is this part one that must say something: a sponsor's read, in a Format that has them? */
+export const takesMustSay = (section: Pick<Section, 'role'>, format: Format | null | undefined): boolean =>
+  format?.structureTemplate?.some((slot) => slot.role === section.role && slot.mustSay) === true
+
+/** Keep what was typed, or take the field off when nothing is left. */
+export function setPartNote(doc: StudioDocument, sectionId: string, note: PartNote, text: string): StudioDocument {
+  const section = doc.sections.find(({ id }) => id === sectionId)
+  if (!section || textOf(section[note]) === text) return doc
+  const { [note]: _before, ...rest } = section
+  const next: Section = text.trim() === '' ? rest : { ...rest, [note]: text }
+  return { ...doc, sections: doc.sections.map((held) => (held === section ? next : held)) }
+}
+
+/** Two parts joined: every line asked for in either, and the first cue there is. */
+export function joinNotes(first: Section, second: Section, merged: Section): void {
+  const lines = [mustSayOf(first), mustSayOf(second)].filter((text) => text.trim() !== '').join('\n')
+  if (lines) merged.mustSay = lines
+  const cue = soundCueOf(first) || soundCueOf(second)
+  if (cue) merged.soundCue = cue
+}
