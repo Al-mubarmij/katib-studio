@@ -36,8 +36,8 @@ for (const language of ['en', 'ar'] as const) {
 
     // Enter at the end of a middle row starts a line in it, for the words typed next.
     await field(page, section, 3).click()
-    await page.keyboard.press('ControlOrMeta+End')
-    await page.keyboard.press('End')
+    // Not End: in Firefox it stops inside a line that holds both directions.
+    await field(page, section, 3).evaluate((el: HTMLTextAreaElement) => el.setSelectionRange(el.value.length, el.value.length))
     await page.keyboard.press('Enter')
     await page.keyboard.type('three')
     await expect(field(page, section, 3)).toHaveValue(`${words.lines[2]}\nthree`)
