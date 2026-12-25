@@ -35,7 +35,12 @@ onlyBuiltDependencies:
 #   workbox-build 7.4.1 (vite-plugin-pwa) still asks for glob ^11; 14.0.6 is the patched line.
 #   svgo 4.1.0 (astro) and its css-select 6 still ask for css-what ^7; 8.1.0 is patched.
 #   satori 0.33 and its @shuding/opentype.js pin fflate 0.7.3; 0.7.5 is the patch.
+#   svgo 4.1.0 also asks for css-select ^6, whose domutils 3 is the unpatched line; css-select 7 takes
+#   domutils 4.1 (Dependabot, 2026-12-25).
+#   jsdom 26 (the studio's tests) asks for parse5 ^7; 8.1.1 is patched.
 overrides:
+  svgo>css-select: ^7.0.0
   workbox-build>glob: ^14.0.6
   css-what@<8.1.0: ^8.1.0
   fflate@<0.7.5: 0.7.5
+  jsdom>parse5: ^8.1.1
