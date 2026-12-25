@@ -36,6 +36,7 @@ const ASKS = /\buseWrites\(|\bwritesUnder\(|\broleLimit\(|\bcommentChangeLimit\(
 const GREYED_BY_ITS_CALLER: Record<string, string> = {
   'pages/editor/motifUses.ts': 'the hooks behind a motif’s fields; motifsGroup.tsx and phoneMotifs.tsx draw them',
   'pages/editor/podcast/show.ts': 'the season’s acts; the table, the facts and the phone’s screens draw them',
+  'pages/editor/podcast/useRun.ts': 'the run of show’s acts; the table and the phone’s sheet draw them',
   'pages/phone/phoneSourceNeeds.tsx': 'the phone’s own field and rows, which take the limit themselves',
 }
 

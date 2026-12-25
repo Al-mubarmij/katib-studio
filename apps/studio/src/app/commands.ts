@@ -1787,7 +1787,7 @@ const REGISTRY: CommandEntry[] = [
     run: (c) => c.addSection(addSectionAfter(c)?.id),
   },
   // A type's own sections to add (`typeParts.ts`), under the one every type has.
-  (c) => contributedRows(c, true),
+  (c) => contributedRows(c, 'insert'),
   {
     id: 'edit.removeSection',
     needs: 'edit',
@@ -2348,7 +2348,7 @@ const REGISTRY: CommandEntry[] = [
    * keyboard layouts — the same reason recorded in the F5 note above this section, in a
    * studio used in Arabic.
    */
-  (c) => contributedRows(c, false),
+  (c) => contributedRows(c, null),
   {
     id: 'view.back',
     label: (c) => c.editor?.back.accessibleName ?? 'Back',
@@ -2485,6 +2485,7 @@ const REGISTRY: CommandEntry[] = [
     checked: (c) => c.editor?.manuscriptOnScreen !== false && (c.editor?.outlineLens ?? false),
     run: (c) => c.editor?.toggleOutlineLens(),
   },
+  (c) => contributedRows(c, 'lens'),
   {
     id: 'view.lens.reels',
     // Shorts reads ONLY the marked sections, in order — the playback half of the mark
@@ -3104,8 +3105,8 @@ const REGISTRY: CommandEntry[] = [
 ]
 
 /** The rows made where they are drawn: a type's sections to add, or the rest. */
-const contributedRows = (c: CommandContext, inserts: boolean) =>
-  ((c.contributed ?? []) as Command[]).filter(({ id }) => id.startsWith('type.insert.') === inserts)
+const contributedRows = (c: CommandContext, among: 'insert' | 'lens' | null) =>
+  ((c.contributed ?? []) as Command[]).filter(({ id }) => (/^type\.(insert|lens)\./.exec(id)?.[1] ?? null) === among)
 
 /** Every command that applies right now, in registry order (contributors expanded). */
 export function resolveCommands(ctx: CommandContext): Command[] {

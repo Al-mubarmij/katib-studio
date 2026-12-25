@@ -498,6 +498,10 @@ const PH1_CHUNKS: readonly { row: string; glob: string; module: string; importer
   // pane's title lists, which they share with the materials.
   { row: "The show's questions beside an episode chunk (gzip, on demand)", glob: 'dist/assets/QuestionsBeside-*.js', module: 'apps/studio/src/pages/editor/podcast/QuestionsBeside.tsx', importer: 'apps/studio/src/pages/editor/podcast/podcastParts.ts', reach: "import('./QuestionsBeside')", phone: false },
   { row: 'What the pane beside the writing can show chunk (gzip, on demand)', glob: 'dist/assets/PaneSwitch-*.js', module: 'apps/studio/src/pages/editor/materials/PaneSwitch.tsx', importer: 'apps/studio/src/pages/editor/materials/ReadBesidePane.tsx', reach: "from './PaneSwitch'", phone: false },
+  // The run of show (P-3b), fetched when it is opened, and its phone's sheet.
+  { row: 'The run of show chunk (gzip, on demand)', glob: 'dist/assets/RunOfShow-*.js', module: 'apps/studio/src/pages/editor/podcast/RunOfShow.tsx', importer: 'apps/studio/src/pages/editor/podcast/podcastParts.ts', reach: "import('./RunOfShow')", phone: false },
+  { row: 'The run of show on a phone chunk (gzip, on demand)', glob: 'dist/assets/PhoneRunOfShow-*.js', module: 'apps/studio/src/pages/editor/podcast/PhoneRunOfShow.tsx', importer: 'apps/studio/src/pages/editor/podcast/RunOfShow.tsx', reach: "import('./PhoneRunOfShow')", phone: false },
+  { row: "A podcast's rows put in order on a phone chunk (gzip, on demand)", glob: 'dist/assets/OrderRow-*.js', module: 'apps/studio/src/pages/editor/podcast/OrderRow.tsx', importer: 'apps/studio/src/pages/editor/podcast/PhoneEpisodes.tsx', reach: "from './OrderRow'", phone: false },
   { row: "A name's places on a phone chunk (gzip, on demand)", glob: 'dist/assets/PhoneTermPlaces-*.js', module: 'apps/studio/src/pages/editor/terms/PhoneTermPlaces.tsx', importer: 'apps/studio/src/pages/editor/terms/TermsView.tsx', reach: "import('./PhoneTermPlaces')", phone: true },
   { row: 'Keywords on a phone chunk (gzip, on demand)', glob: 'dist/assets/PhoneKeywords-*.js', module: 'apps/studio/src/pages/editor/keywords/PhoneKeywords.tsx', importer: 'apps/studio/src/pages/editor/keywords/KeywordBoardView.tsx', reach: "import('./PhoneKeywords')", phone: true },
   { row: 'The Sequence on a phone chunk (gzip, on demand)', glob: 'dist/assets/PhoneSequence-*.js', module: 'apps/studio/src/pages/editor/sequence/PhoneSequence.tsx', importer: 'apps/studio/src/pages/editor/sequence/SequenceView.tsx', reach: "import('./PhoneSequence')", phone: true },
@@ -784,8 +788,8 @@ describe('the startup path holds only what a writer needs before choosing anythi
     const css = budget.find((entry) => entry.name === 'every CSS file (gzip)')
     const cssPaths = Array.isArray(css?.path) ? css.path : [css?.path]
     expect(cssPaths[0], 'the CSS total must sum every built stylesheet').toBe('dist/assets/*.css')
-    const styles = budget.filter(({ name }) => ["The podcast's styles (gzip, on demand)", "The show's questions beside an episode, styles (gzip, on demand)"].includes(name))
-    expect(styles.map(({ limit }) => Boolean(limit))).toEqual([true, true])
+    const styles = budget.filter(({ name }) => ["The podcast's styles (gzip, on demand)", "The show's questions beside an episode, styles (gzip, on demand)", "The run of show's styles (gzip, on demand)"].includes(name))
+    expect(styles.map(({ limit }) => Boolean(limit))).toEqual([true, true, true])
     const phonePaths = [...(Array.isArray(phone?.path) ? phone.path : [phone?.path]), ...styles.map(({ path }) => path)]
     for (const excluded of cssPaths.slice(1)) {
       expect(String(excluded).startsWith('!'), `${String(excluded)} is not an exclusion`).toBe(true)

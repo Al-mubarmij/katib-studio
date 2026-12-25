@@ -64,6 +64,16 @@ export interface TypeRowProps {
   push?: (page: TypePage) => void
 }
 
+/** A way to read the page (`TypeParts.lenses`). */
+export interface TypeLensProps {
+  phone: boolean
+  onClose: () => void
+  tempo: number
+  /** The part selected, which the Inspector shows, and selecting another from here. */
+  section: string | null
+  onPick: (sectionId: string) => void
+}
+
 export interface TypeParts {
   /** What fills the middle for a root row or a menu row that opens a view, and what the
    *  Inspector shows while it does, for the row selected in it. */
@@ -86,7 +96,9 @@ export interface TypeParts {
   lenses?: Readonly<Record<string, {
     label: string
     Icon: ComponentType<{ className?: string; size?: number }>
-    Lens: ComponentType<{ phone: boolean; onClose: () => void }>
+    Lens: ComponentType<TypeLensProps>
+    /** Why the open document has none, or null where it has one. */
+    why?: (format: Format | null) => string | null
   }>>
   /** The pane beside the page holding something other than a material, and the rows that show
    *  it in the menu of the pane's title, for the Format of the document that is open. */
@@ -99,10 +111,12 @@ export interface TypeParts {
   page?: (read: { document: StudioDocument; format: Format; language: string | null; direction: 'rtl' | 'ltr'; project: Project | null; tempo: number; acts: TypeActs }) => TypeOnPage | null
   /**
    * Rows for the menus and the palette, in the registry's own shape (`app/commands.ts`'s
-   * `Command`). A phone's menus take them by id: `type.document.` and `type.section.`
-   * on the page's More and a heading's menu, `type.insert.` (a part to add) and `type.keep.` (what
-   * is kept of the writing) on Insert, `type.project.` on the project's More, `type.new.` on its
-   * create button; a row in a submenu here is in a group of that name there. `studio` reads the work as it is when a row is pressed.
+   * `Command`). A phone's menus take them by id: `type.document.` and `type.section.` on the
+   * page's More and a heading's menu, `type.insert.` (a part to add) and `type.keep.` (what is
+   * kept of the writing) on Insert, `type.lens.` on More where the desk has it under View's
+   * Outline, `type.project.` on the project's More, `type.new.` on its create button; a row in a
+   * submenu here is in a group of that name there. `studio` reads the work as it is when a row is
+   * pressed.
    */
   commands?: (acts: TypeActs, studio: () => ReturnType<typeof useStudio>) => readonly unknown[]
 }

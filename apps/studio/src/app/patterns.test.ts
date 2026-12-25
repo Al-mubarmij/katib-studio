@@ -327,8 +327,8 @@ const PATTERNS: SharedPattern[] = [
         why: "the spoken result of a section moved by its handle, in a line nobody sees (aria-live): drag and drop's own announcement, which a notice would show to people who can see the row move.",
       },
       {
-        path: /^apps\/studio\/src\/pages\/editor\/podcast\/(EpisodesView|PhoneEpisodes)\.tsx$/,
-        why: "the spoken result of an episode moved in its season, in a line nobody sees (aria-live): drag and drop's own announcement, which a notice would show to people who can see the row move.",
+        path: /^apps\/studio\/src\/pages\/editor\/podcast\/(EpisodesView|PhoneEpisodes|RunOfShow|PhoneRunOfShow)\.tsx$/,
+        why: "the spoken result of an episode moved in its season, or a part in its run of show, in a line nobody sees (aria-live): drag and drop's own announcement, which a notice would show to people who can see the row move.",
       },
       {
         path: /^apps\/studio\/src\/pages\/library\/PhoneLibrary\.tsx$/,
@@ -438,8 +438,8 @@ const PATTERNS: SharedPattern[] = [
     classes: [],
     elements: ['svg'],
     alsoInTests: true,
-    from: 'shared/icons.tsx — the studio\'s one icon component set, aria-hidden by default because the NAME belongs to the control wearing the icon, not the glyph (F5, C-054); a glyph only a phone draws goes in shared/phone/icons.tsx, the animal a link visitor shows as in shared/animalIcons.tsx, one only a surface fetched on demand draws in shared/onDemand/icons.tsx, the stopwatch in pages/editor/rehearsal/icons.tsx, the Preview\'s footage drawings in pages/editor/footageIcons.tsx, and one only a shared project draws in features/sharing/icons.tsx, in the same form',
-    homes: [/^apps\/studio\/src\/shared\/icons\.tsx$/, /^apps\/studio\/src\/shared\/phone\/icons\.tsx$/, /^apps\/studio\/src\/shared\/animalIcons\.tsx$/, /^apps\/studio\/src\/shared\/onDemand\/icons\.tsx$/, /^apps\/studio\/src\/pages\/editor\/rehearsal\/icons\.tsx$/, /^apps\/studio\/src\/pages\/editor\/footageIcons\.tsx$/, /^apps\/studio\/src\/features\/sharing\/icons\.tsx$/],
+    from: 'shared/icons.tsx — the studio\'s one icon component set, aria-hidden by default because the NAME belongs to the control wearing the icon, not the glyph (F5, C-054); a glyph only a phone draws goes in shared/phone/icons.tsx, the animal a link visitor shows as in shared/animalIcons.tsx, one only a surface fetched on demand draws in shared/onDemand/icons.tsx, the stopwatch in pages/editor/rehearsal/icons.tsx, the run of show\'s in pages/editor/podcast/icons.tsx, the Preview\'s footage drawings in pages/editor/footageIcons.tsx, and one only a shared project draws in features/sharing/icons.tsx, in the same form',
+    homes: [/^apps\/studio\/src\/shared\/icons\.tsx$/, /^apps\/studio\/src\/shared\/phone\/icons\.tsx$/, /^apps\/studio\/src\/shared\/animalIcons\.tsx$/, /^apps\/studio\/src\/shared\/onDemand\/icons\.tsx$/, /^apps\/studio\/src\/pages\/editor\/rehearsal\/icons\.tsx$/, /^apps\/studio\/src\/pages\/editor\/podcast\/icons\.tsx$/, /^apps\/studio\/src\/pages\/editor\/footageIcons\.tsx$/, /^apps\/studio\/src\/features\/sharing\/icons\.tsx$/],
   },
   {
     pattern: 'a keyboard-shortcut chip',

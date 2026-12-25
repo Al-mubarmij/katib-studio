@@ -177,7 +177,10 @@
       "!dist/assets/PhoneEpisodeFacts-*.js",
       "!dist/assets/PhoneTemplateRows-*.js",
       "!dist/assets/QuestionsBeside-*.js",
-      "!dist/assets/PaneSwitch-*.js"
+      "!dist/assets/PaneSwitch-*.js",
+      "!dist/assets/RunOfShow-*.js",
+      "!dist/assets/PhoneRunOfShow-*.js",
+      "!dist/assets/OrderRow-*.js"
     ],
     "limit": "490 kB",
     "gzip": true
@@ -489,7 +492,7 @@
   {
     "name": "Shared project chunk (gzip, on demand)",
     "path": "dist/assets/sharedManuscript-*.js",
-    "limit": "24 kB",
+    "limit": "24.7 kB",
     "gzip": true
   },
   {
@@ -1355,7 +1358,7 @@
   {
     "name": "The podcast's parts chunk (gzip, on demand)",
     "path": "dist/assets/podcastParts-*.js",
-    "limit": "16.6 kB",
+    "limit": "18.5 kB",
     "gzip": true
   },
   {
@@ -1389,6 +1392,30 @@
     "gzip": true
   },
   {
+    "name": "The run of show chunk (gzip, on demand)",
+    "path": "dist/assets/RunOfShow-*.js",
+    "limit": "5 kB",
+    "gzip": true
+  },
+  {
+    "name": "The run of show on a phone chunk (gzip, on demand)",
+    "path": "dist/assets/PhoneRunOfShow-*.js",
+    "limit": "2.65 kB",
+    "gzip": true
+  },
+  {
+    "name": "A podcast's rows put in order on a phone chunk (gzip, on demand)",
+    "path": "dist/assets/OrderRow-*.js",
+    "limit": "650 B",
+    "gzip": true
+  },
+  {
+    "name": "The run of show's styles (gzip, on demand)",
+    "path": "dist/assets/RunOfShow-*.css",
+    "limit": "1.15 kB",
+    "gzip": true
+  },
+  {
     "name": "The podcast's styles (gzip, on demand)",
     "path": "dist/assets/podcastParts-*.css",
     "limit": "2.1 kB",
@@ -1418,7 +1445,8 @@
       "!dist/assets/historyAndCuts-*.css",
       "!dist/assets/phoneReadAloud-*.css",
       "!dist/assets/podcastParts-*.css",
-      "!dist/assets/QuestionsBeside-*.css"
+      "!dist/assets/QuestionsBeside-*.css",
+      "!dist/assets/RunOfShow-*.css"
     ],
     "limit": "41 kB",
     "gzip": true

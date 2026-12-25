@@ -1,0 +1,237 @@
+/*
+ * The run of show (ADR 0238 P-3b), fetched when it is opened: the desk's table in the season's own
+ * form (`podcast.css`), and the phone's sheet. Warraq tokens and logical properties only.
+ */
+
+/* A table and not prose: it takes the pane's full width, as the Outline does (`editor.css`). */
+.ed-column:has(> .rs-view) {
+  max-inline-size: none;
+}
+.rs-view {
+  container-type: inline-size;
+}
+.rs-facts {
+  margin: 0;
+  margin-block-end: var(--w-space-3);
+}
+.rs-facts > .rs-end,
+.rs-over {
+  font-weight: var(--w-weight-semibold);
+}
+.rs-end {
+  color: var(--w-ink-primary);
+}
+.rs-over {
+  color: var(--w-status-warn);
+}
+
+.rs-col--start,
+.rs-col--length {
+  inline-size: 5.5rem;
+}
+.rs-col--said {
+  inline-size: 8.5rem;
+}
+.rs-col--must {
+  inline-size: 7.5rem;
+}
+.rs-col--ends {
+  inline-size: 11rem;
+}
+.rs-col--cut {
+  inline-size: 5rem;
+}
+.rs-head {
+  padding-block: var(--w-space-2);
+  padding-inline: var(--w-space-2);
+}
+.rs-cell--time {
+  font-variant-numeric: tabular-nums;
+}
+.rs-cell--cut.ep-cell {
+  padding-block: 0;
+  vertical-align: middle;
+  text-align: end;
+}
+
+/* A part's name stands on the side it is read from, and all of it with it; what does not fit on a
+   line goes to the next, so a mark or the lock is never cut off. */
+.rs-name,
+.rs-cue {
+  display: flex;
+  align-items: baseline;
+  gap: var(--w-space-2);
+  min-inline-size: 0;
+}
+.rs-name {
+  flex-wrap: wrap;
+  white-space: nowrap;
+}
+.rs-name > .ep-open {
+  white-space: normal;
+}
+.rs-mark {
+  color: var(--w-chart-2);
+}
+.rs-name > .rs-over {
+  flex: none;
+}
+.rs-lock {
+  flex: none;
+  align-self: center;
+  display: inline-flex;
+  color: var(--w-ink-secondary);
+}
+.rs-cue {
+  align-items: center;
+  margin-block-start: var(--w-space-1);
+}
+.rs-cue > svg {
+  flex: none;
+}
+.rs-cue > bdi {
+  min-inline-size: 0;
+  overflow: clip;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Pressed, a length is a field in its place, and the row stays as tall as it was. */
+.rs-length {
+  inline-size: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  text-align: start;
+  font-variant-numeric: tabular-nums;
+  cursor: text;
+}
+.rs-length:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.rs-length:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--w-radius-control);
+}
+.rs-cell--time .ed-insp-number {
+  inline-size: 100%;
+  margin-block: calc(-1 * var(--w-space-1));
+  text-align: start;
+}
+.rs-cell--time .ed-insp-note {
+  white-space: normal;
+}
+
+.rs-heading {
+  margin-block: var(--w-space-6) 0;
+  padding-block-end: var(--w-space-2);
+  border-block-end: 1px solid var(--w-line-hairline);
+}
+.rs-none {
+  margin: 0;
+  padding-block: var(--w-space-3);
+}
+
+@media (pointer: coarse) {
+  .rs-col--start {
+    inline-size: 6.25rem;
+  }
+  .has-hours .rs-col--start {
+    inline-size: 7rem;
+  }
+  .rs-length {
+    min-block-size: var(--w-touch-target);
+    margin-block: calc(-1 * var(--w-space-3));
+  }
+  .rs-cell--cut .ed-control {
+    min-block-size: var(--w-touch-target);
+  }
+}
+/* Narrow, how each is said is in the Inspector. */
+@container (inline-size < 44rem) {
+  .rs-col--said,
+  .rs-cell--said {
+    display: none;
+  }
+}
+/* Narrower still, a tablet with its panels open, the parts that go first have their lengths in the
+   table over them. */
+@container (inline-size < 34rem) {
+  .rs-col--length {
+    inline-size: 5rem;
+  }
+  .rs-col--must {
+    inline-size: 6rem;
+  }
+  .rs-first :is(.rs-col--length, .rs-cell--length) {
+    display: none;
+  }
+  .rs-view .rs-first .rs-col--start {
+    inline-size: 4.5rem;
+  }
+  .rs-col--ends {
+    inline-size: 8rem;
+  }
+  .rs-cell--ends {
+    white-space: normal;
+  }
+  .rs-col--cut {
+    inline-size: 4rem;
+  }
+}
+
+/* ---- On a phone ------------------------------------------------------------------------ */
+.rs-phone__facts {
+  padding-inline: var(--w-gutter-phone);
+  padding-block-end: var(--w-space-3);
+}
+.rs-phone__facts > p {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+/* A start stands at the row's edge on the line of the part's title; the title and the facts under
+   it are all there, on a second line where one is short, as on the Outline's sheet. */
+.rs-phone__parts .phone-item {
+  --item-text-start: var(--w-gutter-phone);
+}
+.rs-phone__parts .phone-item__main {
+  padding-block: 11px;
+}
+.rs-phone__parts :is(.phone-item__glyph, .phone-item__text) {
+  align-self: baseline;
+}
+.rs-phone__parts :is(.phone-item__line1, .phone-item__line2) {
+  white-space: normal;
+}
+.rs-phone__parts .phone-item__glyph {
+  inline-size: 3.375rem;
+  justify-content: flex-start;
+  color: var(--w-ink-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.rs-phone__parts.has-hours .phone-item__glyph {
+  inline-size: 4.25rem;
+}
+.rs-phone__length {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--w-space-2);
+  color: var(--w-ink-primary);
+  font-variant-numeric: tabular-nums;
+}
+/* Arabic titles end at the lengths, so there the lengths are one column. */
+.phone-item__text:has(> .phone-item__line1:lang(ar)) + .phone-item__value .rs-phone__length {
+  justify-content: flex-end;
+  min-inline-size: 4.5rem;
+}
+.rs-phone__length svg {
+  color: var(--w-ink-secondary);
+}
+
+/* ---- press states (ADR 0146; census: app/pressStates.test.ts) ----------- */
+.rs-length:active {
+  background-color: var(--w-press-surface);
+}

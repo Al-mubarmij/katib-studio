@@ -9,7 +9,8 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Schema, type Node as PMNode, type NodeSpec } from 'prosemirror-model'
-import { Transform } from 'prosemirror-transform'
+import { TextSelection } from 'prosemirror-state'
+import { Step, Transform } from 'prosemirror-transform'
 import { CANVAS_SCHEMA_VERSION, canvasSchema, upgradeCanvasJSONThrough, type CanvasUpgrade } from '../canvasSchema'
 import { SEND_TYPING_EVERY, SharedProjectClient, newClientId, snapshotHasUnsent, type ClientSnapshot, type SharedProjectEvent } from './client'
 import { decodeClientFrame, encodeFrame, type AddDocumentFrame, type ClientFrame, type ServerFrame, type SubmitStepsFrame } from './frames'
@@ -134,6 +135,64 @@ describe('SharedProjectClient — the manuscript', () => {
     if (event?.type !== 'document') throw new Error('expected a document event')
     expect(sectionText(event.before!, 's2')).toBe('Twolost')
     expect(client.documentState('d1')!.doc.childCount).toBe(2) // title and s1
+  })
+
+  /** The server's own two steps for a move (`moveSteps`, apps/share): the copy in, the section out. */
+  function theirMove(doc: PMNode, sectionId: string, before: string | null): unknown[] {
+    const at = (id: string | null) => {
+      let found = doc.content.size
+      doc.forEach((node, offset) => {
+        if (id !== null && node.attrs.id === id) found = offset
+      })
+      return found
+    }
+    const [from, section] = [at(sectionId), doc.nodeAt(at(sectionId))!]
+    const tr = new Transform(doc).insert(at(before), section)
+    return tr.delete(tr.mapping.map(from, 1), tr.mapping.map(from + section.nodeSize, -1)).steps.map((step) => step.toJSON())
+  }
+
+  it.each([
+    ['up', 's3', 's1', ['s3', 's1', 's2']],
+    ['down', 's1', null, ['s2', 's3', 's1']],
+  ] as const)('what is typed in a section goes with it when someone moves it %s, and the caret too', (_way, moved, before, order) => {
+    const { client, clientId, serve, sent, events } = setup()
+    const doc = makeDoc([{ id: 's1', text: 'One' }, { id: 's2', text: 'Two' }, { id: 's3', text: 'Three' }])
+    serve({ t: 'document', documentId: 'd1', version: 0, doc: doc.toJSON() })
+    const type = (text: string) => {
+      const state = client.documentState('d1')!
+      const tr = state.tr.insertText(text, state.selection.from)
+      client.dispatch('d1', tr)
+    }
+    const start = client.documentState('d1')!
+    client.dispatch('d1', start.tr.setSelection(TextSelection.create(start.doc, endOfParagraph(start.doc, moved))))
+    type(' and')
+    type(' more')
+    // The same batch has someone else's word before the move.
+    const words = theirInsert(doc, 's2', '?')
+    const after = new Transform(doc).insert(endOfParagraph(doc, 's2'), s.text('?')).doc
+    const steps = [...words, ...theirMove(after, moved, before)]
+    serve({ t: 'steps', documentId: 'd1', version: 0, steps, clientIDs: steps.map(() => 'server') })
+
+    const text = { s1: 'One', s2: 'Two?', s3: 'Three' }[moved]
+    const page = client.documentState('d1')!
+    expect(page.doc.content.content.slice(1).map((node) => node.attrs.id as string)).toEqual(order)
+    expect(sectionText(page.doc, moved)).toBe(`${text} and more`)
+    expect(client.droppedSteps('d1')).toBe(0)
+    expect(client.version('d1')).toBe(3)
+    expect(events.findLast((item) => item.type === 'document')).toMatchObject({ dropped: 0 })
+    // The caret is where it was in the words, so the next go after them.
+    type(' again')
+    expect(sectionText(client.documentState('d1')!.doc, moved)).toBe(`${text} and more again`)
+    page.doc.check()
+
+    // They go to the server as steps that hold on its page, and are confirmed.
+    const theirs = steps.reduce<PMNode>((held, step) => Step.fromJSON(s, step as object).apply(held).doc!, doc)
+    const resent = sent.findLast((frame): frame is SubmitStepsFrame => frame.t === 'steps' && frame.version === 3)!
+    const confirmed = resent.steps.reduce<PMNode>((held, step) => Step.fromJSON(s, step as object).apply(held).doc!, theirs)
+    expect(sectionText(confirmed, moved)).toBe(`${text} and more`)
+    serve({ t: 'steps', documentId: 'd1', version: 3, steps: [...resent.steps], clientIDs: resent.steps.map(() => clientId) })
+    expect(client.version('d1')).toBe(3 + resent.steps.length)
+    expect(sectionText(client.documentState('d1')!.doc, moved)).toBe(`${text} and more again`)
   })
 
   it('does not move a section until the server does it', () => {

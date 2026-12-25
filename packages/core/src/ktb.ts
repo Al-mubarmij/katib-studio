@@ -826,6 +826,8 @@ function parseSection(value: unknown, path: string): Section {
   // What it must say and what is heard as it starts, the same way (`mustSayOf`, `soundCueOf`).
   if (value.mustSay !== undefined) section.mustSay = value.mustSay as string
   if (value.soundCue !== undefined) section.soundCue = value.soundCue as string
+  // What goes first when it runs long, the same way (`cutFirst`).
+  if (value.cutRank !== undefined) section.cutRank = value.cutRank as number
   // What it keeps on its words (`pins.ts`): the ones that still need a source (VD-15) and the show's
   // questions (ADR 0238), the same way (`sourceNeedsOf`, `usesIn`).
   for (const [key, pin] of Object.entries(value)) if (isPinKey(key)) Object.assign(section, { [key]: pin })

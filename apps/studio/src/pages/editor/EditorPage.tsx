@@ -2248,7 +2248,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   // Side by side — the job's alternatives read against each other (ADR 0232).
   const [sideBySideLens, setSideBySideLens] = useState(false)
   // A lens of the type's own, by its id (`typeParts.ts`).
-  const [ownLens, setOwnLens] = useState<string | null>(null)
+  const [chosenLens, setOwnLens] = useState<string | null>(null)
   // The Outline's columns (ADR 0250): one studio-wide layout, kept where the dock widths are
   // kept, and the sort, which lasts only while the studio is open and never moves a section
   // (Scrivener's own rule, "it will not impact the underlying order").
@@ -3071,6 +3071,8 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     setPropertiesReveal({ target, token: revealToken.current })
   }, [setShowProperties])
 
+  // A page of the project the lens is not for shows its writing, and the next one it is for the lens.
+  const ownLens = chosenLens === null || typeParts?.lenses?.[chosenLens]?.why?.(activeFormat) ? null : chosenLens
   const projectId = activeProject?.id
   const closedParts = useClosedParts(
     activeProjectType,
@@ -6317,9 +6319,10 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     { kind: 'toggle', label: 'Focus', Icon: FocusIcon, pressed: focusLens, press: pressFocusLens },
     { kind: 'toggle', label: 'Outline', Icon: OutlineIcon, pressed: manuscriptOnScreen && outlineLens, press: () => pressReadLens('outline', outlineLens) },
     // The type's own ways to read the page.
-    ...Object.entries(typeParts?.lenses ?? {}).map(([id, { label, Icon }]): StatusToggleEntry => {
+    ...Object.entries(typeParts?.lenses ?? {}).map(([id, { label, Icon, why }]): StatusToggleEntry => {
       const pressed = manuscriptOnScreen && ownLens === id
-      return { kind: 'toggle', label, Icon, pressed, press: () => showOwnLens(pressed ? null : id) }
+      const disabledReason = why?.(activeFormat) ?? undefined
+      return { kind: 'toggle', label, Icon, pressed, disabled: disabledReason !== undefined, disabledReason, press: () => showOwnLens(pressed ? null : id) }
     }),
     // THREE OF THE SIX LENSES BELONG TO A FORMAT, and the rail says so the same way the
     // three view switchers below already do — greyed with the reason, never missing
@@ -7238,7 +7241,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
             </Suspense>
           ) : OwnLens && !isCompact ? (
             <Suspense fallback={<p className="app-shell__view-loading">Opening…</p>}>
-              <OwnLens phone={false} onClose={leaveLens} />
+              <OwnLens phone={false} onClose={leaveLens} tempo={spokenTempo} section={selectedSectionId} onPick={setPickedSectionId} />
             </Suspense>
           ) : null}
           banner={crashBanner}
@@ -7716,7 +7719,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
         )}
         {OwnLens && isCompact ? (
           <Suspense fallback={null}>
-            <OwnLens phone onClose={leaveLens} />
+            <OwnLens phone onClose={leaveLens} tempo={spokenTempo} section={selectedSectionId} onPick={setPickedSectionId} />
           </Suspense>
         ) : null}
 

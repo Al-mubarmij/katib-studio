@@ -966,44 +966,45 @@ interface PageBodyProps {
   worryToken: number | null
 }
 
+/** A list's answers after "none", with the one held last where the list no longer has it. */
+const orNone = (none: string, answers: readonly { id: string; label: string }[], held: string | undefined, word: (id: string) => string) => [
+  { id: '', label: none },
+  ...answers,
+  ...(held && !answers.some(({ id }) => id === held) ? [{ id: held, label: word(held) }] : []),
+]
+
+/** The job a section does, chosen from its Format's. */
+export function RolePage({ section, pop }: { section: Section; pop: () => void }) {
+  const { activeFormat: format, projectLanguage, setSectionRole } = useStudio()
+  const roles = (rolesToChoose(format, section) ?? []).map(({ role }) => ({ id: role, label: roleInLists(role, format, projectLanguage.language) }))
+  return (
+    <OptionList
+      legend="Role"
+      options={orNone('No role', roles, section.role, (role) => roleLabel(role, format))}
+      value={section.role ?? ''}
+      onChoose={(id, how) => {
+        setSectionRole(section.id, id === '' ? null : id)
+        if (how === 'tap') pop()
+      }}
+    />
+  )
+}
+
 function PageBody({ page, props, held, onHeld, heldValid, push, pop, worryToken }: PageBodyProps) {
   const { section } = props
-  const { activeDocument, activeFormat: format, projectLanguage, setSectionRole, setSectionStage, setStatus } = useStudio()
+  const { activeDocument, activeFormat: format, setSectionStage, setStatus } = useStudio()
   const needs = useFetched(page.kind === 'need', loadNeeds)
   const motifs = useFetched(page.kind === 'motif', loadMotifs)
   switch (page.kind) {
-    case 'role': {
-      if (!section) return null
-      const slots = rolesToChoose(format, section) ?? []
-      const known = slots.some((slot) => slot.role === section.role)
-      return (
-        <OptionList
-          legend="Role"
-          options={[
-            { id: '', label: 'No role' },
-            ...slots.map((slot) => ({ id: slot.role, label: roleInLists(slot.role, format, projectLanguage.language) })),
-            ...(section.role && !known ? [{ id: section.role, label: roleLabel(section.role, format) }] : []),
-          ]}
-          value={section.role ?? ''}
-          onChoose={(id, how) => {
-            setSectionRole(section.id, id === '' ? null : id)
-            if (how === 'tap') pop()
-          }}
-        />
-      )
-    }
+    case 'role':
+      return section && <RolePage section={section} pop={pop} />
     case 'awareness': {
       const ladder = ladderFor(format?.sectionLadderId)
       if (!section || !ladder) return null
-      const known = ladder.rungs.some((rung) => rung.id === section.stage)
       return (
         <OptionList
           legend="Awareness"
-          options={[
-            { id: '', label: 'Not marked' },
-            ...ladder.rungs.map((rung) => ({ id: rung.id, label: rung.label })),
-            ...(section.stage && !known ? [{ id: section.stage, label: capitalize(section.stage) }] : []),
-          ]}
+          options={orNone('Not marked', ladder.rungs, section.stage, capitalize)}
           value={section.stage ?? ''}
           onChoose={(id, how) => {
             setSectionStage(section.id, id === '' ? null : id)

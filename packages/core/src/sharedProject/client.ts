@@ -30,7 +30,8 @@
  * EVERYTHING ELSE is records (`records.ts`): a change shows at once, is numbered (`ref`) and
  * sent, and stays on screen over anyone else's change to the same property until the server
  * confirms it. A SECTION MOVE is sent as an intent and not applied here: the server performs
- * it and its steps arrive like anyone's. A NEW DOCUMENT is sent whole and appears when the
+ * it and its steps arrive like anyone's; what someone is typing in that section goes with it
+ * (`receiveMove.ts`). A NEW DOCUMENT is sent whole and appears when the
  * server sends it back.
  *
  * RECONNECTING: `connect` sends each document's version; the server answers with every record,
@@ -82,6 +83,7 @@ import {
   type SubmitRecordsFrame,
 } from './frames'
 import { PieceJoiner, readWireText, toWireTexts } from './pieces'
+import { holdsAMove, receiveMove } from './receiveMove'
 import { ClientRecords, type RecordOp, type RecordProperties, type RecordsSnapshot } from './records'
 import type { ProjectRole } from './roles'
 
@@ -924,7 +926,8 @@ export class SharedProjectClient {
     while (ours < clientIDs.length && clientIDs[ours] === this.clientId) ours += 1
     let tr: Transaction
     try {
-      tr = receiveTransaction(state, steps, clientIDs, { mapSelectionBackward: true })
+      const collabPlugin = this.collabPlugins.get(frame.documentId)
+      tr = collabPlugin && holdsAMove(steps) ? receiveMove(state, collabPlugin, steps, ours) : receiveTransaction(state, steps, clientIDs, { mapSelectionBackward: true })
     } catch {
       this.resync([frame.documentId])
       return

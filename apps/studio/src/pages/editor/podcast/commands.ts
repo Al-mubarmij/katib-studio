@@ -2,21 +2,28 @@
  * The podcast's rows in the menus and the palette (ADR 0238): New episode and New idea with
  * File's other new things, and Start episode where a script has "Make this a Short document",
  * while an idea is the part the writer is in. A phone's create button takes `type.new.`, and an
- * idea's own menu there `type.section.`. Insert's rows for a part are `insertParts.ts`'s.
+ * idea's own menu there `type.section.`. Insert's rows for a part are `insertParts.ts`'s. Run of
+ * show stands in View after the Outline, and in a phone's More.
  *
  * Questions beside the episode opens and closes the pane that shows them, and Add to Questions lists
  * the show's themes: on a phone the first is on the page's More, the second on Insert.
  *
  * Precedent: `reference/patterns/an-episode-template.md`, `reference/patterns/an-episode-idea.md`,
- * `reference/patterns/a-question-bank.md`.
+ * `reference/patterns/a-question-bank.md`, `reference/patterns/a-run-of-show.md`.
  */
+import type { Format } from '@katib/core'
 import { asksIn, asksQuestions } from '@katib/core/askedQuestions'
+import { hasRunOfShow } from '@katib/core/cutOrder'
 import { formatFor } from '@katib/packs'
 import { currentWindowClass } from '@/shared/useCompactShell'
 import type { TypeParts } from '../typeParts'
 import { insertParts } from './insertParts'
 import { keepHere, QUESTIONS, questionsPage } from './questions'
 import { episodeOfIdea, EPISODE_FORMATS, isIdeas, newEpisode, newIdea } from './startEpisode'
+
+/** The lens's id (`podcastParts.ts`), and why a page of the show that is not an episode has none. */
+export const RUN_OF_SHOW = 'run-of-show'
+export const whyNoRun = (format: Format | null) => (hasRunOfShow(format) ? null : 'This format has no run of show.')
 
 /** What these rows read of the registry's context (`app/commands.ts`). */
 interface Context {
@@ -37,8 +44,19 @@ export const commands: NonNullable<TypeParts['commands']> = (acts, studio) => {
   }
   const page = () => questionsPage(studio())
   const themes = (acts.parts[page()?.id ?? ''] ?? []).filter(({ empty }) => !empty)
+  const why = () => whyNoRun(studio().activeFormat)
   return [
     ...insertParts(acts, studio),
+    {
+      id: `type.lens.${RUN_OF_SHOW}`,
+      label: 'Run of show',
+      menu: ['View'],
+      group: 'lenses',
+      enabled: () => why() === null,
+      whyDisabled: () => why() ?? '',
+      checked: () => acts.lens === RUN_OF_SHOW,
+      run: () => acts.showLens(acts.lens === RUN_OF_SHOW ? null : RUN_OF_SHOW),
+    },
     {
       id: 'type.document.questions',
       label: () => (currentWindowClass() === 'compact' ? 'Questions' : 'Questions beside the episode'),

@@ -7,20 +7,19 @@
  * Precedent: `reference/patterns/episodes-in-a-table.md` (a phone's rows), in the form of the
  * Outline on a phone (`OutlineSheet.tsx`).
  */
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useRef, useState } from 'react'
 import { EPISODE_STAGES } from '@katib/packs/podcast'
 import { cn } from '@katib/ui'
 import { ChevronDownIcon } from '@/shared/icons'
-import { ReorderIcon } from '@/shared/phone/icons'
 import { useRowReorder } from '@/shared/phone/rowReorder'
-import { Facts, ListRow, PlainList } from '@/shared/phone/rows'
+import { Facts, PlainList } from '@/shared/phone/rows'
 import type { TopBarBack } from '@/shared/phone/TopBar'
-import { attachLongPress } from '@/shared/phone/useLongPress'
 import { useWrites } from '@/shared/projectLimit'
 import { ContextMenu } from '../ContextMenu'
 import { EmptyLine, InstrumentScreen, PlainHeading } from '../deliverables/phoneInstrument'
 import type { MenuBarItem } from '../MenuBar'
 import { episodeMenu } from './episodeMenu'
+import { OrderRow } from './OrderRow'
 import { countsOf, factsOf, inView, useShow, type Episode, type Show } from './show'
 import './podcast.css'
 
@@ -98,71 +97,27 @@ function Season({ show, name, rows, editing }: { show: Show; name: string | null
     <div ref={list} className={cn(drag && 'is-dragging')}>
       {name ? <PlainHeading>{name}</PlainHeading> : null}
       <PlainList label={name ?? 'Episodes'}>
-        {rows.map((episode, index) => {
-          const dragged = drag?.id === episode.id
-          return (
-            <EpisodeRow
-              key={episode.id}
-              episode={episode}
-              dy={dragged ? drag.dy : null}
-              className={cn(dragged && 'is-lifted', reorder.landsBefore(index) && 'lands-before', !dragged && index === rows.length - 1 && reorder.landsLast && 'lands-after')}
-              onOpen={editing ? undefined : () => show.open(episode.id)}
-              onHold={(row) => setHeld({ episode, row })}
-              handle={
-                editing ? (
-                  <button type="button" className="phone-reorder__handle" aria-label={`Reorder “${episode.title}”`} {...reorder.handle(episode.id)}>
-                    <ReorderIcon size={24} />
-                  </button>
-                ) : undefined
-              }
-            />
-          )
-        })}
+        {rows.map((episode, index) => (
+          <OrderRow
+            key={episode.id}
+            id={episode.id}
+            name={episode.title}
+            index={index}
+            count={rows.length}
+            reorder={reorder}
+            editing={editing}
+            onHold={(row) => setHeld({ episode, row })}
+            title={episode.title}
+            detail={<Facts facts={factsOf(episode)} />}
+            chevron
+            onPress={() => show.open(episode.id)}
+          />
+        ))}
       </PlainList>
       <p className="w-visually-hidden" aria-live="polite">
         {reorder.said}
       </p>
       {held ? <ContextMenu label={held.episode.title} items={episodeMenu(show, held.episode, rows, edits)} x={0} y={0} lift={held.row} onClose={() => setHeld(null)} /> : null}
     </div>
-  )
-}
-
-interface EpisodeRowProps {
-  episode: Episode
-  /** How far the finger has carried it, or null. */
-  dy: number | null
-  className: string
-  onOpen: (() => void) | undefined
-  onHold: (row: HTMLElement) => void
-  handle: ReactNode
-}
-
-function EpisodeRow({ episode, dy, className, onOpen, onHold, handle }: EpisodeRowProps) {
-  const row = useRef<HTMLLIElement | null>(null)
-  const hold = useRef(onHold)
-  useEffect(() => {
-    hold.current = onHold
-  })
-  const editing = onOpen === undefined
-  useEffect(() => {
-    const element = row.current
-    if (!element || editing) return
-    return attachLongPress(element, () => hold.current(element))
-  }, [editing])
-  return (
-    <ListRow
-      rowRef={(element) => {
-        row.current = element
-        if (!element) return
-        element.dataset.reorderRow = episode.id
-        element.style.translate = dy === null ? '' : `0 ${dy}px`
-      }}
-      className={className}
-      title={episode.title}
-      detail={<Facts facts={factsOf(episode)} />}
-      chevron={!editing}
-      onPress={onOpen}
-      trailing={handle}
-    />
   )
 }

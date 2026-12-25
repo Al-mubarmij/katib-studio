@@ -38,7 +38,10 @@ _A pattern record (ADR 0237), written from `TEMPLATE.md` for the podcast's first
 ## Sizes, states and gestures
 
 - A break and a sponsor read are fixed: they cannot be put on the cut list. The row says so with the lock the page uses for words not to be translated.
-- Rows cannot be sorted here, because the order is the show.
+- Rows cannot be sorted here, because the order is the show. A row is dragged by the mouse from anywhere on it, and by a finger from its handle; Alt and an arrow key move it from the keyboard.
+- A press on a row selects its part, which the Inspector shows. A press on its title, or Return, goes to its words. A press on its length makes it a field in its place, where Return keeps it and Escape puts it back.
+- "Then ends at" in the list counts the part and those above it. On a part's own screen on a phone it counts that part alone, because Cut there takes that part alone.
+- A page of the show that is not an episode has no run of show: its button in the status bar and its row in View are greyed and say so.
 - A must-start time earlier than the show's beginning is a dash.
 - With no target there is no must-start column, no "over", and the cut list says only the end.
 - A length that comes from the words has the sign every estimate in the studio has. A typed length has none.
@@ -61,5 +64,24 @@ _A pattern record (ADR 0237), written from `TEMPLATE.md` for the podcast's first
 | 10 | Cut | The studio's own act. | ADR 0014 |
 | 10 | Open on the page | On a phone, from a part's screen to its words. | ADR 0247 |
 | 10 | If it runs long: Stays, Cut [n]th | The part's row in the Inspector, for one not on the list. | ADR 0238 |
+| 1 | Said | A column after the title: how the part is said, in the part's own words for it. | ADR 0238 |
+| 1 | Setup | Beside the title of the part that makes a promise, as on the page. | ADR 0095 |
+| 1 | Payoff | The same, of the part that pays it off. | ADR 0095 |
+| 1 | “[title]”, [place] of [count] | Said to a screen reader when a row has moved. | ADR 0046 |
+| 3 | [name]: [time] | The row's own length to a screen reader: Length of “[title]”, or Ads of “[title]” for a break, then the time. | ADR 0046 |
+| 1 | No payoff | After a setup nobody has paid off, in the row of the part that makes it. | ADR 0238 |
+| 1 | Payoff cut | The same, once the part that paid it off is in Cuts. | ADR 0238 |
+| 1 | Stays | The lock's name, for a break and a sponsor read, and what "If it runs long" says of a part not on the list. | ADR 0238 |
+| 1 | Open | A row's menu, as an episode's in its season: its words. | [episodes-in-a-table.md](episodes-in-a-table.md) |
+| 1 | Move up | The same: the part before the one above. | [episodes-in-a-table.md](episodes-in-a-table.md) |
+| 1 | Move down | The same: after the one below. | [episodes-in-a-table.md](episodes-in-a-table.md) |
+| 1 | Untitled section | A part with no title. | ADR 0039 |
+| 5 | [n] with no length | After the end, while a part from notes has none, as the status bar says. | [a-planned-length.md](a-planned-length.md) |
+| 10 | No parts yet. | Under Cut first while nothing is on it, in the studio's form for an empty list. | [episodes-in-a-table.md](episodes-in-a-table.md) |
+| 10 | Words | On a phone, a part's own screen: how many are in it, as in Properties. | ADR 0247 |
+| 10 | Role | The same: the job the part does, opened to choose another. | ADR 0247 |
+| 2 | Starts [time] | On a phone, the start before a title, to a screen reader. | ADR 0046 |
+| 10 | Cut “[title]” | The button, by its part's name to a screen reader. | ADR 0046 |
+| 10 | Edit | On a phone, the handles for both lists; Done puts them away. | [reordering-in-a-list-by-touch.md](reordering-in-a-list-by-touch.md) |
 | 1 | Sound cue | A line on a part saying what is heard as it starts, in the table under the title and on the page over the words. | ADR 0239 I-10 |
 | 1 | None | Greyed in the cue's field, and beside its name on a phone, while there is no cue. | ADR 0238 |

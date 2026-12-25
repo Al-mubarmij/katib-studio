@@ -3,9 +3,7 @@
  * podcast opens here. The writer orders the season by dragging its rows, and the numbers follow;
  * says how far along each episode is, in its row; and goes into one by its title or by Return.
  *
- * THE KEYBOARD is a grid's: one stop, the arrow keys, Home and End move the row, Return opens it
- * and Tab goes on to the row's stage. Alt and an arrow moves the episode itself, as the row's own
- * menu does (WCAG 2.5.7). A click anywhere but the title selects the row, and the Inspector shows
+ * THE KEYBOARD is a grid's (`rowGrid.ts`): one stop, and Tab goes on to the row's stage. A click anywhere but the title selects the row, and the Inspector shows
  * its facts.
  *
  * THE ORDER is the project's order of documents. A row moves only inside its own season and only
@@ -17,13 +15,12 @@
  * is `reference/patterns/reordering-sections-by-drag.md`'s. New episode is
  * `reference/patterns/an-episode-template.md`'s.
  */
-import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
+import { Suspense, lazy, useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import { EPISODE_STAGES } from '@katib/packs/podcast'
 import { Bidi, autoDir, cn } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { ChevronDownIcon, ChevronUpIcon, PlusIcon } from '@/shared/icons'
 import { ReorderIcon } from '@/shared/phone/icons'
-import { useRowReorder } from '@/shared/phone/rowReorder'
 import type { TopBarBack } from '@/shared/phone/TopBar'
 import { useWrites } from '@/shared/projectLimit'
 import { useCompactShell } from '@/shared/useCompactShell'
@@ -32,6 +29,7 @@ import { useType } from '../typeParts'
 import { StageSelect } from './EpisodeFacts'
 import { episodeMenu } from './episodeMenu'
 import { FormatsButton } from './FormatsButton'
+import { useRowGrid } from './rowGrid'
 import { countsOf, factsOf, inView, NONE, numberWord, useShow, type Episode, type Show } from './show'
 import { newEpisode } from './startEpisode'
 import './podcast.css'
@@ -225,86 +223,10 @@ interface SeasonProps {
 /** One season's rows, which are dragged among themselves. */
 function Season({ show, name, rows: given, sort, current, scroller, onMenu, say }: SeasonProps) {
   const edits = useWrites()
-  const body = useRef<HTMLTableSectionElement>(null)
-  const start = useRef<{ x: number; y: number; id: string } | null>(null)
-  // A drag that moved a row is not also a click on it.
-  const dragged = useRef(false)
-  // The row to give the keyboard back to, once it has been drawn in its new place.
-  const follow = useRef<string | null>(null)
   const rows = sort ? [...given].sort((a, b) => (sort.down ? -1 : 1) * BY[sort.column](a, b)) : given
-  const reorder = useRowReorder({ rows, listRef: body, onMove: show.move, scroller })
-  const { said } = reorder
-  useEffect(() => {
-    if (said) say(said)
-  }, [said, say])
   const movable = sort === null && edits.limit === null && rows.length > 1
-
-  const rowOf = (id: string) => body.current?.querySelector<HTMLElement>(`[data-reorder-row="${id}"]`)
-  useLayoutEffect(() => {
-    if (follow.current === null) return
-    const row = rowOf(follow.current)
-    if (row && row !== document.activeElement) row.focus()
-    follow.current = null
-  })
-
+  const grid = useRowGrid({ rows, movable, onMove: show.move, scroller, say, onPick: (id) => show.see({ selected: id }), onOpen: show.open })
   const pick = (episode: Episode) => show.see({ selected: episode.id })
-  const onKey = (episode: Episode) => (event: KeyboardEvent<HTMLTableRowElement>) => {
-    // The row's own keys; its title and its stage have theirs.
-    if (event.target !== event.currentTarget || event.metaKey || event.ctrlKey || event.shiftKey) return
-    if (event.key === 'Enter' && !event.altKey) {
-      event.preventDefault()
-      show.open(episode.id)
-      return
-    }
-    const by = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0
-    if (event.altKey) {
-      const to = rows[rows.indexOf(episode) + by]
-      if (by === 0) return
-      event.preventDefault()
-      if (!to || !movable) return
-      follow.current = episode.id
-      show.move(episode.id, to.id)
-      say(`“${episode.title}”, ${rows.indexOf(to) + 1} of ${rows.length}`)
-      return
-    }
-    const all = [...(event.currentTarget.closest('table')?.querySelectorAll<HTMLElement>('[data-reorder-row]') ?? [])]
-    const target = by !== 0 ? all[all.indexOf(event.currentTarget) + by] : event.key === 'Home' ? all[0] : event.key === 'End' ? all.at(-1) : undefined
-    if (!target) return
-    event.preventDefault()
-    show.see({ selected: target.dataset.reorderRow! })
-    target.focus()
-  }
-
-  /** A row is picked up by the mouse once it moves; a finger has the handle, whose drag is its own
-   *  and passes through here without a second drop. */
-  const pointer = (episode: Episode) => {
-    const handle = reorder.handle(episode.id)
-    return {
-      onPointerDown: (event: PointerEvent<HTMLElement>) => {
-        dragged.current = false
-        if (movable && event.pointerType === 'mouse' && event.button === 0 && !(event.target as Element).closest('select, .ep-handle')) start.current = { x: event.clientX, y: event.clientY, id: episode.id }
-      },
-      onPointerMove: (event: PointerEvent<HTMLElement>) => {
-        if (dragged.current) handle.onPointerMove(event)
-        else if (start.current?.id === episode.id && Math.hypot(event.clientX - start.current.x, event.clientY - start.current.y) > 4) {
-          start.current = null
-          dragged.current = true
-          handle.onPointerDown(event)
-        }
-      },
-      onPointerUp: (event: PointerEvent<HTMLElement>) => {
-        start.current = null
-        if (dragged.current) handle.onPointerUp(event)
-      },
-      onPointerCancel: () => {
-        start.current = null
-        handle.onPointerCancel()
-      },
-      onPointerLeave: () => {
-        if (!reorder.drag) start.current = null
-      },
-    }
-  }
 
   const openMenu = (episode: Episode) => (event: MouseEvent<HTMLTableRowElement>) => {
     event.preventDefault()
@@ -315,7 +237,7 @@ function Season({ show, name, rows: given, sort, current, scroller, onMenu, say 
   }
 
   return (
-    <tbody ref={body} className={cn(reorder.drag && 'is-dragging')} aria-label={name ?? undefined}>
+    <tbody ref={grid.body} className={cn(grid.dragging && 'is-dragging')} aria-label={name ?? undefined}>
       {name && given.length > 0 ? (
         <tr className="ep-season">
           <th scope="rowgroup" colSpan={COLUMNS.length} className="w-label">
@@ -329,26 +251,12 @@ function Season({ show, name, rows: given, sort, current, scroller, onMenu, say 
         return (
           <tr
             key={episode.id}
-            data-reorder-row={episode.id}
-            tabIndex={stop}
-            aria-selected={episode === show.selected}
-            className={cn(
-              'ep-row',
-              episode === show.selected && 'is-selected',
-              reorder.drag?.id === episode.id && 'is-lifted',
-              reorder.landsBefore(index) && 'lands-before',
-              reorder.landsLast && index === rows.length - 1 && reorder.drag?.id !== episode.id && 'lands-after',
-            )}
-            onKeyDown={onKey(episode)}
-            onClick={() => {
-              if (!dragged.current) pick(episode)
-            }}
+            {...grid.row(episode, index, isCurrent, episode === show.selected)}
             onContextMenu={openMenu(episode)}
-            {...pointer(episode)}
           >
             <td className="w-meta ep-cell ep-cell--number">
               {movable ? (
-                <span className="ep-handle" aria-hidden="true" {...reorder.handle(episode.id)}>
+                <span className="ep-handle" aria-hidden="true" {...grid.handle(episode.id)}>
                   <ReorderIcon size={18} />
                 </span>
               ) : null}
@@ -363,7 +271,7 @@ function Season({ show, name, rows: given, sort, current, scroller, onMenu, say 
                   className="w-row-title ep-open"
                   onClick={(event) => {
                     event.stopPropagation()
-                    if (!dragged.current) show.open(episode.id)
+                    if (!grid.wasDragged()) show.open(episode.id)
                   }}
                 >
                   {episode.title}

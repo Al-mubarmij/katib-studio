@@ -5,7 +5,7 @@
  * Precedent: `reference/patterns/a-planned-length.md` (Rundown Creator's Est. Duration beside the
  * time the words take; Rundown Studio's length typed in its place).
  */
-import { useId, useState, type KeyboardEvent } from 'react'
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 import {
   formatLength,
   heldBeatSecondsIn,
@@ -36,8 +36,9 @@ const fieldId = (sectionId: string) => `ed-insp-length-${sectionId}`
 const lengthOf = (document: StudioDocument, section: Section, format: Format, tempo: number) =>
   partLength(section, format, tempo, heldBeatSecondsIn(document, section.id, format))
 
-/** Said, then Length, then how long the words take where a read part has a length typed. */
-export function PartRows({ document, format, section, tempo, push }: TypeRowProps) {
+/** Said, then Length, then how long the words take where a read part has a length typed. The run of
+ *  show on a phone has them in two groups, so it asks for one half at a time. */
+export function PartRows({ document, format, section, tempo, push, only }: TypeRowProps & { only?: 'said' | 'length' }) {
   const { changeDocument } = useStudio()
   const edits = useWrites()
   const saidId = useId()
@@ -54,16 +55,16 @@ export function PartRows({ document, format, section, tempo, push }: TypeRowProp
       planned={length.planned}
       // What it adds with none typed, greyed: a read part's words' time, or nothing.
       placeholder={formatLength(length.open ? 0 : length.seconds)}
-      phone={push !== undefined}
+      place={push ? 'phone' : 'card'}
       onKeep={(seconds) => void changeDocument(document.id, (doc) => setPlannedSeconds(doc, section.id, seconds))}
     />
   )
   if (push)
     return (
       <>
-        <ChoiceRow label="Said" answer={SAID[length.said]} onPress={() => push({ title: 'Said', Page: SaidPage })} />
-        {field}
-        {words ? <FactRow label="Words take" value={words} /> : null}
+        {only === 'length' ? null : <ChoiceRow label="Said" answer={SAID[length.said]} onPress={() => push({ title: 'Said', Page: SaidPage })} />}
+        {only === 'said' ? null : field}
+        {words && only !== 'said' ? <FactRow label="Words take" value={words} /> : null}
       </>
     )
   return (
@@ -103,37 +104,60 @@ function SaidPage({ document, format, section, pop }: TypeRowProps & { pop: () =
   )
 }
 
+interface LengthFieldProps {
+  id: string
+  label: string
+  planned: number | undefined
+  placeholder: string
+  /** A row of the card, a row of a phone's Properties, or a cell of the run of show, which has the
+   *  field only while a length is typed in it. */
+  place: 'card' | 'phone' | 'cell'
+  onKeep: (seconds: number | null) => void
+  /** A cell's: the length is kept or put back, by a key or by leaving it. */
+  onDone?: (byKey: boolean) => void
+}
+
 /** The length typed. Return or leaving the field keeps it, Escape puts it back (Rundown Studio). */
-function LengthField({ id, label, planned, placeholder, phone, onKeep }: { id: string; label: string; planned: number | undefined; placeholder: string; phone: boolean; onKeep: (seconds: number | null) => void }) {
+export function LengthField({ id, label, planned, placeholder, place, onKeep, onDone }: LengthFieldProps) {
   const edits = useWrites()
+  const phone = place === 'phone'
+  const cell = place === 'cell'
+  const field = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    if (cell) field.current?.focus()
+  }, [cell])
   const shown = planned === undefined ? '' : formatLength(planned)
   const [typed, setTyped] = useState<string | null>(null)
   const [refused, setRefused] = useState(false)
-  const keep = () => {
-    if (typed === null) return
+  const keep = (byKey: boolean) => {
+    if (typed === null) return onDone?.(byKey)
     const seconds = typed.trim() === '' ? null : readLength(typed)
     if (seconds === null && typed.trim() !== '') return setRefused(true)
     setTyped(null)
     setRefused(false)
     if (typed.trim() !== shown) onKeep(seconds)
+    onDone?.(byKey)
   }
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.nativeEvent.isComposing) return
     if (event.key === 'Enter') {
       event.preventDefault()
-      keep()
+      keep(true)
       if (phone) event.currentTarget.blur()
-    } else if (event.key === 'Escape' && typed !== null) {
+    } else if (event.key === 'Escape' && (cell || typed !== null)) {
       // The field's own Escape, before a lens or a sheet takes it.
       event.preventDefault()
       event.stopPropagation()
       setTyped(null)
       setRefused(false)
+      onDone?.(true)
     }
   }
   const input = (
     <input
+      ref={field}
       id={id}
+      aria-label={cell ? label : undefined}
       className={phone ? 'phone-properties__number-field' : 'w-value ed-insp-number'}
       type="text"
       autoComplete="off"
@@ -144,7 +168,7 @@ function LengthField({ id, label, planned, placeholder, phone, onKeep }: { id: s
       aria-invalid={refused || undefined}
       aria-describedby={refused ? `${id}-refused` : undefined}
       onFocus={(event) => event.target.select()}
-      onBlur={keep}
+      onBlur={() => keep(false)}
       onKeyDown={onKeyDown}
       {...edits.type((event) => {
         setTyped(event.target.value)
@@ -153,6 +177,13 @@ function LengthField({ id, label, planned, placeholder, phone, onKeep }: { id: s
     />
   )
   const said = <FailedLine id={`${id}-refused`} className="ed-insp-note" why={refused && 'Type a length like 8 or 8:30.'} />
+  if (cell)
+    return (
+      <>
+        {input}
+        {said}
+      </>
+    )
   if (phone)
     return (
       <li className="phone-item phone-item--1">
@@ -175,7 +206,7 @@ function LengthField({ id, label, planned, placeholder, phone, onKeep }: { id: s
 }
 
 /** The time, and "≈" before it while it is the words' own. */
-const timeOf = (length: NonNullable<ReturnType<typeof partLength>>) =>
+export const timeOf = (length: NonNullable<ReturnType<typeof partLength>>) =>
   length.open && length.seconds === 0 ? null : `${length.planned === undefined ? '≈ ' : ''}${formatLength(length.seconds)}`
 
 /** After each title: how the part is said, and its length. A press goes to its Length. */

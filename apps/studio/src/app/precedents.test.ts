@@ -442,6 +442,12 @@ const FROM_PATTERN: readonly string[] = [
   // pane's title that it shares with the materials.
   'pages/editor/podcast/QuestionsBeside.tsx',
   'pages/editor/materials/PaneSwitch.tsx',
+  // The run of show (P-3b), from `a-run-of-show.md`: the desk's table, a phone's sheet, the words
+  // both have, and a part's place among those that go first.
+  'pages/editor/podcast/RunOfShow.tsx',
+  'pages/editor/podcast/PhoneRunOfShow.tsx',
+  'pages/editor/podcast/useRun.ts',
+  'pages/editor/podcast/CutPlaceRow.tsx',
   // The studio's windows on a phone (ADR 0247 P1E; the phone design's Part 8), each its own
   // form fetched only there, from the same records: Preferences' categories, Studio help's
   // pages and the account's rows, each pushing its pages inside the window sheet.

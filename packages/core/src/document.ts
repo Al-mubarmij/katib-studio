@@ -254,6 +254,9 @@ export interface Section {
   mustSay?: string
   /** What is heard as this part starts (ADR 0238). Read it through `soundCueOf`. */
   soundCue?: string
+  /** Its place among the parts that go first when an episode is too long (ADR 0238). Read it
+   *  through `cutFirst` (`runOfShow.ts`). */
+  cutRank?: number
   /** Words of it that still need a source (ADR 0257 VD-15), a property a mark, by the mark's id. */
   [need: `need:${string}`]: SourceNeed
   /** Its questions that came from the show's (ADR 0238), the same way (`askedQuestions.ts`). */

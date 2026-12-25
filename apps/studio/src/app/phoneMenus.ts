@@ -221,6 +221,7 @@ const DOCUMENT: readonly Entry[] = [
   'break',
   { prefix: 'type.document.' },
   'break',
+  { prefix: 'type.lens.' },
   { ids: ['view.readAloud', 'view.lens.teleprompter', 'view.lens.preview', 'view.lens.sideBySide'] },
   'break',
   { ids: ['edit.findReplace'] },
@@ -248,6 +249,7 @@ const TABLET_VIEW: readonly Entry[] = [
   { ids: ['view.toggleShelf', 'view.readAloud'] },
   'break',
   { prefix: 'view.lens.' },
+  { prefix: 'type.lens.' },
   'break',
   // Pages on iPad: the counter is off until View Options turns it on (the tablet design's
   // Part 4.6), as on a phone.

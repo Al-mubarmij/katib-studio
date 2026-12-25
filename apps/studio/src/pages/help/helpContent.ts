@@ -1780,9 +1780,9 @@ const PODCAST: HelpPage = {
 const PODCAST_PARTS: HelpPage = {
   id: 'podcast-parts',
   title: 'The parts of an episode',
-  summary: 'How each part is said and how long it is, the breaks, and what a sponsor asked for.',
+  summary: 'How each part is said and how long it is, the breaks, what a sponsor asked for, and the run of show.',
   section: 'The pipeline',
-  keywords: ['podcast', 'said', 'notes', 'unscripted', 'length', 'break', 'ads', 'sponsor', 'must say', 'sound cue', 'music', 'tease'],
+  keywords: ['podcast', 'said', 'notes', 'unscripted', 'length', 'break', 'ads', 'sponsor', 'must say', 'sound cue', 'music', 'tease', 'run of show', 'rundown', 'over', 'target', 'cut'],
   blocks: [
     {
       kind: 'facts',
@@ -1816,6 +1816,16 @@ const PODCAST_PARTS: HelpPage = {
           term: 'Sound cue',
           note: 'What is heard as the part starts. Type it in the Inspector, and it stands over the part’s words.',
           phone: { note: 'What is heard as the part starts. Type it in Properties, and it stands over the part’s words.' },
+        },
+        {
+          term: 'Run of show',
+          note: 'View > Run of show. Every part with when it starts, and the end of the show against its target. Press a length to change it. Drag a row to move the part, or press Alt and an arrow key.',
+          phone: { note: 'More, then Run of show. Every part with when it starts, and the end of the show against its target. Tap a part to change it, or Edit to move one.' },
+        },
+        {
+          term: 'If it runs long',
+          note: 'Choose which parts go first in the Inspector. The run of show lists them under Cut first, each with when the show would end. A part you cut goes to Cuts. A break and a sponsor read stay.',
+          phone: { note: 'Choose which parts go first in Properties. The run of show lists them under Cut first, each with when the show would end. A part you cut goes to Cuts. A break and a sponsor read stay.' },
         },
       ],
     },
