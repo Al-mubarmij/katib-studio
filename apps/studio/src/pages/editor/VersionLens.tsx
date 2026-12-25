@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import type { StudioDocument } from '@katib/core'
+import { languageOfText, type StudioDocument } from '@katib/core'
 import type { HistoryPerson } from '@katib/core/sharedProject'
 import type { Node as PMNode } from 'prosemirror-model'
 import { EditorState } from 'prosemirror-state'
@@ -9,6 +9,7 @@ import { BackControl } from '@/shared/BackControl'
 import { canvasSchema } from '@/shared/canvas/schema'
 import { Tooltip } from '@/shared/Tooltip'
 import { useInlineConfirm } from '@/shared/useInlineConfirm'
+import { lineDirectionPlugin } from './canvas/headingLine'
 import { passageLanguagePlugin } from './canvas/passageLanguage'
 import { titleOffPagePlugin } from './canvas/titleOffPage'
 import { docToProse } from './canvas/sync'
@@ -170,9 +171,10 @@ export function PageView({ doc, changes, people, plain = false }: Loaded & { pla
       ),
     ])
     const view = new EditorView(mount, {
-      // Each passage's `lang`, as on the live page (ADR 0240 §5), and no line for the
+      // Each passage's `lang` and the way a line with no letters runs, as on the live page
+      // (ADR 0240 §5, ADR 0242 §1), and no line for the
       // document's name, as the live page draws none (`titleOffPage.ts`).
-      state: EditorState.create({ doc, plugins: [passageLanguagePlugin(), titleOffPagePlugin()] }),
+      state: EditorState.create({ doc, plugins: [passageLanguagePlugin(), lineDirectionPlugin(languageOfText(doc.textContent, 'en') === 'ar' ? 'rtl' : 'ltr'), titleOffPagePlugin()] }),
       editable: () => false,
       decorations: () => decorations,
       attributes: { class: 'pc-editor vh-page' },

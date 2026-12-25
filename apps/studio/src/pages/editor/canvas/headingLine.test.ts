@@ -11,7 +11,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { EditorState, TextSelection } from 'prosemirror-state'
 import { EditorView } from 'prosemirror-view'
 import { type CanvasChrome } from './chrome'
-import { headingDirection } from './headingLine'
+import { headingDirection, lineDirectionKey } from './headingLine'
 import { canvasPlugins } from './keymap'
 import { headingMarkersPlugin } from './headingMarkers'
 import { docToProse } from './sync'
@@ -134,6 +134,45 @@ describe('the heading takes the direction of its own title (ADR 0242 §1)', () =
     expect(headingDirection(editor.state.doc.child(1))).toBeNull()
     expect(headingDirection(editor.state.doc.child(2))).toBe('rtl')
     expect(headingDirection(editor.state.doc.child(3))).toBe('ltr')
+  })
+})
+
+describe('a line with no letters runs as the lines round it (ADR 0242 §1)', () => {
+  const lines = (editor: EditorView, id: string) => [...sectionEl(editor, id).querySelectorAll<HTMLElement>('.pc-para')].map((p) => p.style.direction || p.dir)
+  const documentRuns = (editor: EditorView, way: 'rtl' | 'ltr') => editor.dispatch(editor.state.tr.setMeta(lineDirectionKey, way))
+
+  it('an empty title and an empty paragraph take the document’s direction, told to the page', () => {
+    const { editor } = mount([{ id: 'a', title: '', body: '' }])
+    expect(headingOf(editor, 'a').dir).toBe('ltr')
+    expect(lines(editor, 'a')).toEqual(['auto'])
+    documentRuns(editor, 'rtl')
+    expect(headingOf(editor, 'a').dir).toBe('rtl')
+    expect(titleOf(editor, 'a').dir).toBe('rtl')
+    expect(lines(editor, 'a')).toEqual(['rtl'])
+  })
+
+  it('a number alone and an empty paragraph go with the one before them, and an Arabic title', () => {
+    const { editor } = mount([
+      { id: 'a', title: 'Hook', body: 'نص\n\n1986.\n\nEnglish\n\n1987.' },
+      { id: 'b', title: 'المقدمة', body: '' },
+    ])
+    expect(lines(editor, 'a')).toEqual(['auto', 'rtl', 'auto', 'auto'])
+    expect(lines(editor, 'b')).toEqual(['rtl'])
+  })
+
+  it('the words then typed take their own direction, over nothing left behind', () => {
+    const { editor } = mount([{ id: 'a', title: '', body: '' }])
+    documentRuns(editor, 'rtl')
+    const words = headingStart(editor, 'a') + 2
+    editor.dispatch(editor.state.tr.insertText('English', words))
+    expect(lines(editor, 'a')).toEqual(['auto'])
+    expect(headingOf(editor, 'a').dir).toBe('ltr')
+  })
+
+  it('leaves the direction a writer set on a paragraph (ADR 0175)', () => {
+    const { editor } = mount([{ id: 'a', title: '', body: '1986.', paragraphDirections: [{ start: 0, end: 5, dir: 'ltr' }] }])
+    documentRuns(editor, 'rtl')
+    expect(lines(editor, 'a')).toEqual(['ltr'])
   })
 })
 

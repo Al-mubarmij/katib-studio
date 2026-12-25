@@ -18,7 +18,10 @@
  *  · The line takes the direction of its title's first strong letter. An empty title, or
  *    one with no letter, takes the direction of the section's first paragraph: the
  *    direction the writer set on it (ADR 0175), else its own first letter. A section with
- *    nothing written anywhere takes the page's.
+ *    nothing written anywhere takes the document's, which the page is told (`lineDirectionKey`).
+ *  · A paragraph with no letter (an empty line, a number alone) runs as the paragraph before it,
+ *    which is what "carries to the next paragraph" in Pages, or as the document where it is the
+ *    section's first, or under an Arabic title. `dir="auto"` gives such a line left to right in any document.
  *  · The tool row stands in the line, after the title, at the line's end, in that
  *    direction. It reserves its own width and nothing more; the gutter is gone.
  *  · An empty title is an empty line, as an empty heading is in Word and Google Docs: the
@@ -36,7 +39,7 @@
  * (`headingMarkers.ts`).
  */
 import { DOMSerializer, type Node as PMNode } from 'prosemirror-model'
-import { Plugin } from 'prosemirror-state'
+import { Plugin, PluginKey } from 'prosemirror-state'
 import { Decoration, DecorationSet, type NodeView, type NodeViewConstructor } from 'prosemirror-view'
 import { firstStrongDirection, languageOfText, type ParagraphDirection } from '@katib/core'
 import { attrString } from './schema'
@@ -56,7 +59,7 @@ interface HeadingLineSpec {
 }
 
 /**
- * The direction of one section's heading line, or null to leave it to the page.
+ * The direction of one section's heading line, or null to leave it to the document.
  * Exported for the tests: it is the whole rule.
  */
 export function headingDirection(section: PMNode): ParagraphDirection | null {
@@ -66,38 +69,67 @@ export function headingDirection(section: PMNode): ParagraphDirection | null {
   if (own) return own
   const first = section.childCount > 1 ? section.child(1) : null
   if (first && first.type.name === 'paragraph') {
-    const set = attrString(first, 'dir')
-    if (set === 'rtl' || set === 'ltr') return set
-    const written = firstStrongDirection(first.textContent)
-    if (written) return written
+    return ownWay(first)
   }
   return null
 }
 
+/** The way the document's lines run, which the ones with no letters take. */
+export const lineDirectionKey = new PluginKey<ParagraphDirection>('lineDirection')
+
+/** Each paragraph's own way, kept with its node: a keystroke redraws every line, and changes one. */
+const waysRead = new WeakMap<PMNode, ParagraphDirection | null>()
+function ownWay(paragraph: PMNode): ParagraphDirection | null {
+  let way = waysRead.get(paragraph)
+  if (way === undefined) {
+    const set = attrString(paragraph, 'dir')
+    way = set === 'rtl' || set === 'ltr' ? set : firstStrongDirection(paragraph.textContent)
+    waysRead.set(paragraph, way)
+  }
+  return way
+}
+
 /**
- * The plugin: a decoration on every heading naming its line's direction, and the node view
- * that draws the line.
+ * A decoration on every heading naming its line's direction, and on every paragraph with no
+ * direction of its own that runs right to left. A paragraph's is a style over its `dir="auto"`:
+ * ProseMirror takes a decoration's attribute off without putting the schema's own back. A past
+ * version's page has this alone, with the way its lines run (`VersionLens.tsx`).
  */
-export function headingLinePlugin(): Plugin {
-  return new Plugin({
+export function lineDirectionPlugin(lines: ParagraphDirection = 'ltr'): Plugin<ParagraphDirection> {
+  return new Plugin<ParagraphDirection>({
+    key: lineDirectionKey,
+    state: {
+      init: () => lines,
+      apply: (tr, way) => (tr.getMeta(lineDirectionKey) as ParagraphDirection | undefined) ?? way,
+    },
     props: {
       decorations(state) {
+        const page = lineDirectionKey.getState(state) ?? lines
         const found: Decoration[] = []
         state.doc.forEach((section, offset) => {
           if (section.type.name !== 'section') return
-          const heading = section.firstChild
-          if (!heading || heading.type.name !== 'heading') return
-          const dir = headingDirection(section)
-          if (!dir) return
-          const spec: HeadingLineSpec = { headingDir: dir }
-          found.push(Decoration.node(offset + 1, offset + 1 + heading.nodeSize, {}, spec))
+          const title = section.firstChild && firstStrongDirection(section.firstChild.textContent)
+          let before = title === 'rtl' ? title : page
+          section.forEach((line, inside) => {
+            const at = offset + 1 + inside
+            if (line.type.name === 'heading') {
+              const spec: HeadingLineSpec = { headingDir: headingDirection(section) ?? page }
+              found.push(Decoration.node(at, at + line.nodeSize, {}, spec))
+              return
+            }
+            const own = ownWay(line)
+            before = own ?? before
+            if (!own && before === 'rtl') found.push(Decoration.node(at, at + line.nodeSize, { style: 'direction: rtl' }))
+          })
         })
-        return found.length > 0 ? DecorationSet.create(state.doc, found) : null
+        return DecorationSet.create(state.doc, found)
       },
-      nodeViews: { heading: headingLineView },
     },
   })
 }
+
+/** The node view that draws each heading's line. */
+export const headingLinePlugin = (): Plugin => new Plugin({ props: { nodeViews: { heading: headingLineView } } })
 
 function specOf(decorations: readonly Decoration[]): HeadingLineSpec {
   const merged: HeadingLineSpec = {}

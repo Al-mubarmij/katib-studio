@@ -35,6 +35,7 @@ import {
   capCount,
   capSentence,
   deliverablesOf,
+  documentIsPredominantlyArabic,
   linkedMaterialsFor,
   marksOf,
   paragraphDirectionsOf,
@@ -518,6 +519,10 @@ export function ProseCanvas({
   // shows the calm empty state instead.
   const source = activeDocument && activeDocument.sections.length > 0 ? activeDocument : null
   const sections = useMemo(() => activeDocument?.sections ?? [], [activeDocument])
+  // The way the document's lines run, for the ones with no letters to say it: the language the
+  // project is set to, or else the writing's.
+  const arabic = contentLanguage ? contentLanguage === 'ar' : activeDocument !== null && documentIsPredominantlyArabic(activeDocument)
+  const lineDirection = arabic ? 'rtl' : 'ltr'
 
   // Solo a lane — the same local read lens the standard page has. It is held here (not
   // in the masthead) because each canvas does something different with the answer: the
@@ -938,6 +943,7 @@ export function ProseCanvas({
     onActiveMarksChange: setActiveMarkList,
     onParagraphChange: setParagraphState,
     scriptVariety: scriptVarietyOf(projectLanguage),
+    lineDirection,
     atMenu: atMenuBox.current,
     onAtMenuChange: setAtMenuOpen,
     // The caret lands in the writing when a document opens — unless the manuscript is
@@ -1311,7 +1317,7 @@ export function ProseCanvas({
             <div className="pc-mount" ref={mountRef} hidden={lensOn} />
           ) : (
             !lensOn && (
-              <p className="ed-empty">This page has no sections yet. Add one to start writing.</p>
+              <p className="ed-empty" style={arabic ? { textAlign: 'end' } : undefined}>This page has no sections yet. Add one to start writing.</p>
             )
           )}
 
@@ -1379,7 +1385,7 @@ export function ProseCanvas({
           ) : null}
 
           {!lensOn && (
-            <button type="button" className="ed-add-section" {...edits.press(() => addSectionHere())}>
+            <button type="button" className="ed-add-section" dir={lineDirection} {...edits.press(() => addSectionHere())}>
               <span className="ed-add-section-icon" aria-hidden="true">
                 <PlusIcon />
               </span>

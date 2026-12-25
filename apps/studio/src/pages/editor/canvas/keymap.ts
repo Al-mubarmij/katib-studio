@@ -12,7 +12,7 @@ import { leaveUnanswered } from '@/shared/answeredKeys'
 import { baseCanvasPlugins } from '@/shared/canvas/keymap'
 import { atMenuPlugin, type AtMenuBox } from './atTrigger'
 import { chromePlugin, type ChromeBox } from './chrome'
-import { headingLinePlugin } from './headingLine'
+import { headingLinePlugin, lineDirectionPlugin } from './headingLine'
 import { passageLanguagePlugin } from './passageLanguage'
 import { titleOffPagePlugin } from './titleOffPage'
 
@@ -55,8 +55,9 @@ export function canvasPlugins(chrome?: ChromeBox, atMenu?: AtMenuBox): Plugin[] 
     // chrome, because it is about the writing rather than over it, and a shared
     // project's page gets it through the same list.
     passageLanguagePlugin(),
-    // Each heading's line in its title's direction, with its tool row
-    // (ADR 0242 §1 to §3), for the same reason and on the same list.
+    // Each heading's line in its title's direction, with its tool row, and the way a line with
+    // no letters runs (ADR 0242 §1 to §3), for the same reason and on the same list.
+    lineDirectionPlugin(),
     headingLinePlugin(),
     // The document's name is not a line of the page, and the caret never rests in it (the
     // owner's ruling, 2026-09-26; `titleOffPage.ts`).

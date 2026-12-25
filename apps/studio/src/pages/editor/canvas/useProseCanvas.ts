@@ -47,7 +47,7 @@
  *    (its own stack) — see `features/session/undoRoute.ts`. The canvas simply hands its
  *    history up through `onHistory` and answers when asked.
  */
-import { languageOfText, type TextMarkKind } from '@katib/core'
+import { languageOfText, type ParagraphDirection, type TextMarkKind } from '@katib/core'
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import { closeHistory, isHistoryTransaction, redo, redoNoScroll, undo, undoNoScroll } from 'prosemirror-history'
 import { type Node as PMNode, type ResolvedPos } from 'prosemirror-model'
@@ -68,6 +68,7 @@ import { chromeSignature, type CanvasChrome } from './chrome'
 import { FIND_CURRENT_CLASS } from './find'
 import { bodyPointPosition, matchRanges } from './find'
 import { canvasPlugins, canvasRedoDepth, canvasUndoDepth, selectTheWriting } from './keymap'
+import { lineDirectionKey } from './headingLine'
 import { passageLanguageKey } from './passageLanguage'
 import { buildCanvasPatch, planCanvasPatch, SYNC_META } from './patch'
 import { attrString, boundaryLength, canvasSchema, CANVAS_MARK_NAMES, writtenLength } from './schema'
@@ -122,6 +123,8 @@ export interface ProseCanvasWiring {
   onParagraphChange?: (state: ParagraphState) => void
   /** Which Arabic the script is in (ADR 0257 VD-18), for the browser's own spelling check. */
   scriptVariety?: string
+  /** The way the document's lines run, which the ones with no letters take (`headingLine.ts`). */
+  lineDirection?: ParagraphDirection
   /**
    * How far the current selection REACHES, which is a different question from whether a
    * command may act on it. A selection that crosses a section boundary carries none of
@@ -1106,6 +1109,13 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
     const view = viewRef.current
     if (view && passageLanguageKey.getState(view.state)?.script !== script) view.dispatch(view.state.tr.setMeta(passageLanguageKey, { script }))
   }, [mountKey, script])
+
+  // The way the document's lines run, told the same way.
+  const lines = wiring.lineDirection ?? 'ltr'
+  useEffect(() => {
+    const view = viewRef.current
+    if (view && lineDirectionKey.getState(view.state) !== lines) view.dispatch(view.state.tr.setMeta(lineDirectionKey, lines))
+  }, [mountKey, lines])
 
   // Something OUTSIDE the canvas changed the document. Bring the change in section by
   // section, so the writer's cursor survives it — see `patch.ts` for the rules, including
