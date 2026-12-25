@@ -376,10 +376,7 @@ const CARD = '--w-surface-card'
  * as a background in the app (grepped the same way the header comment describes for
  * every other pair here): `--w-accent-nile-tint` (`.library__new`, marks,
  * properties…), `--w-status-block-tint` (a duration/status badge), `--w-status-warn-
- * tint` (Packaging's own warn card). `--w-status-pass-tint` / `-info-tint` / `-hold-
- * tint` are never painted as a background anywhere in `apps/studio/src`, so — same
- * "real pairs, not a full cross-product" rule the surfaces above already follow — they
- * are not tested. Kept apart from `SURFACES` rather than folded in: of the three, only
+ * tint` (Packaging's own warn card). Kept apart from `SURFACES` rather than folded in: of the three, only
  * `--w-accent-nile-tint` also meets the focus ring, where a row draws its ring inset.
  */
 const TINTS = ['--w-accent-nile-tint', '--w-status-block-tint', '--w-status-warn-tint']

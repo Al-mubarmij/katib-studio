@@ -98,22 +98,6 @@
   padding-inline: 3px;
   margin-inline: -3px;
 }
-.phone-outline__role,
-.phone-outline__tag {
-  font-weight: var(--w-weight-medium);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-.phone-outline__role {
-  color: var(--w-accent-nile);
-}
-.phone-outline__role:lang(ar) {
-  letter-spacing: normal;
-  text-transform: none;
-}
-.phone-outline__tag {
-  color: var(--w-chart-2);
-}
 .phone-outline__title {
   display: -webkit-box;
   -webkit-line-clamp: 2;

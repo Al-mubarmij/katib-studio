@@ -482,6 +482,8 @@ const PH1_CHUNKS: readonly { row: string; glob: string; module: string; importer
   { row: 'Dubbing script on a phone chunk (gzip, on demand)', glob: 'dist/assets/PhoneDubbingScript-*.js', module: 'apps/studio/src/pages/editor/deliverables/PhoneDubbingScript.tsx', importer: 'apps/studio/src/pages/editor/deliverables/PhoneDeliverables.tsx', reach: "import('./PhoneDubbingScript')", phone: true },
   { row: "Dubbing script's files chunk (gzip, on demand)", glob: 'dist/assets/dubbingFiles-*.js', module: 'apps/studio/src/pages/editor/deliverables/dubbingFiles.ts', importer: 'apps/studio/src/pages/editor/deliverables/DubbingScriptView.tsx', reach: "from './dubbingFiles'", phone: false },
   { row: 'What the deliverables share chunk (gzip, on demand)', glob: 'dist/assets/ScreenNotesView-*.js', module: 'apps/studio/src/pages/editor/deliverables/ScreenNotesView.tsx', importer: 'apps/studio/src/pages/editor/deliverables/DeliverablesView.tsx', reach: "from './ScreenNotesView'", phone: false },
+  // The bar at a phone screen's foot, measured for the notice over it (ADR 0247 §3.11).
+  { row: 'Where a notice stands on a phone chunk (gzip, on demand)', glob: 'dist/assets/toastFoot-*.js', module: 'apps/studio/src/shared/phone/toastFoot.ts', importer: 'apps/studio/src/pages/phone/reviewSheet.tsx', reach: "from '@/shared/phone/toastFoot'", phone: true },
   { row: "A name's places on a phone chunk (gzip, on demand)", glob: 'dist/assets/PhoneTermPlaces-*.js', module: 'apps/studio/src/pages/editor/terms/PhoneTermPlaces.tsx', importer: 'apps/studio/src/pages/editor/terms/TermsView.tsx', reach: "import('./PhoneTermPlaces')", phone: true },
   { row: 'Keywords on a phone chunk (gzip, on demand)', glob: 'dist/assets/PhoneKeywords-*.js', module: 'apps/studio/src/pages/editor/keywords/PhoneKeywords.tsx', importer: 'apps/studio/src/pages/editor/keywords/KeywordBoardView.tsx', reach: "import('./PhoneKeywords')", phone: true },
   { row: 'The Sequence on a phone chunk (gzip, on demand)', glob: 'dist/assets/PhoneSequence-*.js', module: 'apps/studio/src/pages/editor/sequence/PhoneSequence.tsx', importer: 'apps/studio/src/pages/editor/sequence/SequenceView.tsx', reach: "import('./PhoneSequence')", phone: true },
@@ -533,6 +535,9 @@ const CORE_CHUNKS: readonly { row: string; module: string; takes: string; home?:
   // The job's own findings (ADR 0193), fetched when the checks run and when a lane section is
   // selected; it made room at the start for VD-18.
   { row: "The job's own findings chunk (gzip, on demand)", module: 'jobFindings', takes: 'findJobObservations' },
+  // A brief's field names and set answers in the writing's language (ADR 0243 §2), which the
+  // hand-off and the prep sheet share.
+  { row: "A brief's words in the writing's language chunk (gzip, on demand)", module: 'briefWords', takes: 'briefFieldsIn', home: 'packs' },
 ]
 
 /** The phone studio's styles, each the stylesheet of one of its chunks, on the family's row. */

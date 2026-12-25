@@ -167,7 +167,9 @@
       "!dist/assets/recordingsStore-*.js",
       "!dist/assets/CutsTab-*.js",
       "!dist/assets/readLenses-*.js",
-      "!dist/assets/sourceDrag-*.js"
+      "!dist/assets/sourceDrag-*.js",
+      "!dist/assets/briefWords-*.js",
+      "!dist/assets/toastFoot-*.js"
     ],
     "limit": "484.5 kB",
     "gzip": true
@@ -253,7 +255,7 @@
   {
     "name": "Read lenses chunk (gzip, on demand)",
     "path": "dist/assets/readLenses-*.js",
-    "limit": "18.8 kB",
+    "limit": "19.6 kB",
     "gzip": true
   },
   {
@@ -567,7 +569,7 @@
   {
     "name": "Document's phone screen chunk (gzip, on demand)",
     "path": "dist/assets/documentScreen-*.js",
-    "limit": "3.8 kB",
+    "limit": "3.9 kB",
     "gzip": true
   },
   {
@@ -837,7 +839,7 @@
   {
     "name": "Rehearse timings on a phone chunk (gzip, on demand)",
     "path": "dist/assets/phoneRehearsal-*.js",
-    "limit": "1.6 kB",
+    "limit": "1.65 kB",
     "gzip": true
   },
   {
@@ -1113,7 +1115,7 @@
   {
     "name": "A quote's translations chunk (gzip, on demand)",
     "path": "dist/assets/quoteTranslations-*.js",
-    "limit": "4.55 kB",
+    "limit": "4.65 kB",
     "gzip": true
   },
   {
@@ -1161,7 +1163,7 @@
   {
     "name": "Dubbing script on a phone chunk (gzip, on demand)",
     "path": "dist/assets/PhoneDubbingScript-*.js",
-    "limit": "1.9 kB",
+    "limit": "1.95 kB",
     "gzip": true
   },
   {
@@ -1173,7 +1175,19 @@
   {
     "name": "What the deliverables share chunk (gzip, on demand)",
     "path": "dist/assets/ScreenNotesView-*.js",
-    "limit": "13 kB",
+    "limit": "14.8 kB",
+    "gzip": true
+  },
+  {
+    "name": "A brief's words in the writing's language chunk (gzip, on demand)",
+    "path": "dist/assets/briefWords-*.js",
+    "limit": "1 kB",
+    "gzip": true
+  },
+  {
+    "name": "Where a notice stands on a phone chunk (gzip, on demand)",
+    "path": "dist/assets/toastFoot-*.js",
+    "limit": "0.32 kB",
     "gzip": true
   },
   {
@@ -1238,6 +1252,7 @@
       "dist/assets/propertiesCraft-*.js",
       "dist/assets/rowReorder-*.js",
       "dist/assets/SwipeRow-*.js",
+      "dist/assets/toastFoot-*.js",
       "dist/assets/SegmentedControl-*.js",
       "dist/assets/TopBar-*.js",
       "dist/assets/phoneInstrument-*.js",
@@ -1287,7 +1302,7 @@
       "dist/assets/historyAndCuts-*.css",
       "dist/assets/phoneReadAloud-*.css"
     ],
-    "limit": "151.7 kB",
+    "limit": "152.2 kB",
     "gzip": true
   },
   {

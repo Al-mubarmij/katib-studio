@@ -27,13 +27,6 @@ import { autoDir, passageLang, translationDir } from '@katib/ui'
 import { captionRulesOf, footageTypeLabel, type DeliverablesProfile } from '@katib/packs'
 import {
   CaptionsIcon,
-  FootageAnimationIcon,
-  FootageGraphicIcon,
-  FootageIcon,
-  FootageScreenRecordingIcon,
-  FootageStillIcon,
-  FootageTalkingHeadIcon,
-  FootageTextOnScreenIcon,
   FullscreenExitIcon,
   FullscreenIcon,
   PauseIcon,
@@ -59,6 +52,15 @@ import {
   type PreviewLayer,
   type PreviewPlayDriver,
 } from './preview'
+import {
+  FootageAnimationIcon,
+  FootageGraphicIcon,
+  FootageIcon,
+  FootageScreenRecordingIcon,
+  FootageStillIcon,
+  FootageTalkingHeadIcon,
+  FootageTextOnScreenIcon,
+} from './footageIcons'
 import './deliverables/deliverables.css'
 import './preview.css'
 
