@@ -401,7 +401,7 @@ for (const size of PHONE_SIZES) {
         await openScene(page, 'notice', language)
         const toast = page.locator('.toast')
         // Measured once its rise has ended.
-        await toast.evaluate((element) => Promise.all(element.getAnimations().map((animation) => animation.finished)))
+        await toast.evaluate((element) => Promise.all(element.getAnimations().map((animation) => animation.finished.catch(() => undefined))))
         const box = await boxOf(toast)
         near(box.x, GUTTER, 'the notice is 16 in')
         near(box.width, size.width - 2 * GUTTER, 'the width less 32')
@@ -439,7 +439,7 @@ test.describe('pictures beside the mocks, at 390×844', () => {
       // A picture is taken once what it shows is in place and still.
       const shoot = async (name: string, shown?: Locator) => {
         if (shown) await expect(shown).toBeVisible()
-        await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)))
+        await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished.catch(() => undefined))))
         await page.screenshot({ path: `${dir}/${name}-${language}-${engine}.png` })
       }
       for (const [scene, extra] of SHOTS) {

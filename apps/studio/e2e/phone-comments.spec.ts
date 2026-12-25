@@ -326,7 +326,7 @@ async function expectWordsAboveSheet(page: Page, words: string): Promise<void> {
 
 /** Every animation done and a beat for the layout. */
 async function settled(page: Page): Promise<void> {
-  await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)))
+  await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished.catch(() => undefined))))
   await page.waitForTimeout(250)
 }
 

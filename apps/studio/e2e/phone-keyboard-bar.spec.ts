@@ -54,7 +54,7 @@ async function rowNames(root: Locator): Promise<string[]> {
 
 /** The bar and its slide settled. */
 async function settled(page: Page): Promise<void> {
-  await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)))
+  await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished.catch(() => undefined))))
   await page.waitForTimeout(250)
 }
 

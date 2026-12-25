@@ -389,7 +389,7 @@ test.describe('the pictures, beside the design\'s mocks', () => {
       // A picture is taken once what it shows is in place and still.
       const shoot = async (name: string, shown?: Locator) => {
         if (shown) await expect(shown).toBeVisible()
-        await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)))
+        await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished.catch(() => undefined))))
         await page.screenshot({ path: `${dir}/${name}-${language}-${engine}.png` })
       }
       // Accounts on, as the mocks draw the Library signed out with "Sign in…" in its More.

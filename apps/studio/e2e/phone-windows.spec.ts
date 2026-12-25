@@ -94,7 +94,7 @@ async function expectWindowSheet(page: Page, name: string, { fieldInBar = false 
   const size = page.viewportSize()!
   const sheet = page.getByRole('dialog', { name })
   await expect(sheet).toBeVisible()
-  await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)))
+  await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished.catch(() => undefined))))
   const box = await boxOf(sheet)
   expect(box.x).toBeLessThanOrEqual(0.5)
   expect(box.width).toBeGreaterThanOrEqual(size.width - 0.5)
@@ -348,7 +348,7 @@ test.describe('the pictures, beside the design’s mocks', () => {
     mkdirSync(dir, { recursive: true })
     return async (name: string, shown: Locator) => {
       await expect(shown).toBeVisible()
-      await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)))
+      await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished.catch(() => undefined))))
       await page.screenshot({ path: `${dir}/${name}-${language}-${engine}.png` })
     }
   }

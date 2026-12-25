@@ -422,7 +422,7 @@ test.describe("the pictures, beside the design's mocks", () => {
     mkdirSync(dir, { recursive: true })
     const shoot = async (name: string, shown: Locator) => {
       await expect(shown).toBeVisible()
-      await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)))
+      await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished.catch(() => undefined))))
       await page.screenshot({ path: `${dir}/${name}-${info.project.name}.png` })
     }
     await openStudio(page)
@@ -441,7 +441,7 @@ test.describe("the pictures, beside the design's mocks", () => {
     mkdirSync(dir, { recursive: true })
     const shoot = async (name: string) => {
       await expect(currentDocumentRow(page)).toBeVisible()
-      await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)))
+      await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished.catch(() => undefined))))
       await page.screenshot({ path: `${dir}/${name}-${info.project.name}.png` })
     }
     await openStudio(page)

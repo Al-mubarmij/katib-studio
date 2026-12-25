@@ -72,7 +72,7 @@ for (const size of PHONE_SIZES) {
         const toast = page.locator('.toast')
         await expect(toast).toBeVisible()
         // Measured once its rise has ended.
-        await toast.evaluate((element) => Promise.all(element.getAnimations().map((animation) => animation.finished)))
+        await toast.evaluate((element) => Promise.all(element.getAnimations().map((animation) => animation.finished.catch(() => undefined))))
         const box = await boxOf(toast)
         near(box.x, 16, 'the notice 16 from the leading edge')
         near(box.width, size.width - 32, 'the notice the width less 16 each side')
