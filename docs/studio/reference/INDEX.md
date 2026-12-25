@@ -8,7 +8,7 @@ _A file a later file replaces carries a one-line banner under its title naming w
 
 _`Feeds` is the ADR numbers or the roadmap row the file serves. `—` means nothing in the record names it; that is a fact about the file, not a fault in the row._
 
-_The rows are markdown only, which is what the guard covers. The folder also holds three HTML mockups at its root and the 2026-08-18 production package's own CSV, TXT and HTML output under `production-run-2026-08-18-review/package/`._
+_The rows are markdown only, as the guard is. The folder also holds three HTML mockups and the 2026-08-18 production package's own CSV, TXT and HTML output (`production-run-2026-08-18-review/package/`)._
 
 ## Grounding (72)
 
@@ -92,7 +92,7 @@ _A feature or a phase mapped to a real implementation and to the control the stu
 
 ## Pattern (1)
 
-_An established UI pattern, its layout and its words, written down from published UI and UX sources, and a journey, the whole path a person takes through those surfaces, in `patterns/` and `patterns/journeys/`. A surface that cites one shows only its words (ADR 0237). They are many and they grow with every surface, so they keep their own index (ADR 0241)._
+_An established UI pattern, its layout and its words, written down from published UI and UX sources, and a journey, the whole path a person takes through those surfaces, in `patterns/` and `patterns/journeys/`. A surface that cites one shows only its words (ADR 0237). They keep their own index (ADR 0241)._
 
 | File | Feeds | Date |
 |---|---|---|
@@ -258,7 +258,7 @@ _What was read in the world and kept whole. The indexed corpus is `../research/I
 | [rea-for-the-studio-2026-10-16.md](rea-for-the-studio-2026-10-16.md) | — | 2026-10-16 |
 | [pencil-novelty-discovery-2026-10-16.md](pencil-novelty-discovery-2026-10-16.md) | 0252 | 2026-10-16 |
 
-## Plan as evidence (33)
+## Plan as evidence (34)
 
 _A plan or a proposal. It is evidence of how a decision was reached, never the decision; the ADRs its row names carry that._
 
@@ -291,6 +291,7 @@ _A plan or a proposal. It is evidence of how a decision was reached, never the d
 | [working-together-recommendation-2026-09-17.md](working-together-recommendation-2026-09-17.md) | 0234 §A | 2026-09-17 |
 | [youtube-episode-coverage-map-2026-08-27.md](youtube-episode-coverage-map-2026-08-27.md) | 0144 | 2026-08-27 |
 | [podcast-type-design-2026-09-25.md](podcast-type-design-2026-09-25.md) | 0238 L8 | 2026-09-25 |
+| [podcast-first-release-2026-12-25.md](podcast-first-release-2026-12-25.md) | 0238 L8 | 2026-12-25 |
 | [service-gaps-design-2026-09-25.md](service-gaps-design-2026-09-25.md) | 0240 G | 2026-09-25 |
 | [phone-design-2026-09-26/phone-plan-brief.md](phone-design-2026-09-26/phone-plan-brief.md) | 0247 | 2026-09-26 |
 | [phone-design-2026-09-26/phone-plan-A-the-page.md](phone-design-2026-09-26/phone-plan-A-the-page.md) | 0247 | 2026-09-26 |

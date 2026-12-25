@@ -1,7 +1,7 @@
 # ADR 0238 — The podcast project type: a show, its episodes, and its own instruments
 
 - **Status:** Accepted (2026-09-25). The type is the owner's call of that day: "a podcast project type is of course needed, but i don't want generic things, i want the project type to have it's studio capabilities not only the capabilities made for youtube type and then you disable the inapplicable, you should add all the features that suits that project type and that augment the user", and "leave ai things now". The owner saw the plan and gave the go the same day, "continue do all of what you said", on P-1 and the six calls as recommended. The same day the owner ruled that the studio is not a text editor; before P-1 builds, a discovery pass on what a studio for each type's work does checks these units for any instrument they miss.
-- **Date:** 2026-09-25
+- **Date:** 2026-09-25, amended 2026-12-25 (points 1, 7 and 10, and the break as a part)
 - **Numbering:** 0238, claimed on the `adr-numbers` ledger from the branch `unit/podcast-type` before this ADR was written (ADR 0185).
 - **Builds on:** ADR 0002 and ADR 0222 §3 and §7 (a type's features are its own, declared as data), ADR 0154 (the video is the first type, never the product), ADR 0237 (every surface copies a pattern record), ADR 0205 (the Sequence), ADR 0149 and ADR 0167 (derived documents), ADR 0017 (Held Beats), ADR 0053 (translations), ADR 0073 and ADR 0186 (pronunciation, terms), ADR 0208 (length caps), ADR 0219 (Arabic labels only where attested).
 - **Answers:** roadmap row L8.
@@ -13,7 +13,7 @@ The copywriting type was first written on the video type's skeleton and rejected
 
 ## Decision
 
-1. **A podcast project is one show.** Its episodes are documents inside it, in season order. The show-level work sits where the studio already keeps a job's shared things. The show's one-pager is the Brief. The standing parts are a frame document every episode is born from. Ideas, the question bank and guest files are shared materials. People, names and their pronunciation are Terms. The season is the Sequence. Nothing is shared across projects, so ADR 0202 §3.3 stays undecided, and a network's second show is a second project.
+1. **A podcast project is one show.** Its episodes are documents inside it, in season order. The show-level work sits where the studio already keeps a job's shared things. The show's one-pager is the Brief. The standing parts are a document every episode is born from, called Episode template on screen. Ideas, the question bank and each guest are documents of the show too, so each has the page, comments, versions, sharing, Arabic and the phone; a guest's sources are that document's materials (amended 2026-12-25: they were to be shared materials, which no screen has ever shown). People, names and their pronunciation are Terms. The season is the Episodes view, which keeps the Sequence's order and reasons and not its screen, and is where a podcast opens. Nothing is shared across projects, so ADR 0202 §3.3 stays undecided, and a network's second show is a second project.
 2. **Seven Formats of the one type:** the frame; interview; conversation (co-hosted and panel); solo; story (narrative and documentary); briefing; drama. A show can mix them. Two change the page. Story and briefing add tape, sound and music blocks and mixing notes, laid out as NPR's radio script lays them out. Drama is its own page, in the BBC's radio-drama layout.
 3. **The instruments are things the writer does**, each built from its pattern record first (ADR 0237). The design's Q3 lists 32, grouped here.
    - **The show:** write the show's one-pager; frame each episode and say why it is here; keep the backlog and start an episode from an idea; lay out the season; set the frame once, with its recurring segments, and start every episode from it.
@@ -31,9 +31,20 @@ The copywriting type was first written on the video type's skeleton and rejected
    - the writer's own material.
    It ends at files. Hosting the audio and publishing the feed are past the hand-off.
 6. **Arabic.** Direction comes from the text itself; no file carries a `dir` attribute, since neither Apple's nor Spotify's accepted tags include it (H). Chapter titles are the writer's own headings, so an editor's unnamed markers never reach listeners (Thmanyah's feed shipped "Marker 01", H). Timestamps use Western digits, as every chapter format does. A role or block carries an Arabic label only where the trade's own Arabic word is attested (محور، فاصل، ضيف، حلقة، مُعِدّ, from Thmanyah's teams); where none is attested, none ships (ADR 0219).
-7. **The words:** tape, soundbite, topic, segment, break, Sponsor read (the video's own role word, the same thing), chapter, Rundown, pickup, episode, season, guest. Each is checked against `vocabulary.test.ts` in the unit that ships it.
+7. **The words:** tape, soundbite, topic, segment, break, Sponsor read (the video's own role word, the same thing), chapter, Run of show, pickup, episode, Episode template, season, guest. Each is checked against `vocabulary.test.ts` in the unit that ships it.
 8. **Nothing of the video's is switched off to make this type.** The podcast declares its own brief, packaging, deliverables and hand-off. It reuses the studio's shared machinery by declaration: the page, the clock, Terms, materials, Setup and Payoff, Held Beats, Takes, Cuts, comments, translations, sharing and the prompter.
 9. **Out:** every AI feature the passes list (the owner's word); scores, predicted drop-off and any computed curve; the studio ruling a claim true or false; dashboards and booking; the studio emailing guests or sponsors; audio editing, hosting and feeds.
+
+10. **The first release's rules (2026-12-25),** from its screen-by-screen design:
+   - A stage (Draft, Ready to record, Recorded, Edited, Published) is a field of its own and stops nothing. A document's status is not widened, because an older copy refuses such a file whole.
+   - Episode numbers are counted in season order. A typed number is kept and counting goes on from it, and a published episode keeps its number. A trailer or a bonus has none.
+   - A part stores how it is said only where that differs from its Format, and a length where the writer typed one. A read part with no typed length takes its words' time.
+   - In an interview's topic a paragraph is a question and a line under it is its follow-up. The numbers are drawn and never stored. A question taken from the bank leaves a record on the episode's section, which is how the bank says where it was asked.
+   - A break is a part of the episode with a length, not a mark. A sponsor read is a part with its own must-say lines, checked by ADR 0191's engine.
+   - The run of show is the page read as a table: a drag moves the part, Cut sends it to Cuts, breaks and reads are locked, and the writer orders what goes first.
+   - The guest's sheet holds topic titles and the template's words for a guest, and never a question.
+   - The first hand-off holds the script, the run of show, the guest's sheet and the working notes; the rest comes with P-4 to P-7, and Hand off lists only what it makes.
+   - Every new field is optional and sits on a record that exists, so the shared-project protocol and the server do not change. A type's data loads with a project of that type, never at the start (ADR 0129).
 
 ## Units
 
@@ -47,7 +58,7 @@ The copywriting type was first written on the video type's skeleton and rejected
 | P-6 | The table read in the prompter: timed slots for tape and from-notes parts, a copy for each speaker; the guest's own view of the prompter and the questions on the reader's link, as Riverside shares its teleprompter with guests | M | planned |
 | P-7 | Fiction: the radio-drama page, actors' sides and the cue list | L | planned |
 
-P-1 to P-3 arrive together: P-1 alone is a document with podcast words (the studio check, `reference/research-2026-09-25-studio-lens.md` §4). Later and small: timed links, the listener question, the pair of episodes in two languages, the transcript, a fact-check tick, a live logging clock. Each unit begins with its pattern records (the design's Q9 names them and their sources), is built in its own worktree, is checked in the browser, and lands as one commit with its log line.
+P-1 to P-3 arrive together: P-1 alone is a document with podcast words (the studio check, `reference/research-2026-09-25-studio-lens.md` §4). They are designed screen by screen in `reference/podcast-first-release-2026-12-25.md` and built as nine commits, P-1a to P-1d, P-2a, P-2b and P-3a to P-3c; the type is hidden until the ninth, and Solo joins Interview and Conversation in it. Later and small: timed links, the listener question, the pair of episodes in two languages, the transcript, a fact-check tick, a live logging clock. Each unit begins with its pattern records (the design's Q9 names them and their sources), is built in its own worktree, is checked in the browser, and lands as one commit with its log line.
 
 ## The owner's calls (2026-09-25)
 
@@ -63,6 +74,6 @@ All seven were settled as recommended, by the owner's go.
 
 ## Consequences
 
-- Three seams change: a section can carry a planned length and how much of it is written; the page gains the podcast's block kinds (tape, sound, music, mixing note) and a break point with its kind; a packaging field can carry several platforms' caps at once.
+- Three seams change: a section can carry a planned length and how much of it is written; the page gains the podcast's block kinds (tape, sound, music, mixing note); a packaging field can carry several platforms' caps at once.
 - The first unit is already a podcast studio. It opens on a show with its season, not on the video type with parts hidden.
 - Facts the passes could not find stay open in the design's last section, each with what would settle it. That includes whether Apple counts 4,000 bytes or characters, Spotify's description limit, and whether chapter parsers accept Arabic-Indic digits. None blocks P-1.

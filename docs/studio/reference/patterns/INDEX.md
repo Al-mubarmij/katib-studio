@@ -1,12 +1,10 @@
 # Pattern and journey records
 
-_A pattern record is an established UI pattern, its layout and its words, written down from published UI and UX sources on `TEMPLATE.md`; a journey record is the whole path a person takes through those surfaces, on `journeys/TEMPLATE.md` (ADR 0237). A surface that cites a record shows only its words, and `apps/studio/src/app/precedents.test.ts` checks it._
+_A pattern record is a UI pattern from published sources, on `TEMPLATE.md`; a journey record is the path through them, on `journeys/TEMPLATE.md` (ADR 0237). A surface citing one shows only its words (`precedents.test.ts`)._
 
-_A new record gets a row here in the commit that creates it, or `apps/studio/src/app/records-reachability.test.ts` fails. Paths are relative to this folder. A record a later one replaces carries a one-line banner naming its successor, or moves to `../../../_archive/<date>/` with `git mv` (ADR 0241)._
+_A new record gets a row in its commit. A replaced one carries a banner naming its successor, or moves to `../../../_archive/<date>/` with `git mv` (ADR 0241)._
 
-_`Feeds`: the unit or ADR it serves._
-
-| File | Feeds | Date |
+| File | Feeds (unit, ADR) | Date |
 |---|---|---|
 | [TEMPLATE](TEMPLATE.md) | 0237 | 2026-09-24 |
 | [sign-in-with-an-emailed-code](sign-in-with-an-emailed-code.md) | C-1 0237 | 2026-09-24 |
@@ -174,3 +172,4 @@ _`Feeds`: the unit or ADR it serves._
 | [a-prep-sheet](a-prep-sheet.md) | VD-20 | 2026-12-24 |
 | [dragging-a-source-onto-the-page](dragging-a-source-onto-the-page.md) | VD-21 | 2026-12-24 |
 | [words-to-check](words-to-check.md) | VD-17 | 2026-12-24 |
+| [template](an-episode-template.md), [episodes](episodes-in-a-table.md), [length](a-planned-length.md), [bank](a-question-bank.md), [guest](a-guests-sheet.md), [idea](an-episode-idea.md), [run](a-run-of-show.md), [read](a-sponsor-read.md), [journey](journeys/a-podcast-episode.md) | L8 | 2026-12-25 |

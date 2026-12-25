@@ -1,0 +1,63 @@
+# A run of show
+
+_A pattern record (ADR 0237), written from `TEMPLATE.md` for the podcast's first release (ADR 0238 P-3, ADR 0239 I-1, `../podcast-first-release-2026-12-25.md`). Provenance: Opus 5.6 · subagent · 2026-12-25._
+
+- **Pattern:** every part of a show in order with its length and its start, the end time against the time there is, and what goes first when it is too long.
+- **Sources:**
+  - Runsheet, "Run of Show and Rundown Templates", W R1 (`../podcast-grounding-work-2026-09-25.md`), and its home page, https://www.runsheetapp.tv/ (read through a fetch tool 2026-12-25). "Start times are calculated, not typed"; breaks and sponsor reads "don't move"; the cut list, in the order things are dropped; "Show length", "Segments total", "Over by".
+  - Rundown Creator, "Timing 101", https://www.rundowncreator.com/how-it-works/timing-101/ (read the same way). "Front Time" is when a segment starts; "Back Time" is when to try to start it to end on time; the program is over, under or on time.
+  - Rundown Studio, "Rundown basics", https://rundownstudio.app/docs/rundown/rundown-basics, and "Running a show", https://rundownstudio.app/docs/rundown/running-a-show/ (read the same way). The row: number, start, duration, title, then the maker's columns; "Planned end", "Calculated end", "Over / Under"; a skipped cue stays on the list and is "Excluded from timing".
+  - Avid MediaCentral's help, through a search summary 2026-12-25 (its page refused the reader): "Float" keeps a story in the list and takes its time out of the show. So "float" is not used here for a part whose length can change.
+  - The studio's own: the table's form is the Outline's ([an-outline-with-columns.md](an-outline-with-columns.md)); a part taken out goes to the Cuts tray and can come back ([the-cuts-tray.md](the-cuts-tray.md)).
+  - **Where they differ:** Rundown Studio skips a cue where Runsheet drops it. The record follows Runsheet, because the studio's Cuts already keeps what is taken out.
+- **Date:** 2026-12-25
+
+## Elements
+
+| # | Kind | Words | Does |
+|---|---|---|---|
+| 1 | heading | Run of show | The page's name. |
+| 2 | text | Front Time | A column: when the part starts. |
+| 3 | text | Est. Duration | A column: its length. |
+| 4 | text | Back Time | A column: when it must start for the show to end on time. |
+| 5 | text | Calculated end | When the show ends as it stands. |
+| 6 | text | Show length | How long it may be. |
+| 7 | text | Over by [time] | How much too long it is. |
+| 8 | text | Under | It is shorter than it may be. |
+| 9 | text | On time | It ends on the target. |
+| 10 | heading | cut list | What goes first, in order. |
+
+## Steps
+
+1. The writer opens the run of show. Every part of the episode is a row, with its start worked out.
+2. They change a length or drag a row. Every start below it, and the end, change at once.
+3. It is too long. They look at the cut list: each row says when the show would end if that part and those above it went.
+4. They press Cut on the first. The part goes to Cuts and the end time falls.
+5. They restore it from Cuts. It returns to its place.
+
+## Sizes, states and gestures
+
+- A break and a sponsor read are fixed: they cannot be put on the cut list. The row says so with the lock the page uses for words not to be translated.
+- Rows cannot be sorted here, because the order is the show.
+- A must-start time earlier than the show's beginning is a dash.
+- With no target there is no must-start column, no "over", and the cut list says only the end.
+- A length that comes from the words has the sign every estimate in the studio has. A typed length has none.
+- On a phone it is a sheet, as the Outline is there, with Edit and a close. A row is the start, the title and the length; a press opens the part's own screen in the sheet, with its length, its place on the cut list and its cue. Edit gives each row its handle.
+- In a viewer's or a commenter's copy the table reads the same and nothing in it can be changed; each control is greyed and says why.
+
+## Differences
+
+| Element | Studio's words | Reason | Ruling |
+|---|---|---|---|
+| 2 | Starts | Plain words for the trade's term. | the owner's plain-words rule, 2026-09-12 |
+| 3 | Length | The word on the part. | ADR 0039 |
+| 4 | Must start by | The same; Runsheet says "when the next segment must start". | the owner's plain-words rule, 2026-09-12 |
+| 5 | Planned end [time] | Every time is planned until the edit. Rundown Studio's "Planned end" is the target, which is Target here. | ADR 0238 |
+| 6 | Target [time] | The studio's word for a document's length to aim at. | ADR 0015 |
+| 8 | Under by [time] | After "Over by". | ADR 0238 |
+| 10 | Cut first | The list's name in two words. | ADR 0238 |
+| 10 | Then ends at [time] | Each row's answer. | ADR 0238 |
+| 10 | Cut | The studio's own act. | ADR 0014 |
+| 10 | Open on the page | On a phone, from a part's screen to its words. | ADR 0247 |
+| 10 | If it runs long: Stays, Cut [n]th | The part's row in the Inspector, for one not on the list. | ADR 0238 |
+| 1 | Sound cue | A line on a part saying what is heard as it starts, in the table under the title and on the page over the words. | ADR 0239 I-10 |
