@@ -49,6 +49,8 @@ interface PromiseStripProps {
    * promise to pin and no strip to pin it in.
    */
   pinsPromise: boolean
+  /** What the pinned line is called (`BriefProfile.promiseLabel`). */
+  label?: string
   /**
    * Whether the empty strip may say where its pieces come from. That sentence names the
    * Brief, Packaging and the hook, so it holds only for a kind of project that has all
@@ -62,6 +64,7 @@ export function PromiseStrip({
   promise,
   strategy = '',
   pinsPromise,
+  label = 'Promise',
   placeholder,
 }: PromiseStripProps) {
   if (!pinsPromise) return null
@@ -72,8 +75,8 @@ export function PromiseStrip({
   if (!filled && !placeholder) return null
 
   return (
-    <div className="promise-strip" aria-label="Promise">
-      <span className="promise-strip__label">Promise</span>
+    <div className="promise-strip" aria-label={label}>
+      <span className="promise-strip__label">{label}</span>
       {filled ? (
         <span className="promise-strip__promise">
           {/* The brief's one idea leads: it is what is being promised, where the title

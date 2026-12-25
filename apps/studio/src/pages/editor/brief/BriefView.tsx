@@ -223,7 +223,7 @@ function DeskBriefView({
                 {field.help}
                 {/* Said here, where the writer is typing it, rather than left for them
                     to discover: this is the line that pins above the manuscript. */}
-                {pins ? ' It pins to the promise strip while you write.' : ''}
+                {pins ? (profile.promiseLabel ? ' It stays in view while you write.' : ' It pins to the promise strip while you write.') : ''}
               </p>
               {field.shape === 'choice' ? (
                 <ChoiceField field={field} id={id} value={value} onChoose={write} />

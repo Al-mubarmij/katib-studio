@@ -79,7 +79,7 @@ import { autoDir, Bidi, cn } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import { KeywordField } from '@/pages/editor/KeywordField'
-import { roleInLists, roleLabel, shortCommentText, TypeRows, useLaneCarriers } from '@/pages/editor/InspectorTab'
+import { roleInLists, roleLabel, rolesToChoose, shortCommentText, TypeRows, useLaneCarriers } from '@/pages/editor/InspectorTab'
 import { useTypeFacts, type TypePage } from '@/pages/editor/typeParts'
 import { type MenuBarAction, type MenuBarItem } from '@/pages/editor/MenuBar'
 import { useExactQuotes } from '@/pages/editor/useExactQuotes'
@@ -171,6 +171,8 @@ export interface PhonePropertiesProps {
   tempo: number
   /** The promise the project pins (the desk's promise strip), joined; empty for a type with none. */
   promise: string
+  /** What that line is called, where it is not Promise. */
+  promiseLabel?: string
   /** The note this project's hand-off recipe declares for a section, if any (ADR 0195). */
   sectionNote?: { label: string; blurb: string; hint: string }
   /** Insert ▸ Held Beat asked for the box: the Add Held Beat page. */
@@ -415,7 +417,7 @@ function Inspector(props: PhonePropertiesProps & { push: (page: Page) => void; o
 function SectionGroup({ section, tempo, push }: PhonePropertiesProps & { section: Section; push: (page: Page) => void }) {
   const { activeDocument, activeFormat, projectLanguage, toggleReel } = useStudio()
   const format = activeFormat
-  const slots = format?.structureTemplate ?? []
+  const roles = rolesToChoose(format, section)
   const ladder = ladderFor(format?.sectionLadderId)
   const rung = ladder?.rungs.find((candidate) => candidate.id === section.stage)
   const cap = format?.structureTemplate.find((slot) => slot.role === section.role)?.cap
@@ -423,7 +425,7 @@ function SectionGroup({ section, tempo, push }: PhonePropertiesProps & { section
   const reelable = activeFormat?.reelCapable === true
   return (
     <ListGroup heading={titleOfSection(section)} typedHeading footer={cap ? cap.limitSource : undefined}>
-      {slots.length > 0 || section.role ? (
+      {roles ? (
         <ChoiceRow label="Role" answer={section.role ? roleInLists(section.role, format, projectLanguage.language) : 'No role'} onPress={() => push({ kind: 'role' })} />
       ) : null}
       {ladder ? (
@@ -883,7 +885,7 @@ export function NumberRow({
 }
 
 /** DOCUMENT, last: the whole piece's facts, its status and its runtime goal (mock 23c). */
-function DocumentGroup({ readout, promise, push, section, tempo }: PhonePropertiesProps & { push: (page: Page) => void }) {
+function DocumentGroup({ readout, promise, promiseLabel = 'Promise', push, section, tempo }: PhonePropertiesProps & { push: (page: Page) => void }) {
   const { activeDocument, activeFormat, twoClocks, editTarget } = useStudio()
   const { pace } = usePreferences()
   if (!activeDocument) return null
@@ -893,7 +895,7 @@ function DocumentGroup({ readout, promise, push, section, tempo }: PhoneProperti
   const record = activeDocument.importRecord
   return (
     <ListGroup heading="Document">
-      {promise ? <ListRow title="Promise" detail={promise} className="phone-properties__promise" /> : null}
+      {promise ? <ListRow title={promiseLabel} detail={promise} className="phone-properties__promise" /> : null}
       <FactRow label="Format" value={activeFormat?.label ?? 'Document'} />
       {activeFormat?.stages ? null : <ChoiceRow label="Status" answer={capitalize(activeDocument.status)} onPress={() => push({ kind: 'status' })} />}
       <TypeRows at="document" section={section} tempo={tempo} push={(page) => push({ kind: 'type', page })} />
@@ -972,7 +974,7 @@ function PageBody({ page, props, held, onHeld, heldValid, push, pop, worryToken 
   switch (page.kind) {
     case 'role': {
       if (!section) return null
-      const slots = format?.structureTemplate ?? []
+      const slots = rolesToChoose(format, section) ?? []
       const known = slots.some((slot) => slot.role === section.role)
       return (
         <OptionList

@@ -18,7 +18,12 @@ for (const size of TABLET_SIZES)
         const rows = page.locator('tr[data-reorder-row]')
         await expect(rows).toHaveCount(9)
         await expectNoSidewaysScroll(page, 'Episodes')
-        for (const control of [rows.nth(5).locator('.ep-handle'), rows.nth(5).getByRole('combobox'), rows.nth(5).locator('.ep-open')]) expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(MIN_TARGET)
+        // The title has the most room, with both side panels open too.
+        const widths = await page.locator('.ep-colhead').evaluateAll((heads) => heads.map((head) => head.getBoundingClientRect().width))
+        expect(widths[1]).toBe(Math.max(...widths))
+        expect(widths[1]).toBeGreaterThanOrEqual(130)
+        expect((await page.getByRole('button', { name: 'New episode' }).boundingBox())!.height).toBeGreaterThanOrEqual(MIN_TARGET)
+        for (const control of [page.getByRole('combobox', { name: 'Stage', exact: true }), rows.nth(5).locator('.ep-handle'), rows.nth(5).getByRole('combobox'), rows.nth(5).locator('.ep-open')]) expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(MIN_TARGET)
         const [from, to] = [(await rows.nth(5).boundingBox())!, (await rows.nth(4).boundingBox())!]
         await dragDown(page, rows.nth(5).locator('.ep-handle'), to.y + 6 - (from.y + from.height / 2))
         await expect(rows.nth(4)).toContainText(w.titles[5])

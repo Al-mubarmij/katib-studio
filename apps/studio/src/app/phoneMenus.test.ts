@@ -12,7 +12,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { MenuBarAction, MenuBarItem, MenuBarSubmenu } from '@/pages/editor/MenuBar'
 import { ADD_MATERIAL_ROW } from '@/pages/phone/localActs'
 import { HANDOFF_NO_RECIPE_WHY } from '@/shared/commandFacts'
-import { commandUnavailableReason, resolveCommands, type CommandContext } from './commands'
+import { buildMenus, commandUnavailableReason, resolveCommands, type CommandContext } from './commands'
 import {
   ADD_A_MATERIAL,
   DESK_ONLY,
@@ -526,5 +526,52 @@ describe("the shell's seams to these menus (ADR 0129's budget)", () => {
     expect(labels(seams.editor.buildMore!('document'))).toEqual(labels(buildPhoneMore('document', context())))
     expect(seams.editor.buildBarActs!()?.undo.id).toBe('edit.undo')
     expect(labels(seams.editor.buildProjectMenu!('document-row'))).toEqual(labels(buildPhoneProjectMenu('document-row', context())))
+  })
+})
+
+describe("a type's own rows (`pages/editor/typeParts.ts`, ADR 0238)", () => {
+  const row = (id: string, label: string, menu: string[], group: string) => ({ id, label, menu, group, run: () => {} })
+  const own = context({
+    formats: [{ id: 'talk', label: 'Talk', standaloneCreation: true, stages: [] }, { id: 'page', label: 'Page', standaloneCreation: true }],
+    standaloneFormatIds: ['talk', 'page'],
+    contributed: [
+      row('type.new.a', 'Long', ['File', 'New talk'], 'new'),
+      row('type.new.b', 'Short', ['File', 'New talk'], 'new'),
+      row('type.new.c', 'New page', ['File'], 'new'),
+      row('type.section.a', 'Long', ['Markers', 'Start talk'], 'shorts'),
+      row('type.section.b', 'Short', ['Markers', 'Start talk'], 'shorts'),
+    ],
+  })
+
+  it('stand on the create button and a heading\'s menu, in a group of the submenu they are in on the desk', () => {
+    const add = buildPhoneProjectMenu('add', own)
+    expect(labels(add).slice(0, 2)).toEqual(['New talk', 'New page'])
+    expect((add[0] as MenuBarSubmenu).items.map((item) => (item as MenuBarAction).label)).toEqual(['Long', 'Short'])
+    expect(labels(phoneSeams({ current: own }).editor.buildSectionMenu!().items)).toContain('Start talk')
+  })
+
+  it('stand in the desk\'s menu with the rows of their group, and a Format with stages is started only by them', () => {
+    const file = buildMenus(own).find(({ label }) => label === 'File')!
+    const names = file.items.map((item) => (item.kind === 'separator' ? '—' : item.label))
+    expect(names.slice(names.indexOf('Add document'), names.indexOf('New page') + 1)).toEqual(['Add document', 'New talk', 'New page'])
+    expect(resolveCommands(own).map(({ id }) => id)).toContain('file.addDocument.page')
+    expect(resolveCommands(own).map(({ id }) => id)).not.toContain('file.addDocument.talk')
+  })
+})
+
+describe('a section whose job is to stay where it is (`SectionSlot.stays`)', () => {
+  const why = 'Each episode’s own parts go here.'
+  const at = (selected: string | undefined, next: string | undefined) => {
+    const base = context()
+    return { ...base, editor: { ...base.editor!, selectedSection: { ...base.editor!.selectedSection!, stays: selected }, nextSection: { id: 's2', title: 'Next', stays: next } } }
+  }
+  const reasonOf = (id: string, ctx: CommandContext) => commandUnavailableReason(resolveCommands(ctx).find((command) => command.id === id)!, ctx)
+
+  it('cannot be removed, or joined from either side, and says why', () => {
+    expect(reasonOf('edit.removeSection', at(why, undefined))).toBe(why)
+    expect(reasonOf('edit.joinSectionWithNext', at(why, undefined))).toBe(why)
+    expect(reasonOf('edit.joinSectionWithNext', at(undefined, why))).toBe(why)
+    expect(reasonOf('edit.removeSection', at(undefined, why)) ?? null).toBeNull()
+    expect(reasonOf('edit.joinSectionWithNext', at(undefined, undefined)) ?? null).toBeNull()
   })
 })

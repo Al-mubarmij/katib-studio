@@ -73,7 +73,7 @@
 }
 .ep-sort__label {
   min-inline-size: 0;
-  overflow: hidden;
+  overflow: clip;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -126,7 +126,7 @@
   text-align: start;
   vertical-align: baseline;
   font-weight: var(--w-weight-regular);
-  overflow: hidden;
+  overflow: clip;
   text-overflow: ellipsis;
   white-space: nowrap;
   border-block-end: 1px solid var(--w-line-hairline);
@@ -137,7 +137,7 @@
 }
 .ep-cell--reason bdi {
   display: block;
-  overflow: hidden;
+  overflow: clip;
   text-overflow: ellipsis;
 }
 .ep-cell.ep-cell--stage {
@@ -157,7 +157,7 @@
   display: inline-block;
   max-inline-size: 100%;
   padding: 0;
-  overflow: hidden;
+  overflow: clip;
   text-overflow: ellipsis;
   white-space: nowrap;
   vertical-align: bottom;
@@ -207,7 +207,11 @@
   .ep-cell {
     vertical-align: middle;
   }
-  .ep-cell--stage select,
+  /* A height, not a least height: Safari sets a list's own least height over the page's. */
+  .ep-head .ed-control,
+  .ep-cell--stage select {
+    block-size: var(--w-touch-target);
+  }
   .ep-open {
     min-block-size: var(--w-touch-target);
   }
@@ -221,6 +225,23 @@
   }
   .ep-col--title {
     inline-size: auto;
+  }
+}
+/* Narrower still, a tablet with both side panels open: the title keeps the most room, and how far
+   an episode is over stands under its length. */
+@container (inline-size < 34rem) {
+  .ep-col--number {
+    inline-size: 4.75rem;
+  }
+  .ep-col--stage {
+    inline-size: 8rem;
+  }
+  .ep-col--length {
+    inline-size: 5.5rem;
+  }
+  .ep-over {
+    display: block;
+    margin-inline-start: 0;
   }
 }
 
@@ -271,4 +292,64 @@
 .ep-sort:active,
 .ep-phone__picker:active {
   background-color: var(--w-press-surface);
+}
+
+/* ---- The template, an idea, and a part the template has changed ------------------------- */
+
+/* The place of an episode's own parts: a name between two rules, with nothing to press or type. */
+.pc-section.ep-place {
+  padding-block: var(--w-space-4);
+  border-block: 1px solid var(--w-line-hairline);
+  cursor: default;
+  user-select: none;
+}
+.ep-place .pc-heading-line {
+  margin-block: 0;
+}
+.ep-place .pc-heading-text {
+  color: var(--w-ink-secondary);
+}
+.ep-place > p,
+.ep-place .ed-section-tools {
+  display: none;
+}
+
+/* The button that asks for a Format: its icon and its words on one line. */
+.ep-choose {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--w-space-1);
+  white-space: nowrap;
+}
+
+.ep-made {
+  min-inline-size: 0;
+  text-align: end;
+}
+.ep-words__label,
+.ep-words__text {
+  margin: 0;
+}
+.ep-words__text {
+  max-block-size: 12rem;
+  margin-block: var(--w-space-1) var(--w-space-3);
+  overflow: auto;
+  text-align: start;
+  white-space: pre-wrap;
+}
+.ep-changed__acts {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--w-space-2);
+}
+.ep-changed__why {
+  margin: 0;
+}
+.ep-phone__words {
+  padding-block: var(--w-space-3);
+  padding-inline: var(--w-gutter-phone);
+  font-size: var(--w-text-body-sm);
+  text-align: start;
+  white-space: pre-wrap;
 }

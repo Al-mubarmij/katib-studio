@@ -605,3 +605,11 @@ Two rows move: `The podcast's parts chunk` from **0.1 kB** to **2.1 kB** (1.91 m
 The start pays 0.08 kB, for a type's view that can be on its way or lost and for a project that opens on one: `entry JS` stands at 191.31 of 196 kB, 191.23 before, and everything a writer loads at 341.98 of 347, 341.66 before. `every JS chunk` stands at 483.33 of 484.5, 482.38 before, and `every CSS file` at 41 of 41: the library's search box had the field's own focus ring written out again, and takes the field's now.
 
 Three rows move. `Editor's phone screens chunk` from **4.8 kB** to **4.95 kB** (4.88), for the facts beside a document's title; `Reordering a list by touch chunk` from **1 kB** to **1.1 kB** (1.07), for a list that scrolls under a row held at its edge, sixty episodes long; `Help window chunk` from **27 kB** to **27.6 kB** (27.54), for the page on a podcast's episodes. `Phone studio, all on-demand chunks (gzip)` stands at 153.22 of 153.3 kB, 152.91 before.
+
+## Addendum, 2026-12-25 (ADR 0238, P-1d) — starting an episode
+
+`The podcast's parts chunk` moves from **7.8 kB** to **11.6 kB** (10.58 measured, 7.06 before), for the birth of an episode, the ideas and the card on a changed part, and `The podcast's styles` from **1.4 kB** to **1.55 kB** (1.48). One row is new by the ten-per-cent method, fetched with a podcast project on a phone, pinned in `startupChunks.test.ts` and outside `every JS chunk`: `A template's rows on a phone chunk` **1.05 kB** (0.94).
+
+The start pays 0.3 kB, for a section that must stay, a Format with stages left out of Add document, an episode's idea kept in its summary and the brief's name for the line it pins: `entry JS` stands at 191.59 of 196 kB, and everything a writer loads at 342.55 of 347. `every JS chunk` stands at 483.95 of 484.5, and `every CSS file` at 41 of 41.
+
+Three rows move. `Help window chunk` from **27.6 kB** to **28 kB** (27.94), for starting an episode and what each one has; `Phone menus chunk` from **3.3 kB** to **3.4 kB** (3.32), for a type's rows on the create button; and by ADR 0257's Decision 4 `Phone studio, all on-demand chunks (gzip)` from **153.3 kB** to **153.6 kB** (153.32).

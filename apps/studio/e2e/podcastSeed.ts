@@ -4,7 +4,7 @@
  * records, as a project from another device would arrive. Not a `.spec` file.
  */
 import { expect, type Page } from '@playwright/test'
-import { setSequenceStep, setTargetMinutes, type StudioDocument } from '@katib/core'
+import { addMaterialPassageLink, setSequenceStep, setTargetMinutes, type StudioDocument } from '@katib/core'
 import { putRecord } from './libraryLoadHelpers'
 
 export type ShowLanguage = 'en' | 'ar'
@@ -144,4 +144,31 @@ export async function writeSeason(page: Page, language: ShowLanguage, documents 
   await putRecord(page, 'projects', seasonProject(language, documents))
   await page.reload()
   await expect(page.getByText(SHOW[language].show, { exact: true }).first()).toBeVisible()
+}
+
+/** What every episode of the show says, and an idea with a source (drawings 04 and 05). */
+export const STANDING = {
+  en: { intro: 'You are listening to Bread and Salt. I am Dana Karam.', outro: 'Bread and Salt is made in Amman.', guest: 'We record for an hour.', idea: 'Ask who opens the shop at three.', words: 'opens the shop', source: 'Interview notes' },
+  ar: { intro: 'تستمعون إلى خبز وملح. معكم دانة كرم.', outro: 'يُنتج خبز وملح في عمّان.', guest: 'نسجل ساعة كاملة.', idea: 'اسأل من يفتح المحل عند الثالثة.', words: 'يفتح المحل', source: 'ملاحظات المقابلة' },
+} as const
+
+/** The season, a template with its words, a break and a target, and the first idea with a note
+ *  linked to a source. */
+export function standingDocuments(language: ShowLanguage): StudioDocument[] {
+  const w = STANDING[language]
+  return seasonDocuments(language).map((document) => {
+    if (document.id === 'template') {
+      const [intro, place, outro, guest] = document.sections as [StudioDocument['sections'][number], StudioDocument['sections'][number], StudioDocument['sections'][number], StudioDocument['sections'][number]]
+      const sections = [{ ...intro, body: w.intro, marks: [{ kind: 'bold' as const, start: 0, end: 5 }] }, place, { id: 'frame-break', role: 'break', title: SHOW[language].parts[3], body: '' }, { ...outro, body: w.outro }, { ...guest, body: w.guest }]
+      return { ...document, sections, target: setTargetMinutes(undefined, 45) }
+    }
+    if (document.id !== 'ideas') return document
+    const at = w.idea.indexOf(w.words)
+    const ideas = {
+      ...document,
+      sections: document.sections.map((section, index) => (index === 0 ? { ...section, body: w.idea } : section)),
+      materials: [{ id: 'notes', title: w.source, body: w.words, sources: [], createdAt: NOW }] as unknown as StudioDocument['materials'],
+    }
+    return addMaterialPassageLink(ideas, 'notes', 0, w.words.length, 'idea-0', at, at + w.words.length, { linkId: 'link', materialAnchorId: 'link-m', manuscriptAnchorId: 'link-p', now: NOW })
+  })
 }

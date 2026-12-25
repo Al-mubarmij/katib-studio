@@ -76,8 +76,8 @@ for (const language of LANGUAGES) {
     await row(page, w.interview).click()
     // A topic is named by what it says, so its heading says beside it that it is one.
     await expect(headings(page)).toHaveText(w.parts.map((title, at) => (at === 1 || at === 2 ? `${w.topic}${title}` : title)))
-    // The promise is over the page while an episode is written.
-    await expect(page.getByText(w.promise)).toBeVisible()
+    // What the show is stays over the page while an episode is written, under its own name and alone.
+    await expect(page.locator('.promise-strip')).toHaveText(`The show${w.promise}`)
     await headings(page).nth(1).click()
     const role = page.getByRole('combobox', { name: 'Role' })
     await expect(role.locator('option:checked')).toHaveText(w.topic)
@@ -87,8 +87,13 @@ for (const language of LANGUAGES) {
     await page.getByRole('menuitem', { name: /^Add document/ }).first().click()
     // Beside the File menu's own row that adds a project copy.
     const rows = (await page.getByRole('menuitem', { name: /^Add an? / }).allTextContents()).filter((label) => !label.includes('.ktb'))
-    expect(rows).toEqual(['Add an Interview episode', 'Add a Conversation episode', 'Add a Solo episode', 'Add an Episode template', 'Add an Ideas page', 'Add a Questions page', 'Add a Guest page'])
-    await page.getByRole('menuitem', { name: 'Add a Conversation episode' }).click()
+    expect(rows).toEqual(['Add an Episode template', 'Add an Ideas page', 'Add a Questions page', 'Add a Guest page'])
+    await page.keyboard.press('Escape')
+    await page.keyboard.press('Escape')
+    // A new one has the template's parts round its own (`new-episode.spec.ts`).
+    await page.getByRole('menuitem', { name: 'File', exact: true }).click()
+    await page.getByRole('menuitem', { name: 'New episode' }).click()
+    await page.getByRole('menuitem', { name: 'Conversation' }).click()
     await expect(headings(page)).toHaveCount(5)
     await expect(headings(page).first()).toHaveText(w.parts[0])
     await expect(headings(page).last()).toHaveText(w.parts[4])

@@ -908,6 +908,7 @@ function memoryDocuments(): DocumentRepository {
           projectId: doc.projectId,
           ...(doc.ancestry === undefined ? {} : { ancestry: doc.ancestry }),
           ...(doc.sequenceStep === undefined ? {} : { sequenceStep: doc.sequenceStep }),
+          ...(doc.fromIdea === undefined ? {} : { fromIdea: doc.fromIdea }),
         })),
       )
     },

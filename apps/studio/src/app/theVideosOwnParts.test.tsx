@@ -28,6 +28,7 @@ import { emptyBrief, isSpokenSurface } from '@katib/core'
 import {
   LONG_VIDEO_BRIEF_PROFILE,
   briefProfileFor,
+  briefProfiles,
   deliverablesProfileFor,
   formatFor,
   formatsOfProjectType,
@@ -37,6 +38,7 @@ import {
   type ProjectType,
 } from '@katib/packs'
 import { CAMPAIGN_BRIEF_PROFILE } from '@katib/packs/campaign'
+import { PODCAST_BRIEF_PROFILE } from '@katib/packs/podcast'
 import { resolveCommands, type CommandContext } from './commands'
 import { buildToolbarOverflowMenu, toolbarOverflowCommandIds } from './contextMenus'
 import { type EditorCommandBridge } from '@/pages/editor/EditorPage'
@@ -395,7 +397,7 @@ afterEach(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = false
 })
 
-function mountBar(props: { pinsPromise: boolean; promisePlaceholder: boolean; idea?: string }) {
+function mountBar(props: { pinsPromise: boolean; promisePlaceholder: boolean; idea?: string; promiseLabel?: string }) {
   act(() =>
     root!.render(
       <ProjectBar
@@ -405,6 +407,7 @@ function mountBar(props: { pinsPromise: boolean; promisePlaceholder: boolean; id
         handoff={{ available: { enabled: true, whyDisabled: 'unused' }, current: false, onOpen: () => undefined }}
         promise={props.idea ? { idea: props.idea, title: '', hook: '' } : null}
         pinsPromise={props.pinsPromise}
+        promiseLabel={props.promiseLabel}
         promisePlaceholder={props.promisePlaceholder}
       />,
     ),
@@ -412,6 +415,18 @@ function mountBar(props: { pinsPromise: boolean; promisePlaceholder: boolean; id
 }
 
 const strip = () => host?.querySelector('.promise-strip') ?? null
+
+describe('the pinned line is called what the type\'s brief calls it (`BriefProfile.promiseLabel`)', () => {
+  it('a podcast\'s says The show, and every other brief\'s Promise', () => {
+    expect(PODCAST_BRIEF_PROFILE.promiseLabel).toBe('The show')
+    expect(briefProfiles().filter(({ id, promiseLabel }) => promiseLabel && id !== PODCAST_BRIEF_PROFILE.id)).toEqual([])
+    mountBar({ pinsPromise: true, promisePlaceholder: false, idea: 'Cooks, on the work nobody sees', promiseLabel: PODCAST_BRIEF_PROFILE.promiseLabel })
+    expect(strip()?.getAttribute('aria-label')).toBe('The show')
+    expect(strip()?.textContent).toBe('The showCooks, on the work nobody sees')
+    mountBar({ pinsPromise: true, promisePlaceholder: false, idea: 'One idea' })
+    expect(strip()?.textContent).toBe('PromiseOne idea')
+  })
+})
 
 describe('a sentence names the document that is open (ADR 0002)', () => {
   const campaign = listProjectTypes().find((type) => documentWordFor(type) === 'message')!

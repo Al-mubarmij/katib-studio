@@ -1179,6 +1179,7 @@ function parseVersionSnapshot(value: unknown, path: string, expectedDocumentId: 
   for (const field of ['episodeStage', 'season', 'episodeNumber', 'episodeType'] as const) {
     if (['string', 'number'].includes(typeof value[field])) Object.assign(snapshot, { [field]: value[field] })
   }
+  if (typeof value.fromIdea === 'string') snapshot.fromIdea = value.fromIdea
   if (value.materials !== undefined) {
     if (!Array.isArray(value.materials)) invalidArchiveField(`${path}.materials`)
     snapshot.materials = value.materials.map((material, index) => {

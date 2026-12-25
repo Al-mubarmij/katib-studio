@@ -93,7 +93,8 @@ export interface TypeParts {
    * Rows for the menus and the palette, in the registry's own shape (`app/commands.ts`'s
    * `Command`). A phone's menus take them by id: `type.document.`, `type.section.` and
    * `type.insert.` on the page's More, a heading's menu and Insert, `type.project.` on the
-   * project's More. `studio` reads the work as it is when a row is pressed.
+   * project's More, `type.new.` on its create button; a row in a submenu here is in a group
+   * of that name there. `studio` reads the work as it is when a row is pressed.
    */
   commands?: (acts: TypeActs, studio: () => ReturnType<typeof useStudio>) => readonly unknown[]
 }

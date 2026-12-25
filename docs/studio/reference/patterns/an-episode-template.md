@@ -33,7 +33,12 @@ _A pattern record (ADR 0237), written from `TEMPLATE.md` for the podcast's first
 
 - The template is a document of the show, one to a project, written on the ordinary page.
 - The placeholder is one part that can be dragged between the others and cannot be cut.
-- A part an episode took from the template keeps its record of birth (ADR 0149). Where the template's words changed since, the Inspector says so there and offers them, as it does for a newsletter cut from a script.
+- The placeholder is a name between two rules: no caret goes in it and it has no tools of its own. A template that has lost it puts the episode before its outro.
+- For the guest stays in the template: no Format of an episode has that part.
+- An episode's own parts start with no title.
+- A part an episode took from the template keeps its record of birth (ADR 0149). Where the template's words changed since, a card in the Inspector, a row in a phone's Properties, shows both and offers three acts (`../repurposing-link-model-2026-08-27.md` §1). The studio had no such line for a newsletter when this was written; a podcast's is the first.
+- A part added to the template later is in the next episode and is not offered to the ones before it.
+- A new document is not taken back by Undo anywhere in the studio. An episode goes by Move to trash.
 
 ## Differences
 
@@ -43,3 +48,15 @@ _A pattern record (ADR 0237), written from `TEMPLATE.md` for the podcast's first
 | 2 | New episode | Sentence case, the studio's own. It opens a menu of the Formats. | ADR 0002 |
 | 2 | Episodes made from it | A count in the template's own card. | ADR 0149 |
 | 3 | The episode | The placeholder's heading, in the studio's shorter form. | ADR 0238 |
+| 2 | Interview | The menu under New episode: the Formats. | ADR 0238 |
+| 2 | Conversation | The same menu. | ADR 0238 |
+| 2 | Solo | The same menu. | ADR 0238 |
+| 3 | Each episode’s own parts go here. | Why Remove and Join are greyed on the placeholder. | ADR 0238 |
+| 4 | Changed in the template | The card's title on a part whose words changed there. | ADR 0149 |
+| 4 | Then | The words the part took. | ADR 0149 |
+| 4 | Now | The words the template has. | ADR 0149 |
+| 4 | Nothing | Stands for either where it is empty. | ADR 0149 |
+| 4 | Use the template’s current text | "Use the script's current text" in the link model, for a template. | ADR 0149 |
+| 4 | This part has been rewritten here. | Why that act is greyed. | ADR 0149 |
+| 4 | Mark as caught up | The link model's word. | ADR 0149 |
+| 4 | Show in template | "Show in Script" in the link model, for a template. | ADR 0149 |

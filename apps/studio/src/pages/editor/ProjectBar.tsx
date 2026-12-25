@@ -169,6 +169,8 @@ interface ProjectBarProps {
    * the strip it had; `EditorPage` passes what the type declares.
    */
   pinsPromise?: boolean
+  /** What that line is called there (`PromiseStrip`'s `label`). */
+  promiseLabel?: string
   promisePlaceholder?: boolean
   /** Open the name for editing now — the writer just saved and it is still unnamed. */
   askForName?: boolean
@@ -189,6 +191,7 @@ export function ProjectBar({
   promise,
   strategy = '',
   pinsPromise = true,
+  promiseLabel,
   promisePlaceholder = true,
   askForName = false,
   onNameChosen,
@@ -288,6 +291,7 @@ export function ProjectBar({
         promise={promise}
         strategy={strategy}
         pinsPromise={pinsPromise}
+        label={promiseLabel}
         placeholder={promisePlaceholder}
       />
 

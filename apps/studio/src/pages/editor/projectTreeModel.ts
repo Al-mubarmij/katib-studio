@@ -1042,16 +1042,21 @@ export function buildPhoneProjectScreen(input: Omit<ProjectTreeInput, 'expanded'
         }
       }
     }
-    const cutsId = groupId(docId, 'cuts')
-    rows.push({
-      id: cutsId,
-      label: GROUP_LABELS.cuts,
-      depth: 0,
-      action: { kind: 'open-panel', panel: 'cuts' },
-      count: countOf(input.cuts.length),
-    })
-    lists[cutsId] = { title: GROUP_LABELS.cuts, rows: [], tray: true }
-    documentRows = { title: open.title || 'Untitled', rows }
+    // A page that is a row of the show itself has Cuts while it holds any, as on the desk
+    // (`pushPage`), and no group when it has nothing.
+    const isPage = others.some((node) => pageOf(node, heldBy(node, input.documents))?.id === docId)
+    if (!isPage || input.cuts.length > 0) {
+      const cutsId = groupId(docId, 'cuts')
+      rows.push({
+        id: cutsId,
+        label: GROUP_LABELS.cuts,
+        depth: 0,
+        action: { kind: 'open-panel', panel: 'cuts' },
+        count: countOf(input.cuts.length),
+      })
+      lists[cutsId] = { title: GROUP_LABELS.cuts, rows: [], tray: true }
+    }
+    if (rows.length > 0) documentRows = { title: open.title || 'Untitled', rows }
   }
 
   const projectRows: TreeRow[] = []

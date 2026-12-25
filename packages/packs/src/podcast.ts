@@ -132,7 +132,7 @@ export const PODCAST_TEMPLATE_FORMAT: Format = {
     SECTION,
     BREAK,
     SPONSOR,
-    { role: 'episode', label: 'The episode', labels: { ar: 'الحلقة' }, max: 1, said: 'never' },
+    { role: 'episode', label: 'The episode', labels: { ar: 'الحلقة' }, max: 1, said: 'never', stays: 'Each episode’s own parts go here.' },
     OUTRO,
     { role: 'for-guest', label: 'For the guest', max: 1, said: 'never' },
   ],
@@ -263,6 +263,7 @@ export const PODCAST_BRIEF_PROFILE: BriefProfile = {
     },
   ],
   promiseFieldId: 'show',
+  promiseLabel: 'The show',
 }
 
 export const PODCAST_PROJECT_TYPE: ProjectType = {

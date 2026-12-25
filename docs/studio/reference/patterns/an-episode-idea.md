@@ -28,7 +28,10 @@ _A pattern record (ADR 0237), written from `TEMPLATE.md` for the podcast's first
 ## Sizes, states and gestures
 
 - Ideas is one document of the show; an idea is a section of it. It is dragged, cut, commented on and searched as any section is.
-- The idea stays after it is used. The Outline of Ideas can show only those with no episode.
+- The idea stays after it is used, and an episode in the Trash leaves it unused again.
+- Start episode saves the page of ideas first when it has changes waiting, since the episode names the idea.
+- The idea's notes are the episode's first part, whose title is left for the writer: the idea's title is the episode's.
+- Not built: the episode's number beside a used idea in the project tree, and the ideas with no episode alone.
 
 ## Differences
 
@@ -36,5 +39,8 @@ _A pattern record (ADR 0237), written from `TEMPLATE.md` for the podcast's first
 |---|---|---|---|
 | 1 | Ideas | The short word, in the project tree. | ADR 0238 |
 | 2 | Add section | The page's own control. | ADR 0014 |
-| 4 | Start episode | ADR 0238's words for the act. | ADR 0238 |
-| 4 | Episode: [number and title] | The same row once it is done. | ADR 0037 |
+| 2 | New idea | The same act from the File menu and a phone's create button. | ADR 0238 |
+| 4 | Start episode | ADR 0238's words for the act. It opens a menu of the Formats. | ADR 0238 |
+| 4 | Episode | The row's name in the Inspector and in a phone's Properties. | ADR 0238 |
+| 4 | [number] · [title] | The same row once it is done; it opens the episode. | ADR 0037 |
+| 4 | Open “[title]” | The same act in the Markers menu and the idea's own menu on a phone. | ADR 0037 |

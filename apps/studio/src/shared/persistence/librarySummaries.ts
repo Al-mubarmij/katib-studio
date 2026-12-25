@@ -29,6 +29,8 @@ export function summarise(doc: StudioDocument): DocumentSummary {
     // Carried for the same reason: the Sequence view draws a whole job's steps and
     // their spacing without loading every body (ADR 0205).
     ...(doc.sequenceStep === undefined ? {} : { sequenceStep: doc.sequenceStep }),
+    // Carried for the same reason: an idea names the episode made from it (ADR 0238).
+    ...(doc.fromIdea === undefined ? {} : { fromIdea: doc.fromIdea }),
   }
 }
 

@@ -915,6 +915,21 @@ describe('a derived document through a Project Copy', () => {
     expect(links[key]!.sourceText).toBe('one two three')
   })
 
+  it('points an episode at the idea it was started from, whose id is a new one here (ADR 0238)', async () => {
+    const ideas = makeDoc({ id: 'ideas-doc', title: 'Ideas', materials: [] })
+    const episode = { ...makeDoc({ id: 'episode-doc', title: 'The night shift', materials: [] }), fromIdea: ideas.sections[1]!.id }
+    episode.sections = [{ id: 'topic', title: '', body: '' }]
+    const project = { ...createProject({ id: 'project-show', now: '2026-08-18T00:00:00.000Z' }), documentIds: [episode.id, ideas.id] }
+    const documents = [episode, ideas].map((doc) => ({ ...doc, projectId: project.id }))
+    const bundle = serializeKtb({ ktbFormatVersion: 1, app: 'katib-studio', appVersion: '0.0.0', project, documents, materials: [], versions: {} })
+    const repository = memoryRepo()
+    await importKtbIntoLibrary(bundle, repository, { store: testStore, newId: sequentialIds('ideas') })
+    const imported = await Promise.all((await repository.list()).map(({ id }) => repository.get(id)))
+    const idea = imported.find((doc) => doc?.title === 'Ideas')!.sections[1]!.id
+    expect(idea).not.toBe(ideas.sections[1]!.id)
+    expect(imported.find((doc) => doc?.title === 'The night shift')!.fromIdea).toBe(idea)
+  })
+
   it('keeps the section link but leaves its source pointer verbatim when the script section is already gone', async () => {
     const script = makeDoc({ id: 'script-doc', title: 'Script' })
     const letter = {

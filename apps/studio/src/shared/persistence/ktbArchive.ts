@@ -1188,6 +1188,10 @@ export async function importKtbIntoLibrary(
         planned.document.sectionLinks = remapped
       }
     }
+    // The idea an episode was started from is a section of the show's Ideas (ADR 0238).
+    const idea = planned.document.fromIdea
+    const ideas = idea && bundle.documents.find(({ sections }) => sections.some(({ id }) => id === idea))
+    if (ideas) planned.document.fromIdea = remappedDocuments.get(ideas.id)?.mapSectionId(idea)
     if (ancestry?.kind === 'short') {
       const source = remappedDocuments.get(ancestry.sourceDocumentId)
       if (!source) {

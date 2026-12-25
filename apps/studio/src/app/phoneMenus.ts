@@ -347,6 +347,18 @@ function belongsHere(command: Command, ctx: CommandContext): boolean {
   return reason !== SCOPE_REASONS.library && reason !== SCOPE_REASONS.editor && !NEVER_IN_THIS_TYPE.includes(reason)
 }
 
+/** A type's own rows (`typeParts.ts`), under the group each names on the desk's menu. */
+function typeEntries(commands: readonly Command[], prefix: string): Entry[] {
+  const out: Entry[] = []
+  for (const { id, menu } of commands.filter((command) => command.id.startsWith(prefix))) {
+    const group = menu[1]
+    const last = out.at(-1)
+    if (group && typeof last === 'object' && 'group' in last && last.group === group) out.splice(-1, 1, { group, entries: [...last.entries, { ids: [id] }] })
+    else out.push(group ? { group, entries: [{ ids: [id] }] } : { ids: [id] })
+  }
+  return out
+}
+
 interface BuildInput {
   commands: readonly Command[]
   ctx: CommandContext
@@ -369,7 +381,8 @@ function build(entries: readonly Entry[], input: BuildInput, prefix: string): Me
       push(rowFor(command, ctx))
     }
   }
-  for (const entry of entries) {
+  const all = entries.flatMap((entry): readonly Entry[] => (typeof entry !== 'string' && 'prefix' in entry && entry.prefix.startsWith('type.') ? typeEntries(commands, entry.prefix) : [entry]))
+  for (const entry of all) {
     if (entry === 'break') {
       pendingBreak = true
       continue
@@ -450,8 +463,8 @@ export function buildPhoneProjectMenu(menu: ProjectMenu, ctx: CommandContext, ma
   const commands = resolveCommands(ctx)
   const input: BuildInput = { commands, ctx, screen: 'project', locals: [] }
   if (menu === 'document-row') return build(DOCUMENT_ROW, input, 'row/')
-  const rows: MenuBarItem[] = build([{ prefix: 'file.addDocument.' }], input, 'add/').map((row) =>
-    row.kind === 'action' ? { ...row, icon: createElement(PlusIcon, { size: 20 }) } : row,
+  const rows: MenuBarItem[] = build([{ prefix: 'type.new.' }, { prefix: 'file.addDocument.' }], input, 'add/').map((row) =>
+    row.kind === 'separator' ? row : { ...row, icon: createElement(PlusIcon, { size: 20 }) },
   )
   // The derive group names the open document by its title (Part 5), shortened as the desk's
   // rows shorten a title they name; with no title, File ▸ Add document's own label.

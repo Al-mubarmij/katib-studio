@@ -174,7 +174,8 @@
       "!dist/assets/podcast-*.js",
       "!dist/assets/podcastParts-*.js",
       "!dist/assets/PhoneEpisodes-*.js",
-      "!dist/assets/PhoneEpisodeFacts-*.js"
+      "!dist/assets/PhoneEpisodeFacts-*.js",
+      "!dist/assets/PhoneTemplateRows-*.js"
     ],
     "limit": "484.5 kB",
     "gzip": true
@@ -266,7 +267,7 @@
   {
     "name": "Help window chunk (gzip, on demand)",
     "path": "dist/assets/HelpWindow-*.js",
-    "limit": "27.6 kB",
+    "limit": "28 kB",
     "gzip": true
   },
   {
@@ -562,7 +563,7 @@
   {
     "name": "Phone menus chunk (gzip, on demand)",
     "path": "dist/assets/phoneMenus-*.js",
-    "limit": "3.3 kB",
+    "limit": "3.4 kB",
     "gzip": true
   },
   {
@@ -1307,7 +1308,7 @@
       "dist/assets/historyAndCuts-*.css",
       "dist/assets/phoneReadAloud-*.css"
     ],
-    "limit": "153.3 kB",
+    "limit": "153.6 kB",
     "gzip": true
   },
   {
@@ -1346,7 +1347,7 @@
   {
     "name": "The podcast's parts chunk (gzip, on demand)",
     "path": "dist/assets/podcastParts-*.js",
-    "limit": "7.8 kB",
+    "limit": "11.6 kB",
     "gzip": true
   },
   {
@@ -1362,9 +1363,15 @@
     "gzip": true
   },
   {
+    "name": "A template's rows on a phone chunk (gzip, on demand)",
+    "path": "dist/assets/PhoneTemplateRows-*.js",
+    "limit": "1.05 kB",
+    "gzip": true
+  },
+  {
     "name": "The podcast's styles (gzip, on demand)",
     "path": "dist/assets/podcastParts-*.css",
-    "limit": "1.4 kB",
+    "limit": "1.55 kB",
     "gzip": true
   },
   {

@@ -251,6 +251,12 @@ export interface SectionSlot {
    * something about the writer's video that it has no business deciding.
    */
   seed?: boolean
+  /**
+   * Why the one section with this job cannot be removed or joined, or its job changed, in the
+   * words its greyed rows say. A template's "The episode" is the case: it holds the place of
+   * every episode's own parts, so it moves among the others and nothing is written in it.
+   */
+  stays?: string
 }
 
 /** One part of a Format's structure in a language of its own (`Format.structureIn`). */

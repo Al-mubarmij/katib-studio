@@ -1690,9 +1690,9 @@ const SHARING: HelpPage = {
 const PODCAST: HelpPage = {
   id: 'podcast',
   title: 'A podcast’s episodes',
-  summary: 'The season in one table: its order, its numbers and how far along each episode is.',
+  summary: 'Starting an episode, what every one of them has, and the season in one table.',
   section: 'The pipeline',
-  keywords: ['podcast', 'episode', 'season', 'trailer', 'bonus', 'stage', 'number', 'show'],
+  keywords: ['podcast', 'episode', 'season', 'trailer', 'bonus', 'stage', 'number', 'show', 'template', 'idea', 'intro', 'outro'],
   blocks: [
     {
       kind: 'para',
@@ -1727,6 +1727,30 @@ const PODCAST: HelpPage = {
         {
           term: 'Length',
           note: 'How long the episode runs at its pace, and by how much it is over its runtime target.',
+        },
+      ],
+    },
+    {
+      kind: 'facts',
+      items: [
+        {
+          term: 'Episode template',
+          note: 'Write the intro, the outro and any part the show has every time in Episode template. The episode’s own parts go where “The episode” stands. Drag the others before or after it, and set the runtime target every episode starts with. For the guest stays in the template.',
+        },
+        {
+          term: 'New episode',
+          note: 'Press New episode, or choose it in the File menu, and pick Interview, Conversation or Solo. It opens with the template’s parts, in the latest season, with the next number.',
+          phone: { note: 'Tap + on the podcast’s screen, then New episode, and pick Interview, Conversation or Solo. It opens with the template’s parts, in the latest season, with the next number.' },
+        },
+        {
+          term: 'Start episode',
+          note: 'To start one from an idea, put the cursor in the idea and press Start episode in the Inspector. The episode takes the idea’s title, and its notes are the first part. The idea stays in Ideas, and its Episode row opens the episode.',
+          phone: { note: 'To start one from an idea, tap the idea and choose Start episode in its menu or in Properties. The episode takes the idea’s title, and its notes are the first part. The idea stays in Ideas, and its Episode row opens the episode.' },
+        },
+        {
+          term: 'Changed in the template',
+          note: 'Episodes already started keep their words. In a part whose words changed in the template, the Inspector shows them as they were and as they are now. Use the template’s current text puts the new words in, while the part has not been rewritten. Mark as caught up keeps the part as it is.',
+          phone: { note: 'Episodes already started keep their words. In a part whose words changed in the template, Properties has Changed in the template, with the words as they were and as they are now. Use the template’s current text puts the new words in, while the part has not been rewritten. Mark as caught up keeps the part as it is.' },
         },
       ],
     },

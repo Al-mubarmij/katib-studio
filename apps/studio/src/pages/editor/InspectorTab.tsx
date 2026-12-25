@@ -61,6 +61,7 @@ import {
   type MaterialPassageLink,
   sourceNeedsOf,
   type Section,
+  type SectionSlot,
   keptPromisesOf,
   type KeptPromise,
   type StoryPromise,
@@ -212,6 +213,14 @@ const titleCase = (s: string): string =>
  */
 export const roleInLists = (role: string, format: Format | null, language: string | null | undefined): string =>
   (format?.partsInLanguage && roleWordIn(format, role, language)) || roleLabel(role, format)
+
+/** The jobs a section may be given, or null where there is no choice to make: a Format with none,
+ *  and the one section whose job is to stay where it is (`SectionSlot.stays`). */
+export function rolesToChoose(format: Format | null, section: Section): readonly SectionSlot[] | null {
+  const slots = format?.structureTemplate ?? []
+  if (slots.find((slot) => slot.role === section.role)?.stays) return null
+  return slots.length > 0 || section.role ? slots.filter((slot) => !slot.stays) : null
+}
 
 /**
  * A section's `role` is the internal slot id from the Format's structure
@@ -1593,8 +1602,8 @@ function TwoClocksRow() {
  */
 function SectionRoleRow({ section, format }: { section: Section; format: Format | null }) {
   const { setSectionRole, projectLanguage } = useStudio()
-  const slots = format?.structureTemplate ?? []
-  if (slots.length === 0 && !section.role) return null
+  const slots = rolesToChoose(format, section)
+  if (!slots) return null
   return (
     <ChoiceRow
       id={`ed-insp-role-${section.id}`}

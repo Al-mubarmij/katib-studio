@@ -115,6 +115,12 @@ export interface BriefProfile {
    */
   promiseFieldId?: string
   /**
+   * The short name that line is pinned under, where it is not a promise: a podcast's says what
+   * the show is. A line with its own name pins alone, since the title and the hook beside a
+   * promise are how one piece keeps it. Left out, the strip says Promise.
+   */
+  promiseLabel?: string
+  /**
    * Which field is the STORY SPINE — the one line traced through every downstream
    * surface a Packaging page can read (PUB-017, `reference/p6-grounding-2026-08-22.md`
    * §3). The SAME seam `promiseFieldId` already uses, so a second production kind with

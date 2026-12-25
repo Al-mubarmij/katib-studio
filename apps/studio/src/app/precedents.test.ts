@@ -432,6 +432,9 @@ const FROM_PATTERN: readonly string[] = [
   'pages/editor/podcast/PhoneEpisodes.tsx',
   'pages/editor/podcast/EpisodeFacts.tsx',
   'pages/editor/podcast/PhoneEpisodeFacts.tsx',
+  'pages/editor/podcast/FormatsButton.tsx',
+  'pages/editor/podcast/TemplateRows.tsx',
+  'pages/editor/podcast/PhoneTemplateRows.tsx',
   // The studio's windows on a phone (ADR 0247 P1E; the phone design's Part 8), each its own
   // form fetched only there, from the same records: Preferences' categories, Studio help's
   // pages and the account's rows, each pushing its pages inside the window sheet.

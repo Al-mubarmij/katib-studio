@@ -232,6 +232,7 @@ function AppShellInner() {
             label: f.label,
             word: f.word,
             ...(f.standaloneCreation === true ? { standaloneCreation: true } : {}),
+            ...(f.stages ? { stages: f.stages } : {}),
           })),
     [studio.activeProject],
   )

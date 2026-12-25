@@ -733,7 +733,8 @@ export interface EditorCommandBridge {
    * bridge generation pinned its whole render scope — the measured ~6.5 KB/keystroke
    * leak of the 2026-08-31 memory investigation.
    */
-  selectedSection: { id: string; title: string; hasContent: boolean; reel: boolean } | null
+  /** `stays` says why the one with this job cannot be removed or joined (`SectionSlot.stays`). */
+  selectedSection: { id: string; title: string; hasContent: boolean; reel: boolean; stays?: string } | null
   /** Is the left Navigator dock open (Sections · Materials · Cuts)? */
   showSections: boolean
   showProperties: boolean
@@ -807,7 +808,7 @@ export interface EditorCommandBridge {
    * carries the TITLE because the menu row names it: a row that says which section it
    * will absorb is the row a writer can trust (`menu-ordering-and-command-names.md`).
    */
-  nextSection?: { id: string; title: string } | null
+  nextSection?: { id: string; title: string; stays?: string } | null
   /** The section before the selected one, or null in the first: what Move up needs. */
   previousSection?: { id: string; title: string } | null
   /** Move the section the writer is in one place up or down (ADR 0242 §5). */
@@ -1640,13 +1641,11 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   // The pinned promise (ADR 0024): the project bar's strip on the desk, Properties' Promise
   // row on a phone. The brief's one idea joins the two it already showed; which FIELD that
   // is comes from the pack (ADR 0026), so it is resolved here and passed in.
-  const pinnedPromise =
-    packaging && activeDocument
-      ? videoPromise(
-          activeDocument,
-          packaging,
-          briefProfile?.promiseFieldId ? briefField(brief, briefProfile.promiseFieldId) : '',
-        )
+  const promiseIdea = briefProfile?.promiseFieldId ? briefField(brief, briefProfile.promiseFieldId) : ''
+  const pinnedPromise = briefProfile?.promiseLabel
+    ? { idea: promiseIdea.trim(), title: '', hook: '' }
+    : packaging && activeDocument
+      ? videoPromise(activeDocument, packaging, promiseIdea)
       : null
 
   // The manuscript scroll container + a live map of section-id → element, shared
@@ -1779,6 +1778,15 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   phoneScreenRef.current = phoneScreen
   const [touchSheet, setTouchSheet] = useState<'properties' | 'shelf' | 'outline' | 'wordCount' | null>(null)
   const closeTouchSheet = useCallback(() => setTouchSheet(null), [])
+  // A phone's Properties, Outline and Word count are about the document they were opened on: an
+  // act in one that opens another document, as an idea's Start episode does, leaves none over it.
+  // The Shelf holds the project's materials and stays.
+  const sheetWas = useRef({ sheet: touchSheet, documentId: activeDocument?.id })
+  useEffect(() => {
+    const was = sheetWas.current
+    sheetWas.current = { sheet: touchSheet, documentId: activeDocument?.id }
+    if (isCompact && touchSheet !== null && touchSheet !== 'shelf' && was.sheet === touchSheet && was.documentId !== activeDocument?.id) setTouchSheet(null)
+  }, [touchSheet, activeDocument?.id, isCompact])
   /**
    * A ROUND OF FINDINGS ON A PHONE (the phone design's §6.13): a tap on a finding in Review
    * writing lowers the sheet, marks its words on the page as find marks a match, and shows the
@@ -3008,13 +3016,18 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
    */
   const locateSectionInDocument = useCallback(
     (documentId: string, sectionId: string) => {
-      if (documentId === activeDocId) {
+      if (documentId === activeDocId && projectView === null && activeDocumentRef.current?.sections.some(({ id }) => id === sectionId)) {
         locateSection(sectionId)
+        return
+      }
+      // Not on the page yet: a view is over it, or an act has just made the document or the section.
+      if (documentId === activeDocId || documentId === studioRef.current.activeDocument?.id) {
+        revealSection(sectionId)
         return
       }
       void openDocument(documentId).then(() => revealSection(sectionId))
     },
-    [activeDocId, locateSection, openDocument, revealSection],
+    [activeDocId, projectView, locateSection, openDocument, revealSection],
   )
 
   /**
@@ -5929,13 +5942,16 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   // so ordinary typing in a non-empty section no longer rebuilds the bridge (ADR 0153).
   const selectedHasContent = (selectedSection?.body ?? '').trim().length > 0
   const selectedReel = selectedSection?.reel === true
+  const staysOf = (section: Section | null) => activeFormat?.structureTemplate.find((slot) => slot.role === section?.role)?.stays
+  const selectedStays = staysOf(selectedSection)
   // Named down to plain values the same way, so a keystroke in a section does not
   // rebuild the bridge just because `nextSection` is a fresh object every render.
   const nextSectionId = nextSection?.id ?? null
   const nextSectionTitle = nextSection?.title ?? ''
+  const nextStays = staysOf(nextSection)
   const nextSectionFact = useMemo(
-    () => (nextSectionId ? { id: nextSectionId, title: nextSectionTitle } : null),
-    [nextSectionId, nextSectionTitle],
+    () => (nextSectionId ? { id: nextSectionId, title: nextSectionTitle, stays: nextStays } : null),
+    [nextSectionId, nextSectionTitle, nextStays],
   )
   const previousSectionId = previousSection?.id ?? null
   const previousSectionTitle = previousSection?.title ?? ''
@@ -5947,7 +5963,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     () => ({
       typeRows,
       selectedSection: selectedId
-        ? { id: selectedId, title: selectedTitle, hasContent: selectedHasContent, reel: selectedReel }
+        ? { id: selectedId, title: selectedTitle, hasContent: selectedHasContent, reel: selectedReel, stays: selectedStays }
         : null,
       showSections: navigatorShown,
       showProperties: propertiesShown,
@@ -6137,6 +6153,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
       selectedHasContent,
       setEditorWidth,
       selectedReel,
+      selectedStays,
       hasArabic,
       runArabicOperation,
       addSelectionToTerms,
@@ -6950,6 +6967,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
         // that sentence names — the blank fallback pins nothing, and a campaign has no
         // Packaging to be sent to.
         pinsPromise={briefProfile?.promiseFieldId !== undefined}
+        promiseLabel={briefProfile?.promiseLabel}
         promisePlaceholder={activeProjectType.packagingProfileId !== undefined}
       />
       )}
@@ -7260,9 +7278,10 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
           registerEndKeyboardSheet={registerEndKeyboardSheet}
           readingView={phoneReadingView}
           scrollMargin={isCompact ? PHONE_PAGE_MARGIN : undefined}
-          // Only a derived document has one (ADR 0038).
+          // Only a derived document has one (ADR 0038). An episode takes the show's standing parts
+          // and is not one more form of its template, which each part says for itself (ADR 0238).
           lineage={
-            activeDocument && derivedStampOf(activeDocument) ? (
+            activeDocument && !activeFormat?.stages && derivedStampOf(activeDocument) ? (
               <Suspense fallback={null}>
                 <LineageLine />
               </Suspense>
@@ -7702,6 +7721,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
               section={selectedSection}
               readout={readout}
               tempo={tempo}
+              promiseLabel={briefProfile?.promiseLabel}
               promise={
                 briefProfile?.promiseFieldId === undefined
                   ? ''

@@ -14,21 +14,26 @@
  *
  * Precedent: `reference/patterns/episodes-in-a-table.md` (Baserow's episode table, HubSpot's list
  * of a show's episodes), in the form of `reference/patterns/an-outline-with-columns.md`; the drag
- * is `reference/patterns/reordering-sections-by-drag.md`'s.
+ * is `reference/patterns/reordering-sections-by-drag.md`'s. New episode is
+ * `reference/patterns/an-episode-template.md`'s.
  */
 import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
 import { EPISODE_STAGES } from '@katib/packs/podcast'
 import { Bidi, autoDir, cn } from '@katib/ui'
-import { ChevronDownIcon, ChevronUpIcon } from '@/shared/icons'
+import { useStudio } from '@/features/session/StudioProvider'
+import { ChevronDownIcon, ChevronUpIcon, PlusIcon } from '@/shared/icons'
 import { ReorderIcon } from '@/shared/phone/icons'
 import { useRowReorder } from '@/shared/phone/rowReorder'
 import type { TopBarBack } from '@/shared/phone/TopBar'
 import { useWrites } from '@/shared/projectLimit'
 import { useCompactShell } from '@/shared/useCompactShell'
 import { ContextMenu } from '../ContextMenu'
+import { useType } from '../typeParts'
 import { StageSelect } from './EpisodeFacts'
 import { episodeMenu } from './episodeMenu'
+import { FormatsButton } from './FormatsButton'
 import { countsOf, factsOf, inView, NONE, numberWord, useShow, type Episode, type Show } from './show'
+import { newEpisode } from './startEpisode'
 import './podcast.css'
 
 const PhoneEpisodes = lazy(() => import('./PhoneEpisodes').then((m) => ({ default: m.PhoneEpisodes })))
@@ -41,6 +46,7 @@ export function NextEpisodes({ draw }: { draw: (documentId: string, facts: reado
   return (next.length > 0 ? next.slice(0, 3) : episodes.slice(-3)).map((episode) => draw(episode.id, factsOf(episode)))
 }
 
+const NEW = 'New episode'
 const COLUMNS = [
   { id: 'number', label: 'No.' },
   { id: 'title', label: 'Title' },
@@ -82,6 +88,8 @@ export function EpisodesView({ phone }: { phone: { back: TopBarBack } }) {
 }
 
 function DeskEpisodes() {
+  const studio = useStudio()
+  const acts = useType()?.acts
   const show = useShow()
   const { episodes, seasons, season, stage, see, ready } = show
   const edits = useWrites()
@@ -124,6 +132,10 @@ function DeskEpisodes() {
             ))}
           </select>
         ) : null}
+        <FormatsButton name={NEW} className="ed-control--accent" onChoose={(formatId) => acts && void newEpisode(studio, acts.goToSection, formatId)}>
+          <PlusIcon size={14} />
+          {NEW}
+        </FormatsButton>
       </header>
       {ready && episodes.length > 0 ? (
         <p className="w-meta ep-counts">
@@ -263,16 +275,17 @@ function Season({ show, name, rows: given, sort, current, scroller, onMenu, say 
     target.focus()
   }
 
-  /** A row is picked up by the mouse once it moves; a finger has the handle, and scrolls. */
+  /** A row is picked up by the mouse once it moves; a finger has the handle, whose drag is its own
+   *  and passes through here without a second drop. */
   const pointer = (episode: Episode) => {
     const handle = reorder.handle(episode.id)
     return {
       onPointerDown: (event: PointerEvent<HTMLElement>) => {
         dragged.current = false
-        if (movable && event.pointerType === 'mouse' && event.button === 0 && !(event.target as Element).closest('select')) start.current = { x: event.clientX, y: event.clientY, id: episode.id }
+        if (movable && event.pointerType === 'mouse' && event.button === 0 && !(event.target as Element).closest('select, .ep-handle')) start.current = { x: event.clientX, y: event.clientY, id: episode.id }
       },
       onPointerMove: (event: PointerEvent<HTMLElement>) => {
-        if (reorder.drag) handle.onPointerMove(event)
+        if (dragged.current) handle.onPointerMove(event)
         else if (start.current?.id === episode.id && Math.hypot(event.clientX - start.current.x, event.clientY - start.current.y) > 4) {
           start.current = null
           dragged.current = true
@@ -281,7 +294,7 @@ function Season({ show, name, rows: given, sort, current, scroller, onMenu, say 
       },
       onPointerUp: (event: PointerEvent<HTMLElement>) => {
         start.current = null
-        handle.onPointerUp(event)
+        if (dragged.current) handle.onPointerUp(event)
       },
       onPointerCancel: () => {
         start.current = null

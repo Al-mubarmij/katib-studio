@@ -833,6 +833,12 @@ export interface StudioDocument {
   season?: number
   episodeNumber?: number
   episodeType?: 'trailer' | 'bonus'
+  /**
+   * The idea an episode was started from: a section's id, in the show's Ideas. The idea is told
+   * its episode by this and holds nothing itself, so an episode moved to the Trash leaves the
+   * idea unused again. A copy of the episode does not carry it.
+   */
+  fromIdea?: string
   spark?: Spark
   worries?: Worry[]
   obviousTakes?: string[]

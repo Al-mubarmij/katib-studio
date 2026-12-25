@@ -1,0 +1,84 @@
+/**
+ * STARTING AN EPISODE (ADR 0238 P-1d): from nothing, or from an idea. It opens with what every
+ * episode has already on the page (`core/episodeBirth.ts`), and the caret in the first part the
+ * writer has to name. No document in the studio is unmade by Undo: Move to trash takes it away,
+ * and the idea it came from is then unused again.
+ *
+ * The button in the table, the idea's row and the menus' rows are all these three acts.
+ */
+import { insertSectionAt, projectIdOf, type StudioDocument } from '@katib/core'
+import { startEpisode } from '@katib/core/episodeBirth'
+import { formatFor } from '@katib/packs'
+import { EPISODE_FORMAT_IDS, PODCAST_IDEAS_FORMAT, PODCAST_TEMPLATE_FORMAT } from '@katib/packs/podcast'
+import type { StudioValue } from '@/features/session/StudioProvider'
+import type { MenuBarItem } from '../MenuBar'
+import type { TypeActs } from '../typeParts'
+
+type GoTo = TypeActs['goToSection']
+type Work = Pick<StudioValue, 'activeProject' | 'activeDocument' | 'documents' | 'readDocument' | 'createDocument' | 'versions' | 'changeDocument' | 'dirty' | 'save'>
+
+export const isIdeas = (formatId: string | null | undefined) => formatId === PODCAST_IDEAS_FORMAT.id
+export const isTemplate = (formatId: string | null | undefined) => formatId === PODCAST_TEMPLATE_FORMAT.id
+
+/** The Formats an episode is written in, in the order the studio offers them. */
+export const EPISODE_FORMATS = EPISODE_FORMAT_IDS.map((id) => ({ id, label: formatFor(id).label }))
+
+/** The show's own documents, as the list of documents knows them. */
+export const inShow = ({ activeProject, documents }: Pick<Work, 'activeProject' | 'documents'>) => documents.filter((doc) => projectIdOf(doc) === activeProject?.id)
+
+/** The episode an idea became, while the show has it. */
+export const episodeOfIdea = (work: Pick<Work, 'activeProject' | 'documents'>, ideaId: string) => inShow(work).find((doc) => doc.fromIdea === ideaId)
+
+const readerOf =
+  ({ activeDocument, readDocument }: Work) =>
+  async ({ id }: { id: string }) =>
+    id === activeDocument?.id ? activeDocument : await readDocument(id)
+
+/** A new episode; `ideaId` is a part of the document that is open. */
+export async function newEpisode(work: Work, goTo: GoTo, formatId: string, ideaId?: string): Promise<void> {
+  const { activeProject: project, activeDocument, createDocument, versions } = work
+  if (!project) return
+  const read = readerOf(work)
+  const ours = inShow(work)
+  const standing = ours.find((doc) => isTemplate(doc.formatId))
+  // The episode names its idea, so an idea still waiting for Save is saved by the press that starts it.
+  if (ideaId && work.dirty) await work.save()
+  let started: StudioDocument | undefined
+  await createDocument(formatId, project.id, undefined, async (made) => {
+    const [template, ...episodes] = await Promise.all([standing && read(standing), ...ours.filter((doc) => formatFor(doc.formatId).stages).map(read)])
+    started = startEpisode({
+      made,
+      format: formatFor(formatId),
+      template,
+      templateVersion: template && versions(template.id)[0],
+      idea: ideaId && activeDocument ? { document: activeDocument, sectionId: ideaId } : undefined,
+      episodes: episodes.filter((episode) => episode !== undefined),
+      now: made.createdAt,
+      mintId: () => crypto.randomUUID(),
+    })
+    return started
+  })
+  const first = started?.sections.find(({ title }) => !title.trim()) ?? started?.sections[0]
+  if (started && first) goTo(started.id, first.id)
+}
+
+/** An idea to write: the empty one Ideas ends with, or a new one after the last. */
+export async function newIdea(work: Work, goTo: GoTo): Promise<void> {
+  const { activeProject: project, changeDocument, createDocument } = work
+  if (!project) return
+  const page = inShow(work).find((doc) => isIdeas(doc.formatId))
+  if (!page) {
+    let made: StudioDocument | undefined
+    await createDocument(PODCAST_IDEAS_FORMAT.id, project.id, PODCAST_IDEAS_FORMAT.label, (doc) => (made = doc))
+    if (made?.sections[0]) goTo(made.id, made.sections[0].id)
+    return
+  }
+  const last = (await readerOf(work)(page))?.sections.at(-1)
+  if (last && !last.title.trim() && !last.body.trim()) return goTo(page.id, last.id)
+  const idea = { id: crypto.randomUUID(), title: '', body: '' }
+  if (await changeDocument(page.id, (doc) => insertSectionAt(doc, idea, doc.sections.length))) goTo(page.id, idea.id)
+}
+
+/** The three rows under New episode and Start episode. */
+export const formatRows = (run: (formatId: string) => void): MenuBarItem[] =>
+  EPISODE_FORMATS.map(({ id, label }) => ({ kind: 'action', id, label, run: () => run(id) }))

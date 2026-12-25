@@ -79,3 +79,4 @@ _A pattern record (ADR 0237), written from `TEMPLATE.md` for the podcast's first
 | 2 | 1 | In grey in the Season's field while no season was typed: the season it is in. | ADR 0238 |
 | 2 | Type | Full, Trailer or Bonus, Apple's words. A trailer and a bonus take no number. | ADR 0238 |
 | 6 | minutes | The studio's own runtime target, as the document's card has it. | ADR 0039 |
+| none | New episode | The button that starts one, over the table (`an-episode-template.md`, element 2). | ADR 0238 |

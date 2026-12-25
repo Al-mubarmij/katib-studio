@@ -36,6 +36,8 @@ export interface DocumentSummary {
    * to do it. Absent on every document nobody has sequenced.
    */
   sequenceStep?: SequenceStep
+  /** The idea an episode was started from (ADR 0238), carried so the idea can name its episode. */
+  fromIdea?: string
 }
 
 /** The storage contract every adapter fulfils. */

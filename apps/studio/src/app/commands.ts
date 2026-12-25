@@ -143,7 +143,7 @@ export interface CommandContext {
    * `standaloneCreation` is the Format's own pack declaration (ADR 0135): only a Format
    * that declares it gets a from-scratch creation row in the File menu.
    */
-  formats: readonly { id: string; label: string; word?: string; standaloneCreation?: boolean }[]
+  formats: readonly { id: string; label: string; word?: string; standaloneCreation?: boolean; stages?: unknown }[]
   /**
    * The Formats the open project may not take ANOTHER document of, because its type
    * declares a limit of one and it already has one (ADR 0029 — one project is one
@@ -439,6 +439,9 @@ const NEEDS_SECTION = {
   enabled: (c: CommandContext) => c.editor?.selectedSection != null,
   whyDisabled: () => 'Put the cursor in a section first.',
 } as const
+
+/** Why neither of the two sections a join would make one may go (`SectionSlot.stays`). */
+const joinStays = (c: CommandContext) => c.editor?.selectedSection?.stays ?? c.editor?.nextSection?.stays
 
 /**
  * The section "Add section" adds after, with the name its row shows, or null for the end
@@ -804,7 +807,9 @@ const REGISTRY: CommandEntry[] = [
   (ctx): Command[] => {
     const creatable = ctx.formats.filter(
       (format) =>
-        format.standaloneCreation === true && ctx.standaloneFormatIds.includes(format.id),
+        // A Format with stages is started by its type's own New row, with what every one of
+        // them has (`pages/editor/podcast/startEpisode.ts`).
+        format.standaloneCreation === true && !format.stages && ctx.standaloneFormatIds.includes(format.id),
     )
     return creatable.map((format) => ({
       id: `file.addDocument.${format.id}`,
@@ -872,19 +877,19 @@ const REGISTRY: CommandEntry[] = [
    */
   (ctx): Command[] => {
     if (ctx.repurposeTargets.length === 0) {
-      const from = ctx.formatLabel
+      const from = ctx.formatLabel && addedAs({ label: ctx.formatLabel, word: ctx.formats.find(({ id }) => id === ctx.formatId)?.word })
       return [
         {
           id: 'file.newFromScript.none',
           needs: 'edit',
-          label: from ? `A ${from} is not made into anything else` : 'Open a document first',
+          label: from ? `${from[0]!.toUpperCase()}${from.slice(1)} is not made into anything else` : 'Open a document first',
           menu: deriveSubmenuPath(ctx),
           group: 'new',
           ...NOT_BUILT_YET(
             // Was "Only a script is made into other documents." — true of one project
             // type, read by every one of them (ADR 0167). What is actually true is a
             // fact about the OPEN Format: its pack declares no targets.
-            from ? `Nothing is made from a ${from}.` : 'Open a document first.',
+            from ? `Nothing is made from ${from}.` : 'Open a document first.',
           ),
           run: () => {},
         },
@@ -1798,7 +1803,8 @@ const REGISTRY: CommandEntry[] = [
     },
     menu: ['Insert'],
     group: 'sections',
-    ...NEEDS_SECTION,
+    enabled: (c) => NEEDS_SECTION.enabled(c) && !c.editor?.selectedSection?.stays,
+    whyDisabled: (c) => c.editor?.selectedSection?.stays ?? NEEDS_SECTION.whyDisabled(),
     run: (c) => {
       const id = c.editor?.selectedSection?.id
       if (id) c.removeSection(id)
@@ -1890,11 +1896,11 @@ const REGISTRY: CommandEntry[] = [
     // decides it rather than a borrowed letter.
     shortcut: 'Mod+Alt+Shift+K',
     ...NEEDS_PROJECT,
-    enabled: (c) => c.editor?.selectedSection != null && c.editor?.nextSection != null,
+    enabled: (c) => c.editor?.selectedSection != null && c.editor?.nextSection != null && !joinStays(c),
     whyDisabled: (c) =>
       c.editor?.selectedSection == null
         ? 'Put the cursor in a section first.'
-        : 'This is the last section — there is nothing after it to join.',
+        : (joinStays(c) ?? 'This is the last section — there is nothing after it to join.'),
     help: JOIN_HELP,
     run: (c) => c.editor?.joinWithNext?.(),
   },
@@ -3109,7 +3115,13 @@ export function resolveCommands(ctx: CommandContext): Command[] {
     const produced = typeof entry === 'function' ? entry(ctx) : [entry]
     for (const command of produced) {
       if (command.visible?.(ctx) === false) continue
-      out.push(command)
+      // A row the open project's type adds stands with its menu's rows of the same group.
+      let at = out.length
+      if (ctx.contributed?.includes(command)) {
+        const kin = out.map((row) => row.menu[0] === command.menu[0] && row.group === command.group).lastIndexOf(true)
+        if (kin !== -1) at = kin + 1
+      }
+      out.splice(at, 0, command)
     }
   }
   return out

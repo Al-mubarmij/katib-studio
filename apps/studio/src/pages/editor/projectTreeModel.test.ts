@@ -805,4 +805,14 @@ describe("a show's own rows (ADR 0238)", () => {
     expect(screen.typeRows?.map(({ label, count }) => [label, count])).toEqual([['Ideas', 1], ['Guests', 1], ['Questions', undefined], ['Episode template', undefined]])
     expect(labels(screen.projectRows)).toEqual(['Brief', 'Materials', 'Names and terms', 'Keywords'])
   })
+
+  it('on a phone: a page of the show has a group only while it has Cuts, as on the desk; an episode always has', () => {
+    const cuts = show().cuts
+    expect(cuts).toHaveLength(0)
+    expect(buildPhoneProjectScreen(show({ activeDocumentId: 'ideas' })).documentRows).toBeNull()
+    const cut = [{}] as unknown as typeof cuts
+    expect(labels(buildPhoneProjectScreen(show({ activeDocumentId: 'ideas', cuts: cut })).documentRows!.rows)).toEqual(['Cuts'])
+    const episode = show().documents.find(({ formatId }) => formatId === 'format.podcast-interview')!
+    expect(labels(buildPhoneProjectScreen(show({ activeDocumentId: episode.id })).documentRows!.rows)).toContain('Cuts')
+  })
 })
