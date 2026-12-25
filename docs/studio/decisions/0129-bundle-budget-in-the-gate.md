@@ -635,3 +635,5 @@ The start pays 0.2 kB: `entry JS` stands at 192.55 of 196 kB, and everything a w
 ## Addendum, 2026-12-25 (ADR 0238, P-2a and P-3a together)
 
 The two were measured apart, each on the same build. Together three rows a writer fetches with a podcast or with Help move: `The podcast's parts chunk` to **16.6 kB** (16.16), `The podcast's styles` to **2.1 kB** (2.01), and `Help window chunk` to **29.1 kB** (28.75). `entry JS` stands at 193.24 of 196 kB, `every JS chunk` at 486.7 of 487, and `every CSS file` at 40.97 of 41.
+
+`every JS chunk` moves from **487 kB** to **490 kB** (487.06 with the double-click fix, `canvas/caret.ts`), with room for the podcast's last three units, whose screens are chunks of their own. The start's limits stay.

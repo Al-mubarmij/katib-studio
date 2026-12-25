@@ -179,7 +179,7 @@
       "!dist/assets/QuestionsBeside-*.js",
       "!dist/assets/PaneSwitch-*.js"
     ],
-    "limit": "487 kB",
+    "limit": "490 kB",
     "gzip": true
   },
   {

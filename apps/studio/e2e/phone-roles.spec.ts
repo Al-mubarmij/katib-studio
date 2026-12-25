@@ -79,8 +79,14 @@ async function goTo(page: Page, id: string, steps: readonly Step[]): Promise<voi
   }
 }
 
-/** Walk each of these places, and what each opens where the list above does not name it. */
-async function walkAll(page: Page, walk: Walk, ids: Record<'video' | 'campaign', string>, language: RolesLanguage): Promise<void> {
+/** The walk in three, so that they can run side by side: what is reached through the script, the
+ *  rest of the video project, and the Campaign. */
+const PARTS = ['script', 'video', 'campaign'] as const
+type Part = (typeof PARTS)[number]
+const partOf = ([which, [first]]: ReturnType<typeof places>[number], language: RolesLanguage): Part => (which === 'campaign' ? which : first === ROLES[language].script ? 'script' : 'video')
+
+/** Walk each of a part's places, and what each opens where the list above does not name it. */
+async function walkAll(page: Page, walk: Walk, ids: Record<'video' | 'campaign', string>, language: RolesLanguage, part: Part): Promise<void> {
   const seen = new Set<string>()
   const back = async () => {
     const button = page.locator('.phone-bar:visible').last().getByRole('button', { name: /^Back to (?!the Library)/ })
@@ -89,7 +95,7 @@ async function walkAll(page: Page, walk: Walk, ids: Record<'video' | 'campaign',
   }
   const documents = [ROLES[language].script, ROLES[language].short, ROLES[language].message, ...ROLES[language].emails, ROLES[language].ad].map((title) => `“${title}”`)
   const options = { sentence: REFUSED, root: 'body', touch: true, skip: new RegExp([LEAVES.source, ...documents].join('|')), back }
-  for (const [which, steps] of places(language)) {
+  for (const [which, steps] of places(language).filter((place) => partOf(place, language) === part)) {
     const name = [which, ...steps].join(' › ')
     // A page interrupted on its way in is asked for once more; a second time it is a failure.
     const open = () => goTo(page, ids[which], steps).catch(() => goTo(page, ids[which], steps))
@@ -102,8 +108,8 @@ async function walkAll(page: Page, walk: Walk, ids: Record<'video' | 'campaign',
 for (const [role, language] of [
   ['viewer', 'en'],
   ['commenter', 'ar'],
-] as const) {
-  test(`${role}, ${language}: no control tries what the role may not do`, async ({ browser, baseURL }) => {
+] as const) for (const part of PARTS) {
+  test(`${role}, ${language}, ${part}: no control tries what the role may not do`, async ({ browser, baseURL }) => {
     test.setTimeout(1_800_000)
     const server = new ShareStandIn(baseURL)
     const [owner, person] = [server.person('maya'), server.person('omar')]
@@ -115,16 +121,18 @@ for (const [role, language] of [
     const errors: string[] = []
     page.on('pageerror', (error) => errors.push(error.message))
     const walk = newWalk()
-    await walkAll(page, walk, { video, campaign }, language)
+    await walkAll(page, walk, { video, campaign }, language, part)
     if (OUT) {
       mkdirSync(OUT, { recursive: true })
-      writeFileSync(`${OUT}/phone-${role}-${language}.json`, JSON.stringify({ ...walk, errors }, null, 1))
+      writeFileSync(`${OUT}/phone-${role}-${language}-${part}.json`, JSON.stringify({ ...walk, errors }, null, 1))
     }
     server.close()
     expect(errors).toEqual([])
     expect(walk.leaks).toEqual([])
     expect(walk.silent).toEqual([])
     // A place the walk never came to is one it has not checked.
+    expect(walk.surfaces.length).toBeGreaterThan(2)
+    if (part !== 'script') return
     const properties = walk.surfaces.filter((name) => name.startsWith(`video › ${ROLES[language].script} › More › Properties › button “More actions`))
     expect(properties.length).toBeGreaterThan(2)
   })
