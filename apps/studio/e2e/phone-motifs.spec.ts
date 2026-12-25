@@ -128,9 +128,9 @@ for (const size of PHONE_SIZES) {
         const close = findingBar(page).getByRole('button', { name: 'Close' })
         if (await close.isVisible()) await close.tap()
         await openFrom(page, 'Review writing', reviewSheet(page))
-        // The sheet is where it was left, on the motifs' page, which has nothing on it now.
+        // The motifs' page has nothing on it now, so the sheet opens on the list of findings.
         await expect(reviewSheet(page).locator('.phone-item').filter({ hasText: 'Your rule is' })).toHaveCount(0)
-        await reviewSheet(page).getByRole('button', { name: 'Back to Findings' }).tap()
+        await expect(reviewSheet(page).getByRole('button', { name: 'Back to Findings' })).toHaveCount(0)
         await expect(line(reviewSheet(page), /^Echo/)).toHaveCount(1)
         await expect(line(reviewSheet(page), /^Motifs/)).toHaveCount(0)
         await reviewSheet(page).getByRole('tab', { name: 'Rhythm' }).tap()
