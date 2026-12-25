@@ -26,7 +26,7 @@ export async function writeEmptyLines(page: Page, seed: Seed): Promise<void> {
   await putRecord(page, 'documents', {
     id, projectId: `${id}-project`, title: seed.project, formatId: 'format.long-video', status: 'draft', notes: '', createdAt: NOW, updatedAt: NOW,
     sections: [
-      { id: 's1', title, body },
+      { id: 's1', title, body, threads: [title] },
       { id: 's2', title: '', body: '' },
       { id: 's3', title, body: body.split('\n\n')[0] },
     ],
@@ -56,6 +56,7 @@ export const linesOf = (page: Page) =>
     const [first, second, third] = sections
     const title = second!.querySelector('.pc-heading-text')!
     const found: [string, Element | null | undefined][] = [
+      ['Keywords', document.querySelector('.ed-lanes')],
       ['title', first!.querySelector('.pc-heading-text')],
       ['number', first!.querySelectorAll('.pc-para')[1]],
       ['empty title', title],

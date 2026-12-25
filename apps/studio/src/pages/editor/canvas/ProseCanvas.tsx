@@ -1283,6 +1283,7 @@ export function ProseCanvas({
           {phone ? null : (
             <ManuscriptMasthead
               bare={!lensOn}
+              dir={lensOn ? undefined : lineDirection}
               threads={threads}
               solo={activeSolo}
               // The stated count (row 56): computed from the same section data the

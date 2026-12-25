@@ -1,7 +1,8 @@
 /**
  * A line with no letters of its own starts where the document's lines start (ADR 0242 §1): an empty
- * title with its badges, an empty paragraph, a number alone, and "Add section" at the foot. In an
- * Arabic document that is the right, whether the project says Arabic or only its writing does.
+ * title with its badges, an empty paragraph, a number alone, "Add section" at the foot and, on a
+ * desk, "Keywords" above the first line. In an Arabic document that is the right, whether the
+ * project says Arabic or only its writing does.
  */
 import { expect, test } from '@playwright/test'
 import { DOCUMENTS, linesOf, writeEmptyLines } from './emptyLinesSeed'
@@ -27,7 +28,16 @@ for (const [name, seed] of Object.entries(DOCUMENTS)) {
     await page.screenshot({ path: `${process.env.SHOTS ?? 'test-results'}/empty-lines-${seed.id}-${test.info().project.name}.png` })
     const right = seed.starts === 'right'
     expect(lines.map(({ what, starts }) => `${what}: ${starts}`)).toEqual(lines.map(({ what }) => `${what}: ${seed.starts}`))
-    expect(lines.map(({ what }) => what)).toEqual(['title', 'number', 'empty title', 'badge', 'badge', 'empty paragraph', 'new paragraph', 'Add section'])
+    expect(lines.map(({ what }) => what)).toEqual(['Keywords', 'title', 'number', 'empty title', 'badge', 'badge', 'empty paragraph', 'new paragraph', 'Add section'])
+    // The count beside a keyword read alone is a sentence of ours: it runs left to right in both.
+    await page.getByRole('button', { name: 'Keywords' }).click()
+    await page.getByRole('menuitemradio').last().click()
+    const count = page.locator('.ed-lanes-count')
+    await expect(count).toHaveText('1 of 3 sections')
+    expect(await count.evaluate((el) => getComputedStyle(el).direction)).toBe('ltr')
+    await page.getByRole('button', { name: seed.title }).click()
+    await page.getByRole('menuitemradio', { name: 'All' }).click()
+    await page.locator('.pc-section').nth(2).locator('.pc-para').last().click()
     const caret = await page.evaluate(() => {
       const node = getSelection()!.focusNode!
       return getComputedStyle(node instanceof Element ? node : node.parentElement!).direction

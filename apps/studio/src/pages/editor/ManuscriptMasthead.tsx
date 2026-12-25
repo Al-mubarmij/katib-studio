@@ -47,6 +47,8 @@ interface ManuscriptMastheadProps {
    * document's first line, and two hairlines a few pixels apart look like a mistake.
    */
   bare?: boolean
+  /** The way the document's own lines run: over the writing, the line starts where they start. */
+  dir?: 'ltr' | 'rtl'
 }
 
 /**
@@ -104,6 +106,7 @@ export function ManuscriptMasthead({
   onSoloChange,
   children,
   bare,
+  dir,
 }: ManuscriptMastheadProps) {
   const [lanesOpen, setLanesOpen] = useState(false)
   const lanesRef = useRef<HTMLDivElement>(null)
@@ -139,7 +142,7 @@ export function ManuscriptMasthead({
   if (threads.length === 0 && children === undefined) return null
 
   return (
-    <header className={cn('ed-ms-head', bare && 'is-bare')}>
+    <header className={cn('ed-ms-head', bare && 'is-bare')} dir={dir}>
       {threads.length > 0 && (
         <div className="ed-ms-kicker">
           {/* In normal flow at the kicker's LEADING edge. It used to sit in a wrapper
@@ -158,14 +161,14 @@ export function ManuscriptMasthead({
               onClick={() => setLanesOpen((on) => !on)}
             >
               <LanesIcon />
-              <span>{solo ?? 'Keywords'}</span>
+              <span {...autoDir(solo ?? 'Keywords')}>{solo ?? 'Keywords'}</span>
             </button>
             {/* The stated count (row 56): while a keyword is solo'd, the filter's reach
                 is a fact beside the control — Excel's "6 of 9 records found", in the
                 studio's own shown-of-total wording — never something to infer from the
                 dimmed page alone. */}
             {solo !== null && counts ? (
-              <span className="w-meta ed-lanes-count">
+              <span className="w-meta ed-lanes-count" dir="ltr">
                 {counts.matching} of {counts.total} sections
               </span>
             ) : null}

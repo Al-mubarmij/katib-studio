@@ -73,3 +73,4 @@ August 2026 is in [`reference/log-2026-08.md`](reference/log-2026-08.md). Septem
 | 2026-12-25 | — | fixed | Room for the eight above: the Preview's drawings come with the Preview, and the editor's focus rings are one rule. The start and the CSS keep their limits. | 0129 | — |
 | 2026-12-25 | — | fixed | Ten of the fourteen package warnings, all in build and test tools. The four on Astro stay: its patched releases need Node 22.23.4 and this Mac has 22.23.1, and neither fault reaches a site of plain files. | — | — |
 | 2026-12-25 | C2 | records | The web page's own instruments designed, with twelve drawings; the build waits for the owner's go (A31). | 0210 | — |
+| 2026-12-25 | — | fixed | "Keywords" above an Arabic document stands at the right, where the writing starts. | 0242 | — |
