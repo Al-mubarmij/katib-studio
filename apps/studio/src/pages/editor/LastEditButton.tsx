@@ -12,13 +12,14 @@
 import { useStudio } from '@/features/session/StudioProvider'
 import { ClockIcon } from '@/shared/onDemand/icons'
 import { Tooltip } from '@/shared/Tooltip'
+import { DAY_AND_TIME, when } from '@/shared/when'
 
 
 /** "Last edit [time]", the time in the version history's form (`whenLabel`, which a test holds
  *  this to). Written here rather than imported, so this chunk does not split the history's model
  *  out of the editor's chunk into a chunk of its own (ADR 0129). */
 export function lastEditLabel(at: number): string {
-  return `Last edit ${new Date(at).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}`
+  return `Last edit ${when(at, DAY_AND_TIME)}`
 }
 
 export function LastEditButton({ onOpen }: { onOpen: () => void }) {

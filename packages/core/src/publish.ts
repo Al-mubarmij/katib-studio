@@ -101,6 +101,7 @@ import { sourcesTable } from './sourcesTable'
 // an `Intl`-rendered Arabic month name actually came out in Arabic script, rather than
 // trusting a new regex (ADR 0104).
 import { arabicScriptShare } from './searchNormalization'
+import { englishLocale } from './englishLocale'
 
 /* ---- the recipe: what a handoff folder holds (shapes only; the DATA is a pack) --- */
 
@@ -1869,7 +1870,7 @@ function gregorianAt(date: Date, language: PublishLanguage): string {
         : `${arabicMonthName(date)} ${date.toLocaleString('en', { day: 'numeric', hour: 'numeric', minute: '2-digit' })}`
     return localizeDigits(safe, language)
   }
-  const display = date.toLocaleString([], {
+  const display = date.toLocaleString(englishLocale(), {
     year,
     month: 'short',
     day: 'numeric',

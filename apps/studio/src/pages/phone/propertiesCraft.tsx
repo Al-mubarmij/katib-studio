@@ -58,6 +58,7 @@ import { SwipeRow } from '@/shared/phone/SwipeRow'
 import { MoreButton } from './MoreButton'
 import { type CraftPageId } from './propertiesSheet'
 import '@/pages/editor/craft.css'
+import { DAY, when } from '@/shared/when'
 
 const IdeatePanel = lazy(() => import('@/pages/editor/IdeatePanel').then((m) => ({ default: m.IdeatePanel })))
 
@@ -71,13 +72,6 @@ export interface CraftPageProps {
 
 /** "at 50%" or "50–75%", the desk's beat positions. */
 const positionLabel = (at: number, to?: number): string => (to === undefined ? `at ${at}%` : `${at}–${to}%`)
-
-/** "12 Feb", the desk's dates for a saved line and a spark. */
-function whenSaved(iso: string): string {
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return ''
-  return d.toLocaleDateString([], { month: 'short', day: 'numeric' })
-}
 
 /** The methods this project type offers, in the desk drawer's order (ADR 0192). */
 function useMethodRows() {
@@ -339,7 +333,7 @@ function Memory({ section, worryToken }: { section: Section | null; worryToken: 
           <PhoneField label={spark.name} labelHidden multiline value={sparkNote?.text ?? ''} placeholder={spark.summary} onChange={setSpark} />
           <p className="phone-group__footer">
             {spark.attribution}
-            {sparkNote ? ` · Written ${whenSaved(sparkNote.writtenAt)}${sparkNote.rewrittenAt ? ` · rewritten ${whenSaved(sparkNote.rewrittenAt)}` : ''}` : ''}
+            {sparkNote ? ` · Written ${when(sparkNote.writtenAt, DAY)}${sparkNote.rewrittenAt ? ` · rewritten ${when(sparkNote.rewrittenAt, DAY)}` : ''}` : ''}
           </p>
         </section>
       ) : null}
@@ -421,7 +415,7 @@ function Memory({ section, worryToken }: { section: Section | null; worryToken: 
                   </span>
                   <span className="phone-item__line2">
                     <Bidi>{line.docTitle || 'Untitled'}</Bidi>
-                    {` · ${whenSaved(line.savedAt)}`}
+                    {` · ${when(line.savedAt, DAY)}`}
                   </span>
                 </span>
               </div>

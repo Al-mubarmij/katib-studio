@@ -100,6 +100,7 @@ import './clips.css'
 import './promises.css'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import { useWrites } from '@/shared/projectLimit'
+import { DAY_AND_TIME, relativeTime, when } from '@/shared/when'
 
 /**
  * The Inspector tab — the context-sensitive Properties body (the After Effects
@@ -405,36 +406,6 @@ function MotifsCard(props: MotifsGroupProps) {
   const { activeDocument, activeFormat } = useStudio()
   const motifs = useFetched(!!activeDocument?.motifs && activeFormat?.timelineLanes.includes('motifs') === true, loadMotifs)
   return motifs && <motifs.MotifsGroup {...props} />
-}
-
-/**
- * "3 minutes ago" — a plain relative time, computed at render (no live ticking).
- * Mirrors the Cuts tray's readout, so every "when did this happen" line in the
- * docks reads the same way.
- */
-export function relativeTime(iso: string): string {
-  const then = new Date(iso).getTime()
-  if (Number.isNaN(then)) return ''
-  const seconds = Math.round((Date.now() - then) / 1000)
-  const rtf = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' })
-  if (seconds < 60) return rtf.format(-seconds, 'second')
-  const minutes = Math.round(seconds / 60)
-  if (minutes < 60) return rtf.format(-minutes, 'minute')
-  const hours = Math.round(minutes / 60)
-  if (hours < 24) return rtf.format(-hours, 'hour')
-  const days = Math.round(hours / 24)
-  return rtf.format(-days, 'day')
-}
-
-const formatDate = (iso: string): string => {
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return '—'
-  return d.toLocaleString([], {
-    month: 'short',
-    day: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-  })
 }
 
 /**
@@ -2145,8 +2116,8 @@ export function InspectorTab({
         <ImportFactRow />
         <TwoClocksRow />
         <TargetGroup />
-        <Row label="Created">{formatDate(createdAt)}</Row>
-        <Row label="Updated">{formatDate(updatedAt)}</Row>
+        <Row label="Created">{when(createdAt, DAY_AND_TIME, '—')}</Row>
+        <Row label="Updated">{when(updatedAt, DAY_AND_TIME, '—')}</Row>
       </section>
     </div>
   )

@@ -30,6 +30,7 @@ import { infoNotice } from '@/features/session/notice'
 import { useStudio } from '@/features/session/StudioProvider'
 import { useWrites } from '@/shared/projectLimit'
 import { Tooltip } from '@/shared/Tooltip'
+import { DAY_AND_YEAR, when } from '@/shared/when'
 
 /** Whose kept read this is, wherever one shows: the writer's own, or, in a shared project, the
  *  person who last kept one. */
@@ -95,7 +96,7 @@ export function useDocumentRead(): (ReadFact & { pace: string; acts: readonly Re
   return {
     label,
     value: `${formatSeconds(read.seconds)}${
-      Number.isNaN(day.getTime()) ? '' : ` · ${day.toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' })}`
+      Number.isNaN(day.getTime()) ? '' : ` · ${when(day, DAY_AND_YEAR)}`
     }`,
     pace:
       read.sections === read.of

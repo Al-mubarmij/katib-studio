@@ -3,6 +3,7 @@ import { chromeCount, derivedSourceState, derivedStampOf } from '@katib/core'
 import { autoDir } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { HelpLink } from '@/shared/helpLink'
+import { when } from '@/shared/when'
 
 /**
  * THE STALE-OUTPUT GUARD (N9, ADR 0038) — the complement that ships with the mechanism.
@@ -40,13 +41,6 @@ import { HelpLink } from '@/shared/helpLink'
  * Docs. It is deliberately not in the Inspector: the Inspector holds facts about the
  * SELECTION (ADR 0013), and this is a fact about the document.
  */
-
-/** A stamped date as a person reads it. Locale-formatted, like the History rows. */
-function when(iso: string | null): string {
-  if (!iso) return ''
-  const date = new Date(iso)
-  return Number.isNaN(date.getTime()) ? '' : date.toLocaleString()
-}
 
 /** "1 time" / "3 times" — the count is a fact, and the sentence has to read like one. */
 function times(count: number): string {

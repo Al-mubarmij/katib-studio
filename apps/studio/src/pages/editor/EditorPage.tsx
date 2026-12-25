@@ -372,6 +372,7 @@ import { loadSourceNeeds } from './useSourceNeeds'
 import type { DraggedSource } from './sourceDrag'
 import type { markWords as MarkWords } from './motifUses'
 import './editor.css'
+import { TIME, when } from '@/shared/when'
 
 /** Motifs, fetched with the first of them (ADR 0129; ADR 0257 VD-16). */
 const loadMotifUses = () => import('./motifUses')
@@ -665,13 +666,6 @@ function readSize(
 function writeSize(key: string, value: number, viewState: KeyValueStore): void {
   // A blocked/full localStorage must never break the editor — layout is best-effort.
   viewState.set(key, String(value))
-}
-
-/** A short local clock time for the status bar's "Saved …" readout. */
-function formatSavedAt(iso: string): string {
-  const time = new Date(iso)
-  if (Number.isNaN(time.getTime())) return ''
-  return time.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
 }
 
 
@@ -6332,7 +6326,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   // ADR 0011 — this only REPORTS state; the Save action lives in the File menu). A shared
   // project saves as it changes (ADR 0236 §1 point 5), and the same place says where its work
   // is saved, in its pattern record's words (`SaveStatus.tsx`, S-12).
-  const savedAt = lastSavedAt ? formatSavedAt(lastSavedAt) : ''
+  const savedAt = lastSavedAt ? when(lastSavedAt, TIME) : ''
   const saveState =
     liveSaveState !== null
       ? ''
@@ -6681,7 +6675,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     <div className="ed-banner" role="status">
       <span>
         Unsaved changes from a previous session were found
-        {backedUpAt ? ` (backed up ${new Date(backedUpAt).toLocaleString()})` : ''}.
+        {backedUpAt ? ` (backed up ${when(backedUpAt)})` : ''}.
       </span>
       <span className="ed-banner-spacer" />
       <button type="button" className="ed-banner-btn" onClick={crashRestore.onRestore}>

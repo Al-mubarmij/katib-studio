@@ -63,3 +63,4 @@ August 2026 is in [`reference/log-2026-08.md`](reference/log-2026-08.md). Septem
 | 2026-12-25 | P34-docx | fix | The constraints rack's credits say where each constraint comes from and nothing more, and its rows say project where they said job. | 0222 | — |
 | 2026-12-25 | P34-docx | fix | In Safari, closing a window gives the keyboard back to the button that opened it, where the button stands in a panel that scrolls. | 0189 | — |
 | 2026-12-25 | — | fixed | In an Arabic document a line with no letters stands on the right: an empty title and its badges, an empty paragraph, a number alone, and Add section at the foot. | 0242 | — |
+| 2026-12-25 | — | fixed | The interface's dates are in English whatever the browser's language, from one home (`shared/when.ts`), which also holds the one `relativeTime`. | 0243 | — |

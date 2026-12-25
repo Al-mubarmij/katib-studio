@@ -50,7 +50,7 @@ The first word pass translated the studio's English role names. The owner turned
    - Where writer text carries tracking or capitals, a `:lang(ar)` reset sets `letter-spacing: normal` and `text-transform: none`: `.w-stamp`, `.pc-marker`, `.ed-delivery-marker`, `.tp-cue`, `.pv-cue` and `.pc-title` (a rule that went with the page's title line on 2026-09-26).
    - Every element that truncates or clamps writer text takes `dir` from its text (`autoDir`), so the ellipsis falls at the logical end: the Promise strip's halves, the short frames' titles, the Trash titles, the packaging preview's title and snippet, and the preview's quote.
    - Arabic body text takes 0.1 more leading than Latin (Material's figure; the UAE's guide sets none, and the pass records both).
-4. **One rule for digits in the chrome:** Western digits, `en-US`, wherever the chrome counts: the Inspector, the status bar, the prompter and version history. The writer's own outputs follow the hand-off's Numerals choice, as today.
+4. **One rule for digits in the chrome:** Western digits, `en-US`, wherever the chrome counts: the Inspector, the status bar, the prompter and version history. The writer's own outputs follow the hand-off's Numerals choice, as today. The chrome's dates are in English too, whatever the browser's language, in the reader's own country's form where the browser is in English (`shared/when.ts`).
 5. **An Arabic title stays Arabic in its file names.** The zip already writes the UTF-8 flag (the production-naming entry, Part 2), so `untitled.*` goes. Help says what the file names now are.
 
 ## Units

@@ -9,7 +9,7 @@ import { Tooltip } from '@/shared/Tooltip'
 // useInlineRename moved is named in ADR 0138 as the follow-up if a third page needs it.
 import { ContextMenu } from '@/pages/editor/ContextMenu'
 import { type MenuBarItem } from '@/pages/editor/MenuBar'
-import { relativeTime } from './library-format'
+import { relativeTime } from '@/shared/when'
 import { cardFacts, type CardFact, type ProjectRowModel } from './projectsView'
 import { useInlineRename } from '@/shared/useInlineRename'
 import { formatShortcut } from '@/shared/shortcutLabel'

@@ -20,7 +20,7 @@ import type { SharedProjectListing } from '@/features/sharing/sharingClient'
 import { collectionsView, projectContents, type ClientSnapshot, type ProjectContents } from '@katib/core/sharedProject'
 import { tooltipTextOf } from '@/testTooltip'
 import { LibraryPage } from './LibraryPage'
-import { relativeTime } from './library-format'
+import { relativeTime } from '@/shared/when'
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean | undefined

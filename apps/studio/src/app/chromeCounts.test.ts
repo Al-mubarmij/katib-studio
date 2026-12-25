@@ -33,9 +33,6 @@ const KEPT: { file: string; call: string; why: string }[] = [
     call: "cap.max.toLocaleString('en-US')",
     why: 'the hand-off packet: the writer\'s output, whose digits the Numerals choice then maps (localizeDigits)',
   },
-  { file: 'apps/studio/src/shared/persistence/backupFolderStore.ts', call: 'time.toLocaleString()', why: 'a date, not a count' },
-  { file: 'apps/studio/src/pages/editor/LineageLine.tsx', call: 'date.toLocaleString()', why: 'a date, not a count' },
-  { file: 'apps/studio/src/pages/editor/EditorPage.tsx', call: 'Date(backedUpAt).toLocaleString()', why: 'a date, not a count' },
 ]
 
 /** `x.toLocaleString()`, `x.toLocaleString(undefined)` or `x.toLocaleString('en-US')`. */

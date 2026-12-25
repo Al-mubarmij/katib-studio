@@ -16,6 +16,7 @@
  */
 import { isNamedVersion, type DocumentVersion } from '@katib/core'
 import type { HistoryPerson, HistoryVersion } from '@katib/core/sharedProject'
+import { DAY_AND_TIME, when } from '@/shared/when'
 
 export interface SavedEntry {
   readonly kind: 'saved'
@@ -71,7 +72,7 @@ function newestFirst(a: HistoryEntry, b: HistoryEntry): number {
 
 /** A version's date and time. */
 export function whenLabel(at: number): string {
-  return new Date(at).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
+  return when(at, DAY_AND_TIME)
 }
 
 /** The name a restore gives the version it makes (the S-7 brief). */

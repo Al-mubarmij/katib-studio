@@ -10,6 +10,7 @@ import { RuntimeTargetPointer } from '../RuntimeTargetPointer'
 import { type BriefFileImportOutcome } from '@/features/session/StudioProvider'
 import type { PhoneBriefSeam } from './PhoneBrief'
 import type { PrepSheetSeam } from './usePrepSheet'
+import { DAY_AND_YEAR, when } from '@/shared/when'
 
 // Under 600, the phone's own screen (ADR 0247 P3E; the phone design's §7.13), fetched only
 // there (ADR 0129's budget); the desk never loads it — the same lazy seam `PublishView`
@@ -305,14 +306,12 @@ function ReadBackMark({
 }
 
 /**
- * `YYYY-MM-DD` as a person reads it, in their own locale. A stamp that will not parse is
+ * `YYYY-MM-DD` as a person reads it. A stamp that will not parse is
  * shown as it was stored rather than as an em dash: the writer's own record is a better
  * answer than a placeholder for something that is really there.
  */
 export function readableDay(stamp: string): string {
-  const day = new Date(`${stamp}T00:00:00`)
-  if (Number.isNaN(day.getTime())) return stamp
-  return day.toLocaleDateString([], { year: 'numeric', month: 'short', day: 'numeric' })
+  return when(`${stamp}T00:00:00`, DAY_AND_YEAR, stamp)
 }
 
 /**

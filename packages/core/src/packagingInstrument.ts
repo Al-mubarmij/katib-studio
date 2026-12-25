@@ -13,6 +13,7 @@
  */
 import { materialCredit, type MaterialItem, type Section, type StudioDocument } from './document'
 import { screenNotesOfKind, shortPlanFor, type Deliverables } from './documentDeliverables'
+import { englishLocale } from './englishLocale'
 import { formatChapterStamp, primaryOptionText, type Packaging } from './packaging'
 import { frontTimes, runtimeMinutesForText } from './runtime'
 
@@ -38,11 +39,9 @@ export function setPremiereAt(packaging: Packaging, value: string): Packaging {
  * hour that went in. A value that is not a moment at all prints ITSELF rather than
  * becoming "Invalid Date": the studio would rather show you exactly what it holds.
  *
- * The reader's own locale decides the words and the numerals, which is the same
- * `toLocaleString` convention every other date the studio prints already follows
- * (`VersionsTab`, `LineageLine`, the save stamp) — one pattern, not a second one.
+ * In English, or in the Arabic of a file that goes out in it.
  */
-export function premiereTimeText(value: string | undefined): string {
+export function premiereTimeText(value: string | undefined, arabic = false): string {
   const raw = (value ?? '').trim()
   if (!raw) return ''
   const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(raw)
@@ -52,7 +51,7 @@ export function premiereTimeText(value: string | undefined): string {
     Number(year), Number(month) - 1, Number(day), Number(hour), Number(minute),
   )
   if (Number.isNaN(at.getTime())) return raw
-  return at.toLocaleString([], { dateStyle: 'long', timeStyle: 'short' })
+  return at.toLocaleString(arabic ? 'ar' : englishLocale(), { calendar: 'gregory', dateStyle: 'long', timeStyle: 'short' })
 }
 
 /**

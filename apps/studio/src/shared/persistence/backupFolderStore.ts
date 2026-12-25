@@ -7,6 +7,7 @@ import {
 } from './db'
 import { suggestedKtbFileName } from './ktbFileName'
 import type { KtbBundle } from '@katib/core'
+import { when } from '@/shared/when'
 
 /**
  * backupFolderStore — the automatic `.ktb` safety copy's OWN state (ADR 0115): the
@@ -291,11 +292,6 @@ export function recordBackupFailure(projectId: string, at: string, reason: strin
 
 /* ---- the one sentence the Preferences pane reads ------------------------------ */
 
-function formatBackupTime(iso: string): string {
-  const time = new Date(iso)
-  return Number.isNaN(time.getTime()) ? '' : time.toLocaleString()
-}
-
 /**
  * The Preferences ▸ Backups "Automatic backups" fact, in every reachable state —
  * written ONCE so the pane cannot say something the engine's own state disagrees
@@ -320,15 +316,15 @@ export function describeAutomaticBackup(status: BackupFolderStatus, record: Last
     (successAt === undefined || Date.parse(record.lastFailureAt) > Date.parse(successAt))
   if (status.kind === 'paused') {
     const paused = `Paused — reconnect “${status.name}” to resume automatic backups.`
-    return successAt ? `${paused} Last backup: ${formatBackupTime(successAt)}.` : paused
+    return successAt ? `${paused} Last backup: ${when(successAt)}.` : paused
   }
   if (failureIsNewer && record.lastFailureAt) {
-    return `Last backup failed ${formatBackupTime(record.lastFailureAt)} — ${
+    return `Last backup failed ${when(record.lastFailureAt)} — ${
       record.lastFailureReason ?? 'unknown reason'
     }.`
   }
   if (successAt) {
-    return `Last backup: ${formatBackupTime(successAt)} to “${status.name}”.`
+    return `Last backup: ${when(successAt)} to “${status.name}”.`
   }
   return `Connected to “${status.name}”. No backup written yet.`
 }

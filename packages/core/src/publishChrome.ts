@@ -39,6 +39,7 @@
  * native speaker. ADR 0101 and `HANDOFF.md` both say so; treat every Arabic string as
  * needing owner verification before relying on it for real delivery.
  */
+import { englishLocale } from './englishLocale'
 import { toNumerals } from './numerals'
 import type { Section } from './document'
 import type { Format } from './types'
@@ -447,6 +448,6 @@ export function inCalendar(written: string, date: Date, language: PublishLanguag
   const hijri = hijriDay(date, language)
   if (language.calendar === 'both') return arabic ? `${hijri} الموافق ${gregorian}` : `${gregorian} (${hijri})`
   if (!timed) return hijri
-  const time = date.toLocaleTimeString(arabic ? 'ar' : [], { hour: 'numeric', minute: '2-digit' })
+  const time = date.toLocaleTimeString(arabic ? 'ar' : englishLocale(), { hour: 'numeric', minute: '2-digit' })
   return `${hijri}${arabic ? '،' : ','} ${localizeDigits(time, language)}`
 }

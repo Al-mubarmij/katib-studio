@@ -40,6 +40,7 @@ import { useWrites } from '@/shared/projectLimit'
 import { StudioWindow } from '@/shared/StudioWindow'
 import { useInlineConfirm } from '@/shared/useInlineConfirm'
 import { readSentPages, writeSentPages, type SentPage } from './sentPages'
+import { DAY_AND_YEAR, when } from '@/shared/when'
 
 const client = () => import('./pagesClient')
 
@@ -76,7 +77,7 @@ export interface SendPageWindowProps {
   now?: () => number
 }
 
-const shownDate = (iso: string) => new Date(iso).toLocaleDateString([], { year: 'numeric', month: 'short', day: 'numeric' })
+const shownDate = (iso: string) => when(iso, DAY_AND_YEAR)
 
 /** Whether a link no longer opens: past its date. */
 export function hasExpired(page: SentPage, now: number): boolean {

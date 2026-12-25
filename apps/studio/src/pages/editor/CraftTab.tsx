@@ -72,6 +72,7 @@ import { ChipRadioGroup } from './ChipRadioGroup'
 import { CraftCardBox } from './CraftCardBox'
 import { tabButtonId, tabPanelId, TabStrip, type TabSpec } from './TabStrip'
 import './craft.css'
+import { DAY, when } from '@/shared/when'
 
 /**
  * The CRAFT drawer — the third and last tab of the right dock (ADR 0013 budget: ≤3,
@@ -255,13 +256,6 @@ export function writeCraftView(view: CraftView, viewState: KeyValueStore): void 
 /** A percentage, said the way a writer reads it: "at 50%" or "50–75%". */
 const positionLabel = (at: number, to?: number): string =>
   to === undefined ? `at ${at}%` : `${at}–${to}%`
-
-/** "12 Feb" — plain and short; the list is browsed, not audited. */
-function whenSaved(iso: string): string {
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return ''
-  return d.toLocaleDateString([], { month: 'short', day: 'numeric' })
-}
 
 
 /* ========================================================================== */
@@ -914,7 +908,7 @@ function WordingRules({
             <p className="ed-craft-rule-foot">
               {rule.changed && (
                 <span id={changedId} className="w-meta">
-                  Changed {whenSaved(rule.changed)}
+                  Changed {when(rule.changed, DAY)}
                 </span>
               )}
               <button
@@ -976,8 +970,8 @@ function SparkCard() {
       />
       {spark && (
         <p className="w-meta ed-craft-from">
-          Written {whenSaved(spark.writtenAt)}
-          {spark.rewrittenAt ? ` · rewritten ${whenSaved(spark.rewrittenAt)}` : ''}
+          Written {when(spark.writtenAt, DAY)}
+          {spark.rewrittenAt ? ` · rewritten ${when(spark.rewrittenAt, DAY)}` : ''}
         </p>
       )}
     </CraftCardBox>
@@ -1203,7 +1197,7 @@ function MemoryPanel({
               </span>
               <span className="w-meta ed-craft-line-from">
                 <Bidi>{line.docTitle || 'Untitled'}</Bidi>
-                {` · ${whenSaved(line.savedAt)}`}
+                {` · ${when(line.savedAt, DAY)}`}
               </span>
               <button
                 type="button"

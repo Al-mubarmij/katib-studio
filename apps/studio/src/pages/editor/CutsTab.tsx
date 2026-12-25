@@ -27,27 +27,13 @@ import { type Cut } from '@/shared/persistence/cutsStore'
 import './takes.css'
 import { FailedLine } from '@/shared/NoticeToast'
 import { useWrites } from '@/shared/projectLimit'
+import { relativeTime } from '@/shared/when'
 
 interface CutsTabProps {
   /** The active document's cuts, newest first. */
   cuts: Cut[]
   /** Put one back; why it could not come back, or null. */
   onRestore: (cutId: string) => string | null
-}
-
-/** "3 minutes ago" — a plain relative time, computed at render (no live ticking). */
-export function relativeTime(iso: string): string {
-  const then = new Date(iso).getTime()
-  if (Number.isNaN(then)) return ''
-  const seconds = Math.round((Date.now() - then) / 1000)
-  const rtf = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' })
-  if (seconds < 60) return rtf.format(-seconds, 'second')
-  const minutes = Math.round(seconds / 60)
-  if (minutes < 60) return rtf.format(-minutes, 'minute')
-  const hours = Math.round(minutes / 60)
-  if (hours < 24) return rtf.format(-hours, 'hour')
-  const days = Math.round(hours / 24)
-  return rtf.format(-days, 'day')
 }
 
 /**

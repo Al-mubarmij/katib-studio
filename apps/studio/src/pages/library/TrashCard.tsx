@@ -36,7 +36,7 @@ import { useId, useState, type ComponentType, type ReactNode, type RefObject } f
 import { Bidi } from '@katib/ui'
 import { Tooltip } from '@/shared/Tooltip'
 import { useInlineConfirm } from '@/shared/useInlineConfirm'
-import { relativeTime } from './library-format'
+import { relativeTime } from '@/shared/when'
 
 /**
  * One deleted thing: a writer's own document or project, or a shared project in its owner's

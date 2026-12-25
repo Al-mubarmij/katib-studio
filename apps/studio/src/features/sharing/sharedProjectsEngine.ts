@@ -146,6 +146,7 @@ import { checkForAppUpdate } from '@/shared/pwa/registerStudioSw'
 import { ProjectConnection } from './projectConnection'
 import { SERVER_URL } from './sharingClient'
 import { STORAGE_TOLD_KEY } from './storageAlerts'
+import { TIME, when } from '@/shared/when'
 
 /** One section move, as the server takes it: this section before that one, or at the end. */
 export interface SectionMove {
@@ -1062,7 +1063,7 @@ export function createSharedProjectsDoor(
     const document = readDocument(held.client, documentId, codec.read(before))
     if (!document) return
     const at = new Date()
-    const label = `Offline changes, ${at.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+    const label = `Offline changes, ${when(at, TIME)}`
     const version = makeVersion(document, at.toISOString(), label)
     send(held, versionChanges(documentId, version))
     emit({ kind: 'versions', documentId })

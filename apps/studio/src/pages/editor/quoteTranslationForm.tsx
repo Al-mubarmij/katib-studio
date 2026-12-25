@@ -16,6 +16,7 @@ import { AccountReactContext } from '@/features/account/react/AccountContext'
 import { useStudio } from '@/features/session/StudioProvider'
 import { useWrites } from '@/shared/projectLimit'
 import { StudioStorageContext } from '@/shared/persistence/studioStorage'
+import { when } from '@/shared/when'
 
 export const ADD_TRANSLATION = 'Add a translation'
 export const ATTESTED = 'Attested'
@@ -61,7 +62,7 @@ function useSigner(): { name: string; typed: boolean; type: (name: string) => vo
 export const TranslationLine = ({ attested }: Pick<QuoteTranslation, 'attested'>) =>
   attested ? (
     <>
-      Translation: <Bidi>{attested.by}</Bidi>, {new Date(attested.on).toLocaleDateString([], { dateStyle: 'long' })}
+      Translation: <Bidi>{attested.by}</Bidi>, {when(attested.on, { dateStyle: 'long' })}
     </>
   ) : (
     DRAFT

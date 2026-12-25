@@ -78,7 +78,7 @@ import { autoDir, Bidi, cn } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import { KeywordField } from '@/pages/editor/KeywordField'
-import { relativeTime, roleLabel, shortCommentText, useLaneCarriers } from '@/pages/editor/InspectorTab'
+import { roleLabel, shortCommentText, useLaneCarriers } from '@/pages/editor/InspectorTab'
 import { type MenuBarAction, type MenuBarItem } from '@/pages/editor/MenuBar'
 import { useExactQuotes } from '@/pages/editor/useExactQuotes'
 import { useFetched } from '@/pages/editor/useFetched'
@@ -99,6 +99,7 @@ import { MoreButton } from './MoreButton'
 import { SegmentedControl } from './SegmentedControl'
 import './propertiesSheet.css'
 import { useWrites } from '@/shared/projectLimit'
+import { DAY_AND_TIME, relativeTime, when } from '@/shared/when'
 
 /** Craft's pages, fetched the first time a phone opens one, as the desk's drawer is. */
 const CraftPage = lazy(() => import('./propertiesCraft').then((m) => ({ default: m.CraftPage })))
@@ -190,13 +191,6 @@ const titleOfSection = (section: Pick<Section, 'title'>): string => section.titl
 /** A take as the desk's menu names it: the writer's name for it, else when it was left and its words. */
 const takeLabel = (take: Take): string =>
   take.name.length > 0 ? take.name : `${relativeTime(take.createdAt)} · ${shortCommentText(take.preview, 40) || '—'}`
-
-/** "Sep 26, 6:47 PM", the desk's Created and Updated. */
-function formatDate(iso: string): string {
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return '—'
-  return d.toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
-}
 
 export function PhoneProperties(props: PhonePropertiesProps) {
   const { onClose, tab, onTab, section, reveal, onRevealed, heldBeatComposerOpen, onHeldBeatComposerOpenChange } = props
@@ -940,8 +934,8 @@ function DocumentGroup({ readout, promise, push }: PhonePropertiesProps & { push
           ) : null}
         </>
       ) : null}
-      <FactRow label="Created" value={formatDate(activeDocument.createdAt)} />
-      <FactRow label="Updated" value={formatDate(activeDocument.updatedAt)} />
+      <FactRow label="Created" value={when(activeDocument.createdAt, DAY_AND_TIME, '—')} />
+      <FactRow label="Updated" value={when(activeDocument.updatedAt, DAY_AND_TIME, '—')} />
     </ListGroup>
   )
 }
