@@ -108,7 +108,8 @@ import { isTranslatorNotesEmpty, type TranslatorNotes } from './translatorNotes'
 // TYPE only, and the edge runs one way at runtime: `findingDismissals.ts` reads this
 // module's document, never the reverse (ADR 0177).
 import { type FindingDismissal } from './findingDismissals'
-import { isSpokenSurface, type Format } from './types'
+import { isSpokenSurface, type Format, type Said } from './types'
+import { partLength, plansLengths } from './plannedLength'
 import { type SectionRead } from './sectionRead'
 import { placeSourceNeeds, sourceNeedAfterEdit, withoutSourceNeeds, type SourceNeed } from './sourceNeeds'
 import { seedStructure } from './structureInLanguage'
@@ -240,6 +241,12 @@ export interface Section {
   /** How long it took read aloud, kept from a rehearsal (ADR 0257 VD-8). Optional and
    *  residue-free; read through `sectionReadOf` (`sectionRead.ts`). */
   read?: SectionRead
+  /** How this part is said, kept only where it is other than its Format says (ADR 0238). Read it
+   *  through `saidOf`. */
+  spoken?: Said
+  /** The time the writer gives this part, in whole seconds (ADR 0238). Read it through
+   *  `plannedSecondsOf`. */
+  plannedSeconds?: number
   /** Words of it that still need a source (ADR 0257 VD-15), a property a mark, by the mark's id. */
   [need: `need:${string}`]: SourceNeed
 }
@@ -3561,12 +3568,22 @@ export function heldBeatSeconds(doc: StudioDocument, format: Format | null | und
   return validHeldBeats(doc).reduce((total, beat) => total + beat.durationSeconds, 0)
 }
 
+/** The same, for one section. */
+export function heldBeatSecondsIn(doc: StudioDocument, sectionId: string, format: Format | null | undefined): number {
+  if (!declaresHeldBeats(format)) return 0
+  return validHeldBeats(doc)
+    .filter((beat) => beat.sectionId === sectionId)
+    .reduce((total, beat) => total + beat.durationSeconds, 0)
+}
+
 /** Word-derived speaking proxy plus exact writer-entered held silence. */
 export function documentPlayableRuntimeMinutes(
   doc: StudioDocument,
   wpm: number,
   format: Format | null | undefined,
 ): number {
+  // A Format whose parts have lengths adds up its parts' (ADR 0238).
+  if (plansLengths(format)) return doc.sections.reduce((sum, section) => sum + sectionPlayableRuntimeMinutes(doc, section, wpm, format), 0)
   return documentRuntimeMinutes(doc, wpm) + heldBeatSeconds(doc, format) / 60
 }
 
@@ -3588,6 +3605,8 @@ export function reelWordCount(doc: StudioDocument): number {
  * It exists because a marked Short is one section and a writer comparing four of them
  * needs each one's length, not the total (ADR 0030). `reelRuntimeMinutes` below reduces
  * over it rather than repeating the arithmetic, so the parts always add up to the whole.
+ *
+ * Where the Format's parts have a length of their own, it is that (`plannedLength.ts`, ADR 0238).
  */
 export function sectionPlayableRuntimeMinutes(
   doc: StudioDocument,
@@ -3595,13 +3614,15 @@ export function sectionPlayableRuntimeMinutes(
   wpm: number,
   format?: Format | null,
 ): number {
-  const heldSeconds = declaresHeldBeats(format)
-    ? validHeldBeats(doc)
-        .filter((beat) => beat.sectionId === section.id)
-        .reduce((total, beat) => total + beat.durationSeconds, 0)
-    : 0
+  const heldSeconds = heldBeatSecondsIn(doc, section.id, format)
+  if (plansLengths(format)) return (partLength(section, format, wpm, heldSeconds)?.seconds ?? 0) / 60
   return runtimeMinutesForText(section.body, wpm) + heldSeconds / 60
 }
+
+/** A section's time as the Outline and the lanes state it: its words', which leave its held
+ *  silence out, or where parts have a length of their own, that (ADR 0238). */
+export const sectionMinutes = (doc: StudioDocument, section: Section, wpm: number, format: Format | null | undefined): number =>
+  plansLengths(format) ? sectionPlayableRuntimeMinutes(doc, section, wpm, format) : runtimeMinutesForText(section.body, wpm)
 
 /**
  * Total runtime minutes across the MARKED sections only, at a given tempo — the same

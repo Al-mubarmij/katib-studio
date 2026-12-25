@@ -1,5 +1,5 @@
 import { type CSSProperties, type ReactNode, useMemo } from 'react'
-import { formatHeldSeconds, formatSeconds, type DocTakes, type StudioDocument, type TimelineLane } from '@katib/core'
+import { formatHeldSeconds, formatSeconds, type DocTakes, type Format, type StudioDocument, type TimelineLane } from '@katib/core'
 import { Bidi } from '@katib/ui'
 import { Tooltip } from '@/shared/Tooltip'
 import type { CanvasBodySelection } from './canvas/useProseCanvas'
@@ -71,6 +71,8 @@ interface TimelineLanesProps {
    * until it is handed one. Absent on every Format that declares no ladder.
    */
   ladderId?: string
+  /** The document's Format, whose parts may have a length of their own (ADR 0238). */
+  format?: Format | null
 }
 
 interface SectionCardProps {
@@ -130,6 +132,7 @@ export function TimelineLanes({
   takes,
   tempoWpm,
   ladderId,
+  format,
 }: TimelineLanesProps) {
   // A malformed third-party pack should not duplicate a lane, but its declaration order
   // otherwise remains authoritative.
@@ -154,7 +157,7 @@ export function TimelineLanes({
   const motifs = useFetched(marked, loadMotifs)
 
   if (declared.length === 0) return null
-  const context = { takes, tempoWpm, ladderId }
+  const context = { takes, tempoWpm, ladderId, format }
 
   return (
     <div className="ed-timeline" aria-label="Timeline lanes">

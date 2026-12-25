@@ -41,15 +41,21 @@ import {
   chromeCount,
   countWords,
   firstStrongDirection,
+  formatLength,
   formatSeconds,
   isSpokenSurface,
   openingLine,
+  partLength,
+  plansLengths,
   runtimeMinutesForText,
   runtimeTargetOf,
   needsInWords,
   sectionReadOf,
+  sectionPlayableRuntimeMinutes,
   targetReadout,
+  type Format,
   type Section,
+  type StudioDocument,
 } from '@katib/core'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import { useStudio } from '@/features/session/StudioProvider'
@@ -110,6 +116,8 @@ export interface OutlineSheetProps {
   currentId: string | null
   /** The length, the format's own unit first ("4 min run · 576 words"). */
   headLine: string
+  /** The head line takes a second line where one is too short for it. */
+  wraps?: boolean
   /** The filter, or null while every section shows. */
   filter: OutlineFilter | null
   /** What this document can be filtered by: Shorts where the format has them, and its keywords. */
@@ -152,6 +160,10 @@ function lineWithRead(line: OutlineEntry['line'], section: Section): OutlineEntr
   return { ...line, facts: [...line.facts, ...(needs ? [needs] : []), ...(read ? [`read ${readTime(section, read)}`] : [])] }
 }
 
+/** The time a part is given (ADR 0238), or nothing while it has none. */
+const partTime = (document: StudioDocument, section: Section, format: Format, tempo: number): string =>
+  partLength(section, format, tempo)?.open === false ? formatLength(sectionPlayableRuntimeMinutes(document, section, tempo, format) * 60) : ''
+
 /**
  * The Outline from the page's own facts: the document's length at its head, with its runtime
  * target where a spoken format has one set (the status bar's words); each section's small line
@@ -178,13 +190,13 @@ export function CanvasOutlineSheet({ sections, threads, info, promises, heldBeat
         }
         return {
           id: section.id,
-          line: lineWithRead(facts ? line.words(facts, marks) : { role: '', tags: [], facts: [] }, section),
+          line: lineWithRead(facts ? line.words({ ...facts, typeLine: undefined }, marks) : { role: '', tags: [], facts: [] }, section),
           title: section.title.trim() || 'Untitled section',
           opening: openingLine(section.body),
-          length: spoken ? formatSeconds(runtimeMinutesForText(section.body, tempo) * 60) : `${chromeCount(countWords(section.body))} words`,
+          length: activeDocument && plansLengths(activeFormat) ? partTime(activeDocument, section, activeFormat, tempo) : spoken ? formatSeconds(runtimeMinutesForText(section.body, tempo) * 60) : `${chromeCount(countWords(section.body))} words`,
         }
       }),
-    [sections, info, promises, heldBeats, line, spoken, tempo],
+    [sections, info, promises, heldBeats, line, spoken, activeDocument, activeFormat, tempo],
   )
   const { filter } = sheet
   const shown = useMemo(() => {
@@ -197,6 +209,7 @@ export function CanvasOutlineSheet({ sections, threads, info, promises, heldBeat
       entries={entries}
       shown={shown}
       headLine={headLine}
+      wraps={plansLengths(activeFormat)}
       choices={{
         shorts: activeFormat?.reelCapable === true,
         keywords: activeFormat?.timelineLanes.includes('threads') === true ? threads : [],
@@ -213,6 +226,7 @@ export function OutlineSheet({
   shown,
   currentId,
   headLine,
+  wraps,
   filter,
   choices,
   onFilter,
@@ -287,7 +301,7 @@ export function OutlineSheet({
         >
           {/* One run of text, so the space before the second figure is kept (a flex box
               drops a space that starts one of its items). */}
-          <span className="phone-outline__length-text">
+          <span className={cn('phone-outline__length-text', wraps && 'phone-outline__length-text--whole')}>
             {headAt < 0 ? head : head.slice(0, headAt)}
             {headAt < 0 ? null : <span className="phone-outline__length-rest">{head.slice(headAt)}</span>}
           </span>

@@ -30,14 +30,6 @@
   flex: none;
 }
 
-/* ---- the manuscript mark ------------------------------------------------ */
-/* Inside .ed-section-tools, so it inherits that row's hover/focus reveal and adds
-   nothing permanent to the canvas. Sized to match .ed-takes-chip beside it. */
-/* `.ed-chip --outline --mark` (editor.css) draws it, exactly like the mark beside it. */
-.ed-reel-chip {
-  flex: none;
-}
-
 /* ---- the Shorts lens (module and classes keep the `reel` id) ------------- */
 /* The marked material read end to end, in the manuscript's own reading voice — the
    same column, the same serif, just nothing but the marked sections. */

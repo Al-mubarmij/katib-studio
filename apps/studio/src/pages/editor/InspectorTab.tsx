@@ -31,6 +31,7 @@ import {
   heldBeatsForSection,
   formatTwoClocks,
   isSpokenSurface,
+  plansLengths,
   statesAPace,
   readingClockMethod,
   lostTakes,
@@ -1550,6 +1551,8 @@ function TwoClocksRow() {
   // shown as zero, the same posture ADR 0169 took for the runtime target on a Format
   // nobody speaks.
   if (!statesAPace(activeFormat)) return null
+  // A piece whose parts have lengths says its time in its Length row (ADR 0238).
+  if (plansLengths(activeFormat)) return <Read of={activeDocument} />
   const basis = speakingClockBasis(activeDocument, activeFormat, pace)
   return (
     <>
@@ -1794,7 +1797,7 @@ function TargetGroup() {
               <span className="w-meta ed-insp-unit">words a minute</span>
             </span>
           </div>
-          <Row label="Words">
+          {plansLengths(activeFormat) ? null : <><Row label="Words">
             {chromeCount(readout.words)} of{' '}
             {chromeCount(readout.budgetWords)}
             {readout.over
@@ -1802,9 +1805,9 @@ function TargetGroup() {
               : ` — ${chromeCount(readout.remainingWords)} to go`}
           </Row>
           <Row label="Plays">≈ {formatMinutes(readout.playsMinutes)}</Row>
-          <p className="w-note ed-insp-note">{basis ? targetMethod(basis, readout) : null}</p>
+          <p className="w-note ed-insp-note">{basis ? targetMethod(basis, readout) : null}</p></>}
         </>
-      ) : (
+      ) : plansLengths(activeFormat) ? null : (
         <p className="w-note ed-insp-note">
           No runtime target yet. Enter the runtime you are aiming at and this says how
           many words that is — a guide.
@@ -2084,7 +2087,7 @@ export function InspectorTab({
                 constant, ignoring the 240 the Format itself declares (ADR 0169). Words
                 above is the count those Formats are actually measured in, and the Document
                 card's Time row gives the whole piece's reading estimate. */}
-            {isSpokenSurface(format) ? (
+            {isSpokenSurface(format) && !plansLengths(format) ? (
               <Row label="Runtime">≈ {formatMinutes(runtimeMinutesForText(section.body, tempo))}</Row>
             ) : null}
             {activeDocument ? <Read of={activeDocument} section={section} /> : null}

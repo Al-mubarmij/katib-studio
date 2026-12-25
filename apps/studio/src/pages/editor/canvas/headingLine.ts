@@ -50,8 +50,12 @@ export interface SectionToolsSpec {
   build: () => HTMLElement
 }
 
+/** What a type of project says after a title (`typeParts.ts`), built again when its key changes. */
+export type HeadingNote = SectionToolsSpec
+
 /** What a heading's decorations may tell its node view. */
 interface HeadingLineSpec {
+  headingNote?: HeadingNote
   headingDir?: ParagraphDirection
   sectionTools?: SectionToolsSpec
   /** The role's word on a shared project's page, where the heading's attribute stays empty. */
@@ -137,6 +141,7 @@ function specOf(decorations: readonly Decoration[]): HeadingLineSpec {
     const spec = decoration.spec as HeadingLineSpec
     if (spec.headingDir) merged.headingDir = spec.headingDir
     if (spec.sectionTools) merged.sectionTools = spec.sectionTools
+    if (spec.headingNote) merged.headingNote = spec.headingNote
     if (typeof spec.marker === 'string') merged.marker = spec.marker
   }
   return merged
@@ -179,6 +184,8 @@ export const headingLineView: NodeViewConstructor = (initial, _view, _getPos, de
   line.append(h2)
   let tools: HTMLElement | null = null
   let toolsKey = ''
+  let note: HTMLElement | null = null
+  let noteKey = ''
 
   const apply = () => {
     const dir = spec.headingDir
@@ -189,6 +196,13 @@ export const headingLineView: NodeViewConstructor = (initial, _view, _getPos, de
     // The title's own span keeps `auto` while it has a letter to read; when it has none it
     // follows the line, so an empty title's caret stands at the line's start.
     text.dir = dir && firstStrongDirection(node.textContent) === null ? dir : 'auto'
+    // After the title and outside the heading, whose name stays the role's word and the title.
+    if (spec.headingNote?.key !== noteKey || (note && !spec.headingNote)) {
+      note?.remove()
+      note = spec.headingNote?.build() ?? null
+      noteKey = spec.headingNote?.key ?? ''
+      if (note) h2.after(note)
+    }
     const wanted = spec.sectionTools
     if (!wanted) {
       tools?.remove()
@@ -234,6 +248,6 @@ export const headingLineView: NodeViewConstructor = (initial, _view, _getPos, de
     },
     // The tool row answers its own presses, as its widget did; the role's word is left to
     // the chrome's press handler, which opens the Inspector's Role select.
-    stopEvent: (event) => tools !== null && event.target instanceof Node && tools.contains(event.target),
+    stopEvent: (event) => event.target instanceof Node && [tools, note].some((own) => own?.contains(event.target as Node)),
   }
 }

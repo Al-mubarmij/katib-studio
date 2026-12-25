@@ -15,7 +15,9 @@ import { materialCredit, type MaterialItem, type Section, type StudioDocument } 
 import { screenNotesOfKind, shortPlanFor, type Deliverables } from './documentDeliverables'
 import { englishLocale } from './englishLocale'
 import { formatChapterStamp, primaryOptionText, type Packaging } from './packaging'
+import { partLength, plansLengths } from './plannedLength'
 import { frontTimes, runtimeMinutesForText } from './runtime'
+import type { Format } from './types'
 
 /**
  * Set or clear the premiere moment (ADR 0144). Residue-free: clearing the control
@@ -155,6 +157,8 @@ export interface ChapterClock {
   speakingWpm: number
   /** Exact writer-entered held silence for one section, or 0 when unsupported. */
   heldSecondsForSection?: (sectionId: string) => number
+  /** The document's Format, whose parts may have a length of their own (ADR 0238). */
+  format?: Format | null
 }
 
 /**
@@ -178,7 +182,9 @@ export function derivedChapters(
   const held = clock.heldSecondsForSection ?? (() => 0)
   const exact = doc.sections.map(
     (section: Section) =>
-      runtimeMinutesForText(section.body, clock.speakingWpm) * 60 + held(section.id),
+      plansLengths(clock.format)
+        ? (partLength(section, clock.format, clock.speakingWpm, held(section.id))?.seconds ?? 0)
+        : runtimeMinutesForText(section.body, clock.speakingWpm) * 60 + held(section.id),
   )
   // The cumulative front-time derivation lives in core now (ADR 0051), so a chapter start
   // here and a marked Short's position elsewhere are the same arithmetic and cannot drift.

@@ -819,6 +819,9 @@ function parseSection(value: unknown, path: string): Section {
   // The section's kept read (ADR 0257 VD-8), as it came: every surface reads it through
   // `sectionReadOf`, to which a damaged one is none.
   if (value.read) section.read = value.read as SectionRead
+  // How it is said and the time it is given (ADR 0238), the same way (`saidOf`, `plannedSecondsOf`).
+  if (value.spoken !== undefined) section.spoken = value.spoken as Section['spoken']
+  if (value.plannedSeconds !== undefined) section.plannedSeconds = value.plannedSeconds as number
   // The words of it that still need a source (VD-15), the same way (`sourceNeedsOf`).
   for (const [key, need] of Object.entries(value)) if (key.startsWith('need:')) section[key as `need:${string}`] = need as SourceNeed
   return section

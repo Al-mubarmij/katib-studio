@@ -191,9 +191,19 @@ export interface LengthCap {
 }
 
 /** A named empty slot in a Format's structure template (Hook, Context, CTA…). */
+/** How a part of a spoken piece is said (ADR 0238): word for word, from notes, or unscripted. */
+export type Said = 'read' | 'notes' | 'free'
+
 export interface SectionSlot {
   role: string
   label: string
+  /**
+   * How a new part of this role is said, or `never` for one nobody says. A Format whose parts say
+   * it has a length for each (`plannedLength.ts`); one whose parts do not, a video's, has none.
+   */
+  said?: Said | 'never'
+  /** The length typed is something else's, a break's ads, and the part's words add their own. */
+  lengthApart?: true
   min?: number
   max?: number
   hint?: string

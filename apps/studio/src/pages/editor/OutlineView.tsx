@@ -11,13 +11,17 @@ import {
   chromeCount,
   countWords,
   coverageForDocument,
+  formatLength,
   formatMinutes,
   isSpokenSurface,
-  runtimeMinutesForText,
+  partLength,
+  plansLengths,
+  sectionMinutes,
   readTotal,
   needsInWords,
   sectionReadOf,
   type Format,
+  type PartLength,
   type SectionRead,
   type StudioDocument,
 } from '@katib/core'
@@ -90,6 +94,8 @@ interface Row {
   line: string
   words: number
   minutes: number
+  /** A part of an episode and the time it is given, or null where it has none (ADR 0238). */
+  part: PartLength | null | undefined
   read: SectionRead | undefined
   sources: string[]
   /** How many of its words need a source (ADR 0257 VD-15). */
@@ -153,13 +159,14 @@ export function OutlineView({ document: activeDocument, format: activeFormat, ma
       role: marker(section),
       line: openingLine(section.body),
       words: countWords(section.body),
-      minutes: runtimeMinutesForText(section.body, tempo),
+      minutes: sectionMinutes(activeDocument, section, tempo, activeFormat),
+      part: plansLengths(activeFormat) ? partLength(section, activeFormat, tempo) : undefined,
       read: sectionReadOf(section),
       sources: (linkedBy.get(section.id) ?? []).map((id) => titles.get(id) ?? 'Untitled material'),
       needs: needsInWords(section),
       keywords: section.threads ?? [],
     }))
-  }, [sections, coverage, titles, marker, tempo])
+  }, [sections, coverage, titles, marker, activeDocument, activeFormat, tempo])
 
   // A column the open format has nothing for is not drawn, even where the writer ticked it:
   // Runtime and Your read are a spoken format's (the Inspector's rule), Keywords a format with the lane.
@@ -362,7 +369,7 @@ export function OutlineView({ document: activeDocument, format: activeFormat, ma
       case 'runtime':
         return (
           <td key={id} className="w-meta ed-outline-cell ed-outline-cell--number">
-            ≈ {formatMinutes(row.minutes)}
+            {row.part === undefined ? `≈ ${formatMinutes(row.minutes)}` : row.part?.open === false ? `${row.part.planned === undefined ? '≈ ' : ''}${formatLength(row.minutes * 60)}` : null}
           </td>
         )
       case 'read':

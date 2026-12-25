@@ -78,3 +78,4 @@ August 2026 is in [`reference/log-2026-08.md`](reference/log-2026-08.md). Septem
 | 2026-12-25 | — | fixed | On a phone, a tap in the empty space after a short Arabic line puts the caret at that line, no longer in the part below. In the margin beside a heading, the caret goes to the heading. | 0003 0247 | — |
 | 2026-12-25 | — | fixed | The Brief on a desk is filled from a file by one button in the studio’s own form, "Fill from a file…", as on a phone. It was the browser’s file field and a second button. | 0182 0237 | — |
 | 2026-12-25 | L8 | landed | P-1a: a podcast project opens with its own tree, Brief and Formats; its data and the Campaign’s load with a project of the kind, not at the start. Not offered yet. | 0238 0129 | — |
+| 2026-12-25 | L8 | landed | P-1b: a part of an episode says how it is said and how long it is given, and the episode’s length is the sum. Not offered yet. | 0238 0129 | — |

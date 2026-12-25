@@ -57,6 +57,14 @@ export function showDocuments(language: ShowLanguage): StudioDocument[] {
   ]
 }
 
+/** The interview with its first topic read for 11 minutes and its second from notes for 8. */
+export const withLengths = (documents: StudioDocument[]): StudioDocument[] =>
+  documents.map((document) =>
+    document.id === 'interview'
+      ? { ...document, sections: document.sections.map((section, at) => (at === 1 ? { ...section, spoken: 'read', plannedSeconds: 660, read: { seconds: 640, words: 5, on: '2026-12-20', mark: 1 } } : at === 2 ? { ...section, plannedSeconds: 480 } : section)) }
+      : document,
+  )
+
 export const showProject = (language: ShowLanguage) => ({
   id: 'show', title: SHOW[language].show, createdAt: NOW, updatedAt: NOW, sharedMaterials: [],
   documentIds: ['ideas', 'questions', 'template', 'interview', 'solo', 'guest'],

@@ -228,6 +228,7 @@ export function Shelf({
               // (ADR 0216). Undefined on every Format that declares none, which is every
               // Format but the sales page.
               ladderId={format?.sectionLadderId}
+              format={format}
             />
           </div>
         )}

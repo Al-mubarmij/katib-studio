@@ -32,15 +32,22 @@ _A pattern record (ADR 0237), written from `TEMPLATE.md` for the podcast's first
 - A part's time is the length typed for it. Where none is typed, a part that is read takes its words' time at the writer's pace and a part spoken from notes has none, and the total says how many parts have no length.
 - A length can be typed as 8, 8:30 or 0:45. A bare number is minutes, as everywhere else in the studio.
 - Each Format says how a new part of each role is said, so nothing is asked of the writer until they want it otherwise.
-- The heading carries how the part is said and its length after the title. A press on them goes to the Inspector.
+- The heading carries how the part is said and its length after the title, "≈" before a time that is only its words'. A press on them goes to its Length, ready to type over.
+- Return or leaving the field keeps a length, and an empty field takes it off. What cannot be read as one says so under the field, and Escape puts the last one back.
+- A break's length is the ads'. Its words are said going in and add their own time.
+- On a phone the small line over the title has the length alone. Said and Length are rows of Properties, and Said's choices are a page of their own.
+- A part nobody says, what the guest is told and the episode's place in its template, has neither.
 
 ## Differences
 
 | Element | Studio's words | Reason | Ruling |
 |---|---|---|---|
 | 1 | Length | A plain word; the trade's is an abbreviation. | the owner's plain-words rule, 2026-09-12 |
-| 2 | Words take | Beside a typed length. "Actual" is the recording's word, and there is none yet. | ADR 0238 |
-| 3 | Said: Word for word | The row's name and its first choice. | ADR 0238 |
+| 2 | Words take | Under a typed length, for a part read word for word. "Actual" is the recording's word, and there is none yet. | ADR 0238 |
+| 3 | Said | The row's name. | ADR 0238 |
+| 3 | Word for word | Its first choice. | ADR 0238 |
 | 4 | From notes | The ADR's words. | ADR 0238 |
 | 5 | Unscripted | "Free" reads as a price. | ADR 0238 |
 | 1 | + [n] with no length | After the total, while some part has none. | ADR 0004 |
+| 1 | + Type a length like 8 or 8:30. | Under the field, when what was typed cannot be read. No source shows what its field says. | ADR 0237 |
+| 1 | 0:00 | Greyed in the empty field of a part with no length: what it adds to the total, in the form it is typed in. A part read word for word shows its words' time there. | ADR 0238 |

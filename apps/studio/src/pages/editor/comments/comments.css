@@ -149,7 +149,8 @@
 }
 /* The box for a new comment: a card with a field in it, flat, one line under the field. */
 .ed-comment-compose textarea,
-.ed-comment-edit textarea {
+.ed-comment-edit textarea,
+.ed-comment-reply-form textarea {
   inline-size: 100%;
   min-block-size: 3rem;
   resize: vertical;
@@ -183,14 +184,6 @@
   gap: var(--w-space-2);
   padding-block-start: var(--w-space-2);
   border-block-start: 1px solid var(--w-line-hairline);
-}
-.ed-comment-reply-form textarea {
-  inline-size: 100%;
-  min-block-size: 3rem;
-  resize: vertical;
-  overflow: hidden;
-  background: transparent;
-  border-block-end: 1px solid var(--w-line-control);
 }
 
 /* The three dots: an icon-only button, the family the toolbar's own icon buttons are in. */

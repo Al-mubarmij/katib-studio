@@ -81,6 +81,8 @@ export interface SectionToolsInfo {
   roleWord?: string
   /** A capped section's count, in the Inspector's words ("6 characters left of 30."). */
   capLine?: string
+  /** What the project's type says of the part there (`TypeOnPage.smallLine`). */
+  typeLine?: string
   /**
    * False on a commenter's or a viewer's page: add and remove stay, greyed, as the menus'
    * section rows do (`needs: 'edit'`, ADR 0236 §1.8).

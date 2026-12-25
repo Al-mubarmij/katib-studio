@@ -12,6 +12,7 @@ import {
   type ProjectRepository,
   type StudioDocument,
   type Format,
+  plansLengths,
   statesAPace,
 } from '@katib/core'
 import { listFormats } from '@katib/packs'
@@ -460,8 +461,10 @@ describe('no surface resolves a pace of its own (ADR 0042 §1)', () => {
 describe('the reading figure follows the Format\u2019s own declaration (ADR 0215)', () => {
   it.each(listFormats())('$id shows a clock only if it states a pace', async (format: Format) => {
     await openScript(format.id, 'Katib\nDeewan\nMirqam')
-    expect(all('.ed-statusbar-clocks')).toHaveLength(statesAPace(format) ? 1 : 0)
-    expect(timeRow() !== undefined).toBe(statesAPace(format))
+    // An episode's parts are given their lengths, and those are its time (ADR 0238).
+    const clock = statesAPace(format) && !plansLengths(format)
+    expect(all('.ed-statusbar-clocks')).toHaveLength(clock ? 1 : 0)
+    expect(timeRow() !== undefined).toBe(clock)
   })
 
   it('leaves a clockless Format the number it IS measured in', async () => {

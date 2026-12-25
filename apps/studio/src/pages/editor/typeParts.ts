@@ -15,6 +15,7 @@ import { createContext, useContext, useEffect, useState, type ComponentType } fr
 import type { EditorState } from 'prosemirror-state'
 import type { Decoration } from 'prosemirror-view'
 import type { Format, Section, StudioDocument } from '@katib/core'
+import type { HeadingNote } from './canvas/headingLine'
 import type { MenuBarItem } from './MenuBar'
 import type { ReadBesidePaneProps } from './materials/ReadBesidePane'
 import type { useStudio } from '@/features/session/StudioProvider'
@@ -34,6 +35,8 @@ export interface TypeActs {
   goToSection: (documentId: string, sectionId: string) => void
   /** Where the caret is in the writing, or null outside it. */
   caret: () => { sectionId: string; position: number } | null
+  /** To the Inspector, on a part, with the caret in the control of this id. */
+  showField: (sectionId: string, id: string) => void
 }
 
 /** A page a phone's Properties pushes from a row: a list to choose from, a field. */
@@ -93,8 +96,13 @@ export interface TypeParts {
 }
 
 export interface TypeOnPage {
+  /** Changes with whatever the page draws from here, the headings' lines among it. */
   key: string
-  draw: (state: EditorState) => readonly Decoration[]
+  draw?: (state: EditorState) => readonly Decoration[]
+  /** What stands after a part's title, in its heading's line, on the desk. */
+  heading?: (sectionId: string) => HeadingNote | null
+  /** The same, in words, in the small line over a phone's title. */
+  smallLine?: (sectionId: string) => string | null
 }
 
 const PARTS: Readonly<Record<string, () => Promise<{ PARTS: TypeParts }>>> = {

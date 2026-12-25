@@ -52,7 +52,7 @@ States: sorted by one column, or by none; filtered, or showing every row.
 | 2 | [length] · [linked] of [total] section linked to a source | The same line for a page of one section. | ADR 0250 |
 | 7 | Resize [column] | The divider is a window splitter (`the-window-splitter.md`), and a splitter has a name. | ADR 0250 |
 | 3 | empty | The Opening line cell of a section with no words, as the old Skim lens wrote it. | ADR 0250 |
-| 3 | ≈ [minutes] | A Runtime cell: an estimate, marked as one, as the Inspector marks it. | ADR 0250 |
+| 3 | ≈ [minutes] | A Runtime cell: an estimate, marked as one, as the Inspector marks it. In a podcast it is the part's length to the second, without the sign once one is typed, and a part with none has an empty cell (`a-planned-length.md`). | ADR 0250, ADR 0238 |
 | 2 | This page has no sections yet. | The empty state; no source documents one. | ADR 0250 |
 | 6 | Move column left | A way to move a column without dragging (WCAG 2.2, 2.5.7), from the header's right-click. | ADR 0250 |
 | 6 | Move column right | As above. | ADR 0250 |

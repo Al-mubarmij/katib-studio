@@ -15,9 +15,11 @@ import {
   heldBeatsForSection,
   keptTakesFor,
   reelSections,
-  runtimeMinutesForText,
+  sectionMinutes,
   shotCoverage,
   type DocTakes,
+  type Format,
+  type Section,
   type StudioDocument,
   type TimelineLane,
 } from '@katib/core'
@@ -75,11 +77,6 @@ export function sectionTitle(title: string): string {
   return title.trim() || 'Untitled section'
 }
 
-/** The speaking clock for one section's words, in seconds, at the Format's tempo. */
-export function spokenSeconds(body: string, tempoWpm: number): number {
-  return runtimeMinutesForText(body, tempoWpm) * 60
-}
-
 /**
  * One card in a lane.
  *  · `section`: a stretch of the piece — its title, its opening line (empty when nothing is
@@ -107,6 +104,8 @@ export type LaneCard =
 export interface LaneContext {
   takes: DocTakes
   tempoWpm: number
+  /** The document's Format, whose parts may have a length of their own (ADR 0238). */
+  format?: Format | null
   /** The ladder the Format declares (`Format.sectionLadderId`, ADR 0216), for the Awareness lane. */
   ladderId?: string
 }
@@ -116,7 +115,8 @@ export interface LaneContext {
  * carded, so they have none here.
  */
 export function laneCards(document: StudioDocument, lane: TimelineLane, context: LaneContext): LaneCard[] {
-  const { takes, tempoWpm, ladderId } = context
+  const { takes, tempoWpm, ladderId, format } = context
+  const seconds = (section: Section) => sectionMinutes(document, section, tempoWpm, format) * 60
   const sectionCard = (
     section: StudioDocument['sections'][number],
     extra: { meta?: string; keywords?: readonly string[] } = {},
@@ -126,7 +126,7 @@ export function laneCards(document: StudioDocument, lane: TimelineLane, context:
     sectionId: section.id,
     title: sectionTitle(section.title),
     line: openingLine(section.body),
-    seconds: spokenSeconds(section.body, tempoWpm),
+    seconds: seconds(section),
     ...extra,
   })
 
@@ -152,7 +152,7 @@ export function laneCards(document: StudioDocument, lane: TimelineLane, context:
                 sectionId: payoff.id,
                 title: sectionTitle(payoff.title),
                 line: openingLine(payoff.body),
-                seconds: spokenSeconds(payoff.body, tempoWpm),
+                seconds: seconds(payoff),
                 meta: 'Payoff',
                 end: 'Payoff',
               },
@@ -166,7 +166,7 @@ export function laneCards(document: StudioDocument, lane: TimelineLane, context:
             sectionId: setup.id,
             title: sectionTitle(setup.title),
             line: openingLine(promise.setupText),
-            seconds: spokenSeconds(setup.body, tempoWpm),
+            seconds: seconds(setup),
             meta: payoff ? 'Setup' : promise.payoffSectionId ? 'Payoff section is gone.' : 'No payoff marked',
             end: 'Setup',
           },

@@ -47,6 +47,7 @@ import {
   heldBeatIntegrity,
   heldBeatsForSection,
   isSpokenSurface,
+  plansLengths,
   keptPromisesOf,
   lostTakes,
   MAX_TARGET_MINUTES,
@@ -435,7 +436,7 @@ function SectionGroup({ section, tempo, push }: PhonePropertiesProps & { section
       <TypeRows at="section" section={section} tempo={tempo} push={(page) => push({ kind: 'type', page })} />
       <FactRow label="Words" value={chromeCount(countWords(section.body))} />
       {cap ? <FactRow label="Length" value={capSentence(capCount(section.body, cap), cap.unit)} /> : null}
-      {isSpokenSurface(format) ? <FactRow label="Runtime" value={`≈ ${formatMinutes(runtimeMinutesForText(section.body, tempo))}`} /> : null}
+      {isSpokenSurface(format) && !plansLengths(format) ? <FactRow label="Runtime" value={`≈ ${formatMinutes(runtimeMinutesForText(section.body, tempo))}`} /> : null}
       {activeDocument ? <Read of={activeDocument} section={section} /> : null}
       <TypeRows at="section-end" section={section} tempo={tempo} push={(page) => push({ kind: 'type', page })} />
     </ListGroup>
@@ -907,7 +908,7 @@ function DocumentGroup({ readout, promise, push, section, tempo }: PhoneProperti
           }
         />
       ) : null}
-      {statesAPace(activeFormat) ? (
+      {statesAPace(activeFormat) && !plansLengths(activeFormat) ? (
         <FactRow label="Time" value={spoken ? formatTwoClocks(twoClocks) : `Reading ≈ ${formatMinutes(twoClocks.readingMinutes)}`} />
       ) : null}
       <Read of={activeDocument} />
@@ -935,11 +936,11 @@ function DocumentGroup({ readout, promise, push, section, tempo }: PhoneProperti
                 max={MAX_TARGET_WPM}
                 onChange={(wpm) => editTarget((current) => setTargetWpm(current, wpm), 'target:wpm')}
               />
-              <FactRow
+              {plansLengths(activeFormat) ? null : <><FactRow
                 label="Words"
                 value={`${chromeCount(goal.words)} of ${chromeCount(goal.budgetWords)}${goal.over ? ` — ${chromeCount(Math.abs(goal.remainingWords))} over` : ` — ${chromeCount(goal.remainingWords)} to go`}`}
               />
-              <FactRow label="Plays" value={`≈ ${formatMinutes(goal.playsMinutes)}`} />
+              <FactRow label="Plays" value={`≈ ${formatMinutes(goal.playsMinutes)}`} /></>}
             </>
           ) : null}
         </>

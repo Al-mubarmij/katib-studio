@@ -319,7 +319,8 @@
    other" shape. A CONTAINER query, not a viewport one: this pane is narrowed by the
    two side docks, so a viewport query would keep two columns inside a middle that no
    longer has room for them (the defect the packaging walkthrough found). */
-.dl-shorts-layout {
+.dl-shorts-layout,
+.dl-notes-split {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 20rem);
   gap: var(--w-space-6);
@@ -546,12 +547,6 @@
    SRT/VTT editors and Premiere's Browse/Properties split are all the same. This view was
    the one place drawing a frame per row, which left a small frame floating at the top of
    every tall form with dead space under it. */
-.dl-notes-split {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 20rem);
-  gap: var(--w-space-6);
-  align-items: start;
-}
 /* One column only once two would squeeze the entry's own fields. The threshold is set
    from what the two areas actually need — about 32rem of field column beside the 20rem
    preview and the gap — rather than copied from the shorts list, whose rows are one

@@ -346,19 +346,31 @@ const WITHHELD_BY_SURFACE: Record<string, readonly string[]> = {
 }
 
 /**
- * A podcast's Formats declare no set until its hand-off is built (ADR 0238, P-3c). The type is
- * hidden until then, and the first check below fails the day it is offered without one.
+ * The podcast's Formats declare no set yet: the sheet and the listing come with the units of its
+ * first release that make them (ADR 0238), and its three pages are not handed off. A Format that
+ * declares one leaves this list in the same commit.
  */
-const NO_SET_YET = listFormats().filter(({ family }) => family === 'podcast')
-const WITH_A_SET = listFormats().filter((format) => !NO_SET_YET.includes(format))
+const NO_SET = [
+  'format.podcast-interview',
+  'format.podcast-conversation',
+  'format.podcast-solo',
+  'format.podcast-template',
+  'format.podcast-ideas',
+  'format.podcast-questions',
+  'format.podcast-guest',
+]
+const HANDED_OFF = listFormats().filter((format) => !NO_SET.includes(format.id))
 
 describe('a Format may declare only a Deliverable Set whose deliverables it can produce', () => {
-  it('a type whose Formats declare no set is not offered to writers', () => {
-    expect(NO_SET_YET.flatMap((format) => format.deliverableSetIds ?? [])).toEqual([])
-    expect(projectTypeFor('project.podcast').hidden).toBe(true)
+  it('the type they belong to is not offered while an episode has none', () => {
+    expect(projectTypeFor('project.podcast').hidden || !NO_SET.includes('format.podcast-interview')).toBe(true)
   })
 
-  it.each(WITH_A_SET)('$id writes at least one file of every set it declares', (format) => {
+  it.each(NO_SET)('%s declares none', (id) => {
+    expect(listFormats().find((format) => format.id === id)?.deliverableSetIds ?? []).toEqual([])
+  })
+
+  it.each(HANDED_OFF)('$id writes at least one file of every set it declares', (format) => {
     const { definitions, unknownIds } = deliverableSetsForFormat(format)
     expect(unknownIds).toEqual([])
     expect(definitions.length).toBeGreaterThan(0)
@@ -371,7 +383,7 @@ describe('a Format may declare only a Deliverable Set whose deliverables it can 
     }
   })
 
-  it.each(WITH_A_SET)('$id leaves no file of a declared set unwritable', (format) => {
+  it.each(HANDED_OFF)('$id leaves no file of a declared set unwritable', (format) => {
     for (const definition of deliverableSetsForFormat(format).definitions) {
       const fit = fitOfSetForFormat(format, definition)
       // Not "every file is written" — a file whose data the writer never entered is
@@ -384,7 +396,7 @@ describe('a Format may declare only a Deliverable Set whose deliverables it can 
     }
   })
 
-  it.each(WITH_A_SET)('$id withholds exactly what the table says, and no more', (format) => {
+  it.each(HANDED_OFF)('$id withholds exactly what the table says, and no more', (format) => {
     const declared = WITHHELD_BY_SURFACE[format.id]
     expect(declared, `Format “${format.id}” has no row in WITHHELD_BY_SURFACE.`).toBeDefined()
     const withheld = deliverableSetsForFormat(format).definitions.flatMap(

@@ -213,6 +213,33 @@ describe('the tool row stands in the heading line, after the title (ADR 0242 §1
   })
 })
 
+describe('what a type of project says after a title (ADR 0238)', () => {
+  it('stands between the title and the tools, outside the heading, and answers its own press', () => {
+    const go = vi.fn()
+    const build = (words: string) => () => {
+      const button = document.createElement('button')
+      button.className = 'note'
+      button.textContent = words
+      button.addEventListener('click', go)
+      return button
+    }
+    let words = 'From notes'
+    const chrome = chromeFor(['a', 'b'], { own: { key: words, heading: (id) => (id === 'a' ? { key: words, build: build(words) } : null) } })
+    const { editor } = mount([{ id: 'a', title: 'Hook', body: 'one line' }, { id: 'b', title: 'Beat', body: 'two' }], { chrome })
+    const note = sectionEl(editor, 'a').querySelector<HTMLElement>('.note')!
+    expect([...note.parentElement!.children].map((element) => element.className.split(' ')[0])).toEqual(['pc-heading', 'note', 'ed-section-tools'])
+    expect(sectionEl(editor, 'b').querySelector('.note')).toBeNull()
+    press(note)
+    expect(go).toHaveBeenCalledOnce()
+
+    editor.dispatch(editor.state.tr.insertText('x', headingStart(editor, 'a')))
+    expect(sectionEl(editor, 'a').querySelector('.note')).toBe(note)
+    words = 'From notes · 8:00'
+    editor.dispatch(editor.state.tr.setMeta('chrome', true))
+    expect([...sectionEl(editor, 'a').querySelectorAll('.note')].map((element) => element.textContent)).toEqual([words])
+  })
+})
+
 describe('an empty heading stays empty (SX-1: no source draws a word in it)', () => {
   it('carries no placeholder, on the title or the role before it, before or after the writer types', () => {
     const { editor } = mount([

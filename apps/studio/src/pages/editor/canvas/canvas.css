@@ -94,6 +94,7 @@
   display: flex;
   align-items: flex-start;
   gap: var(--w-space-3);
+  margin-block-end: calc(var(--w-reading-size) * 3 / 11);
 }
 /* The role marker and the title share ONE line, no stacked "role" band above the text.
    Nothing is drawn before the heading (ADR 0242 §3): Word, Google Docs, Final Draft,
@@ -111,8 +112,17 @@
      (each line keeps its half of the space it shares, above). */
   margin-block-end: calc(var(--w-reading-size) * 3 / 11);
 }
-.pc-heading-line {
-  margin-block-end: calc(var(--w-reading-size) * 3 / 11);
+/* What a type of project says after a title (ADR 0238): beside its words, the tools still at the
+   end. An empty title keeps somewhere to press. */
+.pc-heading:has(+ .pc-heading-note),
+.pc-heading-note {
+  flex: initial;
+  min-inline-size: var(--w-space-6);
+  align-self: baseline;
+}
+.pc-heading + .pc-heading-note {
+  background: none;
+  margin-inline-end: auto;
 }
 
 /* The role (Hook / Beat / CTA) as a small-caps, letter-spaced accent marker led by a
@@ -154,7 +164,8 @@
   letter-spacing: normal;
   text-transform: none;
 }
-.pc-marker:focus-visible {
+.pc-marker:focus-visible,
+.pc-held-beat:focus-visible {
   outline: 2px solid var(--w-focus-ring);
   outline-offset: 2px;
   border-radius: var(--w-radius-control);
@@ -247,11 +258,6 @@
 }
 .pc-held-beat:hover {
   color: var(--w-ink-primary);
-}
-.pc-held-beat:focus-visible {
-  outline: 2px solid var(--w-focus-ring);
-  outline-offset: 2px;
-  border-radius: var(--w-radius-control);
 }
 
 /* Marked by its size, as the sources mark a heading: 16/11 of the body, at the regular
@@ -589,7 +595,8 @@
 .pc-swatch:hover {
   background-color: var(--w-surface-sunken);
 }
-.pc-swatch:focus-visible {
+.pc-swatch:focus-visible,
+.pc-swatch-none:focus-visible {
   outline: 2px solid var(--w-focus-ring);
   outline-offset: 1px;
 }
@@ -616,10 +623,6 @@
 }
 .pc-swatch-none:hover {
   background-color: var(--w-surface-sunken);
-}
-.pc-swatch-none:focus-visible {
-  outline: 2px solid var(--w-focus-ring);
-  outline-offset: 1px;
 }
 /* THE CHIP ITSELF — a small filled square, the coloured half of "chip AND name" (ADR
    0004). Its NAME lives on the button wearing it (`aria-label`/`title` on `.pc-swatch`;

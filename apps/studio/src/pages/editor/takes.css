@@ -1,22 +1,12 @@
 /*
- * Takes — the stacked alternate versions of a section (surface brief 001). Two homes,
- * one sheet: the "N takes" marker in the manuscript's section hover-tools row, and the
- * Takes group inside the Inspector. Kept out of editor.css / properties.css so the
+ * Takes — the stacked alternate versions of a section (surface brief 001). Its
+ * marker in the manuscript's hover tools is a chip (`editor.css`); this is the Takes group
+ * inside the Inspector. Kept out of editor.css / properties.css so the
  * instrument owns its own styling and can be lifted or retired in one piece.
  *
  * Warraq tokens + logical properties only, no raw values, no colour-as-meaning
  * (ADR 0004): the count is a label, the lost-their-place list is worded, not tinted.
  */
-
-/* ---- the manuscript marker --------------------------------------------- */
-/* Sits inside .ed-section-tools, so it inherits that row's hover/focus reveal and
-   never adds anything permanent to the canvas. Sized to match .ed-section-tool's
-   height so the row stays one clean strip. */
-/* Everything about it — type, box, hover, focus — is `.ed-chip --outline --mark`
-   (editor.css). It was fifteen declarations repeated verbatim in three sheets. */
-.ed-takes-chip {
-  flex: none;
-}
 
 /* ---- the Inspector group ------------------------------------------------ */
 .ed-takes-list {

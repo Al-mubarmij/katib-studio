@@ -876,7 +876,7 @@ function Rhythm(props: PhoneReviewProps) {
         )}
       </ListGroup>
       {lanes.map((lane) => (
-        <Lane key={lane} lane={lane} document={document} takes={takes} tempoWpm={timelineTempoWpm} ladderId={format?.sectionLadderId} heldDeclared={lanes.includes('held-beats')} onGo={go} />
+        <Lane key={lane} lane={lane} document={document} takes={takes} tempoWpm={timelineTempoWpm} ladderId={format?.sectionLadderId} format={format} heldDeclared={lanes.includes('held-beats')} onGo={go} />
       ))}
     </>
   )
@@ -888,6 +888,7 @@ function Lane({
   takes,
   tempoWpm,
   ladderId,
+  format,
   heldDeclared,
   onGo,
 }: {
@@ -896,6 +897,7 @@ function Lane({
   takes: DocTakes
   tempoWpm: number
   ladderId?: string
+  format?: Format | null
   heldDeclared: boolean
   onGo: (sectionId: string) => void
 }) {
@@ -929,7 +931,7 @@ function Lane({
       </ListGroup>
     )
   }
-  const cards = laneCards(document, lane, { takes, tempoWpm, ladderId })
+  const cards = laneCards(document, lane, { takes, tempoWpm, ladderId, format })
   return (
     <ListGroup heading={heading}>
       {cards.length === 0 ? (

@@ -799,6 +799,8 @@ export function chromePlugin(box: ChromeBox): Plugin {
           }
           // The badges below are the desk's; a phone's small line says the same words.
           if (chrome.phone) return
+          const headingNote = heading?.type.name === 'heading' ? chrome.own?.heading?.(id) : null
+          if (heading && headingNote) decorations.push(Decoration.node(offset + 1, offset + 1 + heading.nodeSize, {}, { headingNote }))
 
           // ---- the promise badges (ADR 0133 addendum) -------------------------
           // A widget at the HEADING'S CONTENT START (`offset + 2`, side −1): the
@@ -849,7 +851,7 @@ export function chromePlugin(box: ChromeBox): Plugin {
           }
         })
         toolRows = drawnRows
-        if (chrome.own) decorations.push(...chrome.own.draw(state))
+        if (chrome.own?.draw) decorations.push(...chrome.own.draw(state))
 
         if (decorations.length === 0) return null
         return DecorationSet.create(doc, decorations)

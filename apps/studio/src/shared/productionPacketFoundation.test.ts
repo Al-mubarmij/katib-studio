@@ -53,6 +53,15 @@ const SETS_BY_FORMAT: Record<string, string[]> = {
   // The long sales page is a campaign asset and nothing else (ADR 0216): it belongs to no
   // video's job, so it names the campaign's deck alone.
   'format.sales-page': ['publish.campaign'],
+  // The podcast's own set comes with the units of its first release that make its files, and its
+  // pages about the show are not handed off (ADR 0238).
+  'format.podcast-interview': [],
+  'format.podcast-conversation': [],
+  'format.podcast-solo': [],
+  'format.podcast-template': [],
+  'format.podcast-ideas': [],
+  'format.podcast-questions': [],
+  'format.podcast-guest': [],
 }
 
 describe('recipient-neutral pack seams', () => {
@@ -78,8 +87,7 @@ describe('recipient-neutral pack seams', () => {
     for (const id of ['publish.long-video', 'publish.campaign']) {
       expect(findDeliverableSet(id)?.artifactIds.length, id).toBeGreaterThan(0)
     }
-    // A podcast's Formats name none until its hand-off is built (ADR 0238, P-3c).
-    for (const format of listFormats().filter(({ family }) => family !== 'podcast')) {
+    for (const format of listFormats()) {
       const declared = format.deliverableSetIds ?? []
       // WHICH sets a Format declares is WHICH jobs it can belong to. The engine requires
       // the document's own Format to vouch for the set being assembled (ADR 0021), so a

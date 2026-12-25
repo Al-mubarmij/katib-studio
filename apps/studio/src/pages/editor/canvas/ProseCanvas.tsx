@@ -139,7 +139,6 @@ import { type PhoneSectionLine, type SectionToolsHandlers, type SectionToolsInfo
 import { type CanvasDoc } from './sync'
 import '../takes.css'
 import '../clips.css'
-import '../sourceLinks.css'
 import './canvas.css'
 import './marks.css'
 
@@ -630,6 +629,12 @@ export function ProseCanvas({
   // page the way a keyword's solo dims them on the desk.
   const outlineFilter = phone && phoneLine ? (phoneOutline?.filter ?? null) : null
 
+  const type = useType()
+  const own = useMemo(
+    () => (!lensOn && activeDocument && activeFormat && type?.parts.page?.({ document: activeDocument, format: activeFormat, language: contentLanguage ?? null, tempo, acts: type.acts })) || null,
+    [lensOn, activeDocument, activeFormat, type, contentLanguage, tempo],
+  )
+
   // What each section's tool row is showing. Every fact comes from its existing owner:
   // takes from the provider and source lineage from the core document query.
   const canChange = roleLimit(liveRole, 'edit') === null
@@ -647,6 +652,7 @@ export function ProseCanvas({
         label: section.title || 'Untitled section',
         ...(phone ? { roleWord: marker(section) } : {}),
         ...(cap ? { capLine: capSentence(capCount(section.body, cap), cap.unit) } : {}),
+        ...(phone && own?.smallLine?.(section.id) ? { typeLine: own.smallLine(section.id)! } : {}),
         reel: section.reel === true,
         // The count includes the live version, because that is what a writer counts.
         takes: alternates.length > 0 ? alternates.length + 1 : 0,
@@ -658,7 +664,7 @@ export function ProseCanvas({
       })
     }
     return map
-  }, [activeDocument, sections, takesForSection, activeSolo, phone, activeFormat, marker, outlineFilter, phoneLine, canChange])
+  }, [activeDocument, sections, takesForSection, activeSolo, phone, activeFormat, marker, outlineFilter, phoneLine, canChange, own])
 
   // The handle the canvas hands back, so a chip can put the writer in a section.
   // A ref, because the tool-row handlers below are built before the editor exists.
@@ -734,12 +740,6 @@ export function ProseCanvas({
   const deliverables = useMemo(() => (activeDocument ? deliverablesOf(activeDocument) : null), [activeDocument])
   const sourceNeeds = useMemo(() => sections.flatMap((section) => sourceNeedsOf(section).map((need) => ({ ...need, sectionId: section.id, attached: true }))), [sections])
   const sourceNeedMark = useSourceNeeds(sourceNeeds.length > 0)?.sourceNeedMark
-
-  const type = useType()
-  const own = useMemo(
-    () => (!lensOn && activeDocument && activeFormat && type?.parts.page?.({ document: activeDocument, format: activeFormat, language: contentLanguage ?? null, tempo, acts: type.acts })) || null,
-    [lensOn, activeDocument, activeFormat, type, contentLanguage, tempo],
-  )
 
   const chrome = useMemo<CanvasChrome>(
     // A read lens replaces the page, so nothing is drawn over it while one is up.

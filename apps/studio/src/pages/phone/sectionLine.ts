@@ -54,6 +54,7 @@ export function sectionLineWords(
   if (marks.heldBeats === 1) facts.push('Held Beat')
   else if (marks.heldBeats > 1) facts.push(`${marks.heldBeats} Held Beats`)
   if (info.capLine) facts.push(info.capLine)
+  if (info.typeLine) facts.unshift(info.typeLine)
   return { role: info.roleWord ?? '', tags, facts }
 }
 

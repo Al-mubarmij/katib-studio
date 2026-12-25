@@ -44,6 +44,11 @@
   padding-inline: 3px;
   margin-inline: -3px;
 }
+/* How many parts have no length is read whole, on a second line (ADR 0238). */
+.phone-outline__length-text--whole {
+  white-space: normal;
+  text-align: start;
+}
 .phone-outline__length-rest {
   color: var(--w-ink-secondary);
 }

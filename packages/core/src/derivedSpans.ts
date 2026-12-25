@@ -171,6 +171,7 @@ export function spanChapters(
   const beats = declaresHeldBeats(format) ? validHeldBeats(doc) : []
   return derivedChapters(doc, {
     speakingWpm: wpm,
+    format,
     heldSecondsForSection: (sectionId) =>
       beats
         .filter((beat) => beat.sectionId === sectionId)

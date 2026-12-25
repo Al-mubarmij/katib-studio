@@ -243,7 +243,9 @@
   text-transform: uppercase;
   color: var(--w-ink-secondary);
 }
-.promise-strip__placeholder {
+/* The hook is the quieter half: it is context for the title, not a second heading. */
+.promise-strip__placeholder,
+.promise-strip__hook {
   min-inline-size: 0;
   overflow: hidden;
   white-space: nowrap;
@@ -302,15 +304,6 @@
   inline-size: 1px;
   block-size: 0.9em;
   background-color: var(--w-line-hairline);
-}
-/* The hook is the quieter half: it is context for the title, not a second heading. */
-.promise-strip__hook {
-  min-inline-size: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  font-size: var(--w-text-caption);
-  color: var(--w-ink-faint);
 }
 
 /* ---- crash-restore banner ---------------------------------------------- */
@@ -758,7 +751,12 @@
   border-radius: var(--w-radius-control);
   cursor: pointer;
 }
-.ed-dock-collapse svg {
+.ed-dock-collapse svg,
+.ed-move svg,
+.ed-section-tool svg,
+.ed-add-section-icon svg,
+.ed-lanes-toggle svg,
+.ed-lanes-check svg {
   inline-size: var(--w-space-4);
   block-size: var(--w-space-4);
 }
@@ -886,10 +884,6 @@ body.ed-resizing-rows {
 .ed-move:disabled {
   opacity: 0.35;
   cursor: default;
-}
-.ed-move svg {
-  inline-size: var(--w-space-4);
-  block-size: var(--w-space-4);
 }
 
 /* ---- manuscript (one continuous page) ---------------------------------- */
@@ -1252,10 +1246,6 @@ body.ed-resizing-rows {
   color: var(--w-status-block);
   background-color: var(--w-status-block-tint);
 }
-.ed-section-tool svg {
-  inline-size: var(--w-space-4);
-  block-size: var(--w-space-4);
-}
 
 /* Empty state — the page has no sections. Calm and intentional, not broken; the
    "+ Add section" affordance below it is the one obvious next move. */
@@ -1301,10 +1291,6 @@ body.ed-resizing-rows {
 }
 .ed-add-section:hover:where(:not([aria-disabled='true'])) .ed-add-section-icon {
   color: var(--w-accent-nile);
-}
-.ed-add-section-icon svg {
-  inline-size: var(--w-space-4);
-  block-size: var(--w-space-4);
 }
 /* The role (Hook / Beat / CTA) as a small-caps, letter-spaced accent marker in the read
    lenses, a manuscript scene marker, not a form label. Nothing leads it: the 20px rule
@@ -1490,6 +1476,7 @@ button.ed-chip--outline:hover:not(:disabled):where(:not([aria-disabled='true']))
 .ed-chip--mark {
   min-block-size: var(--w-space-6);
   block-size: var(--w-space-6);
+  flex: none;
   border-radius: var(--w-radius-control);
 }
 /* An invitation rather than a state — "+ thread". Dashed, so it reads as a place a
@@ -1510,7 +1497,8 @@ button.ed-chip--outline:hover:not(:disabled):where(:not([aria-disabled='true']))
    and renaming a state class would move nothing but risk. */
 .ed-chip.is-active,
 .ed-chip.is-current,
-.ed-chip[aria-pressed='true'] {
+.ed-chip[aria-pressed='true'],
+.ed-lanes-toggle[aria-pressed='true'] {
   color: var(--w-accent-nile);
   background-color: var(--w-accent-nile-tint);
   border-color: var(--w-accent-nile);
@@ -1767,15 +1755,6 @@ button.ed-chip--outline:hover:not(:disabled):where(:not([aria-disabled='true']))
   padding-inline: var(--w-space-2);
   cursor: pointer;
 }
-.ed-lanes-toggle[aria-pressed='true'] {
-  color: var(--w-accent-nile);
-  background-color: var(--w-accent-nile-tint);
-  border-color: var(--w-accent-nile);
-}
-.ed-lanes-toggle svg {
-  inline-size: var(--w-space-4);
-  block-size: var(--w-space-4);
-}
 /* The soloed-thread label can be long — truncate it, keep the control compact. */
 .ed-lanes-toggle span {
   max-inline-size: 14ch;
@@ -1845,10 +1824,6 @@ button.ed-chip--outline:hover:not(:disabled):where(:not([aria-disabled='true']))
   inline-size: var(--w-space-4);
   block-size: var(--w-space-4);
   color: var(--w-accent-nile);
-}
-.ed-lanes-check svg {
-  inline-size: var(--w-space-4);
-  block-size: var(--w-space-4);
 }
 .ed-lanes-label {
   flex: 1;

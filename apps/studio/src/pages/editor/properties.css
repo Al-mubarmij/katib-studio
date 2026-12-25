@@ -383,7 +383,8 @@
 .ed-findings-note {
   margin: 0 0 var(--w-space-2);
 }
-.ed-findings-list {
+.ed-findings-list,
+.ed-cuts-list {
   list-style: none;
   margin: 0;
   padding: 0;
@@ -489,11 +490,6 @@
   outline-offset: 2px;
 }
 
-.ed-cuts-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
 /* Each cut is a flat row; the hairline spans the panel (padding, not margin). */
 .ed-cuts-item {
   display: flex;

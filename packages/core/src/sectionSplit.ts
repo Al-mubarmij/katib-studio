@@ -127,6 +127,7 @@ import {
 import { marksOf, normaliseTextMarks, type TextMark } from './textMarks'
 import { translationsOf, type Translation } from './translations'
 import { translatorNotesOf, type TranslatorNotes } from './translatorNotes'
+import { joinedLength } from './plannedLength'
 import { joinedRead } from './sectionRead'
 import { placeSourceNeeds, sourceNeedAt, type SourceNeed } from './sourceNeeds'
 import { type SectionSlot } from './types'
@@ -324,6 +325,8 @@ export function splitSectionAt(
   }
   const lanes = section.threads ?? []
   if (lanes.length > 0) second.threads = [...lanes]
+  // How the words are said is of the words, so both parts have it; the time is the first's.
+  if (section.spoken !== undefined) second.spoken = section.spoken
   const secondMarks = normaliseTextMarks(shifted, secondBody)
   if (secondMarks.length > 0) second.marks = secondMarks
 
@@ -505,6 +508,8 @@ export function joinSectionWithNext(
   else delete merged.marks
   const read = joinedRead(first, secondSection)
   if (read) merged.read = read
+  const planned = joinedLength(first, secondSection)
+  if (planned !== undefined) merged.plannedSeconds = planned
   if (first.paragraphDirections !== undefined || secondSection.paragraphDirections !== undefined) {
     withDirections(merged, [
       ...paragraphDirectionsOf(first),

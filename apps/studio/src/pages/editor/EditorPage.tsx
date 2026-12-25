@@ -51,6 +51,8 @@ import {
   findMatches,
   documentCharacterCount,
   formatLengthFigure,
+  formatPlanned,
+  plansLengths,
   briefField,
   readBackConfirmedOn,
   materialUsageForDocument,
@@ -391,7 +393,8 @@ const loadMotifUses = () => import('./motifUses')
  * reference/p11-grounding-2026-08-23.md.
  */
 type PropertiesRevealTarget =
-  | { kind: 'role'; sectionId: string }
+  // `control`: another control of the part's, by its id.
+  | { kind: 'role'; sectionId: string; control?: string }
   | { kind: 'runtime-target' }
   // `reply` (S-9, a comment email's Reply): the card's Reply field takes the caret.
   // A source link's row, that of words that need a source, or a motif's (their ids are their own);
@@ -1578,6 +1581,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     const beats = declaresBeats && activeDocument ? validHeldBeats(activeDocument) : []
     return {
       speakingWpm: spokenTempo,
+      format: activeFormat,
       heldSecondsForSection: (sectionId: string) =>
         beats
           .filter((beat) => beat.sectionId === sectionId)
@@ -3013,56 +3017,6 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     [activeDocId, locateSection, openDocument, revealSection],
   )
 
-  const typeActs = useMemo<TypeActs>(() => ({
-    view: projectView,
-    showView: setProjectView,
-    lens: projectView === null ? ownLens : null,
-    showLens: showOwnLens,
-    pane: ownPane,
-    showPane: (id) => {
-      setOwnPane(id)
-      if (id !== null) setProjectView(null)
-    },
-    goToSection: locateSectionInDocument,
-    caret: () => rangeActions.current?.readCaret() ?? null,
-  }), [projectView, ownLens, showOwnLens, ownPane, locateSectionInDocument])
-  const type = useMemo(() => typeParts && { parts: typeParts, acts: typeActs }, [typeParts, typeActs])
-  const typeRows = useMemo(() => typeParts?.commands?.(typeActs, () => studioRef.current), [typeParts, typeActs])
-  const OwnLens = projectView === null && ownLens !== null ? typeParts?.lenses?.[ownLens]?.Lens : undefined
-  const OwnView = projectView !== null && isTypeView(projectView) ? typeParts?.views?.[projectView]?.View : undefined
-
-  /** Go to one place a name is written (ADR 0257 VD-2): those exact words, in any document. */
-  const goToTermPlace = useCallback(
-    ({ documentId, sectionId, field, start, end }: WordsPlace) => {
-      const reveal = () => revealSection(sectionId, { at: start, to: end, title: field === 'title', pulse: false })
-      if (documentId === activeDocId) reveal()
-      else void openDocument(documentId).then(reveal)
-    },
-    [activeDocId, openDocument, revealSection],
-  )
-
-  /**
-   * The same for a source's own page, which is where a marked passage is read — and it
-   * needs the wait for a second reason as well. Opening a document RESETS two things
-   * this jump is about to set: the project view (the branch-reveal effect above) and the
-   * open material (the research-surface reset further down, ADR 0031). Doing the work
-   * inside the promise would be undone by both a moment later. So the material is held
-   * pending here and opened by an effect declared BELOW the last of those resets, which
-   * is what puts it last in the same pass — the ordering `revealSection`'s own effect
-   * already relies on.
-   */
-  const [pendingMaterial, setPendingMaterial] = useState<string | null>(null)
-  const openMaterialInDocument = useCallback(
-    (documentId: string, materialId: string) => {
-      if (documentId === activeDocId) {
-        openMaterial(materialId)
-        return
-      }
-      void openDocument(documentId).then(() => setPendingMaterial(materialId))
-    },
-    [activeDocId, openDocument, openMaterial],
-  )
-
   /**
    * ONE REVEAL, FOUR CALLERS (ADR 0054, closing B7f). `editSectionRole`, the old Name this
    * draft (a window since S-14) and `showRuntimeTarget` were three hand-copies of the same move — open the
@@ -3102,6 +3056,58 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     revealToken.current += 1
     setPropertiesReveal({ target, token: revealToken.current })
   }, [setShowProperties])
+
+  const typeActs = useMemo<TypeActs>(() => ({
+    view: projectView,
+    showView: setProjectView,
+    lens: projectView === null ? ownLens : null,
+    showLens: showOwnLens,
+    pane: ownPane,
+    showPane: (id) => {
+      setOwnPane(id)
+      if (id !== null) setProjectView(null)
+    },
+    goToSection: locateSectionInDocument,
+    showField: (sectionId, control) => revealInProperties({ kind: 'role', sectionId, control }),
+    caret: () => rangeActions.current?.readCaret() ?? null,
+  }), [projectView, ownLens, showOwnLens, ownPane, locateSectionInDocument, revealInProperties])
+  const type = useMemo(() => typeParts && { parts: typeParts, acts: typeActs }, [typeParts, typeActs])
+  const typeRows = useMemo(() => typeParts?.commands?.(typeActs, () => studioRef.current), [typeParts, typeActs])
+  const OwnLens = projectView === null && ownLens !== null ? typeParts?.lenses?.[ownLens]?.Lens : undefined
+  const OwnView = projectView !== null && isTypeView(projectView) ? typeParts?.views?.[projectView]?.View : undefined
+
+  /** Go to one place a name is written (ADR 0257 VD-2): those exact words, in any document. */
+  const goToTermPlace = useCallback(
+    ({ documentId, sectionId, field, start, end }: WordsPlace) => {
+      const reveal = () => revealSection(sectionId, { at: start, to: end, title: field === 'title', pulse: false })
+      if (documentId === activeDocId) reveal()
+      else void openDocument(documentId).then(reveal)
+    },
+    [activeDocId, openDocument, revealSection],
+  )
+
+  /**
+   * The same for a source's own page, which is where a marked passage is read — and it
+   * needs the wait for a second reason as well. Opening a document RESETS two things
+   * this jump is about to set: the project view (the branch-reveal effect above) and the
+   * open material (the research-surface reset further down, ADR 0031). Doing the work
+   * inside the promise would be undone by both a moment later. So the material is held
+   * pending here and opened by an effect declared BELOW the last of those resets, which
+   * is what puts it last in the same pass — the ordering `revealSection`'s own effect
+   * already relies on.
+   */
+  const [pendingMaterial, setPendingMaterial] = useState<string | null>(null)
+  const openMaterialInDocument = useCallback(
+    (documentId: string, materialId: string) => {
+      if (documentId === activeDocId) {
+        openMaterial(materialId)
+        return
+      }
+      void openDocument(documentId).then(() => setPendingMaterial(materialId))
+    },
+    [activeDocId, openDocument, openMaterial],
+  )
+
   useEffect(() => {
     // A phone's Properties sheet reaches for its own rows (`phonePropertiesReveal`, below).
     if (!propertiesReveal || isCompact) return
@@ -3119,8 +3125,8 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     // The control exists only after the dock and tab have rendered — which is exactly
     // when an effect runs. A timer here would be a guess about how long React takes.
     if (target.kind === 'role') {
-      const select = document.getElementById(`ed-insp-role-${target.sectionId}`)
-      if (!(select instanceof HTMLSelectElement)) return
+      const select = document.getElementById(target.control ?? `ed-insp-role-${target.sectionId}`)
+      if (!select) return
       setPropertiesReveal(null)
       select.focus()
       select.scrollIntoView({ block: 'nearest' })
@@ -6390,7 +6396,11 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   const characterCount = unit === 'chars' ? documentCharacterCount(activeDocument) : undefined
   // The section count goes with it because a thread is measured in POSTS, and one section is
   // one post (ADR 0038). Every other unit ignores it.
-  const readout = formatLengthFigure(wordCount, runtimeMinutes, unit, activeDocument.sections.length, characterCount)
+  const planned = plansLengths(activeFormat)
+  const readout =
+    planned || (unit === 'words' && !statesAPace(activeFormat))
+      ? formatPlanned(activeDocument, activeFormat, wordCount, runtimeMinutes)
+      : formatLengthFigure(wordCount, runtimeMinutes, unit, activeDocument.sections.length, characterCount)
   // The Outline's head line leads with the same numbers, the format's own unit first
   // (ADR 0250; the phone design's Part 2, decision 3), and its header's menu is built here,
   // where the registry's rows are.
@@ -8086,7 +8096,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
             the ads and false of every `lines` Format with the same defect. The `length`
             item before this one still prints, in whatever this Format is really measured
             in. */}
-        {statesAPace(activeFormat) ? (
+        {statesAPace(activeFormat) && !planned ? (
           <span
             className="ed-statusbar-item ed-statusbar-clocks"
             title={
@@ -8104,7 +8114,8 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
             version of the same fact; there is no such fact (ADR 0169). The Inspector
             hides the field for the same reason, so no new target can be set on one; a
             target stored before this stays on disk and is simply not shown. */}
-        {targetLive && spokenSurface ? (
+        {targetLive && planned ? <span className="ed-statusbar-item ed-statusbar-target">{`Target ${targetLive.minutes} min`}</span> : null}
+        {targetLive && spokenSurface && !planned ? (
           // Promoted from a hover-only tooltip to a basis card (ADR 0079, IDE-039): the
           // status bar sits at the bottom of the window, so the card opens upward.
           <BasisCard

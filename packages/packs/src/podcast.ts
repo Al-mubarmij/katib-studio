@@ -24,12 +24,15 @@ import type { ProjectType } from './projectTypes'
 
 /* ---- The parts ----------------------------------------------------------------------- */
 
-const INTRO: SectionSlot = { role: 'intro', label: 'Intro', labels: { ar: 'المقدمة' }, max: 1 }
-const TOPIC: SectionSlot = { role: 'topic', label: 'Topic', labels: { ar: 'محور' } }
-const SECTION: SectionSlot = { role: 'section', label: 'Section', labels: { ar: 'القسم' }, seed: false }
-const BREAK: SectionSlot = { role: 'break', label: 'Break', labels: { ar: 'فاصل' }, seed: false }
-const SPONSOR: SectionSlot = { role: 'sponsor', label: 'Sponsor read', seed: false }
-const OUTRO: SectionSlot = { role: 'outro', label: 'Outro', labels: { ar: 'الخاتمة' }, max: 1 }
+/* How each is said is what a new one starts as (W2, `patterns/a-planned-length.md`): the intro, the
+   outro and the reads are scripted, an interview's topics are not, and one voice alone is. */
+
+const INTRO: SectionSlot = { role: 'intro', label: 'Intro', labels: { ar: 'المقدمة' }, max: 1, said: 'read' }
+const TOPIC: SectionSlot = { role: 'topic', label: 'Topic', labels: { ar: 'محور' }, said: 'notes' }
+const SECTION: SectionSlot = { role: 'section', label: 'Section', labels: { ar: 'القسم' }, seed: false, said: 'notes' }
+const BREAK: SectionSlot = { role: 'break', label: 'Break', labels: { ar: 'فاصل' }, seed: false, said: 'read', lengthApart: true }
+const SPONSOR: SectionSlot = { role: 'sponsor', label: 'Sponsor read', seed: false, said: 'read' }
+const OUTRO: SectionSlot = { role: 'outro', label: 'Outro', labels: { ar: 'الخاتمة' }, max: 1, said: 'read' }
 
 /** One of a Format's own parts, as a new document starts with it. */
 const part = ({ role, label }: SectionSlot): StructurePart => ({ role, title: label })
@@ -95,7 +98,7 @@ export const PODCAST_SOLO_FORMAT: Format = {
   id: 'format.podcast-solo',
   label: 'Solo',
   word: 'episode',
-  structureTemplate: [INTRO, { ...SECTION, seed: true }, BREAK, SPONSOR, OUTRO],
+  structureTemplate: [INTRO, { ...SECTION, seed: true, said: 'read' }, BREAK, SPONSOR, OUTRO],
   structureIn: { ar: [INTRO_AR, SECTION_AR, BREAK_AR, OUTRO_AR] },
 } as Format
 
@@ -114,9 +117,9 @@ export const PODCAST_TEMPLATE_FORMAT: Format = {
     SECTION,
     BREAK,
     SPONSOR,
-    { role: 'episode', label: 'The episode', labels: { ar: 'الحلقة' }, max: 1 },
+    { role: 'episode', label: 'The episode', labels: { ar: 'الحلقة' }, max: 1, said: 'never' },
     OUTRO,
-    { role: 'for-guest', label: 'For the guest', max: 1 },
+    { role: 'for-guest', label: 'For the guest', max: 1, said: 'never' },
   ],
   structureIn: {
     ar: [INTRO_AR, BREAK_AR, { role: 'episode', title: 'الحلقة' }, OUTRO_AR, { role: 'for-guest', title: 'للضيف' }],
