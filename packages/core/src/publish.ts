@@ -1783,6 +1783,8 @@ export type PublishFindingKind =
    * with these showing, exactly as it is with a held-back item showing.
    */
   | 'missing'
+  /** Words the writer marked as not ready, which leave as if they were: said on a phone too. */
+  | 'unfinished'
   /**
    * This document has edits that were never saved, and the folder is being made from
    * its last save rather than from them (ADR 0217). A statement, never a gate: the
@@ -1928,8 +1930,8 @@ export function publishPreflight(options: PublishPreflightOptions): PublishPrefl
   // every type: the reader of the folder has no other way to know (ADR 0257 VD-15).
   for (const need of findSourceNeeds(options.document)) {
     findings.push({
-      id: `missing:source:${need.sectionId}:${need.at?.start ?? 0}`,
-      kind: 'missing',
+      id: `unfinished:source:${need.sectionId}:${need.at?.start ?? 0}`,
+      kind: 'unfinished',
       message: `“${need.snippet}” still needs a source.`,
     })
   }
@@ -2012,8 +2014,8 @@ function runHandoffCheck(
     case 'in-brackets':
       return document.sections.flatMap((section) =>
         [...new Set([section.title, section.body].flatMap((text) => text.match(/\[[^\][\n]+\]/g) ?? []))].map((words) => ({
-          id: `missing:in-brackets:${section.id}:${words}`,
-          kind: 'missing' as const,
+          id: `unfinished:in-brackets:${section.id}:${words}`,
+          kind: 'unfinished' as const,
           message: `“${sectionName(section, format)}” still has “${words}” in it.`,
         })),
       )

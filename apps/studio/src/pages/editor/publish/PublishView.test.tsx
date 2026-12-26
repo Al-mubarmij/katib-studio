@@ -2,7 +2,7 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { tooltipTextOf } from '@/testTooltip'
-import { briefOf, type DocumentVersion, type StudioDocument } from '@katib/core'
+import { briefOf, markSourceNeed, type DocumentVersion, type StudioDocument } from '@katib/core'
 import {
   LONG_VIDEO_BRIEF_PROFILE,
   LONG_VIDEO_FORMAT,
@@ -1125,5 +1125,21 @@ describe('the version this folder was handed off at', () => {
     renderWithVersions([], true)
     await makeTheFolder()
     expect(archiveText()).not.toContain('<h2>Version</h2>')
+  })
+})
+
+describe('the report’s words', () => {
+  it('are the studio’s for an Arabic folder too, and name words that still need a source', () => {
+    const doc = makeDocument()
+    const section = doc.sections[0]!
+    section.body = 'لم يكن المفاعل هو أول ما فشل في تلك الليلة، بل الاختبار نفسه وما سبقه من قرارات.'
+    for (const other of doc.sections.slice(1)) other.body = 'بدأ كل شيء قبل ذلك بوقت طويل.'
+    const marked = markSourceNeed(doc, section.id, 0, 14, { id: 'n1', on: '2026-08-01' })
+    renderDocument(marked)
+    expect(host!.querySelector<HTMLSelectElement>('.pb-head__lang-select')!.value).toBe('ar')
+    const said = [...host!.querySelectorAll('.pb-finding')].map((row) => row.textContent ?? '')
+    expect(said.some((line) => line.includes(`“${section.body.slice(0, 14)}” still needs a source.`))).toBe(true)
+    // What the studio itself says holds no Arabic but the writer's own words.
+    expect(said.join(' ').replaceAll(section.body.slice(0, 14), '')).not.toMatch(/\p{Script=Arabic}/u)
   })
 })

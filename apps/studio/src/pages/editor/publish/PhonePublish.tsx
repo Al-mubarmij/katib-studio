@@ -206,7 +206,7 @@ export function PhonePublish(props: PhonePublishProps) {
     const findings: PublishFinding[] = []
     for (const target of targets) {
       const report = publishPreflight({
-        recipe: deliveryRecipe,
+        recipe,
         context: contextFor(target),
         selection,
         document: target,
@@ -214,7 +214,7 @@ export function PhonePublish(props: PhonePublishProps) {
         editsNotSaved: target.id !== doc.id && projectDocuments.some((entry) => entry.id === target.id && entry.editsNotSaved),
       })
       for (const finding of report.findings) {
-        if (finding.kind !== 'refusal') continue
+        if (finding.kind !== 'refusal' && finding.kind !== 'unfinished') continue
         if (jobItemIds.some((id) => finding.id === `held-back:${id}` || finding.id === `empty:${id}`)) {
           if (!findings.some((known) => known.id === finding.id)) findings.push(finding)
           continue
@@ -223,7 +223,7 @@ export function PhonePublish(props: PhonePublishProps) {
       }
     }
     return findings
-  }, [chosenDocuments, doc, deliveryRecipe, contextFor, selection, formatOf, format, projectDocuments, jobItemIds])
+  }, [chosenDocuments, doc, recipe, contextFor, selection, formatOf, format, projectDocuments, jobItemIds])
 
   const currentPresetId = useMemo(() => {
     const preset = (recipe.turnoverPresets ?? []).find((candidate) => {
@@ -417,7 +417,7 @@ export function PhonePublish(props: PhonePublishProps) {
 
       {preflight.length > 0 ? (
         <ListGroup heading="Before you hand off">
-          <p className="w-note pb-phone__lead">Something here would stop the folder being written.</p>
+          {preflight.some(({ kind }) => kind === 'refusal') ? <p className="w-note pb-phone__lead">Something here would stop the folder being written.</p> : null}
           {preflight.map((finding) => (
             <ListRow key={finding.id} title={finding.message} />
           ))}

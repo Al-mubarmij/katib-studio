@@ -601,7 +601,8 @@ function DeskPublishView(props: PublishViewProps) {
     const findings: PublishFinding[] = []
     for (const target of targets) {
       const report = publishPreflight({
-        recipe: deliveryRecipe,
+        // The report is this page's, so it is in the studio's words whatever the folder is in.
+        recipe,
         context: contextFor(target),
         selection,
         document: target,
@@ -637,7 +638,7 @@ function DeskPublishView(props: PublishViewProps) {
     }
     return { wouldRefuse, findings }
   }, [
-    deliveryRecipe,
+    recipe,
     contextFor,
     selection,
     chosenDocuments,

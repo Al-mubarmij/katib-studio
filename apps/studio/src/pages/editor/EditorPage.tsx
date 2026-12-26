@@ -203,6 +203,7 @@ import {
   documentsNodes,
   MATERIALS_ID,
   NAVIGATOR_PANELS,
+  documentNodeId,
   isTypeView,
   projectViewTitle,
   type NavigatorPanelId,
@@ -3580,6 +3581,18 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     if (checksRef.current !== null) runChecksNow()
   }, [runChecksNow])
   useEffect(recheck, [scriptVariety]) // eslint-disable-line react-hooks/exhaustive-deps
+  // The list and the tree's filled row are the open document's. One opened by any other way than its
+  // row (File ▸ Add, the palette, a link) takes both with it; a row of its own that was pressed stays.
+  const listedDocId = useRef(activeDocId)
+  useEffect(() => {
+    if (listedDocId.current === activeDocId) return
+    listedDocId.current = activeDocId
+    const own = activeDocId && documentNodeId(activeDocId)
+    setTreeSelectedId((row) => (own && row && !row.startsWith(own) ? own : row))
+    if (checksRef.current === null) return
+    setChecks(null)
+    runChecksNow()
+  }, [activeDocId, runChecksNow])
 
   /** One press in Findings, from any of its rows: the document changed in one step of Undo and
    *  the checks run again over it, or the sentence for a press that changed nothing. */

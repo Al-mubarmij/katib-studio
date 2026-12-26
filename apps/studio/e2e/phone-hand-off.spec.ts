@@ -14,7 +14,8 @@
  */
 import { mkdirSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
-import { PHONE_SIZES, bar, boxOf, expectBar, expectNoSidewaysScroll, openTutorial, runPaletteCommand } from './phoneHelpers'
+import { CAMPAIGN, writeCampaign } from './openPagesSeed'
+import { PHONE_SIZES, bar, boxOf, expectBar, expectNoSidewaysScroll, openProjectByTouch, openTutorial, runPaletteCommand } from './phoneHelpers'
 
 const group = (page: Page, heading: string) => page.locator('.phone-group').filter({ has: page.locator('.phone-group__heading', { hasText: heading }) }).first()
 
@@ -131,6 +132,19 @@ for (const size of PHONE_SIZES) {
     })
   })
 }
+
+test('words left in square brackets are named before the folder is made, in the studio’s words for an Arabic folder too', async ({ page }) => {
+  const { project, message } = CAMPAIGN.ar
+  await writeCampaign(page, 'ar', { proposition: 'صندوق كل شهر بـ [السعر] ريال.' })
+  await openProjectByTouch(page, project)
+  await runPaletteCommand(page, 'Hand off')
+  const report = group(page, 'Before you hand off')
+  await expect(report).toContainText(`${message} — “عرض البيع” still has “[السعر]” in it.`)
+  // It names them and stops nothing.
+  await expect(report).not.toContainText('would stop the folder')
+  await expect(bar(page).getByRole('button', { name: /^Make the folder/ })).toBeEnabled()
+  await expectNoSidewaysScroll(page, 'the report')
+})
 
 /** Each screen at 390×844, beside its mock (not committed). */
 test.describe('pictures at 390×844', () => {

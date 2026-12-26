@@ -16,8 +16,8 @@ export const CAMPAIGN = {
 
 const part = (id: string, title: string, body: string, role: string) => ({ id, title, body, role })
 
-export async function writeCampaign(page: Page, language: CampaignLanguage): Promise<void> {
-  const words = CAMPAIGN[language]
+export async function writeCampaign(page: Page, language: CampaignLanguage, instead: { proposition?: string } = {}): Promise<void> {
+  const words = { ...CAMPAIGN[language], ...instead }
   await page.goto('/')
   await expect(page.locator('body')).not.toBeEmpty()
   const document = (id: string, title: string, formatId: string, sections: unknown[]) =>

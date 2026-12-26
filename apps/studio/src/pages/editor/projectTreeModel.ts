@@ -375,7 +375,7 @@ function unheld(type: ProjectType, documents: readonly TreeDocument[]): readonly
   const nodes = documentsNodes(type)
   return nodes.length === 0 ? [] : documents.filter((doc) => !nodes.some((node) => node.formatIds.includes(doc.formatId ?? '')))
 }
-const documentNodeId = (docId: string): string => `doc:${docId}`
+export const documentNodeId = (docId: string): string => `doc:${docId}`
 /** A per-document group, e.g. `doc:abc/sections`. */
 const groupId = (docId: string, group: string): string => `doc:${docId}/${group}`
 /** The Deliverables node of one document — now a per-document group (ADR 0037 §2). */
