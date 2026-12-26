@@ -608,6 +608,16 @@ describe('the tree drops a stale selection when the shown surface has no row of 
     expect(treeSelectionFor(rowsWithHandoffShowing, staleId)).toBeNull()
   })
 
+  it('goes with the page to a place reached another way, and stays on a section of the page that shows', () => {
+    // The Brief was pressed, then Packaging opened from the rail: the Brief is not what shows.
+    const rows = buildProjectTree(input({ activeView: 'packaging', activeDocumentNodeId: DOC_ID }))
+    expect(treeSelectionFor(rows, find(rows, 'Brief')!.id)).toBe(find(rows, 'Packaging')!.id)
+    const writing = buildProjectTree(input())
+    const hook = find(writing, 'Hook')!.id
+    expect(treeSelectionFor(writing, hook)).toBe(hook)
+    expect(treeSelectionFor(rows, hook)).toBe(find(rows, 'Packaging')!.id)
+  })
+
   it('leaves an already-empty selection alone', () => {
     const rows = buildProjectTree(input())
     expect(treeSelectionFor(rows, null)).toBeNull()

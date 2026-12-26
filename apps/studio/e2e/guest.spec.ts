@@ -179,6 +179,18 @@ for (const language of LANGUAGES) {
     await undo(page)
     await expect(titles(page)).toHaveCount(7)
 
+    // After the part the Inspector names, where a press on its small line picked it and left the
+    // caret in another.
+    await titles(page).nth(1).click()
+    await page.waitForTimeout(150)
+    await page.locator('.ProseMirror .pc-section').nth(2).locator('.pc-heading-note').click()
+    await expect(page.locator('.ed-insp-section-name')).toHaveText(before[2]!)
+    await line(page, salma, w.talk[0]).getByRole('button', { name: `Insert “${w.talk[0]}”` }).click()
+    await expect(titles(page)).toHaveCount(8)
+    expect((await titles(page).allTextContents()).slice(0, 4)).toEqual([before[0], before[1], before[2], w.talk[0]])
+    await undo(page)
+    await expect(titles(page)).toHaveCount(7)
+
     // Between two parts, where the line is drawn, away from the edges where the page scrolls.
     await titles(page).nth(2).evaluate((each) => each.scrollIntoView({ block: 'center' }))
     await page.waitForTimeout(150)

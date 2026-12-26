@@ -284,8 +284,6 @@ export const PODCAST_PROJECT_TYPE: ProjectType = {
   partsId: 'podcast',
   label: 'Podcast',
   blurb: 'A show and its episodes, from the first idea to the recording.',
-  // Offered once the journey is whole (P-3c). Until then the checks make one by writing records.
-  hidden: true,
   documents: [
     { title: 'Ideas', formatId: PODCAST_IDEAS_FORMAT.id },
     { title: 'Questions', formatId: PODCAST_QUESTIONS_FORMAT.id },
@@ -331,10 +329,11 @@ export const PODCAST_PUBLISH_RECIPE: PublishRecipe = {
   label: 'Episode folder',
   blurb: 'Everything needed to record this episode.',
   oneDocument: { whyNot: 'Open an episode to hand it off.' },
-  folderOrder: 'The script first, then the run of show, then the working notes.',
+  folderOrder: 'The script first, then the run of show, then what the guest is sent, then the working notes.',
   folders: [
     { name: '01-script', label: 'The script' },
     { name: '02-run-of-show', label: 'The run of show' },
+    { name: '03-for-the-guest', label: 'For the guest' },
     { name: '04-working-notes', label: 'The writer’s own material' },
   ],
   items: [
@@ -361,6 +360,17 @@ export const PODCAST_PUBLISH_RECIPE: PublishRecipe = {
       ],
     },
     {
+      id: 'guests-sheet',
+      label: 'Guest’s sheet',
+      note: 'The topics of the episode, and what every guest is told.',
+      folder: '03-for-the-guest',
+      nature: 'out',
+      files: [
+        { artifactId: 'publish.guests-sheet-html', filename: 'guests-sheet.html', note: 'The guest’s sheet as a page to print.', made: true },
+        { artifactId: 'publish.guests-sheet-docx', filename: 'guests-sheet.docx', note: 'The guest’s sheet in Word.', made: true },
+      ],
+    },
+    {
       id: 'brief',
       label: 'Brief',
       note: 'What the show promises, who it is for and what stays out of it.',
@@ -374,7 +384,15 @@ export const PODCAST_PUBLISH_RECIPE: PublishRecipe = {
       note: 'What every episode has: its parts and the words in them.',
       folder: '04-working-notes',
       nature: 'internal',
-      files: [{ artifactId: 'publish.internal.template', filename: 'episode-template.md', pageOf: 'format.podcast-template' }],
+      files: [{ artifactId: 'publish.internal.template', filename: 'episode-template.md', made: true }],
+    },
+    {
+      id: 'guest',
+      label: 'Guest',
+      note: 'The guest’s page: who they are, why them, what to talk about and what to leave out, with its sources.',
+      folder: '04-working-notes',
+      nature: 'internal',
+      files: [{ artifactId: 'publish.internal.guest', filename: 'guest.md', made: true }],
     },
     {
       id: 'research',
@@ -406,13 +424,15 @@ export const PODCAST_PUBLISH_RECIPE: PublishRecipe = {
  */
 export const PODCAST_PUBLISH_RECIPE_VOCAB_AR: PublishRecipeVocabOverlay = {
   blurb: 'كل ما يلزم لتسجيل هذه الحلقة.',
-  folderOrder: 'السكريبت أولًا، ثم Run of show، ثم مواد الكاتب.',
-  folders: { '01-script': 'السكريبت', '04-working-notes': 'مواد الكاتب الخاصة' },
+  folderOrder: 'السكريبت أولًا، ثم Run of show، ثم ما يُرسل إلى الضيف، ثم مواد الكاتب.',
+  folders: { '01-script': 'السكريبت', '03-for-the-guest': 'للضيف', '04-working-notes': 'مواد الكاتب الخاصة' },
   items: {
     script: { label: 'السكريبت', note: 'سكريبت المقدّم، بفواصله وإشاراته الصوتية في مواضعها.' },
     'run-of-show': { label: 'Run of show', note: 'كل جزء بترتيبه: متى يبدأ، وكيف يقال، وكم مدته.' },
+    'guests-sheet': { label: 'ورقة الضيف', note: 'محاور الحلقة، وما يُقال لكل ضيف.' },
     brief: { label: 'الموجز', note: 'ما يعد به البودكاست، ولمن هو، وما لا يدخل فيه.' },
     template: { label: 'قالب الحلقة', note: 'ما تشترك فيه كل الحلقات: الأجزاء وما فيها من كلام.' },
+    guest: { label: 'الضيف', note: 'صفحة الضيف: التعريف به، وسبب استضافته، وما سنتحدث عنه، وما لن نتطرق إليه، ومصادرها.' },
     research: { label: 'البحث', note: 'مصادرك والملاحظات التي دوّنتها عنها أثناء العمل.' },
     comments: { label: 'التعليقات', note: 'ملاحظاتك الهامشية على السكريبت، المفتوحة منها والمغلقة.' },
   },
@@ -421,14 +441,16 @@ export const PODCAST_PUBLISH_RECIPE_VOCAB_AR: PublishRecipeVocabOverlay = {
     'publish.script.master': 'السكريبت كمستند.',
     'publish.run-of-show-html': 'صفحة للطباعة.',
     'publish.run-of-show-csv': 'جدول بيانات.',
+    'publish.guests-sheet-html': 'صفحة للطباعة.',
+    'publish.guests-sheet-docx': 'ملف Word.',
   },
   neverIncluded: [
     { label: 'المحذوفات', reason: 'الأقسام واللقطات المحذوفة هي السجل التاريخي لعمل المستند. تُحفظ لتتمكن من استعادتها.' },
     { label: 'الإصدارات', reason: 'الإصدارات المحفوظة هي السجل التاريخي الخاص بالمستند. نسخة المشروع كاملًا (ملف > نسخ هذا المشروع إلى ملف) هي ما يحمل هذه الإصدارات.' },
   ],
   filenameTerms: {
-    folders: { '01-script': 'السكريبت', '04-working-notes': 'مواد-الكاتب' },
-    files: { 'publish.script.teleprompter': 'برومبتر', 'publish.script.master': 'السكريبت' },
+    folders: { '01-script': 'السكريبت', '03-for-the-guest': 'للضيف', '04-working-notes': 'مواد-الكاتب' },
+    files: { 'publish.script.teleprompter': 'برومبتر', 'publish.script.master': 'السكريبت', 'publish.guests-sheet-html': 'ورقة-الضيف', 'publish.guests-sheet-docx': 'ورقة-الضيف' },
   },
 }
 

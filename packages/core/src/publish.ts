@@ -81,7 +81,6 @@ import {
   type ProductionArtifactDefinition,
   type ProductionPacket,
   type ProductionPacketRegistry,
-  type Sha256Digest,
 } from './deliverables'
 import { materialCredit, openPromises, type Section, type StudioDocument } from './document'
 import { type DocTakes, isLabelledTake, sectionOptions, type Take } from './takes'
@@ -163,11 +162,10 @@ export interface PublishFile {
    */
   subfolderArabicName?: string
   /**
-   * Set on a file that is another page of the project, not the document handed off: the show's
-   * episode template (ADR 0238). It is the page's Format; the caller reads the pages of it and
-   * gives them in `PublishContext.pages`.
+   * Set on a file the project type's own parts make and core has no serializer for, like the sheet a
+   * guest is sent (ADR 0238). The caller gives it in `PublishContext.made`.
    */
-  pageOf?: string
+  made?: true
 }
 
 /**
@@ -400,9 +398,15 @@ export interface PublishContext {
   prepSheet?: string
   /** The project's own rules for its words (ADR 0227, ADR 0257 VD-17). Absent where there are none. */
   jobConstraints?: readonly ActiveConstraint[]
-  /** The project's other pages the recipe's files name by Format (`PublishFile.pageOf`), by the
-   *  file's artifact id. */
-  pages?: Readonly<Record<string, readonly StudioDocument[]>>
+  /** The files the project type's own parts made (`PublishFile.made`). */
+  made?: PublishMade
+}
+
+/** What a project type's own parts put in the folder, by artifact id: a file's words or its bytes, or
+ *  why it has none where that is not that nothing is written. */
+export interface PublishMade {
+  files: Readonly<Record<string, string | Uint8Array>>
+  why?: Readonly<Record<string, string>>
 }
 
 type PublishSerializer = (context: PublishContext) => string
@@ -859,12 +863,6 @@ export const PUBLISH_SERIALIZERS: Readonly<Record<string, PublishSerializer>> = 
     const text = [...listed(avoidHeading, 'say-instead'), ...listed(checkHeading, 'review-list')].join('\n\n')
     return text && `${text}\n`
   },
-  // What every episode has, once anything is written in it.
-  'publish.internal.template': ({ pages }) =>
-    (pages?.['publish.internal.template'] ?? [])
-      .filter(({ sections }) => sections.some(({ body }) => body.trim()))
-      .map((page) => toMarkdown(page))
-      .join('\n'),
   'publish.internal.research': ({ document }) => {
     const blocks = (document.materials ?? [])
       .map((material) => {
@@ -952,8 +950,15 @@ export const PUBLISH_SERIALIZERS: Readonly<Record<string, PublishSerializer>> = 
 
 /** One publish file's text, or `''` when its serializer has nothing to write. */
 export function publishFileContent(artifactId: string, context: PublishContext): string {
-  return PUBLISH_SERIALIZERS[artifactId]?.(context) ?? ''
+  const made = context.made?.files[artifactId]
+  return (typeof made === 'string' ? made : PUBLISH_SERIALIZERS[artifactId]?.(context)) ?? ''
 }
+
+const holds = (content: string | Uint8Array): boolean => (typeof content === 'string' ? content.trim() !== '' : content.length > 0)
+
+/** Why an item cannot go in the folder, where that is not that nothing is written in it. */
+export const publishItemWhyNot = ({ files }: PublishItem, { made }: PublishContext): string | undefined =>
+  files.map(({ artifactId }) => made?.why?.[artifactId]).find(Boolean)
 
 /** The media type for a leaf name. Extension-driven, so the recipe names the shape. */
 export function publishMimeFor(filename: string): string {
@@ -961,6 +966,7 @@ export function publishMimeFor(filename: string): string {
   if (filename.endsWith('.html')) return 'text/html'
   if (filename.endsWith('.md')) return 'text/markdown'
   if (filename.endsWith('.ttml')) return DAPT_MIME
+  if (filename.endsWith('.docx')) return 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
   return 'text/plain'
 }
 
@@ -1433,8 +1439,8 @@ function daptSerializer(artifactId: string): PublishSerializer | undefined {
 export interface WrittenPublishFile {
   item: PublishItem
   file: PublishFile
-  serialize: PublishSerializer
-  content: string
+  serialize: (context: PublishContext) => string | Uint8Array
+  content: string | Uint8Array
 }
 
 /**
@@ -1450,16 +1456,17 @@ export interface WrittenPublishFile {
 export function publishFiles(options: PublishRegistryOptions): WrittenPublishFile[] {
   return publishItemsForArchive(options).flatMap((item) =>
     item.files.flatMap((file) => {
-      const serialize = PUBLISH_SERIALIZERS[file.artifactId] ?? perTranslationCaptionSerializer(file.artifactId) ?? daptSerializer(file.artifactId)
+      const made = options.context.made?.files[file.artifactId]
+      const serialize = made !== undefined ? () => made : (PUBLISH_SERIALIZERS[file.artifactId] ?? perTranslationCaptionSerializer(file.artifactId) ?? daptSerializer(file.artifactId))
       const content = serialize?.(options.context) ?? ''
-      return serialize && content.trim() ? [{ item, file, serialize, content }] : []
+      return serialize && holds(content) ? [{ item, file, serialize, content }] : []
     }),
   )
 }
 
 /** What those files weigh together, in bytes: the archive stores them, and does not compress. */
 export const publishBytes = (files: readonly WrittenPublishFile[]): number =>
-  files.reduce((total, { content }) => total + new TextEncoder().encode(content).length, 0)
+  files.reduce((total, { content }) => total + (typeof content === 'string' ? new TextEncoder().encode(content) : content).length, 0)
 
 /**
  * Turn the recipe and the writer's choices into a registry the packet engine accepts.
@@ -2202,7 +2209,7 @@ export interface PublishArchiveOptions {
    * `shasum`, `sha256sum` and `Get-FileHash` return. Verified against `shasum` during
    * the walkthrough that found this.
    */
-  sha256: Sha256Digest
+  sha256(content: string | Uint8Array): string | Promise<string>
   /**
    * The packet's own delivery language (ADR 0101), for `00-START-HERE.html` alone —
    * the artifacts themselves are already built with whatever language `PublishContext`
@@ -2337,9 +2344,8 @@ export async function publishArchive(options: PublishArchiveOptions): Promise<Pu
         // The name as it lands on disk, because this is what the recipient reads beside a
         // digest they are being told to check with `shasum`.
         filename: entryName,
-        // The bytes as they land on disk. A binary artifact (none today) gets no line
-        // rather than a digest of something else.
-        digest: typeof artifact.content === 'string' ? await options.sha256(artifact.content) : '',
+        // Of the bytes as they land on disk.
+        digest: await options.sha256(artifact.content),
       }
       if (job) {
         writtenJobArtifacts.add(artifact.id)

@@ -37,7 +37,9 @@ export function useRun(tempo: number) {
       const title = row.section.title.trim()
       const slot = format.structureTemplate.find((each) => each.role === role)
       const said = slot && [slot.label, ...Object.values(slot.labels ?? {})].some((word) => word.toLowerCase() === title.toLowerCase())
-      return { ...row, id, title: title || 'Untitled section', job: row.fixed && role && !said ? roleInLists(role, format, language) : null }
+      const job = role ? roleInLists(role, format, language) : null
+      // A part with no title of its own is named by its job, as the hand-off's run of show names it.
+      return { ...row, id, title: title || job || 'Untitled section', job: row.fixed && title && !said ? job : null }
     }
     const parts = run.rows.map(named)
     const partOf = (id: string) => parts.find((part) => part.id === id)

@@ -114,7 +114,7 @@ describe('the page a recipe can send', () => {
     const item = LONG_VIDEO_PUBLISH_RECIPE.items.find((candidate) => candidate.id === PAGES_TO_SEND[LONG_VIDEO_PUBLISH_RECIPE.id])
     expect(item?.files.map((file) => file.filename)).toEqual(['editor-handoff.html'])
     expect(PAGES_TO_SEND[CAMPAIGN_PUBLISH_RECIPE.id]).toBeUndefined()
-    expect(Object.keys(PAGES_TO_SEND)).toEqual([LONG_VIDEO_PUBLISH_RECIPE.id])
+    expect(Object.keys(PAGES_TO_SEND)).toEqual([LONG_VIDEO_PUBLISH_RECIPE.id, 'publish.podcast'])
   })
 })
 

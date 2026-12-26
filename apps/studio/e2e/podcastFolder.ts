@@ -11,7 +11,7 @@ export interface Folder {
   name: string
   /** The folder at the top. */
   root: string
-  /** Every file, by its path under the folder at the top. */
+  /** Every file, by its path under the folder at the top; of a Word file, its words. */
   files: Map<string, string>
   /** The one whose path matches. */
   file: (path: RegExp) => string
@@ -27,6 +27,13 @@ export async function readFolder(download: Download): Promise<Folder> {
       .filter((entry) => entry.isFile())
       .map((entry) => [join(entry.parentPath, entry.name).slice(join(dir, 'out').length + 1).split('/').slice(1).join('/').normalize('NFC'), readFileSync(join(entry.parentPath, entry.name), 'utf8')] as const),
   )
+  for (const path of files.keys()) {
+    if (!path.endsWith('.docx')) continue
+    const top = readdirSync(join(dir, 'out'))[0]!
+    const real = readdirSync(join(dir, 'out', top), { recursive: true, encoding: 'utf8' }).find((each) => each.normalize('NFC') === path)!
+    extractZip(join(dir, 'out', top, real), join(dir, 'word'))
+    files.set(path, readFileSync(join(dir, 'word/word/document.xml'), 'utf8'))
+  }
   const root = readdirSync(join(dir, 'out'))[0]?.normalize('NFC') ?? ''
   rmSync(dir, { recursive: true })
   return { name: download.suggestedFilename().normalize('NFC'), root, files, file: (path) => [...files].find(([at]) => path.test(at))?.[1] ?? '' }

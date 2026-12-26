@@ -78,7 +78,7 @@ _A pattern record (ADR 0237), written from `TEMPLATE.md` for the podcast's first
 | 1 | Open | A row's menu, as an episode's in its season: its words. | [episodes-in-a-table.md](episodes-in-a-table.md) |
 | 1 | Move up | The same: the part before the one above. | [episodes-in-a-table.md](episodes-in-a-table.md) |
 | 1 | Move down | The same: after the one below. | [episodes-in-a-table.md](episodes-in-a-table.md) |
-| 1 | Untitled section | A part with no title. | ADR 0039 |
+| 1 | [the part's job]: Break, Topic | A part with no title, by the job it does, as the hand-off's file has it. “Untitled section” where it has no job. | ADR 0039 |
 | 5 | [n] with no length | After the end, while a part from notes has none, as the status bar says. | [a-planned-length.md](a-planned-length.md) |
 | 10 | No parts yet. | Under Cut first while nothing is on it, in the studio's form for an empty list. | [episodes-in-a-table.md](episodes-in-a-table.md) |
 | 10 | Words | On a phone, a part's own screen: how many are in it, as in Properties. | ADR 0247 |

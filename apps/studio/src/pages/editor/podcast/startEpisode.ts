@@ -15,7 +15,7 @@ import type { MenuBarItem } from '../MenuBar'
 import type { TypeActs } from '../typeParts'
 
 type GoTo = TypeActs['goToSection']
-type Work = Pick<StudioValue, 'activeProject' | 'activeDocument' | 'documents' | 'readDocument' | 'createDocument' | 'versions' | 'changeDocument' | 'dirty' | 'save'>
+type Work = Pick<StudioValue, 'activeProject' | 'activeDocument' | 'documents' | 'readDocument' | 'createDocument' | 'versions' | 'changeDocument' | 'openDocument' | 'readBackup' | 'liveSaveState' | 'dirty' | 'save'>
 
 export const isIdeas = (formatId: string | null | undefined) => formatId === PODCAST_IDEAS_FORMAT.id
 export const isTemplate = (formatId: string | null | undefined) => formatId === PODCAST_TEMPLATE_FORMAT.id
@@ -37,6 +37,31 @@ const readerOf =
   async ({ id }: { id: string }) =>
     id === activeDocument?.id ? activeDocument : await readDocument(id)
 
+/** Saves the open document by the writer's press, as Save does. False where it was not saved, which
+ *  Save has told already. */
+export async function savedByPress({ readDocument, save }: Pick<Work, 'readDocument' | 'save'>, id: string): Promise<boolean> {
+  const saved = async () => (await readDocument(id))?.updatedAt
+  const before = await saved()
+  await save()
+  return (await saved()) !== before
+}
+
+/** The template with every word typed in it: what waits for Save there is saved, by the same Save
+ *  (ADR 0238 point 10). Left unsaved for another page, it is opened with those words first, so a
+ *  Save that fails leaves the writer where they are. False where it was not saved. */
+async function templateNow(work: Work, id: string): Promise<StudioDocument | undefined | false> {
+  const { activeDocument, changeDocument, openDocument, readBackup, readDocument } = work
+  const open = activeDocument?.id === id
+  const stored = await readDocument(id)
+  if (!open || !work.dirty) {
+    const left = readBackup(id)
+    if (!left || !stored || left.backedUpAt <= stored.updatedAt) return stored
+    if (!open) await openDocument(id)
+    if (!(await changeDocument(id, () => left.doc))) return false
+  }
+  return (await savedByPress(work, id)) && readDocument(id)
+}
+
 /** A new episode; `ideaId` is a part of the document that is open. */
 export async function newEpisode(work: Work, goTo: GoTo, formatId: string, ideaId?: string): Promise<void> {
   const { activeProject: project, activeDocument, createDocument, versions } = work
@@ -44,11 +69,15 @@ export async function newEpisode(work: Work, goTo: GoTo, formatId: string, ideaI
   const read = readerOf(work)
   const ours = inShow(work)
   const standing = templateOf(work)
+  // A shared project saves as it changes, so nothing waits there.
+  const own = work.liveSaveState === null
   // The episode names its idea, so an idea still waiting for Save is saved by the press that starts it.
-  if (ideaId && work.dirty) await work.save()
+  if (own && ideaId && activeDocument && work.dirty && !(await savedByPress(work, activeDocument.id))) return
+  const template = standing && (own ? await templateNow(work, standing.id) : await read(standing))
+  if (template === false) return
   let started: StudioDocument | undefined
   await createDocument(formatId, project.id, undefined, async (made) => {
-    const [template, ...episodes] = await Promise.all([standing && read(standing), ...ours.filter((doc) => formatFor(doc.formatId).stages).map(read)])
+    const episodes = await Promise.all(ours.filter((doc) => formatFor(doc.formatId).stages).map(read))
     started = startEpisode({
       made,
       format: formatFor(formatId),

@@ -20,6 +20,7 @@ import {
   localizedLeaf,
   publishFileContent,
   publishItemHasContent,
+  publishItemWhyNot,
   publishItemsForArchive,
   isJobScoped,
   versionPanelFrom,
@@ -31,6 +32,8 @@ import {
   type PaceDefaults,
   type PublishContext,
   type PublishFinding,
+  type PublishLanguage,
+  type PublishMade,
   type Project,
   type PublishPart,
   type PublishRecipe,
@@ -57,7 +60,7 @@ import { useStudioStorage } from '@/shared/persistence/studioStorage'
 import { useCompactShell } from '@/shared/useCompactShell'
 import { OpenToAll } from '@/shared/projectLimit'
 import { exportLabelsFor } from '../deliverables/exportLabels'
-import { ArchiveName, OutgoingSelect, useHandedPages, useHandedPrepSheet, useOutgoing } from './outgoing'
+import { ArchiveName, OutgoingSelect, useMadeFiles, useHandedPrepSheet, useOutgoing } from './outgoing'
 import type { PhonePublishSeam } from './PhonePublish'
 import type { PageToSend } from './SendPageWindow'
 
@@ -146,8 +149,8 @@ export interface PublishViewProps {
    * the whole of ADR 0027's behaviour; several give the writer the choice.
    */
   projectDocuments: readonly PublishScopeDocument[]
-  /** Every page of the project, for the files that are one of them (`PublishFile.pageOf`). */
-  projectPages?: readonly { id: string; formatId: string }[]
+  /** The files the project type's own parts make (`PublishFile.made`), for a type with any. */
+  makeFiles?: (read: { document: StudioDocument; language: PublishLanguage; research: (of: StudioDocument) => string }) => Promise<PublishMade>
   /** Load one of them in full. The OPEN document is never loaded — props hold it live. */
   loadDocument: (id: string) => Promise<StudioDocument | undefined>
   /** Resolve a document's Format, so a Short's own clock counts a Short. */
@@ -274,6 +277,8 @@ export function useSendPage(
   const [loaded, setLoaded] = useState(false)
   const offered = pageId !== undefined
   const ready = offered && availability.get(pageId) === true
+  const item = recipe.items.find(({ id }) => id === pageId)
+  const whyNot = ready ? undefined : ((item && publishItemWhyNot(item, context)) ?? 'Nothing written yet')
   const show = useCallback(() => {
     if (!ready) return
     setLoaded(true)
@@ -290,18 +295,18 @@ export function useSendPage(
               label: 'Send a page…',
               run: show,
               disabled: !ready,
-              disabledReason: ready ? undefined : 'Nothing written yet',
+              disabledReason: whyNot,
             },
           ]
         : [],
-    [offered, ready, show],
+    [offered, ready, whyNot, show],
   )
   const sendWindow = loaded ? (
     <Suspense fallback={null}>
       <SendPageWindow open={open} onClose={() => setOpen(false)} documentId={context.document.id} page={page} />
     </Suspense>
   ) : null
-  return { offered, ready, show, moreRows, window: sendWindow }
+  return { offered, ready, whyNot, show, moreRows, window: sendWindow }
 }
 
 export function PublishView(props: PublishViewProps) {
@@ -442,12 +447,12 @@ function DeskPublishView(props: PublishViewProps) {
   )
 
   const prepSheet = useHandedPrepSheet(props, resolveDocument, languageCode)
-  const pages = useHandedPages(props)
+  const made = useMadeFiles(props, language)
   const contextFor = useCallback(
     (target: StudioDocument): PublishContext => ({
       ...written(target),
       prepSheet,
-      pages,
+      made,
       // `language` (ADR 0101/0102) — overlays the profile's own English shot-list/
       // shorts columns, footage types, delivery marks, screen-note labels and caption
       // notes with the catalogued translation, when one applies (`deliverablesVocab.ts`).
@@ -494,7 +499,7 @@ function DeskPublishView(props: PublishViewProps) {
       chrome,
       deliveryRecipe,
       prepSheet,
-      pages,
+      made,
       doc.id,
       takes,
       takesStore,
@@ -977,7 +982,7 @@ function DeskPublishView(props: PublishViewProps) {
                 >
                   <span className="w-value pb-checklist__label">{item.label}</span>
                   <span className="w-value pb-checklist__state">
-                    {ready ? 'Ready' : 'Nothing written yet'}
+                    {ready ? 'Ready' : (publishItemWhyNot(item, context) ?? 'Nothing written yet')}
                   </span>
                 </li>
               )
@@ -1103,7 +1108,7 @@ function DeskPublishView(props: PublishViewProps) {
                           ) : null}
                         </label>
                         <p className="w-note pb-item__note" id={`${id}-note`}>
-                          {available ? item.note : 'Nothing in this yet.'}
+                          {available ? item.note : (publishItemWhyNot(item, context) ?? 'Nothing in this yet.')}
                         </p>
                         {/* The names as they will really be, project slug and all
                             (ADR 0030) — a list that showed the recipe's bare leaf names
@@ -1170,7 +1175,7 @@ function DeskPublishView(props: PublishViewProps) {
             <code><ArchiveName name={`${rootFolder}/`} /></code> inside <ArchiveName name={archiveName} />
           </p>
           {sendPage.offered ? (
-            <Tooltip label={sendPage.ready ? undefined : 'Nothing written yet'}>
+            <Tooltip label={sendPage.whyNot}>
               <button
                 type="button"
                 className="ed-control pb-run__send"

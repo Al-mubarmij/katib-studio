@@ -7,7 +7,7 @@
  * dates, in the select this view's Delivery language already is.
  */
 import { useEffect, useMemo, useState } from 'react'
-import { inShownNumerals, inItsVariety, outgoingOf, resolveJobConstraints, withOutgoing, type Outgoing, type PublishContext, type PublishLanguage, type StudioDocument } from '@katib/core'
+import { DEFAULT_PUBLISH_LANGUAGE, inShownNumerals, inItsVariety, outgoingOf, publishFileContent, resolveJobConstraints, withOutgoing, type Outgoing, type PublishContext, type PublishLanguage, type PublishMade, type StudioDocument } from '@katib/core'
 import { publishLanguageFor, type OutgoingOption } from '@katib/packs'
 import { Bidi } from '@katib/ui'
 import { writesUnder } from '@/shared/projectLimit'
@@ -81,27 +81,23 @@ export function useHandedPrepSheet(
   }, [make, briefProfile, brief, ownWords, project, projectDocuments, documentOf, languageCode])
 }
 
-/** The other pages of the project the recipe's files name by Format (`PublishFile.pageOf`), each by
- *  its file's artifact id: read from their last save, as every document that is not open is. */
-export function useHandedPages({ recipe, projectPages, loadDocument }: Pick<PublishViewProps, 'recipe' | 'projectPages' | 'loadDocument'>): PublishContext['pages'] {
-  const [pages, setPages] = useState<PublishContext['pages']>()
+const research = (document: StudioDocument) => publishFileContent('publish.internal.research', { document } as PublishContext)
+
+/** The files the project type's own parts make (`PublishFile.made`), made again as the episode or
+ *  the folder's language changes. */
+export function useMadeFiles({ document: doc, makeFiles }: Pick<PublishViewProps, 'document' | 'makeFiles'>, language: PublishLanguage = DEFAULT_PUBLISH_LANGUAGE): PublishMade | undefined {
+  const [made, setMade] = useState<PublishMade>()
   useEffect(() => {
     let current = true
-    const named = recipe.items.flatMap(({ files }) => files).filter(({ pageOf }) => pageOf !== undefined)
-    if (named.length === 0 || !projectPages) return
-    void Promise.all(
-      named.map(async ({ artifactId, pageOf }) => {
-        const read = await Promise.all(projectPages.filter(({ formatId }) => formatId === pageOf).map(({ id }) => loadDocument(id)))
-        return [artifactId, read.filter((page) => page !== undefined)] as const
-      }),
-    ).then((entries) => {
-      if (current) setPages(Object.fromEntries(entries))
-    })
+    void makeFiles?.({ document: doc, language, research }).then(
+      (next) => current && setMade(next),
+      () => current && setMade(undefined),
+    )
     return () => {
       current = false
     }
-  }, [recipe, projectPages, loadDocument])
-  return pages
+  }, [makeFiles, doc, language])
+  return made
 }
 
 /** One of them on the desk, for someone who may change the project (ADR 0236 §1.8). */

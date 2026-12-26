@@ -14,7 +14,7 @@
 import { createContext, useContext, useEffect, useState, type ComponentType, type ReactNode } from 'react'
 import type { EditorState } from 'prosemirror-state'
 import type { Decoration } from 'prosemirror-view'
-import type { Format, Project, Section, StudioDocument } from '@katib/core'
+import type { Format, Project, PublishLanguage, PublishMade, Section, StudioDocument } from '@katib/core'
 import type { HeadingNote } from './canvas/headingLine'
 import type { MenuBarItem } from './MenuBar'
 import type { ReadBesidePaneProps } from './materials/ReadBesidePane'
@@ -38,7 +38,8 @@ export interface TypeActs {
   landed: (sectionId: string, words: { start: number; end: number; title?: boolean }) => void
   /** A document just made and open: its page, with its name being typed. */
   nameDocument: (documentId: string) => void
-  /** Where the caret is in the writing, its position null in a part's title, or null outside it. */
+  /** Where the caret is in the writing, its position null in a part's title or in a part picked
+   *  without it, or null outside it. */
   caret: () => { sectionId: string; position: number | null } | null
   /** The words selected in one part, or null. */
   selection: () => { sectionId: string; start: number; end: number } | null
@@ -91,6 +92,9 @@ export interface TypeParts {
   /** What fills the middle for a deliverable of the type's own, by its id in the type's data. The
    *  episode, the show and the template are read through `useStudio()`. */
   deliverables?: Readonly<Record<string, ComponentType<{ title: string; phone: { back: { accessibleName: string; onBack: () => void } } }>>>
+  /** The files of the hand-off folder the type makes itself (`PublishFile.made`), for the open
+   *  document and in the folder's language. `research` is a document's, as the folder has it. */
+  files?: (read: { document: StudioDocument; language: PublishLanguage; research: (of: StudioDocument) => string; studio: ReturnType<typeof useStudio> }) => Promise<PublishMade>
   /**
    * Rows and cards of the Inspector, in order: under the section's Role (`section`), after its
    * Words (`section-end`), a card of its own under the Section card (`card`), or under the

@@ -74,9 +74,11 @@ describe('fetching a type', () => {
     expect(packs.formatFor('format.podcast-solo').label).toBe('Solo')
   })
 
-  it('offers no hidden type: the podcast waits for its last unit', async () => {
+  it('lists every type it offers, and of their pages none a type has one of', async () => {
     await packs.fetchOfferedTypeData()
-    expect(packs.arrivedTypes().map(({ type }) => type.id)).toEqual(['project.campaign'])
-    expect(packs.listOfferedProjectTypes().map(({ id }) => id)).not.toContain('project.podcast')
+    expect(packs.arrivedTypes().map(({ type }) => type.id)).toEqual(['project.campaign', 'project.podcast'])
+    const formats = packs.listOfferedFormats().map(({ label }) => label)
+    expect(formats).toEqual(expect.arrayContaining(['Message', 'Interview', 'Conversation', 'Solo', 'Guest']))
+    for (const once of ['Ideas', 'Questions', 'Episode template']) expect(formats).not.toContain(once)
   })
 })

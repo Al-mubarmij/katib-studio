@@ -460,8 +460,8 @@ describe('a project is made in the language chosen in the New project window', (
     await openNewProject()
     const window = await openNewProjectWindow()
     expect(window.getAttribute('aria-label')).toBe('New project')
-    expect(typeChoices(window).map(typeName)).toEqual(['YouTube video', 'Campaign'])
-    expect(typeChoices(window).map((radio) => radio.checked)).toEqual([true, false])
+    expect(typeChoices(window).map(typeName)).toEqual(['YouTube video', 'Campaign', 'Podcast'])
+    expect(typeChoices(window).map((radio) => radio.checked)).toEqual([true, false, false])
     expect([...languageSelect(window).options].map((option) => option.textContent)).toEqual(ROWS)
     expect(languageSelect(window).value).toBe('en')
     // The keyboard lands on the picked type, where Enter creates it.

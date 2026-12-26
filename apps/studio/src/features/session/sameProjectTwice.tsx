@@ -95,6 +95,7 @@ export type ChangedInAnotherTabAnswer = 'revert' | 'save' | null
 export default function SameProjectTwice({ check, keep, show, at }: SameProjectTwiceProps) {
   const { activeDocument, lastSavedAt, save, showNotice, crashRestore, readDocument, versions } = useStudio()
   const project = activeDocument ? projectIdOf(activeDocument) : null
+  const shown = activeDocument?.id
   // The two copies while the question is up: the other tab's, as stored, and this page's.
   const [asked, setAsked] = useState<{ theirs: StudioDocument; mine: StudioDocument } | null>(null)
   // Save anyway's own save is not checked again.
@@ -106,7 +107,9 @@ export default function SameProjectTwice({ check, keep, show, at }: SameProjectT
 
   useEffect(() => {
     check.current = async (doc, reason) => {
-      if (anyway.current || lastSavedAt === null) {
+      // `lastSavedAt` is the shown document's; one saved in the act that opened it (an episode's
+      // template, `startEpisode.ts`) was read a moment ago and is not shown yet.
+      if (anyway.current || lastSavedAt === null || doc.id !== shown) {
         anyway.current = false
         return false
       }
@@ -118,7 +121,7 @@ export default function SameProjectTwice({ check, keep, show, at }: SameProjectT
     return () => {
       check.current = null
     }
-  }, [check, readDocument, lastSavedAt])
+  }, [check, readDocument, lastSavedAt, shown])
 
   if (!asked) return null
   const answer = (said: ChangedInAnotherTabAnswer) => {

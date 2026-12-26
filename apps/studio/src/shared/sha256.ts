@@ -1,5 +1,3 @@
-import { type Sha256Digest } from '@katib/core'
-
 /**
  * SHA-256, from the browser's own Web Crypto.
  *
@@ -13,7 +11,7 @@ import { type Sha256Digest } from '@katib/core'
  * packet fails closed with `packet.invalid-digest` rather than shipping unstamped
  * files, which is the behaviour the engine already guarantees.
  */
-export const sha256: Sha256Digest = async (value: string): Promise<string> => {
-  const bytes = await globalThis.crypto.subtle.digest('SHA-256', new TextEncoder().encode(value))
+export const sha256 = async (value: string | Uint8Array): Promise<string> => {
+  const bytes = await globalThis.crypto.subtle.digest('SHA-256', new Uint8Array(typeof value === 'string' ? new TextEncoder().encode(value) : value))
   return [...new Uint8Array(bytes)].map((byte) => byte.toString(16).padStart(2, '0')).join('')
 }

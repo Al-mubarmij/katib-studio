@@ -16,4 +16,6 @@
 // make the start-up chunk export the whole recipe to Hand off's. A test holds the two equal.
 export const PAGES_TO_SEND: Readonly<Record<string, string>> = {
   'publish.long-video': 'editor-handoff',
+  // The sheet its guest is sent (ADR 0238).
+  'publish.podcast': 'guests-sheet',
 }

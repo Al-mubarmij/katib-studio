@@ -67,7 +67,6 @@ export const LATE_TYPES: readonly LateType[] = [
     id: 'project.podcast',
     label: 'Podcast',
     blurb: 'A show and its episodes, from the first idea to the recording.',
-    hidden: true,
     formatIds: ['interview', 'conversation', 'solo', 'template', 'ideas', 'questions', 'guest'].map((id) => `format.podcast-${id}`),
     startsBlank: [
       { id: 'format.podcast-interview', label: 'Interview' },

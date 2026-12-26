@@ -200,6 +200,7 @@ import {
   deliverablesNodeId,
   documentBranchIds,
   documentListId,
+  documentsNodes,
   MATERIALS_ID,
   NAVIGATOR_PANELS,
   isTypeView,
@@ -1735,6 +1736,10 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   const [visibleSectionId, setVisibleSectionId] = useState<string | null>(null)
   const [pickedSectionId, setPickedSectionId] = useState<string | null>(null)
   const selectedSectionId = pickedSectionId ?? visibleSectionId
+  const pickedRef = useRef(pickedSectionId)
+  useEffect(() => {
+    pickedRef.current = pickedSectionId
+  }, [pickedSectionId])
 
   // A different document is a different set of sections. File ▸ Add document, Duplicate and
   // Import all swap the document WITHOUT leaving the editor, so forget the old pick —
@@ -1975,6 +1980,9 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   // place you land. Brief/Packaging/Deliverables are labelled destinations whose
   // contents later phases build.
   const [projectView, setProjectView] = useState<ProjectViewId | null>(null)
+  /** The open document is the one a type's own view was opened over (`ProjectType.opensOn`), and
+   *  the writer has not been to it: no Back leads to it, and nothing marks it or states its length. */
+  const [landed, setLanded] = useState(false)
   /**
    * The name whose own page Names and terms shows (ADR 0257 VD-2), and the place last gone to
    * from it. Null is the list. Kept while the writer is at that place, so Names and terms
@@ -2209,6 +2217,9 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   // disorienting ("I've lost all context of the parent items"); Scrivener refuses it
   // outright. This is the damped version: reveal, do not chase.
   useEffect(() => {
+    if (isCompact ? phonePage : projectView === null) setLanded(false)
+  }, [isCompact, phonePage, projectView])
+  useEffect(() => {
     if (!activeDocId) return
     setProjectView(null)
     setActiveDeliverableId(null)
@@ -2221,7 +2232,9 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
       return next
     })
     // A project of a type that opens on a view opens there; a phone opens the project's screen.
-    if (activeProjectType.opensOn && !isCompactRef.current && openedAsProject()) setProjectView(activeProjectType.opensOn)
+    const lands = activeProjectType.opensOn !== undefined && openedAsProject()
+    setLanded(lands)
+    if (lands && !isCompactRef.current) setProjectView(activeProjectType.opensOn!)
     // The type and the Format are the document's, read as it opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeDocId])
@@ -3118,7 +3131,10 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     caret: () => {
       const view = rangeActions.current?.view.current
       const inTitle = view ? sectionIdAt(view.state) : null
-      return rangeActions.current?.readCaret() ?? (inTitle ? { sectionId: inTitle, position: null } : null)
+      const at = rangeActions.current?.readCaret() ?? (inTitle ? { sectionId: inTitle, position: null } : null)
+      // A part picked without the caret, by its length or in the tree, is the one the Inspector names.
+      const picked = pickedRef.current
+      return picked && at?.sectionId !== picked ? { sectionId: picked, position: null } : at
     },
     selection: () => rangeActions.current?.read() ?? null,
     landed: (sectionId, { start, end, title }) => {
@@ -3915,16 +3931,18 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
       }))
   }, [documents, activeDocument, activeProject, liveDocument, crashBackup])
   /** What the folder is of: the whole job, or the open document alone where the recipe makes a
-   *  folder of one (ADR 0238); then the project's other pages, for the files that are one. */
+   *  folder of one (ADR 0238); then the files the type makes for it. */
   const openId = activeDocument?.id
   const oneDocument = publishRecipe?.oneDocument !== undefined
   const handedDocuments = useMemo(
     () => (oneDocument ? publishScopeDocuments.filter(({ id }) => id === openId) : publishScopeDocuments),
     [oneDocument, publishScopeDocuments, openId],
   )
-  const handedPages = useMemo(
-    () => (oneDocument ? documents.filter((doc) => projectIdOf(doc) === activeProject?.id) : undefined),
-    [oneDocument, documents, activeProject],
+  const makeFiles = useMemo(
+    () => typeParts?.files && ((read: Omit<Parameters<NonNullable<typeof typeParts.files>>[0], 'studio'>) => typeParts.files!({ ...read, studio })),
+    // Made again when a page of the show is saved, and not with everything else the studio holds.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [typeParts, documents, activeProject],
   )
 
   /**
@@ -4032,7 +4050,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     [treeInput, expandedNodes],
   )
   /** The project's own screen on a phone (the phone design's Part 5). */
-  const phoneProject = useMemo(() => (isCompact && treeInput ? buildPhoneProjectScreen(treeInput) : null), [isCompact, treeInput])
+  const phoneProject = useMemo(() => (isCompact && treeInput ? buildPhoneProjectScreen(landed ? { ...treeInput, activeDocumentId: '' } : treeInput) : null), [isCompact, landed, treeInput])
 
   /**
    * ONE router for every tree row, so a node's behaviour is decided by its own declared
@@ -5712,16 +5730,17 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     // "Script" in a plain video job, whatever the writer renamed it to otherwise. Apple's
     // back button carries the previous screen's title; this is that, with this studio's
     // words.
-    const title = activeDocument?.title.trim() || 'Untitled'
+    const top = landed && documentsNodes(activeProjectType).find(({ view }) => view?.id === activeProjectType.opensOn)
+    const title = top ? top.label : activeDocument?.title.trim() || 'Untitled'
     return {
       label: title,
       accessibleName: `Back to “${title}”`,
       onBack: () => {
-        setProjectView(null)
+        setProjectView(top ? top.view!.id : null)
         setActiveDeliverableId(null)
       },
     }
-  }, [projectView, activeDeliverableId, openTermEntry, activeDocument?.title, activeProjectType, closeDocument, backToPrep, prepShows, briefProfile])
+  }, [projectView, activeDeliverableId, openTermEntry, activeDocument?.title, activeProjectType, landed, closeDocument, backToPrep, prepShows, briefProfile])
 
   /**
    * THE WAY IN TO THE EXPORT STEP (F6, C-044) — the same seam, the opposite direction.
@@ -7536,10 +7555,10 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
             profile={briefProfile}
             brief={brief}
             onEdit={editProjectBrief}
-            // The signpost to the runtime target exists only where the job has one: a
-            // spoken Format somewhere in it (ADR 0002). A campaign's Brief points at
-            // nothing, so it carries no pointer rather than one that reveals nothing.
-            onShowRuntimeTarget={jobSpeaks ? showRuntimeTarget : undefined}
+            // The signpost to the runtime target is there only while the open document has
+            // one (ADR 0002). A campaign's Brief, or a show's opened over its Ideas, carries
+            // no pointer rather than one that reveals nothing.
+            onShowRuntimeTarget={spokenSurface ? showRuntimeTarget : undefined}
             documentWord={documentWord}
             onImportFile={importProjectBrief}
             // The read-back's mark (ADR 0226), resolved above for the restatement as it
@@ -7752,7 +7771,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
             takes={takes}
             ownWords={projectTerms}
             projectDocuments={handedDocuments}
-            projectPages={handedPages}
+            makeFiles={makeFiles}
             loadDocument={readDocument}
             formatOf={(formatId) => formatFor(formatId)}
             chapterClock={chapterClock}
@@ -8126,7 +8145,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
             <PanelLeftIcon />
           </button>
         </Tooltip>
-        <span className="ed-statusbar-item">{formatLabel}</span>
+        {landed ? null : <span className="ed-statusbar-item">{formatLabel}</span>}
         {/* THE PROJECT'S LANGUAGE (ADR 0243 §1), beside the format and counted in its slot
             (the footer's comment above has the arithmetic). It names the choice in force,
             Automatic included, and pressing it opens the same rows as File ▸ Language:
@@ -8190,7 +8209,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
               : undefined
           }
         >
-          {readout}
+          {landed ? null : readout}
         </span>
         {/* NO CLOCK WHERE THE FORMAT STATES NO PACE (ADR 0215), the same rule the
             Inspector's own Time row follows one pane over. A naming sheet is a shortlist
@@ -8220,7 +8239,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
             version of the same fact; there is no such fact (ADR 0169). The Inspector
             hides the field for the same reason, so no new target can be set on one; a
             target stored before this stays on disk and is simply not shown. */}
-        {targetLive && planned ? <span className="ed-statusbar-item ed-statusbar-target">{`Target ${targetLive.minutes} min`}</span> : null}
+        {targetLive && planned && !landed ? <span className="ed-statusbar-item ed-statusbar-target">{`Target ${targetLive.minutes} min`}</span> : null}
         {targetLive && spokenSurface && !planned ? (
           // Promoted from a hover-only tooltip to a basis card (ADR 0079, IDE-039): the
           // status bar sits at the bottom of the window, so the card opens upward.

@@ -121,9 +121,9 @@ const GETTING_STARTED: HelpPage = {
     },
     {
       kind: 'para',
-      text: 'You start a project of a project type, and the YouTube video is the type built so far. The shortest way in: New project > YouTube video > Create. The project opens with a Script already in it and the caret already in the first line, so you can start writing before you learn anything at all. Everything else in this Help is here for when you reach for it, and where a page speaks of a script, a video or a shoot, it is describing that one project type.',
+      text: 'You start a project of a project type: a YouTube video, a Campaign or a Podcast. The shortest way in: New project > YouTube video > Create. The project opens with a Script already in it and the caret already in the first line, so you can start writing before you learn anything at all. Everything else in this Help is here for when you reach for it, and where a page speaks of a script, a video or a shoot, it is describing the YouTube video. A podcast has two pages of its own here.',
       phone:
-        'You start a project of a project type, and the YouTube video is the type built so far. The shortest way in: the + button in the Library, then New project…, then Create. The project opens with a Script already in it; tap the Script and you can start writing before you learn anything at all. Everything else in this Help is here for when you reach for it, and where a page speaks of a script, a video or a shoot, it is describing that one project type.',
+        'You start a project of a project type: a YouTube video, a Campaign or a Podcast. The shortest way in: the + button in the Library, then New project…, then Create. The project opens with a Script already in it; tap the Script and you can start writing before you learn anything at all. Everything else in this Help is here for when you reach for it, and where a page speaks of a script, a video or a shoot, it is describing the YouTube video. A podcast has two pages of its own here.',
     },
     {
       kind: 'para',
@@ -1115,7 +1115,7 @@ function handoffPage(): HelpPage {
     blocks: [
       {
         kind: 'para',
-        text: 'File > Hand off writes one .zip holding the project’s finished material in a readable folder: an index page at the top, then the script, the packaging text and what the edit needs. It opens with a double click and needs nothing installed.',
+        text: 'File > Hand off writes one .zip holding the project’s finished material in a readable folder: an index page at the top, then the script, the packaging text and what the edit needs. A podcast’s is of the episode that is open: its script, its run of show and its guest’s sheet. It opens with a double click and needs nothing installed.',
       },
       {
         kind: 'para',
@@ -1140,13 +1140,13 @@ function handoffPage(): HelpPage {
           { term: 'Export', note: 'File > Export. One document as one file — which shapes are on offer depends on the document’s own format: a Script or a Short also offers PDF and Microsoft Word, beside plain text, Markdown and the rest.' },
           { term: 'Hand off', note: 'The folder for somebody else. This page.' },
           { term: 'Numerals and Dates', note: 'The digits your script’s numbers have in the prompter, Preview and every file, and the calendar of the studio’s own dates. The script keeps what you typed.' },
-          { term: 'Send a page', note: 'Hand off > Send a page…. The editor’s page alone, as a link that expires, for somebody to read and comment on.' },
+          { term: 'Send a page', note: 'Hand off > Send a page…. The editor’s page alone, or a podcast’s guest’s sheet, as a link that expires, for somebody to read and comment on.' },
         ],
       },
       {
         // ADR 0235 L-2: the second way out of Hand off.
         kind: 'para',
-        text: 'Send a page… sends the editor’s page alone as a link. Write who it is for, choose when it expires and press Create link; Copy link puts it on the clipboard. Whoever opens the link reads the page and can comment on any words in it, with no account. Sent lists the links made from this document on this device, with their views and comments, and Delete stops a link working. Each time Send a page opens, new comments come onto your page with the name each reader typed, in the margin and in the Comments tab; a comment whose words are no longer on your page is in the Comments tab only.',
+        text: 'Send a page… sends the editor’s page alone as a link, and in a podcast the guest’s sheet. Write who it is for, choose when it expires and press Create link; Copy link puts it on the clipboard. Whoever opens the link reads the page and can comment on any words in it, with no account. Sent lists the links made from this document on this device, with their views and comments, and Delete stops a link working. Each time Send a page opens, new comments come onto your page with the name each reader typed, in the margin and in the Comments tab; a comment whose words are no longer on your page is in the Comments tab only.',
       },
       {
         kind: 'para',
@@ -1269,7 +1269,7 @@ function formatsPage(): HelpPage {
     title: 'Formats and project types',
     summary: 'What a project starts with, and what a document is written in.',
     section: 'Keeping your work',
-    keywords: ['youtube video', 'long video', 'short', 'newsletter', 'campaign', 'message', 'copy deck', 'template', 'new project'],
+    keywords: ['youtube video', 'long video', 'short', 'newsletter', 'campaign', 'podcast', 'message', 'copy deck', 'template', 'new project'],
     blocks: [
       {
         kind: 'para',
@@ -1277,7 +1277,7 @@ function formatsPage(): HelpPage {
       },
       {
         kind: 'para',
-        text: 'New project offers two productions today. A YouTube video is a script, its packaging, and what the edit needs. A Campaign is one message and every asset cut from it. It starts with a Message document, where you write the one thing the campaign promises and the few ideas it carries. From there you write the assets the same way you write a Short from a script: an email, a thread, an article, each derived from the Message. Hand off gives you the copy deck — every piece of copy in one folder, ready to approve and to build from. A Campaign has no Packaging, because copy is not published to a platform.',
+        text: 'New project offers a YouTube video, a Campaign and a Podcast. A YouTube video is a script, its packaging, and what the edit needs. A Campaign is one message and every asset cut from it. It starts with a Message document, where you write the one thing the campaign promises and the few ideas it carries. From there you write the assets the same way you write a Short from a script: an email, a thread, an article, each derived from the Message. Hand off gives you the copy deck — every piece of copy in one folder, ready to approve and to build from. A Campaign has no Packaging, because copy is not published to a platform. A Podcast is one show. Its episodes, its ideas, its guests, its questions and what every episode has are pages of the project, and Hand off makes the folder of the episode that is open.',
       },
       {
         kind: 'facts',
@@ -1701,9 +1701,11 @@ const PODCAST: HelpPage = {
         'Write what every episode has in Episode template.',
         'Keep an idea in Ideas, with what you know about it.',
         'Start the episode from the idea, or with New episode.',
-        'Write its questions.',
+        'Choose its guest, and write what you know about them on their page.',
+        'Write its topics and its questions.',
         'Give each part its length. Add the breaks and the sponsor reads.',
         'Open the run of show, and cut the episode to its target.',
+        'Send the guest their sheet.',
         'Hand it off.',
         'Change its stage as it is recorded, edited and published.',
       ],
@@ -1863,8 +1865,8 @@ const PODCAST_PARTS: HelpPage = {
         },
         {
           term: 'Hand off',
-          note: 'Open the episode and press Hand off. Its folder has the script, for the prompter and as a document, and the run of show, to print and as a spreadsheet. The brief, the episode template, the research and the comments go in if you tick them.',
-          phone: { note: 'Open the episode, go back to the podcast and tap Hand off. Its folder has the script, for the prompter and as a document, and the run of show, to print and as a spreadsheet. The brief, the episode template, the research and the comments go in if you tick them.' },
+          note: 'Open the episode and press Hand off. Its folder has the script, for the prompter and as a document, and the run of show, to print and as a spreadsheet, and the guest’s sheet once the episode has a guest. The brief, the episode template, the guest’s page, the research and the comments go in if you tick them.',
+          phone: { note: 'Open the episode, go back to the podcast and tap Hand off. Its folder has the script, for the prompter and as a document, and the run of show, to print and as a spreadsheet, and the guest’s sheet once the episode has a guest. The brief, the episode template, the guest’s page, the research and the comments go in if you tick them.' },
         },
       ],
     },

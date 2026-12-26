@@ -38,9 +38,10 @@ export function listFormats(): Format[] {
 }
 
 /** Those of the types a writer may start: what a list of all of them shows (ADR 0007), once
- *  `fetchOfferedTypeData` has brought them. */
+ *  `fetchOfferedTypeData` has brought them. A page its type has one of, made with the project (a
+ *  podcast's Ideas), is none a writer starts or brings writing in as. */
 export function listOfferedFormats(): Format[] {
-  return [...Object.values(FORMATS), ...arrivedTypes().flatMap(({ type, formats }) => (type.hidden ? [] : formats))]
+  return [...Object.values(FORMATS), ...arrivedTypes().flatMap(({ type, formats }) => (type.hidden ? [] : formats.filter(({ id }) => !type.singleDocumentFormatIds?.includes(id))))]
 }
 
 /**

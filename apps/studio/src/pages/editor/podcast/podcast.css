@@ -91,6 +91,8 @@
   padding-block: var(--w-space-4) var(--w-space-2);
   padding-inline: var(--w-space-2);
   text-align: start;
+}
+.ep-season > * {
   border-block-end: 1px solid var(--w-line-hairline);
 }
 

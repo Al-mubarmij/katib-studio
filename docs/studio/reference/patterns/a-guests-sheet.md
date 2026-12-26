@@ -65,6 +65,9 @@ _A pattern record (ADR 0237), written from `TEMPLATE.md` for the podcast's first
 | 5 | It goes on the sheet once it has a title. | Under it, why. | ADR 0238 |
 | 5 | Print; Download Word; Send a page… | The sheet's three ways out, the prep sheet's and Hand off's own words. | ADR 0257; ADR 0235 |
 | 5 | Nothing written yet | Why the three are greyed on an empty sheet, as Hand off says it. | ADR 0235 |
+| 5 | Guest’s sheet: The topics of the episode, and what every guest is told. | Hand off's row for it, a page to print and a Word file, in the folder For the guest. | ADR 0238 |
+| 5 | Choose a guest for this episode first. | Hand off's row where the episode has no guest, in the pane's words. | ADR 0238 |
+| 2 | Guest: The guest’s page: who they are, why them, what to talk about and what to leave out, with its sources. | Hand off's row for the page itself. It is held back until it is ticked. | ADR 0238 |
 
 ## The studio's messages
 

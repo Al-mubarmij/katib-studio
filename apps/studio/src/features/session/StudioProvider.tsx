@@ -1039,6 +1039,8 @@ export interface StudioValue {
    * `undefined` rather than throwing.
    */
   readDocument: (id: string) => Promise<StudioDocument | undefined>
+  /** What was typed in a document and never saved, as it was left (ADR 0011's crash backup). */
+  readBackup: StudioStorage['crashBackup']['readBackup']
   /** The script's per-section translations (de-personalization #6). Since LANG-011 the
    *  language is CHOSEN from the pack list: `addTranslation` takes the BCP 47 code + name. */
   addTranslation: (code: string, language: string) => string
@@ -6896,6 +6898,7 @@ export function StudioProvider({
     jobConstraints,
     setJobConstraint,
     readDocument,
+    readBackup,
     addTranslation,
     removeTranslation,
     setTranslationLanguage,

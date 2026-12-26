@@ -55,6 +55,9 @@ const COLUMNS = [
   { id: 'reason', label: 'Why this one is here' },
 ] as const
 type Column = (typeof COLUMNS)[number]['id']
+/** The columns a narrow page keeps. A cell across the table spans these: one that spanned a column
+ *  the page has hidden would keep a place for it, out of the titles' room. */
+const KEPT = 4
 interface RowMenu {
   episode: Episode
   /** The rows it moves among. */
@@ -169,7 +172,7 @@ function DeskEpisodes() {
         {ready && shown.length === 0 ? (
           <tbody>
             <tr>
-              <td colSpan={COLUMNS.length} className="w-empty ep-none">
+              <td colSpan={KEPT} className="w-empty ep-none">
                 {episodes.length === 0 ? 'No episodes yet.' : 'No episodes at this stage.'}
               </td>
             </tr>
@@ -244,9 +247,10 @@ function Season({ show, name, rows: given, sort, current, scroller, onMenu, say 
     <tbody ref={grid.body} className={cn(grid.dragging && 'is-dragging')} aria-label={name ?? undefined}>
       {name && given.length > 0 ? (
         <tr className="ep-season">
-          <th scope="rowgroup" colSpan={COLUMNS.length} className="w-label">
+          <th scope="rowgroup" colSpan={KEPT} className="w-label">
             {name}
           </th>
+          <td colSpan={COLUMNS.length - KEPT} className="ep-cell--reason" aria-hidden="true" />
         </tr>
       ) : null}
       {rows.map((episode, index) => {

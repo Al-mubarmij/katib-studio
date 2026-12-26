@@ -1,7 +1,7 @@
 /**
  * A show with something in every place a show has one (ADR 0238), in English and in Arabic, for
- * the podcast's checks. The type is not offered until its last unit, so the checks write its
- * records, as a project from another device would arrive. Not a `.spec` file.
+ * the podcast's checks. They write its records, as a project from another device would arrive;
+ * `podcastDeskWalk.ts` makes one from New project. Not a `.spec` file.
  */
 import { expect, type Page } from '@playwright/test'
 import { addMaterialPassageLink, setSequenceStep, setTargetMinutes, type StudioDocument } from '@katib/core'

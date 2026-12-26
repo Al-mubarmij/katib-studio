@@ -109,13 +109,14 @@ _Shipped sequence stays verbatim in [`reference/roadmap-archive-2026-08.md`](ref
 | 99 | L5 | later | A delta saying what changed since the editor's zip | planned | — | — | — |
 | 100 | L6 | later | The invisible-character inspector, FR-U272 | planned | — | — | — |
 | 101 | L7 | later | The idea inbox, FR-U011 | planned | — | — | — |
-| 102 | L8 | later | The podcast project type: a show with its episodes and its own instruments, seven units P-1 to P-7 | active | The first release, P-1 to P-3, designed 2026-12-25 and built as nine commits; P-1a (its data loads with it), P-1b (Said and Length), P-1c (Episodes), P-1d (the template, New episode and Ideas), P-2a (questions), P-2b (guests and their sheet), P-3a (breaks and reads) and P-3b (the run of show) landed; the type is hidden until P-3c. Then P-4 to P-7 | 0238 | 2026-12-26 |
+| 102 | L8 | later | The podcast project type: a show with its episodes and its own instruments, seven units P-1 to P-7 | planned | The first release, P-1 to P-3, is live and offered in New project since 2026-12-26. P-4, the episode page and the feed files, is designed and its first commit, Chapters, half built; then P-5 to P-7 | 0238 | 2026-12-26 |
 | 103 | L9 | later | Multi-destination packaging | planned | — | — | — |
 | 104 | L10 | later | Bilingual chrome, FR-U216 | planned | — | — | — |
 | 105 | L11 | later | Replacing the fiction-ported runtime multipliers | planned | — | — | — |
 | 106 | L12 | later | The copywriting coherence graph, after the family's first surfaces | planned | — | — | — |
 | 107 | L13 | later | Why an invitee's library could not be read ("Sorry, your documents could not be loaded.", hidden 2026-09-28): a failed IndexedDB open or recovery is cached until reload, and one bad record hides the whole library | landed | — | — | 2026-10-09 |
 | 108 | show | show | The separate show product, Deewan, lives in its own repository | landed | — | 0001 | 2026-08-20 |
+| 109 | C9 | copywriting | One real campaign tried in the studio from the first call to the second round; what it lacks built, social media first; then kept as Campaign's tutorial project | active | The seventy jobs are written and being tried (`reference/copywriting-studio/08-one-real-job.md`) | 0034 0158 0214 | 2026-12-26 |
 
 ## How this stays honest
 

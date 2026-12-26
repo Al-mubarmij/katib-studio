@@ -12,6 +12,7 @@ import { expectGreyed } from './greyed'
 import { LANGUAGES, seasonProject, SHOW, STANDING, standingDocuments, writeSeason, type ShowLanguage } from './podcastSeed'
 import { manuscript } from './rolesSeed'
 import { ShareStandIn, STAND_IN_BROWSER } from './shareStandIn'
+import { startsWithUnsavedWords } from './unsavedTemplate'
 
 const SHOTS = process.env.PODCAST_SHOTS
 async function shot(page: Page, name: string): Promise<void> {
@@ -143,6 +144,8 @@ for (const language of LANGUAGES) {
     await words(page, 0).click()
     await expect(ideaRow(page).getByRole('button', { name: 'Start episode' })).toBeVisible()
   })
+
+  test(`${language}: an episode started from an idea has the template's words not saved yet`, ({ page }) => startsWithUnsavedWords(page, language))
 
   test(`${language}: the template changes, and an episode is offered it part by part`, async ({ page }) => {
     await openShow(page, language)

@@ -41,6 +41,7 @@ and says exactly this. Real creators using it is the destination.
 | Social thread | yes | no; derived from a script or a Message | Translations and Hand off (ADR 0169) |
 | Article | yes | no; derived from a script or a Message | Translations and Hand off (ADR 0169) |
 | Campaign (Message) | yes | yes, "Campaign" (ADR 0158) | yes, the copy deck |
+| Podcast | yes | yes, "Podcast" (ADR 0238) | yes, the episode's folder |
 
 A capability is offered where what it needs and what the Format is meet, declared on the
 Format (ADR 0169), and the three derived Formats name both job kinds' sets, so one document
@@ -60,7 +61,7 @@ never from here.
 
 ## 3. The active unit
 
-**`L8`, the podcast project type (ADR 0238), set 2026-12-25** on the owner's go of 2026-09-25 and their order to keep going. The first release, P-1 to P-3, is drawn in `reference/podcast-first-release-2026-12-25.md` and built as its part f says: nine commits, P-1a to P-3c, each on `main` with its real-browser checks, two agents at most (HANDOFF 10a). Stop line: the type is offered in File ▸ New project only with the ninth, when a show has been walked whole from New project to a hand-off, in English and Arabic, on desk, phone and tablet, as owner, commenter and viewer. Before it, the video type's depth phase (ADR 0257) finished on 2026-12-25 with all 21 units live. T1 below stays active behind the owner's two-account walk and the restore rehearsal, which only the owner can run.
+**`C9`, one real campaign, set by the owner on 2026-12-26:** Campaign has no tutorial project, and they want "a solid one that shows if the studio have everything needed or not", to "see the process and journey and test with it", and social media in it. Two people of the trade who had not seen the studio wrote the job as seventy steps (`reference/copywriting-studio/08-one-real-job.md`); each is tried in the real studio, in both languages. Stop line: every job is marked with what was seen, what is absent is built or stands as a row of its own, social media is an instrument of the Campaign, and the finished job opens from Help as Campaign's tutorial project. `L8`, the podcast (ADR 0238), is offered in New project since the same day, its first release whole; Chapters, the first of P-4, waits half built. T1 below stays active behind the owner's two-account walk and the restore rehearsal, which only the owner can run.
 
 **`T1`, shared projects (roadmap rank 8, ADR 0236), ruled by the owner on 2026-09-23:** "i want
 the full thing, no basic or generic or custom, people work together as a team in a lot of softwares".

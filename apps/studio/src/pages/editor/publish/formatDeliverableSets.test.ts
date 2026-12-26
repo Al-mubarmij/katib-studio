@@ -233,8 +233,8 @@ function contextFor(format: Format, document: StudioDocument): PublishContext {
     briefFields: BRIEF_FIELDS,
     // The caller makes the prep sheet's page (VD-20); what is asked here is that it reaches a file.
     prepSheet: '<p>The prep sheet</p>',
-    // So does the show's episode template (ADR 0238).
-    pages: { 'publish.internal.template': [document] },
+    // So do the files a podcast's own parts make (ADR 0238).
+    made: { files: Object.fromEntries(['publish.internal.template', 'publish.internal.guest', 'publish.guests-sheet-html', 'publish.guests-sheet-docx'].map((id) => [id, 'Written.'])) },
     // The project's own rules for its words (VD-17), which are kept on the project.
     jobConstraints: [{ id: 'review-list', rules: [{ avoid: ['reactor'], reason: 'Say which one.' }] }],
     format,

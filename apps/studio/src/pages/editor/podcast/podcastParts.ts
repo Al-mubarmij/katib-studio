@@ -37,6 +37,7 @@ export const PARTS: TypeParts = {
     [GUESTS_SHEET]: lazy(() => import('./GuestSheet').then((m) => ({ default: m.GuestSheet }))),
   },
   TreeNotes: IdeaNotes,
+  files: (read) => import('./files').then(({ files }) => files(read)),
   page,
   commands,
 }

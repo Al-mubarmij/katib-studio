@@ -9,16 +9,19 @@ import {
   createDocument,
   handedTitle,
   publishArchive,
-  publishItemHasContent,
+  publishFileContent,
+  publishItemWhyNot,
   publishItemsForArchive,
   publishPreflight,
   type PublishContext,
+  type PublishMade,
   type StudioDocument,
 } from '@katib/core'
 import { LONG_VIDEO_FORMAT, LONG_VIDEO_PUBLISH_RECIPE, defaultPublishSelection, findPublishRecipe, formatFor, publishChromeFor, publishLanguageFor, publishRecipeFor } from '@katib/packs'
 import { CAMPAIGN_PUBLISH_RECIPE } from '@katib/packs/campaign'
 import { PODCAST_BRIEF_PROFILE, PODCAST_INTERVIEW_FORMAT, PODCAST_PROJECT_TYPE, PODCAST_PUBLISH_RECIPE as RECIPE, TYPE_DATA } from '@katib/packs/podcast'
 import { exportLabelsFor } from '@/pages/editor/deliverables/exportLabels'
+import { files } from '@/pages/editor/podcast/files'
 import { sha256 } from '@/shared/sha256'
 
 const NOW = '2026-12-25T09:00:00.000Z'
@@ -28,11 +31,20 @@ const PAGES = TYPE_DATA.formats.filter(({ id }) => !EPISODES.includes(id))
 
 const template: StudioDocument = {
   ...createDocument(formatFor('format.podcast-template'), { id: 'template', title: 'Episode template', now: NOW }),
-  sections: [{ id: 't1', role: 'intro', title: 'Intro', body: 'This is Bread and Salt.' }],
+  sections: [
+    { id: 't1', role: 'intro', title: 'Intro', body: 'This is Bread and Salt.' },
+    { id: 't2', role: 'for-guest', title: 'For the guest', body: 'We record for an hour.' },
+  ],
+}
+const guest: StudioDocument = {
+  ...createDocument(formatFor('format.podcast-guest'), { id: 'g1', title: 'Rana Khoury', now: NOW }),
+  sections: [{ id: 'g', role: 'who', title: 'Who they are', body: 'LEFT WITH THE WRITER' }],
+  materials: [{ id: 'm', title: 'Her cookbook', body: 'Read chapter two.' } as NonNullable<StudioDocument['materials']>[number]],
 }
 const episode: StudioDocument = {
   ...createDocument(PODCAST_INTERVIEW_FORMAT, { id: 'e6', title: 'The bakery that never closed', now: NOW }),
   brief: { fields: {} },
+  guestIds: ['g1'],
   sections: [
     { id: 'a', role: 'intro', title: 'Intro', body: 'Good evening. This is Bread and Salt.' },
     { id: 'b', role: 'topic', title: 'The oven at night', body: 'Who keeps it lit?', notes: 'QUIET NOTE' } as StudioDocument['sections'][number],
@@ -41,7 +53,19 @@ const episode: StudioDocument = {
   ],
 }
 
-function contextFor(document: StudioDocument, code: string | null): PublishContext {
+/** The files the podcast's own parts make, as Hand off asks for them. */
+const madeFor = (document: StudioDocument, code: string | null, pages: StudioDocument[] = [template, guest]): Promise<PublishMade> => {
+  const project = { id: 'show', title: SHOW, documentIds: [] }
+  const documents = pages.map((page) => ({ ...page, projectId: 'show' }))
+  return files({
+    document,
+    language: publishLanguageFor(code),
+    research: (page) => publishFileContent('publish.internal.research', { document: page } as PublishContext),
+    studio: { activeProject: project, activeDocument: document, documents, readDocument: (id: string) => Promise.resolve(pages.find((page) => page.id === id)) } as unknown as Parameters<typeof files>[0]['studio'],
+  })
+}
+
+function contextFor(document: StudioDocument, code: string | null, made?: PublishMade): PublishContext {
   return {
     document,
     labels: exportLabelsFor(null),
@@ -51,13 +75,13 @@ function contextFor(document: StudioDocument, code: string | null): PublishConte
     format: formatFor(document.formatId),
     language: publishLanguageFor(code),
     chrome: publishChromeFor(code),
-    pages: { 'publish.internal.template': [template] },
+    made,
   }
 }
 
 async function folderOf(code: string | null, all = false) {
   const recipe = publishRecipeFor(RECIPE, code)
-  const context = contextFor(episode, code)
+  const context = contextFor(episode, code, await madeFor(episode, code))
   const options = { recipe, context, selection: all ? new Set(recipe.items.map(({ id }) => id)) : defaultPublishSelection(recipe) }
   const { packet, issues } = await assembleProductionPacket({ document: episode, format: context.format!, definitionId: recipe.id, registry: buildPublishRegistry(options), generatedAt: NOW, sha256 })
   expect(issues.filter(({ severity }) => severity === 'error')).toEqual([])
@@ -76,12 +100,12 @@ async function folderOf(code: string | null, all = false) {
 }
 
 describe('an episode’s folder', () => {
-  it('is the script and the run of show, named by the show and the episode', async () => {
+  it('is the script, the run of show and the guest’s sheet, named by the show and the episode', async () => {
     const { archive } = await folderOf(null)
     expect(archive.filename).toBe('Bread and Salt · The bakery that never closed — 2026-12-25.zip')
     const root = 'bread-and-salt-the-bakery-that-never-closed'
     expect([...archive.paths].sort()).toEqual(
-      ['00-START-HERE.html', `01-script/${root}-script.md`, `01-script/${root}-teleprompter.txt`, `02-run-of-show/${root}-run-of-show.csv`, `02-run-of-show/${root}-run-of-show.html`].map((path): unknown => expect.stringMatching(new RegExp(`(^|/)${path.replaceAll('.', '\\.')}$`))),
+      ['00-START-HERE.html', `01-script/${root}-script.md`, `01-script/${root}-teleprompter.txt`, `02-run-of-show/${root}-run-of-show.csv`, `02-run-of-show/${root}-run-of-show.html`, `03-for-the-guest/${root}-guests-sheet.docx`, `03-for-the-guest/${root}-guests-sheet.html`].map((path): unknown => expect.stringMatching(new RegExp(`(^|/)${path.replaceAll('.', '\\.')}$`))),
     )
   })
 
@@ -98,16 +122,23 @@ describe('an episode’s folder', () => {
     for (const content of sent.text.values()) {
       expect(content).not.toContain('QUIET NOTE')
       expect(content).not.toContain('the code BREAD')
+      expect(content).not.toContain('LEFT WITH THE WRITER')
     }
+    const sheet = sent.text.get('publish.guests-sheet-html')!
+    expect(sheet).toContain('The oven at night')
+    expect(sheet).toContain('We record for an hour.')
+    for (const kept of ['Who keeps it lit?', 'Good evening', 'Rihla', 'Theme, ten', 'Break']) expect(sheet).not.toContain(kept)
     const { archive, text } = await folderOf(null, true)
-    expect(archive.paths.filter((path) => path.includes('04-working-notes'))).toHaveLength(2)
+    expect(archive.paths.filter((path) => path.includes('04-working-notes'))).toHaveLength(3)
+    expect(text.get('publish.internal.guest')).toContain('LEFT WITH THE WRITER')
+    expect(text.get('publish.internal.guest')).toContain('Read chapter two.')
     expect(text.get('publish.internal.template')).toContain('This is Bread and Salt.')
     expect(text.get('publish.internal.brief')).toContain('The people who cook for a living.')
   })
 
   it('says the order of its own folders, not a video’s', async () => {
     const { index } = await folderOf(null)
-    expect(index).toContain('The script first, then the run of show, then the working notes.')
+    expect(index).toContain('The script first, then the run of show, then what the guest is sent, then the working notes.')
     expect(index).not.toMatch(/packaging|edit needs/i)
   })
 
@@ -123,10 +154,25 @@ describe('an episode’s folder', () => {
     expect(words.neverIncluded).toHaveLength(RECIPE.neverIncluded.length)
   })
 
-  it('has no file for a template nobody has written in', () => {
-    const item = RECIPE.items.find(({ id }) => id === 'template')!
+  it('has no file for a template nobody has written in, and no sheet without a guest or with nothing on it', async () => {
     const empty = { ...template, sections: template.sections.map((section) => ({ ...section, body: ' ' })) }
-    expect(publishItemHasContent(item, { ...contextFor(episode, null), pages: { 'publish.internal.template': [empty] } })).toBe(false)
+    const titleless = { ...episode, sections: [] }
+    const sheet = RECIPE.items.find(({ id }) => id === 'guests-sheet')!
+    const whyNot = (document: StudioDocument, made: PublishMade) => publishItemWhyNot(sheet, contextFor(document, null, made))
+    const nothing = await madeFor(titleless, null, [empty, guest])
+    expect(Object.keys(nothing.files)).toEqual(['publish.internal.guest'])
+    expect(whyNot(titleless, nothing)).toBeUndefined()
+    const alone = await madeFor({ ...episode, guestIds: undefined }, null)
+    expect(Object.keys(alone.files)).toEqual(['publish.internal.template'])
+    expect(whyNot(episode, alone)).toBe('Choose a guest for this episode first.')
+  })
+
+  it('has the Word file in bytes, with a digest a reader can check', async () => {
+    const { archive, index } = await folderOf(null)
+    const { files: made } = await madeFor(episode, null)
+    expect((made['publish.guests-sheet-docx'] as Uint8Array).slice(0, 2)).toEqual(new Uint8Array([0x50, 0x4b]))
+    expect(archive.paths.some((path) => path.endsWith('.docx'))).toBe(true)
+    expect(index.match(/[0-9a-f]{64}/g)).toHaveLength(6)
   })
 })
 

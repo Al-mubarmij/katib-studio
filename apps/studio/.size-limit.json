@@ -173,6 +173,7 @@
       "!dist/assets/campaign-*.js",
       "!dist/assets/podcast-*.js",
       "!dist/assets/podcastParts-*.js",
+      "!dist/assets/files-*.js",
       "!dist/assets/PhoneEpisodes-*.js",
       "!dist/assets/PhoneEpisodeFacts-*.js",
       "!dist/assets/PhoneTemplateRows-*.js",
@@ -277,7 +278,7 @@
   {
     "name": "Help window chunk (gzip, on demand)",
     "path": "dist/assets/HelpWindow-*.js",
-    "limit": "29.5 kB",
+    "limit": "29.9 kB",
     "gzip": true
   },
   {
@@ -1324,7 +1325,7 @@
       "dist/assets/historyAndCuts-*.css",
       "dist/assets/phoneReadAloud-*.css"
     ],
-    "limit": "154.2 kB",
+    "limit": "154.5 kB",
     "gzip": true
   },
   {
@@ -1357,13 +1358,19 @@
   {
     "name": "The podcast's records chunk (gzip, on demand)",
     "path": "dist/assets/podcast-*.js",
-    "limit": "4 kB",
+    "limit": "4.4 kB",
     "gzip": true
   },
   {
     "name": "The podcast's parts chunk (gzip, on demand)",
     "path": "dist/assets/podcastParts-*.js",
     "limit": "19.8 kB",
+    "gzip": true
+  },
+  {
+    "name": "The files a podcast makes for the folder chunk (gzip, on demand)",
+    "path": "dist/assets/files-*.js",
+    "limit": "1.3 kB",
     "gzip": true
   },
   {

@@ -274,6 +274,12 @@ export async function writeAndSave(page: Page, text: string): Promise<void> {
  * every check makes a project by touch, so a change to the window changes one place.
  */
 export async function newProjectByTouch(page: Page, kind = 'YouTube video', language?: string): Promise<void> {
+  await makeProjectByTouch(page, kind, language)
+  await openTheDocument(page)
+}
+
+/** The same, left where the kind opens: a podcast opens on its episodes and not on a page. */
+export async function makeProjectByTouch(page: Page, kind: string, language?: string): Promise<void> {
   await page.getByRole('button', { name: 'New project' }).tap()
   // On a phone the window's name is its page's ("New project", then "Language"), so it is found
   // by its class; from 600 by its name.
@@ -301,7 +307,6 @@ export async function newProjectByTouch(page: Page, kind = 'YouTube video', lang
     }
   }
   await window.getByRole('button', { name: 'Create' }).tap()
-  await openTheDocument(page)
 }
 
 /** On a phone, the project's own screen's row for the document last open (§1.4, Part 5). */

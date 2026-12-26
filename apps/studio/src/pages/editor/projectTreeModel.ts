@@ -363,7 +363,7 @@ const heldBy = (node: ProjectDocumentsNode, documents: readonly TreeDocument[]):
   documents.filter((doc) => doc.formatId !== undefined && node.formatIds.includes(doc.formatId))
 
 /** A type's own rows of documents, in its order, each with the documents it holds. */
-const documentsNodes = (type: ProjectType): ProjectDocumentsNode[] =>
+export const documentsNodes = (type: ProjectType): ProjectDocumentsNode[] =>
   type.rootNodes.filter((node): node is ProjectDocumentsNode => typeof node !== 'string')
 
 /** The documents no row of the type's holds: they stand under Documents, so none is lost. */
@@ -499,9 +499,18 @@ export function buildProjectTree(input: ProjectTreeInput): TreeRow[] {
  * shown surface has no row of its own, and the tree should show no selection rather
  * than repeat a stale one. A pure function over the built rows, so the one check lives
  * beside the model that already computes `current`, not re-derived at each caller.
+ *
+ * And where another row IS what is showing, reached by another way (an episode started from its
+ * idea, a guest's page from an episode's rows), that row is the one selected (ADR 0238).
  */
 export function treeSelectionFor(rows: readonly TreeRow[], selectedId: string | null): string | null {
-  return rows.some((row) => row.current) ? selectedId : null
+  const shown = rows.find((row) => row.current)
+  if (!shown) return null
+  const picked = rows.find((row) => row.id === selectedId)
+  if (!picked || picked.current) return selectedId
+  const { action } = picked
+  const elsewhere = action.kind === 'locate-section' ? action.documentId !== undefined || shown.action.kind !== 'open-document' : action.kind.startsWith('open-') && action.kind !== 'open-panel'
+  return elsewhere ? shown.id : selectedId
 }
 
 /**

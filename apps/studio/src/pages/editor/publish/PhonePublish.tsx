@@ -30,6 +30,7 @@ import {
   publishBytes,
   publishFiles,
   publishItemHasContent,
+  publishItemWhyNot,
   publishItemsForArchive,
   publishPreflight,
   versionPanelFrom,
@@ -50,7 +51,7 @@ import type { TopBarBack } from '@/shared/phone/TopBar'
 import { ProjectLimit } from '@/shared/projectLimit'
 import { InstrumentScreen } from '../deliverables/phoneInstrument'
 import { exportLabelsFor } from '../deliverables/exportLabels'
-import { ArchiveName, useHandedPages, useHandedPrepSheet, useOutgoing } from './outgoing'
+import { ArchiveName, useMadeFiles, useHandedPrepSheet, useOutgoing } from './outgoing'
 import { packagingCapsByArtifact, useSendPage, type PublishViewProps } from './PublishView'
 import './phonePublish.css'
 
@@ -138,12 +139,12 @@ export function PhonePublish(props: PhonePublishProps) {
   const [answers, setAnswers] = useState<ReadonlyMap<string, boolean>>(() => new Map())
 
   const prepSheet = useHandedPrepSheet(props, resolveDocument, languageCode)
-  const pages = useHandedPages(props)
+  const made = useMadeFiles(props, language)
   const contextFor = useCallback(
     (target: StudioDocument): PublishContext => ({
       ...written(target),
       prepSheet,
-      pages,
+      made,
       labels: exportLabelsFor(deliverablesProfile, language),
       chapterClock,
       briefFields: briefFieldsIn(briefProfile, languageCode),
@@ -156,7 +157,7 @@ export function PhonePublish(props: PhonePublishProps) {
       chrome,
       sectionNote: deliveryRecipe.sectionNote,
     }),
-    [written, deliverablesProfile, briefProfile, brief, ownWords, chapterClock, formatOf, pace, language, languageCode, chrome, deliveryRecipe, prepSheet, pages, doc.id, takes, takesStore],
+    [written, deliverablesProfile, briefProfile, brief, ownWords, chapterClock, formatOf, pace, language, languageCode, chrome, deliveryRecipe, prepSheet, made, doc.id, takes, takesStore],
   )
 
   const context = useMemo(() => contextFor(doc), [contextFor, doc])
@@ -452,7 +453,7 @@ export function PhonePublish(props: PhonePublishProps) {
                 <ListRow
                   key={item.id}
                   title={item.label}
-                  reason={available ? undefined : 'Nothing written yet'}
+                  reason={available ? undefined : (publishItemWhyNot(item, context) ?? 'Nothing written yet')}
                   checked={available && selection.has(item.id)}
                   checkAt="leading"
                   disabled={!available}

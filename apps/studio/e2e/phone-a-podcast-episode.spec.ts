@@ -1,16 +1,16 @@
 /**
  * A PODCAST'S JOURNEY, WALKED WHOLE ON A PHONE (P-3c, ADR 0238): every row of
- * `reference/patterns/journeys/a-podcast-episode.md` by a finger at 375 wide, from a show with
- * nothing in it to an episode published, each a named step; then the same show after a reload.
+ * `reference/patterns/journeys/a-podcast-episode.md` by a finger at 375 wide, from New project
+ * with nothing in the studio to an episode published, each a named step; then the same show after a reload.
  * English and Arabic. The desk's walk is `aPodcastEpisode.spec.ts`.
  */
 import { mkdirSync } from 'node:fs'
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { documentBar, openDocumentMore, writing } from './phoneDocument'
-import { bar, chooseAnswer, expectNoSidewaysScroll } from './phoneHelpers'
+import { bar, chooseAnswer, expectNoSidewaysScroll, makeProjectByTouch, openInstrument, runMore, topBarOf } from './phoneHelpers'
 import { readFolder } from './podcastFolder'
 import { LANGUAGES, SHOW } from './podcastSeed'
-import { newShow, step, waits, WALK, wrongIn } from './podcastWalk'
+import { step, WALK, wrongIn } from './podcastWalk'
 
 const SHOTS = process.env.PODCAST_SHOTS
 async function shot(page: Page, name: string): Promise<void> {
@@ -33,7 +33,7 @@ const row = (page: Page, text: string) => sheet(page).locator('.phone-item').fil
 
 /** One of the show's documents, from its screen, once its page has come. */
 async function open(page: Page, name: string): Promise<void> {
-  await item(page, name).tap()
+  await page.locator('.phone-item:visible', { hasText: name }).first().tap()
   await expect(documentBar(page)).toContainText(name)
   await page.waitForTimeout(600)
 }
@@ -81,16 +81,30 @@ for (const language of LANGUAGES) {
   const w = WALK[language]
   const { show } = SHOW[language]
 
-  test(`${language}: a podcast's journey on a phone, from the show to a published episode`, async ({ page }) => {
-    test.setTimeout(150_000)
+  test(`${language}: a podcast's journey on a phone, from New project to a published episode`, async ({ page }) => {
+    test.setTimeout(180_000)
     page.setDefaultTimeout(10_000)
 
     await step(1, async () => {
-      await newShow(page, language)
-      await page.getByText(show, { exact: true }).first().tap()
+      await page.goto('/')
+      await makeProjectByTouch(page, 'Podcast', language === 'ar' ? 'Arabic' : 'English')
       await expect(project(page)).toContainText('Episode template')
       await expect(page.getByRole('button', { name: 'Hand off', exact: true })).toHaveAttribute('aria-disabled', 'true')
       await shot(page, `${language}-01-the-show`)
+      // Nothing is marked as the page last open: none has been.
+      await expect(project(page).locator('.is-current')).toHaveCount(0)
+      await topBarOf(page).getByRole('button', { name: 'More', exact: true }).tap()
+      await page.getByRole('menu', { name: 'More' }).getByRole('menuitem', { name: 'Rename…' }).tap()
+      const name = page.getByRole('textbox', { name: 'Project name' })
+      await name.fill(show)
+      await name.press('Enter')
+      await expect(topBarOf(page).getByRole('heading', { level: 1, name: show })).toBeVisible()
+      await openInstrument(page, 'Brief')
+      const about = page.getByRole('textbox', { name: 'What the show is' })
+      await about.fill(w.about)
+      await about.blur()
+      await shot(page, `${language}-01-the-brief`)
+      await toShow(page)
     })
 
     await step(2, async () => {
@@ -98,6 +112,7 @@ for (const language of LANGUAGES) {
       await expect(titles(page)).toHaveText([...SHOW[language].template])
       await type(page, words(page, 0), w.intro)
       await type(page, words(page, 2), w.outro)
+      await type(page, words(page, 3), w.told)
       await propertiesOf(page, 0)
       await row(page, 'Sound cue').tap()
       await sheet(page).getByRole('textbox', { name: 'Sound cue' }).fill(w.cue)
@@ -133,10 +148,39 @@ for (const language of LANGUAGES) {
       await type(page, title(page, 1), w.topics[0], true)
       await type(page, title(page, 2), w.topics[1], true)
       await shot(page, `${language}-04-the-episode`)
-      await toShow(page)
     })
 
-    await waits(5, 'the guest’s page')
+    await step(5, async () => {
+      await propertiesOf(page, 1)
+      await row(page, 'Guest').scrollIntoViewIfNeeded()
+      await expect(row(page, 'Guest')).toContainText('Choose a guest')
+      await row(page, 'Guest').tap()
+      await row(page, 'New guest').tap()
+      await expect(titles(page)).toHaveCount(4)
+      await expect.poll(() => page.evaluate(() => (document.activeElement as HTMLInputElement | null)?.value)).toBe('Untitled guest')
+      await page.keyboard.type(w.guest)
+      await page.keyboard.press('Enter')
+      await expect(documentBar(page)).toContainText(w.guest)
+      for (const [at, text] of [[0, w.who], [2, w.line], [3, w.leaveOut]] as const) await type(page, words(page, at), text)
+      await shot(page, `${language}-05-the-guests-page`)
+      await keyboardAway(page)
+      await (await openDocumentMore(page)).getByRole('menuitem', { name: 'Properties', exact: true }).tap()
+      await row(page, 'Episodes').tap()
+      await row(page, w.idea[0]).tap()
+      await expect(titles(page).nth(1)).toHaveText(w.topics[0])
+      await page.waitForTimeout(600)
+      await tapIn(page, words(page, 1))
+      await keyboardAway(page)
+      await (await openDocumentMore(page)).getByRole('menuitemcheckbox', { name: 'Guest', exact: true }).tap()
+      const beside = page.getByRole('dialog', { name: w.guest })
+      await expect(beside).toContainText(w.who)
+      await beside.getByRole('button', { name: `Insert “${w.line}”` }).tap()
+      await expect(titles(page)).toHaveCount(5)
+      await expect(titles(page).nth(2)).toHaveText(w.line)
+      await shot(page, `${language}-05-the-guest-beside`)
+      await page.goBack()
+      await toShow(page)
+    })
 
     await step(6, async () => {
       await open(page, 'Questions')
@@ -146,36 +190,36 @@ for (const language of LANGUAGES) {
       await toShow(page)
       await open(page, w.idea[0])
       await expect(titles(page).nth(1)).toHaveText(w.topics[0])
-      await type(page, words(page, 2), w.question)
+      await type(page, words(page, 3), w.question)
       await keyboardAway(page)
       await (await openDocumentMore(page)).getByRole('menuitemcheckbox', { name: 'Questions', exact: true }).tap()
       const theirs = page.getByRole('dialog', { name: 'Questions' })
       await theirs.getByRole('button', { name: `Insert “${w.theme[1]}”` }).tap()
-      await expect(writing(page).locator('.ep-question')).toHaveText([w.idea[1], w.question, w.theme[1]])
+      await expect(writing(page).locator('.ep-question')).toHaveText([w.idea[1], '', w.question, w.theme[1]])
       await shot(page, `${language}-06-the-questions`)
       await page.goBack()
     })
 
     await step(7, async () => {
-      for (const [at, minutes, reads] of [[1, '9', '9:00'], [2, '12:30', '12:30']] as const) {
+      for (const [at, minutes, reads] of [[1, '9', '9:00'], [2, '4', '4:00'], [3, '12:30', '12:30']] as const) {
         await propertiesOf(page, at)
         const length = sheet(page).getByRole('textbox', { name: 'Length' })
         await length.fill(minutes)
         await length.press('Enter')
         await expect(length).toHaveValue(reads)
-        if (at === 2) await shot(page, `${language}-07-the-lengths`)
+        if (at === 3) await shot(page, `${language}-07-the-lengths`)
         await page.goBack()
       }
-      await expect(part(page, 2).locator('.ed-section-line')).toContainText('12:30')
+      await expect(part(page, 3).locator('.ed-section-line')).toContainText('12:30')
     })
 
     await step(8, async () => {
       await tapIn(page, words(page, 1))
       await insert(page, /^Add break after "/)
-      await expect(titles(page)).toHaveCount(5)
+      await expect(titles(page)).toHaveCount(6)
       await type(page, words(page, 2), w.tease)
       await insert(page, /^Add sponsor read after "/)
-      await expect(titles(page)).toHaveCount(6)
+      await expect(titles(page)).toHaveCount(7)
       await type(page, title(page, 3), w.sponsor[0], true)
       await type(page, words(page, 3), w.sponsor[1])
       await propertiesOf(page, 2)
@@ -197,7 +241,7 @@ for (const language of LANGUAGES) {
     await step(9, async () => {
       const more = await openDocumentMore(page)
       await more.getByRole('menuitemcheckbox', { name: 'Run of show' }).or(more.getByRole('menuitem', { name: 'Run of show' })).first().tap()
-      await expect(parts).toHaveCount(6)
+      await expect(parts).toHaveCount(7)
       await expect(page.locator('.rs-phone__facts')).toContainText('Over by')
       await shot(page, `${language}-09-over`)
       await parts.filter({ hasText: w.topics[1] }).getByRole('button').first().tap()
@@ -205,24 +249,34 @@ for (const language of LANGUAGES) {
       await open.locator('.phone-item').filter({ hasText: 'If it runs long' }).getByRole('button').tap()
       await page.locator('.phone-option').filter({ has: page.getByRole('radio', { name: 'Cut 1st' }) }).tap()
       await open.locator('.phone-item').filter({ hasText: 'Then ends at' }).getByRole('button').tap()
-      await expect(parts).toHaveCount(5)
+      await expect(parts).toHaveCount(6)
       await expect(page.locator('.rs-phone__facts')).toContainText('Under by')
       await shot(page, `${language}-09-under`)
       await page.goBack()
       await expect(parts).toHaveCount(0)
     })
 
-    await waits(10, 'the guest’s sheet')
+    await step(10, async () => {
+      await toShow(page)
+      await openInstrument(page, 'Guest’s sheet')
+      const paper = page.locator('.phone-instrument .gs-paper')
+      await expect(paper.getByRole('listitem')).toHaveText([w.topics[0], w.line])
+      await expect(paper).toContainText(w.told)
+      await shot(page, `${language}-10-the-guests-sheet`)
+      await runMore(page, 'Send a page…')
+      await expect(page.getByRole('dialog', { name: 'Send a page' })).toBeVisible()
+      await shot(page, `${language}-10-send-it`)
+      await page.goBack()
+      await toShow(page)
+    })
 
     await step(11, async () => {
-      await toShow(page)
       await page.getByRole('button', { name: 'Hand off', exact: true }).tap()
       await expect(page.locator('.pb-phone')).toContainText(w.idea[0])
       await shot(page, `${language}-11-hand-off`)
       const [download] = await Promise.all([page.waitForEvent('download'), bar(page).getByRole('button', { name: 'Make the folder' }).tap()])
-      // The second topic went to Cuts with the two questions in it.
-      const left = wrongIn(await readFolder(download), language, w.topics[1]).filter((each) => !each.includes(w.question) && !each.includes(w.theme[1]))
-      expect(left).toEqual([])
+      expect(wrongIn(await readFolder(download), language, show)).toEqual([])
+      await shot(page, `${language}-11-the-folder-made`)
       await toShow(page)
     })
 
@@ -250,13 +304,23 @@ for (const language of LANGUAGES) {
       const kept = page.locator('.phone-instrument .phone-item').filter({ hasText: w.idea[0] })
       await expect(kept).toContainText('Published')
       await kept.tap()
-      await expect(titles(page)).toHaveCount(5)
+      await expect(titles(page)).toHaveCount(6)
       await expect(words(page, 0)).toHaveText(w.intro)
       await expect(part(page, 0).getByRole('button', { name: /^Sound cue: / })).toHaveText(w.cue)
       await expect(part(page, 1).locator('.ed-section-line')).toContainText('9:00')
       await expect(words(page, 2)).toHaveText(w.tease)
       await expect(titles(page).nth(3)).toHaveText(w.sponsor[0])
+      await expect(titles(page).nth(4)).toHaveText(w.line)
       await shot(page, `${language}-13-after-a-reload`)
+      await toShow(page)
+      for (const [name, texts] of [['Episode template', [w.intro, w.outro, w.told]], ['Questions', [w.theme[1]]], [w.guest, [w.who, w.line, w.leaveOut]]] as const) {
+        if (name === w.guest) await item(page, 'Guests').tap()
+        await open(page, name)
+        for (const text of texts) await expect(writing(page)).toContainText(text)
+        await toShow(page)
+      }
+      await openInstrument(page, 'Brief')
+      await expect(page.getByRole('textbox', { name: 'What the show is' })).toHaveValue(w.about)
     })
   })
 }
