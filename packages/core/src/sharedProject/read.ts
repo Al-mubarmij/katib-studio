@@ -419,7 +419,7 @@ function recordChanges(view: RecordsView, collection: string, id: string, target
   let next = target
   if (previous) {
     const over: Record<string, unknown> = { ...current }
-    for (const key in { ...previous, ...target }) if (previous[key] !== target[key]) over[key] = target[key]
+    for (const key in { ...previous, ...target }) if (!sameValue(previous[key], target[key])) over[key] = target[key]
     next = over
   }
   const changes = propertyChanges(current, next)

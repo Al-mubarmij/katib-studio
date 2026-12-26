@@ -283,6 +283,16 @@ describe('writing the studio\'s changes as record changes', () => {
     expect(readProject(view)!.metadata?.projectTypeId).toEqual(start.project.metadata?.projectTypeId)
   })
 
+  it('leaves what somebody else changed in the project\'s own facts when this person only wrote a day\'s note', () => {
+    const start = content()
+    const { view, apply } = server(start)
+    const from = start.project
+    apply(projectChanges(view, { ...from, metadata: { ...from.metadata, weekStarts: 'monday' } } as Project, newKey, from))
+    // Mine is written from the project as it was: my note goes in, and their Monday stays.
+    apply(projectChanges(view, withDayNote(from, '2027-03-14', 'We open'), newKey, from))
+    expect(readProject(view)!.metadata).toMatchObject({ weekStarts: 'monday', dayNotes: { '2027-03-14': 'We open' } })
+  })
+
   it('sends a merge of two names, and a split, as one change of the project\'s own record, and a second copy ends with the same list (ADR 0257 VD-3)', () => {
     const names: LexiconEntry[] = [
       { id: 'a', word: 'Khartoum', note: 'The capital.', aliases: ['Khartum'] },
