@@ -5,7 +5,7 @@
  * Findings and runs the checks, as Tools ▸ Review writing does on the desk.
  *
  * FINDINGS: the desk's readout with Run or Run again trailing; a row per kind that has findings,
- * its count trailing, All first and Ignored last; the desk's two conditional notes as the list's
+ * its count trailing, All first and Ignored last; the desk's note on an Arabic manuscript as the list's
  * footer; then Find sections by role. A kind pushes its findings, a row each: the flagged words
  * in their line, the word in semibold, then the section's title.
  *
@@ -83,7 +83,6 @@ import {
   SHOT_ROWS,
   SOURCE_LINKS,
   tallyFindings,
-  WHOLE_JOB_NOTE,
   type FindingCategory,
   type FindingsLists,
   type OpenPromiseRow,
@@ -150,7 +149,6 @@ export interface PhoneReviewProps {
   documentWord: string
   onRunChecks: () => void
   arabicManuscript?: boolean
-  readsWholeJob?: boolean
   /** Go to a section (a lane's card, a matching section, a promise): the heading at the top, no caret. */
   onJump: (sectionId: string) => void
   onFixFinding: (finding: CheckFinding) => string | null
@@ -311,9 +309,6 @@ export function PhoneReview(props: PhoneReviewProps) {
 
 function FindingsRoot({ props, lists, push }: { props: PhoneReviewProps; lists: FindingsLists; push: (page: Page) => void }) {
   const { counts, kinds, total } = tallyFindings(lists)
-  const notes = [props.arabicManuscript ? ENGLISH_ONLY_NOTE : null, props.readsWholeJob ? WHOLE_JOB_NOTE : null].filter(
-    (note): note is string => note !== null,
-  )
   const searchable = props.noMaterialSectionIds !== undefined && props.noTranslationSectionIds !== undefined
   const asks = (
     <>
@@ -329,15 +324,7 @@ function FindingsRoot({ props, lists, push }: { props: PhoneReviewProps; lists: 
   return (
     <>
       <ListGroup
-        footer={
-          notes.length > 0
-            ? notes.map((note) => (
-                <span key={note} className="phone-review__note">
-                  {note}
-                </span>
-              ))
-            : undefined
-        }
+        footer={props.arabicManuscript ? <span className="phone-review__note">{ENGLISH_ONLY_NOTE}</span> : undefined}
       >
         <ListRow title={findingsReadout(lists, total)} trailing={run} className="phone-review__readout" />
         {kinds.length > 0 ? (
@@ -354,9 +341,9 @@ function FindingsRoot({ props, lists, push }: { props: PhoneReviewProps; lists: 
             ))}
           </>
         ) : null}
-        {notes.length === 0 ? asks : null}
+        {props.arabicManuscript ? null : asks}
       </ListGroup>
-      {notes.length > 0 ? <ListGroup>{asks}</ListGroup> : null}
+      {props.arabicManuscript ? <ListGroup>{asks}</ListGroup> : null}
     </>
   )
 }

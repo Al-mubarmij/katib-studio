@@ -1,24 +1,21 @@
 import 'fake-indexeddb/auto'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
-  backupFileNamesForProject,
   clearBackupHandle,
   describeAutomaticBackup,
   getLastBackupRecord,
   hasDirectoryPickerSupport,
   loadBackupHandle,
   pickBackupDirectory,
-  pruneBackupFileNames,
   queryBackupPermission,
   recordBackupFailure,
   recordBackupSuccess,
   requestBackupPermission,
-  rotateProjectBackups,
   storeBackupHandle,
-  suggestedBackupFileName,
   writeAndRotateBackup,
   type BackupDirectoryHandle,
 } from './backupFolderStore'
+import { backupFileNamesForProject, pruneBackupFileNames, rotateProjectBackups, suggestedBackupFileName } from './ktbArchive'
 
 /** Install/remove a fake `window.showDirectoryPicker` — jsdom ships none by default,
  *  the same stub idiom `storagePersistence.test.ts` uses for `navigator.storage`. */

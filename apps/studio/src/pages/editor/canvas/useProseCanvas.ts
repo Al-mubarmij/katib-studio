@@ -165,6 +165,8 @@ export interface ProseCanvasWiring {
    * keeps Edit ▸ Undo greyed out exactly when there is nothing to take back.
    */
   onHistory?: (handle: CanvasHistory | null) => void
+  /** What `CanvasHistory.keep` gave for this document, when it was left open and is shown again. */
+  keptPage?: (documentId: string) => unknown
   /** Route native editing-history gestures through the same app-wide undo command. */
   onHistoryUndo: () => void
   /** Route native editing-history gestures through the same app-wide redo command. */
@@ -263,6 +265,13 @@ function focusBackIntoWriting(view: EditorView): void {
   if (!typingElsewhere) view.focus()
 }
 
+/** A page of the writer's own with its history, for when its document is shown again. */
+interface KeptPage {
+  state: EditorState
+  forgotten: number
+  invalidRedo: number
+}
+
 /**
  * Build the deliberately narrow history handle shared with the provider. Kept as a
  * factory so the adapter's public-API branch and redo-floor behavior can be exercised
@@ -290,6 +299,7 @@ export function createCanvasHistoryHandle(
       }
       return moved
     },
+    keep: (): KeptPage | null => viewRef.current && { state: viewRef.current.state, forgotten: forgottenRef.current, invalidRedo: invalidRedoRef.current },
     undoDepth: () => (viewRef.current ? canvasUndoDepth(viewRef.current.state) : 0),
     redoDepth: () => (viewRef.current ? Math.max(0, canvasRedoDepth(viewRef.current.state) - invalidRedoRef.current) : 0),
     startBranch: () => {
@@ -933,11 +943,11 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
   const sharedRef = useRef<LiveManuscript | null>(null)
   // The caret of a page taken down while it had the keyboard, for the page built next for the
   // same document (it became the account's page, ACCT-2): the writer types on where they were.
-  // And a page of the writer's own with its history (`state`): with its only section cut the
+  // And a page of the writer's own with its history (`page`): with its only section cut the
   // document has no page, and the page that comes back with the section is the one it was.
   const carriedRef = useRef<{
     documentId: string
-    state: EditorState | null
+    page: KeptPage | null
     anchor: { sectionId: string; offset: number } | null
     head: { sectionId: string; offset: number } | null
   } | null>(null)
@@ -950,13 +960,17 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
     const mount = mountRef.current
     const source = wiringRef.current.doc
     if (!mount || !source) return
+    const history = historyHandle.current
     const shared = wiringRef.current.manuscript ?? null
     sharedRef.current = shared
     const carried = carriedRef.current?.documentId === source.id ? carriedRef.current : null
     carriedRef.current = null
-    const kept = !shared && carried?.state && canvasSnapshotsMatch(snapshotProse(carried.state.doc), source) ? carried.state : null
-    if (kept) forgottenRef.current -= canvasUndoDepth(kept)
-    else invalidRedoRef.current = 0
+    // A page left open for another (`openPages.ts`) comes back whole, and a change made to it
+    // meanwhile is patched in after it, below.
+    const left = carried || shared ? null : (wiringRef.current.keptPage?.(source.id) as KeptPage | null | undefined)
+    const kept = left ?? (!shared && carried?.page && canvasSnapshotsMatch(snapshotProse(carried.page.state.doc), source) ? carried.page : null)
+    if (kept) forgottenRef.current = kept.forgotten
+    invalidRedoRef.current = kept?.invalidRedo ?? 0
 
     // The role's word beside each heading follows its title as it is typed, on every page
     // (`headingMarkers.ts`).
@@ -964,7 +978,7 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
     const view = new EditorView(mount, {
       state: shared
         ? shared.attach(plugins)
-        : (kept ?? EditorState.create({ doc: docToProse(source, { marker: wiringRef.current.marker }), plugins })),
+        : (kept?.state.reconfigure({ plugins }) ?? EditorState.create({ doc: docToProse(source, { marker: wiringRef.current.marker }), plugins })),
       // Prose-favourable virtual-keyboard hints on the contenteditable root — see
       // CANVAS_EDITOR_ATTRIBUTES (ADR 0110 Phase 6a, AC-4.5). Mobile-only effect; desktop
       // physical typing and spellcheck/autocorrect are untouched.
@@ -1072,7 +1086,7 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
     return () => {
       const anchorAt = view.hasFocus() ? bodyOffsetAt(view.state, view.state.selection.anchor) : null
       const headAt = anchorAt ? bodyOffsetAt(view.state, view.state.selection.head) : null
-      carriedRef.current = { documentId: source.id, state: shared ? null : view.state, anchor: anchorAt, head: headAt }
+      carriedRef.current = { documentId: source.id, page: shared ? null : (history.keep() as KeptPage), anchor: anchorAt, head: headAt }
       const register = wiringRef.current.registerSection
       if (register) for (const id of registeredRef.current) register(id, null)
       registeredRef.current = new Set()

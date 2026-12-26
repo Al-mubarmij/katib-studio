@@ -136,7 +136,7 @@ const GETTING_STARTED: HelpPage = {
       items: [
         {
           term: 'Saving',
-          note: 'Signed in, a project saves each change as you make it, and Save stays greyed. Without an account you save: ⌘S, or File > Save. While you have unsaved work a crash backup is kept in the background, and reopening offers it back — see “Saving, history and backups”.',
+          note: 'Signed in, a project saves each change as you make it, and Save stays greyed. Without an account you save: ⌘S, or File > Save, for every document with changes. While you have unsaved work a crash backup is kept in the background, and reopening offers it back — see “Saving, history and backups”.',
           phone: {
             term: 'A phone saves as it changes',
             note: 'It saves two seconds after you stop typing, and at once when you lock the phone or switch to another app.',
@@ -729,7 +729,7 @@ const KEYWORDS: HelpPage = {
         },
         {
           term: 'What Undo reaches',
-          note: 'The document you have open, which changes like any other edit and is still unsaved until you save it. Every other document in the job is saved as the change is made, and File ▸ Version history is the way back to those.',
+          note: 'The document you have open, and any other with words you have not saved: it changes like any other edit and waits for Save. The rest of the job is saved as the change is made, and File ▸ Version history is the way back to those.',
         },
         {
           term: 'Taking a keyword off',
@@ -1184,7 +1184,7 @@ const SAVING: HelpPage = {
   blocks: [
     {
       kind: 'para',
-      text: 'Signed in, a project is kept on your account and saves each change as you make it: there is no Save to press, and File > Save stays greyed. Without an account, you save. ⌘S (or File > Save) writes durably and records a version in the same moment, so every save is a point you can go back to. While you have unsaved work the studio writes a crash backup about half a second after you stop typing; if it closes unexpectedly, reopening the document offers that copy back and names when it was taken. Nothing is restored silently.',
+      text: 'Signed in, a project is kept on your account and saves each change as you make it: there is no Save to press, and File > Save stays greyed. Without an account, you save. A document with changes reads Unsaved in the project tree and stays as you left it while you work in others. ⌘S (or File > Save) saves every one of them and records a version of each, so every save is a point you can go back to. While you have unsaved work the studio writes a crash backup about half a second after you stop typing; if it closes unexpectedly, reopening the document offers that copy back and names when it was taken. Nothing is restored silently.',
       phone:
         'A phone saves as it changes: two seconds after you stop typing, and at once when you lock the phone or switch to another app. Signed in, each change is kept on your account as you make it.',
     },

@@ -1,6 +1,6 @@
 # ADR 0193 — Findings that read the whole job: the campaign that knows itself
 
-- **Status:** Accepted. Built, gated, and verified in a real browser against a Campaign. Amended by ADR 0258 point 6 (2026-12-26): a page made from a Message starts empty, so the proof reading speaks only of pages made before.
+- **Status:** Accepted. Built, gated, and verified in a real browser against a Campaign. Amended by ADR 0258 point 6 (2026-12-26): a page made from a Message starts empty, so the proof reading speaks only of pages made before. Amended by its point 7: the other documents are read with their unsaved words.
 - **Date:** 2026-09-04
 - **Numbering:** 0193, claimed on the `adr-numbers` ledger before this ADR was
   written (ADR 0185), so no other branch can hold it.
@@ -119,19 +119,12 @@ elsewhere**, naming the document that keeps it.
   unit did not build it, because the birth record already answers the question M3 asks and a
   second record would be a second place to keep in step.
 
-## The stated limit: the studio reads one document at a time
+## Every document is read as the writer left it
 
-The studio holds SUMMARIES of the library and only ever loads the body it is editing, so the
-job's other documents are read **as they were last saved**. A writer who renames a Pillar and
-reviews before saving is told, flatly and wrongly, that nothing carries it — which is exactly
-the kind of sentence this studio must not print.
-
-It is not fixable inside this unit: the words are in no store to read, and making derivation
-save the source would change ADR 0011's explicit-save model on the way past. So the panel SAYS
-it, in the shape ADR 0163 already set for the English-only checks — one standing line, *"The
-other documents in this project are read as they were last saved."*, shown only where a project
-type declares these readings. The same contract `derivedSourceState` already states in its own
-words ("the source has been saved since").
+The job's other documents are read with the words the writer wrote last, saved or not: a page
+left with unsaved words stays open (ADR 0258 point 7), and these readings go through the same
+door as everything else that reads the project. Until 2026-12-26 they were read as last saved,
+and one standing line in Findings said so; the line went with the limit.
 
 ## The seam, and the two checks waiting on it
 

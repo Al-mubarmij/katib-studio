@@ -150,7 +150,7 @@ audit to.
   `try`/`catch`, recording success/failure via `recordBackupSuccess`/
   `recordBackupFailure` (`backupFolderStore.ts`) rather than ever surfacing a failed
   BACKGROUND backup as if it were a failed SAVE (ADR 0011's own boundary, unchanged).
-  `rotateProjectBackups` (`backupFolderStore.ts:192-211`) is deliberately best-effort
+  `rotateProjectBackups` (`ktbArchive.ts`) is deliberately best-effort
   and silent on its own failure, by design (a stale extra file is a smaller problem than
   a false failure notice on a backup that just succeeded) — confirmed as intentional by
   its own comment, not a gap.

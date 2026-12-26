@@ -1,11 +1,9 @@
-import { KTB_EXTENSION } from '@katib/core'
 import {
   BACKUP_HANDLE_KEY,
   BACKUP_HANDLE_STORE,
   withDb,
   type StoredBackupHandle,
 } from './db'
-import { suggestedKtbFileName } from './ktbFileName'
 import type { KtbBundle } from '@katib/core'
 import { when } from '@/shared/when'
 
@@ -14,8 +12,7 @@ import { when } from '@/shared/when'
  * remembered backup-folder handle (`db.ts`'s v3 `backupHandle` store), the small
  * per-project "last backup" record (localStorage, `crashBackup.ts`'s key idiom),
  * the feature-detected File System Access primitives the chooser and the engine
- * both need (`showDirectoryPicker`, `queryPermission`/`requestPermission`,
- * directory iteration), and the filename/rotation rules for what gets written.
+ * both need (`showDirectoryPicker`, `queryPermission`/`requestPermission`).
  *
  * `navigator.storage`-style feature detection throughout — Chromium only
  * (caniuse, checked 2026-08-25, `research/local-first-data-safety.md` §3): Firefox
@@ -25,8 +22,8 @@ import { when } from '@/shared/when'
  *
  * One concern: everything about WHERE the backup folder is and WHETHER writing to
  * it is currently possible. What actually gets WRITTEN there is `ktbArchive.ts`'s
- * own `writeKtbToDirectory()`, beside `saveKtb()` — the one place `.ktb` bytes
- * touch a real filesystem, matching this directory's own one-concern-per-file
+ * own `writeBackupFile()`, beside `saveKtb()`, with the filename and rotation rules — the one place
+ * `.ktb` bytes touch a real filesystem, matching this directory's own one-concern-per-file
  * convention (`crashBackup.ts`, `cutsStore.ts`, `versionsStore.ts`, …). That
  * writer arrives through `import()` at the moment a backup is actually written
  * (ADR 0190), so the folder's own state — which Preferences reads on every open —
@@ -129,102 +126,16 @@ export type BackupFolderStatus =
   | { kind: 'active'; name: string }
   | { kind: 'paused'; name: string; reason: 'prompt' | 'denied' }
 
-/* ---- filenames — reusing the manual export's own sanitizer, never a second one - */
-
-/** The safe base name the manual export already builds (ADR 0107 territory), minus
- *  its `.ktb` extension — reused, not reimplemented, per the spec's own instruction. */
-function backupBaseName(projectTitle: string): string {
-  const withExtension = suggestedKtbFileName(projectTitle)
-  return withExtension.slice(0, -KTB_EXTENSION.length)
-}
-
-/** "2026-08-26T14:32:05.123Z" → "2026-08-26 14-32-05" — colons are invalid in a
- *  Windows filename, and second-level granularity is what lets several same-day
- *  backups coexist for rotation to actually prune between. */
-function backupTimestamp(iso: string): string {
-  return iso.slice(0, 19).replace('T', ' ').replaceAll(':', '-')
-}
-
-/** The em dash `publish.ts`'s own `publishArchiveFilename` joins a date onto a
- *  title with (ADR 0086/0107 territory) — the same field-separator convention,
- *  reused rather than invented, now carrying a full timestamp instead of a date. */
-const FIELD_DASH = '—'
-
-export function suggestedBackupFileName(projectTitle: string, iso: string): string {
-  return `${backupBaseName(projectTitle)} ${FIELD_DASH} ${backupTimestamp(iso)}${KTB_EXTENSION}`
-}
-
-/* ---- rotation — mirrors versionsStore.ts's own cap shape, smaller (ADR 0115) --- */
-
-/** Whole project archive files on the writer's real disk are heavier than the
- *  in-app version history, so the cap is deliberately smaller than
- *  `versionsStore.ts`'s 50 — an owner call, open to override. */
-export const MAX_BACKUPS_PER_PROJECT = 5
-
-/** Every backup filename this project's OWN prefix produced, out of everything a
- *  shared folder may hold for OTHER projects too. */
-export function backupFileNamesForProject(
-  allNames: readonly string[],
-  projectTitle: string,
-): string[] {
-  const prefix = `${backupBaseName(projectTitle)} ${FIELD_DASH} `
-  return allNames.filter((name) => name.startsWith(prefix) && name.endsWith(KTB_EXTENSION))
-}
-
-/**
- * PURE: which of this project's own backup filenames survive, and which are
- * pruned — newest first, oldest dropped past `keep`. The timestamp format sorts
- * correctly as a plain string (fixed-width, zero-padded, ISO-ordered fields), so
- * no date parsing is needed to rank them.
- */
-export function pruneBackupFileNames(
-  names: readonly string[],
-  keep: number = MAX_BACKUPS_PER_PROJECT,
-): { toKeep: string[]; toRemove: string[] } {
-  const newestFirst = [...names].sort((a, b) => (a < b ? 1 : a > b ? -1 : 0))
-  return { toKeep: newestFirst.slice(0, keep), toRemove: newestFirst.slice(keep) }
-}
-
-/**
- * List this project's own backups already in the folder, and remove everything
- * past the cap. Best-effort and silent on failure: a rotation that cannot list or
- * remove files must never turn a backup that just succeeded into a reported
- * failure — a stale extra copy is a smaller problem than a false failure notice.
- */
-export async function rotateProjectBackups(
-  directory: BackupDirectoryHandle,
-  projectTitle: string,
-  keep: number = MAX_BACKUPS_PER_PROJECT,
-): Promise<void> {
-  const names: string[] = []
-  try {
-    for await (const name of directory.keys()) names.push(name)
-  } catch {
-    return
-  }
-  const { toRemove } = pruneBackupFileNames(backupFileNamesForProject(names, projectTitle), keep)
-  for (const name of toRemove) {
-    try {
-      await directory.removeEntry(name)
-    } catch {
-      // Best-effort — the next successful backup's own rotation retries.
-    }
-  }
-}
-
-/** Write this project's bundle into the remembered folder, then rotate it —
- *  the two steps `StudioProvider`'s engine would otherwise have to sequence
- *  itself, kept together here since a caller always wants both. */
+/** Write a project's copy into the remembered folder and drop its oldest past the cap: the
+ *  writer, its names and its rotation are `ktbArchive.ts`'s, fetched as one is written. */
 export async function writeAndRotateBackup(
   directory: BackupDirectoryHandle,
   bundle: KtbBundle,
   projectTitle: string,
   iso: string,
 ): Promise<void> {
-  const fileName = suggestedBackupFileName(projectTitle, iso)
-  const { writeKtbToDirectory } = await import('./ktbArchive')
-  await writeKtbToDirectory(bundle, directory, fileName)
-  await rotateProjectBackups(directory, projectTitle)
+  const { writeBackupFile } = await import('./ktbArchive')
+  await writeBackupFile(directory, bundle, projectTitle, iso)
 }
 
 /* ---- the small per-project "last backup" record (localStorage) ---------------- */

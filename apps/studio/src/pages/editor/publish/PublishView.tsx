@@ -192,6 +192,8 @@ export interface PublishViewProps {
   packagingProfile: PackagingProfile | null
   /** True when the document has unsaved edits, so the view can say what it will use. */
   dirty: boolean
+  /** Every page of the project with words that wait for Save (`StudioValue.unsaved`). */
+  unsaved?: ReadonlySet<string>
   /**
    * The one language the writer set the project to (ADR 0243 §1), which the delivery
    * language starts on; null or absent for Automatic and for both, where it is read from
@@ -342,6 +344,7 @@ function DeskPublishView(props: PublishViewProps) {
     packagingProfile,
     versions,
     dirty,
+    unsaved,
     now: nowFn,
   } = props
   const projectTitle = handedTitle(recipe, project?.title ?? doc.title, doc.title)
@@ -697,6 +700,7 @@ function DeskPublishView(props: PublishViewProps) {
    * "Making it…" needs no sentence: the label is already the answer.
    */
   const sendPage = useSendPage(recipe, context, availability)
+  const othersUnsaved = projectDocuments.some(({ id }) => id !== doc.id && unsaved?.has(id))
   const making = outcome.kind === 'working' || outcome.kind === 'waiting'
   const blocked = chosenFileCount === 0 || making
   const blockedWhy =
@@ -882,24 +886,18 @@ function DeskPublishView(props: PublishViewProps) {
             already named the project once, with no generated "For {project}" sentence,
             which is why it needed no change there. The fact is asserted against the
             "handoff" Help page in helpContent.test.ts. */}
-        {/* WHAT THE FOLDER IS MADE FROM, said only about the document it is true of
-            (ADR 0217). It used to end "the folder is made from what is on screen now",
-            which is the whole folder's worth of promise for one document's worth of
-            fact: only the OPEN document reaches the packet live, and every other one
-            comes from its last save. A campaign whose Message had been typed into and
-            never saved read "Message — The manuscript has no written body text" under
-            a header claiming those very edits were in the folder. The second sentence
-            now says what the folder takes from THIS document, and the third states the
-            rule for the rest — shown only where there is a rest to state it for. Which
-            of them actually has unsaved work is said per document in the report below,
-            never guessed at here. */}
-        {dirty ? (
+        {/* WHAT THE FOLDER IS MADE FROM, said while a page of it has words that wait for Save
+            (ADR 0217): the folder takes the open page, and each page left open, as it stands.
+            Words an earlier session left are said per document in the report below. */}
+        {othersUnsaved ? (
+          <p className="w-note pb-head__note">
+            Some documents have edits you have not saved. The folder takes them as they are on
+            screen, so those edits are in it.
+          </p>
+        ) : dirty ? (
           <p className="w-note pb-head__note">
             This document has edits you have not saved. The folder takes it as it is on
             screen, so those edits are in it.
-            {projectDocuments.length > 1
-              ? ' Every other document comes from its last save.'
-              : ''}
           </p>
         ) : null}
       </header>

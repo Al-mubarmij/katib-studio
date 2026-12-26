@@ -183,13 +183,46 @@ function rangeOf(body: string, phrase: string): { start: number; end: number } |
   return { start, end: start + phrase.length }
 }
 
+/** The studio's own doors for the documents made from the Script. */
+interface TutorialDocuments {
+  /** Save the open Script as it stands, with a history that starts here. */
+  saved: (script: StudioDocument) => Promise<void>
+  promoteShort: (sectionId: string) => Promise<void>
+  newFromScript: (targetFormatId: string) => Promise<void>
+  clearBackup: (id: string) => void
+  openDocument: (id: string) => Promise<void>
+}
+
+/** The tutorial on its open Script: every act, then the documents made from it, and back to it. */
+export async function performTutorial(
+  actions: TutorialActions,
+  getDoc: () => StudioDocument | null,
+  { saved, promoteShort, newFromScript, clearBackup, openDocument }: TutorialDocuments,
+): Promise<void> {
+  performTutorialActs(actions, getDoc)
+  const script = getDoc()
+  if (!script) return
+  await saved(script)
+  // The marked section becomes its own Short document (this stays on the Script);
+  // the Script then derives a Newsletter (which lands on itself).
+  const reel = script.sections.find((section) => section.reel === true)
+  if (reel) await promoteShort(reel.id)
+  await newFromScript('format.newsletter')
+  // Return the writer to the Script (the landing), clean, with no crash backup of either left, so
+  // a freshly-seeded tutorial never opens under a "restore" banner.
+  const newsletterId = getDoc()?.id
+  clearBackup(script.id)
+  await openDocument(script.id)
+  if (newsletterId && newsletterId !== script.id) clearBackup(newsletterId)
+}
+
 /**
  * Perform every act the seeded script wears. Synchronous: each closure writes
  * `activeDocRef` before it returns (`StudioProvider.commitSnapshot`), so the next act sees
  * the last one's effect. The caller resets history and saves afterwards — nothing here
  * touches history or persistence.
  */
-export function performTutorialActs(
+function performTutorialActs(
   actions: TutorialActions,
   getDoc: () => StudioDocument | null,
 ): void {

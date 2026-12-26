@@ -36,7 +36,7 @@ _A pattern record (ADR 0237), written from `TEMPLATE.md` for the podcast's first
 - The placeholder is a name between two rules: no caret goes in it and it has no tools of its own. A template that has lost it puts the episode before its outro.
 - For the guest stays in the template: no Format of an episode has that part.
 - An episode's own parts start with no title.
-- Starting an episode saves what waits for Save in the template, and in the idea it starts from. Where that cannot be saved, no episode is made, and the page with the words says what Save says.
+- Starting an episode saves what waits for Save in the template, and in the idea it starts from. Where that cannot be saved, no episode is made, the writer stays where they were, and Save names the page.
 - A part an episode took from the template keeps its record of birth (ADR 0149). Where the template's words changed since, a card in the Inspector, a row in a phone's Properties, shows both and offers three acts (`../repurposing-link-model-2026-08-27.md` §1). The studio had no such line for a newsletter when this was written; a podcast's is the first.
 - A part added to the template later is in the next episode and is not offered to the ones before it.
 - A new document is not taken back by Undo anywhere in the studio. An episode goes by Move to trash.

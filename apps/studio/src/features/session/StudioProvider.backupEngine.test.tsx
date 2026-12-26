@@ -38,11 +38,6 @@ const pickBackupDirectoryMock = vi.fn<() => Promise<unknown>>()
 const storeBackupHandleMock = vi.fn<(...args: unknown[]) => Promise<void>>()
 const clearBackupHandleMock = vi.fn<() => Promise<void>>()
 const writeAndRotateBackupMock = vi.fn<(...args: unknown[]) => Promise<void>>()
-// Not called directly by the provider (only by the real `writeAndRotateBackup`,
-// which is itself mocked above) — stubbed only so the door's own import of the full
-// module shape (T1-8, `shared/persistence/studioStorage.ts`) resolves against this
-// explicit mock the same way it resolves against the real module.
-const rotateProjectBackupsMock = vi.fn<(...args: unknown[]) => Promise<void>>()
 const recordBackupSuccessMock = vi.fn<(...args: unknown[]) => void>()
 const recordBackupFailureMock = vi.fn<(...args: unknown[]) => void>()
 const getLastBackupRecordMock = vi.fn<(...args: unknown[]) => object>(() => ({}))
@@ -56,7 +51,6 @@ vi.mock('@/shared/persistence/backupFolderStore', () => ({
   storeBackupHandle: (...args: unknown[]) => storeBackupHandleMock(...args),
   clearBackupHandle: () => clearBackupHandleMock(),
   writeAndRotateBackup: (...args: unknown[]) => writeAndRotateBackupMock(...args),
-  rotateProjectBackups: (...args: unknown[]) => rotateProjectBackupsMock(...args),
   recordBackupSuccess: (...args: unknown[]) => recordBackupSuccessMock(...args),
   recordBackupFailure: (...args: unknown[]) => recordBackupFailureMock(...args),
   getLastBackupRecord: (...args: unknown[]) => getLastBackupRecordMock(...args),

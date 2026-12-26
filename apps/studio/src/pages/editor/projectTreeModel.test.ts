@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { type Section } from '@katib/core'
 import { BLANK_PROJECT_TYPE, LONG_VIDEO_PROJECT_TYPE, type ProjectDocumentsNode } from '@katib/packs'
 import { CAMPAIGN_PROJECT_TYPE } from '@katib/packs/campaign'
-import { PODCAST_PROJECT_TYPE } from '@katib/packs/podcast'
+import { PODCAST_IDEAS_FORMAT, PODCAST_PROJECT_TYPE } from '@katib/packs/podcast'
 import { type Cut } from '@/shared/persistence/cutsStore'
 import {
   buildPhoneProjectScreen,
@@ -68,6 +68,14 @@ const find = (rows: TreeRow[], label: string): TreeRow | undefined =>
   rows.find((row) => row.label === label)
 
 describe('the project tree model', () => {
+  it('marks every page with words that wait for Save, open or closed, and nothing under it', () => {
+    const documents = ['a', 'b', 'c'].map((id) => ({ id, title: id, formatLabel: 'Video script' }))
+    const rows = buildProjectTree(input({ documents, activeDocumentId: 'a', expanded: defaultExpanded('a'), unsaved: new Set(['a', 'c']) }))
+    expect(rows.filter((row) => row.unsaved).map((row) => row.label)).toEqual(['a', 'c'])
+    const show = input({ projectType: PODCAST_PROJECT_TYPE, documents: [{ id: 'ideas', title: 'Ideas', formatLabel: 'Ideas', formatId: PODCAST_IDEAS_FORMAT.id }], activeDocumentId: 'ideas', unsaved: new Set(['ideas']) })
+    expect(buildProjectTree(show).filter((row) => row.unsaved).map((row) => row.label), 'a page that is a row of the show').toEqual(['Ideas'])
+  })
+
   it('ROOTS AT THE PROJECT"S CHILDREN — no row stands for the project (ADR 0049 §1)', () => {
     // Nothing expanded at all: what is left is the top level, and the top level is the
     // project's own nodes. Before, this returned exactly one row — the project — and

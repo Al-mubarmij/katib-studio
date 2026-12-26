@@ -15,7 +15,7 @@ import type { MenuBarItem } from '../MenuBar'
 import type { TypeActs } from '../typeParts'
 
 type GoTo = TypeActs['goToSection']
-type Work = Pick<StudioValue, 'activeProject' | 'activeDocument' | 'documents' | 'readDocument' | 'createDocument' | 'versions' | 'changeDocument' | 'openDocument' | 'readBackup' | 'liveSaveState' | 'dirty' | 'save'>
+type Work = Pick<StudioValue, 'activeProject' | 'activeDocument' | 'documents' | 'readDocument' | 'createDocument' | 'versions' | 'changeDocument' | 'openDocument' | 'readBackup' | 'liveSaveState' | 'dirty' | 'unsaved' | 'save'>
 
 export const isIdeas = (formatId: string | null | undefined) => formatId === PODCAST_IDEAS_FORMAT.id
 export const isTemplate = (formatId: string | null | undefined) => formatId === PODCAST_TEMPLATE_FORMAT.id
@@ -37,28 +37,25 @@ const readerOf =
   async ({ id }: { id: string }) =>
     id === activeDocument?.id ? activeDocument : await readDocument(id)
 
-/** Saves the open document by the writer's press, as Save does. False where it was not saved, which
- *  Save has told already. */
-export async function savedByPress({ readDocument, save }: Pick<Work, 'readDocument' | 'save'>, id: string): Promise<boolean> {
-  const saved = async () => (await readDocument(id))?.updatedAt
+/** Saves by the writer's press, as Save does. False where one of the pages `ids` was not saved,
+ *  which Save has told already. */
+async function savedByPress({ readDocument, save }: Pick<Work, 'readDocument' | 'save'>, ...ids: string[]): Promise<boolean> {
+  const saved = () => Promise.all(ids.map(async (id) => (await readDocument(id))?.updatedAt))
   const before = await saved()
   await save()
-  return (await saved()) !== before
+  return (await saved()).every((time, i) => time !== before[i])
 }
 
-/** The template with every word typed in it: what waits for Save there is saved, by the same Save
- *  (ADR 0238 point 10). Left unsaved for another page, it is opened with those words first, so a
- *  Save that fails leaves the writer where they are. False where it was not saved. */
+/** The template with every word typed in it. Words an earlier session left in it are saved first,
+ *  by the same Save (ADR 0238 point 10), with the page open, so a Save that fails leaves the writer
+ *  where they are. False where it was not saved. */
 async function templateNow(work: Work, id: string): Promise<StudioDocument | undefined | false> {
   const { activeDocument, changeDocument, openDocument, readBackup, readDocument } = work
-  const open = activeDocument?.id === id
   const stored = await readDocument(id)
-  if (!open || !work.dirty) {
-    const left = readBackup(id)
-    if (!left || !stored || left.backedUpAt <= stored.updatedAt) return stored
-    if (!open) await openDocument(id)
-    if (!(await changeDocument(id, () => left.doc))) return false
-  }
+  const left = readBackup(id)
+  if (!left || !stored || left.backedUpAt <= stored.updatedAt) return stored
+  if (activeDocument?.id !== id) await openDocument(id)
+  if (!(await changeDocument(id, () => left.doc))) return false
   return (await savedByPress(work, id)) && readDocument(id)
 }
 
@@ -71,8 +68,10 @@ export async function newEpisode(work: Work, goTo: GoTo, formatId: string, ideaI
   const standing = templateOf(work)
   // A shared project saves as it changes, so nothing waits there.
   const own = work.liveSaveState === null
-  // The episode names its idea, so an idea still waiting for Save is saved by the press that starts it.
-  if (own && ideaId && activeDocument && work.dirty && !(await savedByPress(work, activeDocument.id))) return
+  // The episode names its idea and holds what the template has, so where either waits for Save the
+  // press that starts it saves it.
+  const waiting = own ? [ideaId && activeDocument?.id, standing?.id].filter((id) => id !== undefined && id !== '' && work.unsaved.has(id)) : []
+  if (waiting.length > 0 && !(await savedByPress(work, ...(waiting as string[])))) return
   const template = standing && (own ? await templateNow(work, standing.id) : await read(standing))
   if (template === false) return
   let started: StudioDocument | undefined

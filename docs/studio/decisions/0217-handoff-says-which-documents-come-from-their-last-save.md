@@ -1,6 +1,6 @@
 # ADR 0217 — Hand off says which documents come from their last save
 
-- **Status:** Accepted
+- **Status:** Accepted. Amended by ADR 0258 point 7 (2026-12-26): the folder also takes each page left open with unsaved words as it stands, so the header note no longer says every other document comes from its last save; the finding speaks only of words an earlier session left.
 - **Date:** 2026-09-05
 - **Numbering:** 0217, claimed on the `adr-numbers` ledger before this ADR was
   written (ADR 0185), so no other branch can hold it.
@@ -104,12 +104,13 @@ uses to decide whether to offer a restore — and never for the open document, w
 reach the packet live. Reading the backup is not restoring it: nothing about the packet
 changes, and ADR 0011's offer-never-apply rule is left exactly as it was.
 
-**The header note narrows to the document it is true of.** It now reads:
+**The header note says what is not saved.** With the open document alone unsaved it reads:
 
 > This document has edits you have not saved. The folder takes it as it is on screen, so
-> those edits are in it. Every other document comes from its last save.
+> those edits are in it.
 
-The third sentence appears only where there is another document to state it for.
+With another page left open and unsaved, "Some documents have edits you have not saved. The
+folder takes them as they are on screen, so those edits are in it."
 
 ## What was refused
 

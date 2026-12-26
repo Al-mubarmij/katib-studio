@@ -195,6 +195,8 @@ export interface TreeRow {
    * never a colour, the rule `PackagingView.tsx` already keeps for its findings.
    */
   standing?: string
+  /** The page's words wait for Save (ADR 0258 point 7). */
+  unsaved?: true
   /**
    * A short, factual qualifier — a document's format. Never a judgement.
    */
@@ -267,6 +269,8 @@ export interface ProjectTreeInput {
   projectType: ProjectType
   /** Every document in this project, in the project's own display order. */
   documents: readonly TreeDocument[]
+  /** The documents with words that wait for Save: each one's row says so, wherever it stands. */
+  unsaved?: ReadonlySet<string>
   /** The open document's id, or null when none is open. */
   activeDocumentId: string | null
   /** The open document's sections, in order. */
@@ -443,7 +447,7 @@ export function buildProjectTree(input: ProjectTreeInput): TreeRow[] {
   const isOpen = (id: string): boolean => input.expanded.has(id)
 
   const push = (row: TreeRow): void => {
-    rows.push(row)
+    rows.push(row.action.kind === 'open-document' && input.unsaved?.has(row.action.documentId) ? { ...row, unsaved: true } : row)
   }
 
   // Straight into the project's own nodes: the tree's top level IS the project's

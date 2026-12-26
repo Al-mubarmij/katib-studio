@@ -678,14 +678,14 @@ export function DocumentWordCount({ open, onClose, figure, selection, savedAt, o
   useEffect(() => {
     if (!open) setOpener(null)
   }, [open])
-  const { activeDocument, activeFormat, wordCount, twoClocks, projectLanguage, liveSaveState, liveSaveDetail, saving, dirty } = useStudio()
+  const { activeDocument, activeFormat, wordCount, twoClocks, projectLanguage, liveSaveState, liveSaveDetail, saving, unsaved } = useStudio()
   const { pace } = usePreferences()
   if (!activeDocument) return null
   const spoken = isSpokenSurface(activeFormat)
   const target = spoken ? targetReadout(activeDocument, runtimeTargetOf(activeDocument), activeFormat, pace) : null
   const facts: WordCountFacts = {
     language: projectLanguage.label,
-    save: { live: liveSaveState, waiting: liveSaveDetail?.waiting ?? 0, onDevice: liveSaveDetail?.onDevice ?? false, saving, dirty, savedAt },
+    save: { live: liveSaveState, waiting: liveSaveDetail?.waiting ?? 0, onDevice: liveSaveDetail?.onDevice ?? false, saving, dirty: unsaved.size > 0, savedAt },
     readout: figure,
     words: wordCount,
     readingMinutes: statesAPace(activeFormat) && !plansLengths(activeFormat) ? twoClocks.readingMinutes : null,

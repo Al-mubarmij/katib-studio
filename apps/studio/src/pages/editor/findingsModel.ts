@@ -110,9 +110,6 @@ const andList = (parts: readonly string[]): string =>
 /** The honest absence for an Arabic manuscript (ADR 0163): what the English-only checks cannot read. */
 export const ENGLISH_ONLY_NOTE = `${andList(ENGLISH_ONLY_CHECKS.map((id) => CHECK_LABELS[id]))} read English word lists, so they find nothing in Arabic. Every other check reads both.`
 
-/** The honest absence for a project whose checks read the whole job (ADR 0193). */
-export const WHOLE_JOB_NOTE = 'The other documents in this project are read as they were last saved.'
-
 /** The chip order — declaration order of the labels above, promises first. */
 const CHECK_ORDER = Object.keys(CHECK_LABELS) as CheckId[]
 export const CATEGORY_ORDER: FindingCategory[] = [SCREEN_NOTES, SHOT_ROWS, SOURCE_LINKS, PROMISES, ...CHECK_ORDER, IGNORED]

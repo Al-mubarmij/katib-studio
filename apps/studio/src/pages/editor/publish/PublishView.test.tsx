@@ -105,7 +105,7 @@ vi.mock('@/shared/download', async (importOriginal) => {
  * is the whole of ADR 0027's behaviour; this renders a job of two so the choice exists.
  */
 function renderJob(
-  options: { shortEditsNotSaved?: boolean; dirty?: boolean } = {},
+  options: { shortEditsNotSaved?: boolean; dirty?: boolean; unsaved?: ReadonlySet<string> } = {},
 ): { script: StudioDocument; short: StudioDocument } {
   const script = makeDocument()
   const short: StudioDocument = {
@@ -147,6 +147,7 @@ function renderJob(
             chapterClock={{ speakingWpm: 150 }}
             packagingProfile={null}
             dirty={options.dirty === true}
+            unsaved={options.unsaved}
             versions={[]}
             now={() => NOW}
           />
@@ -657,19 +658,15 @@ describe('choosing what to hand off', () => {
     expect(findings.some((text) => text.includes('you have not saved'))).toBe(false)
   })
 
-  it('tells the open document’s note the truth about the documents beside it', async () => {
+  it('says of the open document, and of a page left open, that the folder takes the edits not saved', async () => {
     renderJob({ dirty: true })
     await settle()
-    const note = host?.querySelector('.pb-head__note')?.textContent ?? ''
-    expect(note).toContain('The folder takes it as it is on screen')
-    expect(note).toContain('Every other document comes from its last save.')
-  })
-
-  it('leaves the rule out of a job that has no other document to state it for', () => {
-    render(undefined, { dirty: true })
-    const note = host?.querySelector('.pb-head__note')?.textContent ?? ''
-    expect(note).toContain('The folder takes it as it is on screen')
-    expect(note).not.toContain('Every other document')
+    const note = () => host?.querySelector('.pb-head__note')?.textContent ?? ''
+    expect(note()).toBe('This document has edits you have not saved. The folder takes it as it is on screen, so those edits are in it.')
+    act(() => root?.unmount())
+    renderJob({ unsaved: new Set(['d2']) })
+    await settle()
+    expect(note()).toBe('Some documents have edits you have not saved. The folder takes them as they are on screen, so those edits are in it.')
   })
 })
 

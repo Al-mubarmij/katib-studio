@@ -10,6 +10,7 @@ import type { DocumentRepository, DocumentSummary, Project, ProjectRepository, S
 import { EPISODE_FORMAT_IDS } from '@katib/packs/podcast'
 import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
 import { createBrowserStorage } from '@/shared/persistence/studioStorage'
+import { writeBackup } from '@/shared/persistence/crashBackup'
 import type { TypeActs } from '../typeParts'
 import { newGuest } from './guest'
 import { inShow, isIdeas, newEpisode, templateOf } from './startEpisode'
@@ -102,6 +103,15 @@ describe('the press that starts an episode', () => {
     expect(studio().readBackup(template().id)).toBeNull()
   })
 
+  it('saves words an earlier session left in the template', async () => {
+    await open(ideas().id)
+    const stored = documents.docs.get(template().id)!
+    writeBackup({ ...stored, sections: stored.sections.map((section, i) => (i === 0 ? { ...section, body: INTRO } : section)) }, new Date(Date.now() + 1000).toISOString())
+    await start()
+    expect(episodes()[0]!.sections[0]!.body).toBe(INTRO)
+    expect(documents.docs.get(template().id)!.sections[0]!.body).toBe(INTRO)
+  })
+
   it('saves them from the template’s own page', async () => {
     await open(template().id)
     await typeIn(INTRO)
@@ -126,11 +136,12 @@ describe('the press that starts an episode', () => {
     documents.full = refused
     await start(idea)
     expect(episodes()).toHaveLength(0)
-    expect(studio().banner?.text).toBe('Sorry, your changes could not be saved.')
-    // The writer stands where the words are, and they are still waiting for Save.
-    expect(studio().activeDocument!.id).toBe(refused)
-    expect(studio().activeDocument!.sections[0]!.body).toBe(which === 'the template' ? INTRO : 'An idea')
-    expect(studio().dirty).toBe(true)
+    expect(studio().banner?.text).toBe(`Sorry, “\u2068${which === 'the template' ? 'Episode template' : 'Ideas'}\u2069” could not be saved.`)
+    // The writer stays where they were, and the words not saved are still waiting for Save.
+    expect(studio().activeDocument!.id).toBe(ideas().id)
+    expect([...studio().unsaved]).toEqual([refused])
+    expect((await studio().readDocument(template().id))!.sections[0]!.body).toBe(INTRO)
+    expect(studio().activeDocument!.sections[0]!.body).toBe('An idea')
     // Try again, and the episode can be started.
     documents.full = null
     await does(() => studio().banner!.action!.run())
@@ -140,7 +151,10 @@ describe('the press that starts an episode', () => {
   })
 
   it('takes nothing left on this device into a shared project, which saves as it changes', async () => {
-    const idea = await leaveTheTemplate()
+    await open(ideas().id)
+    const idea = studio().activeDocument!.sections[0]!.id
+    const stored = documents.docs.get(template().id)!
+    writeBackup({ ...stored, sections: stored.sections.map((section) => ({ ...section, body: INTRO })) }, new Date(Date.now() + 1000).toISOString())
     const openDocument = vi.fn()
     const save = vi.fn()
     await does(() => newEpisode({ ...studio(), liveSaveState: 'saved', dirty: true, openDocument, save }, goTo, INTERVIEW!, idea))
@@ -150,13 +164,17 @@ describe('the press that starts an episode', () => {
   })
 })
 
-it('a new guest is not made over an episode that could not be saved', async () => {
+it('a new guest of an episode with words that wait for Save leaves them waiting, with the guest on it', async () => {
   await open(ideas().id)
   await start()
   await typeIn('A question')
   const { id } = studio().activeDocument!
-  documents.full = id
   await does(() => newGuest(studio(), { nameDocument: () => {} } as unknown as TypeActs, id))
-  expect(studio().activeDocument!.sections[0]!.body).toBe('A question')
-  expect(studio().banner?.text).toBe('Sorry, your changes could not be saved.')
+  const guest = studio().activeDocument!.id
+  expect(guest).not.toBe(id)
+  expect([...studio().unsaved]).toEqual([id])
+  const episode = await studio().readDocument(id)
+  expect(episode!.guestIds).toEqual([guest])
+  expect(episode!.sections[0]!.body).toBe('A question')
+  expect(documents.docs.get(id)!.sections[0]!.body).not.toBe('A question')
 })

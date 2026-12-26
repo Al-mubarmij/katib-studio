@@ -39,8 +39,7 @@
  *
  * Pure helpers that do no I/O (`makeCut`, `previewOf`, `lostTakesMessage`,
  * `suggestedKtbFileName`, `remapImportedDocument`,
- * `describeAutomaticBackup`, `pruneBackupFileNames`, `backupFileNamesForProject`,
- * `suggestedBackupFileName`, `storagePersistedSentence`, `formatStorageEstimate`, the
+ * `describeAutomaticBackup`, `storagePersistedSentence`, `formatStorageEstimate`, the
  * versions store's cap `MAX_VERSIONS_PER_DOC`, the three readings of a failed read's error
  * `isNewerDatabase`, `isBlockedByAnotherTab` and `isStorageRefused`, and the library's row
  * for a record already read, `readableSummary` with its order `newestFirst`) are
@@ -139,7 +138,6 @@ import {
   recordBackupFailure,
   recordBackupSuccess,
   requestBackupPermission,
-  rotateProjectBackups,
   storeBackupHandle,
   writeAndRotateBackup,
   type BackupDirectoryHandle,
@@ -433,7 +431,6 @@ export interface StudioStorage {
     storeBackupHandle: (handle: BackupDirectoryHandle, grantedAt: string) => Promise<void>
     loadBackupHandle: () => Promise<StoredBackupHandle | null>
     clearBackupHandle: () => Promise<void>
-    rotateProjectBackups: (directory: BackupDirectoryHandle, projectTitle: string, keep?: number) => Promise<void>
     writeAndRotateBackup: (
       directory: BackupDirectoryHandle,
       bundle: KtbBundle,
@@ -850,7 +847,6 @@ export function createBrowserStorage(overrides?: {
       storeBackupHandle,
       loadBackupHandle,
       clearBackupHandle,
-      rotateProjectBackups,
       writeAndRotateBackup,
       getLastBackupRecord,
       recordBackupSuccess,
@@ -1284,9 +1280,6 @@ export function createMemoryStorage(): StudioStorage {
         return Promise.resolve(null)
       },
       clearBackupHandle() {
-        return Promise.resolve()
-      },
-      rotateProjectBackups() {
         return Promise.resolve()
       },
       writeAndRotateBackup() {

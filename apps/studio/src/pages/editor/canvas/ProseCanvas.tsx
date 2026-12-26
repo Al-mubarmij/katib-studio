@@ -506,6 +506,7 @@ export function ProseCanvas({
     renameActive,
     capturePaste,
     registerCanvasHistory,
+    keptPage,
     undo,
     redo,
     takesForSection,
@@ -965,6 +966,7 @@ export function ProseCanvas({
     // ⌘Z reaches the canvas through the studio, not through a key bound in here, so
     // there is one visible undo and one honest Edit menu (ADR 0014 stage 3).
     onHistory: registerCanvasHistory,
+    keptPage,
     // Native Edit-menu and platform editing gestures arrive as beforeinput rather than
     // keydown. They still enter through the same two-ledger provider commands.
     onHistoryUndo: undo,

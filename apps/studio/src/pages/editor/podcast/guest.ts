@@ -12,7 +12,7 @@ import { PODCAST_GUEST_FORMAT } from '@katib/packs/podcast'
 import { errorNotice } from '@/features/session/notice'
 import type { StudioValue } from '@/features/session/StudioProvider'
 import type { TypeActs } from '../typeParts'
-import { inShow, savedByPress } from './startEpisode'
+import { inShow } from './startEpisode'
 
 export const isGuest = (formatId: string | null | undefined) => formatId === PODCAST_GUEST_FORMAT.id
 
@@ -43,11 +43,9 @@ export const guestPane = (guestId: string) => `${PANE}${guestId}`
 export const guestOfPane = (pane: string | null) => (pane?.startsWith(PANE) ? pane.slice(PANE.length) : null)
 
 /** A new guest's page, with the name to type; `episode` is the one they are on. */
-export async function newGuest(work: Pick<StudioValue, 'activeProject' | 'createDocument' | 'changeDocument' | 'readDocument' | 'dirty' | 'save' | 'showNotice'>, acts: TypeActs, episode?: string): Promise<void> {
+export async function newGuest(work: Pick<StudioValue, 'activeProject' | 'createDocument' | 'changeDocument' | 'showNotice'>, acts: TypeActs, episode?: string): Promise<void> {
   const { activeProject: project } = work
   if (!project) return
-  // The page opened next is another, so what is unsaved on this one is saved by the press.
-  if (episode && work.dirty && !(await savedByPress(work, episode))) return
   let made: string | undefined
   await work.createDocument(PODCAST_GUEST_FORMAT.id, project.id, UNTITLED, (doc) => {
     made = doc.id

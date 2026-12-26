@@ -1255,6 +1255,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     closeDocument,
     setSequenceStep,
     dirty,
+    unsaved,
     saving,
     editSection,
     reorderSections,
@@ -3924,7 +3925,8 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
         // restoring it: ADR 0011's backup is offered and never silently applied, and
         // nothing about the packet changes; Hand off only says which documents it is
         // about to take from their last save. The OPEN document is excluded because it
-        // reaches the packet live, edits and all.
+        // reaches the packet live, edits and all, as a page left open does: its row's time
+        // is its last edit's, which no backup of it is newer than.
         editsNotSaved:
           doc.id !== activeDocument.id &&
           (crashBackup.readBackup(doc.id)?.backedUpAt ?? '') > doc.updatedAt,
@@ -3994,6 +3996,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
         ? {
             projectType: activeProjectType,
             documents: projectDocuments,
+            unsaved,
             activeDocumentId: activeDocument.id,
             sections: activeDocument.sections,
             closedParts,
@@ -4029,6 +4032,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
       activeDocument,
       activeProjectType,
       projectDocuments,
+      unsaved,
       closedParts,
       partNotes,
       sectionRoleLabels,
@@ -6544,7 +6548,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
       ? ''
       : saving
         ? 'Saving…'
-        : dirty
+        : unsaved.size > 0
           ? 'Unsaved changes'
           : savedAt
             ? `Saved ${savedAt}`
@@ -6683,7 +6687,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     [
       liveRole === 'viewer' ? 'View only' : liveRole === 'commenter' ? 'Commenting' : null,
       liveSaveState === 'offline' ? 'Offline' : null,
-      liveSaveState === null && dirty ? 'Unsaved changes' : null,
+      liveSaveState === null && unsaved.size > 0 ? 'Unsaved changes' : null,
     ]
       .filter(Boolean)
       .join(' · ') || undefined
@@ -6936,7 +6940,6 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
           documentWord,
           onRunChecks: runChecksNow,
           arabicManuscript,
-          readsWholeJob: jobPlan !== null,
           onJump: (id: string) => {
             // A must-say line that is MISSING has no place in the manuscript to jump to,
             // so its finding points at the brief that asks for it (ADR 0191) — and this
@@ -7781,6 +7784,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
             // be open when Hand off is chosen has nothing to do with it (ADR 0208).
             packagingProfile={packagingProfileFor(activeProjectType.packagingProfileId)}
             dirty={dirty}
+            unsaved={unsaved}
             versions={historyVersions}
             projectLanguage={projectLanguage.language}
             scriptVariety={scriptVariety}

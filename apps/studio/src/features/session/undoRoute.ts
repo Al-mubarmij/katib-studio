@@ -88,6 +88,9 @@ export interface CanvasHistory {
    * and abandon any canvas redo branch before the studio timestamps its own step.
    */
   startBranch: () => void
+  /** The page and its history as they stand, for when the document is shown again
+   *  (`openPages.ts`). Only the canvas reads what is in it. */
+  keep: () => unknown
   /** Take one step back inside the canvas. */
   undo: () => void
   /** Put one back. */

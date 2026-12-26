@@ -314,3 +314,13 @@ describe('a material’s row can be lifted onto a section (ADR 0257 VD-21)', () 
     expect(row().draggable).toBe(false)
   })
 })
+
+it('says a page’s unsaved words beside its name and in it, and nothing of a page with none', () => {
+  const page = (id: string, label: string, over: Partial<TreeRow> = {}): TreeRow => ({ id, label, depth: 1, action: { kind: 'open-document', documentId: id }, ...over })
+  renderTree({ rows: [page('a', 'رسالة الإطلاق', { unsaved: true, standing: 'In the hand-off' }), page('b', 'Email')], focusedId: 'a' })
+  const named = [...container!.querySelectorAll('[role="treeitem"]')].map((row) =>
+    row.getAttribute('aria-labelledby')!.split(' ').map((id) => document.getElementById(id)?.textContent).join(' '),
+  )
+  expect(named).toEqual(['رسالة الإطلاق Unsaved', 'Email'])
+  expect(container!.querySelector('[role="treeitem"]')?.textContent).toContain('In the hand-off')
+})

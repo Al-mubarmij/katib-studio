@@ -31,7 +31,6 @@ import {
   SHOT_ROWS,
   SOURCE_LINKS,
   tallyFindings,
-  WHOLE_JOB_NOTE,
   type FindingCategory,
   type OpenPromiseRow,
   type StructuralCondition,
@@ -319,13 +318,6 @@ interface FindingsPanelProps {
    * in Arabic would otherwise read five checks finding nothing as five checks passing.
    */
   arabicManuscript?: boolean
-  /**
-   * Whether this project type's Findings read the whole job (ADR 0193) — resolved by the
-   * caller from pack data, like every other fact here. It changes nothing about the rows;
-   * it turns on the standing line saying the other documents are read as last saved,
-   * which is the one thing a writer needs to know to read those three checks correctly.
-   */
-  readsWholeJob?: boolean
 }
 
 /** One section, as structural search needs it: its own name and its Format role. */
@@ -429,7 +421,7 @@ function StructuralSearch({ data, onJump }: { data: StructuralSearchData; onJump
   )
 }
 
-export function FindingsPanel({ findings, documentWord, promises = [], sourceLinks = [], screenNotes = [], shotRows = [], dismissals = [], onRun, onJump, onFix, onAddOwnWord, onIgnore, onRestoreDismissal, names, onJumpSourceLink, onJumpScreenNote, onJumpShotRow, structuralSearch, arabicManuscript = false, readsWholeJob = false }: FindingsPanelProps) {
+export function FindingsPanel({ findings, documentWord, promises = [], sourceLinks = [], screenNotes = [], shotRows = [], dismissals = [], onRun, onJump, onFix, onAddOwnWord, onIgnore, onRestoreDismissal, names, onJumpSourceLink, onJumpScreenNote, onJumpShotRow, structuralSearch, arabicManuscript = false }: FindingsPanelProps) {
   const edits = useWrites()
   const [filter, setFilter] = useState<FindingCategory | 'all'>('all')
   /** A fix or an Ignore that changed nothing: the finding pressed, and why, said under its row
@@ -539,15 +531,6 @@ export function FindingsPanel({ findings, documentWord, promises = [], sourceLin
         <p className="w-note ed-findings-note">
           {ENGLISH_ONLY_NOTE}
         </p>
-      ) : null}
-
-      {/* The second honest absence, the same shape and for the same reason (ADR 0193).
-          Three of the checks read the WHOLE job, and the studio holds one document in
-          memory at a time: the open one is read as it stands, and every other is read as
-          it was last saved. A writer who renames a Pillar and reviews before saving would
-          otherwise be told, flatly and wrongly, that nothing carries it. */}
-      {readsWholeJob ? (
-        <p className="w-note ed-findings-note">{WHOLE_JOB_NOTE}</p>
       ) : null}
 
       {findings === null && shownCount === 0 ? (

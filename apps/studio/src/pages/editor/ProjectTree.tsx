@@ -363,7 +363,7 @@ export function ProjectTree({
             aria-current={row.current ? 'page' : row.location ? 'location' : undefined}
             // The name lives on the inner span: some screen readers do not take a
             // treeitem's name from its inner text alone.
-            aria-labelledby={labelId}
+            aria-labelledby={row.unsaved ? `${labelId} ${labelId}-unsaved` : labelId}
             // Which SECTION this row is, when it is one — the handle the editor page's
             // one delegated right-click handler reads (N5). A data attribute rather
             // than a callback threaded down through here: the tree stays a tree and
@@ -477,7 +477,15 @@ export function ProjectTree({
                 qualifier it never gives way to the title: the 2026-09-12 walk read
                 "Untitled Messa… In the…" at the dock's real width, a word cut to nothing
                 beside a title the writer already knows. The title truncates instead. */}
-            {row.standing && <span className="w-meta pt-note pt-standing">{row.standing}</span>}
+            {row.standing && <span className={cn('w-meta pt-note', !row.unsaved && 'pt-standing')}>{row.standing}</span>}
+            {/* A page whose words wait for Save, in a word beside its name as macOS says "Edited",
+                and part of the row's own name to a screen reader. It is the one read whole, and it
+                stands at the row's end, as Visual Studio Code's marks do, where no count is. */}
+            {row.unsaved && (
+              <span className={cn('w-meta', row.count === undefined ? 'pt-count' : 'pt-note pt-standing')} id={`${labelId}-unsaved`}>
+                Unsaved
+              </span>
+            )}
             {row.count !== undefined && <span className="w-meta pt-count">{row.count}</span>}
 
             {/* Drag is mouse-only, so a reorderable row also carries a quiet

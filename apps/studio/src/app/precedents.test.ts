@@ -970,11 +970,11 @@ interface MessageMaker {
 
 const MESSAGE_MAKERS: readonly MessageMaker[] = [
   { file: 'features/session/StudioProvider.tsx', name: 'refusalText' },
+  { file: 'features/session/StudioProvider.tsx', name: 'quotaExceededMessage' },
   // The failures ADR 0237 C-4 moved beside what failed: the rename across the job's two
   // sentences, the search's status line, Version history's restore, the Cuts tray's Restore,
   // a finding's fix or Ignore, and the copy, create and delete of a link in their windows.
-  { file: 'features/session/StudioProvider.tsx', name: 'whenTheRunFails', form: 'inline' },
-  { file: 'features/session/StudioProvider.tsx', name: 'whenSavesFail', form: 'inline' },
+  { file: 'features/session/StudioProvider.tsx', name: 'failure', form: 'inline' },
   { file: 'features/session/StudioProvider.tsx', name: 'SEARCH_FAILED', form: 'inline' },
   { file: 'features/session/StudioProvider.tsx', name: 'restoreDocumentWithCuts', form: 'inline' },
   { file: 'features/session/StudioProvider.tsx', name: 'restoreCut', form: 'inline' },

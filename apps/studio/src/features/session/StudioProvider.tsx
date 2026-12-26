@@ -62,7 +62,6 @@ import {
   isDefaultProject,
   isolateAuto,
   keptTakesFor,
-  KtbFormatError,
   linkMaterialToSection,
   setSectionRole as setSectionRolePure,
   setSectionStage as setSectionStagePure,
@@ -309,6 +308,9 @@ import {
   type UndoStack,
 } from './undoStack'
 
+import { openPages, stepsOfThePage, type OpenPage } from './openPages'
+import { readableSummary } from '@/shared/persistence/librarySummaries'
+
 export type { Notice } from './notice'
 export type { CanvasHistory } from './undoRoute'
 
@@ -399,8 +401,8 @@ type BannerKey = 'save' | 'project-save' | 'protect' | 'backup-folder'
  * below) can never say it two different ways. Unchanged from the text ADR 0112/0114
  * already shipped for the document-save case.
  */
-const QUOTA_EXCEEDED_MESSAGE =
-  'Sorry, this browser\'s storage for Katib Studio is full, so this change ' +
+const quotaExceededMessage = (what: string) =>
+  `Sorry, this browser's storage for Katib Studio is full, so ${what} ` +
   'did not save. Your work is still here. Use File > "Download a copy ' +
   '(.ktb)…" to protect it, then free up space or try a different browser.'
 
@@ -1212,9 +1214,15 @@ export interface StudioValue {
    * two depth readings and three orders (`CanvasHistory`), and that is the whole seam.
    */
   registerCanvasHistory: (handle: CanvasHistory | null) => void
+  /** The canvas's page of a document that was left open, for the canvas to take back. */
+  keptPage: (documentId: string) => unknown
 
   // Save
+  /** The open document has words that wait for Save. */
   dirty: boolean
+  /** Every page of the project with words that wait for Save, by its document's id: the open one,
+   *  and each left open for another (`openPages.ts`). Save saves them all. */
+  unsaved: ReadonlySet<string>
   saving: boolean
   save: () => Promise<void>
   lastSavedAt: string | null
@@ -1459,7 +1467,7 @@ const takeStamp = () => ({ now: nowIso(), mint: () => crypto.randomUUID() })
  *
  * Both halves are shared immutable references, so a step still costs two pointers.
  */
-interface EditSnapshot {
+export interface EditSnapshot {
   doc: StudioDocument
   takes: DocTakes
   /** Durable Cuts side state travels with structural undo so identities never duplicate. */
@@ -1551,7 +1559,12 @@ export function StudioProvider({
   // unchanged text. `storage` is stable for the app's whole lifetime (created once in
   // `main.tsx`), so these locals are exactly as stable across renders as the old
   // `repository` prop and module-level imports were.
-  const repository = storage.documents
+  // The documents as the writer last wrote them, saved or not (`openPages.ts`); Save alone writes
+  // to `storage.documents`.
+  const [leftOpen, setLeftOpen] = useState<OpenPage[]>([])
+  const [pages] = useState(() => openPages(storage, setLeftOpen))
+  const { repository } = pages
+  const door = useMemo(() => ({ ...storage, documents: repository }), [storage, repository])
   const projectsRepo = storage.projects
   const { readTakes, writeTakes } = storage.takes
   const { appendCutVerified, listCuts, removeCutVerified, replaceCutsVerifiedAtomic } = storage.cuts
@@ -1601,6 +1614,8 @@ export function StudioProvider({
   const [dirty, setDirty] = useState(false)
   const [saving, setSaving] = useState(false)
   const [lastSavedAt, setLastSavedAt] = useState<string | null>(null)
+  const lastSavedAtRef = useRef(lastSavedAt)
+  lastSavedAtRef.current = lastSavedAt
   const [savedTick, setSavedTick] = useState(0)
   const [backup, setBackup] = useState<{ backedUpAt: string } | null>(null)
   // ADR 0112 — null until the silent boot-time persisted() check resolves.
@@ -1946,7 +1961,7 @@ export function StudioProvider({
             'project-save',
             errorNotice(
               isQuotaExceededError(err)
-                ? QUOTA_EXCEEDED_MESSAGE
+                ? quotaExceededMessage('this change')
                 : 'Sorry, that change to the project could not be saved.',
             ),
           )
@@ -2034,13 +2049,14 @@ export function StudioProvider({
   const refreshLibraryRef = useRef<() => Promise<void>>(() => Promise.resolve())
   const refreshProjectsRef = useRef<() => Promise<void>>(() => Promise.resolve())
 
-  // Mirror `dirty` into a ref so close/unload handlers can read it without being
-  // re-created, and a monotonic edit counter so save() can tell whether the user
+  // `dirty` in a ref beside its state, so close/unload handlers read it at once and without
+  // being re-created, and a monotonic edit counter so save() can tell whether the user
   // typed DURING an in-flight save (and therefore must not be marked clean).
   const dirtyRef = useRef(false)
-  useEffect(() => {
-    dirtyRef.current = dirty
-  }, [dirty])
+  const markDirty = useCallback((unsaved: boolean) => {
+    dirtyRef.current = unsaved
+    setDirty(unsaved)
+  }, [])
   /**
    * A PHONE SAVES AS IT CHANGES (ADR 0247 point 7; the owner, 2026-09-26: "Save
    * automatically"). Under 600px a writer's own project saves itself a moment after the
@@ -2104,6 +2120,9 @@ export function StudioProvider({
   // The writing canvas's own history, while one is mounted (ADR 0014 stage 3). Read
   // live — its depth changes on every history event, and asking it costs nothing.
   const canvasHistoryRef = useRef<CanvasHistory | null>(null)
+  // A page left open and shown again, until the canvas has taken its page back.
+  const shownAgainRef = useRef<OpenPage | null>(null)
+  const keptPage = useCallback((documentId: string) => (shownAgainRef.current?.doc.id === documentId ? shownAgainRef.current.canvas : null), [])
   const [undoFlags, setUndoFlags] = useState({ canUndo: false, canRedo: false })
   /** The studio's next step back (or forward), and which ledger holds the one to take. */
   const nextStep = useCallback((back: boolean) => {
@@ -2124,6 +2143,7 @@ export function StudioProvider({
   const registerCanvasHistory = useCallback(
     (handle: CanvasHistory | null) => {
       canvasHistoryRef.current = handle
+      if (handle) shownAgainRef.current = null
       syncUndoFlags()
     },
     [syncUndoFlags],
@@ -2132,13 +2152,34 @@ export function StudioProvider({
   /** Where the canvas's history stands right now, or stood when there was last a page. */
   const canvasAt = useCallback(() => {
     const canvas = readCanvasHistory(canvasHistoryRef.current)
-    return canvas ? undoPosition(canvas) : (undoRef.current.past.at(-1)?.pmAfter ?? 0)
+    return canvas ? undoPosition(canvas) : Math.max(undoRef.current.past.at(-1)?.pmAfter ?? 0, shownAgainRef.current?.at ?? 0)
   }, [])
+
+  /**
+   * The open page's words stay as they are while another page shows (`openPages.ts`). Run at the
+   * moment the page changes, so what was typed while the next one was read is kept too. A shared
+   * project is never dirty, so its pages never come here.
+   */
+  const leavePage = useCallback(() => {
+    const doc = activeDocRef.current
+    if (!doc || !dirtyRef.current) return
+    pages.leave({
+      doc,
+      savedAt: lastSavedAtRef.current,
+      versionId: currentVersionIdRef.current,
+      undo: stepsOfThePage(undoRef.current, { doc, takes: takesRef.current }),
+      at: canvasAt(),
+      canvas: canvasHistoryRef.current?.keep(),
+    })
+    const row = readableSummary(doc)
+    if (row) setDocuments((list) => list.map((summary) => (summary.id === row.id ? row : summary)))
+  }, [pages, canvasAt])
 
   // Opening, closing, creating or duplicating a document starts a clean history: undo
   // must never reach back across documents into work that is no longer on screen.
-  const resetHistory = useCallback(() => {
-    undoRef.current = emptyUndoStack()
+  // A page left open comes back with its own.
+  const resetHistory = useCallback((steps: UndoStack<EditSnapshot> = emptyUndoStack()) => {
+    undoRef.current = steps
     syncUndoFlags()
   }, [syncUndoFlags])
 
@@ -2213,7 +2254,7 @@ export function StudioProvider({
         // A document in a shared project saves as it changes (ADR 0236 §1 point 5) and is
         // never dirty; the canvas has already sent what it typed (`record: false`).
         if (!live.write(next.doc, { manuscript: record, act: record })) {
-          setDirty(true)
+          markDirty(true)
           if (record) canvasHistoryRef.current?.land(next.doc, true)
         }
         if (top) top.pmAfter = canvasAt()
@@ -2230,7 +2271,7 @@ export function StudioProvider({
       }
       syncUndoFlags()
     },
-    [syncUndoFlags, canvasAt, projectOf, writeProject, listCuts, writeTakes, live],
+    [syncUndoFlags, canvasAt, projectOf, writeProject, listCuts, writeTakes, live, markDirty],
   )
 
   /** The document-only door — the shape almost every edit uses. */
@@ -2529,15 +2570,17 @@ export function StudioProvider({
   // copy keeps them either way.
   useEffect(() => {
     const onBeforeUnload = (e: BeforeUnloadEvent) => {
-      if (!dirtyRef.current && !live.hasUnsent()) return
+      const left = pages.all()
+      if (!dirtyRef.current && left.length === 0 && !live.hasUnsent()) return
       const doc = activeDocRef.current
       if (dirtyRef.current && doc) writeBackup(doc, doc.updatedAt)
+      for (const page of left) writeBackup(page.doc, page.doc.updatedAt)
       e.preventDefault()
       e.returnValue = ''
     }
     window.addEventListener('beforeunload', onBeforeUnload)
     return () => window.removeEventListener('beforeunload', onBeforeUnload)
-  }, [writeBackup, live])
+  }, [writeBackup, live, pages])
 
   // Every async action below follows the same two rules, because a storage call CAN
   // fail (a full disk, a blocked or evicted database) and the writer must never be
@@ -2831,8 +2874,7 @@ export function StudioProvider({
             if (change.documentId !== undefined && open?.id === change.documentId) {
               const next = documentsInProjectOrder(projectIdOf(open), open.id)[0]
               activeDocRef.current = null
-              dirtyRef.current = false
-              setDirty(false)
+              markDirty(false)
               setBackup(null)
               if (!next) closeActiveRef.current()
               else
@@ -2863,7 +2905,7 @@ export function StudioProvider({
             return
         }
       }),
-    [live, refreshLibrary, refreshProjects, readTakes, readSavedLines, bumpCuts, bumpVersions, documentsInProjectOrder],
+    [live, refreshLibrary, refreshProjects, readTakes, readSavedLines, bumpCuts, bumpVersions, documentsInProjectOrder, markDirty],
   )
   // Read on every render (a change of the saving state makes one): questions the door
   // answers from what it holds, with no I/O.
@@ -2958,6 +3000,7 @@ export function StudioProvider({
   /** A document just made, put on the page: nothing to undo, and its first save is a root. */
   const showNewDocument = useCallback(
     (doc: StudioDocument) => {
+      leavePage()
       currentVersionIdRef.current = null
       resetHistory()
       takesRef.current = emptyTakes()
@@ -2965,11 +3008,11 @@ export function StudioProvider({
       activeDocRef.current = doc
       setActiveDocument(doc)
       setLastSavedAt(doc.updatedAt)
-      setDirty(false)
+      markDirty(false)
       setBackup(null)
       setView('editor')
     },
-    [resetHistory],
+    [resetHistory, leavePage, markDirty],
   )
   /** What the project of `doc` says of a document made from it (`madeFromDocument.ts`). */
   const madeIn = useCallback(
@@ -3126,10 +3169,13 @@ export function StudioProvider({
     if (activeDocRef.current?.id !== documentId) await openDocumentRef.current(documentId)
   }, [])
 
-  /** A document read from the door, put on the page (`openDocument`, `pageToAccount`). */
+  /** A document read from the door, put on the page (`openDocument`, `pageToAccount`): as it was
+   *  left, when it was left open. */
   const showDocument = useCallback(
     (loaded: StudioDocument) => {
       const { id } = loaded
+      if (activeDocRef.current?.id !== id) leavePage()
+      const page = pages.take(id)
       if (openedAsProjectRef.current !== id) openedAsProjectRef.current = null
       // Fold any legacy freeform notes into the Materials model, and any legacy single
       // `source` line plus the retired Sourcing/Rights facts into each material's
@@ -3137,13 +3183,14 @@ export function StudioProvider({
       // normalizations, not edits: neither marks dirty and neither touches updatedAt,
       // so an old document re-saves in the new shape only once the writer really edits
       // it, and nothing on disk is rewritten behind their back.
-      const doc = migrateLegacyMaterials(migrateLegacyNotes(loaded))
+      const doc = page?.doc ?? migrateLegacyMaterials(migrateLegacyNotes(loaded))
       reportHeldBeatIntegrity(doc)
       // Never lose work: if a crash-backup is newer than the saved doc, offer restore.
       const found = readBackup(id)
       // Continue this document's own line: the next save chains from its newest version.
-      currentVersionIdRef.current = listVersions(id)[0]?.id ?? null
-      resetHistory()
+      currentVersionIdRef.current = page ? page.versionId : (listVersions(id)[0]?.id ?? null)
+      shownAgainRef.current = page ?? null
+      resetHistory(page?.undo)
       // Re-pin the stored takes to the sections as they are NOW. Anything that could
       // not be placed says so out loud (and is still listed) rather than disappearing.
       const filed = settleTakes(doc, readTakes(id))
@@ -3151,19 +3198,20 @@ export function StudioProvider({
       setTakes(filed)
       activeDocRef.current = doc
       setActiveDocument(doc)
-      setLastSavedAt(doc.updatedAt)
-      dirtyRef.current = false
-      setDirty(false)
+      setLastSavedAt(page ? page.savedAt : doc.updatedAt)
+      markDirty(page !== undefined)
       // A shared project keeps no crash backup (ADR 0236 §1 point 5): a backup under the
       // same id is this machine's own copy from before it was shared, never newer work.
-      setBackup(found && found.backedUpAt > doc.updatedAt && live.saveState(id) === null ? { backedUpAt: found.backedUpAt } : null)
+      setBackup(!page && found && found.backedUpAt > doc.updatedAt && live.saveState(id) === null ? { backedUpAt: found.backedUpAt } : null)
       setView('editor')
     },
-    [resetHistory, settleTakes, reportHeldBeatIntegrity, listVersions, readBackup, readTakes, live],
+    [resetHistory, settleTakes, reportHeldBeatIntegrity, listVersions, readBackup, readTakes, live, pages, leavePage, markDirty],
   )
 
   const openDocument = useCallback(
     async (id: string) => {
+      // On the page already, with words that wait for Save: it is not read again over them.
+      if (dirtyRef.current && activeDocRef.current?.id === id) return setView('editor')
       if (!protectVisibleWork('open another document')) return
       saveOnTheWayOut()
       let loaded: StudioDocument | undefined
@@ -3208,9 +3256,9 @@ export function StudioProvider({
     activeDocRef.current = null
     setActiveDocument(null)
     setView('library')
-    setDirty(false)
+    markDirty(false)
     setBackup(null)
-  }, [resetHistory])
+  }, [resetHistory, markDirty])
   useEffect(() => {
     closeActiveRef.current = closeActive
   }, [closeActive])
@@ -3292,13 +3340,14 @@ export function StudioProvider({
   )
 
   const closeDocument = useCallback(() => {
-    // Flush any unsaved edits to the crash-backup before leaving, so they can be
-    // restored on reopen — the explicit-save model must still never lose work (S2).
+    // The page's unsaved words stay open behind the library (`leavePage`), and are in its
+    // crash-backup before that — the explicit-save model must still never lose work (S2).
     if (!protectVisibleWork('close this document')) return
     saveOnTheWayOut()
+    leavePage()
     closeActive()
     void refreshLibrary()
-  }, [closeActive, refreshLibrary, protectVisibleWork, saveOnTheWayOut])
+  }, [closeActive, refreshLibrary, protectVisibleWork, saveOnTheWayOut, leavePage])
 
   // A document deleted inside a shared project (S-12) goes back through the server; the others
   // from the writer's own Trash.
@@ -3343,8 +3392,7 @@ export function StudioProvider({
           if (!next) closeActive()
           else {
             activeDocRef.current = null
-            dirtyRef.current = false
-            setDirty(false)
+            markDirty(false)
             setBackup(null)
             await openDocument(next.id)
             if (!activeDocRef.current) closeActive()
@@ -3377,6 +3425,7 @@ export function StudioProvider({
       documentsInProjectOrder,
       openDocument,
       live,
+      markDirty,
     ],
   )
   const restoreDocumentRef = useRef<(id: string) => Promise<void>>(() => Promise.resolve())
@@ -3454,14 +3503,15 @@ export function StudioProvider({
     [deleteDocument],
   )
 
-  /** A page left with words that wait for Save, and changed while another is open: those words take
-   *  the change too and stay newer than the page, so opening it still offers them. */
+  /** A page whose crash backup is newer than its saved copy, and changed while another is open:
+   *  those words take the change too and stay newer than the page, so opening it still offers
+   *  them. A page left open here has taken it already (`openPages.ts`). */
   const changeWordsLeft = useCallback(
     (was: StudioDocument, savedAt: string, change: (doc: StudioDocument) => StudioDocument) => {
-      const left = readBackup(was.id)
+      const left = pages.get(was.id) ? null : readBackup(was.id)
       if (left && left.backedUpAt > was.updatedAt) writeBackup(change(left.doc), new Date(Date.parse(savedAt) + 1).toISOString())
     },
-    [readBackup, writeBackup],
+    [readBackup, writeBackup, pages],
   )
 
   const renameDocument = useCallback(
@@ -3490,6 +3540,8 @@ export function StudioProvider({
           if (doc.title === nextTitle) return
           const stamped = { ...doc, title: nextTitle, updatedAt: nowIso() }
           await repository.save(stamped)
+          // A page left open has its new name with its words, waiting for Save.
+          if (pages.get(id)) return await refreshLibrary()
           const version = makeVersion(stamped, stamped.updatedAt)
           appendVersion(version)
           const [stored, history] = await Promise.all([
@@ -3510,7 +3562,7 @@ export function StudioProvider({
       }
       await refreshLibrary()
     },
-    [repository, refreshLibrary, commitEdit, appendVersion, listVersions, writeBackup, changeWordsLeft, live, raiseBanner],
+    [repository, refreshLibrary, commitEdit, appendVersion, listVersions, writeBackup, changeWordsLeft, live, raiseBanner, pages],
   )
 
   // Search never rejects: it answers with no hits and the sentence the results' status line
@@ -3690,7 +3742,7 @@ export function StudioProvider({
    *  - a Chromium browser with no folder connected has nothing to write to yet —
    *    the engine is silent (Preferences carries the invitation instead);
    *  - a connected, permitted folder gets the actual write + rotation, recorded
-   *    honestly either way;
+   *    honestly either way, and answered with the words Back up now says;
    *  - a browser that cannot offer a folder at all is silent too; File ▸ "Download a
    *    copy (.ktb)…" is there when the writer wants one (ADR 0162 point 6).
    * NOTHING here ever throws into `save()` — every failure is caught and recorded,
@@ -3698,20 +3750,13 @@ export function StudioProvider({
    * checkpoint, not the checkpoint itself (ADR 0011).
    */
   const runBackupAfterSave = useCallback(
-    async (doc: StudioDocument) => {
+    async (doc: StudioDocument): Promise<Notice | null> => {
       const stamp = nowIso()
-      const status = backupFolderStatusRef.current
-
       // Nothing to write to, and nothing to say: a standing reminder to back up while
       // nothing is wrong is the caution the owner ruled out (2026-09-27, ADR 0162 point 6).
-      if (status.kind === 'unsupported') return
-
-      // Signed in, the account keeps the work and no folder is written (ADR 0248 point 7).
-      if (status.kind !== 'active' || accountMoverRef.current) return
-      const handle = backupHandleRef.current
-      if (!handle) return
+      const handle = backupFolderStatusRef.current.kind === 'active' ? backupHandleRef.current : null
       const project = projectsRef.current.find((candidate) => candidate.id === projectIdOf(doc))
-      if (!project) return
+      if (!handle || !project) return null
       try {
         const { exportProjectToKtb, KATIB_APP_VERSION } =
           await import('@/shared/persistence/ktbArchive')
@@ -3724,12 +3769,11 @@ export function StudioProvider({
         })
         await writeAndRotateBackup(handle, bundle, project.title, stamp)
         recordBackupSuccess(project.id, stamp, 'automatic', handle.name)
+        return infoNotice(`Backed up to “${isolateNoticeText(handle.name)}”.`)
       } catch (err) {
-        recordBackupFailure(
-          project.id,
-          stamp,
-          err instanceof Error ? err.message : 'an unknown error',
-        )
+        const reason = err instanceof Error ? err.message : 'an unknown error'
+        recordBackupFailure(project.id, stamp, reason)
+        return errorNotice(`Sorry, this backup failed — ${reason}`)
       }
     },
     [repository, recordBackupFailure, recordBackupSuccess, writeAndRotateBackup, storage],
@@ -3763,29 +3807,9 @@ export function StudioProvider({
       return
     }
 
-    const handle = backupHandleRef.current
-    const project = projectsRef.current.find((candidate) => candidate.id === projectId)
-    if (!handle || !project) return
-    const stamp = nowIso()
-    try {
-      const { exportProjectToKtb, KATIB_APP_VERSION } =
-        await import('@/shared/persistence/ktbArchive')
-      const bundle = await exportProjectToKtb(repository, {
-        now: stamp,
-        appVersion: KATIB_APP_VERSION,
-        project,
-        visibleDocument: doc,
-        store: storage,
-      })
-      await writeAndRotateBackup(handle, bundle, project.title, stamp)
-      recordBackupSuccess(project.id, stamp, 'automatic', handle.name)
-      setNotice(infoNotice(`Backed up to “${isolateNoticeText(handle.name)}”.`))
-    } catch (err) {
-      const reason = err instanceof Error ? err.message : 'an unknown error'
-      recordBackupFailure(project.id, stamp, reason)
-      setNotice(errorNotice(`Sorry, this backup failed — ${reason}`))
-    }
-  }, [repository, exportProject, chooseBackupFolder, reconnectBackupFolder, recordBackupFailure, recordBackupSuccess, writeAndRotateBackup, storage])
+    const said = await runBackupAfterSave(doc)
+    if (said) setNotice(said)
+  }, [exportProject, chooseBackupFolder, reconnectBackupFolder, runBackupAfterSave])
 
   // Import: pick a `.ktb` file and ADD its documents to the library. Always additive —
   // the service mints fresh ids, so it can never overwrite or delete existing work. A
@@ -3793,39 +3817,20 @@ export function StudioProvider({
   const importProject = useCallback(async () => {
     if (!protectVisibleWork('add a Project copy')) return
     try {
-      const { importKtbIntoLibrary, pickAndReadKtb } =
-        await import('@/shared/persistence/ktbArchive')
-      const text = await pickAndReadKtb()
-      if (text === null) return // the user cancelled the picker
-      const { imported, projectsCreated, projectIds } = await importKtbIntoLibrary(text, repository, {
-        projectRepository: projectsRepo,
-        store: storage,
-      })
+      const { importChosenKtb } = await import('@/shared/persistence/ktbArchive')
+      const done = await importChosenKtb(repository, { projectRepository: projectsRepo, store: storage })
+      if (done === null) return // the user cancelled the picker
       await refreshLibrary()
       await refreshProjects()
       // Signed in, each project the file brought goes to the account (ACCT-2).
-      for (const projectId of projectIds) accountMoverRef.current?.made(projectId)
+      for (const projectId of done.projectIds) accountMoverRef.current?.made(projectId)
       // Saved Lines live outside the document store, so an additive archive import
       // updates their durable store directly. Refresh this in-memory mirror too; the
       // newly recovered memory should be available now, not only after an app reload.
       setSavedLines(readSavedLines())
-      const projectsPart =
-        projectsCreated > 0
-          ? ` into ${projectsCreated} new project${projectsCreated === 1 ? '' : 's'}`
-          : ''
-      setNotice(
-        infoNotice(
-          imported > 0
-            ? `Imported ${imported} document${imported === 1 ? '' : 's'}${projectsPart}.`
-            : 'That file had no documents to import.',
-        ),
-      )
-    } catch (err) {
-      setNotice(
-        errorNotice(
-          err instanceof KtbFormatError ? err.message : 'Sorry, that file could not be imported.',
-        ),
-      )
+      setNotice(done.failed ? errorNotice(done.said) : infoNotice(done.said))
+    } catch {
+      setNotice(errorNotice('Sorry, that file could not be imported.'))
     }
   }, [repository, refreshLibrary, projectsRepo, refreshProjects, protectVisibleWork, readSavedLines, storage])
 
@@ -3985,40 +3990,30 @@ export function StudioProvider({
       if (type.id === TUTORIAL_PROJECT_TYPE.id && tutorialActionsRef.current) {
         // The routine that performs every mark on the seeded Script — the tutorial's
         // other half, and only ever run here (ADR 0196).
-        const { performTutorialActs } = await import('./tutorialSeed')
-        performTutorialActs(tutorialActionsRef.current, () => activeDocRef.current)
-        const script = activeDocRef.current
-        if (script) {
+        const { performTutorial } = await import('./tutorialSeed')
+        await performTutorial(tutorialActionsRef.current, () => activeDocRef.current, {
           // Save the fully-acted Script before deriving anything from it.
-          resetHistory()
-          setDirty(false)
-          await repository.save(script)
-          setLastSavedAt(script.updatedAt)
-          // The marked section becomes its own Short document (this stays on the Script);
-          // the Script then derives a Newsletter (which lands on itself).
-          const reel = script.sections.find((section) => section.reel === true)
-          if (reel) {
+          saved: async (script) => {
+            resetHistory()
+            markDirty(false)
+            await repository.save(script)
+            setLastSavedAt(script.updatedAt)
             // `promoteShort` resolves the Short-document spec from the project's TYPE via
             // `projectOf` → `projectsRef`, and that ref only follows a render effect — so
             // it is still stale in this synchronous flow right after the project was
             // created. Sync it from the repo so the Short knows its project.
             projectsRef.current = await projectsRepo.list()
-            await promoteShortAction(reel.id)
-          }
-          await newFromScriptAction('format.newsletter')
-          // Return the writer to the Script (the landing), clean. Deriving switched the
-          // active document to the Newsletter, and `protectVisibleWork` wrote crash
-          // backups on the way; clear them so a freshly-seeded tutorial never opens under
-          // a spurious "restore" banner.
-          const newsletterId = activeDocRef.current?.id
-          clearBackup(script.id)
-          await openDocument(script.id)
-          if (newsletterId && newsletterId !== script.id) clearBackup(newsletterId)
-          setNotice(null)
-        }
+          },
+          promoteShort: promoteShortAction,
+          newFromScript: newFromScriptAction,
+          clearBackup,
+          openDocument,
+        })
+        setNotice(null)
       }
     },
     [
+      markDirty,
       createDocumentAction,
       makeDocument,
       resetHistory,
@@ -4109,6 +4104,12 @@ export function StudioProvider({
   const pageToAccount = useCallback(
     (projectId: string, sharedId: string) => {
       live.handOver(sharedId)
+      // The words of the pages left open go into the account's copy as the open page's do.
+      for (const { doc } of pages.all()) {
+        if (projectIdOf(doc) !== projectId || !live.write(doc, { manuscript: true })) continue
+        pages.take(doc.id)
+        clearBackup(doc.id)
+      }
       const doc = activeDocRef.current
       if (doc === null || projectIdOf(doc) !== projectId) {
         live.release(sharedId)
@@ -4123,7 +4124,7 @@ export function StudioProvider({
       flushSync(() => showDocument(next))
       clearBackup(doc.id)
     },
-    [live, showDocument, clearBackup],
+    [live, showDocument, clearBackup, pages],
   )
 
   const linkProjectToServerAction = useCallback(
@@ -4611,20 +4612,19 @@ export function StudioProvider({
     return loaded.filter((row): row is TermRenameInput => row !== null)
   }, [repository, documentsInProjectOrder])
 
-  /** What one job-wide act has to say for itself: its change, and its two sentences. */
+  /** What one job-wide act has to say for itself: its change, and the word for what it changes. */
   interface JobWideChange {
     /** The pure per-document transform — the one line that differs between the acts. */
     change: (acts: typeof JobWideActs, documents: readonly TermRenameInput[]) => TermRenameResult[]
     /** What becomes of the project's names with it. */
     names?: NamesEdit
-    /** Said under the row when the read itself failed, so nothing was attempted. */
-    whenTheRunFails: string
-    /** Said under the row when this many documents changed but could not be saved. */
-    whenSavesFail: (failed: number) => string
+    /** What it renames, in the two lines under the row: the read itself failed and nothing was
+     *  attempted, or documents changed and could not be saved. */
+    what: 'word' | 'keyword'
   }
 
   const changeEveryDocumentInTheJob = useCallback(
-    async ({ change: changeWith, names, whenTheRunFails, whenSavesFail }: JobWideChange): Promise<JobWideOutcome> => {
+    async ({ change: changeWith, names, what }: JobWideChange): Promise<JobWideOutcome> => {
       let active = activeDocRef.current
       if (!active) return { changed: [], failure: null }
       let change: ChangeEveryDocument
@@ -4638,7 +4638,7 @@ export function StudioProvider({
         for (const { document } of job) was.set(document.id, document)
         places = change(job)
       } catch {
-        return { changed: [], failure: whenTheRunFails }
+        return { changed: [], failure: `Sorry, that ${what} could not be changed.` }
       }
       // The list and the open document first, in one tick and under one key: one step of the ledger.
       const step = names && { coalesceKey: `lexicon:merge:${nowIso()}` }
@@ -4659,7 +4659,7 @@ export function StudioProvider({
           if (place !== open) {
             const stamped = { ...place.document, updatedAt: nowIso() }
             await repository.save(stamped)
-            appendVersion(makeVersion(stamped, stamped.updatedAt))
+            if (!pages.get(place.id)) appendVersion(makeVersion(stamped, stamped.updatedAt))
             changeWordsLeft(was.get(place.id)!, stamped.updatedAt, (left) => change([{ document: left, title: place.title }])[0]?.document ?? left)
           }
           done.push({ id: place.id, title: place.title, count: place.count })
@@ -4668,9 +4668,9 @@ export function StudioProvider({
         }
       }
       await refreshLibrary()
-      return { changed: done, failure: failed > 0 ? whenSavesFail(failed) : null }
+      return { changed: done, failure: failed > 0 ? `${failed === 1 ? 'One document' : `${failed} documents`} could not be saved with the new ${what}.` : null }
     },
-    [repository, refreshLibrary, applyDocumentOperation, editProjectTerms, loadTheJob, appendVersion, changeWordsLeft],
+    [repository, refreshLibrary, applyDocumentOperation, editProjectTerms, loadTheJob, appendVersion, changeWordsLeft, pages],
   )
 
   /**
@@ -4688,11 +4688,7 @@ export function StudioProvider({
       return changeEveryDocumentInTheJob({
         change: (acts, documents) => exact?.(documents) ?? acts.renameTermInDocuments(documents, before, after),
         names,
-        whenTheRunFails: 'Sorry, that word could not be changed.',
-        whenSavesFail: (failed) =>
-          failed === 1
-            ? 'One document could not be saved with the new word.'
-            : `${failed} documents could not be saved with the new word.`,
+        what: 'word',
       })
     },
     [changeEveryDocumentInTheJob],
@@ -4713,11 +4709,7 @@ export function StudioProvider({
       if (before.length === 0 || after.length === 0 || before === after) return { changed: [], failure: null }
       return changeEveryDocumentInTheJob({
         change: (acts, documents) => acts.renameKeywordInDocuments(documents, before, after),
-        whenTheRunFails: 'Sorry, that keyword could not be changed.',
-        whenSavesFail: (failed) =>
-          failed === 1
-            ? 'One document could not be saved with the new keyword.'
-            : `${failed} documents could not be saved with the new keyword.`,
+        what: 'keyword',
       })
     },
     [changeEveryDocumentInTheJob],
@@ -5807,7 +5799,7 @@ export function StudioProvider({
       say: setNotice,
       // The save's own two sentences (ADR 0112): the full-storage one when that is why.
       keepFailed: (err) =>
-        setNotice(errorNotice(isQuotaExceededError(err) ? QUOTA_EXCEEDED_MESSAGE : 'Sorry, your changes could not be saved.')),
+        setNotice(errorNotice(isQuotaExceededError(err) ? quotaExceededMessage('this change') : 'Sorry, your changes could not be saved.')),
       apply: (next) => applyEdit(() => next),
       commitBody: commitMaterialBody,
       cuts: listCuts,
@@ -6205,7 +6197,7 @@ export function StudioProvider({
         activeDocRef.current = doc
         editSeqRef.current += 1
         setActiveDocument(doc)
-        if (!live.write(doc, { manuscript: true })) setDirty(true)
+        if (!live.write(doc, { manuscript: true })) markDirty(true)
       }
       if (filed !== here.takes) {
         takesRef.current = filed
@@ -6218,36 +6210,30 @@ export function StudioProvider({
       bumpCuts()
       syncUndoFlags()
     },
-    [nextStep, syncUndoFlags, bumpCuts, projectOf, writeProject, listCuts, replaceCutsVerifiedAtomic, writeTakes, live],
+    [nextStep, syncUndoFlags, bumpCuts, projectOf, writeProject, listCuts, replaceCutsVerifiedAtomic, writeTakes, live, markDirty],
   )
   const undo = useCallback(() => travel(true), [travel])
   const redo = useCallback(() => travel(false), [travel])
 
-  const saveFor = useCallback(async (reason: SaveReason) => {
-    const doc = activeDocRef.current
-    if (!doc) return
-    // A shared project saves as it changes: there is nothing for Save to do (ADR 0236 §1).
-    if (live.saveState(doc.id) !== null) return
-    if (!reportHeldBeatIntegrity(doc)) return
-    const seqAtStart = editSeqRef.current
-    // The version this save goes on top of, read before the write: a save on the way out
-    // finishes after the next document has opened and moved the pointer on.
-    const parentId = currentVersionIdRef.current
-    setSaving(true)
-    try {
-      // Another tab saved this document since this page last read or wrote it: nothing is
-      // written, and `sameProjectTwice.tsx` asks (T0, ADR 0256).
-      const check = sameProjectCheck.current
-      if (check && (await check(doc, reason))) return
+  /**
+   * One page written, with its version on top of `parentId`; the time it was saved at. It throws
+   * what the store throws. The page can have changed, or been left, by the time it is written, so
+   * what is set after is set where the page is now, and words typed meanwhile still wait for Save
+   * (Charter "nothing is lost").
+   */
+  const writePage = useCallback(
+    async (doc: StudioDocument, parentId: string | null, reason: SaveReason): Promise<StudioDocument> => {
+      const seqAtStart = editSeqRef.current
       const stamped = { ...doc, updatedAt: nowIso() }
       // Re-pin the takes to the sections as they stand at this save (the other half of
       // the open-time pass). A take that could not be placed is said out loud here.
-      const settled = settleTakes(stamped, takesRef.current)
-      if (settled !== takesRef.current) {
+      const filed = activeDocRef.current?.id === doc.id ? takesRef.current : readTakes(doc.id)
+      const settled = settleTakes(stamped, filed)
+      if (settled !== filed && filed === takesRef.current) {
         takesRef.current = settled
         setTakes(settled)
       }
-      await repository.save(stamped)
+      await storage.documents.save(stamped)
       // Record a restorable version, on every Save the writer presses, and on a phone's own
       // save by its rule (`SaveReason`). The new snapshot chains from the version we're
       // currently on, then becomes the current one — so a save after a restore branches from
@@ -6256,10 +6242,70 @@ export function StudioProvider({
       // own time, so it never equals an earlier snapshot.
       if (reason === 'pause' && phoneVersionsRef.current) phoneVersionsRef.current.hold(stamped)
       else keepVersionOf(stamped, parentId)
-      // The time and the backup offered are the open document's: a save on the way out can finish
-      // after the next one opened, whose own save would then read as another tab's.
-      const stillOpen = activeDocRef.current?.id === stamped.id
-      if (stillOpen) setLastSavedAt(stamped.updatedAt)
+      const left = pages.get(doc.id)
+      const open = activeDocRef.current?.id === doc.id
+      if (open) {
+        setLastSavedAt(stamped.updatedAt)
+        setActiveDocument((cur) => (cur === doc ? stamped : cur))
+        if (editSeqRef.current !== seqAtStart) return stamped
+        markDirty(false)
+        setBackup(null)
+      } else if (left && left.doc !== doc) {
+        left.savedAt = stamped.updatedAt
+        left.versionId = listVersions(doc.id)[0]?.id ?? null
+        return stamped
+      }
+      pages.take(doc.id)
+      clearBackup(doc.id)
+      return stamped
+    },
+    [storage, pages, readTakes, settleTakes, keepVersionOf, listVersions, clearBackup, markDirty],
+  )
+
+  /**
+   * SAVE saves every page of the project that has changes (ADR 0258 point 7), as Save All does in
+   * Word and Visual Studio Code: the open one, then those left open. Each is written by itself, so
+   * one that fails stops none of the others and keeps its words. A phone's own saves do the same,
+   * so a page whose save failed as the writer left it is tried again.
+   */
+  const saveFor = useCallback(async (reason: SaveReason) => {
+    const doc = activeDocRef.current
+    if (!doc) return
+    // A shared project saves as it changes: there is nothing for Save to do (ADR 0236 §1).
+    if (live.saveState(doc.id) !== null) return
+    // The version a save goes on top of is read before the write: a save on the way out finishes
+    // after the next document has opened and moved the pointer on.
+    const open = { doc, versionId: currentVersionIdRef.current, savedAt: null }
+    const left = pages.all().filter((page) => projectIdOf(page.doc) === projectIdOf(doc))
+    let saved: StudioDocument | null = null
+    let changedElsewhere: StudioDocument | undefined
+    const failed: StudioDocument[] = []
+    let failure: unknown
+    setSaving(true)
+    for (const page of dirtyRef.current || left.length === 0 ? [open, ...left] : left) {
+      const current = page.doc
+      try {
+        if (page === open) {
+          // Another tab saved this document since this page last read or wrote it: nothing is
+          // written, and `sameProjectTwice.tsx` asks (T0, ADR 0256).
+          if (!reportHeldBeatIntegrity(current) || (await sameProjectCheck.current?.(current, reason))) continue
+          saved = await writePage(current, page.versionId, reason)
+        } else {
+          const stored = await storage.documents.get(current.id)
+          // Shown, moved to Trash, or written by the save under way as the writer left it: it is
+          // not among the pages left open now.
+          if (pages.get(current.id) !== page) continue
+          // The same check, for a page that is not on the screen: it is named, and asks once opened.
+          if (stored && stored.updatedAt !== page.savedAt) changedElsewhere = current
+          else if (reportHeldBeatIntegrity(current)) saved = await writePage(page.doc, page.versionId, reason === 'pause' ? 'leaving' : reason)
+        }
+      } catch (err) {
+        failed.push(current)
+        failure = err
+      }
+    }
+    setSaving(false)
+    if (saved) {
       setSavedTick((n) => n + 1)
       // The ONE gesture-tied persist() request (ADR 0112): the writer's first
       // successful explicit Save is both a real user gesture (Firefox may show a
@@ -6276,44 +6322,35 @@ export function StudioProvider({
       // `persist()` above is — a slow or failing backup write must never hold up or
       // fail the Save the writer just made; every failure is caught and recorded
       // inside `runBackupAfterSave` itself, never thrown here.
-      void runBackupAfterSave(stamped)
-      // Reconcile (B1): if the user typed DURING the await, the in-memory doc moved on.
-      // Keep those newer edits instead of clobbering them with the snapshot, and leave
-      // the doc dirty + backed up so the next save captures them (Charter "nothing is lost").
-      setActiveDocument((cur) => (cur === doc ? stamped : cur))
-      if (editSeqRef.current === seqAtStart) {
-        setDirty(false)
-        clearBackup(stamped.id)
-        if (stillOpen) setBackup(null)
-        // Nothing on screen is unsaved now, so nothing is left unprotected.
-        clearBanner('protect')
-      }
-      // The save worked, so the "could not be saved" banner from an earlier attempt is now
-      // a lie: its problem is solved, and it comes down (record step 6).
-      clearBanner('save')
-      phoneSaveFailedRef.current = false
-    } catch (err) {
+      // Signed in, the account keeps the work and no folder is written (ADR 0248 point 7).
+      if (!accountMoverRef.current) void runBackupAfterSave(saved)
+      // Nothing on screen is unsaved now, so nothing is left unprotected.
+      if (!dirtyRef.current) clearBanner('protect')
+    }
+    if (failed.length > 0) {
       // A failed save is the one failure that must never be quiet or self-clearing:
       // the work stays dirty (and crash-backed-up), the banner stays until a save works,
-      // and it carries the one useful next move (record step 6 and row 4). `saving` comes down in `finally`, so the
-      // Save button can never be left dead for the rest of the session.
+      // and it carries the one useful next move (record step 6 and row 4).
       //
       // A full-storage failure (ADR 0112) gets its OWN honest text rather than the
       // generic one: "could not be saved" is true either way, but a writer who is
       // actually out of browser storage needs to be told THAT specifically, and
       // pointed at the manual .ktb export as the way to protect the work right now.
       // Every other failure keeps the generic message; both offer Try again.
-      // `isQuotaExceededError`/`QUOTA_EXCEEDED_MESSAGE` (module scope, above) are the
+      // `isQuotaExceededError`/`quotaExceededMessage` (module scope, above) are the
       // SAME check and text `writeProject` uses for the project-save path (ADR 0128) —
       // one quota answer, not two that could drift apart.
       //
+      // With pages left open the message names each one that did not save.
+      //
       // A phone says it in an alert, once: the bar reads "Unsaved changes" until a save works,
       // and later failures raise nothing more (the phone design's Part 9, mock 85).
-      const full = isQuotaExceededError(err)
+      const full = isQuotaExceededError(failure)
+      const names = left.length > 0 ? failed.map(({ title }) => `“${isolateNoticeText(title)}”`).join(', ') : null
       const tryAgain = { label: 'Try again', run: () => void saveRef.current() }
       if (!savesOnItsOwnRef.current) {
         raiseBanner('save', {
-          ...errorNotice(full ? QUOTA_EXCEEDED_MESSAGE : 'Sorry, your changes could not be saved.'),
+          ...errorNotice(full ? quotaExceededMessage(names ?? 'this change') : `Sorry, ${names ?? 'your changes'} could not be saved.`),
           action: tryAgain,
         })
       } else if (!phoneSaveFailedRef.current) {
@@ -6324,17 +6361,34 @@ export function StudioProvider({
           buttons: full ? [{ label: 'Download a copy', run: () => void exportProject() }, tryAgain] : [tryAgain],
         })
       }
-    } finally {
-      setSaving(false)
+    } else if (changedElsewhere) {
+      const { id, title } = changedElsewhere
+      raiseBanner('save', {
+        ...errorNotice(`“${isolateNoticeText(title)}” has been changed in another tab since you opened or saved it.`),
+        action: { label: 'View document', run: () => void openDocumentRef.current(id) },
+      })
+    } else if (saved) {
+      // The save worked, so the "could not be saved" banner from an earlier attempt is now
+      // a lie: its problem is solved, and it comes down (record step 6).
+      clearBanner('save')
+      phoneSaveFailedRef.current = false
     }
     await refreshLibrary()
-  }, [repository, refreshLibrary, settleTakes, reportHeldBeatIntegrity, runBackupAfterSave, keepVersionOf, clearBackup, requestPersistOnce, live, raiseBanner, clearBanner, exportProject])
+  }, [storage, pages, writePage, refreshLibrary, reportHeldBeatIntegrity, runBackupAfterSave, requestPersistOnce, live, raiseBanner, clearBanner, exportProject])
   /** Save, as the writer presses it: File ▸ Save, ⌘S, a notice's Try again. */
   const save = useCallback(() => saveFor('pressed'), [saveFor])
   useEffect(() => {
     saveRef.current = save
     saveForRef.current = saveFor
   }, [save, saveFor])
+
+  // The pages of the project with words that wait for Save: the open one, and those left open.
+  const activeId = activeDocument?.id
+  const unsaved = useMemo(() => {
+    const ids = new Set(leftOpen.filter(({ doc }) => projectIdOf(doc) === activeProjectId).map(({ doc }) => doc.id))
+    if (dirty && activeId) ids.add(activeId)
+    return ids
+  }, [leftOpen, activeProjectId, activeId, dirty])
 
   // A phone saves as it changes (`savesOnItsOwn`, above; `phoneSaving.tsx`): the open document
   // while it has changes of the writer's own project to save, each edit restarting the pause.
@@ -6915,7 +6969,9 @@ export function StudioProvider({
     canUndo: undoFlags.canUndo,
     canRedo: undoFlags.canRedo,
     registerCanvasHistory,
+    keptPage,
     dirty,
+    unsaved,
     saving,
     save,
     lastSavedAt,
@@ -6974,7 +7030,7 @@ export function StudioProvider({
   const value = useMemo(() => studio, Object.values(studio))
 
   // Keep the tutorial's birth routine pointed at the current action closures. `value` is
-  // the full set the UI reads; a `Pick` of it is exactly what `performTutorialActs` needs.
+  // the full set the UI reads; a `Pick` of it is exactly what `performTutorial` needs.
   useEffect(() => {
     tutorialActionsRef.current = value
   }, [value])
@@ -6991,7 +7047,7 @@ export function StudioProvider({
   // in the document from the first render, a page change keeps its clock, and no page draws
   // a second one.
   return (
-    <StudioStorageContext.Provider value={storage}>
+    <StudioStorageContext.Provider value={door}>
       <StudioContext.Provider value={value}>
         {children}
         <NoticeToast notice={notice} onDismiss={dismissNotice} footRef={setNoticeFoot} />

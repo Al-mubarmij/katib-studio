@@ -59,6 +59,8 @@ import {
   type StudioDocument,
   type Translation,
 } from '@katib/core'
+import type { BackupDirectoryHandle } from './backupFolderStore'
+import { suggestedKtbFileName } from './ktbFileName'
 import { downloadFile } from '@/shared/download'
 import { cutsOffThePage, type Cut } from './cutsStore'
 import { type ImportJournal } from './ktbImportJournal'
@@ -387,7 +389,7 @@ export async function exportLibraryToKtb(
 }
 
 /** Turn a project title into a safe `<name>.ktb` filename (keeps EN + AR letters/digits). */
-export { suggestedKtbFileName } from './ktbFileName'
+export { suggestedKtbFileName }
 
 /**
  * Serialize a bundle and hand it to the browser to save. Uses the File System
@@ -472,6 +474,101 @@ export async function writeKtbToDirectory(
     }
     throw err
   }
+}
+
+/* ---- filenames — reusing the manual export's own sanitizer, never a second one - */
+
+/** The safe base name the manual export already builds (ADR 0107 territory), minus
+ *  its `.ktb` extension — reused, not reimplemented, per the spec's own instruction. */
+function backupBaseName(projectTitle: string): string {
+  const withExtension = suggestedKtbFileName(projectTitle)
+  return withExtension.slice(0, -KTB_EXTENSION.length)
+}
+
+/** "2026-08-26T14:32:05.123Z" → "2026-08-26 14-32-05" — colons are invalid in a
+ *  Windows filename, and second-level granularity is what lets several same-day
+ *  backups coexist for rotation to actually prune between. */
+function backupTimestamp(iso: string): string {
+  return iso.slice(0, 19).replace('T', ' ').replaceAll(':', '-')
+}
+
+/** The em dash `publish.ts`'s own `publishArchiveFilename` joins a date onto a
+ *  title with (ADR 0086/0107 territory) — the same field-separator convention,
+ *  reused rather than invented, now carrying a full timestamp instead of a date. */
+const FIELD_DASH = '—'
+
+export function suggestedBackupFileName(projectTitle: string, iso: string): string {
+  return `${backupBaseName(projectTitle)} ${FIELD_DASH} ${backupTimestamp(iso)}${KTB_EXTENSION}`
+}
+
+/* ---- rotation — mirrors versionsStore.ts's own cap shape, smaller (ADR 0115) --- */
+
+/** Whole project archive files on the writer's real disk are heavier than the
+ *  in-app version history, so the cap is deliberately smaller than
+ *  `versionsStore.ts`'s 50 — an owner call, open to override. */
+const MAX_BACKUPS_PER_PROJECT = 5
+
+/** Every backup filename this project's OWN prefix produced, out of everything a
+ *  shared folder may hold for OTHER projects too. */
+export function backupFileNamesForProject(
+  allNames: readonly string[],
+  projectTitle: string,
+): string[] {
+  const prefix = `${backupBaseName(projectTitle)} ${FIELD_DASH} `
+  return allNames.filter((name) => name.startsWith(prefix) && name.endsWith(KTB_EXTENSION))
+}
+
+/**
+ * PURE: which of this project's own backup filenames survive, and which are
+ * pruned — newest first, oldest dropped past `keep`. The timestamp format sorts
+ * correctly as a plain string (fixed-width, zero-padded, ISO-ordered fields), so
+ * no date parsing is needed to rank them.
+ */
+export function pruneBackupFileNames(
+  names: readonly string[],
+  keep: number = MAX_BACKUPS_PER_PROJECT,
+): { toKeep: string[]; toRemove: string[] } {
+  const newestFirst = [...names].sort((a, b) => (a < b ? 1 : a > b ? -1 : 0))
+  return { toKeep: newestFirst.slice(0, keep), toRemove: newestFirst.slice(keep) }
+}
+
+/**
+ * List this project's own backups already in the folder, and remove everything
+ * past the cap. Best-effort and silent on failure: a rotation that cannot list or
+ * remove files must never turn a backup that just succeeded into a reported
+ * failure — a stale extra copy is a smaller problem than a false failure notice.
+ */
+export async function rotateProjectBackups(
+  directory: BackupDirectoryHandle,
+  projectTitle: string,
+  keep: number = MAX_BACKUPS_PER_PROJECT,
+): Promise<void> {
+  const names: string[] = []
+  try {
+    for await (const name of directory.keys()) names.push(name)
+  } catch {
+    return
+  }
+  const { toRemove } = pruneBackupFileNames(backupFileNamesForProject(names, projectTitle), keep)
+  for (const name of toRemove) {
+    try {
+      await directory.removeEntry(name)
+    } catch {
+      // Best-effort — the next successful backup's own rotation retries.
+    }
+  }
+}
+
+/** Write this project's bundle into the remembered folder, then rotate it. */
+export async function writeBackupFile(
+  directory: BackupDirectoryHandle,
+  bundle: KtbBundle,
+  projectTitle: string,
+  iso: string,
+): Promise<void> {
+  const fileName = suggestedBackupFileName(projectTitle, iso)
+  await writeKtbToDirectory(bundle, directory, fileName)
+  await rotateProjectBackups(directory, projectTitle)
 }
 
 /**
@@ -926,6 +1023,27 @@ export interface ImportKtbResult {
   projectIds: string[]
 }
 
+/** File ▸ Import: the writer chooses a file, its projects are added, and what the studio says of
+ *  it; null where they chose none. */
+export async function importChosenKtb(
+  repository: DocumentRepository,
+  opts: ImportKtbOptions,
+): Promise<{ said: string; failed: boolean; projectIds: string[] } | null> {
+  try {
+    const text = await pickAndReadKtb()
+    if (text === null) return null
+    const { imported, projectsCreated, projectIds } = await importKtbIntoLibrary(text, repository, opts)
+    const into = projectsCreated > 0 ? ` into ${projectsCreated} new project${projectsCreated === 1 ? '' : 's'}` : ''
+    return {
+      said: imported > 0 ? `Imported ${imported} document${imported === 1 ? '' : 's'}${into}.` : 'That file had no documents to import.',
+      failed: false,
+      projectIds,
+    }
+  } catch (err) {
+    if (err instanceof KtbFormatError) return { said: err.message, failed: true, projectIds: [] }
+    throw err
+  }
+}
 
 async function rollbackJournal(
   journal: ImportJournal,

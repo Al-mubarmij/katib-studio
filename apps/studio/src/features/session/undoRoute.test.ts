@@ -86,6 +86,7 @@ describe('reading the live handle', () => {
         forgotten: () => 0,
         land: () => false,
         goTo: () => false,
+        keep: () => null,
         startBranch: () => undefined,
         undo: () => undefined,
         redo: () => undefined,

@@ -160,6 +160,7 @@ function fakeCanvas(undoDepth: number, redoDepth = 0): CanvasHistory & {
     forgotten: () => 0,
     land: () => false,
     goTo: () => false,
+    keep: () => null,
     startBranch: () => {
       handle.branched += 1
     },
@@ -231,6 +232,7 @@ function timelineCanvas(harness: Harness, sectionId: string, initialBody: string
       }
       return past.length !== from
     },
+    keep: () => null,
     startBranch: () => {
       handle.branched += 1
       closed = true
@@ -1221,7 +1223,7 @@ describe('nothing else moved', () => {
     },
   )
 
-  it('protects dirty visible work before Open replaces it and offers it on reopen', async () => {
+  it('protects dirty visible work before Open replaces it and shows it on reopen', async () => {
     const first = createDocument(listFormats()[0]!, { id: 'first', now: '2026-08-13T00:00:00.000Z' })
     const second = createDocument(listFormats()[0]!, { id: 'second', now: '2026-08-13T00:00:01.000Z' })
     harness = mountStudio(new MemoryDocuments())
@@ -1232,7 +1234,8 @@ describe('nothing else moved', () => {
     await act(async () => { await harness?.studio().openDocument(second.id) })
     expect(readBackup(first.id)?.doc.sections[0]?.body).toBe('غير محفوظ unsaved')
     await act(async () => { await harness?.studio().openDocument(first.id) })
-    expect(harness.studio().crashRestore.available).toBe(true)
+    expect(harness.studio().activeDocument?.sections[0]?.body).toBe('غير محفوظ unsaved')
+    expect(harness.studio()).toMatchObject({ dirty: true, crashRestore: { available: false } })
   })
 
   it('keeps an active Rename dirty instead of silently saving unrelated visible prose', async () => {

@@ -143,9 +143,6 @@ const PURE_HELPERS: Record<string, { name: string; reason: string }[]> = {
   ],
   [join(DOOR_DIR, 'backupFolderStore.ts')]: [
     { name: 'describeAutomaticBackup', reason: 'formats a sentence from already-read facts, no I/O' },
-    { name: 'pruneBackupFileNames', reason: 'sorts/slices a filename list, no I/O' },
-    { name: 'backupFileNamesForProject', reason: 'filters a filename list, no I/O' },
-    { name: 'suggestedBackupFileName', reason: 'a string transform, no I/O' },
   ],
   [join(DOOR_DIR, 'storagePersistence.ts')]: [
     { name: 'storagePersistedSentence', reason: 'formats a sentence from an already-read status, no I/O' },

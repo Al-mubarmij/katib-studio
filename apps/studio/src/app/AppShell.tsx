@@ -665,7 +665,7 @@ function AppShellInner() {
       // the source role of the production File ▸ New project offers first, because the
       // library still draws that submenu greyed.
       sourceRoleLabel: sourceRoleLabelFor(studio.activeFormat) ?? defaultSourceRoleLabel(),
-      dirty: studio.dirty,
+      dirty: studio.unsaved.size > 0,
       saving: studio.saving,
       savesAsItChanges: studio.savesAsItChanges,
       signedIn: studio.signedIn,
