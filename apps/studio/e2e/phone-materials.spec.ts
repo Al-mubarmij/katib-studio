@@ -288,7 +288,7 @@ for (const language of ['en', 'ar'] as const) {
         // Its text, pasted from the page read elsewhere: More ▸ Edit, as on the desk's ⋮.
         await expect(materialPage(page).getByText('Paste the research document here.')).toBeVisible()
         await pageBar(page).getByRole('button', { name: 'More' }).tap()
-        await expect(page.getByRole('menuitem')).toHaveText(['Rename…', 'Edit', 'Read beside the script', 'Studio help', `Remove "Untitled material"`])
+        await expect(page.getByRole('menuitem')).toHaveText(['Rename…', 'Edit', 'Read beside the script', 'Studio help', `Remove "${ADDRESS.replace('https://', '')}"`])
         await page.getByRole('menuitem', { name: 'Edit' }).tap()
         const editing = materialPage(page).getByRole('textbox', { name: /the source’s text$/ })
         await expect(editing).toBeFocused()
@@ -298,7 +298,7 @@ for (const language of ['en', 'ar'] as const) {
         expect(await sourceText(page).evaluate((element) => getComputedStyle(element).fontSize)).toBe('17px')
         // Renamed in the bar (More ▸ Rename…).
         await pageBar(page).getByRole('button', { name: 'More' }).tap()
-        await expect(page.getByRole('menuitem')).toHaveText(['Rename…', 'Edit', 'Read beside the script', 'Studio help', `Remove "Untitled material"`])
+        await expect(page.getByRole('menuitem')).toHaveText(['Rename…', 'Edit', 'Read beside the script', 'Studio help', `Remove "${ADDRESS.replace('https://', '')}"`])
         await page.getByRole('menuitem', { name: 'Rename…' }).tap()
         const title = pageBar(page).getByRole('textbox', { name: 'Title' })
         await expect(title).toBeFocused()

@@ -467,3 +467,24 @@ for (const content of LANGUAGES) {
     })
   }
 }
+
+test('a web address is one line above the page, ends with Enter and names the material; Escape on a blank one takes it away', async ({ page }) => {
+  await newProject(page)
+  const materials = page.getByRole('treeitem', { name: /^Materials/ })
+  const add = async () => {
+    await materials.hover()
+    await page.getByRole('button', { name: 'Add material' }).first().click()
+    await page.getByRole('menuitem', { name: 'From a web address…' }).click()
+  }
+  const address = page.getByRole('textbox', { name: 'Web address' })
+  await add()
+  await expect(address).toBeFocused()
+  expect((await address.boundingBox())!.height).toBeLessThan(48)
+  await page.keyboard.press('Escape')
+  await expect(address).toHaveCount(0)
+  await add()
+  await page.keyboard.type('https://rawa.example/jo')
+  await page.keyboard.press('Enter')
+  await expect(address).not.toBeFocused()
+  await expect(page.locator('.mr-pane__title')).toHaveText('rawa.example/jo')
+})

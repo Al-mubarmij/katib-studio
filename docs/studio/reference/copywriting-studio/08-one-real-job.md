@@ -100,13 +100,13 @@ Written 2026-12-26 from the owner's request, by two people of the trade who had 
 | An English folder lost its Arabic name and was called 2027 | mended |
 | An Arabic start page counted «٣٢ مستندات» and gave a video's order of folders in a campaign | mended |
 | One folder for each document: 97 files | open |
-| «الموجز» and «البحث» stand in Arabic inside English sentences in the hand-off's report | open |
+| «الموجز» and «البحث» stand in Arabic inside English sentences in the hand-off's report | mended |
 | Help on the Brief told a campaign that objective and tone are left out | mended |
 | Findings went on showing the document before | mended |
 | Search finds nothing in section titles or Materials, and is in the library, outside the project | open |
-| A web address as material: a large empty field, and Escape leaves an “Untitled material” | open |
+| A web address as material: a large empty field, and Escape leaves an “Untitled material” | mended |
 | Restore in the Trash showed only under the pointer | mended |
-| An English line that begins with an Arabic quotation runs from right to left until LTR is pressed | open |
+| An English line that begins with an Arabic quotation runs from right to left until LTR is pressed | not a fault: a line takes the direction of its first letter, as in Word and Docs, and LTR sets it (ADR 0175) |
 | The palette put Thread first for “Meta ad” | mended |
 
 ## Not needed

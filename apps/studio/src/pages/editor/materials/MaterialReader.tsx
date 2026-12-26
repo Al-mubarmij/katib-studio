@@ -512,18 +512,22 @@ export function MaterialPage({
  * The address a material added from a web address keeps, typed or pasted in place and
  * opened from the ⋮ ("Open in new tab"). Like the material's name, it wears no label over
  * it: its name is for a screen reader. An address reads left to right in either language.
+ * Enter ends it, and Escape before anything is given takes the blank material away again.
  */
 function MaterialAddress({
   material,
   idPrefix,
   onEdit,
+  onRemove,
 }: {
   material: MaterialItem
   idPrefix: string
   onEdit: MaterialReaderProps['onEdit']
+  onRemove: MaterialReaderProps['onRemove']
 }) {
   const edits = useWrites()
   if (material.address === undefined) return null
+  const blank = !material.address.trim() && !material.title.trim() && !material.body.trim() && material.sources.length === 0
   return (
     <input
       id={`${idPrefix}-address`}
@@ -536,6 +540,11 @@ function MaterialAddress({
       aria-label="Web address"
       value={material.address}
       {...edits.type((event) => onEdit(material.id, { address: event.target.value }))}
+      onKeyDown={(event) => {
+        if (event.nativeEvent.isComposing) return
+        if (event.key === 'Enter') event.currentTarget.blur()
+        else if (event.key === 'Escape' && blank) void onRemove(material.id)
+      }}
     />
   )
 }
@@ -1043,7 +1052,7 @@ function MaterialBody({
   }, [drags])
   return (
     <>
-      <MaterialAddress material={material} idPrefix={idPrefix} onEdit={onEdit} />
+      <MaterialAddress material={material} idPrefix={idPrefix} onEdit={onEdit} onRemove={reader.onRemove} />
       <MaterialPage
         material={material}
         idPrefix={idPrefix}

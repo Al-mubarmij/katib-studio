@@ -139,7 +139,8 @@
 
 /* A material added from a web address: its address, above the page, the source row's
    own underlined field at the page's full width (ADR 0244 §2). */
-.mr-address {
+.mr-source__input.mr-address {
+  flex: none;
   inline-size: 100%;
 }
 

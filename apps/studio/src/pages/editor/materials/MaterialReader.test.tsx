@@ -908,6 +908,22 @@ describe('a material kept as a link to a web page (ADR 0244 §2)', () => {
     open.mockRestore()
   })
 
+  it('is named by its address until it is given a name; Enter ends the address, and Escape takes a blank one away', () => {
+    expect(materialName({ title: ' ', address: 'https://www.iaea.org/insag-7/' })).toBe('www.iaea.org/insag-7')
+    expect(materialName({ title: '', address: ' ' })).toBe('Untitled material')
+    const onRemove = vi.fn()
+    const field = () => host.querySelector<HTMLInputElement>('#mr-pane-m4-address')!
+    renderPane({ material: LINKED, onRemove })
+    act(() => field().focus())
+    pressKey(field(), 'Escape')
+    expect(onRemove).not.toHaveBeenCalled()
+    pressKey(field(), 'Enter')
+    expect(document.activeElement).not.toBe(field())
+    renderPane({ material: { ...LINKED, title: '', address: '' }, onRemove })
+    pressKey(field(), 'Escape')
+    expect(onRemove).toHaveBeenCalledWith('m4')
+  })
+
   it('offers no page to open for an address a browser cannot open as one', () => {
     for (const address of ['', '   ', 'javascript:alert(1)', 'file:///etc/hosts']) {
       renderView({ material: { ...LINKED, address } })
