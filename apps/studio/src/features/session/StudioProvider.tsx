@@ -262,7 +262,8 @@ import {
 // itself) instead of a top-level import — see `shared/persistence/studioStorage.ts`.
 // The functions that do no I/O stay directly imported here, unchanged, exactly as
 // `storageDoor.test.ts` (the door's guard) expects.
-import { cutsOffThePage, makeCut, type Cut } from '@/shared/persistence/cutsStore'
+import { cutsOffThePage } from '@/shared/cutsOffThePage'
+import { makeCut, type Cut } from '@/shared/persistence/cutsStore'
 import { lostTakesMessage } from '@/shared/persistence/takesStore'
 import type { BackupDirectoryHandle, BackupFolderStatus } from '@/shared/persistence/backupFolderStore'
 import { type StoragePersistedStatus } from '@/shared/persistence/storagePersistence'

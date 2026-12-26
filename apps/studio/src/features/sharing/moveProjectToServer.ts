@@ -46,7 +46,8 @@ import {
 import { buildProjectSeed, versionsBrought, type ProjectSeedBody } from '@katib/core/sharedProject'
 import { LIMITS_ON_USE } from '@katib/core/sharedProject/limits'
 import type { StudioStorage } from '@/shared/persistence/studioStorage'
-import { cutsOffThePage, type Cut } from '@/shared/persistence/cutsStore'
+import { cutsOffThePage } from '@/shared/cutsOffThePage'
+import type { Cut } from '@/shared/persistence/cutsStore'
 import type { TrashRecord } from '@/shared/persistence/trashStore'
 import { createSharedProject, type CreateAnswer } from './sharingClient'
 

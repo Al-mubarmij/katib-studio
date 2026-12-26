@@ -62,7 +62,8 @@ import {
 import type { BackupDirectoryHandle } from './backupFolderStore'
 import { suggestedKtbFileName } from './ktbFileName'
 import { downloadFile } from '@/shared/download'
-import { cutsOffThePage, type Cut } from './cutsStore'
+import { cutsOffThePage } from '../cutsOffThePage'
+import type { Cut } from './cutsStore'
 import { type ImportJournal } from './ktbImportJournal'
 import { type StudioStorage } from './studioStorage'
 
