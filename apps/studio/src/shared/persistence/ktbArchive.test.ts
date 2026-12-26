@@ -13,6 +13,7 @@ import {
   groupDocumentsByProject,
   KtbFormatError,
   parseKtb,
+  validateKtbAggregate,
   serializeKtb,
   withDefaultProject,
   type DocumentRepository,
@@ -1692,12 +1693,16 @@ describe('one-Project .ktb copy', () => {
       listVersions: () => [version], listCuts: () => [conflictingCut], readSavedLines: () => [],
     })).rejects.toThrow(KtbFormatError)
 
-    await expect(exportProjectToKtb(memoryRepo([current]), { store: testStore,
+    // One section cut twice is written once; a file that holds it twice is still refused.
+    const twice = { ...structuredClone(cut), id: 'duplicate-comment-cut' }
+    const once = await exportProjectToKtb(memoryRepo([current]), { store: testStore,
       now: '2026-08-13T02:00:00.000Z', appVersion: '0.0.0', project,
       listVersions: () => [version],
-      listCuts: () => [cut, { ...structuredClone(cut), id: 'duplicate-comment-cut' }],
+      listCuts: () => [cut, twice],
       readSavedLines: () => [],
-    })).rejects.toThrow(KtbFormatError)
+    })
+    expect(once.cuts?.[saved.id]).toEqual([cut])
+    expect(() => validateKtbAggregate({ ...once, cuts: { [saved.id]: [cut, twice] } })).toThrow(KtbFormatError)
   })
 
   it('exports only the selected Project, in validated Project order, then imports one fresh copy', async () => {

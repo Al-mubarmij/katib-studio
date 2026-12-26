@@ -62,7 +62,7 @@ import {
 import type { BackupDirectoryHandle } from './backupFolderStore'
 import { suggestedKtbFileName } from './ktbFileName'
 import { downloadFile } from '@/shared/download'
-import { cutsOffThePage } from '../cutsOffThePage'
+import { cutsForAFile } from '../cutsForAFile'
 import type { Cut } from './cutsStore'
 import { type ImportJournal } from './ktbImportJournal'
 import { type StudioStorage } from './studioStorage'
@@ -255,7 +255,7 @@ export async function exportProjectToKtb(
   for (const document of documents) {
     const history = readVersions(document.id)
     if (history.length > 0) versions[document.id] = history
-    const documentCuts = cutsOffThePage(document, readCuts(document.id))
+    const documentCuts = cutsForAFile(document, readCuts(document.id))
     if (documentCuts.length > 0) cuts[document.id] = documentCuts
     const documentTakes = readTakesForDocument(document.id)
     if (documentTakes.anchors.length > 0 || documentTakes.takes.length > 0) takes[document.id] = documentTakes
@@ -303,7 +303,7 @@ export async function ktbFromProjectContent(
   for (const document of documents) {
     const history = content.versions[document.id] ?? []
     if (history.length > 0) versions[document.id] = structuredClone([...history])
-    const documentCuts = cutsOffThePage(document, (content.cuts[document.id] ?? []) as readonly KtbCut[])
+    const documentCuts = cutsForAFile(document, (content.cuts[document.id] ?? []) as readonly KtbCut[])
     if (documentCuts.length > 0) cuts[document.id] = structuredClone(documentCuts)
     const documentTakes = content.takes[document.id]
     if (documentTakes && (documentTakes.anchors.length > 0 || documentTakes.takes.length > 0)) takes[document.id] = structuredClone(documentTakes)
@@ -364,7 +364,7 @@ export async function exportLibraryToKtb(
     project = addDocumentToProject(project, doc.id)
     const history = readVersions(doc.id)
     if (history.length > 0) versions[doc.id] = history
-    const documentCuts = cutsOffThePage(doc, readCuts(doc.id))
+    const documentCuts = cutsForAFile(doc, readCuts(doc.id))
     if (documentCuts.length > 0) cuts[doc.id] = documentCuts
     const documentTakes = readTakesForDocument(doc.id)
     if (documentTakes.anchors.length > 0 || documentTakes.takes.length > 0) {

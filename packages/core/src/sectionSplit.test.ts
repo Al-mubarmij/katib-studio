@@ -518,3 +518,10 @@ describe('joinSectionWithNext — the inverse, and what it carries back', () => 
     expect(joinSectionWithNext(doc, 'no-such-section')).toBe(doc)
   })
 })
+
+it('keeps the Notes of both parts it joins, for whoever builds from them', () => {
+  const doc = base()
+  const noted = (one: string | undefined, two: string) => ({ ...doc, sections: [{ ...doc.sections[0]!, ...(one && { handoffNote: one }) }, { ...doc.sections[1]!, handoffNote: two }] })
+  expect(joinSectionWithNext(noted('Over the picture', 'Links to the shop'), 'one').sections[0]!.handoffNote).toBe('Over the picture\nLinks to the shop')
+  expect(joinSectionWithNext(noted(undefined, 'Links to the shop'), 'one').sections[0]!.handoffNote).toBe('Links to the shop')
+})

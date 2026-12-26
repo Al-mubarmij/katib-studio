@@ -21,6 +21,7 @@ import {
   markPassage,
   withDeliverables,
   type MaterialItem,
+  type Section,
 } from './document'
 import { insertPassageIntoSection } from './exactQuotes'
 import {
@@ -1436,5 +1437,35 @@ describe("a document's place in a season survives a .ktb round-trip (ADR 0238, A
   it('writes no key for a document that has none', () => {
     const read = roundTrip({})
     for (const key of Object.keys(place)) expect(key in read, key).toBe(false)
+  })
+})
+
+/**
+ * The reader keeps the fields it knows, so one nobody told it of is lost from every downloaded copy
+ * and every duplicate, silently: a section's Notes were, in 138 places of one campaign (2026-12-26).
+ * A field added to a section or a material does not compile here until it is given a value, and
+ * fails until the file carries it.
+ */
+describe('a project file carries every field there is', () => {
+  const body = 'Roasted when you order.'
+  const section: Required<Section> = {
+    id: 's1', role: 'section', title: 'Hero', body,
+    threads: ['price'], reel: true, intention: 'Sell the box', obstacle: 'The price', handoffNote: 'Over the picture. WAITS for the lawyer.', stage: 'aware',
+    marks: [{ kind: 'bold', start: 0, end: 7 }], paragraphDirections: [{ start: 0, end: body.length, dir: 'rtl' }],
+    read: { seconds: 4, words: 4, on: '2026-12-26', mark: 1 }, spoken: 'free', plannedSeconds: 30, mustSay: 'ships across Jordan', soundCue: 'Theme', cutRank: 2, offSheet: true,
+  }
+  const material: Required<MaterialItem> = {
+    id: 'm1', title: 'Lina’s email', sources: [{ id: 'x1', text: 'email' }], body: 'By Thursday.', address: 'https://rawa.example', kind: 'interview',
+    file: { key: 'f1', name: 'email.txt', type: 'text/plain', size: 12 },
+  }
+
+  it('for a section and a material, on the page and in a saved version', () => {
+    const bundle = makeBundle()
+    const doc = { ...bundle.documents[0]!, sections: [section], materials: [material] }
+    const read = parseKtb(serializeKtb({ ...bundle, documents: [doc], versions: { [doc.id]: [makeVersion(doc, NOW, 'saved')] } }))
+    for (const kept of [read.documents[0]!, read.versions[doc.id]![0]!.snapshot]) {
+      expect(kept.sections).toEqual([section])
+      expect(kept.materials).toEqual([material])
+    }
   })
 })

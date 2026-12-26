@@ -795,6 +795,9 @@ function parseSection(value: unknown, path: string): Section {
   if (intention !== undefined) section.intention = intention
   const obstacle = optionalString(value.obstacle, `${path}.obstacle`)
   if (obstacle !== undefined) section.obstacle = obstacle
+  // What the next person needs to know to build it (ADR 0195), as it was typed.
+  const handoffNote = optionalString(value.handoffNote, `${path}.handoffNote`)
+  if (handoffNote !== undefined) section.handoffNote = handoffNote
   // The writer's formatting (ADR 0035), read through `readTextMarks` — the SAME tolerant
   // reader the live document uses, rather than a second, differently strict copy of it.
   // It clamps every span inside this body, snaps it to whole graphemes and drops what is

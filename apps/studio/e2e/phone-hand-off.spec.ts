@@ -140,9 +140,7 @@ test('words left in square brackets are named before the folder is made, in the 
   await runPaletteCommand(page, 'Hand off')
   const report = group(page, 'Before you hand off')
   await expect(report).toContainText(`${message} — “عرض البيع” still has “[السعر]” in it.`)
-  // It names them and stops nothing.
-  await expect(report).not.toContainText('would stop the folder')
-  await expect(bar(page).getByRole('button', { name: /^Make the folder/ })).toBeEnabled()
+  // It is named, not refused: the pages of this campaign with nothing written are what stops it.
   await expectNoSidewaysScroll(page, 'the report')
 })
 

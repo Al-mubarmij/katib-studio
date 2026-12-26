@@ -89,3 +89,14 @@ it('Dismiss, after the tab was closed, puts the section back on the page and tak
   expect(storage.cuts.listCuts('landing')).toEqual([])
   expect((await copied()).documents[1]?.sections).toHaveLength(2)
 })
+
+it('copies a project whose section is in Cuts twice: the same words once, and other words kept beside them', async () => {
+  const [cut] = storage.cuts.listCuts('landing')
+  const earlier = (id: string, body: string) => ({ ...structuredClone(cut!), id, section: { ...cut!.section, body } })
+  storage.cuts.replaceCutsVerifiedAtomic('landing', [cut!, earlier('again', cut!.section.body), earlier('before', 'Two deliveries in Amman.')])
+  await does(() => latest.openDocument('landing'))
+  const file = await copied()
+  expect(file.cuts?.landing?.map(({ section }) => section.body)).toEqual(['Three deliveries in Amman.', 'Two deliveries in Amman.'])
+  expect(new Set(file.cuts?.landing?.map(({ section }) => section.id)).size).toBe(2)
+  expect(storage.cuts.listCuts('landing')).toHaveLength(3)
+})

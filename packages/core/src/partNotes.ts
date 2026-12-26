@@ -5,6 +5,7 @@
  * from its words (`mustSayLines`, `checks.ts`).
  */
 import type { Section, StudioDocument } from './document'
+import { handoffNoteOf } from './handoffNotes'
 import type { Format } from './types'
 
 type PartNote = 'mustSay' | 'soundCue'
@@ -36,11 +37,14 @@ export function setPartNote(doc: StudioDocument, sectionId: string, note: PartNo
   return { ...doc, sections: doc.sections.map((held) => (held === section ? next : held)) }
 }
 
-/** Two parts joined: every line asked for in either, the first cue there is, its place among what
+/** Two parts joined: every line asked for in either, the Notes of both, the first cue there is, its place among what
  *  goes first where both had one, and off the guest's sheet where either is. */
 export function joinNotes(first: Section, second: Section, merged: Section): void {
-  const lines = [mustSayOf(first), mustSayOf(second)].filter((text) => text.trim() !== '').join('\n')
+  const both = (of: (section: Section) => string) => [of(first), of(second)].filter((text) => text.trim() !== '').join('\n')
+  const lines = both(mustSayOf)
   if (lines) merged.mustSay = lines
+  const handoffNote = both(handoffNoteOf)
+  if (handoffNote) merged.handoffNote = handoffNote
   const cue = soundCueOf(first) || soundCueOf(second)
   if (cue) merged.soundCue = cue
   if (second.cutRank === undefined) delete merged.cutRank
