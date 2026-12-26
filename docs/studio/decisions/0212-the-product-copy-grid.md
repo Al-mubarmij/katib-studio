@@ -84,6 +84,11 @@ approved verb per action, each carrying the one meaning it may hold, so the same
 on every button that cancels is what a product's strings are supposed to do. Both sources
 are in `research/ui-text-kinds-and-published-guidance.md` (§2 and §3b).
 
+**Translations.** A document translated into other languages hands over each of them under the
+same keys: a column for each in `copy-strings.csv`, and `copy-strings-<language>.json` beside the
+copy's own. A string with no translation yet is left out of that file, so the page falls back to
+the copy. With no translation, nothing changes.
+
 ## 1. Why the key is the section title, and not a field
 
 The archive's row is a spreadsheet of key → string, and every real tool in this corpus

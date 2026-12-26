@@ -583,7 +583,7 @@ export const CAMPAIGN_PUBLISH_RECIPE: PublishRecipe = {
       // The second sentence changed with ADR 0212: a strings sheet's writer types the key
       // themselves, so "the keys come from the document and section titles" was true of
       // every document until one of them keyed its own.
-      note: 'The same copy with a key beside each piece, for whoever puts it into the page. On a strings sheet the keys are the ones you typed; everywhere else they come from the document and section titles.',
+      note: 'The same copy with a key beside each piece, for whoever puts it into the page. On a strings sheet the keys are the ones you typed; everywhere else they come from the document and section titles. A translated sheet has a file for each language.',
       folder: '02-for-the-developer',
       nature: 'out',
       // A DIFFERENT FORM of the same words, not a second version of them (ADR 0195). It
@@ -641,9 +641,9 @@ export const CAMPAIGN_PUBLISH_RECIPE: PublishRecipe = {
   },
   /**
    * WHAT A DECK ASKS TO BE LOOKED AT BEFORE IT GOES (ADR 0195, roadmap M12, pain 12).
-   * Four plain facts, each read off something the writer already made. None of them
+   * Five plain facts, each read off something the writer already made. None of them
    * blocks anything, and a missing NOTE is deliberately not among them: the note is
-   * optional by design, and a line for every section without one would bury the four
+   * optional by design, and a line for every section without one would bury the five
    * that mean something.
    */
   handoffChecks: [
@@ -656,6 +656,7 @@ export const CAMPAIGN_PUBLISH_RECIPE: PublishRecipe = {
     // brief lines are the writer's own working ground and are not named here.
     { id: 'empty-brief-field', fieldIds: ['objective', 'tone-of-voice', 'mandatories'] },
     { id: 'open-promise' },
+    { id: 'in-brackets' },
   ],
   /**
    * PER-RECIPIENT PACKAGES (ADR 0103, FILM-009) — the same deck, three named subsets.

@@ -77,7 +77,7 @@ client (approval) and the designer/developer (implementation) at once" (research
 `PublishRecipe.handoffChecks` — a list of named checks the pre-hand-off report
 (`publishPreflight`, ADR 0088) runs in ADDITION to the engine's own preflight. The video
 recipe declares none, so its report is exactly what it always was; the campaign's declares
-four:
+five:
 
 | Check | What it says | Read from |
 |---|---|---|
@@ -85,6 +85,10 @@ four:
 | `missing-part` (`proof`) | There is no “Proof” section. | `Format.structureTemplate` — skipped in silence for a Format with no such part |
 | `empty-brief-field` | The brief’s “Must say” is empty. | the job's brief and the brief profile |
 | `open-promise` | “Bread worth the walk.” is set up and not paid off. | `openPromises`, the studio's own shipped record |
+| `in-brackets` | “Offer” still has “[price]” in it. | words left in square brackets, the trade's mark for what is still to come |
+
+Every type's report also names the words marked “Needs a source” (ADR 0257 VD-15), because the
+mark does not leave with them.
 
 _(Merge note, 2026-09-05: the third row read “Must say, must not say” when this ADR was
 written. ADR 0191 then split that brief field in two, keeping the `mandatories` id on the

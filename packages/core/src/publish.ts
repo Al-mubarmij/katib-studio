@@ -96,6 +96,7 @@ import { ZIP_MIME, type ZipEntry, zipArchive } from './zip'
 // `translationsOf` accepts the same shape (B10, ADR 0106).
 import { translationsOf } from './translations'
 import { sourcesTable } from './sourcesTable'
+import { findSourceNeeds } from './sourcesOfLines'
 // The studio's own already-shipped Arabic-script detector (COMIC-010's own reasoning
 // in `research/rtl-and-localization.md`: one detector, not two) — reused here to check
 // an `Intl`-rendered Arabic month name actually came out in Arabic script, rather than
@@ -310,6 +311,8 @@ export type PublishCheckSpec =
   | { readonly id: 'empty-brief-field'; readonly fieldIds: readonly string[] }
   /** A promise set up in the writing and not paid off. */
   | { readonly id: 'open-promise' }
+  /** Words left in square brackets, the copywriter's mark for what is still to come: “[price]”. */
+  | { readonly id: 'in-brackets' }
 
 /* ---- what a publish serializer is handed --------------------------------------- */
 
@@ -464,7 +467,7 @@ function copyStringRows(
   format?: Format | null,
   sectionTitle: (section: Section) => string = (section) => section.title,
   typed: StudioDocument = document,
-): readonly { key: string; section: string; copy: string; note: string }[] {
+): readonly { id: string; key: string; section: string; copy: string; note: string }[] {
   // A Format whose titles ARE keys (ADR 0212) takes each one verbatim, and its SECTION
   // column carries the slot's label — the kind of control this string lives in — because
   // repeating the key there would say nothing. Everything else is unchanged, including
@@ -473,7 +476,7 @@ function copyStringRows(
   const keyed = hasKeyedStrings(format)
   const documentKey = slugify(typed.title) || 'document'
   const used = new Map<string, number>()
-  const rows: { key: string; section: string; copy: string; note: string }[] = []
+  const rows: { id: string; key: string; section: string; copy: string; note: string }[] = []
   for (const [index, section] of document.sections.entries()) {
     const copy = section.body.trim()
     if (!copy) continue
@@ -491,6 +494,7 @@ function copyStringRows(
     used.set(stem, seen + 1)
     const suffix = seen > 0 ? `-${seen + 1}` : ''
     rows.push({
+      id: section.id,
       key: keyed ? `${stem}${suffix}` : `${documentKey}.${stem}${suffix}`,
       // For a keyed Format this column is the SLOT — the kind of control the string
       // lives in — because the title is the key and repeating it here says nothing.
@@ -648,9 +652,12 @@ export const PUBLISH_SERIALIZERS: Readonly<Record<string, PublishSerializer>> = 
     if (rows.length === 0) return ''
     const chrome = context.chrome ?? DEFAULT_PUBLISH_CHROME
     const words = chrome.copyStrings
+    // A column for each language the strings are translated into, beside the copy, as a
+    // localization sheet has them.
+    const languages = translatedStrings(context.typed ?? context.document)
     return toCsv([
-      [words.keyHeader, words.sectionHeader, words.copyHeader, words.noteHeader],
-      ...rows.map((row) => [row.key, row.section, row.copy, row.note]),
+      [words.keyHeader, words.sectionHeader, words.copyHeader, ...languages.map(({ language }) => language || chrome.quoteCards.translationHeader), words.noteHeader],
+      ...rows.map((row) => [row.key, row.section, row.copy, ...languages.map(({ sections }) => (sections[row.id] ?? '').trim()), row.note]),
     ])
   },
   'publish.copy.strings-json': (context) => {
@@ -1306,7 +1313,9 @@ export function publishItemHasContent(item: PublishItem, context: PublishContext
 // packet's brief, teaser and comments have Arabic names (ADR 0243 §2). A teaser's premiere is
 // written in English, or in Arabic there, whatever the browser's language.
 // Later that day: a part's sound cue goes out in the prompter's file and the script (ADR 0238).
-const PUBLISH_BUILDER_REVISION = '2026-12-25'
+// 2026-12-26: the keyed strings carry their translations, a column for each language in the CSV and a
+// JSON file for each (ADR 0212). A document with none is unchanged.
+const PUBLISH_BUILDER_REVISION = '2026-12-26'
 
 /**
  * The recipe as a STATIC Deliverable Set — everything it can make, in declared order.
@@ -1378,6 +1387,12 @@ export function publishItemsForArchive(options: PublishRegistryOptions): Publish
       }))
       return { ...item, files: [...item.files, ...files] }
     }
+    const stringsFile = item.files.find((file) => file.artifactId === 'publish.copy.strings-json')
+    if (stringsFile) {
+      const languages = translatedStrings(options.context.document)
+      const stems = languageStems(languages.map(({ register, code, language }) => ({ name: register || code || language || 'translation' })))
+      return { ...item, files: [...item.files, ...languages.map(({ id }, index): PublishFile => ({ ...stringsFile, artifactId: `${STRINGS_ARTIFACT_PREFIX}${id}`, filename: `copy-strings-${stems[index]}.json` }))] }
+    }
     const captionsFile = item.files.find((file) => file.artifactId === 'publish.deliverables.captions')
     if (!captionsFile) return item
     const stems = languageStems(translations.map(({ language, code }) => ({ name: language || 'translation', code })))
@@ -1426,6 +1441,26 @@ function perTranslationCaptionSerializer(artifactId: string): PublishSerializer 
   }
 }
 
+/** The languages with a string to hand over. */
+const translatedStrings = (document: StudioDocument) =>
+  translationsOf(document).filter(({ sections }) => document.sections.some(({ id, body }) => body.trim() !== '' && (sections[id] ?? '').trim() !== ''))
+
+const STRINGS_ARTIFACT_PREFIX = 'publish.copy.strings-json#'
+
+/** One language of the keyed strings, under the same keys. A string with no translation yet is left
+ *  out, so whoever loads the file falls back to the copy itself, as a localization file does. */
+function stringsInALanguage(artifactId: string): PublishSerializer | undefined {
+  if (!artifactId.startsWith(STRINGS_ARTIFACT_PREFIX)) return undefined
+  return ({ document, format, typed = document }) => {
+    const into = translationsOf(typed).find(({ id }) => id === artifactId.slice(STRINGS_ARTIFACT_PREFIX.length))
+    const strings = copyStringRows(document, format, undefined, typed).flatMap(({ id, key }) => {
+      const words = (into?.sections[id] ?? '').trim()
+      return words ? [[key, words] as const] : []
+    })
+    return strings.length > 0 ? `${JSON.stringify(Object.fromEntries(strings), null, 2)}\n` : ''
+  }
+}
+
 function daptSerializer(artifactId: string): PublishSerializer | undefined {
   if (!artifactId.startsWith(DAPT_ARTIFACT_PREFIX)) return undefined
   return (context) => {
@@ -1457,7 +1492,7 @@ export function publishFiles(options: PublishRegistryOptions): WrittenPublishFil
   return publishItemsForArchive(options).flatMap((item) =>
     item.files.flatMap((file) => {
       const made = options.context.made?.files[file.artifactId]
-      const serialize = made !== undefined ? () => made : (PUBLISH_SERIALIZERS[file.artifactId] ?? perTranslationCaptionSerializer(file.artifactId) ?? daptSerializer(file.artifactId))
+      const serialize = made !== undefined ? () => made : (PUBLISH_SERIALIZERS[file.artifactId] ?? perTranslationCaptionSerializer(file.artifactId) ?? stringsInALanguage(file.artifactId) ?? daptSerializer(file.artifactId))
       const content = serialize?.(options.context) ?? ''
       return serialize && holds(content) ? [{ item, file, serialize, content }] : []
     }),
@@ -2579,6 +2614,16 @@ export function publishPreflight(options: PublishPreflightOptions): PublishPrefl
     })
   }
 
+  // Words the writer marked as needing a source leave without the mark, so they are named here, in
+  // every type: the reader of the folder has no other way to know (ADR 0257 VD-15).
+  for (const need of findSourceNeeds(options.document)) {
+    findings.push({
+      id: `missing:source:${need.sectionId}:${need.at?.start ?? 0}`,
+      kind: 'missing',
+      message: `“${need.snippet}” still needs a source.`,
+    })
+  }
+
   // WHAT THIS PRODUCTION KIND ASKED TO BE LOOKED AT (ADR 0195, roadmap M12). Declared on
   // the recipe, so a recipe naming none — the video's — runs none of this and reports
   // exactly what it always did. None of them touches `wouldRefuse`.
@@ -2654,6 +2699,14 @@ function runHandoffCheck(
         kind: 'missing' as const,
         message: `“${promise.setupText || 'Untitled setup'}” is set up and not paid off.`,
       }))
+    case 'in-brackets':
+      return document.sections.flatMap((section) =>
+        [...new Set([section.title, section.body].flatMap((text) => text.match(/\[[^\][\n]+\]/g) ?? []))].map((words) => ({
+          id: `missing:in-brackets:${section.id}:${words}`,
+          kind: 'missing' as const,
+          message: `“${sectionName(section, format)}” still has “${words}” in it.`,
+        })),
+      )
   }
 }
 

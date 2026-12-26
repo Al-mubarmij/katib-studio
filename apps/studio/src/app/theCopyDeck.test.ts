@@ -3,6 +3,8 @@ import {
   assembleProductionPacket,
   buildPublishRegistry,
   createDocument,
+  markSourceNeed,
+  publishFiles,
   publishPreflight,
   setHandoffNote,
   type ProductionPacket,
@@ -208,6 +210,21 @@ describe('the report before hand off says what the deck is missing', () => {
     expect(messages).toContain('“Bread worth the walk.” is set up and not paid off.')
   })
 
+  it('names words marked as needing a source, whose mark does not leave with them', () => {
+    const message = aMessage()
+    const section = message.sections[1]!
+    const marked = markSourceNeed(message, section.id, 0, 10, { id: 'n1', on: '2026-12-20' })
+    expect(report(marked).findings.map((finding) => finding.message)).toContain(`“${section.body.slice(0, 10)}” still needs a source.`)
+    expect(report(message).findings.some((finding) => finding.message.includes('needs a source'))).toBe(false)
+  })
+
+  it('names what still stands in square brackets, in either language, once for a section', () => {
+    const message = aMessage()
+    message.sections[1]!.body = 'The box is [price]. In Arabic: «[السعر]». Again [price].'
+    const said = report(message).findings.map((finding) => finding.message).filter((each) => each.includes('['))
+    expect(said).toEqual(['“Baked the same morning” still has “[price]” in it.', '“Baked the same morning” still has “[السعر]” in it.'])
+  })
+
   it('refuses nothing: every one of these is a statement, never a gate', () => {
     const bare = createDocument(MESSAGE_FORMAT, { id: 'm', title: 'Message', now: NOW })
     bare.sections[0]!.body = 'Something, so the deck is not empty.'
@@ -251,6 +268,21 @@ describe('the copy as keyed strings — what makes a developer’s pack real', (
       'message.baked-the-same-morning',
       'message.baked-the-same-morning-2',
     ])
+  })
+
+  it('hands over each translation under the same keys, a column in the sheet and a file of its own', () => {
+    const message = aMessage()
+    const [first, second] = message.sections
+    first!.title = 'Opening'
+    first!.body = 'Bread.'
+    message.translations = [{ id: 'en', language: 'Arabic', code: 'ar', sections: { [second!.id]: 'يخرج كل رغيف قبل السابعة.' } }]
+    const files = publishFiles({ recipe: CAMPAIGN_PUBLISH_RECIPE, context: contextFor(message), selection: new Set(['strings']) })
+    expect(files.map(({ file }) => file.filename)).toEqual(['copy-strings.csv', 'copy-strings.json', 'copy-strings-ar.json'])
+    const [csv, , arabic] = files.map(({ content }) => String(content))
+    expect(csv).toContain('"Copy","Arabic","Note"')
+    expect(csv).toContain('"Every loaf leaves the oven before seven.","يخرج كل رغيف قبل السابعة."')
+    // The one not translated yet is left out, so the page falls back to the copy.
+    expect(JSON.parse(arabic!)).toEqual({ 'message.baked-the-same-morning': 'يخرج كل رغيف قبل السابعة.' })
   })
 
   it('translates the sheet’s headers and never the keys', async () => {
