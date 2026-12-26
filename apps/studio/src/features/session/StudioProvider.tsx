@@ -267,7 +267,7 @@ import {
 // itself) instead of a top-level import — see `shared/persistence/studioStorage.ts`.
 // The functions that do no I/O stay directly imported here, unchanged, exactly as
 // `storageDoor.test.ts` (the door's guard) expects.
-import { makeCut, type Cut } from '@/shared/persistence/cutsStore'
+import { cutsOffThePage, makeCut, type Cut } from '@/shared/persistence/cutsStore'
 import { lostTakesMessage } from '@/shared/persistence/takesStore'
 import type { BackupDirectoryHandle, BackupFolderStatus } from '@/shared/persistence/backupFolderStore'
 import { type StoragePersistedStatus } from '@/shared/persistence/storagePersistence'
@@ -6444,9 +6444,7 @@ export function StudioProvider({
   const restoreDocumentWithCuts = useCallback(
     (cur: StudioDocument, restored: StudioDocument): string | null => {
       const beforeCuts = listCuts(cur.id)
-      const restoredSectionIds = new Set(restored.sections.map((section) => section.id))
-      const retainedCuts = beforeCuts.filter((cut) => !restoredSectionIds.has(cut.section.id))
-      const afterCuts = reconcileRetainedCuts(restored, retainedCuts)
+      const afterCuts = reconcileRetainedCuts(restored, cutsOffThePage(restored, beforeCuts))
       if (!afterCuts)
         return 'Restore was stopped because a retained Cut refers to source Material that is not present in that snapshot. The current document and Cuts were kept.'
       const cutsChanged = JSON.stringify(afterCuts) !== JSON.stringify(beforeCuts)
@@ -6486,10 +6484,23 @@ export function StudioProvider({
   }, [reportHeldBeatIntegrity, restoreDocumentWithCuts, readBackup])
 
   const onDismiss = useCallback(() => {
-    const id = activeDocRef.current?.id
-    if (id) clearBackup(id)
+    const cur = activeDocRef.current
+    if (cur) {
+      clearBackup(cur.id)
+      // A section removed and never saved is on the page again, so it leaves Cuts.
+      const cuts = listCuts(cur.id)
+      const kept = cutsOffThePage(cur, cuts)
+      if (kept.length < cuts.length) {
+        try {
+          replaceCutsVerifiedAtomic(cur.id, kept)
+          bumpCuts()
+        } catch {
+          // It stays in Cuts too. No file or copy takes it twice.
+        }
+      }
+    }
     setBackup(null)
-  }, [clearBackup])
+  }, [clearBackup, listCuts, replaceCutsVerifiedAtomic, bumpCuts])
 
   // A PHONE SHOWS NO RECOVERY STRIP (ACCT-5, the phone's P1F; the phone design's Part 9): it
   // saves as it changes, so a backup newer than the document is work its last save missed, and

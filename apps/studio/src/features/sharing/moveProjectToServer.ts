@@ -46,7 +46,7 @@ import {
 import { buildProjectSeed, versionsBrought, type ProjectSeedBody } from '@katib/core/sharedProject'
 import { LIMITS_ON_USE } from '@katib/core/sharedProject/limits'
 import type { StudioStorage } from '@/shared/persistence/studioStorage'
-import type { Cut } from '@/shared/persistence/cutsStore'
+import { cutsOffThePage, type Cut } from '@/shared/persistence/cutsStore'
 import type { TrashRecord } from '@/shared/persistence/trashStore'
 import { createSharedProject, type CreateAnswer } from './sharingClient'
 
@@ -160,7 +160,7 @@ export async function buildSeedFor(project: Project, documentIds: readonly strin
   for (const document of documents) {
     const record = fromTrash.get(document.id)
     takes[document.id] = record ? record.takes : storage.takes.readTakes(document.id)
-    cuts[document.id] = record ? record.cuts : storage.cuts.listCuts(document.id)
+    cuts[document.id] = cutsOffThePage(document, record ? record.cuts : storage.cuts.listCuts(document.id))
   }
   for (const record of trashed) {
     takes[record.document.id] = record.takes
