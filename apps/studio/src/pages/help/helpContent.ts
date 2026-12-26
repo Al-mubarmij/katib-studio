@@ -190,7 +190,7 @@ const PROJECT_TREE: HelpPage = {
       items: [
         {
           term: 'Brief',
-          note: 'The few lines the video is decided by. Optional, and never read back to judge the script.',
+          note: 'The few lines the project is decided by. Optional, and never read back to judge the writing.',
         },
         {
           term: 'Documents',
@@ -599,13 +599,13 @@ const CRAFT: HelpPage = {
 const BRIEF: HelpPage = {
   id: 'brief',
   title: 'The Brief',
-  summary: 'Four optional lines the video is decided by — and three fields deliberately left out.',
+  summary: 'The few optional lines a project is decided by, and what each kind of project asks.',
   section: 'The pipeline',
-  keywords: ['idea', 'audience', 'angle', 'proposition', 'call to action'],
+  keywords: ['idea', 'audience', 'angle', 'proposition', 'call to action', 'objective', 'tone of voice', 'must say'],
   blocks: [
     {
       kind: 'para',
-      text: 'The Brief holds the few plain lines this video is decided by. Every field is optional, an empty brief is a good brief, and nothing anywhere reads the brief back to judge whether the script keeps it. It is a note to yourself, not a form.',
+      text: 'The Brief holds the few plain lines a project is decided by. Every field is optional, an empty brief is a good brief, and nothing anywhere reads the brief back to judge whether the writing keeps it. It is a note to yourself, not a form.',
     },
     {
       // Moved from the Brief view's own header (BriefView.tsx; ADR 0037 §1 re-homed the
@@ -614,7 +614,7 @@ const BRIEF: HelpPage = {
       // title has no precedent in any tool checked, so the fact that made the Brief's
       // scope worth stating moved here instead of printing every time the header opens.
       kind: 'para',
-      text: 'It belongs to the whole job. Every document in this project shares it — the script, and anything cut from it.',
+      text: 'It belongs to the whole job. Every document in the project shares it.',
     },
     {
       kind: 'facts',
@@ -626,18 +626,22 @@ const BRIEF: HelpPage = {
         { term: 'Who it is for', note: 'The target audience, in your own words.' },
         { term: 'What they should do', note: 'The call to action.' },
         {
-          term: 'The angle',
-          note: 'Journalism’s word, chosen on purpose over the brief canon’s “insight”, which asks a different question: what makes this telling of it yours.',
+          term: 'The angle, in a YouTube video',
+          note: 'What makes this telling of it yours. A YouTube video’s brief leaves out objective, tone of voice, and mandatories: the one idea and the angle already ask the first two.',
+        },
+        {
+          term: 'In a Campaign',
+          note: 'What this copy must do, which is its one objective, the tone of voice, and what it must and must not say. Review writing looks for those last two in every document.',
+        },
+        {
+          term: 'In a Podcast',
+          note: 'What the show is, what a listener leaves with, what it never does, who is on it, and how often and how long.',
         },
       ],
     },
     {
       kind: 'para',
       text: 'Prep sheet lays out what the project already holds, to read or print before you write: this brief, your materials with the words you marked, the names and terms, and the keywords. Tick a name or a keyword to see where your other projects say it.',
-    },
-    {
-      kind: 'para',
-      text: 'Three usual brief fields are left out: objective, tone of voice, and mandatories. The one idea and the angle already ask the first two.',
     },
   ],
 }

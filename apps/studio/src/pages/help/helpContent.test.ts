@@ -398,14 +398,14 @@ describe('the header sweep: what moved out of headers and drawer notes is still 
 
   it('says what the Brief page IS, plainly (was `profile.blurb` in the header)', () => {
     const brief = textOf('brief')
-    expect(brief).toMatch(/few (plain )?lines this video is decided by/i)
+    expect(brief).toMatch(/few (plain )?lines a project is decided by/i)
     expect(brief).toMatch(/every (field|one) is optional/i)
   })
 
   it('says the Brief belongs to the whole job (was the header’s second stacked paragraph)', () => {
     const brief = textOf('brief')
     expect(brief).toMatch(/belongs to the whole job/i)
-    expect(brief).toMatch(/every document in this project shares it/i)
+    expect(brief).toMatch(/every document in the project shares it/i)
   })
 
   it('states the craft drawer’s pull-only promise once, so the instrument-level ledes could be removed as duplicates', () => {

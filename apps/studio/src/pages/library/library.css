@@ -381,29 +381,11 @@
   color: var(--w-ink-secondary);
 }
 
-/* Quiet by default (progressive disclosure), revealed on row hover/focus-within —
-   mirrors the project tree's `.pt-move`. Opacity, not display: the actions stay in
-   the a11y tree and Tab-reachable even while faded.
-
-   AND `pointer-events` MOVES WITH THE OPACITY. Opacity alone leaves a fully clickable
-   control sitting invisibly on the row — the acceptance walkthrough hit exactly that,
-   and the button under the pointer here is "Delete forever", the one irreversible act
-   in the studio. A control the writer cannot see must not be a control they can hit.
-   Keyboard reach is untouched: `pointer-events` says nothing about focus, so Tab still
-   lands on the button, and landing on it fires :focus-within, which reveals it — so a
-   keyboard writer both SEES and reaches what a mouse writer sees on hover. */
+/* Always there: Restore and Delete forever are what the Trash is for. */
 .doc-actions {
   flex: none;
   display: flex;
   gap: var(--w-space-1);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity var(--w-motion-overlay) var(--w-motion-easing);
-}
-.doc-row:hover .doc-actions,
-.doc-row:focus-within .doc-actions {
-  opacity: 1;
-  pointer-events: auto;
 }
 
 /* The row-action family — quiet, revealed on hover, icon or word. It states its own
@@ -442,16 +424,6 @@
   white-space: nowrap;
 }
 
-/* The inline danger-confirm step for Delete forever (C-026/F2): replaces the row's
-   ordinary actions in place — no modal. `.doc-actions` itself (the container, not just
-   its buttons) is hover-only quiet by default, and the row that requested this just
-   unmounted, taking hover/focus-within with it — so the modifier overrides the
-   CONTAINER's opacity here, not a descendant's (contrast `.project-actions--confirm`,
-   whose base rule already lives on the buttons rather than their wrapper). */
-.doc-actions--confirm {
-  opacity: 1;
-  pointer-events: auto;
-}
 /* The Trash's permanent delete (S-12, `deleting-a-shared-item.md`): for a project, the heading
    and its sentence above Cancel and Permanently delete, in the row's own place. */
 .doc-confirm {
