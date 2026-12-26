@@ -110,7 +110,7 @@ export function PhoneHistory({ documentTitle, view, show, onClose }: PhoneHistor
   // A version is one screen pushed on the list: the system's Back returns to the list.
   useHistoryLayer(view !== null, toList)
   const pick = (entry: HistoryEntry) =>
-    show('comparison', { entry, base: entry.kind === 'saved' ? savedBefore(entry, history.entries) : null })
+    show('comparison', view?.beside?.key === entry.key ? { entry, base: null, beside: view.entry } : { entry, base: entry.kind === 'saved' ? savedBefore(entry, history.entries) : null })
   const list = historyList(history.entries, namedOnly)
   return (
     <FullScreen label={VERSION_HISTORY} onLeave={leave} onEscape={view ? toList : undefined} className="phone-full-screen--plain phone-history">
@@ -246,8 +246,11 @@ function VersionScreen({
   const note = entry.kind === 'saved' ? (entry.version.note ?? '') : ''
   const byTime = [...history.entries].sort((a, b) => b.at - a.at)
   const at = byTime.findIndex((held) => held.key === entry.key)
-  const older = at === -1 ? undefined : byTime[at + 1]
-  const newer = at === -1 ? undefined : byTime[at - 1]
+  // Two versions to read beside each other (C9-1) are read one at a time here: Older and Newer go
+  // from the one to the other.
+  const { beside } = view
+  const older = beside ? (beside.at < entry.at ? beside : undefined) : at === -1 ? undefined : byTime[at + 1]
+  const newer = beside ? (beside.at < entry.at ? undefined : beside) : at === -1 ? undefined : byTime[at - 1]
   const more: MenuBarItem[] = [
     {
       kind: 'action',
@@ -297,6 +300,11 @@ function VersionScreen({
           <time dateTime={new Date(entry.at).toISOString()}>{whenLabel(entry.at)}</time>
           {since === null ? null : since.kind === 'page' ? (
             ' · Compared with the page as it is now.'
+          ) : since.kind === 'beside' ? (
+            <>
+              {' · Compared with '}
+              <Bidi>{since.label}</Bidi>.
+            </>
           ) : (
             <>
               {' · Changes since '}
@@ -318,7 +326,7 @@ function VersionScreen({
         {loading.state === 'failed' ? <p className="phone-history__note">This version could not be opened. Try again.</p> : null}
         {loading.state === 'ready' ? (
           <>
-            {entry.kind === 'server' && loading.since !== null && !loading.changes.attributed ? (
+            {entry.kind === 'server' && loading.since !== null && loading.since.kind !== 'beside' && !loading.changes.attributed ? (
               <p className="phone-version__facts">Who made each change is no longer kept for this version.</p>
             ) : null}
             <div className="vh-lens-page phone-version__page">

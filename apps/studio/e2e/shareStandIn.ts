@@ -98,7 +98,7 @@ export class ShareStandIn {
   private fileDelayMs = 0
   /** Each browser's open sockets, for `cut`. */
   private readonly socketsOf = new Map<BrowserContext, Set<ProjectSocket & { open: boolean }>>()
-  /** How far the projects' objects' clock runs ahead of the real one (`sendCommentEmails`). */
+  /** How far the projects' objects' clock runs ahead of the real one (`sendCommentEmails`, `timePasses`). */
   private aheadMs = 0
 
   constructor(baseURL: string | undefined) {
@@ -215,6 +215,12 @@ export class ShareStandIn {
     if (!room) return
     this.aheadMs += NOTICE_WAIT_MS
     await room.core.onAlarm()
+  }
+
+  /** `ms` go by at the server: every object's clock moves on, and its alarm runs. */
+  async timePasses(ms: number): Promise<void> {
+    this.aheadMs += ms
+    for (const room of this.rooms.values()) await room.core.onAlarm()
   }
 
   /** Every object's timers stopped and its sockets closed. */

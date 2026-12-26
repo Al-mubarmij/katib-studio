@@ -1627,7 +1627,7 @@ const SHARING: HelpPage = {
         },
         {
           term: 'Offline',
-          note: 'Every project on your account is kept on this computer, so it opens and edits here without a connection. The footer says Offline, then Saved to this device, and your changes are sent when you are back; a notice says so once they are. If others changed the project meanwhile, it says there may be conflicts, and Review opens Version history on your offline changes, kept there as “Offline changes” with the time. A tab with changes not yet sent asks before it closes.',
+          note: 'Every project on your account is kept on this computer, so it opens and edits here without a connection. The footer says Offline, then Saved to this device, and your changes are sent when you are back; a notice says so once they are. If others changed the project meanwhile, it says there may be conflicts, and Review opens Version history on the page as you had it, kept there under your name with the time. If those changes took out words somebody else wrote while you were offline, the page before them is kept too, that person is also told, and Review shows the two pages. A tab with changes not yet sent asks before it closes.',
         },
         {
           term: 'Version history',

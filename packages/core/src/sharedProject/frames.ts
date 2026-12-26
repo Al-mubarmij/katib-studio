@@ -90,8 +90,13 @@ export const ACCESS_ENDED_CLOSE_CODE = 4403
  * canvas schema 2, and each person's colour to the join's answer (`ProjectFrame.colors`).
  *
  * Protocol 6 (VD-18, ADR 0257) adds the paragraph's `lang` and `unchecked`, canvas schema 3.
+ *
+ * Protocol 7 (C9-1, ADR 0259 point 1) adds to a studio's steps which of them were made with the
+ * connection down, and on what version (`SubmitStepsFrame.offline`), and the `returned` frame, a
+ * page kept because such steps took out somebody else's words. The server still serves 6: a
+ * studio on 6 sends no `offline`, so nothing is kept for its returns, and is sent no `returned`.
  */
-export const SHARED_PROJECT_PROTOCOL = 6
+export const SHARED_PROJECT_PROTOCOL = 7
 
 /** The oldest protocol the server still serves. A studio below it is refused with
  *  `UPDATE_REQUIRED_CLOSE_CODE`. Raised with the protocol to 2 (ADR 0245 §5): a copy on 1, or
@@ -152,12 +157,26 @@ export interface JoinFrame {
   readonly documents: readonly HeldDocument[]
 }
 
-/** Steps for one document (`sendableSteps`' own shape), against `version`. */
+/**
+ * Steps made with the connection down (C9-1): the first `steps` of a frame's, written on the
+ * document as it stood at version `since`, before whatever others have done to it meanwhile.
+ * `kept` is the version record the studio kept its own page as before the merge ("Offline
+ * changes by [name], [time]"), or `null` when it kept none.
+ */
+export interface OfflineSteps {
+  readonly since: number
+  readonly steps: number
+  readonly kept: string | null
+}
+
+/** Steps for one document (`sendableSteps`' own shape), against `version`. `offline` (protocol
+ *  7) when some of them were made with the connection down; none, they were not. */
 export interface SubmitStepsFrame {
   readonly t: 'steps'
   readonly documentId: string
   readonly version: number
   readonly steps: readonly unknown[]
+  readonly offline?: OfflineSteps
 }
 
 /** Record changes, applied by the server all together or not at all. */
@@ -342,6 +361,23 @@ export interface RequestsFrame {
   readonly waiting: number
 }
 
+/**
+ * Somebody came back from offline and their changes took out words somebody else had written
+ * since (C9-1, ADR 0259 point 1), so the page was kept as it stood before them. Sent once to the
+ * person who came back (`by`, named `name`) and once to each person whose words went, here now or
+ * the next time they open a page of the project. `before` is that version of the document's history, by its id, its time
+ * and its name; `kept` the returning person's own page, a version among the project's records, or
+ * `null`. Protocol 7 on.
+ */
+export interface ReturnedFrame {
+  readonly t: 'returned'
+  readonly documentId: string
+  readonly by: string
+  readonly name: string
+  readonly before: { readonly id: number; readonly at: number; readonly name: string }
+  readonly kept: string | null
+}
+
 export const REFUSAL_REASONS = ['bad-frame', 'not-allowed', 'gone', 'exists', 'too-large', 'no-project', 'storage-full'] as const
 export type RefusalReason = (typeof REFUSAL_REASONS)[number]
 
@@ -370,6 +406,7 @@ export type ServerFrame =
   | PresenceFrame
   | RoleFrame
   | RequestsFrame
+  | ReturnedFrame
   | RefusedFrame
   | PieceFrame
 
@@ -478,10 +515,17 @@ function parseJoin(value: Record<string, unknown>): JoinFrame | null {
 }
 
 function parseSubmitSteps(value: Record<string, unknown>): SubmitStepsFrame | null {
-  if (!hasExactlyKeys(value, ['t', 'documentId', 'version', 'steps'])) return null
+  if (!hasExactlyKeys(value, withOptional(value, ['t', 'documentId', 'version', 'steps'], ['offline']))) return null
   if (!isId(value.documentId) || !isCount(value.version)) return null
   const steps = parseSteps(value.steps)
-  return steps ? { t: 'steps', documentId: value.documentId, version: value.version, steps } : null
+  if (!steps) return null
+  const base = { t: 'steps' as const, documentId: value.documentId, version: value.version, steps }
+  if (!('offline' in value)) return base
+  const offline = value.offline
+  if (!isPlainObject(offline) || !hasExactlyKeys(offline, ['since', 'steps', 'kept']) || !isIdOrNull(offline.kept)) return null
+  // Made on this version or an older one, and no more of them than there are.
+  if (!isCount(offline.since) || offline.since > value.version || !isRef(offline.steps) || offline.steps > steps.length) return null
+  return { ...base, offline: { since: offline.since, steps: offline.steps, kept: offline.kept } }
 }
 
 function parseSubmitRecords(value: Record<string, unknown>): SubmitRecordsFrame | null {
@@ -643,6 +687,13 @@ function parseRequests(value: Record<string, unknown>): RequestsFrame | null {
   return hasExactlyKeys(value, ['t', 'waiting']) && isCount(value.waiting) ? (value as unknown as RequestsFrame) : null
 }
 
+function parseReturned(value: Record<string, unknown>): ReturnedFrame | null {
+  if (!hasExactlyKeys(value, ['t', 'documentId', 'by', 'name', 'before', 'kept'])) return null
+  const { before } = value
+  if (!isPlainObject(before) || !hasExactlyKeys(before, ['id', 'at', 'name']) || !isRef(before.id) || !isCount(before.at) || typeof before.name !== 'string') return null
+  return isId(value.documentId) && isId(value.by) && typeof value.name === 'string' && isIdOrNull(value.kept) ? (value as unknown as ReturnedFrame) : null
+}
+
 function parseRefused(value: Record<string, unknown>): RefusedFrame | null {
   if (!hasExactlyKeys(value, withOptional(value, ['t', 'reason'], ['ref', 'documentId']))) return null
   if (typeof value.reason !== 'string' || !(REFUSAL_REASONS as readonly string[]).includes(value.reason)) return null
@@ -669,6 +720,8 @@ export function parseServerFrame(value: unknown): ServerFrame | null {
       return parseRole(value)
     case 'requests':
       return parseRequests(value)
+    case 'returned':
+      return parseReturned(value)
     case 'refused':
       return parseRefused(value)
     case 'piece':

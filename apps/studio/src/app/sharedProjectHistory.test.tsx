@@ -13,7 +13,7 @@
  *    cards' faces and their changes in the history are all in the colour the server gave them.
  *  - Restoring adds a version named "Restored from [time]" and deletes none; every page follows.
  *  - A viewer reads the history; restoring and naming stay, unavailable, with the reason.
- *  - Offline work kept as "Offline changes, [time]" stands in the same list, and the offline
+ *  - Offline work kept as "Offline changes by [name], [time]" stands in the same list, and the offline
  *    notice's Compare opens the panel on it.
  *
  * Skips itself where this Node has no `node:sqlite`.
@@ -397,9 +397,53 @@ describe.skipIf(!hasSqlite)("a shared document's version history", () => {
     act(() => compare.click())
     await lazyViewReady(() => ana.host, '.vh-pick[aria-pressed="true"]')
     const picked = ana.host.querySelector('.vh-pick[aria-pressed="true"]')!
-    expect(picked.textContent).toMatch(/^Offline changes, /)
+    expect(picked.textContent).toMatch(/^Offline changes by \u2068Ana\u2069, /)
     await until(() => lens(ana)?.querySelector('.vh-page') != null, 'the kept version')
     expect(lens(ana)!.textContent).toContain('Compared with the page as it is now.')
     expect([...lens(ana)!.querySelectorAll('.vh-added')].map((element) => element.textContent).join('')).toContain('Written on the train.')
+  }, 60_000)
+
+  it("tells both people when a return took out somebody's sentence, and Review shows the two pages beside each other (C9-1)", async () => {
+    const server = await projectServer()
+    const ana = await openStudio(server, 'ana')
+    const ben = await openStudio(server, 'ben')
+    await act(async () => {
+      await server.drop('ana')
+    })
+    await until(() => ana.latest!.liveSaveState === 'offline', 'Ana offline')
+    const rewrite = (studio: Studio, words: string) => {
+      const view = viewOf(studio)!
+      let from = -1
+      view.state.doc.descendants((node, pos) => {
+        if (node.isText && node.text === 'The middle words.') from = pos
+      })
+      act(() => view.dispatch(view.state.tr.insertText(words, from, from + 'The middle words.'.length)))
+    }
+    rewrite(ana, 'What Ana wrote.')
+    rewrite(ben, 'What Ben wrote.')
+    await act(async () => {
+      await ben.door.live.sendNow()
+    })
+    await until(() => serverText(server).includes('What Ben wrote.'), "Ben's sentence on the server")
+    server.restore('ana')
+    await until(() => serverText(server).includes('What Ana wrote.') && !serverText(server).includes('What Ben wrote.'), "Ana's page on the server")
+    await until(() => ana.latest!.notice?.text === 'Your offline changes were synced, but there may be conflicts', 'told to Ana')
+    await until(() => ben.latest!.notice?.text === "\u2068Ana\u2069's offline changes were synced, but there may be conflicts", 'told to Ben')
+
+    for (const studio of [ana, ben]) {
+      const review = [...studio.host.querySelectorAll<HTMLButtonElement>('.toast__action')].find((candidate) => candidate.textContent === 'Review')!
+      caller = studio === ana ? 'ana' : 'ben'
+      act(() => review.click())
+      await lazyViewReady(() => studio.host, '.vh-side .vh-page')
+      await until(() => lens(studio)!.querySelectorAll('.vh-side .vh-page').length === 2, 'the two pages')
+      const sides = [...lens(studio)!.querySelectorAll('.vh-side')]
+      expect(sides[0]!.querySelector('h2')!.textContent).toBe("Before \u2068Ana\u2069's offline changes")
+      expect(sides[1]!.querySelector('h2')!.textContent).toMatch(/^Offline changes by \u2068Ana\u2069, /)
+      const added = (side: Element) => [...side.querySelectorAll('.vh-added')].map((element) => element.textContent).join('')
+      expect(added(sides[0]!)).toContain('Ben')
+      expect(added(sides[1]!)).toContain('Ana')
+      expect(lens(studio)!.querySelector('.vh-removed')).toBeNull()
+      await until(() => studio.host.querySelectorAll('.vh-pick[aria-pressed="true"]').length === 2, 'both picked in the list')
+    }
   }, 60_000)
 })

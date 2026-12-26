@@ -52,6 +52,13 @@
  * (`history_due` in `meta`); an alarm with no notice due is the history's, as every alarm was
  * before S-9.
  *
+ * SOMEBODY RETURNS FROM OFFLINE (C9-1; ADR 0259 point 1): their studio says which steps it made
+ * with the connection down and on what version. When those would take out words somebody else has
+ * written since (`wordsLost`), the page is kept as a version first ("Before [name]'s offline
+ * changes"), and only then are the steps applied; both people are told, now or when they are next
+ * here (`offlineReturn.ts`). Nothing is kept for steps made while connected, nor for a return that
+ * leaves everyone else's words where they are.
+ *
  * A version on what is stored (G-1; ADR 0240 §1, D-1): the object keeps the canvas schema its
  * checkpoints and steps are in (`schema_version` in `meta`, written by `create`; 1 when there is
  * none), and each history snapshot carries its own (`schemaVersion`, 1 when there is none).
@@ -100,6 +107,7 @@ import {
   type HistoryVersionContent,
   type JoinFrame,
   type MoveSectionFrame,
+  type OfflineSteps,
   type Person,
   type ProjectDocument,
   type ProjectRole,
@@ -109,16 +117,19 @@ import {
   type RecordState,
   type RecordsCollections,
   type RefusalReason,
+  type ReturnedFrame,
   type SendPresenceFrame,
   type ServerFrame,
   type SubmitRecordsFrame,
   type SubmitStepsFrame,
 } from '@katib/core/sharedProject'
 import { onlySuggestionsBy } from '@katib/core/sharedProject/suggestions'
+import { wordsLost } from '@katib/core/sharedProject/wordsLost'
 import { CHECKPOINT_EVERY, fitsInARow, MAX_STEPS_BEHIND, storedBytes, type ChangeRow, type HistoryRow, type ProjectRoomStore } from './projectRoomStore'
 import { LIMITS_ON_USE } from './limits'
 import { commentNoticesFor, NOTICE_WAIT_MS, readCommentNotice, suggestionNoticesFor, type CommentNotice, type CommentNoticeSender } from './commentNotices'
 import { logFailure } from './failureLog'
+import { beforeReturnName, keptForReturnKey, MOST_TO_TELL, toTellKey, type KeptForReturn } from './offlineReturn'
 
 /** How soon a failed history write is tried again. */
 export const HISTORY_RETRY_MS = 60 * 1000
@@ -851,6 +862,29 @@ export class ProjectRoomCore {
       this.refuseSteps(socket, 'too-large', frame.documentId)
       return
     }
+    // C9-1: made with the connection down, and about to take out words somebody else has written
+    // since: the page is kept as it stands before anything of this is stored.
+    let kept: KeptForReturn | null = null
+    if (frame.offline) {
+      const found = this.lostToReturn(connection, frame.documentId, loaded, frame.steps, frame.offline)
+      if (found.lost.length > 0) {
+        try {
+          await this.keepBefore(connection, frame.documentId, loaded.version, frame.offline, found)
+        } catch (error) {
+          // Not kept, so not applied: the steps stay on the person's device, and their studio
+          // sends them again on its next connection.
+          logFailure('history-snapshot', error, this.store.meta('project_id'))
+          this.shut(socket, 1011, 'Try again')
+          return
+        }
+        // While it was kept, others went on: the frame is taken from the start, on the page and
+        // with the role as they are now. What was kept is not kept again.
+        const now = this.connectionOf(socket)
+        if (now) await this.onSteps(socket, { ...now, clientId: connection.clientId }, frame)
+        return
+      }
+      kept = found.kept
+    }
     const version = loaded.version
     const clientIDs = frame.steps.map(() => connection.clientId)
     // The owner is told of each new suggestion (S-17), as of a new comment (S-9).
@@ -861,13 +895,121 @@ export class ProjectRoomCore {
       clientId: connection.clientId,
       kind: 'steps',
       body: null,
-    }, notices.length > 0 ? () => { for (const notice of notices) this.keepNotice(notice) } : undefined)
+    }, () => {
+      for (const notice of notices) this.keepNotice(notice)
+      if (kept) this.returnApplied(connection, frame.documentId, frame.offline?.kept ?? null, kept)
+    })
     if (notices.length > 0) {
       const due = this.store.nextNoticeDue()
       if (due !== null) await this.alarmNoLaterThan(due)
     }
+    // Before the steps, so the returning person's studio knows of it as its work arrives.
+    if (kept) for (const userId of new Set([connection.userId, ...kept.people])) this.tellReturned(userId, connection.clientId)
     this.broadcast({ t: 'steps', documentId: frame.documentId, version, steps: frame.steps, clientIDs })
     await this.armHistory()
+  }
+
+  // ---- somebody returns from offline (C9-1) --------------------------------------------------
+
+  /**
+   * The people whose words, written since the returning person last saw the document, their
+   * offline steps would take out; and the page already kept for this same return, if the
+   * connection was lost before the steps were applied. What that page holds is safe, so only what
+   * came after it counts.
+   */
+  private lostToReturn(
+    connection: Connection & { clientId: string },
+    documentId: string,
+    loaded: LoadedDocument,
+    steps: readonly unknown[],
+    offline: OfflineSteps,
+  ): { lost: (string | null)[]; kept: KeptForReturn | null } {
+    const text = this.store.meta(keptForReturnKey(documentId, connection.clientId))
+    const stored = text === null ? null : (JSON.parse(text) as KeptForReturn)
+    const kept = stored?.since === offline.since ? stored : null
+    const from = kept?.version ?? offline.since
+    if (from >= loaded.version) return { lost: [], kept }
+    const rows = this.store.stepsFrom(documentId, from)
+    // The log no longer reaches back to where they wrote, so nobody can say what would go: kept.
+    if (rows[0]?.version !== from) return { lost: [null], kept }
+    // Whose the server's own steps are (a section moved, a version put back) is in the change
+    // log, read from the last version of the history they had when they wrote.
+    const before = this.store.history(documentId, Number.MAX_SAFE_INTEGER, 100).find((row) => row.version <= from)
+    const made = rows.some((row) => row.client_id === SERVER_CLIENT_ID)
+      ? madeOnServer(documentId, this.store.changesAfter(before?.seq ?? 0, this.store.lastChangeSeq()))
+      : new Map<number, string>()
+    const since = rows.map((row) => ({
+      step: Step.fromJSON(canvasSchema, row.step),
+      author: row.client_id === SERVER_CLIENT_ID ? (made.get(row.version) ?? null) : personOfClient(row.client_id),
+    }))
+    const theirs = steps.slice(0, offline.steps).map((step) => Step.fromJSON(canvasSchema, step))
+    return { lost: wordsLost(loaded.doc, since, theirs, connection.userId), kept }
+  }
+
+  /**
+   * Keeps the page as it stands, at `version`, before a return is applied: the history is written,
+   * and the version that holds the page takes the name that says whose changes come after it. A
+   * version somebody has named keeps their name. Remembered until the steps are applied, so the
+   * same return, sent again, is not kept twice; when others wrote on in between and the return
+   * would take that out too, the name moves on to the later page.
+   */
+  private async keepBefore(
+    connection: Connection & { clientId: string },
+    documentId: string,
+    version: number,
+    offline: OfflineSteps,
+    { lost, kept }: { lost: readonly (string | null)[]; kept: KeptForReturn | null },
+  ): Promise<void> {
+    await this.writeHistory()
+    // Another write of the history may have landed meanwhile, on a later page: this one's is
+    // found by its version. None, and the document has moved on; the frame is passed over.
+    const row = this.store.history(documentId, Number.MAX_SAFE_INTEGER, 10).find((held) => held.version === version)
+    if (!row) {
+      if (this.load(documentId)?.version === version) throw new Error('the page was not kept')
+      return
+    }
+    const name = beforeReturnName(connection.animal === null ? connection.name : anonymousName(connection.animal))
+    const people = [...new Set([...(kept?.people ?? []), ...lost.filter((person): person is string => person !== null)])]
+    this.store.transaction(() => {
+      if (kept && kept.before.id !== row.seq && this.store.historyRow(documentId, kept.before.id)?.name === name) this.store.setHistoryName(documentId, kept.before.id, null)
+      if (row.name === null) this.store.setHistoryName(documentId, row.seq, name)
+      const now: KeptForReturn = { since: offline.since, version, before: { id: row.seq, at: row.at, name: row.name ?? name }, people }
+      this.store.setMeta(keptForReturnKey(documentId, connection.clientId), JSON.stringify(now))
+    })
+  }
+
+  /** In the transaction that stores a return's steps: the page kept for it needs no remembering,
+   *  and the returning person and everyone whose words went have it to be told. */
+  private returnApplied(connection: Connection & { clientId: string }, documentId: string, theirs: string | null, kept: KeptForReturn): void {
+    this.store.deleteMeta(keptForReturnKey(documentId, connection.clientId))
+    const name = connection.animal === null ? connection.name : anonymousName(connection.animal)
+    const frame: ReturnedFrame = { t: 'returned', documentId, by: connection.userId, name, before: kept.before, kept: theirs }
+    for (const userId of new Set([connection.userId, ...kept.people])) {
+      const waiting = this.toTell(userId)
+      this.store.setMeta(toTellKey(userId), JSON.stringify([...waiting, frame].slice(-MOST_TO_TELL)))
+    }
+  }
+
+  /** What this person has still to be told, oldest first. */
+  private toTell(userId: string): ReturnedFrame[] {
+    const text = this.store.meta(toTellKey(userId))
+    return text === null ? [] : (JSON.parse(text) as ReturnedFrame[])
+  }
+
+  /**
+   * Tells this person, on each studio of theirs that has a page of the project open, and then no
+   * longer; the returning person's own studio (`returning`) is told whatever it shows. Someone
+   * who has none open is told when they next do (`onPresence`): a studio that only keeps its copy
+   * of the project (ACCT-6) shows nobody anything, and one that does not know the frame yet is
+   * told once it has updated.
+   */
+  private tellReturned(userId: string, returning?: string): void {
+    const waiting = this.toTell(userId)
+    if (waiting.length === 0) return
+    const here = this.joined().filter(({ connection }) => connection.userId === userId && connection.protocol >= 7 && (connection.documentId !== null || connection.clientId === returning))
+    if (here.length === 0) return
+    this.store.deleteMeta(toTellKey(userId))
+    for (const { socket } of here) for (const frame of waiting) this.deliver(socket, frame)
   }
 
   /**
@@ -1135,6 +1277,8 @@ export class ProjectRoomCore {
   private onPresence(socket: ProjectSocket, connection: Connection, frame: SendPresenceFrame): void {
     socket.setAttachment({ ...connection, documentId: frame.documentId, version: frame.version, anchor: frame.anchor, head: frame.head, away: frame.away === true })
     this.broadcastPresence()
+    // A page opened: what this person has still to be told of (C9-1).
+    if (connection.documentId === null && frame.documentId !== null) this.tellReturned(connection.userId)
   }
 
   private broadcastPresence(exceptSocketId?: string): void {
@@ -1753,19 +1897,12 @@ export class ProjectRoomCore {
     if (rows.length !== to.version - from.version || rows[0]?.version !== from.version) return null
     const changes = this.store.changesAfter(from.seq, to.seq)
     const people = new Set(changes.map((change) => change.user_id))
-    const made = new Map<number, string>()
-    for (const change of changes) {
-      if (change.document_id !== documentId || (change.kind !== 'move' && change.kind !== 'restore') || change.body === null) continue
-      const body = JSON.parse(change.body) as { version?: unknown; steps?: unknown }
-      if (typeof body.version !== 'number' || typeof body.steps !== 'number') continue
-      for (let version = body.version; version < body.version + body.steps; version += 1) made.set(version, change.user_id)
-    }
+    const made = madeOnServer(documentId, changes)
     return {
       steps: rows.map((row) => row.step),
       authors: rows.map((row) => {
         if (row.client_id === SERVER_CLIENT_ID) return made.get(row.version) ?? null
-        // A client's id starts with its person's id (`onJoin` refuses any other).
-        const userId = row.client_id.slice(0, row.client_id.indexOf(':'))
+        const userId = personOfClient(row.client_id)
         return people.has(userId) ? userId : null
       }),
     }
@@ -1793,6 +1930,22 @@ export interface HistoryListing {
 export type HistoryVersionReading = Omit<HistoryVersionContent, 'people'> & { colors: Record<string, number> }
 
 export type RestoreOutcome = { ok: true; id: number | null } | { ok: false; reason: 'not-allowed' | 'gone' | 'too-large' }
+
+/** The person a client id is for: it starts with their id (`onJoin` refuses any other). */
+const personOfClient = (clientId: string) => clientId.slice(0, clientId.indexOf(':'))
+
+/** Whose each of the server's own steps in a document is, by its version: a section moved, or a
+ *  version put back, as the change log holds them. */
+function madeOnServer(documentId: string, changes: readonly ChangeRow[]): Map<number, string> {
+  const made = new Map<number, string>()
+  for (const change of changes) {
+    if (change.document_id !== documentId || (change.kind !== 'move' && change.kind !== 'restore') || change.body === null) continue
+    const body = JSON.parse(change.body) as { version?: unknown; steps?: unknown }
+    if (typeof body.version !== 'number' || typeof body.steps !== 'number') continue
+    for (let version = body.version; version < body.version + body.steps; version += 1) made.set(version, change.user_id)
+  }
+  return made
+}
 
 /** A version's editors, as its row keeps them (JSON). */
 function parseEditors(text: string): string[] {
@@ -1844,6 +1997,8 @@ function editorsOf(
       case 'records': {
         const ops = change.body === null ? [] : (JSON.parse(change.body) as RecordOp[])
         const touches = ops.some((op) => {
+          // A studio that comes back from offline sends its change time before its steps (C9-1).
+          if (isChangeTimeOnly(op)) return false
           const record = stored(op.collection, op.id)
           const properties = op.op === 'create' ? op.properties : record && !record.deleted ? record.properties : undefined
           return isVersionRecordOf(documentId, op.collection, op.id, properties)

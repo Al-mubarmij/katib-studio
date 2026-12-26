@@ -371,7 +371,7 @@ import type { OpenTerm } from './terms/termPlaces'
 import type { PhoneReviewRound } from './findingsModel'
 import { prefersReducedMotion, startPulse } from './pulse'
 import { PropertiesPanel, isPropertiesTab, type PropertiesTab } from './PropertiesPanel'
-import { savedEntry } from './versionHistoryModel'
+import { savedEntry, serverEntry } from './versionHistoryModel'
 import type { VersionView } from './VersionLens'
 import { isShelfTab, type ShelfTab } from './shelfTabs'
 import { useArrangement, useMediaMatch } from '@/shared/useCompactShell'
@@ -4191,19 +4191,19 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     if (!pendingComparison || pendingComparison.documentId !== activeDocId) return
     const before = historyVersions.find((v) => v.id === pendingComparison.beforeVersionId)
     clearPendingComparison()
-    if (!before) return
+    const { afterVersionId, serverVersion } = pendingComparison
+    const after = historyVersions.find((v) => v.id === afterVersionId)
+    let view: VersionView
+    // The offline notice's Review after a return that took out somebody's words (C9-1): the page
+    // the server kept, beside the page as the returning person had it.
+    if (serverVersion) view = { entry: serverEntry({ ...serverVersion, editors: [] }, new Map()), base: null, beside: before && savedEntry(before) }
     // The offline notice's Compare (S-6b): the kept version beside the page as it is now.
-    if (pendingComparison.afterVersionId === null) {
-      setShowProperties(true)
-      setPropertiesTab('history')
-      transitionReadLens('comparison', { entry: savedEntry(before), base: 'page' })
-      return
-    }
-    const after = historyVersions.find((v) => v.id === pendingComparison.afterVersionId)
-    if (!after || before.id === after.id) return
+    else if (before && afterVersionId === null) view = { entry: savedEntry(before), base: 'page' }
+    else if (before && after && before.id !== after.id) view = { entry: savedEntry(after), base: savedEntry(before) }
+    else return
     setShowProperties(true)
     setPropertiesTab('history')
-    transitionReadLens('comparison', { entry: savedEntry(after), base: savedEntry(before) })
+    transitionReadLens('comparison', view)
   }, [
     pendingComparison,
     activeDocId,
@@ -7905,7 +7905,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
                     title: 'Version history',
                     body: (
                       <Suspense fallback={null}>
-                        <VersionHistoryPanel picked={versionView?.entry.key ?? null} onPick={pickVersion} onRestored={closeVersions} />
+                        <VersionHistoryPanel picked={versionView?.entry.key ?? null} beside={versionView?.beside?.key} onPick={pickVersion} onRestored={closeVersions} />
                       </Suspense>
                     ),
                   }

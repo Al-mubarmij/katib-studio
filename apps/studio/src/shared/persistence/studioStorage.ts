@@ -211,6 +211,24 @@ export interface DeletedDocument {
  *  project (`stays-in-project`, the door's own rule). */
 export type LiveRefusal = 'not-allowed' | 'others-comment' | 'gone' | 'too-large' | 'stays-in-project' | 'storage-full'
 
+/** The provider's `Notice`, in the fields `offlineNotice.ts` fills. */
+export interface OfflineNotice {
+  kind: 'info' | 'error'
+  text: string
+  sticky?: boolean
+  action?: { label: string; run: () => void }
+}
+
+/** What Review opens once offline work has met somebody else's (S-12, C9-1). */
+export interface OfflineReview {
+  readonly documentId: string
+  /** The page as the returning person had it, kept in the project's records, if it was. */
+  readonly versionId: string | null
+  /** The page as it stood before their changes, kept by the server when they took out words
+   *  somebody else had written since: a version of its history. */
+  readonly before: { readonly id: number; readonly at: number; readonly name: string } | null
+}
+
 /**
  * Something that changed in a shared project and not by this studio's own hand: someone
  * else's change, the server's answer, or the connection. The provider re-reads what each one
@@ -231,7 +249,10 @@ export type LiveChange =
   | { kind: 'role' }
   /** How many requests for access wait, told to whoever may answer them (S-16): the dot on Share. */
   | { kind: 'requests'; sharedId: string; waiting: number }
-  | { kind: 'synced'; conflicts: boolean; review: { documentId: string; versionId: string } | null }
+  /** Offline work is on the server: this person's, or somebody else's whose changes took out
+   *  words this person had written since (C9-1). `notice` says it, with Review where there is
+   *  something to review: its words come with the shared projects' own code (`offlineNotice.ts`). */
+  | { kind: 'synced'; conflicts: boolean; review: OfflineReview | null; notice: (review: (() => void) | null) => OfflineNotice }
   /** `documentId`: a new document the server did not add, gone from the project again (G-2). */
   | { kind: 'refused'; reason: LiveRefusal; role: ProjectRole | null; documentId?: string }
   /** The server ended this person's access (S-8): they were removed, or the owner deleted it

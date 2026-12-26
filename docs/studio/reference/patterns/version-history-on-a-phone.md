@@ -38,6 +38,7 @@ States: on a phone Notion shows no comparison ("Detailed version comparison isn'
 | 3 | the desk's rows: [version name], [time], [name] with a dot in their colour; "Only show named versions" at the top | One list, one set of words | the desk's record, rows 7 to 11 |
 | list | a pushed screen with Back | Material list-detail at compact: one pane, Back in the detail; Pass A's navigation stack | ADR 0110 |
 | 4 | the version's page as it was, read-only, with each person's changes in their colour, on its own pushed screen | The desk's comparison is one column of text and fits a phone; Notion's drop is not followed, because the studio's desk already shows it in one column | the desk's record, row 21 |
+| 4 | Compared with [version name]. | Two versions the desk shows beside each other are read one at a time: the offline notice's Review opens the page before the changes, Older and Newer go to the other of the two and back, and the line says which version the highlighted words are not in | ADR 0259 point 1; C9-1 |
 | 5 | Restore this version, the version screen's trailing action, then Restore | The desk's words (Google's); HIG Toolbars | the desk's record, rows 25 and 26 |
 | 6 | Make a copy, in the version's More | The desk's word (Google's) for Pages' "Save a Copy" | the desk's record, row 17 |
 | 7 | Back | The pushed screen's own way out (Pass A); the desk's "Back" at the top left | the desk's record, row 27 |

@@ -504,7 +504,7 @@
   {
     "name": "Sharing client chunk (gzip, on demand)",
     "path": "dist/assets/sharingClient-*.js",
-    "limit": "4.5 kB",
+    "limit": "4.55 kB",
     "gzip": true
   },
   {
@@ -516,7 +516,7 @@
   {
     "name": "Shared project chunk (gzip, on demand)",
     "path": "dist/assets/sharedManuscript-*.js",
-    "limit": "24.7 kB",
+    "limit": "25.3 kB",
     "gzip": true
   },
   {
@@ -556,7 +556,7 @@
       "dist/assets/projectFiles-*.js",
       "dist/assets/accountExport-*.js"
     ],
-    "limit": "49.6 kB",
+    "limit": "50.2 kB",
     "gzip": true
   },
   {

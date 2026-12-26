@@ -38,6 +38,12 @@ const mayMove = (step: Step, next: Step | undefined): next is ReplaceStep =>
 /** Is a section moved among these steps? */
 export const holdsAMove = (steps: readonly Step[]): boolean => steps.some((step, at) => mayMove(step, steps[at + 1]))
 
+/** A move's two steps, read off themselves: where the section is put in, its size, and where the
+ *  old one then stands. Null where they are not a move (`wordsLost.ts`, on the server). */
+export function moveOf(step: Step, next: Step | undefined): { at: number; size: number; from: number } | null {
+  return mayMove(step, next) ? { at: (step as ReplaceStep).from, size: putIn(step)!.nodeSize, from: next.from } : null
+}
+
 /** The two steps of a move as the section taken out and put in, or null where they are not one. */
 function outAndIn(doc: PMNode, step: Step, next: Step | undefined): [Step, Step] | null {
   if (!mayMove(step, next)) return null

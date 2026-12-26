@@ -27,7 +27,9 @@ import { FailedLine } from '@/shared/NoticeToast'
  * highlighted: in each person's colour where the steps and their authors are known (a shared
  * document's version, `versionChanges.ts`), in the one neutral highlight where they are not
  * (a saved version, or a shared one whose steps the server no longer keeps, which one line
- * says); "Show changes" off in the panel draws it plain. Back at the top left closes Version
+ * says); "Show changes" off in the panel draws it plain. The offline notice's Review shows two
+ * versions beside each other, the page before somebody's offline changes and the page as they
+ * had it, each with its own Restore (C9-1). Back at the top left closes Version
  * history and gives the editable page back; "Restore this version" at the top asks once, in
  * place, then makes the picked version the document. A phone draws the same page in its own
  * screen (`pages/phone/historyAndCuts.tsx`), from `useVersionPage` and `PageView`.
@@ -49,6 +51,9 @@ export type VersionBase = SavedEntry | 'page' | null
 export interface VersionView {
   readonly entry: HistoryEntry
   readonly base: VersionBase
+  /** The version shown beside it, each with the words the other does not have highlighted: the
+   *  page before somebody's offline changes and the page as they had it (C9-1). */
+  readonly beside?: HistoryEntry | undefined
 }
 
 interface VersionLensProps {
@@ -66,8 +71,9 @@ interface VersionLensProps {
 }
 
 /** What the highlights are measured from: the page as it is now, or a version (its name or
- *  its time); `null` for the first version, which has nothing before it. */
-type Since = { kind: 'page' } | { kind: 'version'; label: string } | null
+ *  its time), or the one shown beside it; `null` for the first version, which has nothing
+ *  before it. */
+type Since = { kind: 'page' } | { kind: 'version'; label: string } | { kind: 'beside'; label: string } | null
 
 interface Loaded {
   doc: PMNode
@@ -98,13 +104,43 @@ function savedPage(entry: SavedEntry, base: VersionBase, page: StudioDocument | 
   }
 }
 
+/** A version's page alone, from what is held or from the server; `null` where it is not there. */
+async function pageOf(entry: HistoryEntry, documentId: string, sharedId: string | null): Promise<PMNode | null> {
+  if (entry.kind === 'saved') return manuscriptOf(entry.version.snapshot)
+  if (sharedId === null) return null
+  const client = await import('@/features/sharing/sharingClient')
+  const content = await client.fetchVersion(sharedId, documentId, entry.id)
+  return content ? canvasSchema.nodeFromJSON(content.doc) : null
+}
+
 export function useVersionPage(view: VersionView, documentId: string, sharedId: string | null, page: StudioDocument | null): Loading {
-  const { entry, base } = view
+  const { entry, base, beside } = view
   const [loading, setLoading] = useState<Loading>({ state: 'loading' })
   // The page as it is now is read once, when the lens opens on it: typing elsewhere does not
   // move what is being compared.
   const pageRef = useRef(page)
   useEffect(() => {
+    if (beside) {
+      let current = true
+      setLoading({ state: 'loading' })
+      void Promise.all([pageOf(entry, documentId, sharedId), pageOf(beside, documentId, sharedId)])
+        .then(([doc, other]) => {
+          if (!current) return
+          if (!doc || !other) {
+            setLoading({ state: 'failed' })
+            return
+          }
+          // What the other has and this one does not is highlighted on the other.
+          const changes = { ...versionChanges(other, doc, null), removed: [] }
+          setLoading({ state: 'ready', doc, changes, people: new Map(), since: { kind: 'beside', label: labelOf(beside) } })
+        })
+        .catch(() => {
+          if (current) setLoading({ state: 'failed' })
+        })
+      return () => {
+        current = false
+      }
+    }
     if (entry.kind === 'saved') {
       setLoading({ state: 'ready', ...savedPage(entry, base, pageRef.current) })
       return
@@ -139,7 +175,7 @@ export function useVersionPage(view: VersionView, documentId: string, sharedId: 
     return () => {
       current = false
     }
-  }, [entry, base, documentId, sharedId])
+  }, [entry, base, beside, documentId, sharedId])
   return loading
 }
 
@@ -192,7 +228,18 @@ export function VersionLens({ view, documentId, sharedId, page, onReturn, onRest
   )
   return (
     <section className="ed-version-compare vh-lens" aria-label="Version history">
-      {view ? (
+      {view?.beside ? (
+        <>
+          <header className="ed-version-compare-header">{back}</header>
+          <div className="vh-beside vh-lens-page">
+            {[view, { entry: view.beside, base: null, beside: view.entry }].map((side) => (
+              <section key={side.entry.key} className="vh-side" aria-label={labelOf(side.entry)}>
+                <PickedVersion view={side} documentId={documentId} sharedId={sharedId} page={page} back={null} onRestored={onRestored} />
+              </section>
+            ))}
+          </div>
+        </>
+      ) : view ? (
         <PickedVersion key={view.entry.key} view={view} documentId={documentId} sharedId={sharedId} page={page} back={back} onRestored={onRestored} />
       ) : (
         <header className="ed-version-compare-header">{back}</header>
@@ -241,7 +288,7 @@ function PickedVersion({ view, documentId, sharedId, page, back, onRestored }: O
       {loading.state === 'failed' && <p className="w-note vh-lens-note">This version could not be opened. Try again.</p>}
       {loading.state === 'ready' && (
         <>
-          {loading.since !== null && (
+          {loading.since !== null && loading.since.kind !== 'beside' && (
             <p className="w-meta vh-lens-note">
               {loading.since.kind === 'page' ? (
                 'Compared with the page as it is now.'
@@ -252,7 +299,7 @@ function PickedVersion({ view, documentId, sharedId, page, back, onRestored }: O
               )}
             </p>
           )}
-          {entry.kind === 'server' && loading.since !== null && !loading.changes.attributed && (
+          {entry.kind === 'server' && loading.since !== null && loading.since.kind !== 'beside' && !loading.changes.attributed && (
             <p className="w-meta vh-lens-note">Who made each change is no longer kept for this version.</p>
           )}
           <div className="vh-lens-page">

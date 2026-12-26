@@ -269,10 +269,9 @@ import type { BackupDirectoryHandle, BackupFolderStatus } from '@/shared/persist
 import { type StoragePersistedStatus } from '@/shared/persistence/storagePersistence'
 import { type TrashSummary } from '@/shared/persistence/trashStore'
 import { type ProjectTrashSummary } from '@/shared/persistence/projectTrashStore'
-import { offlineChangesSynced } from '@/features/sharing/offlineNotice'
 import type { PhoneAlertWords } from './phoneSaving'
 import type { SaveCheck } from './sameProjectTwice'
-import { oneAtATime, StudioStorageContext, type AccountMove, type DeletedDocument, type LivePerson, type LiveRefusal, type LiveSaveState, type StoreChange, type StudioStorage } from '@/shared/persistence/studioStorage'
+import { oneAtATime, StudioStorageContext, type AccountMove, type DeletedDocument, type LivePerson, type LiveRefusal, type LiveSaveState, type OfflineReview, type StoreChange, type StudioStorage } from '@/shared/persistence/studioStorage'
 import { may, type ProjectRole } from '@katib/core/sharedProject/roles'
 import { OWN_COMMENTS_ONLY, roleLimit } from '@/features/sharing/roleLimits'
 import { LIMITS_ON_USE } from '@katib/core/sharedProject/limits'
@@ -469,9 +468,13 @@ const LAZY_EXPORT_SPINNER_DELAY_MS = 300
  */
 export interface PendingComparison {
   documentId: string
-  beforeVersionId: string
+  /** `null`: only the page the server kept is to be shown (`serverVersion`). */
+  beforeVersionId: string | null
   /** `null`: the page as it is now (S-6b, the offline notice's Compare). */
   afterVersionId: string | null
+  /** The page the server kept before somebody's offline changes (C9-1), shown beside
+   *  `beforeVersionId`, the page as they had it. */
+  serverVersion?: OfflineReview['before']
 }
 
 /** A comment a link asked to open on (S-9: a comment email's Reply and Open). */
@@ -2861,7 +2864,7 @@ export function StudioProvider({
             const { review } = change
             // On a phone "Offline" leaving the bar says it; only conflicts are told (Part 9).
             if (savesOnItsOwnRef.current && !change.conflicts) return
-            setNotice(offlineChangesSynced(change.conflicts, review ? () => void compareWithPageRef.current(review.documentId, review.versionId) : null))
+            setNotice(change.notice(review && (() => void compareWithPageRef.current(review))))
             return
           }
           // A real failure, and stays (`notices-that-pass.md` step 6).
@@ -2923,9 +2926,10 @@ export function StudioProvider({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- liveTick is the door's own change signal
     [live, activeDocument?.id, liveTick],
   )
-  // The comparison the offline notice opens: that version beside the page (the ref, because
+  // The comparison the offline notice opens: that version beside the page, or beside the one the
+  // server kept (the ref, because
   // the pending comparison is declared further down).
-  const compareWithPageRef = useRef<(documentId: string, versionId: string) => Promise<void>>(() => Promise.resolve())
+  const compareWithPageRef = useRef<(review: OfflineReview) => Promise<void>>(() => Promise.resolve())
 
   // Debounced crash-backup: whenever the active doc changes while dirty, back it up.
   // Cleanup cancels a pending write when dirty flips false (e.g. after save).
@@ -3156,8 +3160,8 @@ export function StudioProvider({
     },
     [],
   )
-  compareWithPageRef.current = async (documentId: string, versionId: string) => {
-    setPendingComparison({ documentId, beforeVersionId: versionId, afterVersionId: null })
+  compareWithPageRef.current = async ({ documentId, versionId, before }: OfflineReview) => {
+    setPendingComparison({ documentId, beforeVersionId: versionId, afterVersionId: null, serverVersion: before })
     if (activeDocRef.current?.id !== documentId) await openDocumentRef.current(documentId)
   }
   // A comment a link names (S-9), a pending request for the same reason as the comparison's:

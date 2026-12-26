@@ -76,7 +76,7 @@ const DOC = { type: 'doc', content: [] }
 
 const CLIENT_EXAMPLES: Examples<ClientFrame> = {
   join: { t: 'join', clientId: 'u1:a', documents: [{ documentId: 'd1', version: 0 }] },
-  steps: { t: 'steps', documentId: 'd1', version: 3, steps: [STEP] },
+  steps: { t: 'steps', documentId: 'd1', version: 3, steps: [STEP], offline: { since: 2, steps: 1, kept: 'd1:v1' } },
   records: { t: 'records', ref: 1, ops: [{ op: 'set', collection: 'comments', id: 'u1:c', properties: { text: 'hi' } }] },
   move: { t: 'move', ref: 2, documentId: 'd1', sectionId: 's2', before: 's1' },
   'add-document': { t: 'add-document', ref: 4, documentId: 'd3', doc: DOC },
@@ -103,6 +103,7 @@ const SERVER_EXAMPLES: Examples<ServerFrame> = {
   },
   role: { t: 'role', role: 'viewer' },
   requests: { t: 'requests', waiting: 2 },
+  returned: { t: 'returned', documentId: 'd1', by: 'u1', name: 'Sam', before: { id: 9, at: 1_790_000_000_000, name: "Before Sam's offline changes" }, kept: 'd1:v1' },
   refused: { t: 'refused', reason: 'not-allowed', ref: 1, documentId: 'd1' },
   piece: { t: 'piece', batch: 'b1', index: 1, count: 2, chunk: '"x"}' },
 }
@@ -221,7 +222,7 @@ const WRITTEN = {
   wire: {
     client: {
       join: { '.': ['clientId', 'documents', 't'], 'documents[]': ['documentId', 'version'] },
-      steps: { '.': ['documentId', 'steps', 't', 'version'], 'steps[]': 'open' },
+      steps: { '.': ['documentId', 'offline?', 'steps', 't', 'version'], 'steps[]': 'open', offline: ['kept', 'since', 'steps'] },
       records: { '.': ['ops', 'ref', 't'], 'ops[]': ['collection', 'id', 'op', 'properties'], 'ops[].properties': 'open' },
       move: { '.': ['before', 'documentId', 'ref', 'sectionId', 't'] },
       'add-document': { '.': ['doc', 'documentId', 'ref', 't'], doc: 'open' },
@@ -242,6 +243,7 @@ const WRITTEN = {
       presence: { '.': ['people', 't'], 'people[]': ['anchor', 'animal', 'away', 'color', 'documentId', 'head', 'id', 'name', 'picture', 'userId', 'version'] },
       role: { '.': ['role', 't'] },
       requests: { '.': ['t', 'waiting'] },
+      returned: { '.': ['before', 'by', 'documentId', 'kept', 'name', 't'], before: ['at', 'id', 'name'] },
       refused: { '.': ['documentId?', 'reason', 'ref?', 't'] },
       piece: { '.': ['batch', 'chunk', 'count', 'index', 't'] },
     },
@@ -267,6 +269,9 @@ const SPOKEN: readonly { readonly protocol: number; readonly schemaVersion: numb
   { protocol: 5, schemaVersion: 2, schema: 'd0e4c6dd4e95aa38a2a48ad57218a9e99b4f1b2d58364dd08336935a70478dc0', wire: 'a4f70e752a37d49e3895a19a4cc849c61442917200e475d6095a9d020c87ccc8' },
   // Which Arabic a paragraph is in, and "Do not check" (VD-18).
   { protocol: 6, schemaVersion: 3, schema: 'c2c4f9b5865234c1a409e9ed79eaee03593a3c5e811947e0b6c578d93056c6e6', wire: 'a4f70e752a37d49e3895a19a4cc849c61442917200e475d6095a9d020c87ccc8' },
+  // Which steps were made with the connection down, and the page kept when they took out
+  // somebody else's words (C9-1, ADR 0259).
+  { protocol: 7, schemaVersion: 3, schema: 'c2c4f9b5865234c1a409e9ed79eaee03593a3c5e811947e0b6c578d93056c6e6', wire: 'afe515915949e0b2ba3c20f237cff65b79172742428a26fcdb653c8e1f803892' },
 ]
 
 describe('the protocol (G-1): a change to the schema or a frame is a new protocol', () => {
@@ -321,7 +326,9 @@ describe('the protocol (G-1): a change to the schema or a frame is a new protoco
     expect(protocolAnswer(null)).toBe(protocolAnswer('1'))
     expect(protocolAnswer('1')).toBe('update-required')
     // And from 5 (S-17) a studio that cannot read a suggestion is told to update.
-    // and from 6 (VD-18) one that would drop which Arabic a paragraph is in.
+    // and from 6 (VD-18) one that would drop which Arabic a paragraph is in. A studio on 6 is
+    // served beside 7 (C9-1): it only says nothing of its offline steps, and is told nothing.
+    expect(protocolAnswer('6')).toBe('serve')
     expect(MIN_SHARED_PROJECT_PROTOCOL).toBe(6)
     expect(protocolAnswer('4')).toBe('update-required')
     expect(protocolAnswer('5')).toBe('update-required')

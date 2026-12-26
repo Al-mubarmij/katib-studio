@@ -25,7 +25,7 @@ import './versionHistory.css'
  * A writer's own project lists the versions the studio keeps on Save, their labels as names,
  * each with its word count and note, and restores one as one more step on the undo stack. A
  * shared project lists the server's history and, beside it in the same list and the same
- * form, the versions kept in the project's records (S-6b's "Offline changes, [time]", the
+ * form, the versions kept in the project's records (S-6b's "Offline changes by [name], [time]", the
  * versions it had before it was shared); restoring any of them first keeps the page as it is
  * as a version, so one sentence is true of every restore there. File ▸ Version history ▸ See
  * version history, the project bar's Last edit, the project tree's Versions row, the stale
@@ -45,6 +45,8 @@ import './versionHistory.css'
 export interface VersionHistoryPanelProps {
   /** The key of the version whose page is showing, if one is. */
   picked: string | null
+  /** The key of the version beside it, when the page shows two (`VersionView.beside`). */
+  beside?: string
   /** A version was picked: show its page. */
   onPick: (view: VersionView) => void
   /** A version was restored: the page shows it now, and the history closes. */
@@ -167,7 +169,7 @@ function EntryRow({ entry, picked, shared, limit, onPick, onName, onRestore, onD
   )
 }
 
-export function VersionHistoryPanel({ picked, onPick, onRestored }: VersionHistoryPanelProps) {
+export function VersionHistoryPanel({ picked, beside, onPick, onRestored }: VersionHistoryPanelProps) {
   const { entries, shared, limit, problem, loading, failed, retry, older, nameEntry, restoreEntry, describe } = useVersionHistory()
   const [namedOnly, setNamedOnly] = useState(false)
   const [changes, showChanges] = useShowChanges()
@@ -210,7 +212,7 @@ export function VersionHistoryPanel({ picked, onPick, onRestored }: VersionHisto
               <EntryRow
                 key={entry.key}
                 entry={entry}
-                picked={picked === entry.key}
+                picked={picked === entry.key || beside === entry.key}
                 shared={shared}
                 limit={limit}
                 onPick={() => pick(entry)}

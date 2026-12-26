@@ -25,13 +25,15 @@
     "./passageVariety": "./src/passageVariety.ts",
     "./shownNumerals": "./src/shownNumerals.ts",
     "./pageComments": "./src/pageComments.ts",
+    "./bidiIsolate": "./src/bidiIsolate.ts",
     "./canvasSchema": "./src/canvasSchema.ts",
     "./passageLanguage": "./src/passageLanguage.ts",
     "./sharedProject": "./src/sharedProject/index.ts",
     "./sharedProject/roles": "./src/sharedProject/roles.ts",
     "./sharedProject/frames": "./src/sharedProject/frames.ts",
     "./sharedProject/limits": "./src/sharedProject/limits.ts",
-    "./sharedProject/suggestions": "./src/sharedProject/suggestions.ts"
+    "./sharedProject/suggestions": "./src/sharedProject/suggestions.ts",
+    "./sharedProject/wordsLost": "./src/sharedProject/wordsLost.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

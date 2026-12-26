@@ -27,6 +27,12 @@
  * and say that some of it did not apply (ADR 0236 §4, "Offline"). The `document` event hands
  * over the document as it stood with this client's unconfirmed work, before the merge.
  *
+ * STEPS MADE WITH THE CONNECTION DOWN are marked (C9-1, ADR 0259 point 1): those still waiting
+ * when the server answers a new connection were written on the version the document stands at then,
+ * and they go to the server saying so (`offline`), however many times they are rebased, sent again
+ * or taken back from the device's copy before they arrive. The server keeps the page first if they
+ * would take out words somebody else wrote since, and says so (`returned`).
+ *
  * EVERYTHING ELSE is records (`records.ts`): a change shows at once, is numbered (`ref`) and
  * sent, and stays on screen over anyone else's change to the same property until the server
  * confirms it. A SECTION MOVE is sent as an intent and not applied here: the server performs
@@ -75,10 +81,12 @@ import {
   type ConfirmedStepsFrame,
   type DocumentFrame,
   type MoveSectionFrame,
+  type OfflineSteps,
   type Person,
   type ProjectFrame,
   type RefusalReason,
   type RefusedFrame,
+  type ReturnedFrame,
   type ServerFrame,
   type SubmitRecordsFrame,
 } from './frames'
@@ -127,6 +135,9 @@ export type SharedProjectEvent =
   | { readonly type: 'role'; readonly role: ProjectRole }
   /** How many requests for access wait (S-16), told to someone who may answer them. */
   | { readonly type: 'requests'; readonly waiting: number }
+  /** Somebody's return from offline took out somebody else's words, and the page was kept as it
+   *  stood before it (C9-1): told to both. */
+  | { readonly type: 'returned'; readonly returned: ReturnedFrame }
   /** The server refused a change of this client's (`ref`) or its steps for a document. */
   | { readonly type: 'refused'; readonly reason: RefusalReason; readonly ref: number | null; readonly documentId: string | null }
 
@@ -172,6 +183,8 @@ export interface SnapshotDocument {
   readonly doc: unknown
   /** This client's unconfirmed steps, in order, as `Step.toJSON()` gives them. */
   readonly steps: readonly unknown[]
+  /** Which of them were made with the connection down (`offline`); none in a copy with none. */
+  readonly offline?: OfflineSteps
 }
 
 /** Everything a client holds, as a device keeps it (see the file head). */
@@ -233,6 +246,10 @@ export class SharedProjectClient {
   /** The version each document's steps were last sent at: they go out once per version. */
   private readonly sentAt = new Map<string, number>()
   private readonly listeners = new Set<SharedProjectListener>()
+  /** Each document's steps made with the connection down and not yet on the server (see the head). */
+  private readonly offline = new Map<string, OfflineSteps>()
+  /** A connection has opened and the server has not answered its join yet. */
+  private returning = false
   /** Every change frame not yet confirmed or refused, in the order it was made. */
   private outbox: OutboxFrame[] = []
   private readonly moves = new Map<number, PendingMove>()
@@ -310,6 +327,7 @@ export class SharedProjectClient {
     this.sentAt.clear()
     this.clearBatches()
     this.lastPresenceSent = null
+    this.returning = true
     this.setStatus('joining')
     this.sendJoin([])
   }
@@ -382,6 +400,17 @@ export class SharedProjectClient {
   unconfirmedSteps(documentId: string): number {
     const state = this.states.get(documentId)
     return state ? (sendableSteps(state)?.steps.length ?? 0) : 0
+  }
+
+  /** This client's steps made with the connection down that the server does not have yet (C9-1). */
+  offlineSteps(documentId: string): OfflineSteps | null {
+    return this.offline.get(documentId) ?? null
+  }
+
+  /** The studio kept its page as it stood before those steps met someone else's, as this version. */
+  keptOffline(documentId: string, versionId: string): void {
+    const marked = this.offline.get(documentId)
+    if (marked) this.offline.set(documentId, { ...marked, kept: versionId })
   }
 
   /** How many of this client's steps a rebase or a reset has dropped, since it was made. */
@@ -487,7 +516,9 @@ export class SharedProjectClient {
         }
         confirmed = back.doc
       }
+      const offline = this.offline.get(documentId)
       documents.push({
+        ...(offline ? { offline } : {}),
         documentId,
         version: getVersion(state),
         doc: confirmed.toJSON(),
@@ -564,6 +595,7 @@ export class SharedProjectClient {
         }
         state = state.apply(tr)
         this.addDropped(entry.documentId, entry.steps.length - applied)
+        if (entry.offline && applied > 0) this.offline.set(entry.documentId, entry.offline)
       }
       this.states.set(entry.documentId, state)
     }
@@ -754,11 +786,13 @@ export class SharedProjectClient {
     // Sent now: due now, or earlier if it was due before (a batch passed over goes again).
     const now = Date.now()
     this.stepsDueAt.set(documentId, Math.min(this.stepsDueAt.get(documentId) ?? now, now))
+    const offline = this.offline.get(documentId)
     this.sendFrame({
       t: 'steps',
       documentId,
       version: sendable.version,
       steps: sendable.steps.map((step): unknown => step.toJSON()),
+      ...(offline ? { offline } : {}),
     })
   }
 
@@ -820,6 +854,9 @@ export class SharedProjectClient {
       case 'requests':
         this.emit({ type: 'requests', waiting: frame.waiting })
         return
+      case 'returned':
+        this.emit({ type: 'returned', returned: frame })
+        return
       case 'refused':
         this.onRefused(frame)
         return
@@ -828,7 +865,20 @@ export class SharedProjectClient {
     }
   }
 
+  /** What waits now was made while nothing could be sent. Steps already marked keep the version
+   *  they were first written on, through every rebase and every connection since. */
+  private markOffline(): void {
+    if (!this.returning) return
+    this.returning = false
+    for (const [documentId, state] of this.states) {
+      const steps = this.unconfirmedSteps(documentId)
+      const marked = this.offline.get(documentId)
+      if (steps > 0) this.offline.set(documentId, { since: marked?.since ?? getVersion(state), steps, kept: marked?.kept ?? null })
+    }
+  }
+
   private onProject(frame: ProjectFrame): void {
+    this.markOffline()
     this.currentRole = frame.role
     this.lastSeq = frame.seq
     this.colors = { ...frame.colors }
@@ -862,6 +912,7 @@ export class SharedProjectClient {
       const state = this.states.get(documentId)!
       const unconfirmed = sendableSteps(state)?.steps.length ?? 0
       this.states.delete(documentId)
+      this.offline.delete(documentId)
       this.addDropped(documentId, unconfirmed)
       this.emit({ type: 'document-removed', documentId, dropped: unconfirmed, before: unconfirmed > 0 ? state.doc : null })
     }
@@ -937,6 +988,14 @@ export class SharedProjectClient {
     const dropped = Math.max(0, unconfirmedBefore - ours - unconfirmedAfter)
     this.states.set(frame.documentId, next)
     this.addDropped(frame.documentId, dropped)
+    // The marked steps are the oldest: those confirmed leave the front, and never more are left
+    // than still wait.
+    const marked = this.offline.get(frame.documentId)
+    if (marked) {
+      const steps = Math.min(marked.steps - ours, unconfirmedAfter)
+      if (steps > 0) this.offline.set(frame.documentId, { ...marked, steps })
+      else this.offline.delete(frame.documentId)
+    }
     const foreign = clientIDs.length > ours
     if (foreign || dropped > 0) {
       const before = foreign && unconfirmedBefore - ours > 0 ? state.doc : null
@@ -973,6 +1032,7 @@ export class SharedProjectClient {
     this.states.set(documentId, this.buildState(documentId, doc, version))
     this.sentAt.delete(documentId)
     this.stepsDueAt.delete(documentId)
+    this.offline.delete(documentId)
     this.addDropped(documentId, unconfirmed)
     this.emit({
       type: 'document',

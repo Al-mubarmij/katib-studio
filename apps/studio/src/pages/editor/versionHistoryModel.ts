@@ -5,7 +5,7 @@
  *  - a SAVED version, one the studio keeps itself (`DocumentVersion`): made on Save and by
  *    "Name current version" in a writer's own project, and, in a shared project, kept in the
  *    project's records: the one a device keeps of offline work that did not merge ("Offline
- *    changes, [time]", S-6b), and the versions a project had before it was shared. Its name is
+ *    changes by [name], [time]", S-6b), and the versions a project had before it was shared. Its name is
  *    its label when it has one (core's `isNamedVersion`).
  *  - a SERVER version, one of the history snapshots the project server writes (S-3, S-7):
  *    with the people whose changes it holds, each in their colour.

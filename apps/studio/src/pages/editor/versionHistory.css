@@ -219,7 +219,6 @@
   margin: 0;
 }
 .vh-lens-when {
-  display: block;
   margin-block-start: var(--w-space-1);
 }
 .vh-lens .vh-editors {
@@ -230,6 +229,20 @@
 }
 .vh-lens-page {
   margin-block-start: var(--w-space-6);
+}
+
+/* Two versions beside each other (C9-1), across the pane as the Outline is (`editor.css`), or one
+   over the other where it is too narrow for two readable columns. */
+.ed-column:has(.vh-beside) {
+  max-inline-size: none;
+}
+.vh-beside {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--w-space-6);
+}
+.vh-side {
+  flex: 1 20rem;
 }
 
 /* What changed since the version before: added text on a wash of its author's colour,

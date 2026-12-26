@@ -10,7 +10,7 @@
  *    name on the page, and the project tree shows no faces (S-16); pressing a face follows that
  *    person to their document and place, and on to the next one, until Stop following.
  *  - Offline: a studio that edits a section offline which someone else deletes comes back,
- *    keeps "Offline changes, [time]" in the document's history (the whole project's), says its
+ *    keeps "Offline changes by [name], [time]" in the document's history (the whole project's), says its
  *    offline changes were synced but there may be conflicts (S-12), and
  *    says so with Compare, which opens that version beside the page.
  *  - Undo after someone else's change to the same document takes back only your own.
@@ -342,7 +342,7 @@ describe.skipIf(!hasSqlite)('who is here', () => {
 })
 
 describe.skipIf(!hasSqlite)('offline work that does not merge', () => {
-  it('is kept as "Offline changes, [time]" in the project\'s history, said, and Review compares it with the page', async () => {
+  it('is kept as "Offline changes by [name], [time]" in the project\'s history, said, and Review compares it with the page', async () => {
     const server = await projectServer()
     const ana = await openStudio(server, 'Ana', 'ana', 'owner')
     const ben = await openStudio(server, 'Ben', 'ben', 'editor')
@@ -357,7 +357,7 @@ describe.skipIf(!hasSqlite)('offline work that does not merge', () => {
 
     server.restore('ana')
     await until(() => notice(ana) === 'Your offline changes were synced, but there may be conflicts', 'the notice')
-    const kept = ana.latest!.versions('d1').find((version) => version.label.startsWith('Offline changes, '))!
+    const kept = ana.latest!.versions('d1').find((version) => version.label.startsWith('Offline changes by \u2068Ana\u2069, '))!
     expect(kept).toBeDefined()
     expect(kept.snapshot.sections.find((section) => section.id === 'd1-s2')?.body).toBe('The middle words. Written on the train.')
     // The page is the merged one; the section is gone for both.
@@ -389,7 +389,7 @@ describe.skipIf(!hasSqlite)('keystrokes lost to a concurrent move', () => {
     await until(() => manuscriptCodec.read(server.core.currentDocument('d1')!.doc).sections.map((section) => section.id).join() === 'd1-s1,d1-s3,d1-s2', 'the move on the server')
     server.restore('ana')
     await until(() => notice(ana) === 'Your offline changes were synced, but there may be conflicts', 'the notice')
-    const kept = ana.latest!.versions('d1').find((version) => version.label.startsWith('Offline changes, '))!
+    const kept = ana.latest!.versions('d1').find((version) => version.label.startsWith('Offline changes by \u2068Ana\u2069, '))!
     expect(kept.snapshot.sections.find((section) => section.id === 'd1-s2')?.body).toBe('The middle words. Mid-move.')
     await until(() => ana.latest!.activeDocument!.sections.map((section) => section.id).join() === 'd1-s1,d1-s3,d1-s2', 'the moved order at Ana')
   }, 60_000)

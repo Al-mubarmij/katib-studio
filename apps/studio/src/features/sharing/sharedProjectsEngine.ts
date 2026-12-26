@@ -67,6 +67,7 @@ import { TextSelection, type EditorState, type Plugin, type Transaction } from '
 import { getVersion as collabVersion, sendableSteps } from 'prosemirror-collab'
 import {
   isDefaultProject,
+  isolateAuto,
   makeVersion,
   projectIdOf,
   withDefaultProject,
@@ -116,11 +117,13 @@ import {
   type ClientSnapshot,
   type Manuscript,
   type RecordOp,
+  type ReturnedFrame,
   type SharedProjectEvent,
 } from '@katib/core/sharedProject'
 import { REMOTE_CARETS_META, remoteCaretsPlugin, type RemoteCaretState, type RemoteCaretUpdate } from './carets'
 import type { SuggestedEdits, suggestedEdits as SuggestedEditsOf } from './suggestedEdits'
 import { suggestionBoard, tellSuggestions, type SuggestionCardItem } from './suggestionBoard'
+import { offlineChangesSynced } from './offlineNotice'
 import type { FilesSent } from './projectFiles'
 import type { InTrash } from './moveProjectToServer'
 import type { ProjectTrashRecord } from '@/shared/persistence/projectTrashStore'
@@ -136,6 +139,7 @@ import type {
   LiveRefusal,
   LiveSaveState,
   LiveSuggesting,
+  OfflineReview,
   SharedProjectCopy,
   StudioStorage,
   SuggestingMode,
@@ -292,7 +296,7 @@ interface Held {
   /** The documents whose offline work met someone else's on the way back, each kept once as a
    *  version, and the one to review first. */
   readonly keptOffline: Set<string>
-  review: { documentId: string; versionId: string } | null
+  review: OfflineReview | null
   /** A change made offline was refused and said (S-6b): the work did not all sync, so the
    *  notice that it did is not said after it. */
   refusedOffline: boolean
@@ -1051,7 +1055,9 @@ export function createSharedProjectsDoor(
    * Some of this studio's steps could not be merged (ADR 0236 §4, "Offline"; the client's
    * dropped count): what the document held before the merge is kept as a version, through
    * this door, so it is in the project's history for everyone, and the provider says so.
-   * A role that may not keep versions has written no text to lose.
+   * A role that may not keep versions has written no text to lose. The client carries its id to
+   * the server with the steps (`keptOffline`), so a return begun again after the studio closed
+   * keeps no second one, and the person whose words went can open it (C9-1).
    */
   function keepUnmerged(held: Held, documentId: string, before: PMNode): void {
     if (held.keptOffline.has(documentId)) return
@@ -1059,15 +1065,40 @@ export function createSharedProjectsDoor(
     // Said once the work is all on the server (`settleOffline`), and said even when there is no
     // version to show: the work met someone else's.
     held.offlineWork = true
+    const already = held.client.offlineSteps(documentId)?.kept
+    if (already) {
+      held.review ??= { documentId, versionId: already, before: null }
+      return
+    }
     if (!mayWriteCollection(held.client.role(), 'versions')) return
     const document = readDocument(held.client, documentId, codec.read(before))
     if (!document) return
     const at = new Date()
-    const label = `Offline changes, ${when(at, TIME)}`
+    const name = me(held).name.trim()
+    const label = `Offline changes${name && ` by ${isolateAuto(name)}`}, ${when(at, TIME)}`
     const version = makeVersion(document, at.toISOString(), label)
     send(held, versionChanges(documentId, version))
     emit({ kind: 'versions', documentId })
-    held.review ??= { documentId, versionId: version.id }
+    held.client.keptOffline(documentId, version.id)
+    held.review ??= { documentId, versionId: version.id, before: null }
+  }
+
+  /**
+   * The server kept a page before somebody's offline changes, because they took out words
+   * somebody else had written since (C9-1). The returning person is told once their work is all on
+   * the server, as ever (`settleOffline`), or now when it already is; the person whose words went
+   * is told now, whose changes they were.
+   */
+  function onReturned(held: Held, { documentId, by, name, before, kept }: ReturnedFrame): void {
+    const review: OfflineReview = { documentId, versionId: kept, before }
+    if (by !== held.userId) synced(true, review, name)
+    else if (!held.offlineWork) synced(true, review)
+    else if (!held.review?.before) held.review = review
+  }
+
+  /** The provider is told, with the notice that says it: this person's work, or `by`'s. */
+  function synced(conflicts: boolean, review: OfflineReview | null, by?: string): void {
+    emit({ kind: 'synced', conflicts, review, notice: (open) => offlineChangesSynced(conflicts, open, by) })
   }
 
   /** The work made offline has all reached the server: the provider is told, once, with the
@@ -1075,13 +1106,13 @@ export function createSharedProjectsDoor(
   function settleOffline(held: Held): void {
     if (!held.offlineWork || held.client.status() !== 'live' || held.client.unconfirmed() > 0 || held.pendingAdds.size > 0) return
     const review = held.review
-    const conflicts = held.keptOffline.size > 0
+    const conflicts = held.keptOffline.size > 0 || review !== null
     const refused = held.refusedOffline
     held.offlineWork = false
     held.review = null
     held.refusedOffline = false
     held.keptOffline.clear()
-    if (!refused) emit({ kind: 'synced', conflicts, review })
+    if (!refused) synced(conflicts, review)
   }
 
   // ---- this device's copy (S-12) ----------------------------------------------------------
@@ -1307,7 +1338,7 @@ export function createSharedProjectsDoor(
       }
       return
     }
-    if (event.type !== 'presence' && event.type !== 'late' && event.type !== 'requests') {
+    if (event.type !== 'presence' && event.type !== 'late' && event.type !== 'requests' && event.type !== 'returned') {
       held.changes += 1
       copySoon(held)
     }
@@ -1372,6 +1403,9 @@ export function createSharedProjectsDoor(
       case 'role':
         emit({ kind: 'role' })
         publishAll(held)
+        return
+      case 'returned':
+        onReturned(held, event.returned)
         return
       case 'requests':
         emit({ kind: 'requests', sharedId: held.sharedId, waiting: event.waiting })
