@@ -1602,8 +1602,10 @@ export function findConstraintBreaks(
 }
 
 /** Where a list of the writer's own words is said: the one match of the avoid-list, the wording rules
- *  and the words to check. */
-const ownWordSpans = (norm: string, words: readonly string[]): Span[] => phraseSpans(norm, withArabicArticle(words.filter((w) => w.trim() !== '')))
+ *  and the words to check. A word is folded as the text is, or one with a stop or a dash in it, «ر.س»
+ *  or “24/7”, is never found. */
+const ownWordSpans = (norm: string, words: readonly string[]): Span[] =>
+  phraseSpans(norm, withArabicArticle(words.map((word) => normalize(word).trim()).filter((word) => word !== '')))
 
 /**
  * The job's words to check (ADR 0257 VD-17): the wording rules' own match, a line for each place, with

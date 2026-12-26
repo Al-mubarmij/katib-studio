@@ -948,3 +948,16 @@ describe('findTranslationPairs — when it runs at all', () => {
     expect(findTranslationPairs(doc)).toEqual(findTranslationPairs(doc))
   })
 })
+
+it('finds a word of the writer’s own list that has a stop, a slash or a capital in it', () => {
+  const found = (word: string, text: string) => findConstraintBreaks('s', 'Hero', text, [{ id: 'say-instead', rules: [{ avoid: [word] }] }]).length
+  for (const [word, text] of [
+    ['ر.س', 'الصندوق 89 ر.س في الشهر'],
+    ['ر.س.', 'بـ89 ر.س، شاملة التوصيل'],
+    ['24/7', 'Open 24/7 in Riyadh'],
+    ['SAR', 'It is 89 SAR a month'],
+  ] as const)
+    expect(found(word, text), word).toBe(1)
+  expect(found('ر.س', 'رسالة')).toBe(0)
+  expect(found('…', 'Wait… for it')).toBe(0)
+})
