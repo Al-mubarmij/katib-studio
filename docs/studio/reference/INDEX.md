@@ -318,3 +318,4 @@ _Catalogs and working notes that belong to no run._
 | [runbook-restore-2026-10-16.md](runbook-restore-2026-10-16.md) | 0240 G-4 | 2026-10-16 |
 | [runbook-reader-link-breach-2026-10-16.md](runbook-reader-link-breach-2026-10-16.md) | 0235 L-4 | 2026-10-16 |
 | [social-media-in-the-campaign-2026-12-26.md](social-media-in-the-campaign-2026-12-26.md) | C10 0258 | 2026-12-26 |
+| [what-a-campaign-lacked-2026-12-26.md](what-a-campaign-lacked-2026-12-26.md) | C9 0259 | 2026-12-26 |

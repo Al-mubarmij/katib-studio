@@ -1,0 +1,58 @@
+# ADR 0259 — A yes, a fact, a question and a last day: what a real campaign lacked
+
+- **Status:** Accepted (2026-12-26), on the recommended answers. The owner asked for a real campaign that "shows if the studio have everything needed or not", and on 2026-12-23 said what to do when a decision stands in the way: "do what you recommed and what you think i'll probably decide". The three points under Open to the owner are built so that another answer changes a line and not a unit.
+- **Date:** 2026-12-26
+- **Numbering:** 0259, claimed on the `adr-numbers` ledger before this ADR was written (ADR 0185).
+- **Builds on:** ADR 0258 (social media, the same job), ADR 0236 (shared projects), ADR 0011 (nothing saves itself in a writer's own project), ADR 0004 (no scores), ADR 0002 (packs are data), ADR 0237 (every surface copies a pattern record), ADR 0225 (rename in every document).
+- **Amends, each in its unit's commit:** ADR 0239 I-7 (materials are the project's; files are stored since) · ADR 0191 (which pieces a Must say line is asked of) · ADR 0205 (an email carries its day and may be marked Sent) · ADR 0225 (the list of what a rename passed over) · ADR 0232 (Side by side is no longer only the Message's, nor only for reading).
+- **Evidence:** `reference/what-a-campaign-lacked-2026-12-26.md`, the design with its eleven drawings and its sources; `reference/copywriting-studio/08-one-real-job.md`, the seventy jobs with what two testers saw.
+
+## Context
+
+Two people tried seventy jobs of one real campaign in the studio. Two could be done, 38 only with trouble, 30 not at all. Social media is ADR 0258's. Most of the rest failed for one of four reasons: what the client sent is shut away; nobody's answer is kept; nothing says what waits; and what leaves does not know that it left.
+
+## Decision
+
+1. **Nobody's words are lost.** When somebody returns from offline and their edits would remove words written since by somebody else, the server first keeps a version of the page as it stands.
+2. **Delete for good means everywhere:** the material, its file and its links go from the pages, from every earlier version and from the server. What stays is that it happened, who did it and when.
+3. **A yes covers the words it was given for.** It has a name and a moment, and a section whose words changed is no longer covered while the others are; undo brings it back. One record serves an approved page, section, picture and post, a confirmed fact, Final, and what was handed over. ADR 0258's C10-8 uses the same record.
+4. **Materials belong to the project.** New ones are kept there. Old ones stay where they are stored and are read as the project's, so no link is rewritten. Tables and recordings open in the studio.
+5. **A fact is kept once,** with its wording in both languages, its condition, its proof, who settled it, and every place it stands.
+6. **Must say is asked where it is owed.** A page owes every line; an email, an ad, a post or a phone message owes one only when it is ticked at the end of the line in the Brief. A line is asked only of pieces with words in its language.
+7. **A question has a person and a day, and Catch up is one list** of what waits for you, what waits for others and what moved since you last looked. It is worked out and stored nowhere.
+8. **Every change across the project names what it passed over,** and why. A piece marked Sent is left alone. Words may have a last day, after which the usual ones are put back by one press.
+9. **What goes out is one folder,** and the second time it says what changed since the first.
+10. **Somebody may be invited to some pages, until a day.** The server holds back the rest; hiding it on the screen is not enough.
+
+The design's part e says what is not built, and why.
+
+## Units
+
+One commit each, in this order, with its log line, its pattern record and its walk in both languages at the desk, on a tablet and on a phone. The design's part c gives each unit's jobs and what it is checked on.
+
+| Unit | What it is |
+|---|---|
+| C9-1 | Nobody's sentence is lost |
+| C9-4 | Delete for good, from earlier versions too |
+| C9-5 | Approve, in the studio and by link on several chosen pages; Final by the same rule |
+| C9-7 | Ask, and Catch up |
+| C9-2 | Materials are the project's, and searched (with C10-6) |
+| C9-3 | Tables and recordings open |
+| C9-6 | Facts, the lawyer's list, and what each piece owes |
+| C9-8 | Sent, what a change passed over, and words with a last day |
+| C9-10 | Phone message, inbox, words on an ad's picture, room for a string |
+| C9-9 | Two languages beside each other, and folders |
+| C9-11 | One folder, what changed since, and the ad sheet out and back |
+| C9-12 | Some pages, until a day |
+
+The two that mend harm come first. Approve comes before the rest because most of what waits is a yes. The numbers are the design's.
+
+## Limits
+
+Building all twelve with ADR 0258's ten should turn 60 of the 68 unfinished jobs to done. That is a forecast. The eight that stay are in the design's part d. Many of the products it copies were read through a search's summary and not on their own page; each is marked there.
+
+## Open to the owner
+
+1. An email carries its day, its hour and who gets it, and may be marked Sent, on its own page and not on the Calendar.
+2. When a customer asks to be deleted, versions a teammate named are rewritten too; only that material and its links go.
+3. The word in the tree is Facts («الحقائق»).

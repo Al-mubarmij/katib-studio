@@ -270,3 +270,4 @@ One line per decision: the number, the file, and the first sentence of its Decis
 - [0256](0256-the-same-project-open-twice.md) — One project in two tabs: the second is told; a Save over newer work asks
 - [0257](0257-video-depth-phase.md) — The phase is built as 21 units, in the grounding's order, one unit per commit on `main`
 - [0258](0258-social-media-in-the-campaign.md) — Social media in the Campaign: a post is a page with a day, the Calendar holds the month, and each person gets their own page
+- [0259](0259-what-a-campaign-lacked.md) — What a real campaign lacked: a yes covers the words it was given for, facts kept once, Catch up, delete for good, and twelve units
