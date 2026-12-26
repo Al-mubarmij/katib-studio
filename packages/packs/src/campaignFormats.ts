@@ -15,9 +15,9 @@ import { ON_EVERY_FORMAT } from './formats'
  * has to become thirty assets, and they drift apart — the proposition changes on Tuesday
  * and the writer hunts for it in fourteen assets by hand
  * (`reference/copywriting-studio/01-pains-and-answers.md` §1, the pain the page names as
- * the one no tool solves). The studio already holds the mechanism: a derived document
- * keeps a birth record of the section it was cut from and the exact words (ADR 0149
- * phases 1–2). What was missing was something to cut FROM that is not a video script.
+ * the one no tool solves). What was missing was something to make them FROM that is not a
+ * video script. A page made from it starts empty, under the pillar it was started from
+ * (`targetsStartEmpty`, ADR 0258): the Message is the strategy, never the page's first draft.
  *
  * THE SLOTS are the message hierarchy's own parts, from that page:
  *  · PROPOSITION — the one thing the campaign promises. Every asset is cut from it, and
@@ -81,10 +81,12 @@ export const MESSAGE_FORMAT: Format = {
   timelineLanes: ['threads', 'promises', 'takes'],
   // The Pillar slot IS the thread lane's declaration, and the Proof slot is what a claim
   // rests on (ADR 0193). Naming them here is what lets an asset arrive already carrying
-  // the pillar it was cut from, and what lets the job say which pillar no asset carries
+  // the pillar it was started from, and what lets the job say which pillar no asset carries
   // and which proof nothing draws on. No other first-party Format declares either.
   laneRole: 'pillar',
   proofRole: 'proof',
+  // A page made from it starts empty, under the pillar it was started from (ADR 0258).
+  targetsStartEmpty: true,
   // A Message is born blank (ADR 0231), which is the Short's and the naming sheet's own
   // declaration for a reason of its own: the SECOND Message in a job is a whole
   // alternative written from the same brief, not a document cut from the first. The
@@ -578,10 +580,7 @@ export const META_AD_FORMAT: Format = {
  *
  * WHAT IS DELIBERATELY NOT HERE: `repurposeTargets` is empty, and this Format is
  * `standaloneCreation` instead. A naming sheet is related to the Message by PRODUCTION,
- * not by derivation — the Short's own reason (ADR 0135) — and the placement rule in
- * `deriveDocumentFromSource` is the evidence: with no role id in common, every one of the
- * Message's sections would land in this Format's first repeatable slot, so a campaign's
- * Boilerplate paragraph would arrive as a name candidate. Nobody derives a brand name by
+ * not by derivation: the Short's own reason (ADR 0135). Nobody derives a brand name by
  * copying a paragraph. What the sheet takes from the Message it takes by being in the
  * same project: the proposition is pinned above the work by the promise strip, the
  * pillars are on the same `threads` lane, and the clearance notes are Materials.

@@ -46,8 +46,8 @@
  * PURE: every id and timestamp is injected, so a test gets the same document twice.
  */
 import { type Format } from './types'
-import { type DocumentAncestry, type Section, type StudioDocument } from './document'
-import { copySection } from './derivedDocument'
+import { type Section, type StudioDocument } from './document'
+import { copySection } from './deriveDocument'
 import { type ShortPlan } from './documentDeliverables'
 import { roleWordIn } from './structureInLanguage'
 import {
@@ -176,25 +176,4 @@ export function promoteShortToDocument(options: PromoteShortOptions): StudioDocu
     createdAt: now,
     updatedAt: now,
   }
-}
-
-/**
- * The ids of the sections this document already has a promoted Short for.
- *
- * Read from the documents themselves rather than stored on the script, so the answer
- * cannot go stale: deleting the Short document makes its section promotable again with
- * nothing to clean up, which is the same read-time posture the whole of ADR 0037 takes.
- */
-export function promotedShortSectionIds(
-  sourceDocumentId: string,
-  documents: readonly { ancestry?: DocumentAncestry }[],
-): Set<string> {
-  const ids = new Set<string>()
-  for (const doc of documents) {
-    const ancestry = doc.ancestry
-    if (ancestry?.kind !== 'short') continue
-    if (ancestry.sourceDocumentId !== sourceDocumentId) continue
-    ids.add(ancestry.sourceSectionId)
-  }
-  return ids
 }

@@ -83,10 +83,7 @@ import {
   removeBreathMarksForSection,
   restoreBreathMarks,
   deliverablesOf,
-  promoteShortToDocument,
-  deriveDocumentFromSource,
   repurposeTargetsFor,
-  shortPlanFor,
   deliverablesSliceForSection,
   removeDeliverablesForSection,
   removeSectionLink,
@@ -246,7 +243,6 @@ import {
   type insertPassageIntoSection as InsertPassageIntoSection,
 } from '@katib/core'
 import {
-  deliverablesProfileFor,
   fetchTypeData,
   findPublishRecipe,
   formatFor,
@@ -512,11 +508,12 @@ export interface StudioValue {
    */
   repurposeTargets: Format[]
   /**
-   * Make a new document of `targetFormatId` seeded from the OPEN document's sections, in
-   * the same project, stamped with where it came from (ADR 0038). A copy made once: the
-   * source is not touched and the two never fall back into step.
+   * Make a new document of `targetFormatId` from the OPEN one, in the same project, stamped
+   * with where it came from (ADR 0038): its sections copied once, or none of them where its
+   * Format's documents start empty (ADR 0258), under the lane of `sectionId`, the section the
+   * writer is in. The source is not touched and the two never fall back into step.
    */
-  newFromScript: (targetFormatId: string) => Promise<void>
+  newFromScript: (targetFormatId: string, sectionId?: string | null) => Promise<void>
   /**
    * Open the SOURCE of a derived document with the two versions its stale line names
    * already chosen for comparison — the stale guard's "look at what changed" jump. It
@@ -2958,22 +2955,38 @@ export function StudioProvider({
   )
   /** The document a project was opened on, or 'new' for the one a new project is about to be. */
   const openedAsProjectRef = useRef<string | null>(null)
+  /** A document just made, put on the page: nothing to undo, and its first save is a root. */
+  const showNewDocument = useCallback(
+    (doc: StudioDocument) => {
+      currentVersionIdRef.current = null
+      resetHistory()
+      takesRef.current = emptyTakes()
+      setTakes(takesRef.current)
+      activeDocRef.current = doc
+      setActiveDocument(doc)
+      setLastSavedAt(doc.updatedAt)
+      setDirty(false)
+      setBackup(null)
+      setView('editor')
+    },
+    [resetHistory],
+  )
+  /** What the project of `doc` says of a document made from it (`madeFromDocument.ts`). */
+  const madeIn = useCallback(
+    (doc: StudioDocument) => ({
+      project: projectOf(doc),
+      siblingTitles: documentsInProjectOrder(projectIdOf(doc)).map((sibling) => sibling.title),
+      now: nowIso(),
+    }),
+    [projectOf, documentsInProjectOrder],
+  )
   const createDocumentAction = useCallback(
     async (formatId: string, projectId: string, title?: string, shape?: DocumentShape, content?: DocumentSeedContent) => {
       if (!protectVisibleWork('start a new document')) return
       try {
         const doc = await makeDocument(formatId, projectId, title, content, shape)
         openedAsProjectRef.current = openedAsProjectRef.current === 'new' ? doc.id : null
-        currentVersionIdRef.current = null // a fresh document: its first save is a root
-        resetHistory()
-        takesRef.current = emptyTakes()
-        setTakes(takesRef.current)
-        activeDocRef.current = doc
-        setActiveDocument(doc)
-        setLastSavedAt(doc.updatedAt)
-        setDirty(false)
-        setBackup(null)
-        setView('editor')
+        showNewDocument(doc)
       } catch {
         // Nothing was opened, so say so rather than leaving a dead "New" tile.
         setNotice(errorNotice('Sorry, a new document could not be created.'))
@@ -2982,7 +2995,7 @@ export function StudioProvider({
       await refreshLibrary()
       await refreshProjects()
     },
-    [makeDocument, refreshLibrary, refreshProjects, resetHistory, protectVisibleWork],
+    [makeDocument, refreshLibrary, refreshProjects, showNewDocument, protectVisibleWork],
   )
 
   /**
@@ -3012,40 +3025,16 @@ export function StudioProvider({
     async (sectionId: string) => {
       const doc = activeDocRef.current
       if (!doc) return
-      const section = doc.sections.find((candidate) => candidate.id === sectionId)
-      if (!section || section.reel !== true) return
-      const project = projectOf(doc)
-      const type = projectTypeFor(project ? projectTypeIdOf(project) : null)
-      const profile = deliverablesProfileFor(type.deliverablesProfileId)
-      const spec = profile?.shortDocument
-      if (!spec) return
-      const format = formatFor(spec.formatId)
       try {
-        const promoted = promoteShortToDocument({
-          source: doc,
-          section,
-          plan: shortPlanFor(deliverablesOf(doc), sectionId),
-          format,
-          // Its opening is named in the project's language (ADR 0243 §2).
-          language: projectLanguageChoiceFor(project).language,
-          now: nowIso(),
-          mintId: () => crypto.randomUUID(),
-        })
-        // Same numeral-suffix rule as every other creation route (G14, ADR 0063
-        // addendum): a second same-type document made before either is renamed does not
-        // silently collide on the shared "Untitled <Format>" default.
-        const siblingTitles = documentsInProjectOrder(projectIdOf(doc)).map((sibling) => sibling.title)
-        const deduped = {
-          ...promoted,
-          title: disambiguateDocumentTitle(promoted.title, format.label, siblingTitles),
-        }
-        const filed = fileDocumentInProject(deduped, projectIdOf(doc))
-        await repository.save(filed)
+        const { shortFrom } = await import('./madeFromDocument')
+        const made = shortFrom(doc, sectionId, madeIn(doc))
+        if (!made) return
+        await repository.save(made)
         // The new document is in the project tree too, so the way to it passes with the
         // toast (`notices-that-pass.md` rows 5 and step 4); pressing it closes the toast.
         setNotice({
-          ...infoNotice(`“${isolateNoticeText(filed.title)}” is now its own document in this project.`),
-          action: { label: 'View document', run: () => void openDocumentRef.current(filed.id) },
+          ...infoNotice(`“${isolateNoticeText(made.title)}” is now its own document in this project.`),
+          action: { label: 'View document', run: () => void openDocumentRef.current(made.id) },
         })
       } catch {
         setNotice(errorNotice('Sorry, that Short could not be made into a document.'))
@@ -3054,100 +3043,54 @@ export function StudioProvider({
       await refreshLibrary()
       await refreshProjects()
     },
-    [repository, refreshLibrary, refreshProjects, projectOf, documentsInProjectOrder],
+    [repository, refreshLibrary, refreshProjects, madeIn],
   )
 
   /**
    * NEW FROM SCRIPT (N9, ADR 0038) — one script, many outputs.
    *
-   * Copy the open document's own sections into a new document of a Format its Format
-   * declares it turns into, stamp where they came from, file it in the same project, and
-   * open it. Everything the writer then does to it is theirs; nothing here ever runs
-   * again on that document.
+   * Make a new document of a Format the open document's own Format declares it turns into,
+   * stamp where it came from, file it in the same project, and open it
+   * (`madeFromDocument.ts`): with the source's words, or empty under the lane the writer is
+   * in, as the source's Format says (ADR 0258). Everything the writer then does to it is
+   * theirs; nothing here ever runs again on that document.
    *
-   * THREE THINGS ARE DELIBERATE.
+   * TWO THINGS ARE DELIBERATE.
    *
    *  · **The target list is pack DATA, read from the SOURCE's Format**
    *    (`repurposeTargets`). This function knows no Format id by name, so adding a target
    *    is adding an id to a pack. A request for a Format the source does not declare is
    *    refused here as well as greyed in the menu, because a command context can go stale
    *    between the two.
-   *  · **The stamp names the source's newest SAVED version**, not its live state. The
-   *    words copied are the live ones — including anything typed since the last save — and
-   *    that is why the guard's sentence says the script has been SAVED since rather than
-   *    claiming the words differ. Over-reporting a save is honest; claiming a difference
-   *    the studio has not measured would not be.
    *  · **It lands you in the new document**, unlike promoting a Short above. The two acts
    *    have opposite shapes: a writer promotes three shorts in a row and wants to stay in
    *    the script, and a writer who asks for the newsletter is going to go and write it.
    */
   const newFromScriptAction = useCallback(
-    async (targetFormatId: string) => {
+    async (targetFormatId: string, sectionId: string | null = null) => {
       const doc = activeDocRef.current
       if (!doc) return
-      const sourceFormat = formatFor(doc.formatId)
-      const targets = repurposeTargetsFor(sourceFormat, listFormats())
-      const target = targets.find((candidate) => candidate.id === targetFormatId)
+      const target = repurposeTargetsFor(formatFor(doc.formatId), listFormats()).find((candidate) => candidate.id === targetFormatId)
       if (!target) return
       if (!protectVisibleWork('start the new document')) return
-      // Newest first, which is what `listVersions` promises. A script that has never been
-      // saved has none, and the stamp records the copy without inventing a version.
-      const newestVersion = listVersions(doc.id)[0]
-      // The new document is built on the target's own structure in the project's language
-      // (ADR 0243 §2), as a new document of the project is.
-      const owner = projectsRef.current.find((candidate) => candidate.id === projectIdOf(doc))
-      let filed: StudioDocument
+      let made: StudioDocument
       try {
-        const derived = deriveDocumentFromSource({
-          source: doc,
-          target,
-          language: projectLanguageChoiceFor(owner).language,
-          // The source Format's lane role, when it declares one (ADR 0193): a section
-          // cut from a Pillar arrives already carrying that Pillar's name as a thread.
-          ...(sourceFormat.laneRole === undefined ? {} : { sourceLaneRole: sourceFormat.laneRole }),
-          ...(newestVersion
-            ? {
-                sourceVersion: {
-                  id: newestVersion.id,
-                  label: newestVersion.label,
-                  createdAt: newestVersion.createdAt,
-                },
-              }
-            : {}),
-          now: nowIso(),
-          mintId: () => crypto.randomUUID(),
-        })
-        // Same numeral-suffix rule as every other creation route (G14, ADR 0063
-        // addendum): a second same-type document made before either is renamed does not
-        // silently collide on the shared type-label default.
-        const siblingTitles = documentsInProjectOrder(projectIdOf(doc)).map((sibling) => sibling.title)
-        const deduped = {
-          ...derived,
-          title: disambiguateDocumentTitle(derived.title, target.label, siblingTitles),
-        }
-        filed = fileDocumentInProject(deduped, projectIdOf(doc))
-        await repository.save(filed)
+        const { documentFrom } = await import('./madeFromDocument')
+        // Newest first, which is what `listVersions` promises.
+        made = documentFrom(doc, target, sectionId, listVersions(doc.id)[0], madeIn(doc))
+        await repository.save(made)
       } catch {
         setNotice(errorNotice(`Sorry, a ${target.label} could not be made from this document.`))
         return
       }
-      currentVersionIdRef.current = null // a fresh document: its first save is a root
-      resetHistory()
-      takesRef.current = emptyTakes()
-      setTakes(takesRef.current)
-      activeDocRef.current = filed
-      setActiveDocument(filed)
-      setLastSavedAt(filed.updatedAt)
-      setDirty(false)
-      setBackup(null)
-      setView('editor')
+      showNewDocument(made)
       // The source is named by the document's OWN title (ADR 0167), in one line
       // (`notices-that-pass.md` row 2).
       setNotice(infoNotice(`Started from “${isolateNoticeText(doc.title)}”.`))
       await refreshLibrary()
       await refreshProjects()
     },
-    [repository, refreshLibrary, refreshProjects, resetHistory, protectVisibleWork, documentsInProjectOrder, listVersions],
+    [repository, refreshLibrary, refreshProjects, showNewDocument, protectVisibleWork, madeIn, listVersions],
   )
 
   /**

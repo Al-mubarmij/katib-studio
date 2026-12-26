@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import { deriveDocumentFromSource } from './deriveDocument'
 import {
-  deriveDocumentFromSource,
   derivedSourceState,
   derivedStampOf,
   linkedSectionState,
@@ -130,6 +130,31 @@ function version(id: string, createdAt: string, label = createdAt): DocumentVers
 }
 
 /* ---- what a Format declares it turns into ------------------------------------ */
+
+describe('a source whose documents start empty (`Format.targetsStartEmpty`, ADR 0258)', () => {
+  const start = (startEmptyOn: string | null, target = THREAD_FORMAT) =>
+    deriveDocumentFromSource({ source: script(), target, startEmptyOn, now: NOW, mintId: counter() })
+
+  it('has the target’s own parts, named for the lane it was started from, and none of the source’s words', () => {
+    const made = start('Speed')
+    expect(made.sections.map(({ role, title, body, threads }) => ({ role, title, body, threads }))).toEqual([
+      { role: 'hook', title: 'Hook', body: '', threads: ['Speed'] },
+      { role: 'point', title: 'Point', body: '', threads: ['Speed'] },
+      { role: 'cta', title: 'Closing post', body: '', threads: ['Speed'] },
+    ])
+    expect(made.sectionLinks).toBeUndefined()
+    // It still says what it was made from.
+    expect(made.ancestry).toMatchObject({ kind: 'derived', sourceDocumentId: 'doc-script' })
+  })
+
+  it('names no lane when it was started from none, and starts as a blank document of its Format does', () => {
+    const made = start(null, SEEDLESS_FORMAT)
+    expect(made.sections.map(({ title, body, threads }) => ({ title, body, threads }))).toEqual([
+      { title: 'Subject', body: '', threads: undefined },
+      { title: 'Section', body: '', threads: undefined },
+    ])
+  })
+})
 
 describe('repurposeTargetsFor — the declaration seam', () => {
   it('resolves the ids the Format declares, in the Format’s own order', () => {

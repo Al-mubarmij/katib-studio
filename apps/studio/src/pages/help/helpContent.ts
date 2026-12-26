@@ -1277,7 +1277,7 @@ function formatsPage(): HelpPage {
       },
       {
         kind: 'para',
-        text: 'New project offers a YouTube video, a Campaign and a Podcast. A YouTube video is a script, its packaging, and what the edit needs. A Campaign is one message and every asset cut from it. It starts with a Message document, where you write the one thing the campaign promises and the few ideas it carries. From there you write the assets the same way you write a Short from a script: an email, a thread, an article, each derived from the Message. Hand off gives you the copy deck — every piece of copy in one folder, ready to approve and to build from. A Campaign has no Packaging, because copy is not published to a platform. A Podcast is one show. Its episodes, its ideas, its guests, its questions and what every episode has are pages of the project, and Hand off makes the folder of the episode that is open.',
+        text: 'New project offers a YouTube video, a Campaign and a Podcast. A YouTube video is a script, its packaging, and what the edit needs. A Campaign is one message and every asset cut from it. It starts with a Message document, where you write the one thing the campaign promises and the few ideas it carries. From there you write the assets: an email, a thread, an article, each started from the Message. Hand off gives you the copy deck — every piece of copy in one folder, ready to approve and to build from. A Campaign has no Packaging, because copy is not published to a platform. A Podcast is one show. Its episodes, its ideas, its guests, its questions and what every episode has are pages of the project, and Hand off makes the folder of the episode that is open.',
       },
       {
         kind: 'facts',
@@ -1355,7 +1355,7 @@ function repurposingPage(): HelpPage {
     blocks: [
       {
         kind: 'para',
-        text: `File > Add document > ${rows} — or right-click the open document in the project tree — makes a new document in the same project, already holding the first one’s own sections. The row names the document you are writing from, so it says Script in a video project and Message in a campaign. Nothing is written for you and nothing is rewritten: your sentences are copied across exactly as you wrote them, formatting and all, and from that moment the new document is yours. Rewriting it for the new medium is the work, and it is yours to do.`,
+        text: `File > Add document > ${rows} — or right-click the open document in the project tree — makes a new document in the same project. The row names the document you are writing from, so it says Script in a video project and Message in a campaign. From a script the new document holds the script’s own sections, copied exactly as you wrote them, formatting and all. From a Message it starts empty, with its own parts; started from a pillar, each part has the pillar’s name as a keyword. Either way the writing is yours to do.`,
       },
       {
         kind: 'facts',
@@ -1374,7 +1374,7 @@ function repurposingPage(): HelpPage {
       },
       {
         kind: 'para',
-        text: 'Sections land by ROLE where the two formats agree — a script’s hook becomes a thread’s hook, its CTA becomes the closing post — and everything else lands in the format’s own body slot, in the order you wrote it. Empty slots the first document had nothing for stay empty, exactly as a blank document of that format would.',
+        text: 'A script’s sections land by ROLE where the two formats agree — a script’s hook becomes a thread’s hook, its CTA becomes the closing post — and everything else lands in the format’s own body slot, in the order you wrote it. Empty slots the first document had nothing for stay empty, exactly as a blank document of that format would.',
       },
       {
         kind: 'para',

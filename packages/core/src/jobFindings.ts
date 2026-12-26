@@ -29,7 +29,9 @@
  *    and this reading is what it is for.
  *  - A proof nothing draws on, and an asset that carries a lane and draws on no proof.
  *    "Draws on" is not inferred: it is the birth record ADR 0149 already keeps - this
- *    section was cut from THAT section of the source, with the exact words.
+ *    section was cut from THAT section of the source, with the exact words. A page that
+ *    started empty (`Format.targetsStartEmpty`, ADR 0258) has no such record, so nothing is
+ *    said of it.
  *
  * What it does NOT do, deliberately: it never reads the prose to decide that a sentence
  * is a claim, that two sentences promise the same thing, or that an asset is off-message.
@@ -234,6 +236,8 @@ export function findJobObservations(input: JobFindingsInput): CheckFinding[] {
         const drawnOn = new Set<string>()
         for (const asset of assets) for (const id of cutFrom(asset.document)) drawnOn.add(id)
         for (const section of source.document.sections) {
+          // No page holds words cut from the source: there is no record to read (ADR 0258).
+          if (drawnOn.size === 0) break
           if (!proofIds.has(section.id) || drawnOn.has(section.id)) continue
           // An empty Proof slot is a slot the writer has not filled, not a proof nobody
           // used. The seeded skeleton must never report itself.
@@ -247,7 +251,7 @@ export function findJobObservations(input: JobFindingsInput): CheckFinding[] {
         }
       } else if (namesALane(active.document, lanes)) {
         const here = cutFrom(active.document)
-        if (![...proofIds].some((id) => here.has(id))) {
+        if (here.size > 0 && ![...proofIds].some((id) => here.has(id))) {
           say(
             'proof',
             words.proof,

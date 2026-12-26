@@ -63,6 +63,7 @@
       "!dist/assets/windowPages-*.js",
       "!dist/assets/useLongPress-*.js",
       "!dist/assets/duplicateProject-*.js",
+      "!dist/assets/madeFromDocument-*.js",
       "!dist/assets/phoneSaving-*.js",
       "!dist/assets/menuOnAPhone-*.js",
       "!dist/assets/visualViewportFrame-*.js",
@@ -743,6 +744,12 @@
     "name": "Duplicate chunk (gzip, on demand)",
     "path": "dist/assets/duplicateProject-*.js",
     "limit": "0.5 kB",
+    "gzip": true
+  },
+  {
+    "name": "A document made from another chunk (gzip, on demand)",
+    "path": "dist/assets/madeFromDocument-*.js",
+    "limit": "1.8 kB",
     "gzip": true
   },
   {

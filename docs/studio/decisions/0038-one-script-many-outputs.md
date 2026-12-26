@@ -1,6 +1,6 @@
 # ADR 0038 — One script, many outputs: a seeded copy, and a lineage stamp
 
-- **Status:** Accepted
+- **Status:** Accepted. Amended by ADR 0258 point 6 (2026-12-26): a Format can say that the documents made from it start empty (`Format.targetsStartEmpty`), and the Message does. A script's newsletter, thread and article still start with the script's words.
 - **Date:** 2026-08-18
 - **Phase:** N9, adopted by the owner on 2026-08-17 as proposal §N9 and built here
 - **Builds on:** ADR 0002 (formats are DATA a registry resolves), ADR 0007 (every Format is a first-class starting point; `repurposeTargets` declared), ADR 0004 (a plainly labelled value, never a score or a verdict), ADR 0008 (complementary capabilities ship as one unit), ADR 0011 (explicit save; no autosave), ADR 0013 (the containers and the command registry), ADR 0020 ("repair visibility, not a quality verdict"), ADR 0021 (the packet engine's Format↔set gate), ADR 0029 (a project is one video's JOB), ADR 0037 (per-document nodes, the chosen Hand off scope, and a promoted Short as the FIRST copy-made-once)

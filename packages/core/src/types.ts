@@ -443,6 +443,13 @@ export interface Format {
    */
   laneRole?: string
   /**
+   * Whether a document made from this one starts empty (ADR 0258 point 6): the target's own
+   * parts and the lane it was started from, with none of this document's words. A Message
+   * declares it, since a page made from it says the idea its own way. A script does not: its
+   * newsletter is the script rewritten.
+   */
+  targetsStartEmpty?: true
+  /**
    * The structure-slot role whose sections hold what a claim can rest on (ADR 0193) - a
    * Message's `proof`. The sibling of `laneRole` above and declared with it, for the
    * trade rule the copy studio is built around: never make a claim bigger than your

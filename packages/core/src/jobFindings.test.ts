@@ -289,12 +289,23 @@ describe('M3 — claims carried by their proof', () => {
     expect(found).toEqual([])
   })
 
+  it('says nothing of a proof where no page holds words cut from the Message (ADR 0258)', () => {
+    const asset = doc('a', 'Launch email', [{ id: 'a1', title: 'Subject', body: 'Hi.', threads: ['Speed'] }])
+    const documents = [
+      { document: message(), title: 'Message' },
+      { document: asset, title: 'Launch email' },
+    ]
+    for (const activeDocumentId of ['msg', 'a']) {
+      expect(run({ documents, activeDocumentId }).filter((f) => f.check === 'proof')).toEqual([])
+    }
+  })
+
   it('never reports an empty Proof slot the writer has not filled', () => {
     const empty = doc('msg', 'Message', [
       { id: 'm-p1', role: 'pillar', title: 'Speed', body: 'Quick.' },
       { id: 'm-proof', role: 'proof', title: 'Proof', body: '   ' },
     ])
-    const asset = doc('a', 'Launch email', [{ id: 'a1', title: 'Subject', body: 'Hi.', threads: ['Speed'] }])
+    const asset = cutFromMessage('a', 'Launch email', ['m-p1'], ['Speed'])
     const found = run({
       documents: [
         { document: empty, title: 'Message' },

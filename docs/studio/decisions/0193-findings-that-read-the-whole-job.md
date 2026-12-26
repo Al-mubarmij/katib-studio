@@ -1,6 +1,6 @@
 # ADR 0193 — Findings that read the whole job: the campaign that knows itself
 
-- **Status:** Accepted. Built, gated, and verified in a real browser against a Campaign.
+- **Status:** Accepted. Built, gated, and verified in a real browser against a Campaign. Amended by ADR 0258 point 6 (2026-12-26): a page made from a Message starts empty, so the proof reading speaks only of pages made before.
 - **Date:** 2026-09-04
 - **Numbering:** 0193, claimed on the `adr-numbers` ledger before this ADR was
   written (ADR 0185), so no other branch can hold it.
@@ -49,8 +49,8 @@ each reader is small because the seam carries the weight.
 A campaign holds a **Message** — the proposition, the pillars, the proof — and the assets cut
 from it. Three things the writer used to hold in their head are now written down:
 
-1. **The pillars travel.** A section cut from a Pillar arrives in the asset already carrying
-   that Pillar's name as a **keyword** (`Section.threads`, the Inspector's own word). An
+1. **The pillars travel.** A page started from a Pillar arrives with that Pillar's name on
+   each of its parts as a **keyword** (`Section.threads`, the Inspector's own word). An
    asset that names none of the Message's pillars is said so in Findings, and on the Message
    itself, a pillar no other document names is said so on that pillar's own section.
 2. **A promise crosses documents.** The ad's setup and the landing page's payoff are two
@@ -61,6 +61,9 @@ from it. Three things the writer used to hold in their head are now written down
 3. **A claim shows its proof.** A Proof in the Message that no other document was cut from is
    named, and an asset that names a pillar and was cut from none of the Message's proof is
    named. The studio never says a claim is true; it says what the writer's work rests on.
+   This is read from the words a page was cut from. Since 2026-12-26 a page made from a Message
+   starts empty and holds none (ADR 0258), so nothing is said of it; pages made before keep the
+   reading.
 
 ## The two data seams, and why they are where they are
 
