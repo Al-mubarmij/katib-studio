@@ -37,7 +37,10 @@ renames a word to nothing.
 which is right for hunting a phrase and wrong for a name: "Nimbus" and "nimbus" are two
 spellings, and reading the second as the first is a near-match judgement. ADR 0186's
 Limits refused near-match for the term-consistency check, because this studio has not
-measured one (ADR 0173). Same refusal here.
+measured one (ADR 0173). Same refusal here. One capital is the sentence's rather than the
+name's: a leading "The", "A" or "An" is small inside a sentence. "The Starter Box" therefore
+changes "the Starter Box" too, and a new name that starts with an article is small there. The
+name's own page counts the same places.
 
 **Persistence, against ADR 0011.** ADR 0011 pins one thing: a durable checkpoint happens
 only on an explicit `save()`, "no autosave burying checkpoints", and a crash backup is

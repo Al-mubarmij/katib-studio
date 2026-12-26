@@ -16,7 +16,7 @@
 import type { Section, StudioDocument } from './document'
 import { exactQuotesIn, isQuoted } from './editsInPlace'
 import { findMatches, type Match } from './findReplace'
-import type { TermRenameInput } from './renameTerm'
+import { inASentence, type TermRenameInput } from './renameTerm'
 import { searchSnippetBounds } from './searchNormalization'
 
 /** One place, with what a list needs to show it and to go to it. */
@@ -47,7 +47,7 @@ export interface TermPlaceGroup {
  * the documents are handed in and then in reading order. A blank spelling finds nothing.
  */
 export function termPlaces(documents: readonly TermRenameInput[], spellings: readonly string[]): TermPlaceGroup[] {
-  const wanted = spellings.map((spelling) => spelling.trim())
+  const wanted = [...new Set(spellings.flatMap((spelling) => [spelling.trim(), inASentence(spelling) ?? []].flat()))]
   const groups: TermPlaceGroup[] = []
   for (const { document, title } of documents) {
     // The longest first, so a shorter spelling inside it finds its spot taken.

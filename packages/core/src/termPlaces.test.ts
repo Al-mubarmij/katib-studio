@@ -37,6 +37,12 @@ const words = (documents: readonly TermRenameInput[], spellings: readonly string
   all(documents, spellings).map((place) => termPlaceLine(place, true).words)
 
 describe('the places of a name', () => {
+  it('count a name whose article is small inside a sentence, as the rename does', () => {
+    const box = [input('box', [{ title: 'Page', body: 'Try the Starter Box. The Starter Box is new.' }])]
+    expect(words(box, ['The Starter Box'])).toEqual(['the Starter Box', 'The Starter Box'])
+    expect(termRenameTotal(renameTermInDocuments(box, 'The Starter Box', 'The First Box'))).toBe(2)
+  })
+
   it('are the places the rename would change, in number and in each document', () => {
     for (const [documents, word] of [
       [job, 'Khartoum'],

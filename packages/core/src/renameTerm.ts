@@ -17,6 +17,10 @@
  * term-consistency check it did not build, because this studio has not measured one
  * (ADR 0173), and that refusal holds here too. So `caseSensitive: true`.
  *
+ * AN ARTICLE'S CAPITAL IS THE SENTENCE'S, NOT THE NAME'S: "The Starter Box" is "the Starter Box"
+ * inside a sentence. All the rest is the same, so it is the same name and changes too, and a new
+ * name that starts with an article takes the small letter there (`inASentence`).
+ *
  * TWO THINGS THE MATCHER STILL READS AS THE SAME, whatever the case: Arabic letters that differ
  * only in alef form, diacritics or tatweel («احمد» changes with «أحمد»), and the word inside a
  * longer one ("Ali" in "Alignment"). Both are `findReplace.ts`'s own, so a name's page shows
@@ -52,6 +56,14 @@ export interface TermRenameInput {
   title: string
 }
 
+/** A name that starts with an article, with the article's first letter in the other case; null for
+ *  any other name. */
+export function inASentence(name: string): string | null {
+  const words = name.trim()
+  const first = words.charAt(0)
+  return /^(the|an?)\s+\S/i.test(words) ? (first === first.toLowerCase() ? first.toUpperCase() : first.toLowerCase()) + words.slice(1) : null
+}
+
 /**
  * Replace `from` with `to` everywhere it appears in these documents, in the order they
  * were handed in. Pure: every input document is left as it was, and each result carries
@@ -68,7 +80,17 @@ export function renameTermInDocuments(
   if (from.length === 0 || from === to) return []
   const places: TermRenameResult[] = []
   for (const input of documents) {
-    const { doc, count } = replaceAll(input.document, from, to, { caseSensitive: true })
+    let { doc, count } = replaceAll(input.document, from, to, { caseSensitive: true })
+    const fromInside = inASentence(from)
+    // Where the new name holds these very words, a second pass would change it again.
+    if (fromInside && !to.includes(fromInside)) {
+      const small = fromInside.charAt(0) === fromInside.charAt(0).toLowerCase()
+      const other = inASentence(to)
+      const toInside = other && (other.charAt(0) === other.charAt(0).toLowerCase()) === small ? other : to
+      const inside = replaceAll(doc, fromInside, toInside, { caseSensitive: true })
+      doc = inside.doc
+      count += inside.count
+    }
     if (count === 0) continue
     places.push({ id: input.document.id, title: input.title, count, document: doc })
   }

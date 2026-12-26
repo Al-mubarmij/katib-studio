@@ -118,4 +118,14 @@ describe('renameTermInDocuments', () => {
     expect(places[0]?.count).toBe(2)
     expect(places[0]?.document.sections[0]?.title).toBe('خديجه')
   })
+
+  it('changes a name written with a small article inside a sentence, and keeps the article small', () => {
+    const doc = makeDoc({ id: 'b', sections: [{ id: 's1', title: 'The Starter Box', body: 'Try the Starter Box. The Starter Box is new. A starter box is not ours.' }] })
+    const rename = (to: string) => renameTermInDocuments([{ document: doc, title: 'T' }], 'The Starter Box', to)[0]!
+    expect(rename('The First Box').count).toBe(3)
+    expect(rename('The First Box').document.sections[0]!.body).toBe('Try the First Box. The First Box is new. A starter box is not ours.')
+    expect(rename('Rawa One').document.sections[0]!.body).toBe('Try Rawa One. Rawa One is new. A starter box is not ours.')
+    // A new name that holds the old one is not changed twice.
+    expect(rename('The Starter Box Plus').document.sections[0]!.body).toBe('Try the Starter Box Plus. The Starter Box Plus is new. A starter box is not ours.')
+  })
 })
