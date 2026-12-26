@@ -36,8 +36,8 @@ UTF-8) and printed at the top of the index page.
 rule).** For an ARABIC delivery only, entry names inside the ZIP — and the matching
 folder headings / file paths on `00-START-HERE.html` — are **BILINGUAL**: the Arabic
 term first (the packet's own reading direction leads), a hyphen, then the English word
-— `قائمة-اللقطات-shot-list.csv`, `03-التسليمات-deliverables/`. **English deliveries are
-completely unaffected — byte-identical.** This does not reverse the ASCII-safety
+— `قائمة-اللقطات-shot-list.csv`, `03-التسليمات-deliverables/`. **An English delivery is
+unchanged, but for a title with Arabic in it (§4).** This does not reverse the ASCII-safety
 reasoning ADR 0030/0086 gave; it answers it differently: the English half of every
 bilingual name stays the ASCII fallback the old rule existed to guarantee, so if a
 recipient's unzip tool garbles the Arabic half, the English half still reads. The
@@ -123,8 +123,12 @@ rather than spaces, because this name goes into a ZIP entry path, not an OS down
 filename. Falls back to the existing `'project'`/`document-N` behaviour when the result
 is empty, exactly as before. Only `publishArchive` passes `rtl` (derived from
 `options.language?.dir === 'rtl'`); `publishDocumentFolderNames` (the per-DOCUMENT
-folder a multi-document job uses) is unchanged and stays ASCII — out of this pass's
-scope, named below.
+folder a multi-document job uses) takes no `rtl`.
+
+**A title with Arabic in it keeps it in an English delivery too** (2026-12-26), in the root
+folder, in the files' names and in a document's own folder. The rest of an English delivery's
+names stay ASCII. Without this «روا افتتاح الرياض 2027» was handed off as `2027`, and an Arabic
+document as `document-3`.
 
 ### 5. `00-START-HERE.html` keeps its own name
 

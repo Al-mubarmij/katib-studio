@@ -184,6 +184,8 @@ export interface PublishChrome {
     madeFromOneTemplate: string
     /** `{count}`, `{names}`, `{date}`. */
     madeFromManyTemplate: string
+    /** The same for eleven documents and more, where the language counts them with another word. */
+    madeFromElevenTemplate?: string
     namingRule: string
     /**
      * The published cap on the field a packaging file holds, stated beside that file

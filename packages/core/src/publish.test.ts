@@ -10,13 +10,11 @@ import {
   buildPublishRegistry,
   localizedFolderSegment,
   localizedLeaf,
-  publishArchive,
   publishArchiveFilename,
   publishEntryFilename,
   publishFileContent,
   publishFiles,
   publishFolderName,
-  publishIndexHtml,
   publishItemHasContent,
   publishItemsForArchive,
   publishMimeFor,
@@ -24,8 +22,8 @@ import {
   type PublishContext,
   type PublishItem,
   type PublishRecipe,
-  type PublishVersionPanel,
 } from './publish'
+import { publishArchive, publishIndexHtml, type PublishVersionPanel } from './publishArchive'
 import { type StudioDocument } from './document'
 import { inShownNumerals } from './shownNumerals'
 import { type DocTakes, type Take } from './takes'
@@ -791,6 +789,19 @@ describe('00-START-HERE.html speaks the chosen delivery language', () => {
 /* ---- names ------------------------------------------------------------------- */
 
 describe('naming the archive', () => {
+  it('counts the documents of an Arabic folder with the word their number takes', () => {
+    const page = (count: number) =>
+      publishIndexHtml({
+        recipe: RECIPE,
+        projectTitle: 'روا',
+        generatedAt: NOW,
+        parts: Array.from({ length: count }, (_, n) => ({ documentTitle: `${n}`, folder: `${n}`, items: [], manifest: [] })),
+        chrome: { ...DEFAULT_PUBLISH_CHROME, index: { ...DEFAULT_PUBLISH_CHROME.index, madeFromManyTemplate: '{count} مستندات', madeFromElevenTemplate: '{count} مستندًا' } },
+      })
+    expect(page(10)).toContain('10 مستندات')
+    expect(page(32)).toContain('32 مستندًا')
+  })
+
   // ADR 0030 / R8: folders get discarded and files get forwarded on their own, so the
   // project's name is the first token of every filename inside. `00-START-HERE.html`
   // is the one exception — it is the file meant to be found by its own name.
@@ -816,8 +827,10 @@ describe('naming the archive', () => {
     expect(publishFolderName('  Multiple   spaces  ')).toBe('multiple-spaces')
   })
 
-  it('falls back to a true word rather than "untitled" when nothing ASCII survives', () => {
-    expect(publishFolderName('لماذا انفجرت تشيرنوبل')).toBe('project')
+  it('keeps an Arabic title in an English delivery, and falls back to a true word when nothing survives', () => {
+    expect(publishFolderName('لماذا انفجرت تشيرنوبل')).toBe('لماذا-انفجرت-تشيرنوبل')
+    expect(publishFolderName('روا افتتاح الرياض 2027')).toBe('روا-افتتاح-الرياض-2027')
+    expect(publishFolderName('🔥')).toBe('project')
     expect(publishFolderName('')).toBe('project')
   })
 
@@ -831,22 +844,20 @@ describe('naming the archive', () => {
     expect(publishArchiveFilename('...')).toBe('project.zip')
   })
 
-  it('publishes an Arabic project into a valid archive whose files are still ASCII', async () => {
+  it('publishes an Arabic project into a valid archive, named by its own title', async () => {
     const arabic = makeDocument({
       title: 'لماذا انفجرت تشيرنوبل',
       sections: [{ id: 's1', role: 'hook', title: 'الخطاف', body: 'لم يكن المفاعل هو أول ما فشل.' }],
     })
     const { paths, filename, bytes } = await publish(new Set(['script']), arabic, 'لماذا انفجرت تشيرنوبل')
     expect(filename).toBe('لماذا انفجرت تشيرنوبل — 2026-08-16.zip')
-    // The Arabic title slugs away to nothing, so the folder — and therefore the prefix
-    // — is the honest fallback `project`, never "untitled". The date still lands on the
-    // ROOT folder alone (ADR 0086); `project` (undated) still leads every leaf name.
+    // The title leads the folder and every file, in Arabic as it is written (ADR 0107); the date is
+    // on the root folder alone (ADR 0086).
     expect(paths).toEqual([
-      'project-2026-08-16/01-script/project-teleprompter.txt',
-      'project-2026-08-16/01-script/project-master.md',
-      'project-2026-08-16/00-START-HERE.html',
+      'لماذا-انفجرت-تشيرنوبل-2026-08-16/01-script/لماذا-انفجرت-تشيرنوبل-teleprompter.txt',
+      'لماذا-انفجرت-تشيرنوبل-2026-08-16/01-script/لماذا-انفجرت-تشيرنوبل-master.md',
+      'لماذا-انفجرت-تشيرنوبل-2026-08-16/00-START-HERE.html',
     ])
-    for (const path of paths) expect(path).toMatch(/^[\x20-\x7e]+$/u)
     // The writer's Arabic is in the FILES, which is the whole point of the trade.
     expect(new TextDecoder().decode(bytes)).toContain('لم يكن المفاعل هو أول ما فشل.')
   })

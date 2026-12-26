@@ -547,6 +547,10 @@ const CORE_CHUNKS: readonly { row: string; module: string; takes: string; home?:
   { row: "A quote's translations chunk (gzip, on demand)", module: 'quoteTranslations', takes: 'attestedWords' },
   { row: 'Where a quote stands chunk (gzip, on demand)', module: 'quotePlace', takes: 'quotePlace' },
   { row: 'What lines rest on chunk (gzip, on demand)', module: 'sourcesOfLines', takes: 'restsOn' },
+  // Every place a name is written (VD-2), fetched with the name's page.
+  { row: "A name's places chunk (gzip, on demand)", module: 'termPlaces', takes: 'termPlaces' },
+  // The archive and its first page, fetched when “Make the folder” is pressed (ADR 0027).
+  { row: 'The folder a hand-off writes chunk (gzip, on demand)', module: 'publishArchive', takes: 'publishArchive' },
   { row: 'Kinds of source chunk (gzip, on demand)', module: 'materialKinds', takes: 'MATERIAL_KINDS', home: 'packs' },
   { row: "The rehearsal's clock chunk (gzip, on demand)", module: 'rehearsal', takes: 'dayOf' },
   // Which Arabic a passage is in (VD-18): what the checks ask of each passage, fetched when they run
@@ -834,7 +838,7 @@ describe('the startup path holds only what a writer needs before choosing anythi
     expect(row?.path).toBe(glob)
     expect(row?.limit).toBeDefined()
     expect(budget.find((entry) => entry.name === 'every JS chunk (gzip)')?.path).toContain(`!${glob}`)
-    const acts = [...readFileSync(join(REPO_ROOT, `packages/${home}/src/${module}.ts`), 'utf8').matchAll(/^export (?:const|function) (\w+)/gm)].map((match) => match[1]!)
+    const acts = [...readFileSync(join(REPO_ROOT, `packages/${home}/src/${module}.ts`), 'utf8').matchAll(/^export (?:const|(?:async )?function) (\w+)/gm)].map((match) => match[1]!)
     expect(acts).toContain(takes)
     const taken = new RegExp(`^import \\{[^}]*\\b(?:${acts.join('|')})\\b[^}]*\\} from '@katib/${home}'`, 'm')
     const atStart = [...loadedWalk.staticFiles].filter((file) => file.includes('/apps/studio/src/') && taken.test(readFileSync(file, 'utf8')))

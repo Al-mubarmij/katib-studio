@@ -26,7 +26,6 @@ import {
   handedTitle,
   isJobScoped,
   isSpokenSurface,
-  publishArchive,
   publishBytes,
   publishFiles,
   publishItemHasContent,
@@ -51,7 +50,7 @@ import type { TopBarBack } from '@/shared/phone/TopBar'
 import { ProjectLimit } from '@/shared/projectLimit'
 import { InstrumentScreen } from '../deliverables/phoneInstrument'
 import { exportLabelsFor } from '../deliverables/exportLabels'
-import { ArchiveName, useFolderAskedFor, useHanded, useOutgoing } from './outgoing'
+import { ArchiveName, useFolderAskedFor, useHanded, useOutgoing, writeFolder } from './outgoing'
 import { packagingCapsByArtifact, useSendPage, type PublishViewProps } from './PublishView'
 import './phonePublish.css'
 
@@ -294,7 +293,7 @@ export function PhonePublish(props: PhonePublishProps) {
           runtimeSeconds: isSpokenSurface(targetFormat) ? Math.round(documentPlayableRuntimeMinutes(target, chapterClock.speakingWpm, targetFormat) * 60) : undefined,
         })
       }
-      const archive = await publishArchive({
+      const archive = await writeFolder({
         recipe: deliveryRecipe,
         parts,
         projectTitle,

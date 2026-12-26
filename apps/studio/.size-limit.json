@@ -187,7 +187,9 @@
       "!dist/assets/GuestBeside-*.js",
       "!dist/assets/GuestRow-*.js",
       "!dist/assets/GuestSheet-*.js",
-      "!dist/assets/MarkedText-*.js"
+      "!dist/assets/MarkedText-*.js",
+      "!dist/assets/publishArchive-*.js",
+      "!dist/assets/termPlaces-*.js"
     ],
     "limit": "490 kB",
     "gzip": true
@@ -238,6 +240,12 @@
     "name": "Hand-off surfaces chunk (gzip, on demand)",
     "path": "dist/assets/handoffSurfaces-*.js",
     "limit": "42.8 kB",
+    "gzip": true
+  },
+  {
+    "name": "The folder a hand-off writes chunk (gzip, on demand)",
+    "path": "dist/assets/publishArchive-*.js",
+    "limit": "3.8 kB",
     "gzip": true
   },
   {
@@ -1071,6 +1079,12 @@
     "gzip": true
   },
   {
+    "name": "A name's places chunk (gzip, on demand)",
+    "path": "dist/assets/termPlaces-*.js",
+    "limit": "0.85 kB",
+    "gzip": true
+  },
+  {
     "name": "Kinds of source chunk (gzip, on demand)",
     "path": "dist/assets/materialKinds-*.js",
     "limit": "0.52 kB",
@@ -1229,7 +1243,7 @@
   {
     "name": "Job-wide acts chunk (gzip, on demand)",
     "path": "dist/assets/jobWideActs-*.js",
-    "limit": "800 B",
+    "limit": "880 B",
     "gzip": true
   },
   {

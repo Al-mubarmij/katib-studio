@@ -165,6 +165,7 @@ export const PUBLISH_CHROME_AR: PublishChrome = {
     titleSuffix: ' — ابدأ من هنا',
     madeFromOneTemplate: 'أُعِدّ من المستند {names} بتاريخ {date}.',
     madeFromManyTemplate: 'أُعِدّ من {count} مستندات: {names} بتاريخ {date}.',
+    madeFromElevenTemplate: 'أُعِدّ من {count} مستندًا: {names} بتاريخ {date}.',
     // The naming rationale was cut with the English one (ADR 0027 addendum, round
     // two): only the folder order remains.
     namingRule:

@@ -14,9 +14,9 @@
  * takes.
  */
 import type { Section, StudioDocument } from './document'
-import { exactQuotesIn, isQuoted } from './editsInPlace'
+import { exactQuotesIn, inASentence, isQuoted } from './editsInPlace'
 import { findMatches, type Match } from './findReplace'
-import { inASentence, type TermRenameInput } from './renameTerm'
+import type { TermRenameInput } from './renameTerm'
 import { searchSnippetBounds } from './searchNormalization'
 
 /** One place, with what a list needs to show it and to go to it. */

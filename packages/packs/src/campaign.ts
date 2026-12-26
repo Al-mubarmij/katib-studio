@@ -692,6 +692,7 @@ export const CAMPAIGN_PUBLISH_RECIPE: PublishRecipe = {
   // crew who shoot what is in front of them, so it declares none and its start-here page
   // is byte-identical to every one it has ever produced.
   versionPanel: true,
+  folderOrder: 'The copy first, then the same copy with its keys, then the writer’s own material.',
 }
 
 export const TYPE_DATA: TypeData = {

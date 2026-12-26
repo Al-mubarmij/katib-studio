@@ -659,3 +659,7 @@ The guest's sheet is made for the folder when Hand off is opened on an episode, 
 ## Addendum, 2026-12-26 (ADR 0258, C10-1)
 
 What a document made from another starts with is fetched when one is made, so it is a row of its own: `A document made from another chunk` at **1.8 kB** (1.65 measured), outside `every JS chunk`. Pages left open with unsaved words are in the start, since Save reads them. To pay for that, what a backup's file is called and how many are kept, what an import says, and the end of making the tutorial project went into the chunks that use them (`ktbArchive.ts`, `tutorialSeed.ts`). No limit moves. `entry JS` stands at 193.44 of 196 kB, everything a writer loads at 346.76 of 347, `every JS chunk` at 489.82 of 490, and `every CSS file` at 40.99 of 41.
+
+## Addendum, 2026-12-26 (ADR 0195, ADR 0225) — what the campaign's first test mended
+
+Two parts that load on demand have a row of their own, outside `every JS chunk`. What writes a hand-off's folder is fetched when “Make the folder” is pressed: `The folder a hand-off writes chunk` at **3.8 kB** (3.56 measured), which takes `Hand-off surfaces chunk` from 42.6 to 40.62 of 42.8. A name's page fetches `A name's places chunk` at **0.85 kB** (0.76). `Job-wide acts chunk` moves from **800 B** to **880 B** (838 B), for a name whose article is small inside a sentence. `entry JS` stands at 193.55 of 196 kB, everything a writer loads at 346.87 of 347, and `every JS chunk` at 489.29 of 490.

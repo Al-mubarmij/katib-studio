@@ -10,7 +10,7 @@ import { isNamedVersion, type DocumentVersion, versionBefore, versionPosition } 
 // TYPE ONLY, and deliberately so: `publish.ts` already imports half of core, and a
 // runtime edge from here to there would drag the whole packet engine into every
 // chunk that only wanted to compare two versions. `import type` is erased.
-import type { PublishVersionPanel } from './publish'
+import type { PublishVersionPanel } from './publishArchive'
 
 export const MAX_VERSION_DIFF_CELLS = 250_000
 

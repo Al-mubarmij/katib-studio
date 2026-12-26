@@ -7,7 +7,7 @@
  * dates, in the select this view's Delivery language already is.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { DEFAULT_PUBLISH_LANGUAGE, inShownNumerals, inItsVariety, outgoingOf, publishFileContent, resolveJobConstraints, withOutgoing, type Outgoing, type PublishContext, type PublishLanguage, type PublishMade, type StudioDocument } from '@katib/core'
+import { DEFAULT_PUBLISH_LANGUAGE, inShownNumerals, inItsVariety, outgoingOf, publishFileContent, resolveJobConstraints, withOutgoing, type Outgoing, type PublishArchiveOptions, type PublishContext, type PublishedArchive, type PublishLanguage, type PublishMade, type StudioDocument } from '@katib/core'
 import { publishLanguageFor, type OutgoingOption } from '@katib/packs'
 import { Bidi } from '@katib/ui'
 import { writesUnder } from '@/shared/projectLimit'
@@ -125,6 +125,10 @@ export function useHanded(
     (!makeFiles || (own?.of === doc && own.by === makeFiles && own.in === language))
   return { resolveDocument, prepSheet, made: makeFiles && own?.made, ready }
 }
+
+/** What writes the folder, fetched when one is asked for (ADR 0129). */
+export const writeFolder = async (options: PublishArchiveOptions): Promise<PublishedArchive> =>
+  (await import('@katib/core/publishArchive')).publishArchive(options)
 
 /** Makes the folder that was asked for before everything in it had been read. */
 export function useFolderAskedFor(now: boolean, run: () => Promise<void>): void {

@@ -8,7 +8,6 @@ import {
   buildPublishRegistry,
   createDocument,
   handedTitle,
-  publishArchive,
   publishFileContent,
   publishItemWhyNot,
   publishItemsForArchive,
@@ -17,6 +16,7 @@ import {
   type PublishMade,
   type StudioDocument,
 } from '@katib/core'
+import { publishArchive } from '@katib/core/publishArchive'
 import { LONG_VIDEO_FORMAT, LONG_VIDEO_PUBLISH_RECIPE, defaultPublishSelection, findPublishRecipe, formatFor, publishChromeFor, publishLanguageFor, publishRecipeFor } from '@katib/packs'
 import { CAMPAIGN_PUBLISH_RECIPE } from '@katib/packs/campaign'
 import { PODCAST_BRIEF_PROFILE, PODCAST_INTERVIEW_FORMAT, PODCAST_PROJECT_TYPE, PODCAST_PUBLISH_RECIPE as RECIPE, TYPE_DATA } from '@katib/packs/podcast'

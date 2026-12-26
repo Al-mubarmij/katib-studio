@@ -10,7 +10,6 @@ import {
   handedNames,
   handedTitle,
   isSpokenSurface,
-  publishArchive,
   publishPreflight,
   publishArchiveFilename,
   publishEntryFilename,
@@ -60,7 +59,7 @@ import { useStudioStorage } from '@/shared/persistence/studioStorage'
 import { useCompactShell } from '@/shared/useCompactShell'
 import { OpenToAll } from '@/shared/projectLimit'
 import { exportLabelsFor } from '../deliverables/exportLabels'
-import { ArchiveName, OutgoingSelect, useFolderAskedFor, useHanded, useOutgoing } from './outgoing'
+import { ArchiveName, OutgoingSelect, useFolderAskedFor, useHanded, useOutgoing, writeFolder } from './outgoing'
 import type { PhonePublishSeam } from './PhonePublish'
 import type { PageToSend } from './SendPageWindow'
 
@@ -793,7 +792,7 @@ function DeskPublishView(props: PublishViewProps) {
             : undefined,
         })
       }
-      const archive = await publishArchive({
+      const archive = await writeFolder({
         recipe: deliveryRecipe,
         parts,
         projectTitle,

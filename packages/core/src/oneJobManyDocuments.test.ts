@@ -270,9 +270,9 @@ describe('a document’s folder inside the archive (ADR 0037 §3)', () => {
     // `project`, inside the project folder, reading as though it were the project.
     expect(publishDocumentFolderNames(['Script', 'الاختبار الذي فشل'])).toEqual([
       'script',
-      'document-2',
+      'الاختبار-الذي-فشل',
     ])
-    expect(publishDocumentFolderNames(['لماذا انفجرت', '🔥'])).toEqual(['document-1', 'document-2'])
+    expect(publishDocumentFolderNames(['لماذا انفجرت', '🔥'])).toEqual(['لماذا-انفجرت', 'document-2'])
   })
 
   it('tells apart two documents whose names slug to the same thing', () => {

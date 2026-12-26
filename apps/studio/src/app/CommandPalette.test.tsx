@@ -176,6 +176,13 @@ describe('portable output promises', () => {
 })
 
 describe('buildCommandGroups', () => {
+  it('puts the best match first, before one whose letters are only scattered in it', () => {
+    const rows = buildCommandGroups(libraryCtx({ view: 'editor', hasDocument: true, editor: editorBridge({}) }), 'find').flatMap((group) => group.rows)
+    expect(rows[0]!.label).toMatch(/^Find/)
+    const scores = rows.map((row) => fuzzyMatchScore('find', row.label) ?? 1000).filter((score) => score < 1000)
+    expect(scores).toEqual([...scores].sort((a, b) => a - b))
+  })
+
   it('routes Add comment through the shared Edit command and command palette registry', () => {
     const addComment = vi.fn()
     const ctx = libraryCtx({ view: 'editor', hasDocument: true, editor: editorBridge({ addComment, canAddComment: true }) })

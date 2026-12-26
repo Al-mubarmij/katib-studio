@@ -9,7 +9,6 @@ import {
   withDocumentSetAside,
   withLiveDocument,
   isSpokenSurface,
-  publishArchive,
   repurposeTargetsFor,
   selectedPublishItems,
   type ProductionPacket,
@@ -17,6 +16,7 @@ import {
   type Sha256Digest,
   type StudioDocument,
 } from '@katib/core'
+import { publishArchive } from '@katib/core/publishArchive'
 import {
   briefProfileFor,
   defaultPublishSelection,

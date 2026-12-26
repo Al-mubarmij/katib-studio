@@ -304,6 +304,7 @@ export const LONG_VIDEO_PUBLISH_RECIPE_VOCAB_AR: PublishRecipeVocabOverlay = {
  */
 export const CAMPAIGN_PUBLISH_RECIPE_VOCAB_AR: PublishRecipeVocabOverlay = {
   blurb: 'نصوص هذا المشروع، جاهزة للاعتماد وللتنفيذ.',
+  folderOrder: 'النصوص أولًا، ثم النصوص بمفاتيحها، ثم مواد الكاتب الخاصة.',
   folders: {
     // ⚠ no settled MENA trade term found for the copy deck as an artifact — a literal
     // composition ("the project's texts file"), not a transcribed idiom.

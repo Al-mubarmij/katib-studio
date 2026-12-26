@@ -60,14 +60,14 @@ function groupPath(command: Command): string {
 
 /**
  * Every command the palette may show right now, filtered and grouped by menu path,
- * in registry order. Only enabled + visible commands appear: `resolveCommands`
+ * the best match first and in registry order where two match alike. Only enabled + visible commands appear: `resolveCommands`
  * already drops the invisible ones, and disabled ones are dropped here — unlike the
  * menus, the palette never shows a greyed row, it simply doesn't list it. Unlisted
  * commands (`menu: []`, no home in the menus) have nowhere to group under, so they
  * sit out of the palette too — none exist in the registry today.
  */
 export function buildCommandGroups(ctx: CommandContext, query: string): PaletteGroup[] {
-  const groups = new Map<string, PaletteGroup>()
+  const found: { path: string; row: PaletteRow; score: number }[] = []
   for (const command of resolveCommands(ctx)) {
     if (command.menu.length === 0) continue
     if (!commandEnabled(command, ctx)) continue
@@ -76,15 +76,15 @@ export function buildCommandGroups(ctx: CommandContext, query: string): PaletteG
     const path = groupPath(command)
     // Search the group path too, so typing "export" finds File ▸ Export's rows even
     // when a preset's own label ("Markdown (.md)") never says the word.
-    const score = fuzzyMatchScore(query, `${path} ${label}`)
-    if (score === null) continue
-
-    let group = groups.get(path)
-    if (!group) {
-      group = { path, rows: [] }
-      groups.set(path, group)
-    }
-    group.rows.push({ command, label })
+    const inPath = fuzzyMatchScore(query, `${path} ${label}`)
+    if (inPath === null) continue
+    found.push({ path, row: { command, label }, score: Math.min(inPath, fuzzyMatchScore(query, label) ?? inPath) })
+  }
+  const groups = new Map<string, PaletteGroup>()
+  for (const { path, row } of found.sort((a, b) => a.score - b.score)) {
+    const group = groups.get(path)
+    if (group) group.rows.push(row)
+    else groups.set(path, { path, rows: [row] })
   }
   return [...groups.values()]
 }

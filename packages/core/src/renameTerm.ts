@@ -33,7 +33,7 @@
  * nothing changed is not one of them.
  */
 import { type StudioDocument } from './document'
-import { replaceAll } from './editsInPlace'
+import { inASentence, replaceAll } from './editsInPlace'
 
 /** One document the word changed in, as a reader of the list needs it. */
 export interface TermRenamePlace {
@@ -54,14 +54,6 @@ export interface TermRenameResult extends TermRenamePlace {
 export interface TermRenameInput {
   document: StudioDocument
   title: string
-}
-
-/** A name that starts with an article, with the article's first letter in the other case; null for
- *  any other name. */
-export function inASentence(name: string): string | null {
-  const words = name.trim()
-  const first = words.charAt(0)
-  return /^(the|an?)\s+\S/i.test(words) ? (first === first.toLowerCase() ? first.toUpperCase() : first.toLowerCase()) + words.slice(1) : null
 }
 
 /**
