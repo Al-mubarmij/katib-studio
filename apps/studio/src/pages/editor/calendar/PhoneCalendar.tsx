@@ -82,8 +82,7 @@ export function PhoneCalendar({ back }: { back: TopBarBack }) {
     <div key={post.id} data-post={post.id} className={cn('cal-row', drag?.id === post.id && 'is-lifted')} role="presentation">
       <ListRow
         glyph={<span className="cal-row__hour">{post.hour && words.hour(post.hour)}</span>}
-        title={<bdi>{post.title}</bdi>}
-        titleText={post.title}
+        title={post.title}
         detail={<Facts facts={underTitle(post)} />}
         value={post.stage.label}
         label={[post.title, ...(post.hour ? [words.hour(post.hour)] : []), ...underTitle(post), post.stage.label].join(', ')}
