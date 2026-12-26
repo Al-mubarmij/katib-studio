@@ -294,9 +294,10 @@ export type PublishCheckSpec =
   /**
    * A part the Format declares that this document has no section for at all. Names the
    * roles by `Format.structureTemplate`'s own ids, so the sentence uses the pack's own
-   * label for the part and a Format without that role is skipped.
+   * label for the part and a Format without that role is skipped. With `beside`, only a
+   * document that has something written in that part: a picture's alt text (ADR 0258).
    */
-  | { readonly id: 'missing-part'; readonly roleIds: readonly string[] }
+  | { readonly id: 'missing-part'; readonly roleIds: readonly string[]; readonly beside?: string }
   /** A named brief line with nothing written in it. */
   | { readonly id: 'empty-brief-field'; readonly fieldIds: readonly string[] }
   /** A promise set up in the writing and not paid off. */
@@ -1977,6 +1978,7 @@ function runHandoffCheck(
     // guessing which sentence is a claim. A role the Format does not declare is skipped
     // in silence, so the same check is inert on a Format built differently.
     case 'missing-part':
+      if (check.beside && !document.sections.some(({ role, body }) => role === check.beside && body.trim())) return []
       return check.roleIds
         .filter((roleId) => (format?.structureTemplate ?? []).some((slot) => slot.role === roleId))
         .filter((roleId) => !document.sections.some((section) => section.role === roleId))

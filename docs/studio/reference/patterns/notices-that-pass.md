@@ -93,6 +93,8 @@ Every message the studio shows, as ADR 0237 C-4 left it: its words, with each va
 | Sorry, your documents could not be searched. | inline, in place of the results' count, under the search field (on a phone, in place of the results) | Search, in the Library | `StudioProvider.tsx`, `searchLibrary`; `SearchResults.tsx`, `PhoneLibrary.tsx` |
 | Sorry, a new document could not be created. | stays | New document | `StudioProvider.tsx`, `createDocument` |
 | “[title]” is now its own document in this project. | toast with View document | Make a Short its own document | `StudioProvider.tsx`, `promoteShort` |
+| [Caption / Post] copied. | toast | Copy caption and Copy post (ADR 0258) | `calendar/PostCounts.tsx` |
+| The [caption / post] could not be copied. | stays | The same, when the browser refuses the clipboard | `calendar/PostCounts.tsx` |
 | View document | the action on the line above (row 5) | Goes to the new document | `StudioProvider.tsx`, `promoteShort` |
 | Sorry, that Short could not be made into a document. | stays | The same, when it fails | `StudioProvider.tsx`, `promoteShort` |
 | Started from “[title]”. | toast | A new document from this one | `StudioProvider.tsx`, `newFromScript` |

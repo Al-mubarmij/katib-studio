@@ -17,7 +17,7 @@ import { useWrites } from '@/shared/projectLimit'
 import { Tooltip } from '@/shared/Tooltip'
 import type { ReadBesidePaneProps } from '../materials/ReadBesidePane'
 import { useType } from '../typeParts'
-import { BesidePane } from './BesidePane'
+import { BesidePane } from '../typeViews/BesidePane'
 import { guestOfPane, putInTopic, showGuests } from './guest'
 import { useSaved } from './saved'
 

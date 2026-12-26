@@ -44,6 +44,7 @@ import {
 import { MESSAGE_PAGE, placeOf, POST_FORMAT_IDS, POST_STAGES } from '@katib/packs/posts'
 import { infoNotice } from '@/features/session/notice'
 import { useStudio } from '@/features/session/StudioProvider'
+import { currentWindowClass } from '@/shared/useCompactShell'
 import { useType } from '../typeParts'
 import { changed, useHeldPages } from '../typeViews/heldPages'
 
@@ -174,8 +175,11 @@ export function useMonth() {
     moved,
     undoMove,
     change,
+    /** Opens a post, the caret after the words of its first part; on a phone at its top, with no keyboard. */
     open: (id: string) => {
-      if (id === openId) acts?.showView(null)
+      const first = posts.find((post) => post.id === id)?.doc.sections[0]
+      if (acts && first && currentWindowClass() !== 'compact') acts.goToSection(id, first.id, { start: first.body.length, end: first.body.length })
+      else if (id === openId) acts?.showView(null)
       else void openDocument(id)
     },
     note: (day: Day, note: string) => changeProject((project) => withDayNote(project, day, note)),

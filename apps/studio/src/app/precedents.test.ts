@@ -444,7 +444,7 @@ const FROM_PATTERN: readonly string[] = [
   'pages/editor/podcast/QuestionsBeside.tsx',
   // A guest in an episode's rows, their page beside it and the sheet they are sent (P-2b), from
   // `a-guests-sheet.md`; and the pane the questions and a guest's page share.
-  'pages/editor/podcast/BesidePane.tsx',
+  'pages/editor/typeViews/BesidePane.tsx',
   'pages/editor/podcast/GuestBeside.tsx',
   'pages/editor/podcast/GuestRow.tsx',
   'pages/editor/podcast/GuestSheet.tsx',

@@ -16,6 +16,7 @@ import type { Format, PublishRecipe } from '@katib/core'
 import type { BriefProfile } from './briefProfiles'
 import type { DeliverablesProfile } from './deliverableSpecs'
 import type { HelpPage } from './helpPage'
+import type { PreviewFrame } from './previewFrames'
 import type { ProjectType } from './projectTypes'
 import type { PublishRecipeVocabOverlay } from './publishRecipeVocab'
 
@@ -29,6 +30,8 @@ export interface TypeData {
   recipe?: PublishRecipe
   /** The recipe's words in another delivery language, by its code. */
   recipeIn?: Readonly<Record<string, PublishRecipeVocabOverlay>>
+  /** The frames its Formats are previewed in (`previewFrames.ts`). */
+  frames?: readonly PreviewFrame[]
   /** Its own pages of Help, after the studio's. */
   help?: readonly HelpPage[]
 }

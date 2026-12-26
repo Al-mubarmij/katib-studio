@@ -307,7 +307,7 @@ export function publishIndexHtml(options: PublishIndexOptions): string {
                         .map((cap) =>
                           formatChromeTemplate(chrome.index.capTemplate, {
                             max: localizeDigits(cap.max.toLocaleString('en-US'), language),
-                            unit: chrome.index.capUnitWords[cap.countedIn ?? 'graphemes'],
+                            unit: chrome.index.capUnitWords[!cap.countedIn || cap.countedIn === 'x' ? 'graphemes' : cap.countedIn],
                           }),
                         )
                         .join(' ')

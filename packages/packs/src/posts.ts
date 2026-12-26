@@ -4,9 +4,9 @@
  * Campaign's records (`lateTypes.ts`) and never at the start.
  *
  * A PLATFORM IS A ROW HERE. Another joins once its own published limits have been read
- * (`research/social-caption-published-limits.md`). No kind carries a limit yet: each platform counts
- * in its own way, and a count that is not the platform's is not shown (C10-3). X's thread keeps the
- * one it already had.
+ * (`research/social-caption-published-limits.md`). What a platform publishes of a post's length is
+ * its `counts`, each in the unit it counts in, and what it does not publish has none. X's thread
+ * carries its limit on each of its parts, as a video's does.
  *
  * A carousel's slides and a film's rows are sections one after another until they have their own
  * shapes on the page (C10-4, C10-5): a film's row is what is seen, the words on screen and the words
@@ -17,10 +17,12 @@
  * accessibility trade; the others say plainly what the part is. No name was found for one post of a
  * thread (`research/arabic-section-role-words.md`), so it is «منشور», and its heading starts empty.
  */
-import type { CheckId, Format, PublishItem, SectionSlot, StructurePart } from '@katib/core'
+import type { CheckId, Format, LengthCap, PublishItem, SectionSlot, StructurePart } from '@katib/core'
+import { AD_FRAMES } from './adFrames'
 import { CALENDAR_HELP } from './campaignHelp'
 import { CAMPAIGN_PUBLISH_RECIPE_VOCAB_AR } from './campaignRecipeArabic'
-import { ON_EVERY_FORMAT, THREAD_FORMAT } from './formats'
+import { ON_EVERY_FORMAT, THREAD_FORMAT, X_POST_CAP } from './formats'
+import type { PostFrame, PreviewFrame } from './previewFrames'
 import type { ProjectDocumentsNode } from './projectTypes'
 
 /** The page whose pillars are what posts are about, and the role a pillar has on it. Here, so that the
@@ -68,6 +70,57 @@ const CHECKS: readonly CheckId[] = [
   ...ON_EVERY_FORMAT,
 ]
 
+/* ---- How each is drawn in its feed ------------------------------------------------------- */
+
+const PICTURE_PLATE = { on: [ON_PICTURE.role, SLIDE.role], shows: [PICTURE.role] }
+const FILM_PLATE = { on: [ON_SCREEN.role], shows: [SEEN.role] }
+
+/** No platform says where it folds a caption: two lines is this studio's own number. */
+const frame = (id: string, label: string, post: PostFrame): PreviewFrame => ({ id: `preview.${id}`, kind: 'post', label, post })
+const INSTAGRAM_FEED = frame('instagram-feed', 'Instagram feed', { words: [CAPTION.role], account: true, plate: PICTURE_PLATE, fold: 2 })
+const INSTAGRAM_REEL = frame('instagram-reel', 'Instagram reel', { words: [CAPTION.role], plate: FILM_PLATE, fold: 2 })
+const X_POST = frame('x-post', 'X post', { words: [WORDS.role], account: true, plate: { ...PICTURE_PLATE, ifShown: true } })
+const X_THREAD_FRAME = frame('x-thread', 'X thread', { words: ['hook', 'point', 'cta'], account: true })
+const TIKTOK_FEED = frame('tiktok-feed', 'TikTok feed', { words: [CAPTION.role], plate: FILM_PLATE, fold: 2 })
+const SPOTLIGHT = frame('snapchat-spotlight', 'Snapchat Spotlight', { words: [CAPTION.role], plate: FILM_PLATE, fold: 2 })
+
+/** Every frame of the Campaign's: its ads' (ADR 0233) and its posts'. */
+export const CAMPAIGN_FRAMES: readonly PreviewFrame[] = [...AD_FRAMES, INSTAGRAM_FEED, INSTAGRAM_REEL, X_POST, X_THREAD_FRAME, TIKTOK_FEED, SPOTLIGHT]
+
+const drawnIn = ({ id }: PreviewFrame) => ({ previewLenses: [id, 'preview.outline'] })
+
+/* ---- How long each part may be ------------------------------------------------------------ */
+
+/** What a platform publishes of a post's length: each part's, by its role, and how many hashtags and
+ *  accounts its words may hold. `research/social-caption-published-limits.md` has every page. */
+export interface PostCounts {
+  parts: Readonly<Record<string, LengthCap>>
+  hashtags?: LengthCap
+  mentions?: LengthCap
+}
+
+const INSTAGRAM_LIMITS = 'Instagram Platform, IG User Media: “Maximum 2200 characters, 30 hashtags, and 20 @ tags.” (read 2026-12-26). It does not say how it counts a character.'
+const INSTAGRAM_COUNTS: PostCounts = {
+  parts: {
+    [CAPTION.role]: { max: 2200, limitSource: INSTAGRAM_LIMITS },
+    [ALT_TEXT.role]: { max: 1000, limitSource: 'Instagram Platform, IG User Media: “Alternative text, up to 1000 character, for an image.” (read 2026-12-26)' },
+  },
+  hashtags: { max: 30, limitSource: INSTAGRAM_LIMITS },
+  mentions: { max: 20, limitSource: INSTAGRAM_LIMITS },
+}
+const X_COUNTS: PostCounts = {
+  parts: {
+    [WORDS.role]: X_POST_CAP,
+    [ALT_TEXT.role]: { max: 1000, limitSource: 'X API, Create media metadata: the alt text is given a “maxLength” of 1000 (read 2026-12-26).' },
+  },
+}
+const TIKTOK_COUNTS: PostCounts = {
+  parts: { [CAPTION.role]: { max: 2200, countedIn: 'utf16', limitSource: 'TikTok for Developers, Direct Post: “Maximum: 2,200 UTF-16 runes.” (read 2026-12-26)' } },
+}
+const SPOTLIGHT_COUNTS: PostCounts = {
+  parts: { [CAPTION.role]: { max: 160, limitSource: 'Snap for Developers, Public Profile API: a Spotlight’s description “can be up to a 160 characters and can include hashtags” (read 2026-12-26).' } },
+}
+
 /** What a post of any kind has in common. */
 const POST = {
   family: 'social',
@@ -80,10 +133,12 @@ const POST = {
   partsInLanguage: true,
 } as const satisfies Partial<Format>
 
-/** `starts` are the parts a new one opens with; `offers` are every part it may have. */
-const kind = (id: string, label: string, starts: readonly Part[], offers: readonly Part[] = starts): Format =>
+/** `drawn` is the feed it is seen in, or null; `starts` are the parts a new one opens with; `offers` are
+ *  every part it may have. */
+const kind = (id: string, label: string, drawn: PreviewFrame | null, starts: readonly Part[], offers: readonly Part[] = starts): Format =>
   ({
     ...POST,
+    ...(drawn && drawnIn(drawn)),
     id: `format.${id}`,
     label,
     lengthUnit: 'words',
@@ -109,6 +164,7 @@ const STORIES = [SEEN, ON_SCREEN, SAID, TO_TAP]
 const X_THREAD: Format = {
   ...THREAD_FORMAT,
   ...POST,
+  ...drawnIn(X_THREAD_FRAME),
   id: 'format.x-thread',
   label: 'X · Thread',
   structureIn: {
@@ -121,32 +177,35 @@ const X_THREAD: Format = {
 } as Format
 
 /** The four platforms and their kinds, in the order the menus list them. */
-export const POST_PLATFORMS: readonly { id: string; label: string; kinds: readonly { label: string; format: Format }[] }[] = [
+export const POST_PLATFORMS: readonly { id: string; label: string; counts: PostCounts; kinds: readonly { label: string; format: Format }[] }[] = [
   {
     id: 'instagram',
     label: 'Instagram',
+    counts: INSTAGRAM_COUNTS,
     kinds: [
-      { label: 'Post', format: kind('instagram-post', 'Instagram · Post', [CAPTION], PICTURED) },
-      { label: 'Carousel', format: kind('instagram-carousel', 'Instagram · Carousel', [SLIDE, SLIDE, CAPTION], [SLIDE, CAPTION, PICTURE, ALT_TEXT, FIRST_COMMENT]) },
-      { label: 'Reel', format: kind('instagram-reel', 'Instagram · Reel', FILM, [...FILM, FIRST_COMMENT]) },
-      { label: 'Stories', format: kind('instagram-stories', 'Instagram · Stories', [SEEN, ON_SCREEN], STORIES) },
+      { label: 'Post', format: kind('instagram-post', 'Instagram · Post', INSTAGRAM_FEED, [CAPTION], PICTURED) },
+      { label: 'Carousel', format: kind('instagram-carousel', 'Instagram · Carousel', INSTAGRAM_FEED, [SLIDE, SLIDE, CAPTION], [SLIDE, CAPTION, PICTURE, ALT_TEXT, FIRST_COMMENT]) },
+      { label: 'Reel', format: kind('instagram-reel', 'Instagram · Reel', INSTAGRAM_REEL, FILM, [...FILM, FIRST_COMMENT]) },
+      { label: 'Stories', format: kind('instagram-stories', 'Instagram · Stories', null, [SEEN, ON_SCREEN], STORIES) },
     ],
   },
   {
     id: 'x',
     label: 'X',
+    counts: X_COUNTS,
     kinds: [
-      { label: 'Post', format: kind('x-post', 'X · Post', [WORDS], [WORDS, ON_PICTURE, PICTURE, ALT_TEXT]) },
+      { label: 'Post', format: kind('x-post', 'X · Post', X_POST, [WORDS], [WORDS, ON_PICTURE, PICTURE, ALT_TEXT]) },
       { label: 'Thread', format: X_THREAD },
     ],
   },
-  { id: 'tiktok', label: 'TikTok', kinds: [{ label: 'Video', format: kind('tiktok-video', 'TikTok · Video', FILM) }] },
+  { id: 'tiktok', label: 'TikTok', counts: TIKTOK_COUNTS, kinds: [{ label: 'Video', format: kind('tiktok-video', 'TikTok · Video', TIKTOK_FEED, FILM) }] },
   {
     id: 'snapchat',
     label: 'Snapchat',
+    counts: SPOTLIGHT_COUNTS,
     kinds: [
-      { label: 'Spotlight', format: kind('snapchat-spotlight', 'Snapchat · Spotlight', FILM) },
-      { label: 'Stories', format: kind('snapchat-stories', 'Snapchat · Stories', [SEEN, ON_SCREEN], STORIES) },
+      { label: 'Spotlight', format: kind('snapchat-spotlight', 'Snapchat · Spotlight', SPOTLIGHT, FILM) },
+      { label: 'Stories', format: kind('snapchat-stories', 'Snapchat · Stories', null, [SEEN, ON_SCREEN], STORIES) },
     ],
   },
 ]
@@ -171,7 +230,7 @@ export const CALENDAR_ITEM: PublishItem = {
 }
 
 /** Where a post goes. A Thread made before the kinds were goes where X's do. */
-export function placeOf(formatId: string): { platform: { id: string; label: string }; kind: string; formatId: string } | null {
+export function placeOf(formatId: string): { platform: { id: string; label: string; counts: PostCounts }; kind: string; formatId: string } | null {
   const id = formatId === THREAD_FORMAT.id ? X_THREAD.id : formatId
   for (const platform of POST_PLATFORMS) {
     const found = platform.kinds.find(({ format }) => format.id === id)

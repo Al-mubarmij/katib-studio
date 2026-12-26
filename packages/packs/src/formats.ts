@@ -429,26 +429,21 @@ export const NEWSLETTER_FORMAT: Format = {
  * the writer reads the number and then counts by eye. `SectionSlot.cap` is the field
  * that was missing, and every post of a thread is a slot with this cap on it.
  *
- * TWO honest labels ride with it, and neither is optional.
- *
  * The POSTURE is declared, and it is the one destination posture this studio has a
  * checked source for: `research/newsletter-and-thread-tools.md` (2026-08-28) found
  * that for X, Threads, Bluesky and Mastodon alike "every POST is a hard,
  * platform-enforced, PER-UNIT limit", validated before publishing. YouTube's is not
  * declared, because no such statement was reachable for it.
  *
- * The COUNTING is an approximation and the sentence says so. The same entry records
- * that Bluesky and Threads count grapheme clusters — "what you see is what's
- * counted" — while X uses its own weighted method. The studio does not have X's
- * algorithm and will not invent one, so it counts what a reader counts and states
- * plainly that X's own count may differ. An honest labelled proxy, the same posture
- * the speaking clock takes (ADR 0004, ADR 0042 §1).
+ * The COUNTING is X's own (ADR 0258): an emoji is two and a web address 23, by the library X
+ * publishes for it (`@katib/core/xCount`). Bluesky and Threads count grapheme clusters instead.
  */
-const X_POST_CAP: LengthCap = {
+export const X_POST_CAP: LengthCap = {
   max: 280,
   unit: 'chars',
+  countedIn: 'x',
   limitSource:
-    'X’s post limit is 280 characters on a standard account (checked 2026-08-28). X weighs some characters differently, so its own count may differ from this one.',
+    'X’s post limit is 280 characters on a standard account. X counts an emoji as two and a link as 23 (checked 2026-12-26).',
   posture: 'refuses',
   postureSource:
     'A post over the limit cannot be published; it is not trimmed (checked 2026-08-28).',
@@ -487,7 +482,8 @@ export const THREAD_FORMAT: Format = {
   // A thread has no spoken clock and no shorts cut from it, so the two lanes it keeps are
   // the ones with no other home: named lanes across the posts, and the alternates.
   timelineLanes: ['threads', 'takes'],
-  previewLenses: ['preview.outline'],
+  // Drawn as X shows it where the Campaign's frames are, which come with a Campaign (`posts.ts`).
+  previewLenses: ['preview.x-thread', 'preview.outline'],
   shipPresets: ['export.plaintext'],
   repurposeTargets: [],
   // The same reason the Short and the Newsletter declare it (ADR 0037 §3): a thread cut

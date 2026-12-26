@@ -32,8 +32,6 @@ import {
 } from 'react'
 import type { EditorView } from 'prosemirror-view'
 import {
-  capCount,
-  capSentence,
   deliverablesOf,
   documentIsPredominantlyArabic,
   linkedMaterialsFor,
@@ -134,6 +132,7 @@ import {
   type CanvasFind,
   type CanvasMarkVisibility,
 } from './chrome'
+import { useCapSentence } from '../capSentence'
 import { useType } from '../typeParts'
 import { type PhoneSectionLine, type SectionToolsHandlers, type SectionToolsInfo } from './sectionTools'
 import { type CanvasDoc } from './sync'
@@ -639,6 +638,7 @@ export function ProseCanvas({
   // What each section's tool row is showing. Every fact comes from its existing owner:
   // takes from the provider and source lineage from the core document query.
   const canChange = roleLimit(liveRole, 'edit') === null
+  const lengthOf = useCapSentence(phone ? activeFormat?.structureTemplate.find((slot) => slot.cap)?.cap : undefined)
   const sectionInfo = useMemo(() => {
     const map = new Map<string, SectionToolsInfo>()
     for (const section of sections) {
@@ -652,7 +652,7 @@ export function ProseCanvas({
       map.set(section.id, {
         label: section.title || 'Untitled section',
         ...(phone ? { roleWord: marker(section) } : {}),
-        ...(cap ? { capLine: capSentence(capCount(section.body, cap), cap.unit) } : {}),
+        ...(cap && lengthOf(section, cap) ? { capLine: lengthOf(section, cap)! } : {}),
         ...(phone && own?.smallLine?.(section.id) ? { typeLine: own.smallLine(section.id)! } : {}),
         reel: section.reel === true,
         // The count includes the live version, because that is what a writer counts.
@@ -665,7 +665,7 @@ export function ProseCanvas({
       })
     }
     return map
-  }, [activeDocument, sections, takesForSection, activeSolo, phone, activeFormat, marker, outlineFilter, phoneLine, canChange, own])
+  }, [activeDocument, sections, takesForSection, activeSolo, phone, activeFormat, marker, outlineFilter, phoneLine, canChange, own, lengthOf])
 
   // The handle the canvas hands back, so a chip can put the writer in a section.
   // A ref, because the tool-row handlers below are built before the editor exists.

@@ -24,6 +24,8 @@
     "./passageChecks": "./src/passageChecks.ts",
     "./passageVariety": "./src/passageVariety.ts",
     "./shownNumerals": "./src/shownNumerals.ts",
+    "./postText": "./src/postText.ts",
+    "./xCount": "./src/xCount.ts",
     "./pageComments": "./src/pageComments.ts",
     "./bidiIsolate": "./src/bidiIsolate.ts",
     "./canvasSchema": "./src/canvasSchema.ts",

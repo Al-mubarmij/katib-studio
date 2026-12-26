@@ -435,8 +435,7 @@ function PreviewScreen({ profile, frame, tempo, onDone }: LensScreenProps) {
       ) : frame ? (
         <div className="phone-preview__card">
           <lenses.AdCard document={activeDocument} project={activeProject} frame={frame} onPick={onDone} />
-          <p className="w-note phone-preview__note">{frame.note}</p>
-          <p className="w-note phone-preview__note">{frame.noteSource}</p>
+          {[frame.note, frame.noteSource].map((note) => note && <p key={note} className="w-note phone-preview__note">{note}</p>)}
         </div>
       ) : null}
     </FullScreen>

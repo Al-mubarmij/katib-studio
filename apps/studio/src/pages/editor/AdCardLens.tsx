@@ -1,7 +1,10 @@
+import { Suspense, lazy } from 'react'
 import { firstStrongDirection, inShownNumerals, outgoingOf, type Format, type Project, type Section, type StudioDocument } from '@katib/core'
 import { type PreviewFrame } from '@katib/packs'
 import { Bidi, autoDir } from '@katib/ui'
 import './adCards.css'
+
+const PostFeed = lazy(() => import('./calendar/PostFeed').then((m) => ({ default: m.PostFeed })))
 
 /**
  * THE AD CARD LENS (ADR 0233) — the ad set read as the search result or the feed post
@@ -265,6 +268,13 @@ function FeedCard({
 /** The card the frame declares, drawn from the writer's own lines: the lens's, and a phone's
  *  full screen's under a bar that already names the frame (§6.18). */
 export function AdCard({ document: typed, project, frame, onPick }: Omit<AdCardLensProps, 'format'>) {
+  // A post's feed is its own drawing (ADR 0258), the one that stands beside it where there is room.
+  if (frame.post)
+    return (
+      <Suspense fallback={null}>
+        <PostFeed document={typed} project={project} frame={{ ...frame, post: frame.post }} />
+      </Suspense>
+    )
   const document = inShownNumerals(typed, outgoingOf(project).numerals)
   return frame.kind === 'search-result-card' ? (
     <SearchResultCard document={document} frame={frame} onPick={onPick} />
@@ -282,8 +292,8 @@ export function AdCardLens({ document, project, frame, onPick }: AdCardLensProps
           stand for — then where those facts come from and when they were read. Both
           sentences are the frame record's own, so the card and the pack cannot say two
           different things (the packaging preview's blurb, same placement and classes). */}
-      <p className="w-note ad-lens__note">{frame.note}</p>
-      <p className="w-note ad-lens__note">{frame.noteSource}</p>
+      {frame.note ? <p className="w-note ad-lens__note">{frame.note}</p> : null}
+      {frame.noteSource ? <p className="w-note ad-lens__note">{frame.noteSource}</p> : null}
     </div>
   )
 }

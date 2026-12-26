@@ -11,8 +11,6 @@ import {
 } from 'react'
 import {
   anchorForSection,
-  capCount,
-  capSentence,
   clockTempos,
   countWords,
   cutTakesFor,
@@ -94,6 +92,7 @@ import { type MenuBarAction, type MenuBarItem } from './MenuBar'
 import { startPulse } from './pulse'
 import type { MotifsGroupProps } from './motifsGroup'
 import type { SourcesGroupProps } from './sourcesGroup'
+import { useCapSentence } from './capSentence'
 import { useFetched } from './useFetched'
 import { RUNTIME_TARGET_LABEL } from './RuntimeTargetPointer'
 import { type CanvasBodySelection } from './canvas/useProseCanvas'
@@ -1689,14 +1688,14 @@ export function SectionStageRow({ section, format }: { section: Section; format:
  */
 function SectionCapRow({ section, format }: { section: Section; format: Format | null }) {
   const cap = format?.structureTemplate.find((slot) => slot.role === section.role)?.cap
+  const lengthOf = useCapSentence(cap)
   if (!cap) return null
-  const count = capCount(section.body, cap)
   return (
     <>
       {/* No colour and no is-over class: the SENTENCE changes ("6 characters too many
           of 280"), which is the studio's rule everywhere a count meets a cap and the
           only version a screen-magnifier user can read (WCAG 1.4.1). */}
-      <Row label="Length">{capSentence(count, cap.unit)}</Row>
+      <Row label="Length">{lengthOf(section, cap)}</Row>
       {/* Whose limit it is, under the number, exactly as the packaging fields do it. */}
       <p className="w-note ed-insp-note">{cap.limitSource}</p>
     </>

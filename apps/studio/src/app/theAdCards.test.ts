@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import {
-  PREVIEW_FRAMES,
   findFormat,
   listFormats,
   previewFrameFor,
   type PreviewFrame,
 } from '@katib/packs'
+import { CAMPAIGN_FRAMES, POST_FORMAT_IDS } from '@katib/packs/posts'
+
+const AD_FRAMES = CAMPAIGN_FRAMES.filter(({ kind }) => kind !== 'post')
 
 /**
  * THE TWO AD FRAMES, AS DATA (ADR 0233).
@@ -23,7 +25,7 @@ const AD_FORMAT_IDS = [
   'format.meta-ad',
 ] as const
 
-describe('the ad Formats declare their frame, and only they do (ADR 0233)', () => {
+describe('the ad Formats declare their frame, and only they and the posts do (ADR 0233, ADR 0258)', () => {
   it('every ad Format names a frame that resolves', () => {
     for (const id of AD_FORMAT_IDS) {
       const format = findFormat(id)
@@ -42,7 +44,9 @@ describe('the ad Formats declare their frame, and only they do (ADR 0233)', () =
     const ads = new Set<string>(AD_FORMAT_IDS)
     for (const format of listFormats()) {
       if (ads.has(format.id)) continue
-      expect(previewFrameFor(format), `${format.id} reached a card`).toBeNull()
+      const frame = previewFrameFor(format)
+      if (POST_FORMAT_IDS.includes(format.id)) expect(frame?.kind ?? 'post', format.id).toBe('post')
+      else expect(frame, `${format.id} reached a card`).toBeNull()
     }
     // And nothing at all for a document with no Format open.
     expect(previewFrameFor(null)).toBeNull()
@@ -53,20 +57,20 @@ describe('every frame says what it is drawn from and where that came from', () =
   const isSentence = (text: string) => text.trim().endsWith('.') && text.trim().length > 40
 
   it('the note and its source are full sentences', () => {
-    for (const frame of PREVIEW_FRAMES) {
-      expect(isSentence(frame.note), `${frame.id} note`).toBe(true)
-      expect(isSentence(frame.noteSource), `${frame.id} noteSource`).toBe(true)
+    for (const frame of AD_FRAMES) {
+      expect(isSentence(frame.note!), `${frame.id} note`).toBe(true)
+      expect(isSentence(frame.noteSource!), `${frame.id} noteSource`).toBe(true)
     }
   })
 
   it('every kind is one of the two this unit built', () => {
-    for (const frame of PREVIEW_FRAMES) {
+    for (const frame of AD_FRAMES) {
       expect(['search-result-card', 'feed-card']).toContain(frame.kind)
     }
   })
 
   it('a search frame declares how much shows and what joins it; the feed card declares neither', () => {
-    for (const frame of PREVIEW_FRAMES) {
+    for (const frame of AD_FRAMES) {
       if (frame.kind === 'search-result-card') {
         expect(frame.headlinesShown, `${frame.id} headlinesShown`).toBeGreaterThan(0)
         expect(frame.descriptionsShown, `${frame.id} descriptionsShown`).toBeGreaterThan(0)
@@ -81,7 +85,7 @@ describe('every frame says what it is drawn from and where that came from', () =
   })
 
   it('only Microsoft declares the underscore, because only Microsoft publishes it', () => {
-    const withUnderscore = PREVIEW_FRAMES.filter(
+    const withUnderscore = AD_FRAMES.filter(
       (frame: PreviewFrame) => frame.pathSpaces !== undefined,
     )
     expect(withUnderscore.map((frame) => frame.id)).toEqual(['preview.microsoft-search-result'])

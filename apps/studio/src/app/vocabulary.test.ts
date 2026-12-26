@@ -566,6 +566,8 @@ function sourceFiles(dir: string): string[] {
     // A test's own words are not writer-facing, and this file names the banned word
     // on purpose.
     if (/\.(test|spec)\.tsx?$/.test(entry)) continue
+    // X's list of domains and its published cases (ADR 0258): somebody else's data, which nobody reads.
+    if (entry === 'xCountDomains.ts' || entry === 'xCount.published.ts') continue
     out.push(full)
   }
   return out

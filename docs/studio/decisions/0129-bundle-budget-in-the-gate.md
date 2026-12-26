@@ -673,3 +673,9 @@ To pay for the start, a Campaign's Arabic recipe left its records, a type that a
 ## Addendum, 2026-12-26 (ADR 0259, C9-1) — a page kept when somebody returns from offline
 
 What tells two people about it, and what the client says of its offline steps, load with a shared project: `Shared project chunk` moves from **24.7 kB** to **25.3 kB** (25.17 measured), `Shared projects, all on-demand chunks` from **49.6 kB** to **50.2 kB** (50.09) and `Sharing client chunk` from **4.5 kB** to **4.55 kB** (4.52). The offline notice's words left the start for that chunk: `all JS a writer loads` stands at 346.91 of 347 kB.
+
+## Addendum, 2026-12-26 (ADR 0258, C10-3) — a post in its feed
+
+What an open post has beside it is fetched with the first post that opens, in chunks with a row each, outside `every JS chunk` and `every CSS file`: `A post's words as they are pasted, and X's count chunk` at **8.9 kB** (8.7 measured, of which 6.3 are X's list of domains), `A post as its feed draws it chunk` at **1.3 kB** (1.14) with its styles at **0.65 kB** (0.6), `The feed beside a post chunk` at **0.65 kB** (0.55) and `A post's counts and Copy chunk` at **1.4 kB** (1.28). `The Campaign's posts, Help and Arabic chunk` moves from **4 kB** to **5.7 kB** (5.53): it takes the three ad cards' records, which were in the start, with the posts' own frames and limits. `Read lenses chunk` moves from **19.6 kB** to **19.85 kB** (19.78), which draws a post's frame in the page's place.
+
+The ad cards' records leaving the start pay for the rest: no other limit moves. `entry JS` stands at 193.57 of 196 kB, everything a writer loads at 346.37 of 347, `every JS chunk` at 488.93 of 490, and `every CSS file` at 40.97 of 41.

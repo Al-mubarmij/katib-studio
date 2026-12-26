@@ -30,8 +30,6 @@
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   anchorForSection,
-  capCount,
-  capSentence,
   chromeCount,
   clockTempos,
   countWords,
@@ -83,6 +81,7 @@ import { roleInLists, roleLabel, rolesToChoose, shortCommentText, TypeRows, useL
 import { useTypeFacts, type TypePage } from '@/pages/editor/typeParts'
 import { type MenuBarAction, type MenuBarItem } from '@/pages/editor/MenuBar'
 import { useExactQuotes } from '@/pages/editor/useExactQuotes'
+import { useCapSentence } from '@/pages/editor/capSentence'
 import { useFetched } from '@/pages/editor/useFetched'
 import { startPulse } from '@/pages/editor/pulse'
 import { TabPanel, type TabSpec } from '@/pages/editor/TabStrip'
@@ -421,6 +420,7 @@ function SectionGroup({ section, tempo, push }: PhonePropertiesProps & { section
   const ladder = ladderFor(format?.sectionLadderId)
   const rung = ladder?.rungs.find((candidate) => candidate.id === section.stage)
   const cap = format?.structureTemplate.find((slot) => slot.role === section.role)?.cap
+  const lengthOf = useCapSentence(cap)
   const marked = section.reel === true
   const reelable = activeFormat?.reelCapable === true
   return (
@@ -437,7 +437,7 @@ function SectionGroup({ section, tempo, push }: PhonePropertiesProps & { section
       ) : null}
       <TypeRows at="section" section={section} tempo={tempo} push={(page) => push({ kind: 'type', page })} />
       <FactRow label="Words" value={chromeCount(countWords(section.body))} />
-      {cap ? <FactRow label="Length" value={capSentence(capCount(section.body, cap), cap.unit)} /> : null}
+      {cap ? <FactRow label="Length" value={lengthOf(section, cap) ?? ''} /> : null}
       {isSpokenSurface(format) && !plansLengths(format) ? <FactRow label="Runtime" value={`≈ ${formatMinutes(runtimeMinutesForText(section.body, tempo))}`} /> : null}
       {activeDocument ? <Read of={activeDocument} section={section} /> : null}
       <TypeRows at="section-end" section={section} tempo={tempo} push={(page) => push({ kind: 'type', page })} />

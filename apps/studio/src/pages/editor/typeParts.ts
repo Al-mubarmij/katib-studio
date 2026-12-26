@@ -116,6 +116,9 @@ export interface TypeParts {
     rows: (acts: TypeActs, format: Format | null, studio: ReturnType<typeof useStudio>) => MenuBarItem[]
     /** Whether the document that is open has it: the pane is kept from one to the next while it does. */
     has: (id: string, format: Format | null, studio: ReturnType<typeof useStudio>) => boolean
+    /** The one a document of this Format stands beside until the writer closes it, where there is
+     *  room: at the desk, and on a tablet on its side. It is what Preview shows and hides there. */
+    standing?: (format: Format | null) => string | null
     Pane: ComponentType<ReadBesidePaneProps & { shown: string }>
   }
   /** What the project tree says beside a part of the show's pages, by the part's id. Drawn nowhere. */

@@ -578,9 +578,14 @@ verdicts above for Instagram, TikTok and X. "Read" means the page was opened and
 | TikTok video caption | "Maximum: 2,200 UTF-16 runes"; hashtags and mentions included | developers.tiktok.com, Direct Post | read |
 | TikTok photo post | title "Maximum: 90 UTF-16 runes"; description "Maximum: 4,000 UTF-16 runes"; at most 35 pictures | developers.tiktok.com, Photo Post | read |
 | X post | 280, weighted; every emoji counts 2; every link counts 23; attached pictures count 0; counted after NFC | docs.x.com, Counting Characters | read; agrees with `twitter-text` above |
-| X alt text; bio | 1,000; 160 | help.x.com | a search summary of the official page; the page itself answers 403 |
+| X alt text | the text's schema has `maxLength: 1000` | docs.x.com, Create media metadata | read |
+| X bio | 160 | help.x.com | a search summary of the official page; the page itself answers 403 |
 | Snapchat Spotlight | a description "can be up to a 160 characters and can include hashtags"; the film 5 to 300 seconds | developers.snap.com, Public Profile API, Asset Management | read |
 | Snapchat Stories | a Story sent to a Public Profile takes no description; a Saved Story's title is "Limited to 45 characters" | same | read |
+
+Instagram does not say how it counts a character; the studio counts the ones a reader sees. A picture in its feed
+"Must be within a 4:5 to 1.91:1 range" (developers.facebook.com, read). X's own example of an emoji, "Hello, world! 👋", counts 16
+(docs.x.com, read), and `twitter-text`'s published cases, 24 counts and 96 addresses, are the studio's tests of its count.
 
 Still without a source of the platform's own: where Instagram and TikTok cut a caption in the feed (125 is a
 convention, not a published number) and the length of an Instagram or TikTok bio.

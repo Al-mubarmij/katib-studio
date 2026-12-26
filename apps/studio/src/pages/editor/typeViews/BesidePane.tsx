@@ -1,7 +1,8 @@
 /**
- * THE PANE BESIDE AN EPISODE HOLDING SOMETHING OF THE SHOW'S (ADR 0238): its questions or a guest's
- * page, where a material is read, and on a phone the sheet over the lower half of the page. The menu
- * of its title goes to the others and to the materials.
+ * THE PANE BESIDE THE PAGE HOLDING SOMETHING OF THE TYPE'S OWN, where a material is read: the show's
+ * questions or a guest's page beside an episode (ADR 0238), and the feed beside a post (ADR 0258). On
+ * a phone it is the sheet over the lower half of the page. The menu of its title goes to the others
+ * and to the materials.
  *
  * Precedent: `reference/patterns/the-reading-pane-beside-the-editor.md`, and the sheet of
  * `reference/patterns/reading-a-second-document-beside-the-writing.md`.

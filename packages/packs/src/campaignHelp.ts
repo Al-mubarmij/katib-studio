@@ -6,7 +6,7 @@ export const CALENDAR_HELP: HelpPage = {
   title: 'A campaign’s posts',
   summary: 'The posts for Instagram, X, TikTok and Snapchat, each on the day it goes out.',
   section: 'The pipeline',
-  keywords: ['campaign', 'calendar', 'post', 'social', 'month', 'instagram', 'carousel', 'reel', 'stories', 'tiktok', 'snapchat', 'spotlight', 'thread', 'caption', 'pillar', 'idea', 'schedule', 'csv'],
+  keywords: ['campaign', 'calendar', 'post', 'social', 'month', 'instagram', 'carousel', 'reel', 'stories', 'tiktok', 'snapchat', 'spotlight', 'thread', 'caption', 'pillar', 'idea', 'schedule', 'csv', 'preview', 'feed', 'copy', 'hashtags', 'characters', 'alt text'],
   blocks: [
     {
       kind: 'para',
@@ -35,6 +35,20 @@ export const CALENDAR_HELP: HelpPage = {
           term: 'Note',
           note: 'A few words on a day, such as the day you open. Press + on the day, then Add note.',
           phone: { note: 'A few words on a day, such as the day you open. Tap the day, then More, then Add note.' },
+        },
+        {
+          term: 'The feed',
+          note: 'Beside an open post, the post as its feed shows it, the caption cut short with more to open it. Preview hides the feed and shows it again.',
+          phone: { note: 'In a post, tap More, then View options, then Preview, to see the post as its feed shows it, the caption cut short with more to open it.' },
+        },
+        {
+          term: 'Counts',
+          note: 'In the Inspector, each part of the post against the limit its platform publishes. X counts an emoji as two characters and a link as 23.',
+          phone: { note: 'In Properties, each part of the post against the limit its platform publishes. X counts an emoji as two characters and a link as 23.' },
+        },
+        {
+          term: 'Copy caption',
+          note: 'Under the counts. It copies the whole caption with its line breaks, ready to paste. A thread has Copy post for each of its posts.',
         },
         {
           term: 'Stage',

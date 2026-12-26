@@ -485,3 +485,6 @@
 .cal-dot-day:active:not(.is-shown) {
   background-color: var(--w-press-surface);
 }
+.cal-copy {
+  margin-block-start: var(--w-space-2);
+}

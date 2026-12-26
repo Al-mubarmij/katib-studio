@@ -126,3 +126,11 @@ export const storedPost = (page: Page, id: string): Promise<Record<string, unkno
     db.close()
     return found
   }, id)
+
+/** Back to the month from an open post. A post's feed takes the Navigator's room where a window cannot hold
+ *  both (ADR 0258), and the Navigator's own button brings it back. */
+export async function toCalendar(page: Page): Promise<void> {
+  const row = page.getByRole('treeitem').filter({ has: page.locator('.pt-label', { hasText: /^Calendar$/ }) }).first()
+  if (!(await row.isVisible())) await page.getByRole('button', { name: 'Navigator', exact: true }).click()
+  await row.click()
+}

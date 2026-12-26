@@ -130,12 +130,13 @@ export type CapPosture =
 /**
  * What a destination counts, when the cap is a character cap.
  *
- * `graphemes` is the default and the honest one — user-perceived characters. The other
- * two exist because some destinations publish their number in those terms, and
+ * `graphemes` is the default and the honest one — user-perceived characters. The others
+ * exist because some destinations publish their number in those terms, and
  * counting a writer's Arabic against a byte limit as though it were characters would
- * tell them they have room they do not have.
+ * tell them they have room they do not have. `x` is X's own count, in which an emoji is two
+ * and a web address 23 (`xCount.ts`).
  */
-export type CountedIn = 'graphemes' | 'utf16' | 'bytes'
+export type CountedIn = 'graphemes' | 'utf16' | 'bytes' | 'x'
 
 /**
  * A maximum length somebody else publishes, with everything needed to state it

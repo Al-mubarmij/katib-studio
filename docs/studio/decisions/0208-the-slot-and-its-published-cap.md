@@ -1,6 +1,6 @@
 # ADR 0208 — The slot and its published cap
 
-- **Status:** Accepted
+- **Status:** Accepted; §2 amended by ADR 0258 (2026-12-26): X is counted as X counts
 - **Date:** 2026-09-04
 - **Numbering:** 0208, claimed on the `adr-numbers` ledger before this record was
   renumbered (ADR 0185). This unit was written as 0176 from a scan, and 0176 landed on
@@ -100,10 +100,11 @@ letter with a fatha is 1 (two UTF-16 units), a ZWJ family emoji is 1.
 This is not merely the honest choice. `newsletter-and-thread-tools.md` records that
 Bluesky and Threads count grapheme clusters in exactly these terms — "what you see is
 what's counted" — so it is also the shipped convention of the destinations that publish
-one. Where a destination's own method differs and is not published in enough detail to
-implement (X counts by its own weighted method), the studio counts what a reader counts
-and says in the cap's own source sentence that the destination's count may differ. An
-honest labelled proxy, the same posture the speaking clock takes (ADR 0042 §1).
+one. Where a destination publishes its own method, the studio counts by it: UTF-8 bytes
+(YouTube's description), UTF-16 units (TikTok) and X's weights, `countedIn: 'x'`, where an
+emoji is two and a link is 23 (`xCount.ts`, a port of X's own library with X's published
+cases as its tests; ADR 0258). X's table of domains makes that count large, so it is fetched
+on demand and there is no sentence until it is here.
 
 ### 3. A field carries EVERY cap its destination publishes, and the readout binds on the tightest
 

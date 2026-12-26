@@ -1,0 +1,110 @@
+/**
+ * A POST AS ITS FEED DRAWS IT (ADR 0258; the frames of ADR 0233): at a phone's width, the plate where
+ * the picture will be, and the words folded, which `more` opens. A thread is its posts one under
+ * another, whole, each with the room X leaves in it. The words are the ones Copy gives, drawn a line at
+ * a time in the direction each will be read in.
+ *
+ * Which parts stand where is the frame's record (`packs/src/posts.ts`), so no platform is named here. What
+ * the studio does not hold is a grey bar or an empty plate, as on the ad cards.
+ *
+ * Precedent: `reference/patterns/a-post-as-the-feed-draws-it.md`.
+ */
+import { useEffect, useRef, useState } from 'react'
+import { capSentence, firstStrongDirection, type LengthCap, type Project, type Section, type StudioDocument } from '@katib/core'
+import { autoDir } from '@katib/ui'
+import type { PostFrame, PreviewFrame } from '@katib/packs'
+import { formatFor } from '@katib/packs'
+import { asItGoesOut, countPasted, postText } from './asPasted'
+import './feed.css'
+
+interface PostFeedProps {
+  document: StudioDocument
+  project?: Pick<Project, 'metadata'> | null
+  frame: PreviewFrame & { post: PostFrame }
+}
+
+/** The side the words begin on: by the mark in front of them where there is one, else by their letters. */
+const sideOf = (words: string) => (words.startsWith('\u200F') ? 'rtl' : words.startsWith('\u200E') ? 'ltr' : (firstStrongDirection(words) ?? undefined))
+
+/** The words of a post, folded at so many lines where the frame folds. */
+function Words({ text, fold }: { text: string; fold?: number }) {
+  const words = useRef<HTMLDivElement>(null)
+  const [open, setOpen] = useState(false)
+  const [cut, setCut] = useState(false)
+  useEffect(() => {
+    const element = words.current
+    if (!element || !fold) return
+    // What is cut is what the browser cut, at the width the feed is drawn: no count foretells it.
+    const measure = () => setCut((was) => (element.classList.contains('feed-words--folded') ? element.scrollHeight > element.clientHeight + 1 : was))
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [text, fold, open])
+  const folded = fold !== undefined && !open
+  return (
+    <>
+      <div ref={words} className={folded ? 'w-body-sm feed-words feed-words--folded' : 'w-body-sm feed-words'} style={folded ? { WebkitLineClamp: fold } : undefined}>
+        {/* A line stands in its own direction, as in the app it is pasted into. */}
+        {text.split('\n').map((line, at) => (
+          <p key={at} {...autoDir(line)}>
+            {line || <br />}
+          </p>
+        ))}
+      </div>
+      {cut ? (
+        <button type="button" className="w-body-sm feed-more" aria-expanded={open} onClick={() => setOpen(!open)}>
+          {open ? 'less' : 'more'}
+        </button>
+      ) : null}
+    </>
+  )
+}
+
+const Account = () => (
+  <div className="feed-account" aria-hidden="true">
+    <span className="feed-account__picture" />
+    <span className="feed-account__name" />
+  </div>
+)
+
+export function PostFeed({ document, project, frame: { post } }: PostFeedProps) {
+  const out = asItGoesOut(document, project)
+  const written = (roles: readonly string[]) => out.sections.filter(({ role, body }) => role !== undefined && roles.includes(role) && body.trim())
+  const textOf = (section: Section | undefined) => section && postText(out, section)
+  const posts = written(post.words)
+  const thread = post.words.length > 1
+  const on = textOf(post.plate && written(post.plate.on)[0])
+  const shows = textOf(post.plate && written(post.plate.shows)[0])
+  const caps = thread ? formatFor(document.formatId)?.structureTemplate : undefined
+  const roomIn = (section: Section, cap: LengthCap | undefined) => cap && capSentence(countPasted(document, project, section, cap), cap.unit)
+
+  const card = (section: Section | undefined, plate: boolean) => {
+    const words = textOf(section)
+    const room = section && caps && roomIn(section, caps.find(({ role }) => role === section.role)?.cap)
+    return (
+      <div className="feed-card" key={section?.id ?? 'none'}>
+        {post.account ? <Account /> : null}
+        {plate ? (
+          <div className="feed-plate">
+            {on ? <p className="w-prose feed-plate__words" {...autoDir(on)}>{on}</p> : null}
+            {shows ? <p className="w-meta feed-plate__shows" {...autoDir(shows)}>{shows}</p> : null}
+          </div>
+        ) : null}
+        {words === undefined ? (
+          <p className="w-empty feed-text">Nothing written yet</p>
+        ) : (
+          // `more` stands on the side the words begin; each line below has a direction of its own.
+          <div className="feed-text" dir={sideOf(words)}>
+            <Words text={words} fold={post.fold} />
+          </div>
+        )}
+        {room ? <p className="w-meta feed-room">{room}</p> : null}
+      </div>
+    )
+  }
+  const plate = post.plate !== undefined && (!post.plate.ifShown || on !== undefined || shows !== undefined)
+  return (
+    <div className="feed">{thread && posts.length > 0 ? posts.map((section) => card(section, false)) : card(posts[0], plate)}</div>
+  )
+}

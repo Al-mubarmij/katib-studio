@@ -493,6 +493,7 @@ const LEFT_KEY = 'katib.editor.leftWidth'
 const RIGHT_KEY = 'katib.editor.rightWidth'
 const SHELF_KEY = 'katib.editor.shelfHeight'
 const BESIDE_KEY = 'katib.editor.besideWidth'
+const STANDING_KEY = 'katib.editor.standingPane'
 // One saved workspace layout (the After Effects / Premiere "Workspaces" idea), stored
 // as JSON so a single key holds the whole panel arrangement.
 const SAVED_LAYOUT_KEY = 'katib.editor.savedLayout'
@@ -2118,7 +2119,14 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   const besideEmpty = besideOpen && besideMaterialId === null && (activeDocument?.materials ?? []).length === 0
   // Something of the type's own in the same pane (a guest's answers), by its id: there while the
   // open document has it, so it stays from episode to episode.
-  const [ownPane, setOwnPane] = useState<string | null>(null)
+  const [chosenPane, setOwnPane] = useState<string | null>(null)
+  // What a document of this Format stands beside until the writer closes it, a post's feed: Preview
+  // shows and hides it there. Upright or on a phone, Preview is in the page's place.
+  const onItsSide = useMediaMatch('(orientation: landscape)')
+  const standing = (!touchShell || (!isCompact && onItsSide) ? typeParts?.pane?.standing?.(activeFormat) : null) ?? null
+  const [standingClosed, setStandingClosed] = useState(() => viewState.get(STANDING_KEY) === 'closed')
+  useEffect(() => viewState.set(STANDING_KEY, standingClosed ? 'closed' : ''), [standingClosed, viewState])
+  const ownPane = chosenPane ?? (besideOpen || standingClosed || projectView !== null ? null : standing)
   const OwnPane = ownPane !== null && typeParts?.pane?.has(ownPane, activeFormat, studio) ? typeParts.pane.Pane : undefined
   const besideShowing = besideMaterial !== null || besideEmpty || OwnPane !== undefined
 
@@ -2186,9 +2194,11 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
    * change on every keystroke.
    */
   const closeBeside = useCallback(() => {
+    // A material closed gives the place back to what stands there.
+    if (ownPane !== null && ownPane === standing) setStandingClosed(true)
     setBesideOpen(false)
     setOwnPane(null)
-  }, [])
+  }, [ownPane, standing])
   const materialsShowing = besideShowing && ownPane === null
   const toggleBesidePane = useCallback(() => {
     if (materialsShowing) {
@@ -2264,7 +2274,8 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   // is recorded (VD-9).
   const [prompterLens, setPrompterLens] = useState<boolean | RehearsalKind>(false)
   // Preview — the script played through as a video mockup (ADR 0074).
-  const [previewLens, setPreviewLens] = useState(false)
+  const [previewChosen, setPreviewLens] = useState(false)
+  const previewLens = previewChosen && standing === null
   // Side by side — the job's alternatives read against each other (ADR 0232).
   const [sideBySideLens, setSideBySideLens] = useState(false)
   // A lens of the type's own, by its id (`typeParts.ts`).
@@ -2644,6 +2655,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     setShowProperties(true)
     setShowShelf(false)
     closeBeside()
+    setStandingClosed(false)
     setLeftWidth(LEFT_DEFAULT)
     setRightWidth(RIGHT_DEFAULT)
     setShelfHeight(SHELF_DEFAULT)
@@ -2660,6 +2672,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     setShowProperties(false)
     setShowShelf(false)
     closeBeside()
+    setStandingClosed(true)
   }, [setShowNavigator, setShowProperties, setShowShelf, closeBeside])
 
   const saveCurrentLayout = useCallback(() => {
@@ -3123,6 +3136,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     showPane: (id) => {
       setOwnPane(id)
       if (id !== null) setProjectView(null)
+      if (id === standing) setStandingClosed(false)
     },
     goToSection: locateSectionInDocument,
     nameDocument: (id) => {
@@ -3148,8 +3162,13 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
       if (isCompact) revealSection(sectionId, { at: start, to: end, title, pulse: false })
     },
     parts: closedParts,
-  }), [projectView, ownLens, showOwnLens, ownPane, locateSectionInDocument, revealInProperties, isCompact, revealSection, closedParts])
+  }), [projectView, ownLens, showOwnLens, ownPane, standing, locateSectionInDocument, revealInProperties, isCompact, revealSection, closedParts])
   const type = useMemo(() => (typeParts ? { parts: typeParts, acts: typeActs } : null), [typeParts, typeActs])
+  const previewing = standing === null ? previewLens : projectView === null && ownPane === standing
+  const pressPreview = useCallback(
+    () => (standing === null ? pressReadLens('preview', previewLens) : previewing ? closeBeside() : typeActs.showPane(standing)),
+    [standing, previewLens, previewing, pressReadLens, closeBeside, typeActs],
+  )
   const typeRows = useMemo(() => typeParts?.commands?.(typeActs, () => studioRef.current), [typeParts, typeActs])
   const OwnLens = projectView === null && ownLens !== null ? typeParts?.lenses?.[ownLens]?.Lens : undefined
   const showsTypeView = projectView !== null && isTypeView(projectView)
@@ -6071,7 +6090,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
       outlineColumns: outlineLayout.shown,
       toggleOutlineColumn,
       prompterLens,
-      previewLens,
+      previewLens: previewing,
       sideBySideLens,
       marks,
       setAllMarks,
@@ -6120,7 +6139,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
       toggleReelsLens: () => pressReadLens('reels', reelsLens),
       togglePrompterLens: () => pressReadLens('prompter', !!prompterLens),
       rehearse: moveRehearsal,
-      togglePreviewLens: () => pressReadLens('preview', previewLens),
+      togglePreviewLens: pressPreview,
       toggleSideBySideLens: () => pressReadLens('sideBySide', sideBySideLens),
       defaultLayout: applyDefaultLayout,
       hidePanels: applyFocusLayout,
@@ -6268,7 +6287,8 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
       outlineLayout.shown,
       toggleOutlineColumn,
       prompterLens,
-      previewLens,
+      previewing,
+      pressPreview,
       sideBySideLens,
       marks,
       setAllMarks,
@@ -6424,7 +6444,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     // Preview's condition is "does this Format declare a frame at all" (ADR 0233) — a
     // video frame or one of the ad cards — and the sentence comes from the one home that
     // spells it, the way Side by side's does below.
-    { kind: 'toggle', label: 'Preview', Icon: PlayIcon, pressed: manuscriptOnScreen && previewLens, disabled: !previewFrameDeclared, disabledReason: NO_PREVIEW_FRAME_WHY, press: () => pressReadLens('preview', previewLens) },
+    { kind: 'toggle', label: 'Preview', Icon: PlayIcon, pressed: manuscriptOnScreen && previewing, disabled: !previewFrameDeclared, disabledReason: NO_PREVIEW_FRAME_WHY, press: pressPreview },
     // Side by side's condition is the PROJECT's, not the Format's (ADR 0232) — the same
     // sentence its View-menu row greys with, from the one home that already spells it
     // (`NO_LIVE_DOCUMENT_WHY`, written for ADR 0231's three File rows).

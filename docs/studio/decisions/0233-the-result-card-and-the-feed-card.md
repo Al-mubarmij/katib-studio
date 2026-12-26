@@ -1,7 +1,8 @@
 # ADR 0233 — The result card and the feed card
 
 - **Status:** Accepted; supersedes ADR 0206's "No ad preview" refusal on 2026-09-12, the
-  rest of ADR 0206 standing and its Status amended the same day.
+  rest of ADR 0206 standing and its Status amended the same day. §1 amended by ADR 0258
+  (2026-12-26): a frame may be a post's, and travels with its type.
 - **Date:** 2026-09-12
 - **Numbering:** 0233, claimed on the `adr-numbers` ledger before this ADR was written
   (ADR 0185), so no other branch can hold it.
@@ -49,8 +50,11 @@ already is: `preview.google-search-result`, `preview.microsoft-search-result`,
 `preview.meta-feed`. A record carries its kind (`search-result-card` or `feed-card`), its
 label, how many headlines and descriptions the destination shows at once, the separator it
 joins headlines with, whether it shows a path's spaces as underscores, and one note under
-the frame with its source. `previewFrameFor(format)` resolves the first entry that has a
-record. No core type changes, no Format field is added, and no component names a Format.
+the frame with its source. A third kind, `post`, draws a post in its feed
+(ADR 0258, `calendar/PostFeed.tsx`), says which parts stand where, and has no note, since
+nobody chooses among its words. The records are the type's own and arrive with it
+(`TypeData.frames`; the ads' in `adFrames.ts`, the posts' in `posts.ts`).
+`previewFrameFor(format)` resolves the first entry that has a record. No core type changes, no Format field is added, and no component names a Format.
 
 The Preview lens, `view.lens.preview`, stays one row, one chip and one word. Its gate is now
 "this Format declares a frame": a video frame through `aspectRatio` as before, or a card

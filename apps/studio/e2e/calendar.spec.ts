@@ -7,7 +7,7 @@
 import { mkdirSync } from 'node:fs'
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Locator, type Page } from '@playwright/test'
-import { CAFE, LANGUAGES, postsOf, storedPost, writeCafe, type CalendarLanguage } from './calendarSeed'
+import { CAFE, LANGUAGES, postsOf, storedPost, toCalendar, writeCafe, type CalendarLanguage } from './calendarSeed'
 
 const day = (page: Page, date: string) => page.locator(`.cal-grid [data-day="2027-${date}"]`)
 const card = (page: Page, title: string) => page.locator('.cal-stage .cal-card').filter({ has: page.locator('.cal-card__title', { hasText: new RegExp(`^${title}$`) }) })
@@ -120,7 +120,7 @@ for (const language of LANGUAGES) {
     await page.keyboard.press('Enter')
     await expect(page.locator('.ProseMirror').first()).toBeVisible()
     // And with the mouse: one press selects, a second opens.
-    await treeRow(page, 'Calendar').click()
+    await toCalendar(page)
     await card(page, titled(3)).dblclick()
     await expect(page.locator('.ProseMirror').first()).toContainText(w.words)
   })
@@ -143,7 +143,7 @@ for (const language of LANGUAGES) {
     await page.keyboard.type('Bread', { delay: 15 })
     await expect(page.locator('.ProseMirror .pc-para').first()).toContainText('Bread')
     await shot(page, `${language}-a-post`)
-    await treeRow(page, 'Calendar').click()
+    await toCalendar(page)
     await expect(day(page, '03-17').locator('.cal-card')).toContainText('Untitled')
     await expect(day(page, '03-17').locator('.cal-card')).toContainText('Unsaved')
   })
@@ -156,7 +156,7 @@ for (const language of LANGUAGES) {
     await page.getByRole('menuitem', { name: 'X · Post' }).click()
     await expect(page.locator('.pc-heading').first()).not.toContainText(w.ideas[0])
     await expect(page.locator('.ProseMirror')).not.toContainText(w.words)
-    await treeRow(page, 'Calendar').click()
+    await toCalendar(page)
     await page.getByLabel('Idea').selectOption(w.ideas[0])
     await page.getByRole('button', { name: /^No day yet/ }).click()
     await expect(page.locator('.cal-tray')).toContainText('Untitled')

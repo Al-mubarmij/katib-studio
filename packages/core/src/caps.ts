@@ -24,7 +24,7 @@
  *     an Arabic letter carrying a diacritic is one character and an emoji is one
  *     character, the way the writer's own eyes count them. A destination that counts
  *     something else — UTF-16 code units, UTF-8 bytes — says so in `countedIn`, and
- *     then the studio counts ITS way and says which. Both other counts are carried
+ *     then the studio counts ITS way and says which; X's way is `xCount.ts`. Both other counts are carried
  *     alongside regardless, because YouTube states one field's limit in characters on
  *     its Help page and in bytes in its API reference, and for Arabic those are very
  *     different numbers.
@@ -76,13 +76,16 @@ let utf8: TextEncoder | null = null
  * per keystroke on a field, which is the same work the shipped packaging counter has
  * always done, and it is what lets a surface say "3,412 characters, 6,180 bytes" for
  * an Arabic description without counting the text a second time.
+ *
+ * X's own count is a file of its own, fetched where a post is counted (`xCount.ts`), and a caller
+ * hands it over as `byX`: in the studio `useCapSentence` does, and says nothing until it is there.
  */
-export function capCount(text: string, cap: LengthCap): CapCount {
+export function capCount(text: string, cap: LengthCap, byX?: (text: string) => number): CapCount {
   const graphemes = countGraphemes(text)
   const utf16 = text.length
   const bytes = (utf8 ??= new TextEncoder()).encode(text).length
   const countedIn = cap.countedIn ?? 'graphemes'
-  const used = countedIn === 'bytes' ? bytes : countedIn === 'utf16' ? utf16 : graphemes
+  const used = countedIn === 'x' && byX ? byX(text) : countedIn === 'bytes' ? bytes : countedIn === 'utf16' ? utf16 : graphemes
   const remaining = cap.max - used
   return {
     used,

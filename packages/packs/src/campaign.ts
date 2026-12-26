@@ -20,7 +20,7 @@ import {
 import { ARABIC_REGISTERS, CALENDARS, NUMERAL_SYSTEMS, SCRIPT_NUMERALS, WRITTEN_LANGUAGES, type DeliverablesProfile } from './deliverableSpecs'
 import { READER_AWARENESS_LADDER } from './ladders'
 import type { TypeData } from './lateTypes'
-import { CALENDAR_ITEM, CALENDAR_NODE, CAMPAIGN_WORDS, POST_FORMATS } from './posts'
+import { CALENDAR_ITEM, CALENDAR_NODE, CAMPAIGN_FRAMES, CAMPAIGN_WORDS, POST_FORMATS } from './posts'
 import type { ProjectType } from './projectTypes'
 
 export * from './campaignFormats'
@@ -665,6 +665,8 @@ export const CAMPAIGN_PUBLISH_RECIPE: PublishRecipe = {
     // declares a Proof part, and this deck has no section for it. Nothing here reads a
     // sentence and decides it is a claim.
     { id: 'missing-part', roleIds: ['proof'] },
+    // A post whose picture is said and has no alt text, where the platform takes one.
+    { id: 'missing-part', roleIds: ['alt-text'], beside: 'picture' },
     // The three lines the deck's front matter recaps (research §1). The other three
     // brief lines are the writer's own working ground and are not named here.
     { id: 'empty-brief-field', fieldIds: ['objective', 'tone-of-voice', 'mandatories'] },
@@ -729,4 +731,5 @@ export const TYPE_DATA: TypeData = {
   deliverables: CAMPAIGN_DELIVERABLES_PROFILE,
   recipe: CAMPAIGN_PUBLISH_RECIPE,
   ...CAMPAIGN_WORDS,
+  frames: CAMPAIGN_FRAMES,
 }
