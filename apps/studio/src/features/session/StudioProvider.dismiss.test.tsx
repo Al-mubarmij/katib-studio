@@ -1,7 +1,7 @@
 /**
  * Removing a section keeps it in Cuts at once and takes it off the page at the next save (ADR 0011).
- * Left without that save and then dismissed, the section is on the page again: it is no longer in
- * Cuts, and the project can be copied, duplicated and backed up, before the answer and after it.
+ * When the tab closes without that save and the writer dismisses what was left, the section is on the
+ * page again: it is no longer in Cuts, and the project can be copied, duplicated and backed up.
  */
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -44,19 +44,23 @@ const does = (act_: () => unknown) =>
   })
 const copied = () => exportProjectToKtb(documents, { now: '2026-01-02T00:00:00.000Z', appVersion: '1', project: { ...PROJECT, documentIds: ['message', 'landing'] }, visibleDocument: latest.activeDocument, store: storage })
 
+const opened = () => {
+  function Probe() {
+    latest = useStudio()
+    return null
+  }
+  root = createRoot(document.createElement('div'))
+  act(() => root.render(<StudioProvider storage={storage}><Probe /></StudioProvider>))
+}
+
 beforeEach(async () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   localStorage.clear()
   documents = new Documents()
   documents.docs.set('message', page('message', [{ id: 'm1', title: 'Promise', body: 'We roast it after you order.' }]))
   documents.docs.set('landing', page('landing', [{ id: 'l1', title: 'Hero', body: 'ما نحمّصها إلا إذا طلبتها.' }, { id: 'l2', title: 'Proof', body: 'Three deliveries in Amman.' }]))
-  function Probe() {
-    latest = useStudio()
-    return null
-  }
   storage = createBrowserStorage({ documents, projects: { list: () => Promise.resolve([PROJECT]), save: () => Promise.resolve(), delete: () => Promise.resolve() } })
-  root = createRoot(document.createElement('div'))
-  act(() => root.render(<StudioProvider storage={storage}><Probe /></StudioProvider>))
+  opened()
   await does(() => latest.openDocument('landing'))
   await does(() => latest.removeSection('l2'))
   await does(() => vi.waitFor(() => expect(localStorage.length).toBeGreaterThan(1)))
@@ -69,12 +73,15 @@ afterEach(() => {
 
 it('copies the project while a removed section waits for a save, with the section in one place', async () => {
   expect(storage.cuts.listCuts('landing')).toHaveLength(1)
+  // `documents` is what is saved: the page itself, left open, no longer has the section.
   const file = await copied()
   expect(file.documents[1]?.sections.map(({ id }) => id)).toEqual(['l1', 'l2'])
   expect(file.cuts?.landing ?? []).toEqual([])
 })
 
-it('Dismiss puts the section back on the page and takes it out of Cuts', async () => {
+it('Dismiss, after the tab was closed, puts the section back on the page and takes it out of Cuts', async () => {
+  act(() => root.unmount())
+  opened()
   await does(() => latest.openDocument('landing'))
   expect(latest.crashRestore).not.toBeNull()
   await does(() => latest.crashRestore.onDismiss())
