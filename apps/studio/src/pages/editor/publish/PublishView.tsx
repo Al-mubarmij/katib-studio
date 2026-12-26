@@ -22,7 +22,7 @@ import {
   publishItemWhyNot,
   publishItemsForArchive,
   isJobScoped,
-  versionPanelFrom,
+  lastVersionPanel,
   type Brief,
   type LexiconEntry,
   type ChapterClock,
@@ -59,6 +59,7 @@ import { useStudioStorage } from '@/shared/persistence/studioStorage'
 import { useCompactShell } from '@/shared/useCompactShell'
 import { OpenToAll } from '@/shared/projectLimit'
 import { exportLabelsFor } from '../deliverables/exportLabels'
+import { useKeptChoice } from './keptChoices'
 import { ArchiveName, OutgoingSelect, useFolderAskedFor, useHanded, useOutgoing, writeFolder } from './outgoing'
 import type { PhonePublishSeam } from './PhonePublish'
 import type { PageToSend } from './SendPageWindow'
@@ -349,7 +350,8 @@ function DeskPublishView(props: PublishViewProps) {
   const projectTitle = handedTitle(recipe, project?.title ?? doc.title, doc.title)
   // The one storage door (T1-8, ADR 0235 §4) — another document's takes are read
   // through it instead of `@/shared/persistence/takesStore` directly.
-  const { takes: takesStore } = useStudioStorage()
+  const { takes: takesStore, versions: versionsStore } = useStudioStorage()
+  const keptAs = project?.id ?? doc.id
 
   const [outcome, setOutcome] = useState<Outcome>({ kind: 'idle' })
 
@@ -383,7 +385,7 @@ function DeskPublishView(props: PublishViewProps) {
   )
   // The project's own language first, when the writer set one (ADR 0243 §1) and this
   // build can deliver in it; otherwise the writing decides.
-  const [languageCode, setLanguageCode] = useState<string>(() => {
+  const [languageCode, setLanguageCode] = useKeptChoice<string>(`${keptAs}:language`, () => {
     const declared = props.projectLanguage
     if (declared && isPublishLanguageCatalogued(declared)) return declared
     return documentIsPredominantlyArabic(doc) ? 'ar' : 'en'
@@ -420,9 +422,7 @@ function DeskPublishView(props: PublishViewProps) {
    * The default is the WHOLE JOB. A job of one document is exactly what ADR 0027
    * shipped, down to the folder layout and the bytes.
    */
-  const [scope, setScope] = useState<ReadonlySet<string>>(
-    () => new Set(props.projectDocuments.map((entry) => entry.id)),
-  )
+  const [leftOut, setLeftOut] = useKeptChoice<ReadonlySet<string>>(`${keptAs}:documents`, () => new Set())
   const { projectDocuments } = props
   const { resolveDocument, prepSheet, made, ready } = useHanded(props, languageCode, language)
   const contextFor = useCallback(
@@ -489,21 +489,21 @@ function DeskPublishView(props: PublishViewProps) {
   const chosenDocuments = useMemo(
     () =>
       projectDocuments
-        .filter((entry) => scope.has(entry.id))
+        .filter((entry) => !leftOut.has(entry.id))
         .map((entry) => resolveDocument(entry.id))
         .filter((entry): entry is StudioDocument => entry !== null),
-    [projectDocuments, scope, resolveDocument],
+    [projectDocuments, leftOut, resolveDocument],
   )
 
   const toggleDocument = useCallback((id: string) => {
-    setScope((current) => {
+    setLeftOut((current) => {
       const next = new Set(current)
       if (next.has(id)) next.delete(id)
       else next.add(id)
       return next
     })
     setOutcome({ kind: 'idle' })
-  }, [])
+  }, [setLeftOut])
 
   // Which items are OFFERED — declared by the recipe and with something actually in
   // them. An item with nothing written into it is shown, greyed, saying so; hiding it
@@ -541,7 +541,7 @@ function DeskPublishView(props: PublishViewProps) {
    * opening Hand off ticks itself, because the default is recomputed rather than frozen
    * at mount.
    */
-  const [answers, setAnswers] = useState<ReadonlyMap<string, boolean>>(() => new Map())
+  const [answers, setAnswers] = useKeptChoice<ReadonlyMap<string, boolean>>(`${keptAs}:items`, () => new Map())
 
   const selection = useMemo<ReadonlySet<string>>(() => {
     const ticked = new Set<string>()
@@ -558,7 +558,7 @@ function DeskPublishView(props: PublishViewProps) {
       setAnswers((current) => new Map(current).set(id, wanted))
       setOutcome({ kind: 'idle' })
     },
-    [selection],
+    [selection, setAnswers],
   )
 
   /**
@@ -574,7 +574,7 @@ function DeskPublishView(props: PublishViewProps) {
       setAnswers(new Map(recipe.items.map((item) => [item.id, itemIds.includes(item.id)] as const)))
       setOutcome({ kind: 'idle' })
     },
-    [recipe],
+    [recipe, setAnswers],
   )
 
   /**
@@ -713,28 +713,17 @@ function DeskPublishView(props: PublishViewProps) {
           : undefined
 
   /**
-   * THE VERSION THIS FOLDER IS BEING HANDED OFF AT (ADR 0198, roadmap M7).
-   *
-   * The writer's LATEST save of the open document, because that is the writing the packet
-   * is assembled from — every earlier version is a round already handed over. `dirty` is
-   * the honest half: when the live document has moved on since that save, the page says
-   * so rather than letting a recipient read the folder as that version exactly.
-   *
-   * Computed only for a recipe that declares a panel, so a video packet does not pay for
-   * a section comparison it will never print, and `undefined` when the document has no
-   * saved version at all — there is no round to name, and no panel is the right answer
-   * (`publishIndexHtml` renders the empty string for it).
-   *
-   * A job that hands off SEVERAL documents still prints one panel, for the document Hand
-   * off was opened from: the panel names the round, and the round is the job's, not one
-   * file's. Stated in ADR 0198 rather than left as a silent choice.
+   * The version each document goes out at (ADR 0198): its last save, and whether the page has moved
+   * on since. The open document's saves are the live ones; another's are read from the store, as its
+   * Takes are. Only a recipe that declares the panel pays for the comparison.
    */
-  const versionPanel = useMemo(() => {
-    if (recipe.versionPanel !== true || versions.length === 0) return undefined
-    const latest = [...versions].sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0))[0]
-    if (!latest) return undefined
-    return versionPanelFrom(versions, latest.id, dirty) ?? undefined
-  }, [recipe, versions, dirty])
+  const versionOf = useCallback(
+    ({ id }: StudioDocument) => {
+      if (recipe.versionPanel !== true) return undefined
+      return id === doc.id ? lastVersionPanel(versions, dirty) : lastVersionPanel(versionsStore.listVersions(id), false)
+    },
+    [recipe, doc.id, versions, dirty, versionsStore],
+  )
 
   const run = useCallback(async () => {
     setOutcome({ kind: 'working' })
@@ -791,6 +780,7 @@ function DeskPublishView(props: PublishViewProps) {
           runtimeSeconds: isSpokenSurface(targetFormat)
             ? Math.round(documentPlayableRuntimeMinutes(target, chapterClock.speakingWpm, targetFormat) * 60)
             : undefined,
+          version: versionOf(target),
         })
       }
       const archive = await writeFolder({
@@ -807,7 +797,6 @@ function DeskPublishView(props: PublishViewProps) {
         // destination: the only files with caps are the packaging ones, and only a
         // Format that declares that destination writes them (ADR 0169).
         caps: packagingCapsByArtifact(packagingProfile),
-        version: versionPanel,
       })
       const handoff = downloadBytes(archive)
       setOutcome({ kind: 'done', handoff, paths: archive.paths })
@@ -828,11 +817,11 @@ function DeskPublishView(props: PublishViewProps) {
     doc,
     nowFn,
     formatOf,
-    versionPanel,
     pace,
     language,
     chrome,
     chapterClock.speakingWpm,
+    versionOf,
     packagingProfile,
   ])
   useFolderAskedFor(outcome.kind === 'waiting' && ready, run)
@@ -988,7 +977,7 @@ function DeskPublishView(props: PublishViewProps) {
                     id={id}
                     className="pb-item__check"
                     type="checkbox"
-                    checked={target !== null && scope.has(entry.id)}
+                    checked={target !== null && !leftOut.has(entry.id)}
                     disabled={target === null}
                     aria-describedby={`${id}-note`}
                     onChange={() => toggleDocument(entry.id)}

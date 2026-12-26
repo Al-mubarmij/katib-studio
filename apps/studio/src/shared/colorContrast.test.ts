@@ -416,8 +416,8 @@ const TEXT_COLOURS = [
 
 /** A person's colour as a line: their caret on the manuscript, their face's ring in the
  *  tree and the toolbar, and version history's dot and strike line (`sharing.css`,
- *  `versionHistory.css`). Five of the six; teal is not a person's colour. */
-const PERSON_LINES = ['--w-mark-red', '--w-mark-yellow-ink', '--w-mark-green', '--w-mark-blue', '--w-mark-purple']
+ *  `versionHistory.css`). Five of the six; red is not a person's colour, since it reads as words taken out. */
+const PERSON_LINES = ['--w-mark-teal', '--w-mark-yellow-ink', '--w-mark-green', '--w-mark-blue', '--w-mark-purple']
 
 interface Pair {
   fg: string

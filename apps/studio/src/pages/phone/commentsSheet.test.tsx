@@ -197,6 +197,8 @@ describe('the Comments sheet on a phone (mock 20)', () => {
     const first = document.querySelector('.phone-comments-row')!
     expect(first.querySelector('.phone-comments-row__quote')?.textContent).toBe('beta')
     expect(first.querySelector('.phone-comments-row__who')?.textContent).not.toBe('')
+    // A settled one says so in its row, since the list keeps it.
+    expect([...document.querySelectorAll('.phone-comments-row__who')].map((who) => who.textContent?.endsWith('Resolved'))).toEqual([false, true, false])
     expect(document.querySelector('[role="tablist"]')).toBeNull()
     await expectAxeClean(document.body)
   })

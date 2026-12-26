@@ -147,7 +147,7 @@
   border-width: 2px;
 }
 .people-face[data-color-index='0'] {
-  border-color: var(--w-mark-red);
+  border-color: var(--w-mark-teal);
 }
 .people-face[data-color-index='1'] {
   border-color: var(--w-mark-yellow-ink);
@@ -169,9 +169,9 @@
    caret and its face's ring in `--w-mark-yellow-ink`, the yellow made for lines and text:
    Paper's bright `--w-mark-yellow` is a highlight's source colour and stands 1.56:1 off the
    manuscript, under WCAG 1.4.11's 3:1, where the ink stands 6.04:1 (contrast audit
-   2026-09-25, §3.10). Ink's two yellows are one value. Five are used; `teal` was
-   left out when it was the accent's colour, and the accent has been terracotta since
-   2026-08-29 (base.css), so that reason no longer holds. */
+   2026-09-25, §3.10). Ink's two yellows are one value. Five are used, and red is
+   not one: in Version history a person's red over the words they added read as words taken out
+   (the coffee campaign, 2026-12-26). */
 
 .people-caret {
   position: relative;
@@ -182,7 +182,7 @@
   border-inline-start: 2px solid currentcolor;
 }
 .people-caret[data-color-index='0'] {
-  color: var(--w-mark-red);
+  color: var(--w-mark-teal);
 }
 .people-caret[data-color-index='1'] {
   color: var(--w-mark-yellow-ink);
@@ -214,7 +214,7 @@
   pointer-events: none;
 }
 .people-caret[data-color-index='0'] .people-caret-name {
-  background-color: var(--w-mark-red-wash);
+  background-color: var(--w-mark-teal-wash);
 }
 .people-caret[data-color-index='1'] .people-caret-name {
   background-color: var(--w-mark-yellow-wash);
@@ -236,7 +236,7 @@
   border-radius: 2px;
 }
 .people-selection[data-color-index='0'] {
-  background-color: var(--w-mark-red-wash);
+  background-color: var(--w-mark-teal-wash);
 }
 .people-selection[data-color-index='1'] {
   background-color: var(--w-mark-yellow-wash);

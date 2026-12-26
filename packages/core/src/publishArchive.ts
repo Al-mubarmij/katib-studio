@@ -42,6 +42,8 @@ export interface PublishIndexPart {
    * Format and for the job block, which have no runtime.
    */
   runtimeSeconds?: number
+  /** The saved version of this document the folder was made at (ADR 0198). */
+  version?: PublishVersionPanel
 }
 
 /**
@@ -103,12 +105,6 @@ export interface PublishIndexOptions {
    * never what it had to fit. Absent leaves every row exactly as it was.
    */
   caps?: Readonly<Record<string, LengthCap>>
-  /**
-   * The version this folder was handed off at (ADR 0198). Printed only when the recipe
-   * declares a panel AND this is given, so a packet from a recipe that declares none —
-   * every video packet — is byte-identical to what it always was.
-   */
-  version?: PublishVersionPanel
 }
 
 /**
@@ -233,6 +229,43 @@ export function publishIndexHtml(options: PublishIndexOptions): string {
   const rtl = language.dir === 'rtl'
   const documentParts = options.parts.filter((part) => part.job !== true)
   const many = documentParts.length > 1
+  // THE VERSION PANEL (ADR 0198). Printed only when the recipe declares one AND the part has
+  // one, so a recipe that declares none is unchanged to the byte. Every line is a fact the
+  // studio holds: the version's own name and place in the saved run, the writer's note in
+  // their own words, the counts derived from the comparison, and, when the document has moved
+  // on since, one sentence saying so. One document's stands at the top of the page under its
+  // heading; several documents each have their own, since a page's version says nothing of the
+  // page beside it.
+  const versionLines = (version: PublishVersionPanel | undefined): string =>
+    options.recipe.versionPanel === true && version
+      ? [
+          `<p class="note" dir="auto">${escapeHtml(
+            formatChromeTemplate(version.label ? chrome.version.panelTemplate : chrome.version.unnamedTemplate, {
+              label: version.label ?? '',
+              number: localizeDigits(String(version.number), language),
+              total: localizeDigits(String(version.total), language),
+              date: publishGeneratedAtDisplay(version.savedAt, language),
+            }),
+          )}</p>`,
+          version.note ? `<p dir="auto">${escapeHtml(version.note)}</p>` : '',
+          version.since
+            ? `<p class="note">${escapeHtml(
+                formatChromeTemplate(chrome.version.sinceTemplate, {
+                  number: localizeDigits(String(version.since.number), language),
+                  added: localizeDigits(String(version.since.addedSections), language),
+                  removed: localizeDigits(String(version.since.removedSections), language),
+                  changed: localizeDigits(String(version.since.changedSections), language),
+                  before: localizeDigits(String(version.since.wordsBefore), language),
+                  after: localizeDigits(String(version.since.wordsAfter), language),
+                }),
+              )}</p>`
+            : '',
+          version.unsaved ? `<p class="note">${escapeHtml(chrome.version.unsaved)}</p>` : '',
+        ]
+          .filter((line) => line.length > 0)
+          .join('\n')
+      : ''
+
   const sections = options.parts
     .map((part) => {
       const digests = new Map(part.manifest.map((entry) => [entry.id, entry]))
@@ -326,53 +359,16 @@ export function publishIndexHtml(options: PublishIndexOptions): string {
               }),
             )}</p>\n`
           : ''
+      const version = many ? versionLines(part.version) : ''
       return many || part.job === true
-        ? `<h2 dir="auto">${escapeHtml(part.documentTitle)}</h2>\n${runtimeLine}${folders}`
+        ? `<h2 dir="auto">${escapeHtml(part.documentTitle)}</h2>\n${version && `${version}\n`}${runtimeLine}${folders}`
         : `${runtimeLine}${folders}`
     })
     .filter((block) => block.length > 0)
     .join('\n')
 
-  // THE VERSION PANEL (ADR 0198). Printed only when the recipe declares one AND the
-  // caller passed a version, so a recipe that declares none renders the empty string
-  // and its page is unchanged to the byte. Every line is a fact the studio holds: the
-  // version's own name and place in the saved run, the writer's note in their own
-  // words, the counts derived from the comparison, and — when the live document has
-  // moved on since — one sentence saying so, because a recipient who is told which
-  // version this is would otherwise read the folder as that version exactly.
-  const version = options.recipe.versionPanel === true && options.version ? options.version : null
-  const versionBlock = version
-    ? [
-        `<h2>${escapeHtml(chrome.version.heading)}</h2>`,
-        `<p class="note" dir="auto">${escapeHtml(
-          formatChromeTemplate(
-            version.label ? chrome.version.panelTemplate : chrome.version.unnamedTemplate,
-            {
-              label: version.label ?? '',
-              number: localizeDigits(String(version.number), language),
-              total: localizeDigits(String(version.total), language),
-              date: publishGeneratedAtDisplay(version.savedAt, language),
-            },
-          ),
-        )}</p>`,
-        version.note ? `<p dir="auto">${escapeHtml(version.note)}</p>` : '',
-        version.since
-          ? `<p class="note">${escapeHtml(
-              formatChromeTemplate(chrome.version.sinceTemplate, {
-                number: localizeDigits(String(version.since.number), language),
-                added: localizeDigits(String(version.since.addedSections), language),
-                removed: localizeDigits(String(version.since.removedSections), language),
-                changed: localizeDigits(String(version.since.changedSections), language),
-                before: localizeDigits(String(version.since.wordsBefore), language),
-                after: localizeDigits(String(version.since.wordsAfter), language),
-              }),
-            )}</p>`
-          : '',
-        version.unsaved ? `<p class="note">${escapeHtml(chrome.version.unsaved)}</p>` : '',
-      ]
-        .filter((line) => line.length > 0)
-        .join('\n')
-    : ''
+  const oneVersion = many ? '' : versionLines(documentParts[0]?.version)
+  const versionBlock = oneVersion && `<h2>${escapeHtml(chrome.version.heading)}</h2>\n${oneVersion}`
 
   // What was held back is a fact about the JOB, so an item counts as included only
   // when at least one document actually carried it.
@@ -467,6 +463,8 @@ export interface PublishPart {
    * disagree (ADR 0042). Present only for a SPOKEN document; absent otherwise.
    */
   runtimeSeconds?: number
+  /** The saved version of this document the folder was made at (ADR 0198). */
+  version?: PublishVersionPanel
 }
 
 export interface PublishArchiveOptions {
@@ -510,12 +508,6 @@ export interface PublishArchiveOptions {
    * Forwarded verbatim to the index page, which is the only thing that reads it.
    */
   caps?: Readonly<Record<string, LengthCap>>
-  /**
-   * The version this folder was handed off at (ADR 0198), passed straight through to
-   * `00-START-HERE.html`. Absent — or a recipe that declares no panel — renders the
-   * page exactly as it has always been rendered, down to the byte.
-   */
-  version?: PublishVersionPanel
 }
 
 export interface PublishedArchive {
@@ -651,6 +643,7 @@ export async function publishArchive(options: PublishArchiveOptions): Promise<Pu
       items: part.items.filter((item) => item.scope !== 'job'),
       manifest,
       runtimeSeconds: part.runtimeSeconds,
+      version: part.version,
     })
   }
 
@@ -679,7 +672,6 @@ export async function publishArchive(options: PublishArchiveOptions): Promise<Pu
       language: options.language,
       chrome: options.chrome,
       caps: options.caps,
-      version: options.version,
     }),
   })
   return {

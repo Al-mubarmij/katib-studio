@@ -100,11 +100,10 @@ above.
    picks it when there is no name. Found by building the caller, which is the whole reason
    a renderer with no caller is not a finished feature.
 
-**Where the panel comes from when a job hands off several documents.** One packet has one
-start-here page, so it prints one panel, for the document Hand off was opened from. The
-panel names the ROUND, and a round belongs to the job rather than to one file in it.
-Stated here rather than left as a silent choice; if a job ever needs a version line per
-document, the per-document sections the page already has are where it would go.
+**Where the panel comes from when a job hands off several documents.** Each document has its
+own, under its own name on the start-here page, read from its own saves; one never saved has
+none. (Until 2026-12-26 one panel spoke for the whole folder, the open document's: in the coffee
+campaign it said the Message's "V14 of 14" over a page saved twice.)
 
 **Verified in a real browser** (Chromium, the built bundle on `vite preview`), not only in
 jsdom: a Campaign project written, a draft named `Second round`, the note typed in History,

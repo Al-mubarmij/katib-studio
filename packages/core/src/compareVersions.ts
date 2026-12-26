@@ -281,3 +281,9 @@ export function versionPanelFrom(
 
   return panel
 }
+
+/** The panel of a document's last save; none when it was never saved. */
+export function lastVersionPanel(versions: readonly DocumentVersion[], unsaved: boolean): PublishVersionPanel | undefined {
+  const last = versions.reduce<DocumentVersion | undefined>((held, version) => (held && held.createdAt >= version.createdAt ? held : version), undefined)
+  return last && (versionPanelFrom(versions, last.id, unsaved) ?? undefined)
+}

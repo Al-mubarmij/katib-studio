@@ -113,16 +113,17 @@ Written 2026-12-26 from the owner's request, by two people of the trade who had 
 | A customer's recording, removed, is still in every downloaded copy, inside earlier versions | open |
 | Two people wrote in one paragraph, one of them offline, and the other's sentence was in no version | open |
 | Final stays on a page somebody has changed since | open |
-| The folder's start page gives every document the Message's version | open |
-| “For the client” sends the Brief, “OVERRULED by Lina” in it | open |
+| The folder's start page gives every document the Message's version | mended |
+| “For the client” sends the Brief, “OVERRULED by Lina” in it | mended |
 | Rename also changes emails already sent, passes over “89 Riyals” with a capital, and says neither | open |
-| Enter in the Share window invites as Editor before the role is chosen | open |
-| A Viewer cannot leave a remark, and nothing says so when the role is chosen | open |
-| A settled remark looks open in the phone's list | open |
-| What Noura added shows red in Version history, like something deleted | open |
-| Hand off forgets which documents were unticked | open |
+| Enter in the Share window invites as Editor before the role is chosen | mended |
+| A Viewer cannot leave a remark, and nothing says so when the role is chosen | not a fault: Commenter stands beside it in the same list, as in Google Docs |
+| A settled remark looks open in the phone's list | mended |
+| What Noura added shows red in Version history, like something deleted | mended |
+| Hand off forgets which documents were unticked | mended |
 | Must say is asked of every document, the ads too | open |
-| The library's search counted everything twice in an added project after versions were restored | open |
+| The library's search counted everything twice in an added project after versions were restored | not a fault: that library held the campaign twice under one name, and both were counted |
+| A rule with a stop in it, «ر.س», was not found on the page | mended |
 | A suggestion waiting in the page is easy to miss, and Hand off does not name it | open |
 | «109 ريالات» counts 30 in the studio and 31 in the case, and nothing says which signs count | open |
 

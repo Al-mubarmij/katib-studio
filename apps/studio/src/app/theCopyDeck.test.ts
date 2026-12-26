@@ -297,8 +297,8 @@ describe('the three packs are three different things', () => {
   it('gives each recipient a different subset, and every one of them is real', () => {
     const presets = CAMPAIGN_PUBLISH_RECIPE.turnoverPresets!
     const by = (id: string) => presets.find((preset) => preset.id === id)!.itemIds
-    // The client approves the words against what they asked for.
-    expect([...by('client')].sort()).toEqual(['brief', 'copy'])
+    // The client chooses between the lines, so the ones set aside go too.
+    expect([...by('client')].sort()).toEqual(['copy', 'options'])
     // The designer lays them out; the notes they need are inside the deck.
     expect([...by('designer')]).toEqual(['copy'])
     // The developer implements them, which is what the keyed strings are for.
@@ -320,10 +320,9 @@ describe('the three packs are three different things', () => {
     ])
   })
 
-  it('keeps the writer’s own material off in every pack but the client’s brief', () => {
+  it('keeps the writer’s own material off in every pack, the Brief too', () => {
     for (const preset of CAMPAIGN_PUBLISH_RECIPE.turnoverPresets!) {
       for (const itemId of preset.itemIds) {
-        if (itemId === 'brief') continue
         const item = CAMPAIGN_PUBLISH_RECIPE.items.find((entry) => entry.id === itemId)!
         expect(item.nature, `${preset.id}/${itemId}`).toBe('out')
       }

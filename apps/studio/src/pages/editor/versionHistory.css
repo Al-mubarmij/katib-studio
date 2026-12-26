@@ -121,7 +121,7 @@
 /* Yellow's dot and strike line take `--w-mark-yellow-ink`, as a caret does (sharing.css):
    Paper's bright yellow reads 1.27–1.40:1 as a line, under WCAG 1.4.11's 3:1. */
 .vh-dot[data-color-index='0'] {
-  background: var(--w-mark-red);
+  background: var(--w-mark-teal);
 }
 .vh-dot[data-color-index='1'] {
   background: var(--w-mark-yellow-ink);
@@ -250,7 +250,7 @@
   color: var(--w-ink-on-mark);
 }
 .vh-added[data-color-index='0'] {
-  background: var(--w-mark-red-wash);
+  background: var(--w-mark-teal-wash);
 }
 .vh-added[data-color-index='1'] {
   background: var(--w-mark-yellow-wash);
@@ -265,7 +265,7 @@
   background: var(--w-mark-purple-wash);
 }
 .vh-removed[data-color-index='0'] {
-  text-decoration-color: var(--w-mark-red);
+  text-decoration-color: var(--w-mark-teal);
 }
 .vh-removed[data-color-index='1'] {
   text-decoration-color: var(--w-mark-yellow-ink);

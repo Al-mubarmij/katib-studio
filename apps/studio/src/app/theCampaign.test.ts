@@ -513,7 +513,7 @@ describe('it hands off its own deck, not the video’s folder', () => {
     // This test used to assert the OPPOSITE — that a campaign offers no packs, "because
     // two of the three have nothing in them". That was true and is not any more: ADR 0195
     // built the artifact the developer's pack was missing (the keyed strings) and gave
-    // the client's its own reason to differ (the brief it is approved against). A preset
+    // the client's its own reason to differ (the lines set aside, to choose between). A preset
     // that ticks the same boxes as another preset is a choice that is not one, so the
     // rule the old test protected is kept here as the real assertion.
     const presets = CAMPAIGN_PUBLISH_RECIPE.turnoverPresets ?? []

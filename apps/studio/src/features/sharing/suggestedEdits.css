@@ -10,7 +10,7 @@
   text-decoration: none;
 }
 .pc-sg[data-color-index='0'] {
-  color: var(--w-mark-red);
+  color: var(--w-mark-teal);
 }
 .pc-sg[data-color-index='1'] {
   color: var(--w-mark-yellow-ink);

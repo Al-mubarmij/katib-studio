@@ -16,6 +16,7 @@ import type * as DownloadModuleNamespace from '@/shared/download'
 import { HelpLinkProvider } from '@/shared/helpLink'
 import { expectAxeClean } from '@/testA11y'
 import { createBrowserStorage, StudioStorageContext } from '@/shared/persistence/studioStorage'
+import { forgetKeptChoices } from './keptChoices'
 import { PublishView } from './PublishView'
 
 /** The one storage door (T1-8) — `PublishView` reads a job-mate's takes through it. */
@@ -273,6 +274,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  forgetKeptChoices()
   act(() => root?.unmount())
   host?.remove()
   root = null
@@ -596,6 +598,18 @@ describe('choosing what to hand off', () => {
     const boxes = [...(host?.querySelectorAll<HTMLInputElement>('.pb-scope .pb-item__check') ?? [])]
     act(() => boxes[1]?.click())
     expect(facts()).toContain('1 document')
+  })
+
+  it('remembers what was unticked when the writer goes back to a page and returns', async () => {
+    renderJob()
+    await settle()
+    const boxes = () => [...(host?.querySelectorAll<HTMLInputElement>('.pb-scope .pb-item__check') ?? [])]
+    act(() => boxes()[1]!.click())
+    act(() => root!.unmount())
+    host!.remove()
+    renderJob()
+    await settle()
+    expect(boxes().map((box) => box.checked)).toEqual([true, false])
   })
 
   it('will not run with every document unticked', async () => {

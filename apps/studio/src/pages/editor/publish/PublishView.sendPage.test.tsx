@@ -23,6 +23,7 @@ import { HelpLinkProvider } from '@/shared/helpLink'
 import { createMemoryStorage } from '@/shared/persistence/studioStorage'
 import { tooltipTextOf } from '@/testTooltip'
 import { WAIT_MS } from '@/testWaits'
+import { forgetKeptChoices } from './keptChoices'
 import { PublishView } from './PublishView'
 
 // The real table is read through `importActual` below; these two recipe ids stand in for a type
@@ -60,6 +61,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  forgetKeptChoices()
   act(() => root.unmount())
   host.remove()
   globalThis.IS_REACT_ACT_ENVIRONMENT = false

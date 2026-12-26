@@ -11,6 +11,7 @@ import {
 import type * as DownloadModuleNamespace from '@/shared/download'
 import { HelpLinkProvider } from '@/shared/helpLink'
 import { createBrowserStorage, StudioStorageContext } from '@/shared/persistence/studioStorage'
+import { forgetKeptChoices } from './keptChoices'
 import { PublishView } from './PublishView'
 
 /**
@@ -80,6 +81,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  forgetKeptChoices()
   act(() => root?.unmount())
   host?.remove()
   root = null

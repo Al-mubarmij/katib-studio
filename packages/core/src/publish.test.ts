@@ -1869,10 +1869,26 @@ describe('the version panel on a deck index page (ADR 0198)', () => {
       recipe,
       projectTitle: 'Launch the studio',
       generatedAt: NOW,
-      parts: [{ documentTitle: 'Message', folder: '', items, manifest: [] }],
-      ...(version ? { version } : {}),
+      parts: [{ documentTitle: 'Message', folder: '', items, manifest: [], version }],
     })
   }
+
+  it('gives each of several documents its own, under its own name, and none to one never saved', async () => {
+    const { items } = await publish()
+    const part = (documentTitle: string, version?: PublishVersionPanel) => ({ documentTitle, folder: documentTitle, items, manifest: items.flatMap((item) => item.files).map((file) => ({ id: file.artifactId, filename: file.filename, digest: '' })), version })
+    const html = publishIndexHtml({
+      recipe: { ...RECIPE, versionPanel: true },
+      projectTitle: 'Launch the studio',
+      generatedAt: NOW,
+      parts: [part('Message', PANEL), part('Homepage', { ...PANEL, label: 'After Lina', number: 1, total: 1, note: '', since: undefined, unsaved: false }), part('Email 1')],
+    })
+    expect(html).not.toContain('<h2>Version</h2>')
+    const [, message, homepage, email] = html.split('<h2 dir="auto">')
+    expect(message).toContain('Second round — V2 of 3, saved')
+    expect(homepage).toContain('After Lina — V1 of 1, saved')
+    expect(homepage).not.toContain('Second round')
+    expect(email).not.toContain(', saved')
+  })
 
   it('prints the version, the writer’s note and the plain counts when the recipe declares a panel', async () => {
     const html = await page({ ...RECIPE, versionPanel: true }, PANEL)
@@ -1922,11 +1938,10 @@ describe('the version panel on a deck index page (ADR 0198)', () => {
     const build = async (recipe: PublishRecipe, version?: PublishVersionPanel) =>
       publishArchive({
         recipe,
-        parts: [{ documentTitle: 'Why Chernobyl Exploded', packet, items }],
+        parts: [{ documentTitle: 'Why Chernobyl Exploded', packet, items, version }],
         projectTitle: 'Why Chernobyl Exploded',
         generatedAt: NOW,
         sha256,
-        ...(version ? { version } : {}),
       })
 
     const text = new TextDecoder().decode((await build({ ...RECIPE, versionPanel: true }, PANEL)).bytes)

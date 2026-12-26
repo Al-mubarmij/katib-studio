@@ -32,7 +32,7 @@ import {
   publishItemWhyNot,
   publishItemsForArchive,
   publishPreflight,
-  versionPanelFrom,
+  lastVersionPanel,
   type Outgoing,
   type PublishContext,
   type PublishFinding,
@@ -50,6 +50,7 @@ import type { TopBarBack } from '@/shared/phone/TopBar'
 import { ProjectLimit } from '@/shared/projectLimit'
 import { InstrumentScreen } from '../deliverables/phoneInstrument'
 import { exportLabelsFor } from '../deliverables/exportLabels'
+import { useKeptChoice } from './keptChoices'
 import { ArchiveName, useFolderAskedFor, useHanded, useOutgoing, writeFolder } from './outgoing'
 import { packagingCapsByArtifact, useSendPage, type PublishViewProps } from './PublishView'
 import './phonePublish.css'
@@ -96,11 +97,12 @@ export function PhonePublish(props: PhonePublishProps) {
     phone,
   } = props
   const projectTitle = handedTitle(recipe, project?.title ?? doc.title, doc.title)
-  const { takes: takesStore } = useStudioStorage()
+  const { takes: takesStore, versions: versionsStore } = useStudioStorage()
+  const keptAs = project?.id ?? doc.id
 
   const [screen, setScreen] = useState<Screen>({ kind: 'overview' })
   const [outcome, setOutcome] = useState<Outcome>({ kind: 'idle' })
-  const [languageCode, setLanguageCode] = useState<string>(() => {
+  const [languageCode, setLanguageCode] = useKeptChoice<string>(`${keptAs}:language`, () => {
     if (projectLanguage && isPublishLanguageCatalogued(projectLanguage)) return projectLanguage
     return documentIsPredominantlyArabic(doc) ? 'ar' : 'en'
   })
@@ -116,8 +118,8 @@ export function PhonePublish(props: PhonePublishProps) {
   // The whole job, or one document out of it — the same scope-loading the desk keeps
   // (`DeskPublishView`'s `loaded`/`resolveDocument`): the OPEN document is never loaded,
   // props hold it live; every other one is fetched once so its own size can be honest.
-  const [scope, setScope] = useState<ReadonlySet<string>>(() => new Set(projectDocuments.map((entry) => entry.id)))
-  const [answers, setAnswers] = useState<ReadonlyMap<string, boolean>>(() => new Map())
+  const [leftOut, setLeftOut] = useKeptChoice<ReadonlySet<string>>(`${keptAs}:documents`, () => new Set())
+  const [answers, setAnswers] = useKeptChoice<ReadonlyMap<string, boolean>>(`${keptAs}:items`, () => new Map())
 
   const { resolveDocument, prepSheet, made, ready } = useHanded(props, languageCode, language)
   const contextFor = useCallback(
@@ -161,27 +163,27 @@ export function PhonePublish(props: PhonePublishProps) {
       setAnswers((current) => new Map(current).set(id, wanted))
       setOutcome({ kind: 'idle' })
     },
-    [selection],
+    [selection, setAnswers],
   )
 
   const chosenDocuments = useMemo(
     () =>
       projectDocuments
-        .filter((entry) => scope.has(entry.id))
+        .filter((entry) => !leftOut.has(entry.id))
         .map((entry) => resolveDocument(entry.id))
         .filter((entry): entry is StudioDocument => entry !== null),
-    [projectDocuments, scope, resolveDocument],
+    [projectDocuments, leftOut, resolveDocument],
   )
 
   const toggleDocument = useCallback((id: string) => {
-    setScope((current) => {
+    setLeftOut((current) => {
       const next = new Set(current)
       if (next.has(id)) next.delete(id)
       else next.add(id)
       return next
     })
     setOutcome({ kind: 'idle' })
-  }, [])
+  }, [setLeftOut])
 
   // The files and the size, as the desk's own Hand off counts them (`PublishView.tsx`).
   const filesFor = useCallback(
@@ -240,15 +242,17 @@ export function PhonePublish(props: PhonePublishProps) {
       setAnswers(new Map(recipe.items.map((item) => [item.id, itemIds.includes(item.id)] as const)))
       setOutcome({ kind: 'idle' })
     },
-    [recipe],
+    [recipe, setAnswers],
   )
 
-  const versionPanel = useMemo(() => {
-    if (recipe.versionPanel !== true || versions.length === 0) return undefined
-    const latest = [...versions].sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0))[0]
-    if (!latest) return undefined
-    return versionPanelFrom(versions, latest.id, dirty) ?? undefined
-  }, [recipe, versions, dirty])
+  /** The version each document goes out at (ADR 0198), as on the desk. */
+  const versionOf = useCallback(
+    ({ id }: StudioDocument) => {
+      if (recipe.versionPanel !== true) return undefined
+      return id === doc.id ? lastVersionPanel(versions, dirty) : lastVersionPanel(versionsStore.listVersions(id), false)
+    },
+    [recipe, doc.id, versions, dirty, versionsStore],
+  )
 
   const making = outcome.kind === 'working' || outcome.kind === 'waiting'
   const blocked = chosenFileCount === 0 || making
@@ -291,6 +295,7 @@ export function PhonePublish(props: PhonePublishProps) {
           packet: assembly.packet,
           items: publishItemsForArchive(options),
           runtimeSeconds: isSpokenSurface(targetFormat) ? Math.round(documentPlayableRuntimeMinutes(target, chapterClock.speakingWpm, targetFormat) * 60) : undefined,
+          version: versionOf(target),
         })
       }
       const archive = await writeFolder({
@@ -303,14 +308,13 @@ export function PhonePublish(props: PhonePublishProps) {
         language,
         chrome,
         caps: packagingCapsByArtifact(packagingProfile),
-        version: versionPanel,
       })
       const handoff = downloadBytes(archive)
       setOutcome({ kind: 'done', handoff, paths: archive.paths })
     } catch {
       setOutcome({ kind: 'refused', reasons: ['Sorry, something unexpected stopped it. Try again.'] })
     }
-  }, [chosenDocuments, contextFor, deliveryRecipe, selection, formatOf, format, nowFn, pace, projectTitle, shownTitle, doc, language, chrome, packagingProfile, versionPanel, chapterClock])
+  }, [chosenDocuments, contextFor, deliveryRecipe, selection, formatOf, format, nowFn, pace, projectTitle, shownTitle, doc, language, chrome, packagingProfile, versionOf, chapterClock])
   useFolderAskedFor(outcome.kind === 'waiting' && ready, run)
 
   const back: TopBarBack = { accessibleName: backTo('Hand off'), onBack: () => setScreen({ kind: 'overview' }) }
@@ -405,7 +409,7 @@ export function PhonePublish(props: PhonePublishProps) {
                 key={entry.id}
                 title={entry.title || 'Untitled'}
                 detail={target === null ? 'Still reading this one.' : `${formatOf(entry.formatId)?.label ?? 'Document'} · about ${humanBytes(publishBytes(filesFor(target)))}`}
-                checked={target !== null && scope.has(entry.id)}
+                checked={target !== null && !leftOut.has(entry.id)}
                 checkAt="leading"
                 disabled={target === null}
                 onPress={() => toggleDocument(entry.id)}

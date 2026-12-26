@@ -666,9 +666,10 @@ export const CAMPAIGN_PUBLISH_RECIPE: PublishRecipe = {
    * three, because that is where the trade keeps them.
    */
   turnoverPresets: [
-    // The words, and the brief they were written against, which is what an approval is
-    // measured by. The item's own note already says that is the reason to send it.
-    { id: 'client', label: 'For the client', itemIds: ['copy', 'brief'] },
+    // The words, and the lines set aside with the reason for each, which is what a client chooses
+    // between. The Brief is the writer's own page and goes only when they tick it: in the coffee
+    // campaign it said which of the client's people had been overruled.
+    { id: 'client', label: 'For the client', itemIds: ['copy', 'options'] },
     // The words with their notes. Nothing of the writer's own.
     { id: 'designer', label: 'For the designer', itemIds: ['copy'] },
     { id: 'developer', label: 'For the developer', itemIds: ['copy', 'strings'] },

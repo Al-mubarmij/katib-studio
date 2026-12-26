@@ -259,8 +259,7 @@ export function ShareWindow({ open, onClose, project, invite = null }: ShareWind
     await load(id)
   }
 
-  const send = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
+  const send = async () => {
     const addresses = emails
       .split(/[\s,;]+/)
       .map((address) => address.trim())
@@ -287,6 +286,12 @@ export function ShareWindow({ open, onClose, project, invite = null }: ShareWind
     setEmails('')
     setNote('')
     await load(id)
+  }
+
+  /** Return ends the address and goes on to the role, as Docs' turns it into a name; only Send sends. */
+  const toRole = (event: FormEvent) => {
+    event.preventDefault()
+    addForm.current?.querySelector('select')?.focus()
   }
 
   /** Cancel: the invitation is dropped, the dialog is back in its first view, and the field
@@ -388,7 +393,7 @@ export function ShareWindow({ open, onClose, project, invite = null }: ShareWind
         inviting
           ? {
               cancel: cancelInvite,
-              act: { label: busy ? 'Sending…' : 'Send', onAct: () => addForm.current?.requestSubmit(), disabled: busy || emails.trim() === '' },
+              act: { label: busy ? 'Sending…' : 'Send', onAct: () => void send(), disabled: busy || emails.trim() === '' },
               close: null,
               holdOnSwipe: true,
               focusOnOpen: false,
@@ -420,7 +425,7 @@ export function ShareWindow({ open, onClose, project, invite = null }: ShareWind
         )}
 
         {mayShare && (
-          <form ref={addForm} className="share-add" onSubmit={(event) => void send(event)}>
+          <form ref={addForm} className="share-add" onSubmit={toRole}>
             {!isCompact && (
               <label className="w-label" htmlFor={emailsId}>
                 Add people by email
@@ -487,7 +492,7 @@ export function ShareWindow({ open, onClose, project, invite = null }: ShareWind
                   <button type="button" className="ed-control" disabled={busy} onClick={cancelInvite}>
                     Cancel
                   </button>
-                  <button type="submit" className="ed-control ed-control--primary" disabled={busy || emails.trim() === ''}>
+                  <button type="button" className="ed-control ed-control--primary" disabled={busy || emails.trim() === ''} onClick={() => void send()}>
                     {busy ? 'Sending…' : 'Send'}
                   </button>
                 </div>

@@ -295,6 +295,7 @@ function List({
               ) : (
                 commentTime(comment.createdAt)
               )}
+              {comment.state === 'resolved' && ' · Resolved'}
             </span>
             <span className="phone-comments-row__text" {...autoDir(comment.body)}>
               {comment.body}

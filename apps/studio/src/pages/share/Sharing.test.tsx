@@ -305,9 +305,7 @@ describe.skipIf(!hasSqlite)('the first share', () => {
       people: [{ userId: 'me', name: 'Mona', email: ME.email, role: 'owner' }],
       pending: [],
     }
-    act(() => {
-      document.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
-    })
+    await click(button('Send'))
     await until(() => server.calls.some((call) => call.path === '/api/projects/srv-1/people' && call.method === 'POST'), 'the people sent')
 
     const created = server.calls.find((call) => call.path === '/api/projects' && call.method === 'POST')!.body as {
@@ -530,9 +528,13 @@ describe("the Share dialog's two views, Google Docs' own (ADR 0236, row T1)", ()
   it('sends, then goes back to the first view, the field keeping the caret', async () => {
     const server = await mountOwner()
     typeAddress('sam@example.com')
+    // Return in the field goes on to the role; only Send sends.
     act(() => {
       document.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
     })
+    expect(document.activeElement).toBe(labelled<HTMLSelectElement>('Role'))
+    expect(field().value).toBe('sam@example.com')
+    await click(button('Send'))
     await until(() => server.calls.some((call) => call.path === '/api/projects/srv-1/people' && call.method === 'POST'), 'the people sent')
     await until(() => findButton('Done') !== undefined, 'the first view')
     expect(field().value).toBe('')

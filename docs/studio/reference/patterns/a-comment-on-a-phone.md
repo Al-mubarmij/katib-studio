@@ -62,6 +62,7 @@ _A pattern record (ADR 0237) for the phone's comments, rewritten by ADR 0247 P2B
 | 2 | Comments, as the name of the count at the top (a speech bubble and the number of open threads) | the desk's name for the list the button opens (`comments-in-a-document.md` row 29) | ADR 0039; the phone design §6.2 |
 | 3 | Comment | the title of a thread's page inside the sheet: the desk's noun for one thread | the phone design Part 11 (ADR 0247) |
 | 4 | the time alone, no name | a writer's own project shows no author: with one person every comment is theirs | the desk record's Differences row for 6 and 11 |
+| 4 | [the time] · Resolved | the list keeps a settled thread, and four alike had read as four open ones (the coffee campaign, 2026-12-26); the filter's own word for it | ADR 0039 |
 | 5 | “[words]” | the quoted words are the writer's own, drawn with the quotation marks of the reader's language | the phone design §6.11 (ADR 0247) |
 | 7 | the sheet's handle, and its × named "Close" | the phone's sheet (`a-sheet-and-its-heights.md`) | ADR 0247 point 3 |
 | 8 | Resolve · Re-open | the desk's pair (`comments-in-a-document.md` rows 15 and 26), at the sheet bar's end; a resolved thread stays on screen with "Re-open", as the desk's list keeps it | the phone design §6.11 (ADR 0247) |

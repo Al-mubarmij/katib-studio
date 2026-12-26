@@ -65,7 +65,7 @@ function storeFor(key: object): FollowStore {
   return store
 }
 
-const FOLLOW_COLORS = ['red', 'yellow-ink', 'green', 'blue', 'purple']
+const FOLLOW_COLORS = ['teal', 'yellow-ink', 'green', 'blue', 'purple']
 
 function setFollowing(store: FollowStore, next: Following | null): void {
   store.now = next
