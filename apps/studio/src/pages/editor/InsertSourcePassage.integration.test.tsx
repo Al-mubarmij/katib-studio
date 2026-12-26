@@ -34,6 +34,8 @@ import { StudioProvider, useStudio, type StudioValue } from '@/features/session/
 import { createBrowserStorage } from '@/shared/persistence/studioStorage'
 import { browserClick, pressKey } from '@/testBrowserEvents'
 import { lazyViewReady } from '@/testLazyReady'
+// The Inspector fetches it when a passage is linked; here it is ready before the first click.
+import './sourcesGroup'
 import { selectInPage } from './materials/pageText'
 
 declare global {
