@@ -579,10 +579,12 @@ verdicts above for Instagram, TikTok and X. "Read" means the page was opened and
 | TikTok photo post | title "Maximum: 90 UTF-16 runes"; description "Maximum: 4,000 UTF-16 runes"; at most 35 pictures | developers.tiktok.com, Photo Post | read |
 | X post | 280, weighted; every emoji counts 2; every link counts 23; attached pictures count 0; counted after NFC | docs.x.com, Counting Characters | read; agrees with `twitter-text` above |
 | X alt text; bio | 1,000; 160 | help.x.com | a search summary of the official page; the page itself answers 403 |
+| Snapchat Spotlight | a description "can be up to a 160 characters and can include hashtags"; the film 5 to 300 seconds | developers.snap.com, Public Profile API, Asset Management | read |
+| Snapchat Stories | a Story sent to a Public Profile takes no description; a Saved Story's title is "Limited to 45 characters" | same | read |
 
 Still without a source of the platform's own: where Instagram and TikTok cut a caption in the feed (125 is a
-convention, not a published number), the length of an Instagram or TikTok bio, and anything for Snapchat, which
-matters here: Saudi Gazette (August 2026) puts it second in the Kingdom after WhatsApp, used by 80.2% of men and
+convention, not a published number) and the length of an Instagram or TikTok bio.
+Snapchat matters here: Saudi Gazette (August 2026) puts it second in the Kingdom after WhatsApp, used by 80.2% of men and
 88.2% of women.
 
 **How planning tools show a month** (search summaries, 2026-12-26). Planable has four views of the same posts:
