@@ -22,6 +22,7 @@ import type { DocTakes, StudioDocument } from '@katib/core'
 import { canvasSchema, PARAGRAPH_BREAK } from '@katib/core/canvasSchema'
 import { buildProjectSeed, may, SHARED_PROJECT_PROTOCOL } from '@katib/core/sharedProject'
 import { admitToProject, handleProjectRequest, PROJECT_HEADERS, type ProjectRoomNamespace } from '../../share/src/projectRoutes'
+import { handleRoomDeleteRequest } from '../../share/src/deletedMaterialRoutes'
 import { handleRoomHistoryRequest } from '../../share/src/historyRoutes'
 import { handleRoomFileRequest } from '../../share/src/materialFileRoutes'
 import { D1ProjectStore, D1SharingStore, D1VisitorLimiter, releaseProjectsBeforeAccountDeletion } from '../../share/src/projectsStore'
@@ -242,6 +243,19 @@ export class ShareStandIn {
     return this.rooms.get(projectId)?.core.currentDocument(documentId)?.doc.textContent ?? null
   }
 
+  /** Whether anything the server keeps of the project says `words`: any row of its database, any
+   *  version or file in its buckets (C9-4). */
+  holds(projectId: string, words: string): boolean {
+    const { db } = this.room(projectId)
+    const tables = db.prepare(`SELECT name FROM sqlite_master WHERE type = 'table'`).all() as { name: string }[]
+    if (tables.some(({ name }) => JSON.stringify(db.prepare(`SELECT * FROM "${name}"`).all()).includes(words))) return true
+    const ofProject = ([key]: [string, unknown]) => key.startsWith(`${projectId}/`)
+    return (
+      [...this.bucket.objects].filter(ofProject).some(([, { body }]) => body.includes(words)) ||
+      [...this.fileBucket.objects].filter(ofProject).some(([, { bytes }]) => new TextDecoder().decode(bytes).includes(words))
+    )
+  }
+
   /** The projects `person` owns on the server, by name. */
   ownedBy(person: StandInPerson): { id: string; name: string }[] {
     return this.sqlite.prepare('SELECT id, name FROM shared_project WHERE owner_user_id = ? ORDER BY created_at').all(person.id) as { id: string; name: string }[]
@@ -328,6 +342,8 @@ export class ShareStandIn {
     if (history) return history
     const file = await handleRoomFileRequest(room.core, request)
     if (file) return file
+    const deleted = await handleRoomDeleteRequest(room.core, request)
+    if (deleted) return deleted
     if (request.method === 'POST' && url.pathname === '/create') {
       const ownerId = request.headers.get(PROJECT_HEADERS.userId)!
       const reading = readProjectSeed(await request.json())

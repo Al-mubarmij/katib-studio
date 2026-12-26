@@ -165,6 +165,12 @@ export const PROJECT_ROOM_SQL = {
   putRecord: `INSERT INTO record (collection, id, properties) VALUES (?, ?, ?)
     ON CONFLICT(collection, id) DO UPDATE SET properties = excluded.properties`,
   listLiveRecords: `SELECT collection, id, properties FROM record WHERE properties IS NOT NULL ORDER BY collection, id`,
+  // C9-4: one collection's records; and the changes whose body holds a word, for what is deleted
+  // for good to leave the log too.
+  listRecordsOf: `SELECT id, properties FROM record WHERE collection = ? AND properties IS NOT NULL ORDER BY id`,
+  changesHolding: `SELECT seq FROM change WHERE kind IN ('records', 'restore') AND instr(body, ?) > 0 ORDER BY seq`,
+  changeBody: `SELECT body FROM change WHERE seq = ?`,
+  setChangeBody: `UPDATE change SET body = ? WHERE seq = ?`,
   insertChange: `INSERT INTO change (at, user_id, client_id, kind, document_id, body) VALUES (?, ?, ?, ?, ?, ?)`,
   lastChangeSeq: `SELECT COALESCE(MAX(seq), 0) AS seq FROM change`,
   // A change of records that set a document's change time alone names that document (ADR 0249
@@ -413,6 +419,25 @@ export class ProjectRoomStore {
       collection[row.id] = JSON.parse(row.properties) as RecordProperties
     }
     return collections
+  }
+
+  recordsOf(collection: string): { id: string; properties: RecordProperties }[] {
+    return this.sql
+      .exec<{ id: string; properties: string }>(PROJECT_ROOM_SQL.listRecordsOf, collection)
+      .map(({ id, properties }) => ({ id, properties: JSON.parse(properties) as RecordProperties }))
+  }
+
+  /** The record changes whose body holds this text, oldest first (C9-4). */
+  changesHolding(text: string): number[] {
+    return this.sql.exec<{ seq: number }>(PROJECT_ROOM_SQL.changesHolding, text).map(({ seq }) => seq)
+  }
+
+  changeBody(seq: number): string | null {
+    return this.sql.exec<{ body: string }>(PROJECT_ROOM_SQL.changeBody, seq)[0]?.body ?? null
+  }
+
+  setChangeBody(seq: number, body: string): void {
+    this.sql.exec(PROJECT_ROOM_SQL.setChangeBody, body, seq)
   }
 
   /** Appends one change to the log and answers its sequence number. Also, once per person,

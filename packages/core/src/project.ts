@@ -14,6 +14,7 @@
  * skip a write. Like `reorderSections`, they do NOT stamp `updatedAt`; the state
  * layer does that on apply.
  */
+import type { DeletedMaterial } from './deleteForGood'
 import { type MaterialItem } from './document'
 
 export interface Project {
@@ -29,6 +30,11 @@ export interface Project {
   documentIds: string[]
   /** Materials shared across the whole project (recurring sources, a later lexicon). */
   sharedMaterials: MaterialItem[]
+  /**
+   * The materials deleted for good (`deleteForGood.ts`, ADR 0259 point 2): each one's id, who and
+   * when, so that nothing that comes back later brings one with it. Absent until there is one.
+   */
+  deletedMaterials?: DeletedMaterial[]
   /**
    * The project's id on the studio's server, once the writer has shared it (S-5, ADR 0236
    * §1 point 2): the one field that links this machine's copy to the shared project. The

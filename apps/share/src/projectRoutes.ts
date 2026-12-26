@@ -51,6 +51,7 @@ import {
 } from '@katib/core/sharedProject'
 import { API_SECURITY_HEADERS, credentialedCorsHeaders, jsonResponse, preflightResponse } from './accountRoutes'
 import type { SessionReader } from './auth'
+import { handleDeletedMaterialRequest } from './deletedMaterialRoutes'
 import { handleHistoryRequest } from './historyRoutes'
 import { handleMaterialFileRequest } from './materialFileRoutes'
 import { effectiveRole, type ProjectAccessReader } from './projectRoles'
@@ -125,6 +126,8 @@ export async function handleProjectRequest(request: Request, url: URL, deps: Pro
   if (history) return history
   const file = deps.sharing ? await handleMaterialFileRequest(request, url, deps.sharing) : null
   if (file) return file
+  const deleted = deps.sharing ? await handleDeletedMaterialRequest(request, url, deps.sharing) : null
+  if (deleted) return deleted
   const shared = deps.sharing ? await handleSharingRequest(request, url, deps.sharing) : null
   return shared ?? textResponse('Not found.', 404)
 }

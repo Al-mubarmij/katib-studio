@@ -59,6 +59,8 @@ import {
   type StudioDocument,
   type Translation,
 } from '@katib/core'
+import { withoutMaterials } from '@katib/core/deleteForGood'
+import { deletedOnThisDevice } from '../deletedOnThisDevice'
 import type { BackupDirectoryHandle } from './backupFolderStore'
 import { suggestedKtbFileName } from './ktbFileName'
 import { downloadFile } from '@/shared/download'
@@ -72,7 +74,7 @@ import { type StudioStorage } from './studioStorage'
 export type KtbExportStore = Pick<StudioStorage, 'versions' | 'cuts' | 'takes' | 'savedLines' | 'materialFiles'>
 /** The store slices `importKtbIntoLibrary`/`recoverPendingKtbImport` need — the same
  *  five, plus the import journal itself. */
-export type KtbImportStore = KtbExportStore & Pick<StudioStorage, 'importJournal'>
+export type KtbImportStore = KtbExportStore & Pick<StudioStorage, 'importJournal'> & Partial<Pick<StudioStorage, 'viewState'>>
 
 /** The Katib build that stamps `appVersion` into a written file — informational only. */
 export const KATIB_APP_VERSION = '0.0.0'
@@ -502,6 +504,9 @@ export function suggestedBackupFileName(projectTitle: string, iso: string): stri
   return `${backupBaseName(projectTitle)} ${FIELD_DASH} ${backupTimestamp(iso)}${KTB_EXTENSION}`
 }
 
+/** What `suggestedBackupFileName` ends every dated backup with. */
+const BACKUP_NAME = / — \d{4}-\d\d-\d\d \d\d-\d\d-\d\d\.ktb$/
+
 /* ---- rotation — mirrors versionsStore.ts's own cap shape, smaller (ADR 0115) --- */
 
 /** Whole project archive files on the writer's real disk are heavier than the
@@ -557,6 +562,28 @@ export async function rotateProjectBackups(
     } catch {
       // Best-effort — the next successful backup's own rotation retries.
     }
+  }
+}
+
+/**
+ * This project's dated backups in the remembered folder, each written again without what the
+ * project deleted for good (C9-4). A file the writer saved there by hand has no date of ours in
+ * its name and is theirs; one that does not read is left as it is.
+ */
+export async function rewriteProjectBackups(directory: BackupDirectoryHandle, project: Pick<Project, 'id' | 'deletedMaterials'>): Promise<void> {
+  const names: string[] = []
+  for await (const name of directory.keys()) if (BACKUP_NAME.test(name)) names.push(name)
+  for (const name of names) {
+    const text = await (await (await directory.getFileHandle(name)).getFile()).text()
+    let backup: KtbBundle
+    try {
+      backup = parseKtb(text)
+    } catch {
+      continue
+    }
+    if (backup.project.id !== project.id) continue
+    const next = validateKtbAggregate({ ...backup, project: { ...backup.project, deletedMaterials: project.deletedMaterials } })
+    if (JSON.stringify(next) !== JSON.stringify(backup)) await writeKtbToDirectory(next, directory, name)
   }
 }
 
@@ -1020,6 +1047,8 @@ export interface ImportKtbResult {
   imported: number
   /** How many NEW projects the file brought with it (the default is never recreated). */
   projectsCreated: number
+  /** How many of its materials were deleted for good on this device, and were not added. */
+  leftOut: number
   /** Their ids here, so a signed-in studio moves each to the account (ACCT-2). */
   projectIds: string[]
 }
@@ -1033,10 +1062,11 @@ export async function importChosenKtb(
   try {
     const text = await pickAndReadKtb()
     if (text === null) return null
-    const { imported, projectsCreated, projectIds } = await importKtbIntoLibrary(text, repository, opts)
+    const { imported, projectsCreated, projectIds, leftOut } = await importKtbIntoLibrary(text, repository, opts)
     const into = projectsCreated > 0 ? ` into ${projectsCreated} new project${projectsCreated === 1 ? '' : 's'}` : ''
+    const without = leftOut > 0 ? ` ${leftOut === 1 ? '1 material was' : `${leftOut} materials were`} left out, deleted for good before.` : ''
     return {
-      said: imported > 0 ? `Imported ${imported} document${imported === 1 ? '' : 's'}${into}.` : 'That file had no documents to import.',
+      said: imported > 0 ? `Imported ${imported} document${imported === 1 ? '' : 's'}${into}.${without}` : 'That file had no documents to import.',
       failed: false,
       projectIds,
     }
@@ -1105,7 +1135,11 @@ export async function importKtbIntoLibrary(
   const writeLines = opts.writeSavedLines ?? opts.store.savedLines.writeSavedLines
   const projectRepository = opts.projectRepository
 
-  const bundle = validateKtbAggregate(parseKtb(text))
+  const read = validateKtbAggregate(parseKtb(text))
+  // A material deleted for good on this device does not come back in a file downloaded before (C9-4).
+  const bundle = opts.store.viewState ? withoutMaterials(read, deletedOnThisDevice(opts.store.viewState)) : read
+  const materialsIn = ({ documents }: KtbBundle) => documents.reduce((sum, document) => sum + (document.materials?.length ?? 0), 0)
+  const leftOut = materialsIn(read) - materialsIn(bundle)
   const existingDocuments = await repository.list()
   const existingLoadedDocuments = (
     await Promise.all(existingDocuments.map((document) => repository.get(document.id)))
@@ -1583,7 +1617,7 @@ export async function importKtbIntoLibrary(
       }
     }
     opts.store.importJournal.clearImportJournal()
-    return { imported: plannedDocuments.length, projectsCreated: plannedProjects.length, projectIds: plannedProjects.map((project) => project.id) }
+    return { imported: plannedDocuments.length, projectsCreated: plannedProjects.length, leftOut, projectIds: plannedProjects.map((project) => project.id) }
   } catch (error) {
     try {
       await rollbackJournal(journal, repository, opts.store, projectRepository)

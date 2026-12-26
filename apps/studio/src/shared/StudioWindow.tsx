@@ -103,6 +103,7 @@ export interface StudioWindowProps {
     | 'no-access'
     | 'deleted-documents'
     | 'move-to-trash'
+    | 'deleted'
     | 'offline-changes'
     | 'changed-in-another-tab'
     | 'new-project'

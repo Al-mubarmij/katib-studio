@@ -88,7 +88,11 @@ import { useWrites } from '@/shared/projectLimit'
 const MATERIALS = 'Materials'
 /** A material's Remove row, drawn red. */
 const REMOVE_ROW = 'material.remove'
-const DESTRUCTIVE: readonly string[] = [REMOVE_ROW]
+const FOR_GOOD_ROW = 'material.delete-for-good'
+const DESTRUCTIVE: readonly string[] = [REMOVE_ROW, FOR_GOOD_ROW]
+/** Delete for good, for whoever may (C9-4). */
+const forGoodRow = (material: MaterialItem, ask: MaterialReaderProps['onDeleteForGood']): MenuBarItem[] =>
+  ask ? [{ kind: 'action', id: FOR_GOOD_ROW, label: `Delete "${materialName(material)}" for good…`, run: () => ask(material.id) }] : []
 
 /** A dimmed row's two fields, from the reason this person may not change the project. */
 const limited = (limit: string | null) => (limit === null ? {} : { disabled: true, disabledReason: limit })
@@ -164,13 +168,14 @@ export interface PhoneMaterialsProps {
   /** The document's screen, this material in the sheet beside it. */
   onReadBeside: (materialId: string) => void
   onRemove: MaterialReaderProps['onRemove']
+  onDeleteForGood?: MaterialReaderProps['onDeleteForGood']
   /** The desk's three ways a material comes in (`EditorPage`'s `addMaterialRows`). */
   addRows: readonly MenuBarItem[]
   /** Why this person may not change the project, or null (`roleLimits.ts`). */
   editLimit: string | null
 }
 
-export function PhoneMaterials({ materials, usage, documentWord, back, onOpen, onReadBeside, onRemove, addRows, editLimit }: PhoneMaterialsProps) {
+export function PhoneMaterials({ materials, usage, documentWord, back, onOpen, onReadBeside, onRemove, onDeleteForGood, addRows, editLimit }: PhoneMaterialsProps) {
   const openHelp = useHelpLink()
   const remove = useRemoval(onRemove)
   const used = new Set(usage.materials.filter((entry) => entry.used).map((entry) => entry.materialId))
@@ -191,6 +196,7 @@ export function PhoneMaterials({ materials, usage, documentWord, back, onOpen, o
               onOpen={() => onOpen(material.id)}
               onReadBeside={() => onReadBeside(material.id)}
               onRemove={() => remove(material)}
+              onDeleteForGood={onDeleteForGood}
             />
           ))}
         </PlainList>
@@ -208,6 +214,7 @@ function MaterialRow({
   onOpen,
   onReadBeside,
   onRemove,
+  onDeleteForGood,
 }: {
   material: MaterialItem
   used: boolean
@@ -216,6 +223,7 @@ function MaterialRow({
   onOpen: () => void
   onReadBeside: () => void
   onRemove: () => void
+  onDeleteForGood: MaterialReaderProps['onDeleteForGood']
 }) {
   const [row, setRow] = useState<HTMLLIElement | null>(null)
   const [held, setHeld] = useState(false)
@@ -227,6 +235,7 @@ function MaterialRow({
     { kind: 'action', id: 'material.read-beside', label: `Read beside the ${documentWord}`, run: onReadBeside },
     { kind: 'separator', id: 'material.remove-separator' },
     { kind: 'action', id: REMOVE_ROW, label: `Remove "${name}"`, run: onRemove, ...limited(editLimit) },
+    ...forGoodRow(material, onDeleteForGood),
   ]
   return (
     <SwipeRow
@@ -434,6 +443,7 @@ function MaterialScreen(props: PhonePageProps) {
       phone.back.onBack()
       remove(material)
     },
+    onDeleteForGood: props.onDeleteForGood,
   })
   const address = material.address
   const href = address === undefined ? null : webAddressHref(address)
@@ -544,6 +554,7 @@ function pageMenu({
   readBeside,
   help,
   remove,
+  onDeleteForGood,
 }: {
   material: MaterialItem
   name: string
@@ -556,6 +567,7 @@ function pageMenu({
   readBeside: () => void
   help: MenuBarItem
   remove: () => void
+  onDeleteForGood: MaterialReaderProps['onDeleteForGood']
 }): MenuBarItem[] {
   const fileRows: MenuBarItem[] = material.file
     ? [
@@ -583,6 +595,7 @@ function pageMenu({
     help,
     { kind: 'separator', id: 'material.remove-separator' },
     { kind: 'action', id: REMOVE_ROW, label: `Remove "${name}"`, run: remove, ...limited(limit) },
+    ...forGoodRow(material, onDeleteForGood),
   ]
 }
 

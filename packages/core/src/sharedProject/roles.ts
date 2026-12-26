@@ -38,12 +38,15 @@ export const PROJECT_ABILITIES = [
   'remove-member',
   'transfer-ownership',
   'delete-project',
+  // Taking a material out of every earlier version too, for everyone (ADR 0259 point 2): nobody
+  // can bring it back, so it is the owner's, as deleting the project is.
+  'delete-for-good',
   'leave',
 ] as const
 export type ProjectAbility = (typeof PROJECT_ABILITIES)[number]
 
 export const ROLE_ABILITIES: Readonly<Record<ProjectRole, readonly ProjectAbility[]>> = {
-  owner: ['read', 'comment', 'suggest', 'edit', 'share', 'change-role', 'remove-member', 'transfer-ownership', 'delete-project'],
+  owner: ['read', 'comment', 'suggest', 'edit', 'share', 'change-role', 'remove-member', 'transfer-ownership', 'delete-project', 'delete-for-good'],
   editor: ['read', 'comment', 'suggest', 'edit', 'share', 'change-role', 'remove-member', 'leave'],
   commenter: ['read', 'comment', 'suggest', 'leave'],
   viewer: ['read', 'leave'],

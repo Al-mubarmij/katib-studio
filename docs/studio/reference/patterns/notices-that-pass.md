@@ -113,14 +113,14 @@ Every message the studio shows, as ADR 0237 C-4 left it: its words, with each va
 | Sorry, that project could not be created. | stays | New project | `StudioProvider.tsx`, `createProject` |
 | Sorry, that project could not be renamed. | stays | Renaming or naming a project | `StudioProvider.tsx`, `renameProject`, `nameProject` |
 | Sorry, your project could not be exported. | stays | File > Download a copy (.ktb)… | `StudioProvider.tsx`, `exportProject` |
-| Sorry, that file could not be made. | stays | File > Export | `StudioProvider.tsx`, `exportActiveDocument` |
+| Sorry, that file could not be made. | stays | File > Export | `exportScript.ts` |
 | Sorry, the checks could not load. | stays, with Reload | Review writing | `EditorPage.tsx`, `runChecksOver` |
 | Sorry, part of the studio could not load. | stays, with Reload | An act whose code could not be fetched: Mark as motif, Needs a source, the acts on Arabic words, a source dragged or put on the page, a material added or removed, a file's Open, Download and Replace, the project's Language | `notice.ts`, `partNotLoaded` |
 | That file could not be opened. Try again. | stays | A material's Open, when its file cannot be had | `materialFileActs.ts`, `openFile` |
 | That file could not be downloaded. Try again. | stays | A material's Download, the same | `materialFileActs.ts`, `downloadFile` |
-| Sorry, this browser could not open its print dialog. | stays | Export as PDF | `StudioProvider.tsx`, `exportActiveDocument` |
-| Preparing the Word file… | stays until the file is made | Export as Word, while the file is made | `StudioProvider.tsx`, `exportActiveDocument` |
-| Sorry, the Word file could not be made. | stays | The same, when it fails | `StudioProvider.tsx`, `exportActiveDocument` |
+| Sorry, this browser could not open its print dialog. | stays | Export as PDF | `exportScript.ts` |
+| Preparing the Word file… | stays until the file is made | Export as Word, while the file is made | `exportScript.ts` |
+| Sorry, the Word file could not be made. | stays | The same, when it fails | `exportScript.ts` |
 | Sorry, this project could not be backed up. | stays | File > Back up now, with no folder to write to | `StudioProvider.tsx`, `backupNow` |
 | Backed up to “[folder]”. | toast | File > Back up now | `StudioProvider.tsx`, `backupNow` |
 | Sorry, this backup failed — [the error's own message] | stays | The same, when the write fails | `StudioProvider.tsx`, `backupNow` |

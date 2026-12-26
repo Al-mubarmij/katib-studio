@@ -288,7 +288,7 @@ for (const language of ['en', 'ar'] as const) {
         // Its text, pasted from the page read elsewhere: More ▸ Edit, as on the desk's ⋮.
         await expect(materialPage(page).getByText('Paste the research document here.')).toBeVisible()
         await pageBar(page).getByRole('button', { name: 'More' }).tap()
-        await expect(page.getByRole('menuitem')).toHaveText(['Rename…', 'Edit', 'Read beside the script', 'Studio help', `Remove "${ADDRESS.replace('https://', '')}"`])
+        await expect(page.getByRole('menuitem')).toHaveText(['Rename…', 'Edit', 'Read beside the script', 'Studio help', `Remove "${ADDRESS.replace('https://', '')}"`, `Delete "${ADDRESS.replace('https://', '')}" for good…`])
         await page.getByRole('menuitem', { name: 'Edit' }).tap()
         const editing = materialPage(page).getByRole('textbox', { name: /the source’s text$/ })
         await expect(editing).toBeFocused()
@@ -298,7 +298,7 @@ for (const language of ['en', 'ar'] as const) {
         expect(await sourceText(page).evaluate((element) => getComputedStyle(element).fontSize)).toBe('17px')
         // Renamed in the bar (More ▸ Rename…).
         await pageBar(page).getByRole('button', { name: 'More' }).tap()
-        await expect(page.getByRole('menuitem')).toHaveText(['Rename…', 'Edit', 'Read beside the script', 'Studio help', `Remove "${ADDRESS.replace('https://', '')}"`])
+        await expect(page.getByRole('menuitem')).toHaveText(['Rename…', 'Edit', 'Read beside the script', 'Studio help', `Remove "${ADDRESS.replace('https://', '')}"`, `Delete "${ADDRESS.replace('https://', '')}" for good…`])
         await page.getByRole('menuitem', { name: 'Rename…' }).tap()
         const title = pageBar(page).getByRole('textbox', { name: 'Title' })
         await expect(title).toBeFocused()
@@ -377,7 +377,7 @@ for (const language of ['en', 'ar'] as const) {
         await expect(materialPage(page).locator('.mr-page__file')).toHaveText('PNG image · 240 KB')
         await expect.poll(() => server.fileBucket.objects.size).toBeGreaterThan(0)
         await pageBar(page).getByRole('button', { name: 'More' }).tap()
-        await expect(page.getByRole('menuitem')).toHaveText(['Rename…', 'Open "map.png"', 'Download', 'Replace with a new version', 'Read beside the script', 'Studio help', 'Remove "map.png"'])
+        await expect(page.getByRole('menuitem')).toHaveText(['Rename…', 'Open "map.png"', 'Download', 'Replace with a new version', 'Read beside the script', 'Studio help', 'Remove "map.png"', 'Delete "map.png" for good…'])
         await page.keyboard.press('Escape')
         await pageBar(page).getByRole('button', { name: 'Back to Materials' }).tap()
         await expect(listRows(page)).toHaveCount(3)
@@ -389,7 +389,7 @@ for (const language of ['en', 'ar'] as const) {
         // ---- Read beside (mock 29): the row's menu, the sheet over the page's lower half. ----
         await longPress(page, rowNamed(page, NOTE_TITLE).locator('.phone-item__main'))
         const rowMenu = page.getByRole('menu', { name: NOTE_TITLE })
-        await expect(rowMenu.getByRole('menuitem')).toHaveText(['Read beside the script', `Remove "${NOTE_TITLE}"`])
+        await expect(rowMenu.getByRole('menuitem')).toHaveText(['Read beside the script', `Remove "${NOTE_TITLE}"`, `Delete "${NOTE_TITLE}" for good…`])
         await rowMenu.getByRole('menuitem', { name: 'Read beside the script' }).tap()
         await expect(beside(page)).toBeVisible()
         await expect(writing(page)).toContainText(words.linked)

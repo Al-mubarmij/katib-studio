@@ -40,7 +40,7 @@ const OF_THE_SHOW = {
   title: SEEN,
   // The numbers' choice.
   metadata: DECIDES,
-  id: NEVER, createdAt: NEVER, updatedAt: NEVER, documentIds: NEVER, sharedMaterials: NEVER, sharedId: NEVER,
+  id: NEVER, createdAt: NEVER, updatedAt: NEVER, documentIds: NEVER, sharedMaterials: NEVER, deletedMaterials: NEVER, sharedId: NEVER,
 } satisfies Record<keyof Project, Told>
 
 /** The parts' table is whole too, and the keys with a name of their own in them: all but these. */

@@ -37,12 +37,14 @@
  */
 
 import type { SavedLine } from '../craft'
+import type { DeletedMaterial } from '../deleteForGood'
 import type { MaterialItem, Section, StudioDocument } from '../document'
 import type { Project } from '../project'
 import type { DocTakes, Take, TakeAnchor } from '../takes'
 import {
   commentFromRecord,
   commentToRecord,
+  DELETED_MATERIALS_COLLECTION,
   metadataFromRecord,
   DOCUMENT_ARRAY_COLLECTIONS,
   DOCUMENT_COLLECTION,
@@ -171,6 +173,14 @@ export function projectContents(view: RecordsView): ProjectContents {
   return { documentCount: ids.length, lastWorkedAt }
 }
 
+/** The materials deleted for good, the first one first. */
+export function readDeletedMaterials(view: RecordsView): DeletedMaterial[] {
+  return view
+    .recordIds(DELETED_MATERIALS_COLLECTION)
+    .map((id) => view.record(DELETED_MATERIALS_COLLECTION, id) as unknown as DeletedMaterial)
+    .sort((a, b) => compare(a.at, b.at) || compare(a.id, b.id))
+}
+
 /** The project, as `Project`. `sharedId`, never on the server, is the caller's to give. */
 export function readProject(view: RecordsView, sharedId?: string): Project | null {
   const id = sharedProjectRecordId(view)
@@ -182,6 +192,7 @@ export function readProject(view: RecordsView, sharedId?: string): Project | nul
   for (const [field, home] of Object.entries(PROJECT_FIELD_HOMES)) {
     if (home === 'record' && fields[field] !== undefined) out[field] = fields[field]
   }
+  const deletedMaterials = readDeletedMaterials(view)
   return {
     ...(out as Pick<Project, 'title' | 'createdAt' | 'updatedAt' | 'metadata'>),
     id,
@@ -189,6 +200,7 @@ export function readProject(view: RecordsView, sharedId?: string): Project | nul
     sharedMaterials: entries(view, PROJECT_MATERIALS_COLLECTION).map(
       (entry) => present(PROJECT_MATERIALS_COLLECTION, entry.properties, ['order']) as unknown as MaterialItem,
     ),
+    ...(deletedMaterials.length === 0 ? {} : { deletedMaterials }),
     ...(sharedId === undefined ? {} : { sharedId }),
   }
 }
@@ -485,9 +497,9 @@ export function removeDocumentChanges(view: RecordsView, documentId: string): Re
 
 /**
  * The changes that make the project's records hold `project`: its own record, the order of
- * its documents and its shared materials. A document is only ever taken out of the project by
- * `removeDocumentChanges`: a list of documents that is out of date must not take out a
- * document someone else has just added.
+ * its documents and its shared materials; what was deleted for good only the server writes.
+ * A document is only ever taken out of the project by `removeDocumentChanges`: a list of
+ * documents that is out of date must not take out a document someone else has just added.
  */
 export function projectChanges(view: RecordsView, project: Project, newKey: NewKey, previous?: Project): RecordOp[] {
   const ops: RecordOp[] = []

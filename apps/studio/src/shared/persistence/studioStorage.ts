@@ -105,6 +105,7 @@ import {
   moveToTrash,
   recoverTrash,
   restoreFromTrash,
+  rewriteTrash,
   trashSummaries,
   type TrashRecord,
   type TrashSummary,
@@ -416,6 +417,7 @@ export interface StudioStorage {
     recoverTrash: (repository: DocumentRepository) => Promise<void>
     restoreFromTrash: (id: string, repository: DocumentRepository) => Promise<void>
     eraseTrashPermanently: (id: string) => void
+    rewriteTrash: (change: (record: TrashRecord) => TrashRecord) => void
   }
   projectTrash: {
     listProjectTrash: () => ProjectTrashRecord[]
@@ -725,7 +727,7 @@ function telling(changes: StoreChanges, door: Omit<StudioStorage, 'changes'>): S
     cuts: told(door.cuts, 'cuts', ['appendCut', 'appendCutVerified', 'removeCut', 'removeCutVerified', 'clearCuts', 'writeCutsStateVerified', 'replaceCutsVerified', 'replaceCutsVerifiedAtomic']),
     versions: told(door.versions, 'versions', ['appendVersion', 'updateVersionNote', 'updateVersionLabel', 'clearVersions', 'writeVersionsStateVerified', 'replaceVersionsVerified']),
     savedLines: told(door.savedLines, 'savedLines', ['writeSavedLines', 'writeSavedLinesVerified']),
-    trash: told(door.trash, 'trash', ['moveToTrash', 'recoverTrash', 'restoreFromTrash', 'eraseTrashPermanently']),
+    trash: told(door.trash, 'trash', ['moveToTrash', 'recoverTrash', 'restoreFromTrash', 'eraseTrashPermanently', 'rewriteTrash']),
     projectTrash: told(door.projectTrash, 'projectTrash', ['moveProjectToTrash', 'recoverProjectTrash', 'restoreProjectFromTrash', 'eraseProjectPermanently']),
     backupFolder: told(door.backupFolder, 'backupFolder', ['recordBackupSuccess', 'recordBackupFailure']),
   }
@@ -754,6 +756,7 @@ function materialFilesOnDemand(inIndexedDb: boolean): MaterialFileStore {
     putIfAbsent: async (key, file) => (await at()).putIfAbsent(key, file),
     get: async (key) => (await at()).get(key),
     has: async (key) => (await at()).has(key),
+    delete: async (key) => (await at()).delete(key),
   }
 }
 
@@ -848,7 +851,7 @@ export function createBrowserStorage(overrides?: {
       replaceVersionsVerified,
     },
     savedLines: { readSavedLines, writeSavedLines, writeSavedLinesVerified },
-    trash: { listTrash, trashSummaries, moveToTrash, recoverTrash, restoreFromTrash, eraseTrashPermanently },
+    trash: { listTrash, trashSummaries, moveToTrash, recoverTrash, restoreFromTrash, eraseTrashPermanently, rewriteTrash },
     projectTrash: {
       listProjectTrash,
       projectTrashSummaries,
@@ -1192,6 +1195,9 @@ export function createMemoryStorage(): StudioStorage {
       },
       eraseTrashPermanently(id) {
         trashById.delete(id)
+      },
+      rewriteTrash(change) {
+        for (const [id, record] of trashById) trashById.set(id, change(record))
       },
     },
     projectTrash: {

@@ -10,10 +10,10 @@
  *  - `put` writes bytes under a key just minted, and `putIfAbsent` writes bytes that
  *    arrive under a key already named (a `.ktb` brought in). What is here already stays:
  *    an import only adds (ADR 0012), and the two are the same bytes by construction.
- *  - Nothing here deletes. Removing a material is undone with ⌘Z, and a History version,
+ *  - Removing a material deletes nothing here: it is undone with ⌘Z, and a History version,
  *    a copy of the document or an older version kept as its own material can still name
- *    the key, so the bytes stay. A file whose every material is gone for good keeps its
- *    room until the browser's own storage for the studio is cleared.
+ *    the key, so the bytes stay. `delete` is for a material deleted for good
+ *    (`deletedMaterials.ts`, ADR 0259), once nothing on this device names the key.
  *
  * The bytes are an ArrayBuffer, not a Blob. IndexedDB keeps either in every browser, but
  * an ArrayBuffer reads back as itself everywhere, the in-memory IndexedDB the tests run
@@ -30,6 +30,7 @@ export interface MaterialFileStore {
   get: (key: string) => Promise<StoredMaterialFile | null>
   /** Whether bytes are kept under this key, without reading them. */
   has: (key: string) => Promise<boolean>
+  delete: (key: string) => Promise<void>
 }
 
 export function createBrowserMaterialFiles(): MaterialFileStore {
@@ -49,6 +50,9 @@ export function createBrowserMaterialFiles(): MaterialFileStore {
     },
     async has(key) {
       return (await withDb((db) => db.getKey(MATERIAL_FILES_STORE, key))) !== undefined
+    },
+    async delete(key) {
+      await withDb((db) => db.delete(MATERIAL_FILES_STORE, key))
     },
   }
 }
@@ -74,6 +78,10 @@ export function createMemoryMaterialFiles(): MaterialFileStore {
     },
     has(key) {
       return Promise.resolve(files.has(key))
+    },
+    delete(key) {
+      files.delete(key)
+      return Promise.resolve()
     },
   }
 }

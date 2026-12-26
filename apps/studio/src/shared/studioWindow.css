@@ -52,26 +52,6 @@
   block-size: min(42rem, 100%);
 }
 
-/* About is the small one: the standard About panel holds an icon, a name and a
-   credit line, nothing that needs a measure or a rail (ADR 0152 part d;
-   research/in-app-identity-placement.md §1 — the platform built this surface for
-   exactly that content). Height is the content's own. */
-.sw-panel--about {
-  inline-size: min(24rem, 100%);
-}
-
-/* Sign in (S-4) — the same content-sized shape as About: an email field, then a code
-   field, neither needing a measure or a rail. */
-.sw-panel--sign-in {
-  inline-size: min(24rem, 100%);
-}
-
-/* Account (S-4) — a name row, the email, two buttons and the delete confirmation: no rail,
-   no tabs, so a content-sized width like About's, a little wider for the fields. */
-.sw-panel--account {
-  inline-size: min(28rem, 100%);
-}
-
 /* Share (S-5) — Google Docs' share dialog: four parts stacked in one column, each a list or
    a row, none needing a rail. Wider than Account for the role menus beside each person;
    capped at the viewport's height, the body scrolling inside it (`sharing.css`). */
@@ -85,25 +65,35 @@
   inline-size: min(26rem, 100%);
 }
 
-/* Move to trash, from the open project (S-12b), Name current version (S-14), a rehearsal's
+/* About is the small one: the standard About panel holds an icon, a name and a
+   credit line, nothing that needs a measure or a rail (ADR 0152 part d;
+   research/in-app-identity-placement.md §1 — the platform built this surface for
+   exactly that content). Height is the content's own.
+   Sign in (S-4) — the same content-sized shape as About: an email field, then a code
+   field, neither needing a measure or a rail.
+   Move to trash, from the open project (S-12b), Name current version (S-14), a rehearsal's
    question (VD-8) and Copy rules (VD-17) — a line, a field or a list and its buttons: About's
    content-sized shape. */
+.sw-panel--about,
 .sw-panel--copy-rules,
 .sw-panel--move-to-trash,
 .sw-panel--name-version,
-.sw-panel--rehearsal {
+.sw-panel--rehearsal,
+.sw-panel--sign-in {
   inline-size: min(24rem, 100%);
 }
 
-/* A project's deleted documents (S-12) — one list of names, each with Restore: Account's
-   width, capped at the viewport's height like Share's, the list scrolling inside it. */
-.sw-panel--deleted-documents {
-  inline-size: min(28rem, 100%);
-}
-
-/* Offline changes (S-12b) — the question on signing out, and the list of projects with
-   changes not yet synced: the deleted documents' width and height, the list scrolling. A
-   Save over a document another tab changed (T0) asks in the same width. */
+/* Account (S-4) — a name row, the email, two buttons and the delete confirmation: no rail,
+   no tabs, so a content-sized width like About's, a little wider for the fields.
+   A project's deleted documents (S-12) — one list of names, each with Restore: Account's
+   width, capped at the viewport's height like Share's, the list scrolling inside it.
+   Offline changes (S-12b) — the question on signing out, and the list of projects with
+   changes not yet synced: the same width and height, the list scrolling. A
+   Save over a document another tab changed (T0), and Delete for good (C9-4), ask in the same
+   width. */
+.sw-panel--account,
+.sw-panel--deleted-documents,
+.sw-panel--deleted,
 .sw-panel--offline-changes,
 .sw-panel--changed-in-another-tab {
   inline-size: min(28rem, 100%);

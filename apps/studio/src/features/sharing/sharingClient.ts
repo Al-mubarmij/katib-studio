@@ -527,6 +527,22 @@ export async function uploadMaterialFile(projectId: string, key: string, bytes: 
 }
 
 /**
+ * `POST …/materials/delete` — materials deleted from a shared project for good (C9-4). `finished`
+ * is false while the server still has its earlier versions and files to go over, which it does by
+ * itself; `null` when it did not answer, or would not.
+ */
+export async function deleteMaterialsForGood(projectId: string, materials: readonly { id: string; files?: readonly string[] }[]): Promise<{ finished: boolean } | null> {
+  try {
+    const response = await send('POST', `/api/projects/${encodeURIComponent(projectId)}/materials/delete`, { materials })
+    if (!response.ok) return null
+    const body = await readJson(response)
+    return { finished: isRecord(body) && body.finished === true }
+  } catch {
+    return null
+  }
+}
+
+/**
  * `GET …/materials/files/:key` — a material's kept file, fetched on a device that holds no
  * copy of its bytes (a material opened, downloaded or replaced; ADR 0249 point 8); `null` for
  * any reason it could not be had (this device is offline, the file is gone from this project,

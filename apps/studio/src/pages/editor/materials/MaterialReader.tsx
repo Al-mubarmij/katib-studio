@@ -173,6 +173,8 @@ export interface MaterialReaderProps {
   onMoveSource: (materialId: string, sourceId: string, delta: number) => void
   /** Take the material out of the project; ⌘Z brings it back (ADR 0244 §6). */
   onRemove: (materialId: string) => void | Promise<boolean>
+  /** Ask to delete it for good (C9-4); left out where the person may not, who has no such act. */
+  onDeleteForGood?: (materialId: string) => void
   /** What a material that keeps its file can do with it (ADR 0244 §1). */
   fileActs: MaterialFileActs
   /** Bumped when a link starts, so the body takes the caret. */
@@ -866,6 +868,7 @@ function MaterialMenu({ reader, state, name }: { reader: MaterialReaderProps; st
       editing: state.editing,
       onStartEditing: () => state.setEditing(true),
       onRemove: reader.onRemove,
+      onDeleteForGood: reader.onDeleteForGood,
       fileActs: reader.fileActs,
     }),
   )
@@ -905,7 +908,8 @@ function MaterialMenu({ reader, state, name }: { reader: MaterialReaderProps; st
  * The rows of a material's ⋮. For a material that keeps its file, the file's own acts:
  * open it, download it, replace it with a new version (`an-attached-file-in-a-list.md`
  * rows 6, 8 and 9). Edit, while the text is the writer's and not being edited. Then, last
- * and after a separator, Remove (`a-material-in-the-project-tree.md` row 4).
+ * and after a separator, Remove (`a-material-in-the-project-tree.md` row 4) and, for whoever may,
+ * Delete for good (`deleting-a-material-for-good.md` row 1).
  */
 function menuRows({
   edits,
@@ -914,6 +918,7 @@ function menuRows({
   editing,
   onStartEditing,
   onRemove,
+  onDeleteForGood,
   fileActs,
 }: {
   edits: ReturnType<typeof useWrites>
@@ -922,6 +927,7 @@ function menuRows({
   editing: boolean
   onStartEditing: () => void
   onRemove: MaterialReaderProps['onRemove']
+  onDeleteForGood: MaterialReaderProps['onDeleteForGood']
   fileActs: MaterialFileActs
 }): MenuBarItem[] {
   const fileRows: MenuBarItem[] = material.file
@@ -970,6 +976,7 @@ function menuRows({
       label: `Remove "${materialName(material)}"`,
       run: () => void onRemove(material.id),
     }),
+    ...(onDeleteForGood ? [{ kind: 'action' as const, id: 'material.delete-for-good', label: `Delete "${materialName(material)}" for good…`, run: () => onDeleteForGood(material.id) }] : []),
   ]
 }
 

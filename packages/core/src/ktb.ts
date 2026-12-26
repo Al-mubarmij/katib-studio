@@ -33,6 +33,7 @@ import {
   type StoryMotif,
   type StudioDocument,
 } from './document'
+import { goneMaterials, withoutMaterials, type GoneMaterials } from './deleteForGood'
 import { isValidBreathPosition, type BreathMark } from './breathMarks'
 import {
   foldSectionDeliveries,
@@ -1751,6 +1752,18 @@ export function validateKtbAggregate(bundle: KtbBundle): KtbBundle {
     return material
   })
   bundle.materials = structuredClone(project.sharedMaterials)
+  // What was deleted for good (ADR 0259): a record that does not read is left out, since nothing
+  // in the file rests on it.
+  let gone: GoneMaterials | null = null
+  if (project.deletedMaterials !== undefined) {
+    const deleted = (Array.isArray(project.deletedMaterials) ? project.deletedMaterials : []).filter(
+      (record: unknown) => isPlainObject(record) && typeof record.id === 'string' && typeof record.at === 'string' && (record.files === undefined || Array.isArray(record.files)),
+    )
+    if (deleted.length > 0) {
+      project.deletedMaterials = deleted
+      gone = goneMaterials(deleted)
+    } else delete project.deletedMaterials
+  }
 
   const documentIds = new Set<string>()
   const sectionIds = new Set<string>()
@@ -1978,7 +1991,8 @@ export function validateKtbAggregate(bundle: KtbBundle): KtbBundle {
     }
     claim(line.id, 'savedLines.id')
   }
-  return bundle
+  // A file never holds what its project deleted for good, written or read.
+  return gone ? withoutMaterials(bundle, gone) : bundle
 }
 
 /** Strictly parse history because import re-keys every nested snapshot before writing. */

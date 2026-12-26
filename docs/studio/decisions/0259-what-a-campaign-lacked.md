@@ -14,7 +14,7 @@ Two people tried seventy jobs of one real campaign in the studio. Two could be d
 ## Decision
 
 1. **Nobody's words are lost.** When somebody returns from offline and their edits would remove words written since by somebody else, the server first keeps a version of the page as it stands.
-2. **Delete for good means everywhere:** the material, its file and its links go from the pages, from every earlier version and from the server. What stays is that it happened, who did it and when.
+2. **Delete for good means everywhere:** the material, its file and its links go from the pages, from every earlier version and from the server. What stays is that it happened, who did it and when. In a project on an account only its owner may. Words of it on a page are the writer's to take out: the window lists them, and the list stays until she has. A copy somebody downloaded is out of reach, and the server's own recovery holds it for up to 30 days more; the window says both.
 3. **A yes covers the words it was given for.** It has a name and a moment, and a section whose words changed is no longer covered while the others are; undo brings it back. One record serves an approved page, section, picture and post, a confirmed fact, Final, and what was handed over. ADR 0258's C10-8 uses the same record.
 4. **Materials belong to the project.** New ones are kept there. Old ones stay where they are stored and are read as the project's, so no link is rewritten. Tables and recordings open in the studio.
 5. **A fact is kept once,** with its wording in both languages, its condition, its proof, who settled it, and every place it stands.

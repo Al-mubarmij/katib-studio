@@ -1734,7 +1734,7 @@ describe('one-Project .ktb copy', () => {
       projectRepository: projects,
     })
     const [project] = await projects.list()
-    expect(result).toEqual({ imported: 2, projectsCreated: 1, projectIds: [project?.id] })
+    expect(result).toEqual({ imported: 2, projectsCreated: 1, leftOut: 0, projectIds: [project?.id] })
     expect(project?.title).toBe('The Column')
     expect(project?.id).not.toBe('series')
     const summaries = await documents.list()
@@ -1791,7 +1791,7 @@ describe('.ktb round-trip WITHOUT projects (an older file still imports)', () =>
       projectRepository: projects,
     })
 
-    expect(result).toEqual({ imported: 2, projectsCreated: 1, projectIds: (await projects.list()).map((project) => project.id) })
+    expect(result).toEqual({ imported: 2, projectsCreated: 1, leftOut: 0, projectIds: (await projects.list()).map((project) => project.id) })
     expect(await projects.list()).toHaveLength(1)
     const groups = groupDocumentsByProject(
       await documents.list(),

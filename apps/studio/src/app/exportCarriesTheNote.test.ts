@@ -26,7 +26,7 @@ const NOTE = 'Runs above the fold; the picture sits to its right.'
 const AR_NOTE = 'يظهر هذا فوق الطية.'
 
 /**
- * The declaration exactly as `exportActiveDocument` resolves it: the project's TYPE names
+ * The declaration exactly as `exportScript` resolves it: the project's TYPE names
  * a hand-off recipe, and the recipe either declares the note or does not.
  */
 function sectionNoteOf(publishRecipeId: string | undefined) {

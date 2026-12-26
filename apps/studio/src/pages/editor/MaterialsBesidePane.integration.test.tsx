@@ -485,6 +485,7 @@ describe('a material that keeps its file, from the pane (ADR 0244 §1)', () => {
       'Download',
       'Replace with a new version',
       'Remove "INSAG-7.pdf"',
+      'Delete "INSAG-7.pdf" for good…',
     ])
     pressKey(document.querySelector<HTMLElement>('[role="menu"]'), 'Escape')
     expect(document.querySelector('[role="menu"]')).toBeNull()

@@ -308,6 +308,13 @@ const PH1_CHUNKS: readonly { row: string; glob: string; module: string; importer
   { row: 'Library search results chunk (gzip, on demand)', glob: 'dist/assets/SearchResults-*.js', module: 'apps/studio/src/pages/library/SearchResults.tsx', importer: 'apps/studio/src/pages/library/LibraryPage.tsx', reach: "import('./SearchResults')", phone: false },
   { row: 'Trash page chunk (gzip, on demand)', glob: 'dist/assets/TrashPage-*.js', module: 'apps/studio/src/pages/library/TrashPage.tsx', importer: 'apps/studio/src/pages/library/LibraryPage.tsx', reach: "import('./TrashPage')", phone: false },
   { row: 'Trash card chunk (gzip, on demand)', glob: 'dist/assets/TrashCard-*.js', module: 'apps/studio/src/pages/library/TrashCard.tsx', importer: 'apps/studio/src/pages/library/TrashPage.tsx', reach: "from './TrashCard'", phone: false },
+  // Delete for good (C9-4, ADR 0259): the window, what takes a deleted material out of this
+  // device's stores and out of the open pages. Core's one rule is among `CORE_CHUNKS`.
+  { row: 'Delete for good window chunk (gzip, on demand)', glob: 'dist/assets/ForGoodWindow-*.js', module: 'apps/studio/src/pages/editor/materials/ForGoodWindow.tsx', importer: 'apps/studio/src/pages/editor/EditorPage.tsx', reach: "import('./materials/ForGoodWindow')", phone: false },
+  { row: 'What was deleted for good leaves this device chunk (gzip, on demand)', glob: 'dist/assets/deletedMaterials-*.js', module: 'apps/studio/src/features/session/deletedMaterials.ts', importer: 'apps/studio/src/features/session/StudioProvider.tsx', reach: "import('./deletedMaterials')", phone: false },
+  { row: 'What was deleted for good leaves the open pages chunk (gzip, on demand)', glob: 'dist/assets/cleanPages-*.js', module: 'apps/studio/src/features/session/cleanPages.tsx', importer: 'apps/studio/src/features/session/StudioProvider.tsx', reach: "import('./cleanPages')", phone: false },
+  // Every route of File > Export (ADR 0143), fetched with the first export; it made room for C9-4.
+  { row: 'The script as a file chunk (gzip, on demand)', glob: 'dist/assets/exportScript-*.js', module: 'apps/studio/src/features/session/exportScript.ts', importer: 'apps/studio/src/features/session/StudioProvider.tsx', reach: "import('./exportScript')", phone: false },
   { row: 'Duplicate chunk (gzip, on demand)', glob: 'dist/assets/duplicateProject-*.js', module: 'apps/studio/src/features/session/duplicateProject.ts', importer: 'apps/studio/src/features/session/StudioProvider.tsx', reach: "import('./duplicateProject')", phone: false },
   { row: 'A document made from another chunk (gzip, on demand)', glob: 'dist/assets/madeFromDocument-*.js', module: 'apps/studio/src/features/session/madeFromDocument.ts', importer: 'apps/studio/src/features/session/StudioProvider.tsx', reach: "import('./madeFromDocument')", phone: false },
   { row: 'Phone saving chunk (gzip, on demand)', glob: 'dist/assets/phoneSaving-*.js', module: 'apps/studio/src/features/session/phoneSaving.tsx', importer: 'apps/studio/src/features/session/StudioProvider.tsx', reach: "import('./phoneSaving')", phone: true },
@@ -435,7 +442,7 @@ const PH1_CHUNKS: readonly { row: string; glob: string; module: string; importer
   // or a name's page, which share it.
   { row: 'One name in two forms chunk (gzip, on demand)', glob: 'dist/assets/spellingForms-*.js', module: 'apps/studio/src/pages/editor/spellingForms.tsx', importer: 'apps/studio/src/pages/editor/EditorPage.tsx', reach: "import('./spellingForms')", phone: false },
   // The printed script (ADR 0143), fetched at the press; it made room at the start for VD-18.
-  { row: 'Printing the script chunk (gzip, on demand)', glob: 'dist/assets/printScript-*.js', module: 'apps/studio/src/shared/printScript.ts', importer: 'apps/studio/src/features/session/StudioProvider.tsx', reach: "import('@/shared/printScript')", phone: false },
+  { row: 'Printing the script chunk (gzip, on demand)', glob: 'dist/assets/printScript-*.js', module: 'apps/studio/src/shared/printScript.ts', importer: 'apps/studio/src/features/session/exportScript.ts', reach: "import('@/shared/printScript')", phone: false },
   // What each line rests on (VD-15, ADR 0257): the Inspector's Sources card, fetched with a section's
   // first link or mark, and the exact quotes' door it shares with a phone; the mark, its act and the
   // line that says what the words rest on; and a phone's rows and page.
@@ -559,6 +566,11 @@ const PH1_CHUNKS: readonly { row: string; glob: string; module: string; importer
  *  translations with the captions and the lines handed off that read them, and where a quote stands (VD-6), and what lines rest on (VD-15)
  *  with the packs' kinds of source and the rehearsal's day. `takes` is one function of each. */
 const CORE_CHUNKS: readonly { row: string; module: string; takes: string; home?: 'packs' }[] = [
+  // A project without what was deleted for good (C9-4), shared by the window, this device's stores,
+  // the open pages and a project read from a file.
+  { row: 'Without the deleted materials chunk (gzip, on demand)', module: 'deleteForGood', takes: 'withoutMaterials' },
+  // The script as text, fetched with the first export (ADR 0143).
+  { row: 'Text exports chunk (gzip, on demand)', module: 'textExports', takes: 'exportDocument' },
   { row: 'Words changed in place chunk (gzip, on demand)', module: 'editsInPlace', takes: 'replaceAll' },
   { row: "A quote's translations chunk (gzip, on demand)", module: 'quoteTranslations', takes: 'attestedWords' },
   { row: 'Where a quote stands chunk (gzip, on demand)', module: 'quotePlace', takes: 'quotePlace' },

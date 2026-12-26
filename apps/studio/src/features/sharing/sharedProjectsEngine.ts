@@ -83,6 +83,7 @@ import { canvasSchema, holdsSuggestion } from '@katib/core/canvasSchema'
 import {
   collectionsView,
   cutsChanges,
+  DELETED_MATERIALS_COLLECTION,
   DOCUMENT_COLLECTION,
   documentChanges,
   documentRecordId,
@@ -287,6 +288,8 @@ interface Held {
   copyTimer: ReturnType<typeof setTimeout> | null
   /** Access ended: this device's copy is gone, and nothing more is written to it. */
   forgotten: boolean
+  /** How many of the project's materials deleted for good this device has let go of (C9-4). */
+  deletedHere: number
   /** Changes this studio has seen, and how many of them this device's copy holds (S-12): the
    *  footer's "Saved to this device" once the two agree. */
   changes: number
@@ -452,7 +455,7 @@ function documentOfRecord(recordId: string): string {
   return colon === -1 ? recordId : recordId.slice(0, colon)
 }
 
-const PROJECT_LEVEL = new Set(['project', 'sharedMaterials'])
+const PROJECT_LEVEL = new Set(['project', 'sharedMaterials', DELETED_MATERIALS_COLLECTION])
 
 /** How a linked local copy's adoption went: `withheld`, a file the account had no room for,
  *  kept on this device only, in the limit's own sentence (`projectFiles.ts`). */
@@ -1147,6 +1150,22 @@ export function createSharedProjectsDoor(
       held.copied = upTo
       emit({ kind: 'saveState' })
     }
+    await takeOutDeleted(held)
+  }
+
+  /** What the project deleted for good leaves this device too (C9-4): the bytes of its files, and
+   *  what the writer's own stores kept of the project from before it moved to the account. */
+  async function takeOutDeleted(held: Held): Promise<void> {
+    const project = readProject(held.client, held.sharedId)
+    const deleted = project?.deletedMaterials ?? []
+    if (!project || deleted.length === held.deletedHere) return
+    try {
+      const { takeOutOfStores } = await import('../session/deletedMaterials')
+      await takeOutOfStores(own, project.id, deleted)
+      held.deletedHere = deleted.length
+    } catch {
+      // Tried again at the next copy.
+    }
   }
 
   /**
@@ -1507,6 +1526,7 @@ export function createSharedProjectsDoor(
       stampTimers: new Map(),
       copyTimer: null,
       forgotten: false,
+      deletedHere: 0,
       changes: 0,
       copied: 0,
       offlineWork: unsent,

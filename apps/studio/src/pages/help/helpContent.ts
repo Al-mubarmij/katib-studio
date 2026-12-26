@@ -361,6 +361,10 @@ const RESEARCH: HelpPage = {
           note: 'Select the words and choose Markers > Needs a source. The mark stays after them, with its date and a reason if you add one, until you link a source there or remove it. Review writing lists the marks, and Hand off has a table of every linked line and every mark.',
         },
         {
+          term: 'Deleting a source for good',
+          note: 'Delete for good, in the ⋮ beside its title, takes a source, its file and its links out of every earlier version too, and cannot be undone. Its words on your pages are listed, and stay until you take them out; the earlier versions of those pages keep them. In a shared project only the owner has it.',
+        },
+        {
           term: 'Putting a source’s words in',
           note: 'Select words in a source and press Insert into the writing, or use a marked passage’s own row. They land at the cursor, or drag them to their place with a mouse. They are an exact quote: Review writing says when they no longer match, and Replace all and the Arabic tools leave them alone. One undo takes back the words and the link.',
         },

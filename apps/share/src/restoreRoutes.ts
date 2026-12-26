@@ -154,13 +154,17 @@ export interface RoomRestoreDeps {
 
 /** What the restored object brings back: every snapshot its history names and its files, or `null`
  *  when it holds no project. The object passes its own core and buckets (`index.ts`). */
-export function bringBackProject(
-  core: { snapshotKeys(): { projectId: string; keys: string[] } | null },
+export async function bringBackProject(
+  core: { snapshotKeys(): { projectId: string; keys: string[] } | null; deleteAgain(): Promise<void> },
   parts: Omit<BringBackDeps, 'projectId' | 'historyKeys'>,
 ): Promise<BroughtBack | null> {
   const named = core.snapshotKeys()
-  if (!named) return Promise.resolve(null)
-  return bringBackFromCopy({ ...parts, projectId: named.projectId, historyKeys: named.keys })
+  if (!named) return null
+  const broughtBack = await bringBackFromCopy({ ...parts, projectId: named.projectId, historyKeys: named.keys })
+  // The copy keeps a deleted file for 30 days: one deleted for good before the time restored to
+  // does not come back with the others (C9-4).
+  await core.deleteAgain()
+  return broughtBack
 }
 
 /** The object's side of the three calls, or `null` for any other request. */

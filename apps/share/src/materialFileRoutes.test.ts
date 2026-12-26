@@ -13,6 +13,7 @@ import { SHARED_PROJECT_PROTOCOL } from '@katib/core/sharedProject'
 import { handleAccountRequest } from './accountRoutes'
 import { buildAuth, sessionReader } from './auth'
 import { RecordingEmailSender } from './email'
+import { handleRoomDeleteRequest } from './deletedMaterialRoutes'
 import { handleRoomFileRequest } from './materialFileRoutes'
 import { LIMITS_ON_USE } from './limits'
 import { readProjectAccess, readProjectSeed } from './projectRoom'
@@ -59,6 +60,8 @@ function realRooms(): ProjectRoomNamespace & { harness: (projectId: string) => H
         const room = harness((id as { name: string }).name)
         const file = await handleRoomFileRequest(room.core, request)
         if (file) return file
+        const deleted = await handleRoomDeleteRequest(room.core, request)
+        if (deleted) return deleted
         if (request.url === PROJECT_CREATE_URL) {
           const reading = readProjectSeed(await request.json())
           if (!reading.ok) return new Response('Not a project.', { status: 400 })
@@ -341,5 +344,28 @@ describe.skipIf(!DatabaseSync)("a material's kept file, over the routes (MB-3)",
     expect((await putBytes(`${files}/f-5`, ed, bytes)).status).toBe(200)
     expect((await putBytes(`${files}/f-5`, ed, bytes)).status).toBe(200)
     expect(room.touched.filter((row) => row.bytes > 0)).toHaveLength(1)
+  })
+})
+
+describe.skipIf(!DatabaseSync)('a material deleted for good, over its route (C9-4)', () => {
+  it('is the owner’s to ask, takes its file with it, and refuses the file sent again', async () => {
+    const { signIn, call, putBytes, getBytes, shared } = await build()
+    const { owner, ed, com, view, projectId } = await shared()
+    const file = `/api/projects/${projectId}/materials/files/file-maha`
+    const path = `/api/projects/${projectId}/materials/delete`
+    const body = { materials: [{ id: 'm-maha', files: ['file-maha'] }] }
+    expect((await putBytes(file, ed, new Uint8Array([1, 2, 3]))).status).toBe(200)
+
+    expect((await call('POST', path, { body })).status).toBe(401)
+    for (const as of [ed, com, view]) expect(await call('POST', path, { as, body })).toMatchObject({ status: 403, json: { error: 'not-allowed' } })
+    expect(await call('POST', path, { as: await signIn('stranger'), body })).toMatchObject({ status: 403, json: { error: 'no-access' } })
+    for (const wrong of [{}, { materials: [] }, { materials: [{ files: ['x'] }] }]) expect((await call('POST', path, { as: owner, body: wrong })).status).toBe(400)
+    expect((await getBytes(file, ed)).status).toBe(200)
+
+    expect(await call('POST', path, { as: owner, body })).toMatchObject({ status: 200, json: { ok: true, finished: true } })
+    expect((await getBytes(file, ed)).status).toBe(404)
+    expect((await putBytes(file, ed, new Uint8Array([1, 2, 3]))).status).toBe(410)
+    // Asked again, the same answer.
+    expect(await call('POST', path, { as: owner, body })).toMatchObject({ status: 200, json: { ok: true, finished: true } })
   })
 })

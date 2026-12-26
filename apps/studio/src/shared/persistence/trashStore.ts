@@ -154,6 +154,14 @@ export async function restoreFromTrash(id: string, repository: DocumentRepositor
   writeAll(records)
 }
 
+/** Every record as `change` answers it, written back when one differs (C9-4: what is deleted for
+ *  good leaves the Trash too). */
+export function rewriteTrash(change: (record: TrashRecord) => TrashRecord): void {
+  const records = readAll()
+  const next = Object.fromEntries(Object.entries(records).map(([id, record]) => [id, change(record)]))
+  if (Object.keys(records).some((id) => next[id] !== records[id])) writeAll(next)
+}
+
 export function eraseTrashPermanently(id: string): void {
   const records = readAll()
   if (!records[id]) return

@@ -25,6 +25,8 @@ export type FailurePlace =
   // G-2: the history merge's deletions, tried again at the next history write.
   | 'history-merge'
   | 'project-purge'
+  // C9-4: the versions or files of a material deleted for good, tried again by the alarm.
+  | 'delete-for-good'
   | 'project-access'
   // ACCT-1: a project the account export could not read from its object.
   | 'account-export'

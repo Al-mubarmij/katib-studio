@@ -436,6 +436,15 @@ const NEEDS_SECTION = {
 /** Why neither of the two sections a join would make one may go (`SectionSlot.stays`). */
 const joinStays = (c: CommandContext) => c.editor?.selectedSection?.stays ?? c.editor?.nextSection?.stays
 
+/** A row's words with the picked material or section named in them, or without one. */
+const naming =
+  (picked: 'selectedMaterial' | 'selectedSection', named: (name: string) => string, without: string) =>
+  (c: CommandContext): string => {
+    const title = c.editor?.[picked]?.title
+    const name = title ? shortenForLabel(title) : null
+    return name ? named(name) : without
+  }
+
 /**
  * The section "Add section" adds after, with the name its row shows, or null for the end
  * of the piece. One answer for the label and the act (ADR 0242 §7): a section the row
@@ -1680,11 +1689,7 @@ const REGISTRY: CommandEntry[] = [
    */
   {
     id: 'edit.openMaterial',
-    label: (c) => {
-      const name = c.editor?.selectedMaterial?.title
-      const shown = name ? shortenForLabel(name) : null
-      return shown ? `Open "${shown}"` : 'Open material'
-    },
+    label: naming('selectedMaterial', (name) => `Open "${name}"`, 'Open material'),
     menu: ['Edit'],
     group: 'materials',
     ...NEEDS_MATERIAL,
@@ -1696,11 +1701,7 @@ const REGISTRY: CommandEntry[] = [
   {
     id: 'edit.removeMaterial',
     needs: 'edit',
-    label: (c) => {
-      const name = c.editor?.selectedMaterial?.title
-      const shown = name ? shortenForLabel(name) : null
-      return shown ? `Remove "${shown}"` : 'Remove material'
-    },
+    label: naming('selectedMaterial', (name) => `Remove "${name}"`, 'Remove material'),
     menu: ['Edit'],
     group: 'materials',
     // Removing always works (ADR 0244 §6): the writing's links to the material detach,
@@ -1711,6 +1712,17 @@ const REGISTRY: CommandEntry[] = [
       const id = c.editor?.selectedMaterial?.id
       if (id) c.removeMaterial(id)
     },
+  },
+  // Out of every earlier version too, never to come back (C9-4): it asks first. The owner's row,
+  // shown to the owner alone, as the project's own Move to trash is.
+  {
+    id: 'edit.deleteMaterialForGood',
+    label: naming('selectedMaterial', (name) => `Delete "${name}" for good…`, 'Delete material for good…'),
+    menu: ['Edit'],
+    group: 'materials',
+    visible: (c) => c.editor?.deleteForGood !== undefined,
+    ...NEEDS_MATERIAL,
+    run: (c) => c.editor?.deleteForGood?.(c.editor.selectedMaterial!.id),
   },
   {
     id: 'edit.saveLine',
@@ -1791,11 +1803,7 @@ const REGISTRY: CommandEntry[] = [
   {
     id: 'edit.removeSection',
     needs: 'edit',
-    label: (c) => {
-      const name = c.editor?.selectedSection?.title
-      const shown = name ? shortenForLabel(name) : null
-      return shown ? `Remove "${shown}"` : 'Remove section'
-    },
+    label: naming('selectedSection', (name) => `Remove "${name}"`, 'Remove section'),
     menu: ['Insert'],
     group: 'sections',
     enabled: (c) => NEEDS_SECTION.enabled(c) && !c.editor?.selectedSection?.stays,
@@ -1831,11 +1839,7 @@ const REGISTRY: CommandEntry[] = [
     // "here" is Ulysses' own word for this act — "right-click the sheet right where you
     // want to split it and select Split Here…" (§1) — and it is the word that says the
     // command acts on the CARET rather than on the section as a whole.
-    label: (c) => {
-      const name = c.editor?.selectedSection?.title
-      const shown = name ? shortenForLabel(name) : null
-      return shown ? `Split "${shown}" here` : 'Split section here'
-    },
+    label: naming('selectedSection', (name) => `Split "${name}" here`, 'Split section here'),
     menu: ['Insert'],
     group: 'sections',
     // Scrivener binds its split to a K chord (⌥⌘K on L&L's own shortcut page; a second
@@ -1911,11 +1915,7 @@ const REGISTRY: CommandEntry[] = [
   {
     id: 'edit.moveSectionUp',
     needs: 'edit',
-    label: (c) => {
-      const name = c.editor?.selectedSection?.title
-      const shown = name ? shortenForLabel(name) : null
-      return shown ? `Move "${shown}" up` : 'Move section up'
-    },
+    label: naming('selectedSection', (name) => `Move "${name}" up`, 'Move section up'),
     menu: ['Insert'],
     group: 'sections',
     shortcut: 'Ctrl+Mod+ArrowUp | Alt+ArrowUp',
@@ -1930,11 +1930,7 @@ const REGISTRY: CommandEntry[] = [
   {
     id: 'edit.moveSectionDown',
     needs: 'edit',
-    label: (c) => {
-      const name = c.editor?.selectedSection?.title
-      const shown = name ? shortenForLabel(name) : null
-      return shown ? `Move "${shown}" down` : 'Move section down'
-    },
+    label: naming('selectedSection', (name) => `Move "${name}" down`, 'Move section down'),
     menu: ['Insert'],
     group: 'sections',
     shortcut: 'Ctrl+Mod+ArrowDown | Alt+ArrowDown',
@@ -1952,11 +1948,7 @@ const REGISTRY: CommandEntry[] = [
     // Same "acts on the section you're in" story as Add/Remove above — but a take
     // needs actual words to keep, so an empty section leaves this greyed out (the
     // same rule the Inspector's own "Add take" button uses).
-    label: (c) => {
-      const name = c.editor?.selectedSection?.title
-      const shown = name ? shortenForLabel(name) : null
-      return shown ? `Add take to "${shown}"` : 'Add take'
-    },
+    label: naming('selectedSection', (name) => `Add take to "${name}"`, 'Add take'),
     menu: ['Insert'],
     group: 'alternates',
     enabled: (c) => c.editor?.selectedSection?.hasContent === true && c.editor.takesDeclared !== false,
@@ -1974,11 +1966,7 @@ const REGISTRY: CommandEntry[] = [
   {
     id: 'edit.addHeldBeat',
     needs: 'edit',
-    label: (c) => {
-      const name = c.editor?.selectedSection?.title
-      const shown = name ? shortenForLabel(name) : null
-      return shown ? `Add Held Beat to "${shown}"` : 'Add Held Beat'
-    },
+    label: naming('selectedSection', (name) => `Add Held Beat to "${name}"`, 'Add Held Beat'),
     menu: ['Insert'],
     group: 'alternates',
     // There only where some Format this job can hold declares the lane (ADR 0002).
@@ -2249,11 +2237,7 @@ const REGISTRY: CommandEntry[] = [
     // "This part promises something" (ADR 0015). Same "acts on the section you are in"
     // story as the rows above it, and the same plain writer's word the Inspector uses:
     // Setup. Never an internal or trademarked craft name.
-    label: (c) => {
-      const name = c.editor?.selectedSection?.title
-      const shown = name ? shortenForLabel(name) : null
-      return shown ? `Mark "${shown}" as a setup` : 'Mark as setup'
-    },
+    label: naming('selectedSection', (name) => `Mark "${name}" as a setup`, 'Mark as setup'),
     menu: ['Markers'],
     group: 'promises',
     // Capability follows the format (ADR 0149 phase 2b): Promises are a section-level

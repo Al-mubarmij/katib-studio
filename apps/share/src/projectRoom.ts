@@ -72,6 +72,7 @@ import { Step, Transform } from 'prosemirror-transform'
 import { CANVAS_VERSIONING, canvasSchema, type CanvasVersioning } from '@katib/core/canvasSchema'
 import {
   ACCESS_ENDED_CLOSE_CODE,
+  DELETED_MATERIALS_COLLECTION,
   HISTORY_EVERY_MS,
   HISTORY_QUIET_MS,
   decodeClientFrame,
@@ -123,12 +124,14 @@ import {
   type SubmitRecordsFrame,
   type SubmitStepsFrame,
 } from '@katib/core/sharedProject'
+import { collectionsWithout, goneMaterials, type DeletedMaterial } from '@katib/core/deleteForGood'
 import { onlySuggestionsBy } from '@katib/core/sharedProject/suggestions'
 import { wordsLost } from '@katib/core/sharedProject/wordsLost'
-import { CHECKPOINT_EVERY, fitsInARow, MAX_STEPS_BEHIND, storedBytes, type ChangeRow, type HistoryRow, type ProjectRoomStore } from './projectRoomStore'
+import { CHECKPOINT_EVERY, fitsInARow, MAX_ROW_BYTES, MAX_STEPS_BEHIND, storedBytes, type ChangeRow, type HistoryRow, type ProjectRoomStore } from './projectRoomStore'
 import { LIMITS_ON_USE } from './limits'
 import { commentNoticesFor, NOTICE_WAIT_MS, readCommentNotice, suggestionNoticesFor, type CommentNotice, type CommentNoticeSender } from './commentNotices'
 import { logFailure } from './failureLog'
+import { changesWithoutDeleted, deletedHere, deleteFromStore, DELETING, materialsOfHistory, rewriteHistory, type AskedToDelete } from './deleteForGood'
 import { beforeReturnName, keptForReturnKey, MOST_TO_TELL, toTellKey, type KeptForReturn } from './offlineReturn'
 
 /** How soon a failed history write is tried again. */
@@ -157,9 +160,8 @@ const SCHEMA_VERSION = 'schema_version'
 const HISTORY_BYTES = 'history_bytes'
 
 /** What this project's materials' kept files hold in R2, in bytes (`meta`, MB-3; ADR 0249
- *  point 1): added at each file kept. Nothing is taken off while the project lives: a material's
- *  kept file is never deleted on its own, the same rule as the device's own
- *  `materialFilesStore.ts`. The files go with the project, in `purge` (ADR 0254). */
+ *  point 1): added at each file kept, taken off when its material is deleted for good (C9-4).
+ *  The others go with the project, in `purge` (ADR 0254). */
 const FILES_BYTES = 'files_bytes'
 
 // ---------------------------------------------------------------------------
@@ -193,6 +195,9 @@ export interface ProjectAlarms {
  *  the last), and up to a page of keys deleted at once (R2's own list and delete). */
 export interface HistoryBucket {
   put(key: string, body: string, customMetadata: Record<string, string>): Promise<void>
+  /** `put` that fails when the snapshot's copy could not be written too (`backupCopy.ts`): what
+   *  is deleted for good must leave both. Absent where there is no copy. */
+  rewrite?(key: string, body: string, customMetadata: Record<string, string>): Promise<void>
   get(key: string): Promise<string | null>
   list(prefix: string, cursor: string | null): Promise<{ keys: string[]; cursor: string | null }>
   delete(keys: readonly string[]): Promise<void>
@@ -202,8 +207,8 @@ export interface HistoryBucket {
  *  `MATERIAL_FILES` R2 bucket, under the key its document already names (`MaterialFile.key`),
  *  minted once on the device that added it and never naming other bytes, so the same key
  *  reaches the same bytes on the server and on every device. `get` answers `null` for a key it
- *  does not hold. No single file is deleted, the same rule as the device's own store; `list` and
- *  `delete` are `HistoryBucket`'s own, for `purge`, when the whole project goes (ADR 0254). */
+ *  does not hold. A file goes when its material is deleted for good (C9-4), or with the whole
+ *  project, in `purge` (ADR 0254). */
 export interface MaterialFileBucket {
   has(key: string): Promise<boolean>
   put(key: string, bytes: ArrayBuffer, contentType: string): Promise<void>
@@ -377,10 +382,13 @@ export function readProjectSeed(value: unknown): SeedReading {
     trashedAt = typeof body.trashedAt === 'string' ? Date.parse(body.trashedAt) : Number.NaN
     if (!Number.isFinite(trashedAt)) return { ok: false, reason: 'bad-frame' }
   }
-  const collections = parseCollections(body.collections)
-  if (!collections) return { ok: false, reason: 'bad-frame' }
+  const sent = parseCollections(body.collections)
+  if (!sent) return { ok: false, reason: 'bad-frame' }
+  // A project that deleted something for good arrives without it, whatever sent it (C9-4).
+  const deleted = Object.values(sent[DELETED_MATERIALS_COLLECTION] ?? {}) as unknown as DeletedMaterial[]
+  const collections = deleted.length === 0 ? sent : collectionsWithout(sent, goneMaterials(deleted))
   for (const [name, records] of Object.entries(collections)) {
-    if (!mayWriteCollection('owner', name)) return { ok: false, reason: 'bad-frame' }
+    if (name !== DELETED_MATERIALS_COLLECTION && !mayWriteCollection('owner', name)) return { ok: false, reason: 'bad-frame' }
     for (const properties of Object.values(records)) if (!fitsInARow(JSON.stringify(properties))) return { ok: false, reason: 'too-large' }
   }
   const brought = new Map<unknown, number>()
@@ -448,6 +456,8 @@ export class ProjectRoomCore {
   /** Each open document, rebuilt from storage whenever it is missing (see the header). */
   private readonly documents = new Map<string, LoadedDocument>()
   private readonly joiners = new Map<string, PieceJoiner>()
+  /** The writes of the history on their way: what is deleted for good waits for them. */
+  private readonly writingHistory = new Set<Promise<void>>()
   /** Whether what is stored has been brought up to this code's schema since the object woke. */
   private schemaChecked = false
 
@@ -1147,7 +1157,10 @@ export class ProjectRoomCore {
     // Without an account (S-13), nothing is written to the comments: a comment needs a name.
     const signedOut = connection.standing === 'signed-out'
     if (!frame.ops.every((op) => mayWriteCollection(connection.role, op.collection, signedOut))) return refuse('not-allowed')
-    if (!fitsInARow(JSON.stringify(frame.ops))) return refuse('too-large')
+    // What was deleted for good does not come back from a device that was away (C9-4).
+    const gone = deletedHere(this.store)
+    const ops = gone === null ? frame.ops : changesWithoutDeleted(frame.ops, (collection, id) => this.store.record(collection, id), gone)
+    if (!fitsInARow(JSON.stringify(ops))) return refuse('too-large')
 
     // Work out every row first, so a frame too large for storage is refused whole. Each change
     // is checked against the record as it stands by then: a commenter changes only their own
@@ -1157,7 +1170,7 @@ export class ProjectRoomCore {
     const at = this.deps.nowMs()
     const notices: CommentNotice[] = []
     const next = new Map<string, { collection: string; id: string; state: RecordState | undefined; changed: boolean }>()
-    for (const op of frame.ops) {
+    for (const op of ops) {
       const key = JSON.stringify([op.collection, op.id])
       const current = next.has(key) ? next.get(key)!.state : this.store.record(op.collection, op.id)
       if (!mayWriteRecord(connection.role, connection.userId, op, current && !current.deleted ? current.properties : undefined, signedOut)) return refuse('not-allowed')
@@ -1176,16 +1189,16 @@ export class ProjectRoomCore {
     // Only the changes that changed something go out. A client that joined after a delete
     // holds no tombstone for it, so a create for that id, which changes nothing here, would
     // bring the record into being there; left out, every client stays exactly the server.
-    const effective = effectiveOps(frame.ops, (collection, id) => this.store.record(collection, id))
-    const titlesBefore = new Map(frame.ops.filter((op) => op.collection === 'project').map((op) => [op.id, titleOf(this.store.record(op.collection, op.id))]))
+    const effective = effectiveOps(ops, (collection, id) => this.store.record(collection, id))
+    const titlesBefore = new Map(ops.filter((op) => op.collection === 'project').map((op) => [op.id, titleOf(this.store.record(op.collection, op.id))]))
     const seq = this.store.transaction(() => {
       for (const row of rows) this.store.putRecord(row.collection, row.id, row.properties)
       settle()
       for (const notice of notices) this.keepNotice(notice)
       // A change time alone names its document, so the history keeps the records snapshot it
       // has (ADR 0249 point 6, `lastRecordsSeq`).
-      const stamped = frame.ops.length > 0 && frame.ops.every(isChangeTimeOnly) ? frame.ops[0]!.id : null
-      const changeSeq = this.store.appendChange({ at, userId: connection.userId, clientId: connection.clientId, kind: 'records', documentId: stamped, body: frame.ops })
+      const stamped = ops.length > 0 && ops.every(isChangeTimeOnly) ? ops[0]!.id : null
+      const changeSeq = this.store.appendChange({ at, userId: connection.userId, clientId: connection.clientId, kind: 'records', documentId: stamped, body: ops })
       this.trimChangeLog()
       return changeSeq
     })
@@ -1265,10 +1278,12 @@ export class ProjectRoomCore {
     if (current === null || current > time) await this.deps.alarms.set(time)
   }
 
-  /** Sets the alarm for whichever comes first, the next notice or the history; none if neither waits. */
+  /** Sets the alarm for whichever comes first: the next notice, the history, or what is left of a
+   *  deletion for good; none if nothing waits. */
   private async rearm(): Promise<void> {
     const history = this.store.meta(HISTORY_DUE)
-    const times = [this.store.nextNoticeDue(), history === null ? null : Number(history)].filter((time): time is number => time !== null)
+    const deleting = this.store.meta(DELETING) === null ? null : this.deps.nowMs() + HISTORY_RETRY_MS
+    const times = [this.store.nextNoticeDue(), history === null ? null : Number(history), deleting].filter((time): time is number => time !== null)
     if (times.length > 0) await this.deps.alarms.set(Math.min(...times))
   }
 
@@ -1412,6 +1427,11 @@ export class ProjectRoomCore {
         throw error
       }
     }
+    try {
+      await this.finishDeleting()
+    } catch (error) {
+      logFailure('delete-for-good', error, this.store.meta('project_id'))
+    }
     await this.rearm()
   }
 
@@ -1493,6 +1513,16 @@ export class ProjectRoomCore {
    * snapshots are on their way has a later sequence number and belongs to the next version.
    */
   async writeHistory(): Promise<void> {
+    const writing = this.writeHistoryNow()
+    this.writingHistory.add(writing)
+    try {
+      await writing
+    } finally {
+      this.writingHistory.delete(writing)
+    }
+  }
+
+  private async writeHistoryNow(): Promise<void> {
     const projectId = this.store.meta('project_id')
     if (projectId === null) return
     const at = this.deps.nowMs()
@@ -1633,14 +1663,20 @@ export class ProjectRoomCore {
    * owner's total is even asked, refused at the owner's 1 GB (`'storage-full'`) the same way a
    * new document is (`ownerStorageFull`). The same bytes sent again under a key already held is
    * kept once and counted once — a retry, never a second file, since a key is minted once on
-   * the device that added it and never names other bytes.
+   * the device that added it and never names other bytes. The file of a material deleted for good
+   * is not taken again (`'gone'`, C9-4), nor kept when it was deleted while the file was on its way.
    */
-  async putFile(key: string, bytes: ArrayBuffer, contentType: string): Promise<'ok' | 'too-large' | 'storage-full'> {
+  async putFile(key: string, bytes: ArrayBuffer, contentType: string): Promise<'ok' | 'too-large' | 'storage-full' | 'gone'> {
+    if (this.isDeletedFile(key)) return 'gone'
     if (bytes.byteLength > LIMITS_ON_USE.fileBytes) return 'too-large'
     const stored = this.storedFileKey(key)
     if (await this.deps.files.has(stored)) return 'ok'
     if (await this.ownerStorageFull()) return 'storage-full'
     await this.deps.files.put(stored, bytes, contentType)
+    if (this.isDeletedFile(key)) {
+      await this.deps.files.delete([stored])
+      return 'gone'
+    }
     this.store.setMeta(FILES_BYTES, String(this.filesBytes() + bytes.byteLength))
     const projectId = this.store.meta('project_id')
     if (this.deps.touch && projectId !== null) {
@@ -1655,8 +1691,12 @@ export class ProjectRoomCore {
 
   /** A material's kept file, read back (MB-3): `null` when this project holds none under `key`. */
   async getFile(key: string): Promise<{ bytes: ArrayBuffer; contentType: string } | null> {
-    if (this.store.meta('project_id') === null) return null
+    if (this.store.meta('project_id') === null || this.isDeletedFile(key)) return null
     return this.deps.files.get(this.storedFileKey(key))
+  }
+
+  private isDeletedFile(key: string): boolean {
+    return deletedHere(this.store)?.files.has(key) === true
   }
 
   /**
@@ -1729,6 +1769,86 @@ export class ProjectRoomCore {
     return pending.name
   }
 
+  // ---- delete for good (C9-4) --------------------------------------------------------------
+
+  /**
+   * Deletes materials for good, for everyone (ADR 0259 point 2; `deleteForGood.ts` says how it is
+   * done and in which order): out of the records, the saved versions, the change log and every
+   * version of the history, and their files out of R2. The owner's alone (`delete-for-good`).
+   * `finished` is false when the versions and the files are still to follow: the alarm does them.
+   * Asked again, it does what is left.
+   */
+  async deleteMaterials(asked: readonly AskedToDelete[], person: { userId: string; name: string; role: ProjectRole }): Promise<{ finished: boolean } | 'not-allowed' | 'gone'> {
+    if (!may(person.role, 'delete-for-good')) return 'not-allowed'
+    const projectId = this.store.meta('project_id')
+    if (projectId === null) return 'gone'
+    this.upgradeStored()
+    // Read before anything is written: when the history cannot be reached, nothing is deleted.
+    const ofHistory = await materialsOfHistory(this.deps.history, projectId)
+    const at = this.deps.nowMs()
+    await this.alarmNoLaterThan(at + HISTORY_RETRY_MS)
+    const frames = this.store.transaction(() => {
+      const ops = deleteFromStore(this.store, asked, ofHistory, { id: person.userId, name: person.name }, new Date(at).toISOString())
+      return changesInRows(ops).map((some) => {
+        // The log names the records and not what they hold: every studio is told below.
+        const body = some.map((op) => (op.op === 'delete' ? op : { ...op, properties: {} }))
+        return { seq: this.store.appendChange({ at, userId: person.userId, clientId: SERVER_CLIENT_ID, kind: 'records', documentId: null, body }), ops: some }
+      })
+    })
+    for (const { seq, ops } of frames) this.broadcast({ t: 'records', seq, by: person.userId, at, origin: SERVER_CLIENT_ID, ref: 1, ops })
+    if (frames.length > 0) await this.armHistory()
+    try {
+      await this.finishDeleting()
+      return { finished: true }
+    } catch (error) {
+      logFailure('delete-for-good', error, projectId)
+      return { finished: false }
+    }
+  }
+
+  /** What is left of a deletion for good, if any: every version of the history, and the files. */
+  private async finishDeleting(): Promise<void> {
+    const projectId = this.store.meta('project_id')
+    for (let asked = this.store.meta(DELETING); projectId !== null && asked !== null; asked = this.store.meta(DELETING)) {
+      const gone = deletedHere(this.store)!
+      // A version whose write began before the deletion still carries what it read then.
+      await Promise.allSettled([...this.writingHistory])
+      const freed = await rewriteHistory(this.deps.history, projectId, gone)
+      this.store.setMeta(HISTORY_BYTES, String(Math.max(0, this.historyBytes() - freed)))
+      for (const key of gone.files) {
+        const stored = this.storedFileKey(key)
+        if (!(await this.deps.files.has(stored))) continue
+        const bytes = (await this.deps.files.get(stored))?.bytes.byteLength ?? 0
+        await this.deps.files.delete([stored])
+        this.store.setMeta(FILES_BYTES, String(Math.max(0, this.filesBytes() - bytes)))
+      }
+      if (this.store.meta(DELETING) !== asked) continue
+      this.store.deleteMeta(DELETING)
+      try {
+        await this.deps.touch?.(projectId, this.deps.nowMs(), this.bytesHeld())
+      } catch {
+        // The next history write's touch catches the total up.
+      }
+    }
+  }
+
+  /** After a restore brought files and versions back from the copy (`restoreRoutes.ts`): what the
+   *  restored project had deleted for good goes again. */
+  async deleteAgain(): Promise<void> {
+    if (deletedHere(this.store) === null) return
+    this.store.setMeta(DELETING, new Date(this.deps.nowMs()).toISOString())
+    await this.alarmNoLaterThan(this.deps.nowMs() + HISTORY_RETRY_MS)
+    await this.finishDeleting()
+  }
+
+  /** A version's records from R2, without what was deleted for good: one still to be written again
+   *  shows none of it. */
+  private recordsOfSnapshot(text: string): RecordsCollections {
+    const { collections } = JSON.parse(text) as { collections: RecordsCollections }
+    const gone = deletedHere(this.store)
+    return gone === null ? collections : collectionsWithout(collections, gone)
+  }
+
   // ---- the history, read and restored (S-7) ------------------------------------------------
 
   /**
@@ -1766,7 +1886,7 @@ export class ProjectRoomCore {
     return {
       version,
       doc: this.snapshotDoc(docText),
-      records: versionRecords((JSON.parse(recordsText) as { collections: RecordsCollections }).collections, documentId),
+      records: versionRecords(this.recordsOfSnapshot(recordsText), documentId),
       previous: previous && previousText !== null ? { id: previous.seq, at: previous.at, doc: this.snapshotDoc(previousText) } : null,
       steps,
       colors: this.colorsFor(people),
@@ -1828,7 +1948,7 @@ export class ProjectRoomCore {
     })
     const ops = restoreChanges(
       collectionsView(this.store.liveRecords()),
-      collectionsView((JSON.parse(recordsText) as { collections: RecordsCollections }).collections),
+      collectionsView(this.recordsOfSnapshot(recordsText)),
       documentId,
       sectionIds,
       new Date(at).toISOString(),
@@ -2046,6 +2166,22 @@ export function replaceSteps(doc: PMNode, target: PMNode): { steps: readonly Ste
 // ---------------------------------------------------------------------------
 // Records
 // ---------------------------------------------------------------------------
+
+/** Record changes in lots that each fit a row and a frame. */
+function changesInRows(ops: readonly RecordOp[]): RecordOp[][] {
+  const lots: RecordOp[][] = []
+  let size = 0
+  for (const op of ops) {
+    const bytes = storedBytes(JSON.stringify(op))
+    if (lots.length === 0 || size + bytes > MAX_ROW_BYTES) {
+      lots.push([])
+      size = 0
+    }
+    lots.at(-1)!.push(op)
+    size += bytes
+  }
+  return lots
+}
 
 /** The ops of a frame that change something, applied in order over the stored records as they
  *  stood before the frame (`read`). */

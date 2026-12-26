@@ -356,6 +356,8 @@ const FROM_PATTERN: readonly string[] = [
   // MB-1 from the pane's, the page's, the link's, the file row's and the splitter's
   // pattern records.
   'pages/editor/materials/MaterialReader.tsx',
+  // Delete for good (C9-4, ADR 0259), from `deleting-a-material-for-good.md`.
+  'pages/editor/materials/ForGoodWindow.tsx',
   // The pane beside the writing, its list of every material and its empty state, outside
   // the suffix net (the owner's ruling of 2026-09-26, `a-materials-own-page.md`).
   'pages/editor/materials/ReadBesidePane.tsx',

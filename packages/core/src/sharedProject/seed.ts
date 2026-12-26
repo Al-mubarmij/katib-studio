@@ -11,6 +11,7 @@
  *    an order key (`orderKey.ts`) for the document's place in the project.
  *  - `sharedMaterials`: one record per shared material, its id the material's id, holding the
  *    material whole and its `order`.
+ *  - `deletedMaterials`: one record per material deleted for good, its id the material's id.
  *  - `document`: one record per document, its id the document's id, holding the document's
  *    `record` fields (`DOCUMENT_FIELD_HOMES`).
  *  - `sections`: one record per section that has fields the manuscript does not hold (its
@@ -56,6 +57,7 @@ import type { Project } from '../project'
 import { isNamedVersion, type DocumentVersion } from '../version'
 import {
   commentToRecord,
+  DELETED_MATERIALS_COLLECTION,
   DOCUMENT_ARRAY_COLLECTIONS,
   DOCUMENT_COLLECTION,
   DOCUMENT_FIELD_HOMES,
@@ -210,6 +212,7 @@ export function projectRecords(content: LocalProjectContent): SeedCollections {
   documents.forEach((document, index) => put(collections, PROJECT_DOCUMENTS_COLLECTION, document.id, { order: documentOrder[index] }))
   const materialOrder = orderKeys(project.sharedMaterials.length)
   project.sharedMaterials.forEach((material, index) => put(collections, PROJECT_MATERIALS_COLLECTION, material.id, { ...material, order: materialOrder[index] }))
+  for (const deletedMaterial of project.deletedMaterials ?? []) put(collections, DELETED_MATERIALS_COLLECTION, deletedMaterial.id, { ...deletedMaterial })
 
   // A deleted document is every other document's records, and no place in the project.
   const deletedAt = new Map(deleted.map(({ document, deletedAt: at }) => [document.id, at]))

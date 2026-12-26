@@ -6,6 +6,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./deleteForGood": "./src/deleteForGood.ts",
+    "./materialWordsOnPages": "./src/materialWordsOnPages.ts",
     "./copyScaffolds": "./src/copyScaffolds.ts",
     "./askedQuestions": "./src/askedQuestions.ts",
     "./episodes": "./src/episodes.ts",

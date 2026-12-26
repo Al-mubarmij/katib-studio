@@ -40,7 +40,7 @@ What the passes found:
    - **Which material the pane shows:** it stays with its document. The status bar's Materials button opens the one read last, or the first. With no materials, the pane opens empty, with "No materials yet" and an "Add material" button (VS Code's empty view); the Navigator is never opened for it (the owner, 2026-09-26).
 4. **Every pane scrolls once.** Each docked pane with a header and a body gets the same rule: the header fixed, one scroll area, no text box growing inside a scrolling parent. The build walks every pane, not only materials.
 5. **Linking and the way back.** Words inserted from a source are linked to it, and the notice names the section and the source. A ⌘-click on them opens the source in the pane with the words lit (Zotero's "Show on Page"). The writing stays where it is.
-6. **Removing a material always works.** The writing's links to it become detached (the states the studio already has), and ⌘Z brings it back with its links. Nothing is refused after the choice.
+6. **Removing a material always works.** The writing's links to it become detached (the states the studio already has), and ⌘Z brings it back with its links. Nothing is refused after the choice. Delete for good (C9-4, ADR 0259 point 2) is the other act, under Remove: the material, its file and its links leave the project, every version, Trash and this device's stores, it is asked once, and it is not undone.
 7. **At hand-off,** script-with-sources lists the materials the script used, each by its title and sources, never their whole bodies.
 8. **The Brief is a page with properties, files and a document.** It keeps its tree row. Linear's order and Notion's rows:
    - **The properties:** the line and choice fields (ADR 0026) as label-and-value rows, with no paragraph under any of them. The trade's word for each field is on its label's hover and on the Help page, once.
@@ -60,7 +60,7 @@ What the passes found:
 
 ## Stated limits
 
-- A kept file whose every material is gone for good keeps its room until the browser's own storage for the studio is cleared.
+- A kept file whose every material was only removed keeps its room until one of them is deleted for good or the browser's own storage for the studio is cleared.
 - "From a web address…" and "Paste text" each make an "Untitled material" until the writer names it.
 - Three of the pane's measures have no published number: the title's size (the tree row's), the own page's title size, and the Sources field's line.
 - In WebKit, closing a test's browser context after `materials.spec.ts` sometimes stalls past the suite's 60-second limit, on a different test each run, after every step has passed. The cause is not found.

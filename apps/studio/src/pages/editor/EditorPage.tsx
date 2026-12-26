@@ -192,6 +192,8 @@ import { ProjectBar, type ProjectBarBack, type ProjectBarHandoff } from './Proje
 import { DocumentNameField } from './DocumentNameField'
 import { NAVIGATOR_ID, NavigatorDock } from './NavigatorDock'
 import { roleLimit } from '@/features/sharing/roleLimits'
+import { may } from '@katib/core/sharedProject/roles'
+import type { AskedForGood } from './materials/ForGoodWindow'
 import { ProjectLimit, writesUnder } from '@/shared/projectLimit'
 import {
   buildPhoneProjectScreen,
@@ -242,6 +244,7 @@ import { roleInLists } from './InspectorTab'
  * A Format that declares no packaging, no deliverables and no recipe never fetches any
  * of it, and neither does a writer who opens a script and writes.
  */
+const ForGoodWindow = lazy(() => import('./materials/ForGoodWindow'))
 const PackagingView = lazy(() =>
   import('./handoffSurfaces').then((m) => ({ default: m.PackagingView })),
 )
@@ -1148,6 +1151,8 @@ export interface EditorCommandBridge {
   selectedMaterial?: { id: string; title: string } | null
   /** Open one Material's own full page in the Centre (ADR 0031). */
   openMaterial?: (materialId: string) => void
+  /** Delete it for good, which asks first; absent for anyone but the project's owner (C9-4). */
+  deleteForGood?: (materialId: string) => void
   /** True when this project's TYPE declares a publish recipe (ADR 0027). */
   canPublish?: boolean
   /** Why it cannot, in the words the bar's button has. */
@@ -1850,6 +1855,10 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   const phoneOnItsSide = useMediaMatch('(height < 30rem)')
   // A viewer's or a commenter's page is only ever read (ADR 0236 §1.8; §6.16).
   const editLimit = roleLimit(liveRole, 'edit')
+  // Delete for good (C9-4) is the owner's act; nobody else has it, as nobody else has Move to trash.
+  const [forGood, setForGood] = useState<AskedForGood | null>(null)
+  const ask = useCallback((materialId: string) => setForGood({ materialId }), [])
+  const askForGood = liveRole === null || may(liveRole, 'delete-for-good') ? ask : undefined
   const phoneReadingView = isCompact && (readingViewChosen || editLimit !== null)
   /** "Request edit access" (§6.9, group 0; S-16): the desk's own window, the note and Send
    *  request; with no account, sign-in first (S-13), as the request is made by name. */
@@ -6217,6 +6226,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
       // on, and `openMaterial` itself, the same route the tree's own row click takes.
       selectedMaterial: pickedMaterial ? { id: pickedMaterial.id, title: pickedMaterial.title } : null,
       openMaterial,
+      deleteForGood: askForGood,
       addOnScreenText: openOnScreenText,
       addQuoteCard: openQuoteCard,
       // The ids of the deliverables THIS document carries, for the registry's own gates.
@@ -6353,6 +6363,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
       materialsShowing,
       isBeside,
       pickedMaterial,
+      askForGood,
       openMaterial,
       openOnScreenText,
       openQuoteCard,
@@ -7158,6 +7169,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
                         setPhoneScreen('document')
                       }}
                       onRemove={removeMaterial}
+                      onDeleteForGood={askForGood}
                       addRows={addMaterialRows}
                       editLimit={editLimit}
                     />
@@ -7429,6 +7441,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
             onMoveSource={moveMaterialSource}
             onRemoveSource={removeMaterialSource}
             onRemove={removeMaterial}
+            onDeleteForGood={askForGood}
             fileActs={materialFileActs}
             passageLinks={besideMaterial ? materialPassageLinks(besideMaterial.id) : []}
             markedPassages={besideMaterial ? materialMarkedPassages(besideMaterial.id) : []}
@@ -7749,6 +7762,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
             onUnlinkPassage={unlinkMaterialPassage}
             onRepinPassage={(linkId, materialId, start, end) => reattachMaterialPassage(linkId, 'material', materialId, start, end)}
             onRemove={removeMaterial}
+            onDeleteForGood={askForGood}
             fileActs={materialFileActs}
             focusToken={readerFocusToken}
             sectionLinks={materialSectionLinks(activeMaterial.id)}
@@ -7997,6 +8011,21 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
       {namingVersion ? (
         <Suspense fallback={null}>
           <NameCurrentVersionWindow open onClose={() => setNamingVersion(false)} />
+        </Suspense>
+      ) : null}
+
+      {/* A material's Delete for good (C9-4): what goes, and where its words stand on the pages. */}
+      {forGood ? (
+        <Suspense fallback={null}>
+          <ForGoodWindow
+            asked={forGood}
+            onAsk={setForGood}
+            onGoTo={(place) => {
+              goToTermPlace(place)
+              setPhoneList(null)
+              setPhoneScreen('document')
+            }}
+          />
         </Suspense>
       ) : null}
 

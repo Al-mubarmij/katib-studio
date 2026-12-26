@@ -28,6 +28,7 @@ export function filesFromServer(store: MaterialFileStore, sharedId: string): Mat
     put: (key, file) => store.put(key, file),
     putIfAbsent: (key, file) => store.putIfAbsent(key, file),
     has: (key) => store.has(key),
+    delete: (key) => store.delete(key),
     async get(key) {
       const kept = await store.get(key)
       if (kept) return kept

@@ -46,6 +46,12 @@
       "!dist/assets/materialFileActs-*.js",
       "!dist/assets/actsOnWords-*.js",
       "!dist/assets/materialRemoval-*.js",
+      "!dist/assets/ForGoodWindow-*.js",
+      "!dist/assets/deletedMaterials-*.js",
+      "!dist/assets/cleanPages-*.js",
+      "!dist/assets/deleteForGood-*.js",
+      "!dist/assets/exportScript-*.js",
+      "!dist/assets/textExports-*.js",
       "!dist/assets/materialFilesStore-*.js",
       "!dist/assets/projectViews-*.js",
       "!dist/assets/BackCatalogueImport-*.js",
@@ -300,7 +306,7 @@
   {
     "name": "Help window chunk (gzip, on demand)",
     "path": "dist/assets/HelpWindow-*.js",
-    "limit": "29.9 kB",
+    "limit": "30.1 kB",
     "gzip": true
   },
   {
@@ -422,9 +428,39 @@
     "gzip": true
   },
   {
+    "name": "Delete for good window chunk (gzip, on demand)",
+    "path": "dist/assets/ForGoodWindow-*.js",
+    "limit": "3.5 kB",
+    "gzip": true
+  },
+  {
+    "name": "What was deleted for good leaves this device chunk (gzip, on demand)",
+    "path": "dist/assets/deletedMaterials-*.js",
+    "limit": "1.5 kB",
+    "gzip": true
+  },
+  {
+    "name": "What was deleted for good leaves the open pages chunk (gzip, on demand)",
+    "path": "dist/assets/cleanPages-*.js",
+    "limit": "0.75 kB",
+    "gzip": true
+  },
+  {
+    "name": "Without the deleted materials chunk (gzip, on demand)",
+    "path": "dist/assets/deleteForGood-*.js",
+    "limit": "0.9 kB",
+    "gzip": true
+  },
+  {
+    "name": "The script as a file chunk (gzip, on demand)",
+    "path": "dist/assets/exportScript-*.js",
+    "limit": "1 kB",
+    "gzip": true
+  },
+  {
     "name": "Material files store chunk (gzip, on demand)",
     "path": "dist/assets/materialFilesStore-*.js",
-    "limit": "0.4 kB",
+    "limit": "0.42 kB",
     "gzip": true
   },
   {
@@ -508,7 +544,7 @@
   {
     "name": "Sharing client chunk (gzip, on demand)",
     "path": "dist/assets/sharingClient-*.js",
-    "limit": "4.55 kB",
+    "limit": "4.6 kB",
     "gzip": true
   },
   {
@@ -520,7 +556,7 @@
   {
     "name": "Shared project chunk (gzip, on demand)",
     "path": "dist/assets/sharedManuscript-*.js",
-    "limit": "25.3 kB",
+    "limit": "25.6 kB",
     "gzip": true
   },
   {
@@ -560,7 +596,7 @@
       "dist/assets/projectFiles-*.js",
       "dist/assets/accountExport-*.js"
     ],
-    "limit": "50.2 kB",
+    "limit": "50.7 kB",
     "gzip": true
   },
   {
@@ -614,7 +650,7 @@
   {
     "name": "Document's phone screen chunk (gzip, on demand)",
     "path": "dist/assets/documentScreen-*.js",
-    "limit": "3.9 kB",
+    "limit": "3.92 kB",
     "gzip": true
   },
   {
@@ -764,7 +800,7 @@
   {
     "name": "Duplicate chunk (gzip, on demand)",
     "path": "dist/assets/duplicateProject-*.js",
-    "limit": "0.5 kB",
+    "limit": "0.6 kB",
     "gzip": true
   },
   {
@@ -812,7 +848,7 @@
   {
     "name": "Packaging on a phone chunk (gzip, on demand)",
     "path": "dist/assets/PhonePackaging-*.js",
-    "limit": "5.75 kB",
+    "limit": "5.77 kB",
     "gzip": true
   },
   {
@@ -890,7 +926,7 @@
   {
     "name": "Rehearse timings on a phone chunk (gzip, on demand)",
     "path": "dist/assets/phoneRehearsal-*.js",
-    "limit": "1.65 kB",
+    "limit": "1.67 kB",
     "gzip": true
   },
   {
@@ -1214,7 +1250,7 @@
   {
     "name": "Dubbing script chunk (gzip, on demand)",
     "path": "dist/assets/DubbingScriptView-*.js",
-    "limit": "1.7 kB",
+    "limit": "1.72 kB",
     "gzip": true
   },
   {
@@ -1359,7 +1395,7 @@
       "dist/assets/historyAndCuts-*.css",
       "dist/assets/phoneReadAloud-*.css"
     ],
-    "limit": "154.5 kB",
+    "limit": "154.7 kB",
     "gzip": true
   },
   {
@@ -1464,7 +1500,7 @@
   {
     "name": "The guest's sheet chunk (gzip, on demand)",
     "path": "dist/assets/GuestSheet-*.js",
-    "limit": "4.5 kB",
+    "limit": "4.52 kB",
     "gzip": true
   },
   {

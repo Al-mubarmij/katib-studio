@@ -106,6 +106,12 @@ export function historyWithCopy(first: HistoryBucket, copy: HistoryBucket | null
         copy.put(key, body, customMetadata).catch((error) => logFailure('history-copy', error, projectOf(key))),
       ])
     },
+    // A snapshot written again without what was deleted for good (C9-4): the copy first, so that
+    // one it could not reach is found again in the first bucket and tried again.
+    async rewrite(key, body, customMetadata) {
+      await copy.put(key, body, customMetadata)
+      await first.put(key, body, customMetadata)
+    },
     async get(key) {
       let found: string | null
       try {

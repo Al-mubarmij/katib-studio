@@ -78,6 +78,7 @@ import { CloudflareEmailSender, RecordingEmailSender, type EmailSender, type Sen
 import { D1NoticeStore, D1ProjectStore, D1SharingStore, D1VisitorLimiter } from './projectsStore'
 import { CommentNoticeMailer } from './commentNoticeMailer'
 import { readSignInSwitch, type SignInSwitch } from './signInSwitch'
+import { handleRoomDeleteRequest } from './deletedMaterialRoutes'
 import { handleRoomHistoryRequest } from './historyRoutes'
 import { handleRoomFileRequest } from './materialFileRoutes'
 import { bindingHealthChecks, handleHealthRequest } from './healthRoutes'
@@ -511,6 +512,8 @@ export class ProjectRoom implements DurableObject {
     if (history) return history
     const file = await handleRoomFileRequest(this.core, request)
     if (file) return file
+    const deleted = await handleRoomDeleteRequest(this.core, request)
+    if (deleted) return deleted
     // ACCT-1: the project whole, for its owner's account export (`accountRoutes.ts`).
     if (request.method === 'GET' && url.pathname === '/export') {
       const content = this.core.exportContent()

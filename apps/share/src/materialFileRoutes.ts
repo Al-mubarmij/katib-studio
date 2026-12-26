@@ -5,8 +5,9 @@
  * `projectRoom.ts`'s `MaterialFileBucket`), under the key the document already names
  * (`MaterialFile.key`), minted once on the device that added it and never naming other bytes
  * (`materialFilesStore.ts`), so the same key on the server and on every device is the same file
- * everywhere. Nothing here deletes a file: they go with the project, when it is deleted forever
- * (`ProjectRoomCore.purge`).
+ * everywhere. Nothing here deletes a file: one goes when its material is deleted for good
+ * (`deletedMaterialRoutes.ts`), after which a studio that sends it again is answered 410, and
+ * all of them go with the project (`ProjectRoomCore.purge`).
  *
  *  - `PUT /api/projects/:id/materials/files/:key`: the file's bytes, raw, with their type in
  *    `Content-Type`, kept as a bare media type (`storedContentType`). Refused over the studio's
@@ -148,6 +149,7 @@ export async function handleMaterialFileRequest(request: Request, url: URL, deps
   if (bytes.byteLength > LIMITS_ON_USE.fileBytes) return limitAnswer('file-too-large', corsHeaders)
   const contentType = storedContentType(request.headers.get('Content-Type'))
   const answer = await room.fetch(new Request(path, { method: 'PUT', headers: { 'Content-Type': contentType }, body: bytes }))
+  if (answer.status === 410) return jsonResponse({ error: 'gone' }, 410, corsHeaders)
   if (answer.status === 413) {
     const body = await answer.json().catch(() => null)
     const reason = body && typeof body === 'object' && (body as { error?: unknown }).error === 'storage-full' ? 'storage-full' : 'file-too-large'
@@ -178,7 +180,7 @@ export async function handleRoomFileRequest(core: ProjectRoomCore, request: Requ
     const contentType = request.headers.get('Content-Type') ?? 'application/octet-stream'
     const outcome = await core.putFile(key, bytes, contentType)
     if (outcome === 'ok') return new Response(null, { status: 200 })
-    return new Response(JSON.stringify({ error: outcome }), { status: 413, headers: { 'Content-Type': 'application/json' } })
+    return new Response(JSON.stringify({ error: outcome }), { status: outcome === 'gone' ? 410 : 413, headers: { 'Content-Type': 'application/json' } })
   }
   return new Response(null, { status: 404 })
 }

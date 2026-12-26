@@ -247,6 +247,16 @@ describe('Edit ▸ Open/Remove material, View ▸ Read beside material (ADR 0040
     expect(removeMaterial).toHaveBeenCalledWith('m1')
   })
 
+  it('Delete for good is there for whoever may, naming the material, and for nobody else (C9-4)', () => {
+    const deleteForGood = vi.fn()
+    const owner = editorCtx({ selectedMaterial: material, deleteForGood })
+    expect(commandLabel(byId(owner, 'edit.deleteMaterialForGood')!, owner)).toBe('Delete "INSAG-7 report" for good…')
+    byId(owner, 'edit.deleteMaterialForGood')!.run(owner)
+    expect(deleteForGood).toHaveBeenCalledWith('m1')
+    const editor = editorCtx({ selectedMaterial: material })
+    expect(byId(editor, 'edit.deleteMaterialForGood')).toBeUndefined()
+  })
+
   it('Read beside runs the SAME toggle the per-material submenu row runs, and ticks the same way', () => {
     const readBeside = vi.fn()
     const context = editorCtx({

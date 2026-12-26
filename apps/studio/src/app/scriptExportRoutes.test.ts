@@ -253,8 +253,8 @@ describe('the Word encoder stays out of the always-loaded budget, and keeps one 
     // only correct while `shared/exportDocx.ts` is the module the import() reaches. If
     // that file is ever renamed, this fails HERE rather than silently measuring nothing.
     expect(() => readFileSync(join(STUDIO, 'src/shared/exportDocx.ts'), 'utf8')).not.toThrow()
-    const provider = readFileSync(join(STUDIO, 'src/features/session/StudioProvider.tsx'), 'utf8')
-    expect(provider).toContain("await import('@/shared/exportDocx')")
+    const route = readFileSync(join(STUDIO, 'src/features/session/exportScript.ts'), 'utf8')
+    expect(route).toContain("await import('@/shared/exportDocx')")
   })
 
   it('keeps the encoder out of every eagerly-imported module', () => {

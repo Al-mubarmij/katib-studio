@@ -275,7 +275,7 @@ export const CONTEXT_MENUS: Record<ContextMenuKind, ContextMenuSpec> = {
   /**
    * A MATERIAL CHILD ROW IN THE TREE (ADR 0040 second addendum). The dock's own
    * Materials section is gone, so this is the material's own accelerator menu now —
-   * Open its full page, read it beside the script, or remove it outright. All three
+   * Open its full page, read it beside the script, remove it, or delete it for good. All
    * resolve to the SAME generic "acts on the row a right-click just picked" commands
    * `tree-section`'s own rows use (`edit.openMaterial`, `view.readBesideMaterial`,
    * `edit.removeMaterial`), never a per-material dynamic id: the row under the pointer
@@ -283,7 +283,7 @@ export const CONTEXT_MENUS: Record<ContextMenuKind, ContextMenuSpec> = {
    */
   'tree-material': {
     label: 'Material',
-    rows: ['edit.openMaterial', 'view.readBesideMaterial', SEPARATOR, 'edit.removeMaterial'],
+    rows: ['edit.openMaterial', 'view.readBesideMaterial', SEPARATOR, 'edit.removeMaterial', 'edit.deleteMaterialForGood'],
   },
 
   /**

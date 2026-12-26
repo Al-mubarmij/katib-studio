@@ -41,6 +41,7 @@ export async function duplicateProject(
     listVersions: () => [],
   })
   const named = { ...bundle, project: { ...bundle.project, title: nameOfCopy(project.title) } }
-  const { imported, projectIds } = await importKtbIntoLibrary(JSON.stringify(named), documents, { projectRepository: projects, store })
+  // A copy of what is here, whole: what another project deleted for good is not asked (C9-4).
+  const { imported, projectIds } = await importKtbIntoLibrary(JSON.stringify(named), documents, { projectRepository: projects, store: { ...store, viewState: undefined } })
   return { imported, projectId: projectIds[0] ?? null }
 }

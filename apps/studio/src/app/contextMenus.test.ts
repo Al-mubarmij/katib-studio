@@ -120,6 +120,8 @@ function contextWithEditor(): CommandContext {
       canAddShotRow: true,
       canPublish: true,
       publish: noop,
+      // The project's owner has it, and nobody else (C9-4).
+      deleteForGood: noop,
     },
     openNewProjectWindow: noop,
     addDocument: noop,

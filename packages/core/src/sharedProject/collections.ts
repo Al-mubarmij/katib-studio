@@ -98,6 +98,9 @@ export const PROJECT_FIELD_HOMES = {
   // place in the list an order key (`orderKey.ts`), so two people reordering converge.
   documentIds: 'collection',
   sharedMaterials: 'collection',
+  // One record per material deleted for good, its id the material's id, written by the project
+  // server alone (`apps/share/src/projectRoom.ts`, `deleteMaterials`).
+  deletedMaterials: 'collection',
   metadata: 'record',
   // The link from this machine's copy to the server (S-5): meaningless on the server.
   sharedId: 'local',
@@ -116,6 +119,9 @@ export const PROJECT_DOCUMENTS_COLLECTION = 'projectDocuments'
 
 /** The project's shared materials, one record per material. */
 export const PROJECT_MATERIALS_COLLECTION = 'sharedMaterials'
+
+/** The materials deleted for good, one record per material (ADR 0259 point 2). */
+export const DELETED_MATERIALS_COLLECTION = 'deletedMaterials'
 
 /** A record per document for its `record` fields, its id the document's id. */
 export const DOCUMENT_COLLECTION = 'document'
@@ -150,6 +156,7 @@ export const SHARED_COLLECTIONS = [
   PROJECT_COLLECTION,
   PROJECT_DOCUMENTS_COLLECTION,
   PROJECT_MATERIALS_COLLECTION,
+  DELETED_MATERIALS_COLLECTION,
   DOCUMENT_COLLECTION,
   SECTIONS_COLLECTION,
   ...DOCUMENT_ARRAY_COLLECTIONS,
@@ -167,10 +174,11 @@ export function isSharedCollection(value: unknown): value is SharedCollection {
 /**
  * May a person with this role create, change or delete a record in this collection? An
  * editor (and the owner) may write every collection; a commenter only the comments; a
- * viewer none. A name that is not one of the project's collections is written by nobody.
+ * viewer none. A name that is not one of the project's collections is written by nobody, and
+ * what was deleted for good only by the server, as its owner asks (`deleteMaterials`).
  */
 export function mayWriteCollection(role: ProjectRole | null, collection: string, signedOut = false): boolean {
-  if (!isSharedCollection(collection)) return false
+  if (!isSharedCollection(collection) || collection === DELETED_MATERIALS_COLLECTION) return false
   // Without an account (S-13), the comments are read and never written: a comment needs a name.
   if (signedOut && COMMENT_COLLECTIONS.includes(collection)) return false
   const mayHere = signedOut ? mayWithoutAccount : may
