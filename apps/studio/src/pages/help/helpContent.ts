@@ -40,45 +40,13 @@ import {
   YOUTUBE_PACKAGING_PROFILE,
   arrivedTypes,
   listOfferedFormats,
+  type HelpBlock,
+  type HelpPage,
 } from '@katib/packs'
 
-/* ---- the shape of a page --------------------------------------------------- */
+/* ---- what a page says; its shape is `@katib/packs`' (`helpPage.ts`) ------------ */
 
-/**
- * ONE PAGE, TWO READINGS (the phone design's Part 8): where a page names the desk's way (a menu
- * path, a key, "this computer"), a phone reads the phone's way instead. `phone` holds that
- * reading, in the desk's voice; the window shows it under 600px, as the desk's own help already
- * varies its keys by platform. Search finds either.
- */
-export type HelpBlock =
-  | { kind: 'para'; text: string; phone?: string }
-  | { kind: 'list'; items: readonly string[]; steps?: true }
-  /**
-   * A term and what it means — the shape most of this studio's vocabulary needs.
-   * `swatch` is optional and additive (ADR 0079, MAP-008): the marks legend's rows
-   * name a `--w-chart-*` custom property so the term reads beside the exact colour
-   * `View ▸ Marks`' own decorations already use — a Grammarly/Google-Docs-style
-   * published colour key, not a second palette invented for Help.
-   */
-  | {
-      kind: 'facts'
-      items: readonly { term: string; note: string; swatch?: string; phone?: { term?: string; note?: string } }[]
-    }
-  /** Somebody else's published words, with the attribution beside them. */
-  | { kind: 'source'; text: string }
-
-export interface HelpPage {
-  /** Stable id — also what a view's "How this works" link points at. Never renamed. */
-  id: string
-  title: string
-  /** One line, shown under the title in the list. */
-  summary: string
-  /** Which group the page sits in, in the list on the left. */
-  section: string
-  blocks: readonly HelpBlock[]
-  /** Words a writer might search that are not in the page's own text. */
-  keywords?: readonly string[]
-}
+export type { HelpBlock, HelpPage } from '@katib/packs'
 
 /** Every word on a page, for searching. */
 export function pageText(page: HelpPage): string {
@@ -1690,7 +1658,7 @@ const SHARING: HelpPage = {
   ],
 }
 
-/** Listed while a project whose documents have stages is in the studio (`lateTypes.ts`). */
+/** Listed while a podcast is in the studio (`lateTypes.ts`). */
 const PODCAST: HelpPage = {
   id: 'podcast',
   title: 'A podcast’s episodes',
@@ -1908,8 +1876,9 @@ export function buildHelpPages(): HelpPage[] {
     MENUS_AND_KEYS,
     formatsPage(),
     repurposingPage(),
-    ...(arrivedTypes().some(({ formats }) => formats.some((format) => format.stages)) ? [PODCAST] : []),
+    ...(arrivedTypes().some(({ formats }) => formats.some((format) => format.stages && format.family === 'podcast')) ? [PODCAST] : []),
     ...(arrivedTypes().some(({ formats }) => formats.some(plansLengths)) ? [PODCAST_PARTS] : []),
+    ...arrivedTypes().flatMap(({ help }) => help ?? []),
     SHARING,
   ]
 }

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { StudioDocument } from '../document'
 import { projectLexiconOf, withProjectLexicon, type LexiconEntry } from '../lexicon'
 import { mergeLexiconEntries, splitLexiconSpelling } from '../lexiconMerge'
+import { dayNotesOf, withDayNote } from '../posts'
 import type { Project } from '../project'
 import { RecordsStore, type RecordOp } from './records'
 import {
@@ -261,6 +262,25 @@ describe('writing the studio\'s changes as record changes', () => {
     // A list that is out of date never takes out a document someone else added.
     apply(projectChanges(view, { ...start.project, documentIds: ['d1', 'd2', 'd3'] }, newKey, start.project))
     expect(projectDocumentIds(view)).toEqual(['d1', 'd2', 'd3', 'd4'])
+  })
+
+  it('keeps a note to a day, so two people writing on two days at once both keep theirs (ADR 0258)', () => {
+    const start = content()
+    const noted = withDayNote(start.project, '2027-03-14', 'We open')
+    const { view, apply } = server({ ...start, project: noted })
+    expect(dayNotesOf(readProject(view))).toEqual({ '2027-03-14': 'We open' })
+    expect(readProject(view)!.metadata).toEqual(noted.metadata)
+    expect(projectChanges(view, noted, newKey, noted)).toEqual([])
+    // Both from the same project, neither having heard of the other's.
+    const mine = projectChanges(view, withDayNote(noted, '2027-03-12', 'Left open'), newKey, noted)
+    const theirs = withDayNote(withDayNote(noted, '2027-03-07', 'Lawyer reads'), '2027-03-14', '')
+    apply(mine)
+    apply(projectChanges(view, theirs, newKey, noted))
+    expect(dayNotesOf(readProject(view))).toEqual({ '2027-03-12': 'Left open', '2027-03-07': 'Lawyer reads' })
+    // One that says nothing of the days leaves them, and leaves the rest of the project's own.
+    apply(projectChanges(view, { ...theirs, title: 'Renamed' }, newKey, theirs))
+    expect(dayNotesOf(readProject(view))).toEqual({ '2027-03-12': 'Left open', '2027-03-07': 'Lawyer reads' })
+    expect(readProject(view)!.metadata?.projectTypeId).toEqual(start.project.metadata?.projectTypeId)
   })
 
   it('sends a merge of two names, and a split, as one change of the project\'s own record, and a second copy ends with the same list (ADR 0257 VD-3)', () => {

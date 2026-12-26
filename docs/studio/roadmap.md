@@ -117,7 +117,7 @@ _Shipped sequence stays verbatim in [`reference/roadmap-archive-2026-08.md`](ref
 | 107 | L13 | later | Why an invitee's library could not be read ("Sorry, your documents could not be loaded.", hidden 2026-09-28): a failed IndexedDB open or recovery is cached until reload, and one bad record hides the whole library | landed | — | — | 2026-10-09 |
 | 108 | show | show | The separate show product, Deewan, lives in its own repository | landed | — | 0001 | 2026-08-20 |
 | 109 | C9 | copywriting | One real campaign tried in the studio from the first call to the second round; what it lacks built, social media first; then kept as Campaign's tutorial project | active | All seventy jobs were tried by two testers: 2 done, 38 with trouble, 30 not at all (`reference/copywriting-studio/08-one-real-job.md`). What they lacked is designed as twelve units; next is C9-1, nobody's sentence is lost | 0034 0158 0214 0259 | 2026-12-26 |
-| 110 | C10 | copywriting | Social media in the Campaign: the month on a Calendar, captions, carousels, films and stories, Find in project, the posting sheet, the client's answer; ten units | active | C10-1 has landed: pages made from the Message start empty, and unsaved words stay open between pages. Next is C10-2, the month | 0258 | 2026-12-26 |
+| 110 | C10 | copywriting | Social media in the Campaign: the month on a Calendar, captions, carousels, films and stories, Find in project, the posting sheet, the client's answer; ten units | active | C10-1 and C10-2 have landed: unsaved words stay open between pages, and posts stand on a Calendar, moved by dragging, by the keyboard and by touch. Next is C10-3, captions | 0258 | 2026-12-26 |
 
 ## How this stays honest
 

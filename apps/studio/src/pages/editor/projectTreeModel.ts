@@ -364,17 +364,18 @@ const rootNodeId = (node: string): string => `node:${node}`
 const pageOf = (node: ProjectDocumentsNode, held: readonly TreeDocument[]): TreeDocument | undefined =>
   node.page && held.length === 1 ? held[0] : undefined
 const heldBy = (node: ProjectDocumentsNode, documents: readonly TreeDocument[]): TreeDocument[] =>
-  documents.filter((doc) => doc.formatId !== undefined && node.formatIds.includes(doc.formatId))
+  documents.filter((doc) => node.formatIds.includes(doc.formatId ?? ''))
 
 /** A type's own rows of documents, in its order, each with the documents it holds. */
 export const documentsNodes = (type: ProjectType): ProjectDocumentsNode[] =>
   type.rootNodes.filter((node): node is ProjectDocumentsNode => typeof node !== 'string')
 
-/** The documents no row of the type's holds: they stand under Documents, so none is lost. */
-function unheld(type: ProjectType, documents: readonly TreeDocument[]): readonly TreeDocument[] {
-  const nodes = documentsNodes(type)
-  return nodes.length === 0 ? [] : documents.filter((doc) => !nodes.some((node) => node.formatIds.includes(doc.formatId ?? '')))
-}
+/** The type's own row that holds documents of this Format. */
+const nodeOf = (type: ProjectType, formatId: string | null | undefined): ProjectDocumentsNode | undefined =>
+  documentsNodes(type).find((node) => node.formatIds.includes(formatId ?? ''))
+/** The documents no row of the type's own holds: they stand under Documents, so none is lost. */
+const unheld = ({ projectType, documents }: Pick<ProjectTreeInput, 'projectType' | 'documents'>): TreeDocument[] =>
+  documents.filter((doc) => !nodeOf(projectType, doc.formatId))
 export const documentNodeId = (docId: string): string => `doc:${docId}`
 /** A per-document group, e.g. `doc:abc/sections`. */
 const groupId = (docId: string, group: string): string => `doc:${docId}/${group}`
@@ -453,20 +454,21 @@ export function buildProjectTree(input: ProjectTreeInput): TreeRow[] {
   // Straight into the project's own nodes: the tree's top level IS the project's
   // children, and every one of them is visible without a chevron press, because there is
   // no longer a row above them that could be shut.
-  const last = documentsNodes(input.projectType).at(-1)
+  let listed = false
   for (const node of input.projectType.rootNodes) {
     if (typeof node !== 'string') {
+      listed = true
       const held = heldBy(node, input.documents)
       const page = pageOf(node, held)
       if (page) pushPage(node, page, input, push, isOpen)
       // A page whose document was deleted has no row until it is put back.
       else if (!node.page || held.length > 0) pushDocuments(input, push, isOpen, rootNodeId(node.id), node.label, held, node.empty, node.view?.id)
-      const others = node === last ? unheld(input.projectType, input.documents) : []
-      if (others.length > 0) pushDocuments(input, push, isOpen, DOCUMENTS_ID, ROOT_LABELS.documents, others)
       continue
     }
     if (node === 'documents') {
-      pushDocuments(input, push, isOpen, DOCUMENTS_ID, ROOT_LABELS.documents, input.documents)
+      // After the type's own lists it is for what none of them holds.
+      const strays = unheld(input)
+      if (!listed || strays.length > 0) pushDocuments(input, push, isOpen, DOCUMENTS_ID, ROOT_LABELS.documents, strays)
       continue
     }
     if (node === 'materials') {
@@ -509,9 +511,11 @@ export function buildProjectTree(input: ProjectTreeInput): TreeRow[] {
  */
 export function treeSelectionFor(rows: readonly TreeRow[], selectedId: string | null): string | null {
   const shown = rows.find((row) => row.current)
-  if (!shown) return null
+  if (!shown || !selectedId) return null
   const picked = rows.find((row) => row.id === selectedId)
-  if (!picked || picked.current) return selectedId
+  // A post opened from the month has no row while its list is shut: Calendar stands for it.
+  if (!picked) return shown.id
+  if (picked.current) return selectedId
   const { action } = picked
   const elsewhere = action.kind === 'locate-section' ? action.documentId !== undefined || shown.action.kind !== 'open-document' : action.kind.startsWith('open-') && action.kind !== 'open-panel'
   return elsewhere ? shown.id : selectedId
@@ -701,7 +705,8 @@ function pushDocuments(
     action: view ? { kind: 'open-view', view } : { kind: 'branch' },
     expandable: true,
     count: countOf(documents.length),
-    ...(view ? { current: input.activeView === view } : {}),
+    // A list that is shut stands for the document open in it (`ProjectDocumentsNode.shut`).
+    ...(view ? { current: input.activeView === view || (input.activeView === null && !isOpen(listId) && documents.some(({ id }) => id === input.activeDocumentId)) } : {}),
   })
   if (!isOpen(listId)) return
   if (documents.length === 0) push(emptyRow(listId, 1, empty))
@@ -903,11 +908,14 @@ export function documentBranchIds(docId: string): string[] {
   return [documentNodeId(docId), groupId(docId, 'sections')]
 }
 
-/** The root list a document of this Format stands in, which is opened with it. */
+/** The root list a document of this Format stands in. */
 export function documentListId(type: ProjectType, formatId: string | null): string {
-  const node = documentsNodes(type).find((candidate) => candidate.formatIds.includes(formatId ?? ''))
+  const node = nodeOf(type, formatId)
   return node ? rootNodeId(node.id) : DOCUMENTS_ID
 }
+/** The lists that open with a document of this Format: its own, but one that is shut. */
+export const listsOpenedWith = (type: ProjectType, formatId: string | null): string[] =>
+  nodeOf(type, formatId)?.shut ? [] : [documentListId(type, formatId)]
 
 /* ---- The project's own screen on a phone (ADR 0247; the phone design's Part 5) ---------- */
 
@@ -931,16 +939,14 @@ export function documentListId(type: ProjectType, formatId: string | null): stri
  * outputs the list holds, as its row on the design does.
  */
 export interface PhoneProjectScreen {
-  /** What heads the list of documents where it is not "Documents": a type's own first list (a
-   *  show's "Episodes"), with what it says while it is empty. */
-  documentsTitle?: string
-  documentsEmpty?: string
+  /** The type's own list that heads the screen where that is not Documents (a show's Episodes). */
+  head?: ProjectDocumentsNode
   /** The row under it that opens the list's own view ("All episodes"). */
   documentsAll?: TreeRow
   documents: TreeRow[]
   /** The type's other rows of documents (a show's Ideas, Guests, Questions and Episode
    *  template), in its order; a list pushes, a page opens. */
-  typeRows?: TreeRow[]
+  typeRows: TreeRow[]
   /** The open document's rows under its title; null while no document is open. */
   documentRows: { title: string; rows: TreeRow[] } | null
   projectRows: TreeRow[]
@@ -979,9 +985,13 @@ export function buildPhoneProjectScreen(input: Omit<ProjectTreeInput, 'expanded'
     current: doc.id === input.activeDocumentId,
   })
   const lists: Record<string, PhoneProjectList> = {}
-  // A type with rows of its own: its first list heads the screen, and the rest are rows.
-  const [head, ...others] = documentsNodes(input.projectType)
-  const documents: TreeRow[] = (head ? heldBy(head, input.documents) : input.documents).map(rowOf)
+  // The first of the type's lists heads the screen, its Documents or its own, and the rest are rows.
+  const first = input.projectType.rootNodes.find((node) => typeof node !== 'string' || node === 'documents')
+  const head = typeof first === 'string' ? undefined : first
+  const others = documentsNodes(input.projectType).filter((node) => node !== head)
+  const strays = unheld(input)
+  const headed = head ? heldBy(head, input.documents) : strays
+  const documents: TreeRow[] = headed.map(rowOf)
   const typeRows: TreeRow[] = []
   const pushList = (id: string, label: string, held: readonly TreeDocument[], empty?: string) => {
     typeRows.push({ id, label, depth: 0, action: { kind: 'branch' }, count: countOf(held.length) })
@@ -996,8 +1006,7 @@ export function buildPhoneProjectScreen(input: Omit<ProjectTreeInput, 'expanded'
     else if (node.view) typeRows.push({ ...allOf(node, held)!, label: node.label })
     else if (!node.page || held.length > 0) pushList(rootNodeId(node.id), node.label, held, node.empty)
   }
-  const strays = unheld(input.projectType, input.documents)
-  if (strays.length > 0) pushList(DOCUMENTS_ID, ROOT_LABELS.documents, strays)
+  if (head && strays.length > 0) pushList(DOCUMENTS_ID, ROOT_LABELS.documents, strays)
 
   const open = input.documents.find((doc) => doc.id === input.activeDocumentId) ?? null
   let documentRows: PhoneProjectScreen['documentRows'] = null
@@ -1096,7 +1105,9 @@ export function buildPhoneProjectScreen(input: Omit<ProjectTreeInput, 'expanded'
     projectRows.push({ id: rootNodeId(node), label: ROOT_LABELS[node], depth: 0, action: { kind: 'open-view', view: node } })
   }
   return {
-    ...(head ? { documentsTitle: head.label, documentsEmpty: head.empty, documentsAll: allOf(head, heldBy(head, input.documents)), typeRows } : {}),
+    head,
+    documentsAll: head && allOf(head, headed),
+    typeRows,
     documents,
     documentRows,
     projectRows,

@@ -62,6 +62,7 @@ import {
   PROJECT_COLLECTION,
   PROJECT_DOCUMENTS_COLLECTION,
   PROJECT_FIELD_HOMES,
+  projectToRecord,
   PROJECT_MATERIALS_COLLECTION,
   SECTIONS_COLLECTION,
 } from './collections'
@@ -204,7 +205,7 @@ export function projectRecords(content: LocalProjectContent): SeedCollections {
   const { project, documents } = content
   const deleted = content.deletedDocuments ?? []
 
-  put(collections, PROJECT_COLLECTION, project.id, recordFields(project, PROJECT_FIELD_HOMES))
+  put(collections, PROJECT_COLLECTION, project.id, projectToRecord(recordFields(project, PROJECT_FIELD_HOMES)))
   const documentOrder = orderKeys(documents.length)
   documents.forEach((document, index) => put(collections, PROJECT_DOCUMENTS_COLLECTION, document.id, { order: documentOrder[index] }))
   const materialOrder = orderKeys(project.sharedMaterials.length)

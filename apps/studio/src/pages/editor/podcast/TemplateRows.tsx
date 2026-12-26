@@ -17,10 +17,10 @@ import { useStudio } from '@/features/session/StudioProvider'
 import { ChevronDownIcon } from '@/shared/icons'
 import { useWrites } from '@/shared/projectLimit'
 import { useType, type TypeRowProps } from '../typeParts'
-import { FormatsButton } from './FormatsButton'
+import { MenuButton } from '../typeViews/MenuButton'
 import { useSaved } from './saved'
 import { numberWord, useShow } from './show'
-import { episodeOfIdea, inShow, isIdeas, isTemplate, newEpisode, templateOf } from './startEpisode'
+import { episodeOfIdea, formatRows, inShow, isIdeas, isTemplate, newEpisode, templateOf } from './startEpisode'
 import './podcast.css'
 
 const Phone = lazy(() => import('./PhoneTemplateRows').then((m) => ({ default: m.PhoneTemplateRow })))
@@ -52,10 +52,10 @@ function DeskIdea({ section }: { section: Section }) {
           <Bidi>{started.at(-1)}</Bidi>
         </button>
       ) : (
-        <FormatsButton name="Start episode" onChoose={start}>
+        <MenuButton name="Start episode" items={() => formatRows(start)}>
           Start episode
           <ChevronDownIcon size={14} />
-        </FormatsButton>
+        </MenuButton>
       )}
     </div>
   )

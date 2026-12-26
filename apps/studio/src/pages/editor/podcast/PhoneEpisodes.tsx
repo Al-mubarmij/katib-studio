@@ -10,14 +10,13 @@
 import { useRef, useState } from 'react'
 import { EPISODE_STAGES } from '@katib/packs/podcast'
 import { cn } from '@katib/ui'
-import { ChevronDownIcon } from '@/shared/icons'
 import { useRowReorder } from '@/shared/phone/rowReorder'
 import { Facts, PlainList } from '@/shared/phone/rows'
 import type { TopBarBack } from '@/shared/phone/TopBar'
 import { useWrites } from '@/shared/projectLimit'
 import { ContextMenu } from '../ContextMenu'
 import { EmptyLine, InstrumentScreen, PlainHeading } from '../deliverables/phoneInstrument'
-import type { MenuBarItem } from '../MenuBar'
+import { Picker } from '../typeViews/Picker'
 import { episodeMenu } from './episodeMenu'
 import { OrderRow } from './OrderRow'
 import { countsOf, factsOf, inView, useShow, type Episode, type Show } from './show'
@@ -40,7 +39,7 @@ export function PhoneEpisodes({ back }: { back: TopBarBack }) {
     >
       {ready && episodes.length > 0 ? (
         <>
-          <div className="ep-phone__pickers">
+          <div className="tv-phone__pickers">
             {seasons.length > 1 ? (
               <Picker
                 label="Season"
@@ -56,7 +55,7 @@ export function PhoneEpisodes({ back }: { back: TopBarBack }) {
               onChoose={(id) => see({ stage: id || null })}
             />
           </div>
-          <p className="w-meta ep-phone__counts">
+          <p className="w-meta tv-phone__counts">
             <Facts facts={countsOf(episodes.filter((episode) => season === 'all' || episode.season === season))} />
           </p>
         </>
@@ -68,21 +67,6 @@ export function PhoneEpisodes({ back }: { back: TopBarBack }) {
           ))
         : null}
     </InstrumentScreen>
-  )
-}
-
-function Picker({ label, value, rows, onChoose }: { label: string; value: string; rows: readonly { id: string; label: string }[]; onChoose: (id: string) => void }) {
-  const [open, setOpen] = useState(false)
-  const [button, setButton] = useState<HTMLButtonElement | null>(null)
-  const items: MenuBarItem[] = rows.map((row) => ({ kind: 'action', id: `ep-${label}-${row.id}`, label: row.label, checked: row.label === value, run: () => onChoose(row.id) }))
-  return (
-    <>
-      <button ref={setButton} type="button" className="ep-phone__picker" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>
-        {value}
-        <ChevronDownIcon size={18} />
-      </button>
-      {open ? <ContextMenu label={label} items={items} x={0} y={0} anchor={button} onClose={() => setOpen(false)} /> : null}
-    </>
   )
 }
 

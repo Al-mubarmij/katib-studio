@@ -448,7 +448,7 @@ export function ProjectScreen({
   hidden = false,
   onLand,
 }: ProjectScreenProps) {
-  const { documents, typeRows = [], lists } = screen
+  const { documents, typeRows, lists } = screen
   // Wherever its row stands: a show's guest is in a list a row pushes.
   const opened = [...documents, ...typeRows, ...Object.values(lists).flatMap((pushedList) => pushedList.rows)].find((row) => row.current)?.action
   const openedId = opened?.kind === 'open-document' ? opened.documentId : null
@@ -477,7 +477,7 @@ export function ProjectScreen({
     )
   return (
     <div className="phone-project-screen" hidden={hidden}>
-      <ListGroup heading={screen.documentsTitle ?? 'Documents'}>
+      <ListGroup heading={screen.head?.label ?? 'Documents'}>
         {!all ? (
           documents.map((row) => documentRow(row))
         ) : FirstRows ? (
@@ -490,7 +490,7 @@ export function ProjectScreen({
             />
           </Suspense>
         ) : null}
-        {documents.length === 0 && screen.documentsEmpty ? <ListRow title={screen.documentsEmpty} disabled /> : null}
+        {documents.length === 0 && screen.head?.empty ? <ListRow title={screen.head.empty} disabled /> : null}
         {all ? <ProjectRow row={all} onPress={() => onOpen(all)} /> : null}
       </ListGroup>
       {typeRows.length > 0 ? (

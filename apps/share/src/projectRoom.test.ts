@@ -140,6 +140,25 @@ describe.skipIf(!DatabaseSync)('the project server, with several studios', () =>
     expect(sectionText(ana.client.documentState('d2')!.doc, 't1')).toBe('AlphaHELLO')
   })
 
+  it('two people moving one post end on the same day, and keep what each said of it besides (ADR 0258)', async () => {
+    const { harness } = await setup()
+    const ana = await join(harness, 'ana', 'ana', 'editor')
+    const ben = await join(harness, 'ben', 'ben', 'editor')
+    const cam = await join(harness, 'cam', 'cam', 'viewer')
+    const move = (pipe: Pipe, properties: Record<string, unknown>) => pipe.client.changeRecords([{ op: 'set', collection: 'projectDocuments', id: 'd1', properties }])
+    move(ana, { day: '2027-03-08', hour: '20:00' })
+    await harness.settle()
+    // At once: Ana to the 11th, Ben to the 12th with a stage; a viewer's move is refused.
+    move(ana, { day: '2027-03-11' })
+    move(ben, { day: '2027-03-12', episodeStage: 'approved' })
+    move(cam, { day: '2027-03-30' })
+    await harness.up(ben)
+    await harness.up(ana)
+    await harness.settle()
+    expectConverged(harness, [ana, ben, cam])
+    expect(ben.client.record('projectDocuments', 'd1')).toEqual({ order: 'a0', day: '2027-03-11', hour: '20:00', episodeStage: 'approved' })
+  })
+
   it('two people typing in one document converge, neither losing a character', async () => {
     const { harness } = await setup()
     const ana = await join(harness, 'ana', 'ana', 'editor')

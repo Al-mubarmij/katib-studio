@@ -1422,6 +1422,23 @@ describe("a material's kept file survives a .ktb round-trip (ADR 0244 §1)", () 
   })
 })
 
+describe("a post's place in its month survives a .ktb round-trip (ADR 0258)", () => {
+  it('carries its day, hour, stage, maker and pin, its Arabic words, and what the project says of its days', () => {
+    const place = { day: '2027-03-14', hour: '20:00', episodeStage: 'approved', makes: 'عمر', pinned: true as const }
+    const bundle = makeBundle()
+    bundle.documents[0] = { ...bundle.documents[0]!, ...place }
+    bundle.versions = { [bundle.documents[0].id]: [makeVersion(bundle.documents[0], NOW, 'first save')] }
+    const days = { dayNotes: { '2027-03-14': 'نفتح اليوم' }, weekStarts: 6, timeZone: 'Asia/Riyadh' }
+    bundle.project = { ...bundle.project, metadata: { ...bundle.project.metadata, ...days } }
+    const read = parseKtb(serializeKtb(bundle))
+    expect(read.documents[0]).toMatchObject(place)
+    // A version kept of it says the same.
+    expect(read.versions['doc-1']![0]!.snapshot).toMatchObject(place)
+    expect(read.documents[0]!.sections).toEqual(bundle.documents[0]!.sections)
+    expect(read.project.metadata).toMatchObject(days)
+  })
+})
+
 describe("a document's place in a season survives a .ktb round-trip (ADR 0238, ADR 0205)", () => {
   const place = { episodeStage: 'published', season: 2, episodeNumber: 214, episodeType: 'bonus' as const, sequenceStep: { gapDays: 3, reason: 'جواب الحلقة الأولى' }, fromIdea: 'idea-1', guestIds: ['guest-1', 'guest-2'] }
   const roundTrip = (more: Partial<typeof place>) => {

@@ -160,12 +160,12 @@ const SCROLLPORTS: Scrollport[] = [
     gapRule: '.sq-list',
   },
   {
-    listed: '.ep-view',
-    own: '.ep-view',
-    sheet: 'src/pages/editor/podcast/podcast.css',
+    listed: '.tv-view',
+    own: '.tv-view',
+    sheet: 'src/pages/editor/typeViews/typeViews.css',
     note:
-      'Episodes is one table whose rows are contiguous, as the tree\'s are, so there is no ' +
-      'gap to beat: the trailing space exceeds a whole row.',
+      'Episodes is one table whose rows are contiguous, as the tree\'s are, and the Calendar one ' +
+      'grid, so there is no gap to beat: the trailing space exceeds a whole row.',
   },
   {
     listed: '.gs-view',

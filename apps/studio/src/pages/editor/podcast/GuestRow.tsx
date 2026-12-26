@@ -60,7 +60,7 @@ function DeskGuest({ show, episode }: { show: Show; episode: Episode }) {
   return (
     <div className="ed-insp-row">
       <span className="w-label ed-insp-key">Guest</span>
-      <button type="button" ref={menu.buttonRef} className="ed-control ep-choose ep-guest" aria-haspopup="menu" aria-expanded={menu.at !== null} onMouseDown={menu.onKebabMouseDown} onClick={menu.onKebabClick}>
+      <button type="button" ref={menu.buttonRef} className="ed-control tv-choose ep-guest" aria-haspopup="menu" aria-expanded={menu.at !== null} onMouseDown={menu.onKebabMouseDown} onClick={menu.onKebabClick}>
         <span className="ep-guest__names">{episode.guests.length > 0 ? <GuestNames guests={episode.guests} /> : CHOOSE}</span>
         <ChevronDownIcon size={14} />
       </button>

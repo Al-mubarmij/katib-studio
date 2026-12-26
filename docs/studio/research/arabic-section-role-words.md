@@ -143,3 +143,23 @@ No attested word was found for a sponsor read in the pass of 2026-09-25, or for 
   repeating the exact same phrase as a named idiom — each is flagged in its own row with
   exactly what was and was not confirmed, so a reader can judge how much weight the phrase can
   bear.
+
+## The parts of a post (ADR 0258)
+
+**Provenance:** Opus 5.6 · subagent · 2026-12-26
+
+A Campaign's posts brought eleven parts of their own. X's and Path Social's pages refused the fetch, so those rows rest on the page's own title in the search results.
+
+| Part | Arabic | Confidence | Source, checked 2026-12-26 |
+|---|---|---|---|
+| Caption | الكابشن | Settled in use, a loanword | Canva's Arabic caption page, canva.com/ar_eg/ai-caption-generator ("كابشن") |
+| Picture | الصورة | Settled | The same page ("صورة، أو ريلز، أو قصة") |
+| Alt text | النص البديل | Settled | X's Arabic help, help.x.com/ar/using-x/how-to-use-alt-gif (title: "شارة النص البديل") |
+| First comment | التعليق الأول | Good | Submagic's Arabic scheduler, submagic.co/ar/instagram-post-scheduler, from the search summary |
+| Slide | الشريحة | Good | trymypost.com/ar/instagram/carousel and snshelper.com/ar/blog/instagram-carousel-ideas, from the search summary |
+| Seen (a scene) | المشهد | Good | Kapwing's Arabic script page, kapwing.com/ar/ai/video-script-generator ("مشاهد الفيديو") |
+| On screen | النص الظاهر على الشاشة | The studio's own | Already printed by the hand-off, `packages/packs/src/publishChrome.ts` |
+| Said | ما يُقال | The studio's own | Already printed on a guest's sheet, `packages/packs/src/podcast.ts` |
+| To tap | الملصق | Good | Path Social's Arabic page on Instagram's stickers, pathsocial.com/ar (title: "Instagram الملصقات") |
+| On the picture | النص على الصورة | Composition | No Arabic source named it. It follows the hand-off's "الكلمات التي تُكتب على الصورة المصغّرة" |
+| Words | النص | Settled | An ordinary word |

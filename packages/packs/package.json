@@ -8,6 +8,7 @@
     ".": "./src/index.ts",
     "./campaign": "./src/campaign.ts",
     "./podcast": "./src/podcast.ts",
+    "./posts": "./src/posts.ts",
     "./pagesToSend": "./src/pagesToSend.ts"
   },
   "scripts": {

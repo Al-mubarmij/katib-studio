@@ -1,0 +1,55 @@
+import type { HelpPage } from './helpPage'
+
+/** The Campaign's page of Help (ADR 0258), listed while a Campaign is in the studio. */
+export const CALENDAR_HELP: HelpPage = {
+  id: 'calendar',
+  title: 'A campaign’s posts',
+  summary: 'The posts for Instagram, X, TikTok and Snapchat, each on the day it goes out.',
+  section: 'The pipeline',
+  keywords: ['campaign', 'calendar', 'post', 'social', 'month', 'instagram', 'carousel', 'reel', 'stories', 'tiktok', 'snapchat', 'spotlight', 'thread', 'caption', 'pillar', 'idea', 'schedule', 'csv'],
+  blocks: [
+    {
+      kind: 'para',
+      text: 'Calendar stands in the project tree, after Documents. It is your plan: the studio posts nothing for you. Click a post to see its facts and its words in the Inspector, and double-click it to open it.',
+      phone: 'Calendar is on the campaign’s screen, after Documents. It is your plan: the studio posts nothing for you. Tap a day to list its posts, and a post to open it. Its facts are in Properties.',
+    },
+    {
+      kind: 'facts',
+      items: [
+        {
+          term: 'New post',
+          note: 'Press + on a day, or Post at the top for one with no day yet, and choose where it goes.',
+          phone: { note: 'Tap the day, then +, and choose where it goes.' },
+        },
+        {
+          term: 'Start post',
+          note: 'In the Message, put the cursor in a pillar and press Start post in the Inspector. The post opens empty, with the pillar as its idea.',
+          phone: { note: 'In the Message, open a pillar’s own menu and tap Start post. The post opens empty, with the pillar as its idea.' },
+        },
+        {
+          term: 'Move',
+          note: 'Drag a post to another day, or down to No day yet. With the keyboard, the arrow keys go from day to day and post to post, Alt and an arrow moves the post, and Return opens it. Undo puts it back.',
+          phone: { note: 'Hold a post and carry it to a day, or let go and tap Move to….' },
+        },
+        {
+          term: 'Note',
+          note: 'A few words on a day, such as the day you open. Press + on the day, then Add note.',
+          phone: { note: 'A few words on a day, such as the day you open. Tap the day, then More, then Add note.' },
+        },
+        {
+          term: 'Stage',
+          note: 'Draft, In review, Approved, Queued, Published or On hold. Nothing waits for one.',
+        },
+        {
+          term: 'Week and time zone',
+          note: 'With no post selected, the Inspector has the day the week starts on, and the time zone the days are in.',
+          phone: { note: 'More has the day the week starts on.' },
+        },
+        {
+          term: 'calendar.csv',
+          note: 'Hand off puts every post in one spreadsheet, with its day, its stage and its words.',
+        },
+      ],
+    },
+  ],
+}

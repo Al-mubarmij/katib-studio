@@ -304,6 +304,7 @@ export const PODCAST_PROJECT_TYPE: ProjectType = {
     { id: 'guests', label: 'Guests', formatIds: [PODCAST_GUEST_FORMAT.id], empty: 'No guests yet.' },
     { id: 'questions', label: 'Questions', formatIds: [PODCAST_QUESTIONS_FORMAT.id], page: 'parts' },
     { id: 'template', label: 'Episode template', formatIds: [PODCAST_TEMPLATE_FORMAT.id], page: 'plain' },
+    'documents',
     'materials',
     'terms',
     'keywords',

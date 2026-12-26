@@ -48,6 +48,7 @@ const ON_DEMAND: readonly { surface: string; module: string; row: string | null 
   // A project type whose records come with its project (`packs/src/lateTypes.ts`, ADR 0238), and
   // what a type puts into the editor's openings (`pages/editor/typeParts.ts`).
   { surface: 'the Campaign’s records', module: 'packages/packs/src/campaign.ts', row: "The Campaign's records chunk (gzip, on demand)" },
+  { surface: 'the Campaign’s Calendar', module: 'apps/studio/src/pages/editor/calendar/campaignParts.ts', row: "The Campaign's Calendar chunk (gzip, on demand)" },
   { surface: 'the podcast’s records', module: 'packages/packs/src/podcast.ts', row: "The podcast's records chunk (gzip, on demand)" },
   { surface: 'the podcast’s parts', module: 'apps/studio/src/pages/editor/podcast/podcastParts.ts', row: "The podcast's parts chunk (gzip, on demand)" },
   {
@@ -512,6 +513,16 @@ const PH1_CHUNKS: readonly { row: string; glob: string; module: string; importer
   { row: 'The run of show chunk (gzip, on demand)', glob: 'dist/assets/RunOfShow-*.js', module: 'apps/studio/src/pages/editor/podcast/RunOfShow.tsx', importer: 'apps/studio/src/pages/editor/podcast/podcastParts.ts', reach: "import('./RunOfShow')", phone: false },
   { row: 'The run of show on a phone chunk (gzip, on demand)', glob: 'dist/assets/PhoneRunOfShow-*.js', module: 'apps/studio/src/pages/editor/podcast/PhoneRunOfShow.tsx', importer: 'apps/studio/src/pages/editor/podcast/RunOfShow.tsx', reach: "import('./PhoneRunOfShow')", phone: false },
   { row: "A podcast's rows put in order on a phone chunk (gzip, on demand)", glob: 'dist/assets/OrderRow-*.js', module: 'apps/studio/src/pages/editor/podcast/OrderRow.tsx', importer: 'apps/studio/src/pages/editor/podcast/PhoneEpisodes.tsx', reach: "from './OrderRow'", phone: false },
+  // A Campaign's posts, the words beside its records (named in `vite.config.ts`), and its Calendar
+  // (C10-2, ADR 0258): its phone's month and facts, and its file; then what its
+  // views and the podcast's share, and the list of which type has which parts.
+  { row: "The Campaign's posts, Help and Arabic chunk (gzip, on demand)", glob: 'dist/assets/posts-*.js', module: 'packages/packs/src/posts.ts', importer: 'packages/packs/src/campaign.ts', reach: "from './posts'", phone: false },
+  { row: "The Calendar on a phone chunk (gzip, on demand)", glob: 'dist/assets/PhoneCalendar-*.js', module: 'apps/studio/src/pages/editor/calendar/PhoneCalendar.tsx', importer: 'apps/studio/src/pages/editor/calendar/CalendarView.tsx', reach: "import('./PhoneCalendar')", phone: false },
+  { row: "A post's facts on a phone chunk (gzip, on demand)", glob: 'dist/assets/PhonePostFacts-*.js', module: 'apps/studio/src/pages/editor/calendar/PhonePostFacts.tsx', importer: 'apps/studio/src/pages/editor/calendar/PostFacts.tsx', reach: "import('./PhonePostFacts')", phone: false },
+  { row: "The Calendar's file for the folder chunk (gzip, on demand)", glob: 'dist/assets/monthFile-*.js', module: 'apps/studio/src/pages/editor/calendar/monthFile.ts', importer: 'apps/studio/src/pages/editor/calendar/campaignParts.ts', reach: "import('./monthFile')", phone: false },
+  { row: "Rows in the Inspector that types share chunk (gzip, on demand)", glob: 'dist/assets/facts-*.js', module: 'apps/studio/src/pages/editor/typeViews/facts.tsx', importer: 'apps/studio/src/pages/editor/calendar/PostFacts.tsx', reach: "from '../typeViews/facts'", phone: false },
+  { row: "A filter on a phone that types share chunk (gzip, on demand)", glob: 'dist/assets/Picker-*.js', module: 'apps/studio/src/pages/editor/typeViews/Picker.tsx', importer: 'apps/studio/src/pages/editor/calendar/PhoneCalendar.tsx', reach: "from '../typeViews/Picker'", phone: false },
+  { row: "Where each type's parts are chunk (gzip, on demand)", glob: 'dist/assets/partsOfTypes-*.js', module: 'apps/studio/src/pages/editor/partsOfTypes.ts', importer: 'apps/studio/src/pages/editor/typeParts.ts', reach: "import('./partsOfTypes')", phone: false },
   { row: "A name's places on a phone chunk (gzip, on demand)", glob: 'dist/assets/PhoneTermPlaces-*.js', module: 'apps/studio/src/pages/editor/terms/PhoneTermPlaces.tsx', importer: 'apps/studio/src/pages/editor/terms/TermsView.tsx', reach: "import('./PhoneTermPlaces')", phone: true },
   { row: 'Keywords on a phone chunk (gzip, on demand)', glob: 'dist/assets/PhoneKeywords-*.js', module: 'apps/studio/src/pages/editor/keywords/PhoneKeywords.tsx', importer: 'apps/studio/src/pages/editor/keywords/KeywordBoardView.tsx', reach: "import('./PhoneKeywords')", phone: true },
   { row: 'The Sequence on a phone chunk (gzip, on demand)', glob: 'dist/assets/PhoneSequence-*.js', module: 'apps/studio/src/pages/editor/sequence/PhoneSequence.tsx', importer: 'apps/studio/src/pages/editor/sequence/SequenceView.tsx', reach: "import('./PhoneSequence')", phone: true },
@@ -569,6 +580,8 @@ const CORE_CHUNKS: readonly { row: string; module: string; takes: string; home?:
   { row: "The job's own findings chunk (gzip, on demand)", module: 'jobFindings', takes: 'findJobObservations' },
   // A brief's field names and set answers in the writing's language (ADR 0243 §2), which the
   // hand-off and the prep sheet share.
+  // A table as a file, which the Calendar's and the hand-off's share (C10-2, ADR 0258).
+  { row: 'A table as a file chunk (gzip, on demand)', module: 'csv', takes: 'toCsv' },
   { row: "A brief's words in the writing's language chunk (gzip, on demand)", module: 'briefWords', takes: 'briefFieldsIn', home: 'packs' },
 ]
 
@@ -802,7 +815,7 @@ describe('the startup path holds only what a writer needs before choosing anythi
     const css = budget.find((entry) => entry.name === 'every CSS file (gzip)')
     const cssPaths = Array.isArray(css?.path) ? css.path : [css?.path]
     expect(cssPaths[0], 'the CSS total must sum every built stylesheet').toBe('dist/assets/*.css')
-    const lateStyles = ["The podcast's styles (gzip, on demand)", 'The pane a podcast shows its own things in, styles (gzip, on demand)', "A guest in an episode's rows, styles (gzip, on demand)", "The guest's sheet, styles (gzip, on demand)", "The run of show's styles (gzip, on demand)"]
+    const lateStyles = ["The Calendar's styles (gzip, on demand)", "What types' views share, styles (gzip, on demand)", "The podcast's styles (gzip, on demand)", 'The pane a podcast shows its own things in, styles (gzip, on demand)', "A guest in an episode's rows, styles (gzip, on demand)", "The guest's sheet, styles (gzip, on demand)", "The run of show's styles (gzip, on demand)"]
     const styles = budget.filter(({ name }) => lateStyles.includes(name))
     expect(styles.map(({ limit }) => Boolean(limit))).toEqual(lateStyles.map(() => true))
     const phonePaths = [...(Array.isArray(phone?.path) ? phone.path : [phone?.path]), ...styles.map(({ path }) => path)]

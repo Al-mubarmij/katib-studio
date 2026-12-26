@@ -83,8 +83,9 @@ export type ProjectRootNodeId =
 
 /**
  * A root row of a type's own that holds the project's documents of the Formats it names, under
- * their own name (ADR 0238): a show's Episodes, Guests, Ideas. A type that lists any has no
- * `documents` row; a document of a Format none of them names stands under Documents after them.
+ * their own name (ADR 0238): a show's Episodes, Guests, Ideas. A document of a Format
+ * none of them names stands under `documents`. Where that comes first (a Campaign's, before its
+ * Calendar) it is always there; where it comes after them (a show's) only while it holds any.
  */
 export interface ProjectDocumentsNode {
   /** Unique among the type's rows. */
@@ -101,6 +102,9 @@ export interface ProjectDocumentsNode {
   /** The view the row opens (`type.episodes`), and what its row under the list is called on a
    *  phone ("All episodes"). Absent, a press only opens the list. */
   view?: { id: `type.${string}`; all: string }
+  /** The list stays closed when one of its documents opens, and its row is then the current one: a
+   *  month of posts is read in the Calendar, and thirty rows would push the rest of the tree away. */
+  shut?: true
 }
 
 /**

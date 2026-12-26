@@ -200,6 +200,7 @@ import {
   deliverablesNodeId,
   documentBranchIds,
   documentListId,
+  listsOpenedWith,
   documentsNodes,
   MATERIALS_ID,
   NAVIGATOR_PANELS,
@@ -2230,7 +2231,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
       for (const id of documentBranchIds(activeDocId)) next.add(id)
       // No project node to re-open on the way: the tree roots at the project's children,
       // so Documents is the outermost thing that can be collapsed at all.
-      next.add(documentListId(activeProjectType, activeDocFormatId))
+      for (const id of listsOpenedWith(activeProjectType, activeDocFormatId)) next.add(id)
       return next
     })
     // A project of a type that opens on a view opens there; a phone opens the project's screen.

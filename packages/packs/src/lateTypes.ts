@@ -15,6 +15,7 @@
 import type { Format, PublishRecipe } from '@katib/core'
 import type { BriefProfile } from './briefProfiles'
 import type { DeliverablesProfile } from './deliverableSpecs'
+import type { HelpPage } from './helpPage'
 import type { ProjectType } from './projectTypes'
 import type { PublishRecipeVocabOverlay } from './publishRecipeVocab'
 
@@ -28,12 +29,14 @@ export interface TypeData {
   recipe?: PublishRecipe
   /** The recipe's words in another delivery language, by its code. */
   recipeIn?: Readonly<Record<string, PublishRecipeVocabOverlay>>
+  /** Its own pages of Help, after the studio's. */
+  help?: readonly HelpPage[]
 }
 
 /** What the start holds of a type whose records arrive later. */
 export interface LateType extends Pick<ProjectType, 'id' | 'label' | 'blurb' | 'hidden'> {
-  /** Every Format its data holds, by id. */
-  formatIds: readonly string[]
+  /** Which Formats its data holds, by how their ids begin: the start carries no list of them (ADR 0129). */
+  owns: RegExp
   /** Those `File > Add document` offers from scratch, for its greyed rows with nothing open. */
   startsBlank: readonly { id: string; label: string }[]
   fetch: () => Promise<{ TYPE_DATA: TypeData }>
@@ -44,18 +47,7 @@ export const LATE_TYPES: readonly LateType[] = [
     id: 'project.campaign',
     label: 'Campaign',
     blurb: 'One message, and every asset cut from it, handed over as one deck.',
-    formatIds: [
-      'format.message',
-      'format.google-search-ad',
-      'format.microsoft-search-ad',
-      'format.meta-ad',
-      'format.naming',
-      'format.lines',
-      'format.landing-page',
-      'format.web-page',
-      'format.microcopy',
-      'format.sales-page',
-    ],
+    owns: /^format\.(message|google|microsoft|meta|naming|lines|landing|web|microcopy|sales|instagram|x|tiktok|snapchat)\b/,
     startsBlank: [
       { id: 'format.message', label: 'Message' },
       { id: 'format.naming', label: 'Naming sheet' },
@@ -67,7 +59,7 @@ export const LATE_TYPES: readonly LateType[] = [
     id: 'project.podcast',
     label: 'Podcast',
     blurb: 'A show and its episodes, from the first idea to the recording.',
-    formatIds: ['interview', 'conversation', 'solo', 'template', 'ideas', 'questions', 'guest'].map((id) => `format.podcast-${id}`),
+    owns: /^format\.podcast/,
     startsBlank: [
       { id: 'format.podcast-interview', label: 'Interview' },
       { id: 'format.podcast-conversation', label: 'Conversation' },
@@ -91,12 +83,8 @@ export function addTypeData(added: readonly TypeData[]): void {
  * are all here; rejects when a module could not be fetched, and then nothing has changed.
  */
 export function fetchTypeData(ids: Iterable<string | null | undefined>): Promise<void> | undefined {
-  const asked = new Set(ids)
-  const missing = LATE_TYPES.filter(
-    (late) =>
-      (asked.has(late.id) || late.formatIds.some((id) => asked.has(id))) &&
-      !arrived.some(({ type }) => type.id === late.id),
-  )
+  const asked = [...new Set(ids)]
+  const missing = LATE_TYPES.filter((late) => asked.some((id) => id && (id === late.id || late.owns.test(id))) && !arrived.some(({ type }) => type.id === late.id))
   if (missing.length === 0) return undefined
   return Promise.all(missing.map((late) => late.fetch())).then((modules) => addTypeData(modules.map(({ TYPE_DATA }) => TYPE_DATA)))
 }

@@ -15,7 +15,6 @@
  * `reference/patterns/an-alert-on-a-phone.md`.
  */
 import { useState, type ReactNode } from 'react'
-import { cn } from '@katib/ui'
 import { RecordingDot } from '@/pages/editor/rehearsal/icons'
 import { useRehearsal, type RehearsalProps } from '@/pages/editor/rehearsal/useRehearsal'
 import { FactsDot } from '@/shared/FactsDot'
@@ -86,7 +85,7 @@ export function PhoneRehearsal(props: RehearsalProps) {
           {rehearsal.place}
         </p>
         <div className="phone-prompter__acts">
-          <Act label="Repeat" className={cn('phone-prompter__act', 'phone-prompter__restart')} onPress={rehearsal.repeat}>
+          <Act label="Repeat" className="phone-prompter__act phone-prompter__restart" onPress={rehearsal.repeat}>
             <RestartIcon size={24} />
           </Act>
           <div className="phone-prompter__transport">

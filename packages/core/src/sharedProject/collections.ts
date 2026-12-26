@@ -68,6 +68,10 @@ export const DOCUMENT_FIELD_HOMES = {
   season: 'record',
   episodeNumber: 'record',
   episodeType: 'record',
+  day: 'record',
+  hour: 'record',
+  makes: 'record',
+  pinned: 'record',
   fromIdea: 'record',
   guestIds: 'record',
   spark: 'record',
@@ -228,11 +232,30 @@ export function commentFromRecord(properties: Readonly<Record<string, unknown>>)
     else if (isRecordLike(value)) replies.push(value)
   }
   if (replies.length > 0) {
-    const at = (reply: Record<string, unknown>) => (typeof reply.createdAt === 'string' ? reply.createdAt : '')
-    const id = (reply: Record<string, unknown>) => (typeof reply.id === 'string' ? reply.id : '')
-    out.replies = replies.sort((a, b) => (at(a) < at(b) ? -1 : at(a) > at(b) ? 1 : id(a) < id(b) ? -1 : id(a) > id(b) ? 1 : 0))
+    const at = (reply: Record<string, unknown>) => `${reply.createdAt ?? ''} ${reply.id ?? ''}`
+    out.replies = replies.sort((a, b) => (at(a) < at(b) ? -1 : 1))
   }
   return out
+}
+
+/**
+ * What a project says of its days (`posts.ts`, `metadata.dayNotes`) is a property to a day in its
+ * record, as a comment's replies are: two people writing on two days at once both keep theirs.
+ */
+export const DAY_NOTE_PREFIX = 'dayNote:'
+
+/** A project's record fields as its record holds them. */
+export function projectToRecord({ metadata, ...fields }: Readonly<Record<string, unknown>>): Record<string, unknown> {
+  const { dayNotes, ...rest } = (metadata ?? {}) as Record<string, object | undefined>
+  const out: Record<string, unknown> = { ...fields, metadata: metadata && rest }
+  for (const [day, note] of Object.entries(dayNotes ?? {})) out[DAY_NOTE_PREFIX + day] = note
+  return out
+}
+
+/** The metadata of a project's record read back, its days' notes gathered into it. */
+export function metadataFromRecord(record: Readonly<Record<string, unknown>>): unknown {
+  const days = Object.keys(record).filter((key) => key.startsWith(DAY_NOTE_PREFIX))
+  return days[0] ? { ...(record.metadata as object), dayNotes: Object.fromEntries(days.map((key) => [key.slice(DAY_NOTE_PREFIX.length), record[key]])) } : record.metadata
 }
 
 /**

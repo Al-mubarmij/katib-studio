@@ -144,7 +144,7 @@ function PhoneSheet({ title, back }: { title: string; back: TopBarBack }) {
   const { activeDocument } = useStudio()
   const work = useGuestSheet(activeDocument!)
   const { ready, failed, sheet, empty, topics } = work
-  const row = (id: string, label: string, run: () => void): MenuBarItem => ({ kind: 'action', id, label, run, disabled: empty || undefined, disabledReason: empty ? NOTHING : undefined })
+  const row = (id: string, label: string, run: () => void): MenuBarItem => ({ kind: 'action', id, label, run, disabled: empty, disabledReason: empty ? NOTHING : undefined })
   return (
     <InstrumentScreen
       title={title}

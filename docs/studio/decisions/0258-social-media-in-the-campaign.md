@@ -29,8 +29,8 @@ One commit each, with its log line and its walk in both languages at the desk, o
 
 | Unit | What it is |
 |---|---|
-| C10-1 | Points 6 and 7, for every page of every type and of the Campaign. **Landed 2026-12-26;** the Calendar's mark comes with the Calendar (C10-2) |
-| C10-2 | The month: kinds, day, hour, stage, the Calendar, Start post |
+| C10-1 | Points 6 and 7, for every page of every type and of the Campaign. **Landed 2026-12-26** |
+| C10-2 | The month: kinds, day, hour, stage, the Calendar, Start post, `calendar.csv`. **Landed 2026-12-26;** a Carousel and a film are written with their parts as sections until C10-4 and C10-5 |
 | C10-3 | Captions: the feed beside a post, each platform's count, Copy |
 | C10-4 | Carousels, and the slide sheet |
 | C10-5 | Films and stories, and the filming page |

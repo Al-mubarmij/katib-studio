@@ -50,7 +50,7 @@ async function drag(page: Page, from: Locator, to: Locator): Promise<void> {
   await page.mouse.up()
 }
 const violations = async (page: Page) =>
-  (await new AxeBuilder({ page }).include('.ep-view').include('.ed-insp-card').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()).violations.map(({ id, nodes }) => `${id}: ${nodes[0]?.html}`)
+  (await new AxeBuilder({ page }).include('.tv-view').include('.ed-insp-card').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()).violations.map(({ id, nodes }) => `${id}: ${nodes[0]?.html}`)
 
 for (const language of LANGUAGES) {
   const w = SEASON[language]
@@ -59,7 +59,7 @@ for (const language of LANGUAGES) {
     await writeSeason(page, language)
     await openShow(page, language)
     expect(await seen(page)).toEqual(numbered(w.titles, AS_PLANNED))
-    await expect(page.locator('.ep-counts')).toHaveText('9 episodes · 2 drafts · 1 ready to record · 1 recorded · 1 edited · 4 published')
+    await expect(page.locator('.tv-counts')).toHaveText('9 episodes · 2 drafts · 1 ready to record · 1 recorded · 1 edited · 4 published')
     // Its name in the bar, with nothing else open, and Back goes to the library.
     await expect(page.getByRole('button', { name: 'Back to the Library' })).toBeVisible()
     await expect(page.getByRole('region', { name: 'Podcast' })).toContainText('12')
@@ -84,9 +84,9 @@ for (const language of LANGUAGES) {
     await page.getByRole('combobox', { name: 'Stage', exact: true }).first().selectOption('draft')
     expect(await seen(page)).toEqual([`7 ${w.titles[7]}`, `8 ${w.titles[8]}`])
     await page.getByRole('combobox', { name: 'Stage', exact: true }).first().selectOption('')
-    await page.locator('.ep-head').getByRole('combobox', { name: 'Season' }).selectOption('1')
+    await page.locator('.tv-head').getByRole('combobox', { name: 'Season' }).selectOption('1')
     expect(await seen(page)).toEqual(numbered(w.first, [1, 2, 3]))
-    await page.locator('.ep-head').getByRole('combobox', { name: 'Season' }).selectOption('all')
+    await page.locator('.tv-head').getByRole('combobox', { name: 'Season' }).selectOption('all')
     expect(await seen(page)).toEqual([...numbered(w.first, [1, 2, 3]), ...numbered(w.titles, AS_PLANNED)])
     await expect(table(page).getByRole('rowheader', { name: 'Season 1' })).toBeVisible()
     await shot(page, `${language}-all-seasons`)
@@ -148,7 +148,7 @@ for (const language of LANGUAGES) {
     await openShow(page, language)
     // Published keeps the number it has: moved to the top, it is still 4.
     await stageIn(rowOf(page, w.titles[4])).selectOption('published')
-    await expect(page.locator('.ep-counts')).toHaveText('9 episodes · 2 drafts · 1 ready to record · 1 recorded · 5 published')
+    await expect(page.locator('.tv-counts')).toHaveText('9 episodes · 2 drafts · 1 ready to record · 1 recorded · 5 published')
     await rowOf(page, w.titles[4]).locator('.ep-cell--length').click()
     await expect(facts(page).getByRole('spinbutton', { name: 'Number' })).toHaveValue('4')
 
@@ -170,13 +170,13 @@ for (const language of LANGUAGES) {
     // A new season starts with the first episode put in it, and counts from 1.
     await rowOf(page, w.titles[8]).locator('.ep-cell--reason').click()
     await facts(page).getByRole('spinbutton', { name: 'Season' }).fill('3')
-    await page.locator('.ep-head').getByRole('combobox', { name: 'Season' }).selectOption('3')
+    await page.locator('.tv-head').getByRole('combobox', { name: 'Season' }).selectOption('3')
     await expect.poll(() => seen(page)).toEqual([`1 ${w.titles[8]}`])
     await page.waitForTimeout(400)
 
     await reopen(page, language)
     await expect.poll(() => seen(page)).toEqual([`1 ${w.titles[8]}`])
-    await page.locator('.ep-head').getByRole('combobox', { name: 'Season' }).selectOption('2')
+    await page.locator('.tv-head').getByRole('combobox', { name: 'Season' }).selectOption('2')
     await expect.poll(() => seen(page)).toEqual(numbered(w.titles.slice(0, 8), [1, 2, 3, '—', 4, 214, 215, '—']))
     await expect(rowOf(page, w.titles[7]).locator('.ep-cell--reason')).toHaveText(w.reasons[1])
   })
@@ -255,20 +255,20 @@ test('sixty episodes, one with a long title: a row goes from the end to the star
   await writeSeason(page, 'en', manyEpisodes('en', 60))
   await openShow(page, 'en')
   await expect(rows(page)).toHaveCount(60)
-  await expect(page.locator('.ep-head').getByRole('combobox', { name: 'Season' })).toHaveCount(0)
+  await expect(page.locator('.tv-head').getByRole('combobox', { name: 'Season' })).toHaveCount(0)
   await expect(rowOf(page, SEASON.en.long).locator('.ep-title-line')).toHaveCSS('text-overflow', /./)
-  expect(await page.locator('.ep-view').evaluate((view) => view.scrollWidth <= view.clientWidth)).toBe(true)
+  expect(await page.locator('.tv-view').evaluate((view) => view.scrollWidth <= view.clientWidth)).toBe(true)
   const last = (await rows(page).last().locator('.ep-open').textContent())!
   await page.keyboard.press('End')
   await expect(rows(page).last()).toBeInViewport()
   // Held at the top edge, the season scrolls under the row until its start is there.
   const box = (await rows(page).last().boundingBox())!
-  const view = (await page.locator('.ep-view').boundingBox())!
+  const view = (await page.locator('.tv-view').boundingBox())!
   await page.mouse.move(box.x + 20, box.y + box.height / 2)
   await page.mouse.down()
   await page.mouse.move(box.x + 20, box.y - 40, { steps: 4 })
   await page.mouse.move(box.x + 20, view.y + 8, { steps: 4 })
-  await expect.poll(() => page.locator('.ep-view').evaluate((element) => element.scrollTop), { timeout: 15_000 }).toBe(0)
+  await expect.poll(() => page.locator('.tv-view').evaluate((element) => element.scrollTop), { timeout: 15_000 }).toBe(0)
   await shot(page, 'en-sixty-dragging')
   await page.mouse.up()
   await expect.poll(async () => (await seen(page))[0]).toBe(`1 ${last}`)

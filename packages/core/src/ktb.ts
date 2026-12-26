@@ -1185,9 +1185,10 @@ function parseVersionSnapshot(value: unknown, path: string, expectedDocumentId: 
   // Where it stands in a sequence or a season: how long after the one before, and why it is there.
   const sequenceStep = sequenceStepOf(value as unknown as StudioDocument)
   if (sequenceStep) snapshot.sequenceStep = sequenceStep
-  // An episode's place in its show, as written: `episodes.ts` reads past a damaged value.
-  for (const field of ['episodeStage', 'season', 'episodeNumber', 'episodeType'] as const) {
-    if (['string', 'number'].includes(typeof value[field])) Object.assign(snapshot, { [field]: value[field] })
+  // An episode's place in its show and a post's in its month, as written: `episodes.ts` and
+  // `posts.ts` read past a damaged value.
+  for (const field of ['episodeStage', 'season', 'episodeNumber', 'episodeType', 'day', 'hour', 'makes', 'pinned'] as const) {
+    if (['string', 'number', 'boolean'].includes(typeof value[field])) Object.assign(snapshot, { [field]: value[field] })
   }
   if (typeof value.fromIdea === 'string') snapshot.fromIdea = value.fromIdea
   // Who is on it, the same way (`guestIdsOf`).

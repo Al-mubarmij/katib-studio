@@ -23,7 +23,9 @@ describe('what the start holds of a type whose records come later', () => {
         blurb: whole.type.blurb,
         hidden: whole.type.hidden,
       })
-      expect([...late.formatIds].sort()).toEqual(whole.formats.map(({ id }) => id).sort())
+      // Every Format of its own, by how the id begins, and none of the start's or another type's.
+      for (const { id } of whole.formats) expect(packs.LATE_TYPES.filter(({ owns }) => owns.test(id)).map((one) => one.id), id).toEqual([late.id])
+      for (const id of ['format.long-video', 'format.short-video', 'format.newsletter', 'format.thread', 'format.article']) expect(late.owns.test(id), id).toBe(false)
       // What File > Add document offers from scratch, in the order the type's data lists them.
       const offered = whole.formats.filter(({ id, standaloneCreation }) => standaloneCreation && whole.type.standaloneFormatIds?.includes(id) && !(whole.type.id === 'project.podcast' && whole.type.singleDocumentFormatIds?.includes(id)))
       expect(late.startsBlank).toEqual(offered.map(({ id, label }) => ({ id, label })))

@@ -10,6 +10,8 @@ import {
   defaultExpanded,
   documentBranchIds,
   documentListId,
+  documentNodeId,
+  listsOpenedWith,
   DOCUMENTS_ID,
   treeSelectionFor,
   type ProjectTreeInput,
@@ -825,7 +827,7 @@ describe("a show's own rows (ADR 0238)", () => {
 
   it('on a phone are Episodes, then the other rows, then the project\'s', () => {
     const screen = buildPhoneProjectScreen(show())
-    expect(screen.documentsTitle).toBe('Episodes')
+    expect(screen.head?.label).toBe('Episodes')
     expect(labels(screen.documents)).toEqual(['Salt', 'Night bakers'])
     expect(screen.typeRows?.map(({ label, count }) => [label, count])).toEqual([['Ideas', 1], ['Guests', 1], ['Questions', undefined], ['Episode template', undefined]])
     expect(labels(screen.projectRows)).toEqual(['Brief', 'Materials', 'Names and terms', 'Keywords'])
@@ -839,5 +841,58 @@ describe("a show's own rows (ADR 0238)", () => {
     expect(labels(buildPhoneProjectScreen(show({ activeDocumentId: 'ideas', cuts: cut })).documentRows!.rows)).toEqual(['Cuts'])
     const episode = show().documents.find(({ formatId }) => formatId === 'format.podcast-interview')!
     expect(labels(buildPhoneProjectScreen(show({ activeDocumentId: episode.id })).documentRows!.rows)).toContain('Cuts')
+  })
+})
+
+describe("a campaign's posts, under its Calendar (ADR 0258)", () => {
+  const doc = (id: string, title: string, formatId: string) => ({ id, title, formatLabel: formatId, formatId })
+  const campaign = (over: Partial<ProjectTreeInput> = {}): ProjectTreeInput =>
+    input({
+      projectType: CAMPAIGN_PROJECT_TYPE,
+      documents: [
+        doc('m', 'Message', 'format.message'),
+        ...Array.from({ length: 28 }, (_, at) => doc(`p${at}`, `Post ${at}`, at % 2 ? 'format.x-post' : 'format.instagram-reel')),
+        doc('old', 'An older thread', 'format.thread'),
+        doc('l', 'Lines', 'format.lines'),
+      ],
+      activeDocumentId: 'm',
+      deliverableNodes: [],
+      showsPackaging: false,
+      showsReels: false,
+      expanded: new Set([DOCUMENTS_ID]),
+      ...over,
+    })
+
+  it('28 posts add one row to the tree, after Documents, and none of them stands under Documents', () => {
+    const rows = buildProjectTree(campaign())
+    expect(rows.filter(({ depth }) => depth === 0).map(({ label, count }) => [label, count])).toEqual([
+      ['Brief', undefined], ['Documents', 2], ['Calendar', 29], ['Sequence', undefined], ['Materials', campaign().materials.length || undefined], ['Names and terms', undefined], ['Keywords', undefined],
+    ])
+    expect(rows.filter(({ action }) => action.kind === 'open-document').map(({ label }) => label)).toEqual(['Message', 'Lines'])
+    expect(find(rows, 'Calendar')).toMatchObject({ action: { kind: 'open-view', view: 'type.calendar' }, expandable: true })
+  })
+
+  it('opened, it lists the posts, and one with words that wait for Save says so', () => {
+    const rows = buildProjectTree(campaign({ expanded: new Set([documentListId(CAMPAIGN_PROJECT_TYPE, 'format.x-post')]), unsaved: new Set(['p3']) }))
+    expect(find(rows, 'Post 3')).toMatchObject({ depth: 1, unsaved: true })
+    expect(find(rows, 'Post 4')?.unsaved).toBeUndefined()
+    expect(documentListId(CAMPAIGN_PROJECT_TYPE, 'format.lines')).toBe(DOCUMENTS_ID)
+  })
+
+  it('a post that opens leaves the list shut, and Calendar is then the current row', () => {
+    expect(listsOpenedWith(CAMPAIGN_PROJECT_TYPE, 'format.x-post')).toEqual([])
+    expect(listsOpenedWith(CAMPAIGN_PROJECT_TYPE, 'format.lines')).toEqual([DOCUMENTS_ID])
+    const shut = buildProjectTree(campaign({ activeDocumentId: 'p3' }))
+    expect(find(shut, 'Calendar')?.current).toBe(true)
+    expect(treeSelectionFor(shut, documentNodeId('p3'))).toBe(find(shut, 'Calendar')!.id)
+    const opened = buildProjectTree(campaign({ activeDocumentId: 'p3', expanded: new Set([documentListId(CAMPAIGN_PROJECT_TYPE, 'format.x-post')]) }))
+    expect(opened.filter(({ current }) => current).map(({ label }) => label)).toEqual(['Post 3'])
+  })
+
+  it('on a phone, Documents holds the pages and Calendar is one row that opens the month', () => {
+    const screen = buildPhoneProjectScreen(campaign())
+    expect(screen.head).toBeUndefined()
+    expect(labels(screen.documents)).toEqual(['Message', 'Lines'])
+    expect(screen.typeRows).toEqual([expect.objectContaining({ label: 'Calendar', count: 29, action: { kind: 'open-view', view: 'type.calendar' } })])
   })
 })

@@ -40,7 +40,7 @@ _A pattern record (ADR 0237), written from `TEMPLATE.md` for social media in the
 - A week is a row of seven, first day by the project's setting: Saturday, Sunday or Monday.
 - A card has three lines at most: its title, its platform and kind, its idea. A full day shows one card and the count of the rest, and a press on the count opens the day.
 - A selected card has the ring every selected thing has, and its facts are in the Inspector.
-- By keyboard: arrows go from day to day and card to card, Return opens, and Day in the Inspector moves it. The studio's move command, with its spoken place, works as it does for a section ([reordering-sections-by-drag.md](reordering-sections-by-drag.md)).
+- By keyboard: arrows go from day to day and card to card, Return opens, and Day in the Inspector moves it. Alt and an arrow moves the card a day or a week, with its place spoken, as it does for a section ([reordering-sections-by-drag.md](reordering-sections-by-drag.md)).
 - On a phone a card is moved by touch and hold, or from its menu, Move to…, which opens the phone's own date picker.
 - Nothing is sent on the day. No screen says it will be.
 
@@ -48,8 +48,37 @@ _A pattern record (ADR 0237), written from `TEMPLATE.md` for social media in the
 
 | Element | Studio's words | Reason | Ruling |
 |---|---|---|---|
-| 3 | Feed | The second view, in Planable's word. | C9, waits on the ADR this design proposes |
-| 4 | All platforms | The studio holds no channel or account of the writer's. | C9, waits on the ADR this design proposes |
-| 4 | All ideas | The same control over the Message's pillars, so an idea can be read through the month. | C9, waits on the ADR this design proposes |
-| 5 | Post | The word on the button beside a plus sign, as New episode has it. | C9, waits on the ADR this design proposes |
-| 8 | No day yet | A post has a day, and the hour apart from it. | C9, waits on the ADR this design proposes |
+| 3 | Feed | The second view, in Planable's word. It comes with C10-9, and the control comes with it. | ADR 0258 |
+| 4 | All platforms | The studio holds no channel or account of the writer's. | ADR 0258 |
+| 4 | All ideas | The same control over the Message's pillars, so an idea can be read through the month. | ADR 0258 |
+| 5 | Post | The word on the button beside a plus sign, as New episode has it. | ADR 0258 |
+| 8 | [arrow] No day yet [n] | The heading with its count, which opens and shuts. | ADR 0258 |
+| 8 | No day yet | A post has a day, and the hour apart from it. | ADR 0258 |
+| 2 | Previous month | The control to the month before, named for a screen reader and on hover. | ADR 0046 |
+| 2 | Next month | The same, to the month after. | ADR 0046 |
+| 2 | bar title | On a phone the month and year are the bar's title, with the two controls beside More. | ADR 0258 |
+| 4 | Platform | The name of the control for a screen reader, and of a phone's list of answers. | ADR 0046 |
+| 4 | Idea | The same over the pillars, and the row of the Inspector that carries it. | ADR 0258 |
+| 5 | New post | The phone's round button, and the menu that lists the kinds. | ADR 0258 |
+| 5 | New post on [day] | The plus sign on a day, for a screen reader. | ADR 0046 |
+| 5 | Start post | The same act from a pillar of the Message, which the post then carries. | ADR 0258 |
+| 5 | No posts on this day. | A phone's day, tapped, with nothing on it. | ADR 0258 |
+| 6 | press | One press selects the card and shows its facts; Return or a second press opens it. The studio's table of episodes works this way ([episodes-in-a-table.md](episodes-in-a-table.md)). On a phone a tap opens it. | ADR 0046 |
+| 6 | Title | The first fact in the Inspector, where a title is typed without leaving the month. | ADR 0258 |
+| 6 | Untitled | A post with no title yet, as everywhere in the studio. | ADR 0039 |
+| 6 | Where | The platform and the kind. | ADR 0258 |
+| 6 | Day | The day it goes out. | ADR 0258 |
+| 6 | Hour | The hour it goes out. | ADR 0258 |
+| 6 | Stage | Where it stands. It stops nothing. | ADR 0258 |
+| 6 | Pinned | It is to be pinned on its account. | ADR 0258 |
+| 6 | None | No day, hour or idea chosen. | ADR 0039 |
+| 6 | The words | What the post says, in the Inspector. | ADR 0258 |
+| 6 | Open | The way into it. | ADR 0258 |
+| 6 | Day of “[title]” | The date picker that Move to… opens, for a screen reader. | ADR 0046 |
+| 7 | Note on [day] | The field a note is typed in, for a screen reader. | ADR 0046 |
+| 9 | Less | Closes a day that was opened. | ADR 0046 |
+| 1 | Week starts on | The setting of the first day of a week, in the Inspector while no post is selected. | ADR 0258 |
+| 1 | Time zone | The time the project's days are counted in. | ADR 0258 |
+| 1 | This device’s | The time zone until one is chosen. | ADR 0258 |
+| 6 | Unsaved | A post whose words wait for Save, as in the project's list. | ADR 0258 |
+| 7 | · [note] | On a phone the note follows its day in the list's heading. | ADR 0258 |

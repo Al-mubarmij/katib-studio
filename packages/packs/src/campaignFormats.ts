@@ -6,6 +6,7 @@
  */
 import { READING_PACE_SOURCE, type Format, type LengthCap } from '@katib/core'
 import { ON_EVERY_FORMAT } from './formats'
+import { MESSAGE_PAGE } from './posts'
 
 /**
  * MESSAGE (roadmap row 0, ADR 0158) — the campaign's source document, and the studio's
@@ -42,7 +43,7 @@ import { ON_EVERY_FORMAT } from './formats'
  * over others (§6). No held beats, no curves, no exposure: those are a script's.
  */
 export const MESSAGE_FORMAT: Format = {
-  id: 'format.message',
+  ...MESSAGE_PAGE,
   family: 'campaign',
   label: 'Message',
   lengthUnit: 'words',
@@ -83,8 +84,7 @@ export const MESSAGE_FORMAT: Format = {
   // rests on (ADR 0193). Naming them here is what lets an asset arrive already carrying
   // the pillar it was started from, and what lets the job say which pillar no asset carries
   // and which proof nothing draws on. No other first-party Format declares either.
-  laneRole: 'pillar',
-  proofRole: 'proof',
+  proofRole: 'proof', // the pillar's own is in `MESSAGE_PAGE`
   // A page made from it starts empty, under the pillar it was started from (ADR 0258).
   targetsStartEmpty: true,
   // A Message is born blank (ADR 0231), which is the Short's and the naming sheet's own
@@ -135,7 +135,8 @@ export const MESSAGE_FORMAT: Format = {
   repurposeTargets: [
     'format.newsletter',
     'format.article',
-    'format.thread',
+    // X's thread, which a campaign has as a post of its own (`posts.ts`, ADR 0258).
+    'format.x-thread',
     'format.google-search-ad',
     'format.microsoft-search-ad',
     'format.meta-ad',
@@ -731,6 +732,9 @@ export const LINE_SHEET_FORMAT: Format = {
       role: 'caption',
       label: 'Caption',
       seed: false,
+      // A caption is written on its own post since ADR 0258, and a bio on the page for the
+      // accounts; a sheet that has them keeps them.
+      past: true,
       hint: 'The words under an organic post.',
     },
     {
@@ -744,6 +748,7 @@ export const LINE_SHEET_FORMAT: Format = {
       role: 'bio',
       label: 'Bio',
       seed: false,
+      past: true,
       hint: 'The standing few lines about a person, written once and cut to length.',
     },
   ],

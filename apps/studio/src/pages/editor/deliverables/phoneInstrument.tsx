@@ -28,6 +28,8 @@ export interface InstrumentScreenProps {
   back: TopBarBack
   /** The screen's own rows, in the desk's words; a break, then Studio help, follow. */
   rows?: readonly MenuBarItem[]
+  /** Buttons of the bar before More: the Calendar's month before and after. */
+  actions?: ReactNode
   /** The rows drawn in red, last: a record's Remove. */
   destructive?: readonly string[]
   /** The Help page the screen's Studio help opens. */
@@ -45,7 +47,7 @@ export interface InstrumentScreenProps {
   children: ReactNode
 }
 
-export function InstrumentScreen({ title, back, rows = [], destructive, helpTopic, pushed = false, primary, noMore = false, className, children }: InstrumentScreenProps) {
+export function InstrumentScreen({ title, back, actions, rows = [], destructive, helpTopic, pushed = false, primary, noMore = false, className, children }: InstrumentScreenProps) {
   const openHelp = useHelpLink()
   useHistoryLayer(pushed, back.onBack)
   const items: MenuBarItem[] = [
@@ -55,7 +57,14 @@ export function InstrumentScreen({ title, back, rows = [], destructive, helpTopi
   ]
   return (
     <div className={cn('phone-instrument phone-list-screen', className)}>
-      <TopBar title={title} back={back} actions={noMore ? undefined : <MoreButton items={items} destructive={destructive} />} primary={primary} />
+      <TopBar title={title} back={back} actions={
+          noMore ? undefined : (
+            <>
+              {actions}
+              <MoreButton items={items} destructive={destructive} />
+            </>
+          )
+        } primary={primary} />
       {children}
     </div>
   )

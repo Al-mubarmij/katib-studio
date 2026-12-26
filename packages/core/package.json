@@ -9,6 +9,7 @@
     "./copyScaffolds": "./src/copyScaffolds.ts",
     "./askedQuestions": "./src/askedQuestions.ts",
     "./episodes": "./src/episodes.ts",
+    "./posts": "./src/posts.ts",
     "./episodeBirth": "./src/episodeBirth.ts",
     "./cutOrder": "./src/cutOrder.ts",
     "./runOfShow": "./src/runOfShow.ts",

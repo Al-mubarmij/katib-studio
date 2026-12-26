@@ -1,0 +1,211 @@
+/**
+ * THE CALENDAR ON A PHONE (ADR 0258): the month as days with a dot for each post, and under it the
+ * posts themselves, from the day tapped to the end of the month, then those with no day. A tap opens
+ * a post. A held press lifts it, to be carried to a day above; let go in its place, its menu opens,
+ * with Move to… and Stage. + starts a post on the day tapped.
+ *
+ * Precedent: `reference/patterns/a-month-of-posts.md` (step 5: a phone's day, tapped, and its list).
+ */
+import { useRef, useState } from 'react'
+import { addMonths, monthOf, weeksOf, type Day, type WeekStart } from '@katib/core/posts'
+import { POST_PLATFORMS } from '@katib/packs/posts'
+import { cn } from '@katib/ui'
+import { useStudio } from '@/features/session/StudioProvider'
+import { CreateButton } from '@/pages/phone/CreateButton'
+import { ChevronLeftIcon, ChevronRightIcon } from '@/shared/icons'
+import { PhoneField } from '@/shared/phone/controls'
+import { Facts, ListRow, PlainList } from '@/shared/phone/rows'
+import { BarIconButton, type TopBarBack } from '@/shared/phone/TopBar'
+import { useWrites } from '@/shared/projectLimit'
+import { ContextMenu } from '../ContextMenu'
+import { EmptyLine, InstrumentScreen, PlainHeading } from '../deliverables/phoneInstrument'
+import type { MenuBarItem } from '../MenuBar'
+import { useType } from '../typeParts'
+import { Picker } from '../typeViews/Picker'
+import { useDayDrag } from './dayDrag'
+import { DayPrompt } from './DayField'
+import { countsOf, inView, useMonth, type Post } from './month'
+import { WEEK_STARTS } from './PostFacts'
+import { postMenu } from './postMenu'
+import { greyed, kindRows, newPost } from './startPost'
+import './calendar.css'
+
+/** A day shows a dot for each of its posts, three at most. */
+const DOTS = 3
+
+export function PhoneCalendar({ back }: { back: TopBarBack }) {
+  const studio = useStudio()
+  const acts = useType()?.acts
+  const month = useMonth()
+  const edits = useWrites()
+  const { look, see, words, ready } = month
+  const root = useRef<HTMLDivElement>(null)
+  const [held, setHeld] = useState<{ post: Post; row: HTMLElement | null; x: number; y: number } | null>(null)
+  const [prompt, setPrompt] = useState<{ post: Post; x: number; y: number } | null>(null)
+  const [noting, setNoting] = useState<string | null>(null)
+  const [said, setSaid] = useState('')
+
+  const shown = inView(month)
+  const on = (day: Day | null) => shown.filter((post) => post.day === day)
+  const weeks = weeksOf(month.month, month.weekStarts)
+  const day = look.day !== null && monthOf(look.day) === month.month ? look.day : monthOf(month.today) === month.month ? month.today : `${month.month}-01`
+  // The day tapped, whether or not anything is on it, then the days after it that have something.
+  const days = weeks.flat().filter((one) => monthOf(one) === month.month && (one === day || (one > day && (on(one).length > 0 || month.notes[one] !== undefined))))
+  const undated = on(null)
+
+  const move = (post: Post, to: Day | null, from?: Day | null) => {
+    month.move(post.id, to, { from })
+    setSaid(month.moved(post.title, to))
+  }
+  const { drag } = useDayDrag({
+    root,
+    movable: edits.limit === null,
+    scroller: () => document.scrollingElement,
+    onDrop: (id, to) => {
+      const post = month.posts.find((one) => one.id === id)
+      if (post && post.day !== to) move(post, to)
+    },
+    onHold: (id, at) => {
+      const post = month.posts.find((one) => one.id === id)
+      if (post) setHeld({ post, row: root.current?.querySelector<HTMLElement>(`[data-post="${CSS.escape(id)}"]`) ?? null, ...at })
+    },
+  })
+  const carried = drag && month.posts.find(({ id }) => id === drag.id)
+
+  const rows: MenuBarItem[] = [
+    edits.row({ kind: 'action', id: 'calendar.note', label: month.notes[day] ? `Edit note on ${words.short(day)}` : `Add note on ${words.short(day)}`, run: () => setNoting(month.notes[day] ?? '') }),
+    { kind: 'submenu', id: 'calendar.week', label: 'Week starts on', items: WEEK_STARTS.map(({ id, label }) => edits.row({ kind: 'action', id: `calendar.week.${id}`, label, checked: Number(id) === month.weekStarts, run: () => month.setWeekStarts(Number(id) as WeekStart) })) },
+  ]
+  const turn = (by: number) => see({ month: addMonths(month.month, by), day: null })
+  const underTitle = (post: Post) => [post.place, ...(post.pinned ? ['Pinned'] : []), ...(post.unsaved ? ['Unsaved'] : [])]
+  const row = (post: Post) => (
+    <div key={post.id} data-post={post.id} className={cn('cal-row', drag?.id === post.id && 'is-lifted')} role="presentation">
+      <ListRow
+        glyph={<span className="cal-row__hour">{post.hour && words.hour(post.hour)}</span>}
+        title={<bdi>{post.title}</bdi>}
+        titleText={post.title}
+        detail={<Facts facts={underTitle(post)} />}
+        value={post.stage.label}
+        label={[post.title, ...(post.hour ? [words.hour(post.hour)] : []), ...underTitle(post), post.stage.label].join(', ')}
+        onPress={() => month.open(post.id)}
+      />
+    </div>
+  )
+
+  return (
+    <InstrumentScreen
+      title={words.month(month.month)}
+      back={back}
+      actions={
+        <>
+          <BarIconButton label="Previous month" icon={<ChevronLeftIcon size={24} />} onPress={() => turn(-1)} />
+          <BarIconButton label="Next month" icon={<ChevronRightIcon size={24} />} onPress={() => turn(1)} />
+        </>
+      }
+      rows={rows}
+      helpTopic="calendar"
+    >
+      <div ref={root} className="cal-phone">
+        <div className="cal-dots" dir={words.rtl ? 'rtl' : 'ltr'}>
+          <div className="cal-dots__week" aria-hidden="true">
+            {weeks[0]!.map((one) => (
+              <span key={one} className="w-meta cal-dots__name">
+                {words.weekday(one, true)}
+              </span>
+            ))}
+          </div>
+          {weeks.map((week) => (
+            <div key={week[0]} className="cal-dots__week">
+              {week.map((one) => {
+                const posts = on(one)
+                return (
+                  <button
+                    key={one}
+                    type="button"
+                    data-day={one}
+                    className={cn('cal-dot-day', monthOf(one) !== month.month && 'is-outside', one === month.today && 'is-today', one === day && 'is-shown', drag?.over === one && 'is-over')}
+                    aria-label={[words.day(one), month.notes[one], countsOf(posts)[0]].filter(Boolean).join(', ')}
+                    aria-pressed={one === day}
+                    aria-current={one === month.today ? 'date' : undefined}
+                    onClick={() => see({ day: one, month: monthOf(one) })}
+                  >
+                    {words.number(one)}
+                    <span className="cal-dot-day__dots" aria-hidden="true">
+                      {posts.slice(0, DOTS).map(({ id }) => (
+                        <span key={id} />
+                      ))}
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
+          ))}
+        </div>
+        <div className="tv-phone__pickers">
+          <Picker label="Platform" value={POST_PLATFORMS.find(({ id }) => id === look.platform)?.label ?? 'All platforms'} rows={[{ id: '', label: 'All platforms' }, ...POST_PLATFORMS]} onChoose={(id) => see({ platform: id || null })} />
+          {month.ideas.length > 0 ? <Picker label="Idea" value={look.idea ?? 'All ideas'} rows={[{ id: '', label: 'All ideas' }, ...month.ideas.map((idea) => ({ id: idea, label: idea }))]} onChoose={(id) => see({ idea: id || null })} /> : null}
+        </div>
+        {ready ? (
+          <>
+            {month.posts.length > 0 ? (
+              <p className="w-meta tv-phone__counts">
+                <Facts facts={countsOf(shown)} />
+              </p>
+            ) : null}
+            {days.map((one) => (
+              <section key={one} data-day={one} aria-label={words.day(one)}>
+                <PlainHeading>
+                  <span dir={words.rtl ? 'rtl' : 'ltr'}>
+                    {words.day(one)}
+                    {month.notes[one] && !(one === day && noting !== null) ? (
+                      <>
+                        {' · '}
+                        <bdi>{month.notes[one]}</bdi>
+                      </>
+                    ) : null}
+                  </span>
+                </PlainHeading>
+                {one === day && noting !== null ? (
+                  <PhoneField
+                    label={`Note on ${words.day(one)}`}
+                    labelHidden
+                    enterKeyHint="done"
+                    inputRef={(field) => field?.focus()}
+                    value={noting}
+                    onChange={setNoting}
+                    onReturn={() => (document.activeElement as HTMLElement).blur()}
+                    onBlur={() => {
+                      month.note(one, noting)
+                      setNoting(null)
+                    }}
+                  />
+                ) : null}
+                {on(one).length > 0 ? <PlainList label={words.day(one)}>{on(one).map(row)}</PlainList> : <EmptyLine>No posts on this day.</EmptyLine>}
+              </section>
+            ))}
+            {undated.length > 0 || drag ? (
+              <section data-day="none" className={cn(drag?.over === null && 'cal-tray is-over')} aria-label="No day yet">
+                <PlainHeading>No day yet</PlainHeading>
+                <PlainList label="No day yet">{undated.map(row)}</PlainList>
+              </section>
+            ) : null}
+          </>
+        ) : null}
+      </div>
+      {drag && carried ? (
+        <div className="cal-card cal-carried" aria-hidden="true" style={{ insetInlineStart: drag.x, insetBlockStart: drag.y }}>
+          <span className="cal-card__title">{carried.title}</span>
+          <span className="w-meta cal-card__line">{carried.place}</span>
+        </div>
+      ) : null}
+      <p className="w-visually-hidden" aria-live="polite">
+        {said}
+      </p>
+      {held ? <ContextMenu label={held.post.title} items={postMenu(month, held.post, edits, () => setPrompt(held))} x={0} y={0} lift={held.row} onClose={() => setHeld(null)} /> : null}
+      {prompt ? (
+        <DayPrompt at={prompt} label={`Day of “${prompt.post.title}”`} value={prompt.post.day ?? day} onPick={(to) => move(prompt.post, to, prompt.post.day)} onDone={() => setPrompt(null)} />
+      ) : null}
+      <CreateButton label="New post" menuTitle={words.day(day)} items={() => greyed(kindRows((formatId) => acts && void newPost(studio, acts.goToSection, formatId, { day, idea: look.idea }), true), edits)} />
+    </InstrumentScreen>
+  )
+}

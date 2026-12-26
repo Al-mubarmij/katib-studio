@@ -233,8 +233,8 @@ function contextFor(format: Format, document: StudioDocument): PublishContext {
     briefFields: BRIEF_FIELDS,
     // The caller makes the prep sheet's page (VD-20); what is asked here is that it reaches a file.
     prepSheet: '<p>The prep sheet</p>',
-    // So do the files a podcast's own parts make (ADR 0238).
-    made: { files: Object.fromEntries(['publish.internal.template', 'publish.internal.guest', 'publish.guests-sheet-html', 'publish.guests-sheet-docx'].map((id) => [id, 'Written.'])) },
+    // So do the files a podcast's own parts make (ADR 0238), and a Campaign's month (ADR 0258).
+    made: { files: Object.fromEntries(['publish.internal.template', 'publish.internal.guest', 'publish.guests-sheet-html', 'publish.guests-sheet-docx', 'publish.campaign.calendar'].map((id) => [id, 'Written.'])) },
     // The project's own rules for its words (VD-17), which are kept on the project.
     jobConstraints: [{ id: 'review-list', rules: [{ avoid: ['reactor'], reason: 'Say which one.' }] }],
     format,
@@ -348,6 +348,17 @@ const WITHHELD_BY_SURFACE: Record<string, readonly string[]> = {
   // The long sales page declares the same campaign set (ADR 0216), and for the same
   // reason withholds nothing: nothing in that set depends on words being spoken.
   'format.sales-page': [],
+  // A Campaign's posts (ADR 0258) declare the campaign's set, and are written even where the words
+  // are said in a film: the page is what the filmer has.
+  'format.instagram-post': [],
+  'format.instagram-carousel': [],
+  'format.instagram-reel': [],
+  'format.instagram-stories': [],
+  'format.x-post': [],
+  'format.x-thread': [],
+  'format.tiktok-video': [],
+  'format.snapchat-spotlight': [],
+  'format.snapchat-stories': [],
 }
 
 /**

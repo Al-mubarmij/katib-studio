@@ -83,6 +83,17 @@ const DELIVERABLES_BY_FORMAT: Record<string, readonly string[]> = {
   // The Message is written, not shot or spoken (ADR 0158), so inside a video project's
   // deliverables profile it carries what the other written Formats carry and nothing else.
   'format.message': ['deliverable.translations', 'deliverable.handoff'],
+  // A Campaign's posts (ADR 0258), as they would stand in a video's job: written, and a film's words
+  // are said on screen by whoever films it, from the page itself, so the same two.
+  'format.instagram-post': ['deliverable.translations', 'deliverable.handoff'],
+  'format.instagram-carousel': ['deliverable.translations', 'deliverable.handoff'],
+  'format.instagram-reel': ['deliverable.translations', 'deliverable.handoff'],
+  'format.instagram-stories': ['deliverable.translations', 'deliverable.handoff'],
+  'format.x-post': ['deliverable.translations', 'deliverable.handoff'],
+  'format.x-thread': ['deliverable.translations', 'deliverable.handoff'],
+  'format.tiktok-video': ['deliverable.translations', 'deliverable.handoff'],
+  'format.snapchat-spotlight': ['deliverable.translations', 'deliverable.handoff'],
+  'format.snapchat-stories': ['deliverable.translations', 'deliverable.handoff'],
   // The campaign's ad assets (ADR 0206). Written, not shot or spoken, so the same two —
   // and the row is here rather than derived for the reason the header gives: when a
   // Format's scope changes, a person should have to look.

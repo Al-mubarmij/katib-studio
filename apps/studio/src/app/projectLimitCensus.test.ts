@@ -55,6 +55,8 @@ const THE_READERS_FIELDS: Record<string, string> = {
   'pages/editor/TeleprompterLens.tsx': 'the prompter’s type',
   'pages/editor/VersionHistoryPanel.tsx': 'the list’s filters, and the names its greyed rows open',
   'pages/editor/comments/CommentCard.tsx': 'a comment, whose limit is the comment’s',
+  'pages/editor/calendar/CalendarView.tsx': 'which platform and idea to see, and a day’s note, opened by its greyed button and row',
+  'pages/editor/calendar/DayField.tsx': 'the date picker Move to… opens, from its greyed row',
   'pages/editor/brief/PrepSheetView.tsx': 'which names and keywords to look for in what was said',
   'pages/editor/deliverables/DeliverablesView.tsx': 'which language’s captions to read',
   'pages/editor/deliverables/DubbingScriptView.tsx': 'which language’s script to read',

@@ -1,0 +1,73 @@
+/**
+ * The Campaign's rows in the menus and the palette (ADR 0258): New post with File's other new things,
+ * Start post where the Message has "Make this a…", while a pillar is the part the writer is in, and
+ * Insert's rows for the parts of a post. A phone's create button takes `type.new.`, a heading's menu
+ * there `type.section.`, and its Insert `type.insert.`.
+ *
+ * Precedent: `reference/patterns/a-month-of-posts.md`.
+ */
+import { insertSectionAt } from '@katib/core'
+import { MESSAGE_PAGE, placeOf, POST_FORMATS, POST_PART_ROLES } from '@katib/packs/posts'
+import { formatFor } from '@katib/packs'
+import type { TypeParts } from '../typeParts'
+import { newPost } from './startPost'
+
+/** What these rows read of the registry's context (`app/commands.ts`). */
+interface Context {
+  formatId: string | null
+  editor: { selectedSection: { id: string } | null } | null
+}
+
+/** Why a post cannot start from this pillar, or null where it can. */
+export const NAME_FIRST = 'Name this pillar first.'
+
+export const commands: NonNullable<TypeParts['commands']> = (acts, studio) => {
+  const partIn = (c: Context) => studio().activeDocument?.sections.find(({ id }) => id === c.editor?.selectedSection?.id)
+  const pillarIn = (c: Context) => {
+    const part = partIn(c)
+    return part?.role === MESSAGE_PAGE.laneRole ? part : undefined
+  }
+  return [
+    ...POST_FORMATS.map(({ id, label }) => ({
+      id: `type.new.${id}`,
+      needs: 'edit',
+      label,
+      menu: ['File', 'New post'],
+      group: 'new',
+      run: () => void newPost(studio(), acts.goToSection, id),
+    })),
+    ...POST_FORMATS.map(({ id, label }) => ({
+      id: `type.section.${id}`,
+      needs: 'edit',
+      label,
+      menu: ['Markers', 'Start post'],
+      group: 'shorts',
+      visible: (c: Context) => c.formatId === MESSAGE_PAGE.id,
+      enabled: (c: Context) => Boolean(pillarIn(c)?.title.trim()),
+      whyDisabled: (c: Context) => (pillarIn(c) ? NAME_FIRST : 'Put the cursor in a pillar first.'),
+      run: (c: Context) => void newPost(studio(), acts.goToSection, id, { idea: pillarIn(c)?.title.trim() }),
+    })),
+    ...POST_PART_ROLES.map((role) => {
+      const slot = (c: Context) => (c.formatId !== null && placeOf(c.formatId) ? formatFor(c.formatId).structureTemplate.find((one) => one.role === role) : undefined)
+      return {
+        id: `type.insert.${role}`,
+        needs: 'edit',
+        label: (c: Context) => slot(c)?.label ?? role,
+        menu: ['Insert', 'Part of the post'],
+        group: 'sections',
+        visible: (c: Context) => slot(c) !== undefined,
+        enabled: (c: Context) => slot(c)?.max !== 1 || studio().activeDocument?.sections.every((section) => section.role !== role) === true,
+        whyDisabled: () => 'This post has one already.',
+        // After the part the writer is in, with the part's own name, and the caret under it.
+        run: (c: Context) => {
+          const { activeDocument, activeFormat, projectLanguage, changeDocument } = studio()
+          if (!activeDocument || !activeFormat) return
+          const id = crypto.randomUUID()
+          const title = activeFormat.structureIn?.[projectLanguage.language ?? '']?.find((part) => part.role === role)?.title ?? slot(c)?.label ?? ''
+          const at = activeDocument.sections.findIndex((section) => section.id === partIn(c)?.id)
+          void changeDocument(activeDocument.id, (doc) => insertSectionAt(doc, { id, role, title, body: '' }, at < 0 ? doc.sections.length : at + 1)).then((done) => done && acts.goToSection(activeDocument.id, id, { start: 0, end: 0 }))
+        },
+      }
+    }),
+  ]
+}

@@ -98,13 +98,16 @@ interface Offence {
 /**
  * Surfaces that carry the shape WITHOUT being a defect, each with its reason.
  *
- * Empty today, and that is a real statement rather than a placeholder: the whole
- * repository was swept when this guard landed and the Library card was the only element
- * in it that paired a double-click with an activating control. A row added here says
- * what closing it would take, the way `patterns.test.ts` and `precedents.test.ts` make
- * their exceptions say so.
+ * The rule is against a second press that never lands, because the first took the control away. A
+ * control whose first press only selects it is still there for the second: a file in a folder, and a
+ * post in a month. Each row names the browser check that makes the second press.
  */
-const EXCEPTIONS: readonly { path: string; reason: string }[] = []
+const EXCEPTIONS: readonly { path: string; reason: string }[] = [
+  {
+    path: 'apps/studio/src/pages/editor/calendar/CalendarView.tsx',
+    reason: "one press selects a post and shows its facts, and the card stays; a second opens it (ADR 0258). Return and the card's menu open it too. `e2e/calendar.spec.ts` makes the second press.",
+  },
+]
 
 function offencesIn(file: string, relativePath: string): Offence[] {
   const text = readFileSync(file, 'utf8')

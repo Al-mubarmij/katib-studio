@@ -33,6 +33,10 @@ describe('every structure a Format declares in a language of its own', () => {
     expect(listFormats().some((format) => format.id === 'format.long-video')).toBe(true)
     const arabic = listFormats().filter((format) => format.structureIn?.ar)
     expect(arabic.map((format) => format.id).sort()).toEqual([
+      'format.instagram-carousel',
+      'format.instagram-post',
+      'format.instagram-reel',
+      'format.instagram-stories',
       'format.long-video',
       'format.podcast-conversation',
       'format.podcast-guest',
@@ -40,6 +44,11 @@ describe('every structure a Format declares in a language of its own', () => {
       'format.podcast-solo',
       'format.podcast-template',
       'format.short-video',
+      'format.snapchat-spotlight',
+      'format.snapchat-stories',
+      'format.tiktok-video',
+      'format.x-post',
+      'format.x-thread',
     ])
   })
 

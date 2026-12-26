@@ -20,6 +20,7 @@ import {
 import { ARABIC_REGISTERS, CALENDARS, NUMERAL_SYSTEMS, SCRIPT_NUMERALS, WRITTEN_LANGUAGES, type DeliverablesProfile } from './deliverableSpecs'
 import { READER_AWARENESS_LADDER } from './ladders'
 import type { TypeData } from './lateTypes'
+import { CALENDAR_ITEM, CALENDAR_NODE, CAMPAIGN_WORDS, POST_FORMATS } from './posts'
 import type { ProjectType } from './projectTypes'
 
 export * from './campaignFormats'
@@ -58,6 +59,7 @@ export * from './campaignFormats'
  */
 export const CAMPAIGN_PROJECT_TYPE: ProjectType = {
   id: 'project.campaign',
+  partsId: 'campaign',
   label: 'Campaign',
   blurb: 'One message, and every asset cut from it, handed over as one deck.',
   documents: [{ title: 'Message', formatId: 'format.message', landing: true }],
@@ -81,7 +83,16 @@ export const CAMPAIGN_PROJECT_TYPE: ProjectType = {
   // spelling this campaign has settled on, and none of those is a word any dictionary
   // holds. The guard in `namesAndTerms.test.ts` makes a new type decide rather than
   // inherit; this type decides yes.
-  rootNodes: ['brief', 'documents', 'sequence', 'materials', 'terms', 'keywords'],
+  rootNodes: [
+    'brief',
+    'documents',
+    // The posts stand under the month they go out in, and no other page does (ADR 0258).
+    CALENDAR_NODE,
+    'sequence',
+    'materials',
+    'terms',
+    'keywords',
+  ],
   documentNodes: ['deliverables'],
   // All three, because all three are the campaign's own pain (ADR 0193): the pillars the
   // Message declares and an asset does not carry, a promise made in one document that no
@@ -547,7 +558,8 @@ export const CAMPAIGN_PUBLISH_RECIPE: PublishRecipe = {
   folders: [
     { name: '01-copy-deck', label: 'The copy deck' },
     { name: '02-for-the-developer', label: 'The copy as keyed strings' },
-    { name: '03-working-notes', label: 'The writer’s own material' },
+    { name: '03-social', label: 'The posts' },
+    { name: '04-working-notes', label: 'The writer’s own material' },
   ],
   items: [
     {
@@ -597,12 +609,13 @@ export const CAMPAIGN_PUBLISH_RECIPE: PublishRecipe = {
         { artifactId: 'publish.copy.strings-json', filename: 'copy-strings.json' },
       ],
     },
+    CALENDAR_ITEM,
     // ---- the writer's own material. Declared, named, and OFF. -----------------
     {
       id: 'brief',
       label: 'Brief',
       note: 'What the copy must do, the one idea, who it is for, what they should do, the tone of voice, and what must and must not be said. Yours. Send it only if you want the recipient reading the copy against it.',
-      folder: '03-working-notes',
+      folder: '04-working-notes',
       nature: 'internal',
       // The JOB'S brief, exactly as the video's is (ADR 0037 §1): one brief for the
       // campaign, not one per asset — which is the whole point of a campaign.
@@ -613,7 +626,7 @@ export const CAMPAIGN_PUBLISH_RECIPE: PublishRecipe = {
       id: 'research',
       label: 'Research',
       note: 'Your sources and the working notes you kept about them.',
-      folder: '03-working-notes',
+      folder: '04-working-notes',
       nature: 'internal',
       files: [{ artifactId: 'publish.internal.research', filename: 'research.txt' }],
     },
@@ -621,7 +634,7 @@ export const CAMPAIGN_PUBLISH_RECIPE: PublishRecipe = {
       id: 'comments',
       label: 'Comments',
       note: 'Your margin notes on the copy, open and resolved.',
-      folder: '03-working-notes',
+      folder: '04-working-notes',
       nature: 'internal',
       files: [{ artifactId: 'publish.internal.comments', filename: 'comments.csv' }],
     },
@@ -693,7 +706,7 @@ export const CAMPAIGN_PUBLISH_RECIPE: PublishRecipe = {
   // crew who shoot what is in front of them, so it declares none and its start-here page
   // is byte-identical to every one it has ever produced.
   versionPanel: true,
-  folderOrder: 'The copy first, then the same copy with its keys, then the writer’s own material.',
+  folderOrder: 'The copy first, then the same copy with its keys, then the posts, then the writer’s own material.',
 }
 
 export const TYPE_DATA: TypeData = {
@@ -710,8 +723,10 @@ export const TYPE_DATA: TypeData = {
     WEB_PAGE_FORMAT,
     MICROCOPY_FORMAT,
     SALES_PAGE_FORMAT,
+    ...POST_FORMATS,
   ],
   brief: CAMPAIGN_BRIEF_PROFILE,
   deliverables: CAMPAIGN_DELIVERABLES_PROFILE,
   recipe: CAMPAIGN_PUBLISH_RECIPE,
+  ...CAMPAIGN_WORDS,
 }

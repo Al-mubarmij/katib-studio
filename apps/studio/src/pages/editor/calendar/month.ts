@@ -1,0 +1,204 @@
+/**
+ * THE POSTS OF A CAMPAIGN, READ WHOLE (ADR 0258): each with its day, its hour, where it goes, its
+ * idea and its stage, for the Calendar, the Inspector beside it and a phone's rows. The pages are
+ * read and changed by `typeViews/heldPages.ts`.
+ *
+ * AN IDEA IS A PILLAR OF THE MESSAGE, by its name, which a post carries as a keyword as every page
+ * made from the Message does.
+ *
+ * WHAT IS LOOKED AT (the month, a platform, an idea, the post pressed) is held here for as long as
+ * the studio is open, since the Calendar and the Inspector both read it.
+ *
+ * THE LAST MOVE can be taken back. The studio's Undo is the open page's, and the post that moves is
+ * seldom that page: so a move says where the post went, with Undo beside it, and Undo on the
+ * keyboard, in the Calendar, takes back the same one.
+ */
+import { useMemo } from 'react'
+import { isolateAuto, type Format, type StudioDocument } from '@katib/core'
+import { stageOf } from '@katib/core/episodes'
+import {
+  dayNotesOf,
+  dayOf,
+  dayWordsIn,
+  hourOf,
+  ideaOf,
+  inOrder,
+  isPinned,
+  makesOf,
+  monthOf,
+  setDay,
+  setHour,
+  setMakes,
+  setPinned,
+  setPostStage,
+  timeZoneOf,
+  todayIn,
+  weekStartsOf,
+  withDayNote,
+  withIdea,
+  withTimeZone,
+  withWeekStarts,
+  type Day,
+  type WeekStart,
+} from '@katib/core/posts'
+import { MESSAGE_PAGE, placeOf, POST_FORMAT_IDS, POST_STAGES } from '@katib/packs/posts'
+import { infoNotice } from '@/features/session/notice'
+import { useStudio } from '@/features/session/StudioProvider'
+import { useType } from '../typeParts'
+import { changed, useHeldPages } from '../typeViews/heldPages'
+
+export interface Post {
+  id: string
+  /** Its title, or "Untitled". */
+  title: string
+  doc: StudioDocument
+  day: Day | null
+  hour: string | null
+  platform: string
+  /** "Instagram · Post". */
+  place: string
+  idea: string | null
+  stage: NonNullable<Format['stages']>[number]
+  pinned: boolean
+  /** It has words that wait for Save. */
+  unsaved: boolean
+}
+
+/** "34 posts · 6 approved", one count for each stage in use but the first, which is the rest. */
+export const countsOf = (posts: readonly Post[]): string[] => [
+  `${posts.length} ${posts.length === 1 ? 'post' : 'posts'}`,
+  ...POST_STAGES.slice(1).flatMap((stage) => {
+    const at = posts.filter((post) => post.stage === stage).length
+    return at === 0 ? [] : [`${at} ${stage.count[at === 1 ? 0 : 1]}`]
+  }),
+]
+
+const IS_HELD = new Set([...POST_FORMAT_IDS, MESSAGE_PAGE.id])
+const isHeld = (formatId: string) => IS_HELD.has(formatId)
+
+/** The ideas a Message carries, by name, in its order. */
+export const ideasIn = (message: StudioDocument): string[] => message.sections.filter(({ role }) => role === MESSAGE_PAGE.laneRole).flatMap(({ title }) => title.trim() || [])
+
+export interface Look {
+  /** The month shown; null is the one with the next post in it. */
+  month: string | null
+  platform: string | null
+  idea: string | null
+  selected: string | null
+  /** The day whose posts are all shown, or the day a phone's list begins at. */
+  day: Day | null
+  /** The posts with no day are shown. */
+  tray: boolean
+}
+const FRESH: Look = { month: null, platform: null, idea: null, selected: null, day: null, tray: false }
+let look: { projectId: string | null; now: Look } = { projectId: null, now: FRESH }
+
+/** Where the last post moved from. */
+let lastMove: { projectId: string | null; id: string; from: Day | null; to: Day | null } | null = null
+
+/** The first day of a week where the device is set, or Monday. */
+export function deviceWeekStart(): WeekStart {
+  const locale = new Intl.Locale(navigator.language) as Intl.Locale & { weekInfo?: { firstDay: number }; getWeekInfo?: () => { firstDay: number } }
+  const first = (locale.getWeekInfo?.() ?? locale.weekInfo)?.firstDay
+  return first === 7 ? 0 : first === 6 ? 6 : 1
+}
+
+export function useMonth() {
+  const { activeProject, changeProject, projectLanguage, openDocument, showNotice, unsaved } = useStudio()
+  const acts = useType()?.acts
+  const { projectId, openId, pages, ready, change } = useHeldPages(isHeld)
+  const seen = look.projectId === projectId ? look.now : FRESH
+  const see = (next: Partial<Look>) => {
+    look = { projectId, now: { ...(look.projectId === projectId ? look.now : FRESH), ...next } }
+    changed()
+  }
+
+  const ideas = useMemo(() => [...new Set(pages.filter(({ formatId }) => formatId === MESSAGE_PAGE.id).flatMap(ideasIn))], [pages])
+  const posts = useMemo<Post[]>(
+    () =>
+      inOrder(pages.filter(({ formatId }) => placeOf(formatId))).map((doc) => {
+        const { platform, kind } = placeOf(doc.formatId)!
+        return {
+          id: doc.id,
+          title: doc.title.trim() || 'Untitled',
+          doc,
+          day: dayOf(doc),
+          hour: hourOf(doc),
+          platform: platform.id,
+          place: `${platform.label} · ${kind}`,
+          idea: ideaOf(doc, ideas),
+          stage: stageOf(doc, POST_STAGES),
+          pinned: isPinned(doc),
+          unsaved: unsaved.has(doc.id),
+        }
+      }),
+    [pages, ideas, unsaved],
+  )
+  const words = useMemo(() => dayWordsIn(projectLanguage.language, activeProject), [projectLanguage.language, activeProject])
+  const today = todayIn(timeZoneOf(activeProject) ?? undefined, new Date())
+  const next = posts.find(({ day }) => day !== null && day >= today) ?? posts.findLast(({ day }) => day !== null)
+
+  /** `from` is where it stood before several moves that are one, days tried in the date picker. */
+  const move = (id: string, to: Day | null, { quiet = false, from }: { quiet?: boolean; from?: Day | null } = {}) => {
+    const post = posts.find((one) => one.id === id)
+    if (!post || post.day === to) return
+    lastMove = { projectId, id, from: from === undefined ? post.day : from, to }
+    change(id, (doc) => setDay(doc, to))
+    if (!quiet) showNotice({ ...infoNotice(moved(post.title, to)), action: { label: 'Undo', run: undoMove } })
+  }
+  const moved = (title: string, to: Day | null) => (to ? `“${isolateAuto(title)}” moved to ${isolateAuto(words.day(to))}` : `“${isolateAuto(title)}” has no day now`)
+  /** Takes the last move back, while the post is still where it went. False where there is none. */
+  const undoMove = (): boolean => {
+    const last = lastMove
+    if (!last || last.projectId !== projectId) return false
+    lastMove = null
+    change(last.id, (doc) => (dayOf(doc) === last.to ? setDay(doc, last.from) : doc))
+    return true
+  }
+
+  return {
+    /** Every post has been read. */
+    ready,
+    posts,
+    ideas,
+    words,
+    today,
+    notes: dayNotesOf(activeProject),
+    weekStarts: weekStartsOf(activeProject) ?? deviceWeekStart(),
+    look: seen,
+    month: seen.month ?? monthOf(next?.day ?? today),
+    /** The post the Inspector describes: the one pressed. */
+    selected: posts.find(({ id }) => id === seen.selected) ?? null,
+    see,
+    move,
+    moved,
+    undoMove,
+    change,
+    open: (id: string) => {
+      if (id === openId) acts?.showView(null)
+      else void openDocument(id)
+    },
+    note: (day: Day, note: string) => changeProject((project) => withDayNote(project, day, note)),
+    setWeekStarts: (starts: WeekStart | null) => changeProject((project) => withWeekStarts(project, starts)),
+    setTimeZone: (zone: string | null) => changeProject((project) => withTimeZone(project, zone)),
+    timeZone: timeZoneOf(activeProject),
+    chosenWeekStart: weekStartsOf(activeProject),
+  }
+}
+
+export type Month = ReturnType<typeof useMonth>
+
+/** The posts in view: one platform's, or one idea's. */
+export const inView = ({ posts, look: { platform, idea } }: Month): Post[] => posts.filter((post) => (platform === null || post.platform === platform) && (idea === null || post.idea === idea))
+
+/** What the writer can change about one post, for a desk's fields and a phone's alike. */
+export const actsOn = (month: Month, { id, doc }: Pick<Post, 'id' | 'doc'>) => ({
+  title: (title: string) => month.change(id, (cur) => (cur.title === title ? cur : { ...cur, title }), 'title'),
+  day: (day: Day | null) => month.move(id, day, { quiet: true }),
+  hour: (hour: string | null) => month.change(id, (cur) => setHour(cur, hour), 'hour'),
+  idea: (idea: string | null) => month.change(id, (cur) => withIdea(cur, idea, month.ideas)),
+  stage: (stage: string) => month.change(id, (cur) => setPostStage(cur, stage, POST_STAGES)),
+  makes: (makes: string) => month.change(id, (cur) => setMakes(cur, makes), 'makes'),
+  pinned: (pinned: boolean) => month.change(id, (cur) => setPinned(cur, pinned)),
+  typed: { title: doc.title, makes: makesOf(doc) },
+})

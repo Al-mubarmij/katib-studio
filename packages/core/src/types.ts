@@ -257,6 +257,8 @@ export interface SectionSlot {
    * something about the writer's video that it has no business deciding.
    */
   seed?: boolean
+  /** No longer offered: a section that has the role keeps it and its name (ADR 0258). */
+  past?: true
   /**
    * Why the one section with this job cannot be removed or joined, or its job changed, in the
    * words its greyed rows say. A template's "The episode" is the case: it holds the place of

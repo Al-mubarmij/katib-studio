@@ -189,7 +189,16 @@
       "!dist/assets/GuestSheet-*.js",
       "!dist/assets/MarkedText-*.js",
       "!dist/assets/publishArchive-*.js",
-      "!dist/assets/termPlaces-*.js"
+      "!dist/assets/termPlaces-*.js",
+      "!dist/assets/posts-*.js",
+      "!dist/assets/campaignParts-*.js",
+      "!dist/assets/PhoneCalendar-*.js",
+      "!dist/assets/PhonePostFacts-*.js",
+      "!dist/assets/monthFile-*.js",
+      "!dist/assets/facts-*.js",
+      "!dist/assets/Picker-*.js",
+      "!dist/assets/partsOfTypes-*.js",
+      "!dist/assets/csv-*.js"
     ],
     "limit": "490 kB",
     "gzip": true
@@ -1523,9 +1532,77 @@
       "!dist/assets/RunOfShow-*.css",
       "!dist/assets/BesidePane-*.css",
       "!dist/assets/GuestRow-*.css",
-      "!dist/assets/GuestSheet-*.css"
+      "!dist/assets/GuestSheet-*.css",
+      "!dist/assets/campaignParts-*.css",
+      "!dist/assets/facts-*.css"
     ],
     "limit": "41 kB",
+    "gzip": true
+  },
+  {
+    "name": "The Campaign's posts, Help and Arabic chunk (gzip, on demand)",
+    "path": "dist/assets/posts-*.js",
+    "limit": "4 kB",
+    "gzip": true
+  },
+  {
+    "name": "The Campaign's Calendar chunk (gzip, on demand)",
+    "path": "dist/assets/campaignParts-*.js",
+    "limit": "12 kB",
+    "gzip": true
+  },
+  {
+    "name": "The Calendar on a phone chunk (gzip, on demand)",
+    "path": "dist/assets/PhoneCalendar-*.js",
+    "limit": "3.05 kB",
+    "gzip": true
+  },
+  {
+    "name": "A post's facts on a phone chunk (gzip, on demand)",
+    "path": "dist/assets/PhonePostFacts-*.js",
+    "limit": "1.25 kB",
+    "gzip": true
+  },
+  {
+    "name": "The Calendar's file for the folder chunk (gzip, on demand)",
+    "path": "dist/assets/monthFile-*.js",
+    "limit": "1.4 kB",
+    "gzip": true
+  },
+  {
+    "name": "Rows in the Inspector that types share chunk (gzip, on demand)",
+    "path": "dist/assets/facts-*.js",
+    "limit": "2.15 kB",
+    "gzip": true
+  },
+  {
+    "name": "A filter on a phone that types share chunk (gzip, on demand)",
+    "path": "dist/assets/Picker-*.js",
+    "limit": "470 B",
+    "gzip": true
+  },
+  {
+    "name": "Where each type's parts are chunk (gzip, on demand)",
+    "path": "dist/assets/partsOfTypes-*.js",
+    "limit": "720 B",
+    "gzip": true
+  },
+  {
+    "name": "A table as a file chunk (gzip, on demand)",
+    "path": "dist/assets/csv-*.js",
+    "limit": "300 B",
+    "gzip": true
+  },
+  {
+    "name": "The Calendar's styles (gzip, on demand)",
+    "path": "dist/assets/campaignParts-*.css",
+    "limit": "2.1 kB",
+    "gzip": true
+  },
+  {
+    "name": "What types' views share, styles (gzip, on demand)",
+    "path": "dist/assets/facts-*.css",
+    "limit": "570 B",
     "gzip": true
   }
 ]

@@ -26,13 +26,13 @@ import { useWrites } from '@/shared/projectLimit'
 import { useCompactShell } from '@/shared/useCompactShell'
 import { ContextMenu } from '../ContextMenu'
 import { useType } from '../typeParts'
+import { MenuButton } from '../typeViews/MenuButton'
 import { StageSelect } from './EpisodeFacts'
 import { episodeMenu } from './episodeMenu'
-import { FormatsButton } from './FormatsButton'
 import { GuestNames } from './GuestNames'
 import { useRowGrid } from './rowGrid'
 import { countsOf, factsOf, inView, NONE, numberWord, useShow, type Episode, type Show } from './show'
-import { newEpisode } from './startEpisode'
+import { formatRows, newEpisode } from './startEpisode'
 import './podcast.css'
 
 const PhoneEpisodes = lazy(() => import('./PhoneEpisodes').then((m) => ({ default: m.PhoneEpisodes })))
@@ -116,9 +116,9 @@ function DeskEpisodes() {
 
   return (
     <>
-    <div className="ep-view" ref={view}>
-      <header className="ep-head">
-        <h1 className="w-page-title ep-title">Episodes</h1>
+    <div className="tv-view" ref={view}>
+      <header className="tv-head">
+        <h1 className="w-page-title tv-title">Episodes</h1>
         {seasons.length > 1 ? (
           <select className="ed-control" aria-label="Season" value={season} onChange={(event) => see({ season: event.target.value === 'all' ? 'all' : Number(event.target.value) })}>
             {seasons.map((one) => (
@@ -137,14 +137,14 @@ function DeskEpisodes() {
             ))}
           </select>
         ) : null}
-        <FormatsButton name={NEW} className="ed-control--accent" onChoose={(formatId) => acts && void newEpisode(studio, acts.goToSection, formatId)}>
+        <MenuButton name={NEW} className="ed-control--accent" items={() => formatRows((formatId) => acts && void newEpisode(studio, acts.goToSection, formatId))}>
           <PlusIcon size={14} />
           {NEW}
-        </FormatsButton>
+        </MenuButton>
       </header>
       {ready && episodes.length > 0 ? (
-        <p className="w-meta ep-counts">
-          <span className="ep-counts__all">{counts[0]}</span>
+        <p className="w-meta tv-counts">
+          <span className="tv-counts__all">{counts[0]}</span>
           {counts.slice(1).map((count) => ` · ${count}`)}
         </p>
       ) : null}

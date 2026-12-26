@@ -88,7 +88,7 @@ export async function walkTheShow(page: Page, browser: Browser, language: ShowLa
     await window_.locator('.np-language__select').selectOption({ label: language === 'ar' ? 'Arabic' : 'English' })
     await shot('01-new-project')
     await press(window_.getByRole('button', { name: 'Create' }))
-    await expect(page.locator('.ep-title')).toBeVisible()
+    await expect(page.locator('.tv-title')).toBeVisible()
     await expect(page.getByRole('button', { name: 'New episode' }).first()).toBeVisible()
     await expect(handOff).toHaveAttribute('aria-disabled', 'true')
     // The columns a narrow page keeps fill it, before there is a row in it.
@@ -280,7 +280,7 @@ export async function walkTheShow(page: Page, browser: Browser, language: ShowLa
     const stage = episodes(page).locator('tr[data-reorder-row]').first().getByRole('combobox')
     await stage.selectOption({ label: 'Recorded' })
     await stage.selectOption({ label: 'Published' })
-    await expect(page.locator('.ep-view')).toContainText('1 published')
+    await expect(page.locator('.tv-view')).toContainText('1 published')
     await save()
     await shot('12-published')
   })

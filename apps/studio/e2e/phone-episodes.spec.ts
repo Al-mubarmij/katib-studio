@@ -55,7 +55,7 @@ for (const size of PHONE_SIZES)
         await expectRows(season(page))
         await expectInsideWindow(page)
         await expectNoSidewaysScroll(page, 'All episodes')
-        await expectTargets(page.locator('.ep-phone__pickers'))
+        await expectTargets(page.locator('.tv-phone__pickers'))
         await shot(page, `${language}-${size.width}-all-episodes`)
 
         // Another season, and one stage.

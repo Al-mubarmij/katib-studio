@@ -43,12 +43,14 @@ import type { DocTakes, Take, TakeAnchor } from '../takes'
 import {
   commentFromRecord,
   commentToRecord,
+  metadataFromRecord,
   DOCUMENT_ARRAY_COLLECTIONS,
   DOCUMENT_COLLECTION,
   DOCUMENT_FIELD_HOMES,
   PROJECT_COLLECTION,
   PROJECT_DOCUMENTS_COLLECTION,
   PROJECT_FIELD_HOMES,
+  projectToRecord,
   PROJECT_MATERIALS_COLLECTION,
   SECTIONS_COLLECTION,
 } from './collections'
@@ -175,6 +177,7 @@ export function readProject(view: RecordsView, sharedId?: string): Project | nul
   const record = id === null ? undefined : view.record(PROJECT_COLLECTION, id)
   if (id === null || !record) return null
   const fields = present(PROJECT_COLLECTION, record)
+  fields.metadata = metadataFromRecord(fields)
   const out: Record<string, unknown> = {}
   for (const [field, home] of Object.entries(PROJECT_FIELD_HOMES)) {
     if (home === 'record' && fields[field] !== undefined) out[field] = fields[field]
@@ -403,15 +406,23 @@ function listChanges(
   return ops
 }
 
-/** One record set to hold `target`: created when it does not exist, or only what differs. */
-function recordChanges(view: RecordsView, collection: string, id: string, target: Readonly<Record<string, unknown>>): RecordOp[] {
+/** One record set to hold `target`: created when it does not exist, or only what differs. With
+ *  `previous`, the value last written or read, only what is not as it was there: the rest stands
+ *  as the record has it, whoever wrote it. */
+function recordChanges(view: RecordsView, collection: string, id: string, target: Readonly<Record<string, unknown>>, previous?: Readonly<Record<string, unknown>>): RecordOp[] {
   const current = view.record(collection, id)
   if (!current) {
     const properties: Record<string, unknown> = {}
     for (const [key, value] of Object.entries(target)) if (value !== undefined) properties[key] = value
     return [{ op: 'create', collection, id, properties }]
   }
-  const changes = propertyChanges(current, target)
+  let next = target
+  if (previous) {
+    const over: Record<string, unknown> = { ...current }
+    for (const key in { ...previous, ...target }) if (previous[key] !== target[key]) over[key] = target[key]
+    next = over
+  }
+  const changes = propertyChanges(current, next)
   return changes ? [{ op: 'set', collection, id, properties: changes }] : []
 }
 
@@ -426,24 +437,7 @@ export type NewKey = () => string
 export function documentChanges(view: RecordsView, document: StudioDocument, newKey: NewKey, previous?: StudioDocument): RecordOp[] {
   const documentId = document.id
   const ops: RecordOp[] = []
-  const target = recordFields(document, DOCUMENT_FIELD_HOMES)
-  if (!previous || !view.record(DOCUMENT_COLLECTION, documentId)) {
-    // Every record field: those `document` does not hold are removed.
-    const full: Record<string, unknown> = { ...target }
-    for (const [field, home] of Object.entries(DOCUMENT_FIELD_HOMES)) if (home === 'record' && !(field in full)) full[field] = undefined
-    ops.push(...recordChanges(view, DOCUMENT_COLLECTION, documentId, full))
-  } else {
-    const changed: Record<string, unknown> = {}
-    for (const [field, home] of Object.entries(DOCUMENT_FIELD_HOMES)) {
-      if (home !== 'record') continue
-      const key = field as keyof StudioDocument
-      if (previous[key] === document[key]) continue
-      changed[field] = document[key] === undefined ? null : document[key]
-    }
-    const current = view.record(DOCUMENT_COLLECTION, documentId)!
-    const changes = Object.keys(changed).length > 0 ? propertyChanges(current, { ...current, ...changed }) : null
-    if (changes) ops.push({ op: 'set', collection: DOCUMENT_COLLECTION, id: documentId, properties: changes })
-  }
+  ops.push(...recordChanges(view, DOCUMENT_COLLECTION, documentId, recordFields(document, DOCUMENT_FIELD_HOMES), previous && recordFields(previous, DOCUMENT_FIELD_HOMES)))
 
   if (!previous || previous.sections !== document.sections) {
     const before = new Map((previous?.sections ?? []).map((section) => [section.id, section]))
@@ -498,9 +492,8 @@ export function removeDocumentChanges(view: RecordsView, documentId: string): Re
 export function projectChanges(view: RecordsView, project: Project, newKey: NewKey, previous?: Project): RecordOp[] {
   const ops: RecordOp[] = []
   const id = sharedProjectRecordId(view) ?? project.id
-  const target: Record<string, unknown> = { ...recordFields(project, PROJECT_FIELD_HOMES) }
-  for (const [field, home] of Object.entries(PROJECT_FIELD_HOMES)) if (home === 'record' && !(field in target)) target[field] = undefined
-  ops.push(...recordChanges(view, PROJECT_COLLECTION, id, target))
+  const fieldsOf = (of: Project) => projectToRecord(recordFields(of, PROJECT_FIELD_HOMES))
+  ops.push(...recordChanges(view, PROJECT_COLLECTION, id, fieldsOf(project), previous && fieldsOf(previous)))
 
   if (!previous || previous.documentIds !== project.documentIds) {
     const current = entries(view, PROJECT_DOCUMENTS_COLLECTION)

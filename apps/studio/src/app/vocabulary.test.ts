@@ -115,16 +115,19 @@ interface ReservedWord {
 const RESERVED: ReservedWord[] = [
   {
     word: 'reel',
-    means: 'nothing a writer reads — the writer\'s word is "Short" (ADR 0030)',
+    means: 'the kind of post Instagram calls so, in a Campaign alone (ADR 0258); a short cut from a video is a "Short" (ADR 0030)',
     banned: /\breels?\b/i,
-    literals: new Set(['edit.toggleReel', 'view.lens.reels', 'reels', 'reel', '.reel']),
+    literals: new Set(['edit.toggleReel', 'view.lens.reels', 'reels', 'reel', '.reel', 'instagram-reel']),
     classes: new Set([
       'ed-reel-chip', 'ed-reel-val', 'ed-reel-toggle', 'ed-reels',
       'ed-reels-head', 'ed-reels-readout', 'ed-reels-clip', 'ed-reels-heading',
       'ed-reels-title', 'ed-reels-clock', 'ed-reels-position', 'ed-reels-open',
       'ed-reels-body', 'ed-reels-none',
     ]),
-    homes: [],
+    homes: [
+      // The kinds of post, and the Campaign's page of Help.
+      /^packages\/packs\/src\/(posts|campaignHelp)\.ts$/,
+    ],
   },
   {
     word: 'thread',
@@ -372,10 +375,10 @@ const RESERVED: ReservedWord[] = [
      * needs its own word, and this row is what will stop it taking this one.
      */
     banned: /\bcampaigns?\b/i,
-    // The one stored id outside the packs that carries the word: the artifact id of the
-    // deck's options file (ADR 0194). It names the campaign's own recipe, a rename would
-    // have to keep it, and no writer ever reads it.
-    literals: new Set<string>(['publish.campaign.options']),
+    // The stored ids outside the packs that carry the word: the artifact ids of the deck's
+    // options file (ADR 0194) and of `calendar.csv` (ADR 0258). They name the campaign's own
+    // recipe, a rename would have to keep them, and no writer ever reads them.
+    literals: new Set<string>(['publish.campaign.options', 'publish.campaign.calendar']),
     classes: new Set<string>(),
     homes: [
       // The type's, the brief's and the recipe's own records — labels, blurbs and hints.
@@ -650,7 +653,7 @@ describe('one word, one thing (ADR 0030; ADR 0039)', () => {
     for (const reserved of RESERVED) expect(reserved.means.length).toBeGreaterThan(0)
   })
 
-  it('would actually catch a writer-facing "Reel"', () => {
+  it('would actually catch a writer-facing "Reel" anywhere but on Instagram\'s own kind', () => {
     // A guard nobody has seen fail is a guard nobody knows works. This proves the two
     // halves of the rule at once: the sentence is caught, and the id beside it is not.
     const reel = RESERVED.find((r) => r.word === 'reel')!
@@ -667,8 +670,9 @@ describe('one word, one thing (ADR 0030; ADR 0039)', () => {
     expect(isTechnical(reel, 'view.lens.reels')).toBe(true)
     expect(isTechnical(reel, 'Mark for reel')).toBe(false)
     expect(isTechnical(reel, 'ed-reel-chip nothing marked for reels yet')).toBe(false)
-    // `reel` has no writer-facing meaning anywhere, so it has no home.
-    expect(reel.homes).toEqual([])
+    // Its one meaning is Instagram's kind of post, which a Campaign has and a video never does.
+    expect(isHome(reel, 'packages/packs/src/posts.ts')).toBe(true)
+    for (const elsewhere of ['packages/packs/src/formats.ts', 'packages/packs/src/projectTypes.ts', 'packages/packs/src/campaignFormats.ts', 'apps/studio/src/pages/help/helpContent.ts', 'apps/studio/src/pages/editor/calendar/CalendarView.tsx']) expect(isHome(reel, elsewhere), elsewhere).toBe(false)
   })
 
   it('would catch the lane word coming back, while letting the FORMAT keep its name', () => {

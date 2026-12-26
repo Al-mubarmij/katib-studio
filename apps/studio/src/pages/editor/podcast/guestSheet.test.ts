@@ -32,6 +32,7 @@ const OF_AN_EPISODE = {
   promises: NEVER, motifs: NEVER, keptPromises: NEVER, heldBeats: NEVER, comments: NEVER, breathMarks: NEVER, passageLinks: NEVER, markedPassages: NEVER, notes: NEVER,
   materials: NEVER, links: NEVER, projectId: NEVER, sectionLinks: NEVER, ancestry: NEVER, importRecord: NEVER, dismissedFindings: NEVER, beatSheet: NEVER, scaffoldSheets: NEVER,
   sequenceStep: NEVER, episodeStage: NEVER, season: NEVER, episodeNumber: NEVER, episodeType: NEVER, fromIdea: NEVER, guestIds: NEVER,
+  day: NEVER, hour: NEVER, makes: NEVER, pinned: NEVER,
   spark: NEVER, worries: NEVER, obviousTakes: NEVER, constraints: NEVER, packaging: NEVER, deliverables: NEVER, target: NEVER, brief: NEVER, translations: NEVER, translatorNotes: NEVER,
 } satisfies Record<keyof StudioDocument, Told>
 

@@ -1,0 +1,86 @@
+/*
+ * What the views and facts of one kind of project share (ADR 0238, ADR 0258): a podcast's Episodes
+ * and a Campaign's Calendar. The head of a view with its title and its choices, the line of counts,
+ * the button that opens a menu, and a phone's choices over its list. Fetched with either. Warraq
+ * tokens and logical properties only.
+ */
+.tv-view {
+  grid-area: stage;
+  min-inline-size: 0;
+  min-block-size: 0;
+  overflow: auto;
+  /* Start and sides only: the block-end is `app/scrollport.css`'s. */
+  padding-block-start: var(--w-space-6);
+  padding-inline: var(--w-space-6);
+  background-color: var(--w-surface-page);
+  container-type: inline-size;
+}
+.tv-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--w-space-3);
+  margin-block-end: var(--w-space-3);
+}
+.tv-title {
+  flex: 1;
+  margin: 0;
+  font-family: var(--w-font-reading);
+}
+.tv-counts {
+  margin: 0;
+  margin-block-end: var(--w-space-3);
+}
+.tv-counts__all {
+  color: var(--w-ink-primary);
+}
+
+/* A finger's height, not a least height: Safari sets a list's own least height over the page's. */
+@media (pointer: coarse) {
+  .tv-head .ed-control {
+    block-size: var(--w-touch-target);
+  }
+}
+
+/* The button that opens a menu: its icon and its words on one line. */
+.tv-choose {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--w-space-1);
+  white-space: nowrap;
+}
+
+/* ---- On a phone ------------------------------------------------------------------------ */
+.tv-phone__pickers {
+  display: flex;
+  align-items: center;
+  gap: var(--w-space-1);
+  padding-inline: var(--w-space-1);
+}
+.tv-phone__picker {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--w-space-1);
+  min-block-size: var(--w-touch-target);
+  padding-inline: var(--w-space-3);
+  border: 0;
+  border-radius: var(--w-radius-control);
+  background: none;
+  font-family: var(--w-font-ui);
+  font-size: var(--w-text-body-sm);
+  color: var(--w-accent-nile);
+}
+.tv-phone__picker:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: -2px;
+}
+.tv-phone__counts {
+  margin: 0;
+  padding-inline: var(--w-gutter-phone);
+  padding-block-end: var(--w-space-3);
+}
+
+/* ---- press states (ADR 0146; census: app/pressStates.test.ts) ----------- */
+.tv-phone__picker:active {
+  background-color: var(--w-press-surface);
+}

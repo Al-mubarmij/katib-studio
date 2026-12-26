@@ -4,37 +4,6 @@
  * EPISODES on the desk: a table with the Outline's form (`outline.css`), read from the left, each
  * title in its own direction. Warraq tokens and logical properties only.
  */
-.ep-view {
-  grid-area: stage;
-  min-inline-size: 0;
-  min-block-size: 0;
-  overflow: auto;
-  /* Start and sides only: the block-end is `app/scrollport.css`'s. */
-  padding-block-start: var(--w-space-6);
-  padding-inline: var(--w-space-6);
-  background-color: var(--w-surface-page);
-  container-type: inline-size;
-}
-.ep-head {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--w-space-3);
-  margin-block-end: var(--w-space-3);
-}
-.ep-title {
-  flex: 1;
-  margin: 0;
-  font-family: var(--w-font-reading);
-}
-.ep-counts {
-  margin: 0;
-  margin-block-end: var(--w-space-3);
-}
-.ep-counts__all {
-  color: var(--w-ink-primary);
-}
-
 .ep-table {
   inline-size: 100%;
   table-layout: fixed;
@@ -217,7 +186,6 @@
     vertical-align: middle;
   }
   /* A height, not a least height: Safari sets a list's own least height over the page's. */
-  .ep-head .ed-control,
   .ep-cell--stage select {
     block-size: var(--w-touch-target);
   }
@@ -262,36 +230,6 @@
   resize: none;
 }
 
-/* ---- On a phone ------------------------------------------------------------------------ */
-.ep-phone__pickers {
-  display: flex;
-  align-items: center;
-  gap: var(--w-space-1);
-  padding-inline: var(--w-space-1);
-}
-.ep-phone__picker {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--w-space-1);
-  min-block-size: var(--w-touch-target);
-  padding-inline: var(--w-space-3);
-  border: 0;
-  border-radius: var(--w-radius-control);
-  background: none;
-  font-family: var(--w-font-ui);
-  font-size: var(--w-text-body-sm);
-  color: var(--w-accent-nile);
-}
-.ep-phone__picker:focus-visible {
-  outline: 2px solid var(--w-focus-ring);
-  outline-offset: -2px;
-}
-.ep-phone__counts {
-  margin: 0;
-  padding-inline: var(--w-gutter-phone);
-  padding-block-end: var(--w-space-3);
-}
-
 @media (prefers-reduced-motion: reduce) {
   .ep-row {
     transition: none;
@@ -300,8 +238,7 @@
 
 /* ---- press states (ADR 0146; census: app/pressStates.test.ts) ----------- */
 .ep-row:active,
-.ep-sort:active,
-.ep-phone__picker:active {
+.ep-sort:active {
   background-color: var(--w-press-surface);
 }
 
@@ -323,14 +260,6 @@
 .ep-place > p,
 .ep-place .ed-section-tools {
   display: none;
-}
-
-/* The button that asks for a Format: its icon and its words on one line. */
-.ep-choose {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--w-space-1);
-  white-space: nowrap;
 }
 
 .ep-made {

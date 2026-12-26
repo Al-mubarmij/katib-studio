@@ -53,6 +53,16 @@ const SETS_BY_FORMAT: Record<string, string[]> = {
   // The long sales page is a campaign asset and nothing else (ADR 0216): it belongs to no
   // video's job, so it names the campaign's deck alone.
   'format.sales-page': ['publish.campaign'],
+  // A Campaign's posts (ADR 0258) belong to its hand off and to no video's job.
+  'format.instagram-post': ['publish.campaign'],
+  'format.instagram-carousel': ['publish.campaign'],
+  'format.instagram-reel': ['publish.campaign'],
+  'format.instagram-stories': ['publish.campaign'],
+  'format.x-post': ['publish.campaign'],
+  'format.x-thread': ['publish.campaign'],
+  'format.tiktok-video': ['publish.campaign'],
+  'format.snapchat-spotlight': ['publish.campaign'],
+  'format.snapchat-stories': ['publish.campaign'],
   // An episode's folder is a podcast's own, and the pages about the show are not handed off (ADR 0238).
   'format.podcast-interview': ['publish.podcast'],
   'format.podcast-conversation': ['publish.podcast'],

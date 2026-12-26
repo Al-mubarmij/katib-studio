@@ -10,7 +10,7 @@
  * Precedent: `reference/patterns/episodes-in-a-table.md` (Baserow's episode record, Apple's
  * season, number and type), in the Inspector's own rows.
  */
-import { Suspense, lazy, useId, useRef, type ReactNode } from 'react'
+import { Suspense, lazy, useId, useRef } from 'react'
 import { MAX_TARGET_MINUTES, runtimeTargetOf, setSequenceStep, setTargetMinutes } from '@katib/core'
 import { MAX_EPISODE_NUMBER, setEpisodeNumber, setEpisodeType, setSeason, setStage, type EpisodeType } from '@katib/core/episodes'
 import { EPISODE_STAGES } from '@katib/packs/podcast'
@@ -20,6 +20,7 @@ import { useAutoGrow } from '@/shared/autoGrow'
 import { useWrites } from '@/shared/projectLimit'
 import { RUNTIME_TARGET_LABEL } from '../RuntimeTargetPointer'
 import type { TypePage, TypeRowProps } from '../typeParts'
+import { Row, StageSelect as Stage } from '../typeViews/facts'
 import { isGuest } from './guest'
 import { inView, NONE, TYPE_CHOICES, useShow, type Episode, type Show } from './show'
 import './podcast.css'
@@ -50,33 +51,9 @@ export const actsOn = (show: Show, { id, doc }: Episode) => ({
 })
 
 /** The episode's stage, chosen in its row of the table and in the Inspector. */
-export function StageSelect({ show, episode, id, label, tabIndex }: { show: Show; episode: Episode; id?: string; label?: string; tabIndex?: number }) {
-  const edits = useWrites()
-  return (
-    <select id={id} aria-label={label} tabIndex={tabIndex} className="w-value ed-insp-select" value={episode.stage.id} {...edits.choose((event) => actsOn(show, episode).stage(event.target.value))}>
-      {EPISODE_STAGES.map((stage) => (
-        <option key={stage.id} value={stage.id}>
-          {stage.label}
-        </option>
-      ))}
-    </select>
-  )
-}
-
-function Row({ label, htmlFor, children }: { label: string; htmlFor?: string; children: ReactNode }) {
-  return (
-    <div className="ed-insp-row">
-      {htmlFor ? (
-        <label className="w-label ed-insp-key" htmlFor={htmlFor}>
-          {label}
-        </label>
-      ) : (
-        <span className="w-label ed-insp-key">{label}</span>
-      )}
-      {children}
-    </div>
-  )
-}
+export const StageSelect = ({ show, episode, ...rest }: { show: Show; episode: Episode; id?: string; label?: string; tabIndex?: number }) => (
+  <Stage stages={EPISODE_STAGES} value={episode.stage.id} onChoose={actsOn(show, episode).stage} {...rest} />
+)
 
 function NumberField({ id, value, counted, max, onChange }: { id: string; value: number | undefined; counted: string; max: number; onChange: (value: number | null) => void }) {
   const edits = useWrites()

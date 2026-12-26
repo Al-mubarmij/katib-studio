@@ -1,0 +1,103 @@
+/**
+ * A PROJECT'S PAGES OF ONE KIND, READ WHOLE (ADR 0238, ADR 0258): a podcast's episodes, a Campaign's
+ * posts, for the view that shows them all, the Inspector beside it and a phone's rows.
+ *
+ * The open page is read as it is, unsaved words and all; the others are read from where they are
+ * kept, and again only when one was saved since. A change to one that is not open shows at once and
+ * is saved behind it, one after another, so a number typed fast loses no digit; one that could not
+ * be saved goes back to what is kept, and says so.
+ *
+ * What is held is held for as long as the studio is open, by the page's own id.
+ */
+import { useEffect, useMemo, useSyncExternalStore } from 'react'
+import { projectIdOf, type StudioDocument } from '@katib/core'
+import { errorNotice } from '@/features/session/notice'
+import { useStudio } from '@/features/session/StudioProvider'
+
+/** The pages that are not open, by id, each as it was when `at` was its last save. */
+const kept = new Map<string, { at: string; doc: StudioDocument | null }>()
+/** What is being read, and how many changes are on their way to each. */
+const reading = new Map<string, string>()
+const saving = new Map<string, number>()
+
+let turn = 0
+const listeners = new Set<() => void>()
+/** Draw what reads these pages again. */
+export const changed = () => {
+  turn += 1
+  for (const tell of listeners) tell()
+}
+const listen = (tell: () => void) => {
+  listeners.add(tell)
+  return () => void listeners.delete(tell)
+}
+
+/** The pages `wanted` answers yes to by their Format, in the project's order. `wanted` is a function
+ *  that stays the same from one drawing to the next. */
+export function useHeldPages(wanted: (formatId: string) => boolean) {
+  const { documents, activeDocument, activeProject, readDocument, changeDocument, showNotice } = useStudio()
+  const now = useSyncExternalStore(listen, () => turn)
+  const projectId = activeProject?.id ?? null
+  const order = activeProject?.documentIds
+  const openId = activeDocument?.id
+
+  const rows = useMemo(() => {
+    const place = (id: string) => (order?.indexOf(id) ?? -1) >>> 0
+    return documents.filter((doc) => projectIdOf(doc) === projectId && wanted(doc.formatId)).sort((a, b) => place(a.id) - place(b.id))
+  }, [documents, order, projectId, wanted])
+
+  const stale = rows.filter((row) => row.id !== openId && !saving.has(row.id) && kept.get(row.id)?.at !== row.updatedAt)
+  const staleKey = stale.map((row) => `${row.id} ${row.updatedAt}`).join()
+  useEffect(() => {
+    const fresh = stale.filter((row) => reading.get(row.id) !== row.updatedAt)
+    if (fresh.length === 0) return
+    for (const row of fresh) reading.set(row.id, row.updatedAt)
+    void Promise.all(
+      fresh.map(async (row) => {
+        const doc = await readDocument(row.id).catch(() => undefined)
+        // One that would not load keeps its row, with what the list of documents knows of it.
+        if (!saving.has(row.id)) kept.set(row.id, { at: row.updatedAt, doc: doc ?? null })
+        if (reading.get(row.id) === row.updatedAt) reading.delete(row.id)
+      }),
+    ).then(changed)
+    // The rows, as they were last saved.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [staleKey, now])
+
+  const pages = useMemo(
+    () => rows.map((row): StudioDocument => (row.id === openId ? activeDocument! : (kept.get(row.id)?.doc ?? ({ ...row, sections: [] } as unknown as StudioDocument)))),
+    // `now` says a page that is not open was read or changed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [rows, activeDocument, openId, now],
+  )
+
+  /** Change one page, open or not. `key` joins one field's typing into one step of Undo. */
+  const change = (id: string, edit: (doc: StudioDocument) => StudioDocument, key?: string) => {
+    if (id === openId) return void changeDocument(id, edit, key && `${key}:${id}`)
+    const held = kept.get(id)
+    const next = held?.doc && edit(held.doc)
+    if (!held || !next || next === held.doc) return
+    kept.set(id, { ...held, doc: next })
+    saving.set(id, (saving.get(id) ?? 0) + 1)
+    changed()
+    void changeDocument(id, edit).then((done) => {
+      const left = (saving.get(id) ?? 1) - 1
+      if (left > 0) saving.set(id, left)
+      else saving.delete(id)
+      if (!done) {
+        kept.delete(id)
+        showNotice(errorNotice('Sorry, that could not be changed.'))
+      }
+      changed()
+    })
+  }
+
+  return {
+    projectId,
+    openId,
+    pages,
+    /** Every page has been read. */
+    ready: rows.every((row) => row.id === openId || kept.has(row.id)),
+    change,
+  }
+}

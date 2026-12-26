@@ -219,7 +219,7 @@ export const roleInLists = (role: string, format: Format | null, language: strin
 export function rolesToChoose(format: Format | null, section: Section): readonly SectionSlot[] | null {
   const slots = format?.structureTemplate ?? []
   if (slots.find((slot) => slot.role === section.role)?.stays) return null
-  return slots.length > 0 || section.role ? slots.filter((slot) => !slot.stays) : null
+  return slots.length > 0 || section.role ? slots.filter((slot) => !slot.stays && (!slot.past || slot.role === section.role)) : null
 }
 
 /**

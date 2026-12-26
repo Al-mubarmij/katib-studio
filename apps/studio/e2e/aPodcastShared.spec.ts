@@ -76,7 +76,7 @@ for (const language of LANGUAGES)
 
       await step(1, async () => {
         await expect(row('Episode template')).toBeVisible()
-        await expectGreyed(page.getByRole('main').getByRole('button', { name: 'New episode' }).or(page.locator('.ep-view').getByRole('button', { name: 'New episode' })).first(), role)
+        await expectGreyed(page.getByRole('main').getByRole('button', { name: 'New episode' }).or(page.locator('.tv-view').getByRole('button', { name: 'New episode' })).first(), role)
         await row('Brief').click()
         await expect(page.getByRole('textbox', { name: 'What the show is' })).toHaveValue(SHOW[language].promise)
         await expect(page.getByRole('textbox', { name: 'What the show is' })).toHaveJSProperty('readOnly', true)

@@ -145,9 +145,8 @@ export interface TypeOnPage {
   smallLine?: (sectionId: string) => string | null
 }
 
-const PARTS: Readonly<Record<string, () => Promise<{ PARTS: TypeParts }>>> = {
-  podcast: () => import('./podcast/podcastParts'),
-}
+/** Which type has which parts is a chunk of its own, so that the start holds nothing of them. */
+const fetchParts = (partsId: string) => import('./partsOfTypes').then((types) => types.partsOf(partsId))
 
 /** The type's parts: undefined while they are on their way, null for a type with none and where
  *  they could not be fetched (`EditorPage` says so). */
@@ -156,7 +155,7 @@ export function useTypeParts(partsId: string | undefined): TypeParts | null | un
   useEffect(() => {
     let live = true
     if (partsId === undefined) return
-    void PARTS[partsId]?.().then(
+    void fetchParts(partsId).then(
       ({ PARTS: parts }) => live && setHeld({ partsId, parts }),
       () => live && setHeld({ partsId, parts: null }),
     )
