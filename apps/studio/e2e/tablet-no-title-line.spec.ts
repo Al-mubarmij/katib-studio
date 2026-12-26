@@ -44,7 +44,8 @@ for (const size of TABLET_SIZES) {
     // The title's own line: the renamed project has something to save, and the bar says so under it.
     await expect(title.locator('.phone-bar__title-line')).toHaveText(RENAMED)
     await expect(title).toContainText('Unsaved changes')
-    await expect(currentRow(page)).toHaveText(RENAMED)
+    // The row says so too, beside the name (ADR 0258 point 7).
+    await expect(currentRow(page)).toHaveText(`${RENAMED}Unsaved`)
   })
 })
 }

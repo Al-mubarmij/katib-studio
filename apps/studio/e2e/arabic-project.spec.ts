@@ -196,7 +196,7 @@ for (const size of SIZES) {
       const words = pageWordsIn('ar')
       expect(words.title).toMatch(ARABIC_LETTER)
       for (const part of words.parts) if (part.title) expect(part.title).toMatch(ARABIC_LETTER)
-      await expect(page.getByRole('tree', { name: 'Project' }).locator('[aria-current="page"]')).toHaveText(words.title)
+      await expect(page.getByRole('tree', { name: 'Project' }).locator('[aria-current="page"]')).toHaveText(`${words.title}Unsaved`)
       await expect(page.locator('.ProseMirror .pc-title')).toHaveCount(0)
       await expect(page.locator('.ProseMirror .pc-heading-text')).toHaveText(words.sections)
       const measured = await measurePage(page)
