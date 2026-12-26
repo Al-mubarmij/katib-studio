@@ -1,6 +1,6 @@
 # ADR 0205 — The email sequence: the order, the gap, and the reason
 
-- **Status:** Accepted
+- **Status:** Accepted. Amended by ADR 0258 (2026-12-26): a Campaign's posts have days, in the Calendar. The Sequence still holds no date.
 - **Date:** 2026-09-05
 - **Extends:** ADR 0158 (the Campaign — the project type this belongs to), ADR 0037 (one
   job, many documents), ADR 0012 (the Project as the container that ORDERS documents),

@@ -269,3 +269,4 @@ One line per decision: the number, the file, and the first sentence of its Decis
 - [0255](0255-arabic-caption-norms.md) — Arabic caption norms: Netflix's Arabic Timed Text Style Guide as data in core (42 characters a line, two lines, four reading speeds, the longer line at the bottom), handed to the splitter by the packs and read for a caption that is mostly Arabic; the eight grammatical no-split pairs stay unbuilt
 - [0256](0256-the-same-project-open-twice.md) — One project in two tabs: the second is told; a Save over newer work asks
 - [0257](0257-video-depth-phase.md) — The phase is built as 21 units, in the grounding's order, one unit per commit on `main`
+- [0258](0258-social-media-in-the-campaign.md) — Social media in the Campaign: a post is a page with a day, the Calendar holds the month, and each person gets their own page

@@ -25,17 +25,6 @@ _A feature or a phase mapped to a real implementation and to the control the stu
 | [co-writing-whole-project-grounding-2026-09-23.md](co-writing-whole-project-grounding-2026-09-23.md) | T1 0235 | 2026-09-23 |
 | [co-writing-brief-t1-8-2026-09-23.md](co-writing-brief-t1-8-2026-09-23.md) | T1-8 0235 | 2026-09-23 |
 | [shared-projects-grounding-2026-09-23.md](shared-projects-grounding-2026-09-23.md) | S-1 0236 | 2026-09-23 |
-| [shared-projects-brief-s-2-2026-09-23.md](shared-projects-brief-s-2-2026-09-23.md) | S-2 0236 | 2026-09-23 |
-| [shared-projects-brief-s-3-2026-09-23.md](shared-projects-brief-s-3-2026-09-23.md) | S-3 0236 | 2026-09-23 |
-| [shared-projects-brief-s-4-2026-09-23.md](shared-projects-brief-s-4-2026-09-23.md) | S-4 0236 | 2026-09-23 |
-| [shared-projects-brief-s-5-2026-09-23.md](shared-projects-brief-s-5-2026-09-23.md) | S-5 0236 | 2026-09-23 |
-| [shared-projects-brief-s-6a-2026-09-23.md](shared-projects-brief-s-6a-2026-09-23.md) | S-6a 0236 | 2026-09-24 |
-| [shared-projects-brief-s-6b-2026-09-23.md](shared-projects-brief-s-6b-2026-09-23.md) | S-6b 0236 | 2026-09-24 |
-| [shared-projects-brief-s-7-2026-09-24.md](shared-projects-brief-s-7-2026-09-24.md) | S-7 0236 | 2026-09-24 |
-| [shared-projects-brief-s-8-2026-09-24.md](shared-projects-brief-s-8-2026-09-24.md) | S-8 0236 | 2026-09-24 |
-| [shared-projects-brief-s-9-2026-09-24.md](shared-projects-brief-s-9-2026-09-24.md) | S-9 0236 | 2026-09-24 |
-| [shared-projects-brief-s-10-2026-09-24.md](shared-projects-brief-s-10-2026-09-24.md) | S-10 0236 | 2026-09-24 |
-| [shared-projects-brief-s-12-2026-09-25.md](shared-projects-brief-s-12-2026-09-25.md) | S-12 0236 0237 | 2026-09-25 |
 | [suggesting-mode-grounding-2026-10-16.md](suggesting-mode-grounding-2026-10-16.md) | S-17 0236 | 2026-10-16 |
 | [shared-projects-brief-remains-2026-09-24.md](shared-projects-brief-remains-2026-09-24.md) | T1 0236 | 2026-09-24 |
 | [shared-projects-brief-windows-fix-2026-09-24.md](shared-projects-brief-windows-fix-2026-09-24.md) | T1 0236 | 2026-09-24 |
@@ -328,3 +317,4 @@ _Catalogs and working notes that belong to no run._
 | [blindspots-2026-10-09.md](blindspots-2026-10-09.md) | LOG | 2026-10-09 |
 | [runbook-restore-2026-10-16.md](runbook-restore-2026-10-16.md) | 0240 G-4 | 2026-10-16 |
 | [runbook-reader-link-breach-2026-10-16.md](runbook-reader-link-breach-2026-10-16.md) | 0235 L-4 | 2026-10-16 |
+| [social-media-in-the-campaign-2026-12-26.md](social-media-in-the-campaign-2026-12-26.md) | C10 0258 | 2026-12-26 |
