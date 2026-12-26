@@ -3511,6 +3511,16 @@ export function StudioProvider({
     [deleteDocument],
   )
 
+  /** A page left with words that wait for Save, and changed while another is open: those words take
+   *  the change too and stay newer than the page, so opening it still offers them. */
+  const changeWordsLeft = useCallback(
+    (was: StudioDocument, savedAt: string, change: (doc: StudioDocument) => StudioDocument) => {
+      const left = readBackup(was.id)
+      if (left && left.backedUpAt > was.updatedAt) writeBackup(change(left.doc), new Date(Date.parse(savedAt) + 1).toISOString())
+    },
+    [readBackup, writeBackup],
+  )
+
   const renameDocument = useCallback(
     async (id: string, title: string) => {
       const nextTitle = title.trim()
@@ -3550,13 +3560,14 @@ export function StudioProvider({
             await repository.save(doc)
             throw new Error('rename could not be verified')
           }
+          changeWordsLeft(doc, stamped.updatedAt, (left) => ({ ...left, title: nextTitle }))
         }
       } catch {
         setNotice(errorNotice('Sorry, that document could not be renamed.'))
       }
       await refreshLibrary()
     },
-    [repository, refreshLibrary, commitEdit, appendVersion, listVersions, writeBackup, live, raiseBanner],
+    [repository, refreshLibrary, commitEdit, appendVersion, listVersions, writeBackup, changeWordsLeft, live, raiseBanner],
   )
 
   // Search never rejects: it answers with no hits and the sentence the results' status line
@@ -4560,7 +4571,9 @@ export function StudioProvider({
         if (doc) {
           const next = change(doc)
           if (next === doc) return true
-          await repository.save({ ...next, updatedAt: nowIso() })
+          const stamped = { ...next, updatedAt: nowIso() }
+          await repository.save(stamped)
+          changeWordsLeft(doc, stamped.updatedAt, change)
           changed = true
         }
       } catch {
@@ -4569,7 +4582,7 @@ export function StudioProvider({
       await refreshLibrary()
       return changed
     },
-    [repository, refreshLibrary, applyEdit],
+    [repository, refreshLibrary, applyEdit, changeWordsLeft],
   )
   const saveClosedRef = useRef(saveClosed)
   useEffect(() => {
@@ -4673,11 +4686,14 @@ export function StudioProvider({
       if (!active) return { changed: [], failure: null }
       let change: ChangeEveryDocument
       let places: TermRenameResult[] = []
+      const was = new Map<string, StudioDocument>()
       try {
         const acts = await import('./jobWideActs')
         active = activeDocRef.current ?? active
         change = (documents) => changeWith(acts, documents)
-        places = change(await loadTheJob())
+        const job = await loadTheJob()
+        for (const { document } of job) was.set(document.id, document)
+        places = change(job)
       } catch {
         return { changed: [], failure: whenTheRunFails }
       }
@@ -4701,6 +4717,7 @@ export function StudioProvider({
             const stamped = { ...place.document, updatedAt: nowIso() }
             await repository.save(stamped)
             appendVersion(makeVersion(stamped, stamped.updatedAt))
+            changeWordsLeft(was.get(place.id)!, stamped.updatedAt, (left) => change([{ document: left, title: place.title }])[0]?.document ?? left)
           }
           done.push({ id: place.id, title: place.title, count: place.count })
         } catch {
@@ -4710,7 +4727,7 @@ export function StudioProvider({
       await refreshLibrary()
       return { changed: done, failure: failed > 0 ? whenSavesFail(failed) : null }
     },
-    [repository, refreshLibrary, applyDocumentOperation, editProjectTerms, loadTheJob, appendVersion],
+    [repository, refreshLibrary, applyDocumentOperation, editProjectTerms, loadTheJob, appendVersion, changeWordsLeft],
   )
 
   /**
