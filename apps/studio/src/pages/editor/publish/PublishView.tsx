@@ -1,4 +1,4 @@
-import { Fragment, Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react'
+import { Fragment, Suspense, lazy, useCallback, useMemo, useState } from 'react'
 import { PAGES_TO_SEND } from '@katib/packs/pagesToSend'
 import type { MenuBarItem } from '@/pages/editor/MenuBar'
 import './sendPage.css'
@@ -60,7 +60,7 @@ import { useStudioStorage } from '@/shared/persistence/studioStorage'
 import { useCompactShell } from '@/shared/useCompactShell'
 import { OpenToAll } from '@/shared/projectLimit'
 import { exportLabelsFor } from '../deliverables/exportLabels'
-import { ArchiveName, OutgoingSelect, useMadeFiles, useHandedPrepSheet, useOutgoing } from './outgoing'
+import { ArchiveName, OutgoingSelect, useFolderAskedFor, useHanded, useOutgoing } from './outgoing'
 import type { PhonePublishSeam } from './PhonePublish'
 import type { PageToSend } from './SendPageWindow'
 
@@ -215,6 +215,8 @@ export interface PublishViewProps {
 type Outcome =
   | { kind: 'idle' }
   | { kind: 'working' }
+  /** Asked for before everything in it was read: made as soon as it is. */
+  | { kind: 'waiting' }
   | { kind: 'done'; handoff: Handoff; paths: readonly string[] }
   | { kind: 'refused'; reasons: readonly string[] }
 
@@ -416,38 +418,11 @@ function DeskPublishView(props: PublishViewProps) {
    * The default is the WHOLE JOB. A job of one document is exactly what ADR 0027
    * shipped, down to the folder layout and the bytes.
    */
-  const [loaded, setLoaded] = useState<ReadonlyMap<string, StudioDocument>>(() => new Map())
   const [scope, setScope] = useState<ReadonlySet<string>>(
     () => new Set(props.projectDocuments.map((entry) => entry.id)),
   )
-  const { projectDocuments, loadDocument } = props
-  useEffect(() => {
-    let cancelled = false
-    void (async () => {
-      const next = new Map<string, StudioDocument>()
-      for (const entry of projectDocuments) {
-        // Never the open one: props hold it LIVE, with the edits the writer has not
-        // saved, and the header already promises those are what the folder is made from.
-        if (entry.id === doc.id) continue
-        const full = await loadDocument(entry.id)
-        if (full) next.set(entry.id, full)
-      }
-      if (!cancelled) setLoaded(next)
-    })()
-    return () => {
-      cancelled = true
-    }
-  }, [projectDocuments, loadDocument, doc.id])
-
-  // A document the writer can actually hand off: the open one, or one that loaded.
-  const resolveDocument = useCallback(
-    (id: string): StudioDocument | null =>
-      id === doc.id ? doc : (loaded.get(id) ?? null),
-    [doc, loaded],
-  )
-
-  const prepSheet = useHandedPrepSheet(props, resolveDocument, languageCode)
-  const made = useMadeFiles(props, language)
+  const { projectDocuments } = props
+  const { resolveDocument, prepSheet, made, ready } = useHanded(props, languageCode, language)
   const contextFor = useCallback(
     (target: StudioDocument): PublishContext => ({
       ...written(target),
@@ -722,9 +697,10 @@ function DeskPublishView(props: PublishViewProps) {
    * "Making it…" needs no sentence: the label is already the answer.
    */
   const sendPage = useSendPage(recipe, context, availability)
-  const blocked = chosenFileCount === 0 || outcome.kind === 'working'
+  const making = outcome.kind === 'working' || outcome.kind === 'waiting'
+  const blocked = chosenFileCount === 0 || making
   const blockedWhy =
-    outcome.kind === 'working'
+    making
       ? 'The folder is being written.'
       : chosenDocuments.length === 0
         ? 'Tick at least one document first.'
@@ -855,6 +831,7 @@ function DeskPublishView(props: PublishViewProps) {
     chapterClock.speakingWpm,
     packagingProfile,
   ])
+  useFolderAskedFor(outcome.kind === 'waiting' && ready, run)
 
   return (
     <div className="pb-view">
@@ -1199,10 +1176,11 @@ function DeskPublishView(props: PublishViewProps) {
               aria-disabled={blocked ? true : undefined}
               onClick={() => {
                 if (blocked) return
-                void run()
+                if (ready) void run()
+                else setOutcome({ kind: 'waiting' })
               }}
             >
-              {outcome.kind === 'working' ? 'Making it…' : 'Make the folder'}
+              {making ? 'Making it…' : 'Make the folder'}
             </button>
           </Tooltip>
         </div>

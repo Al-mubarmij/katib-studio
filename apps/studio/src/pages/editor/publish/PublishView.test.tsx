@@ -6,6 +6,7 @@ import { briefOf, type DocumentVersion, type StudioDocument } from '@katib/core'
 import {
   LONG_VIDEO_BRIEF_PROFILE,
   LONG_VIDEO_FORMAT,
+  SHORT_VIDEO_FORMAT,
   LONG_VIDEO_PUBLISH_RECIPE,
   deliverablesProfileFor,
   publishRecipeFor,
@@ -139,7 +140,7 @@ function renderJob(
               },
             ]}
             loadDocument={(id) => Promise.resolve(id === short.id ? short : undefined)}
-            formatOf={() => LONG_VIDEO_FORMAT}
+            formatOf={(id) => (id === short.formatId ? SHORT_VIDEO_FORMAT : LONG_VIDEO_FORMAT)}
             recipe={LONG_VIDEO_PUBLISH_RECIPE}
             deliverablesProfile={profile}
             briefProfile={LONG_VIDEO_BRIEF_PROFILE}
@@ -570,6 +571,20 @@ describe('choosing what to hand off', () => {
       (el) => el.textContent ?? '',
     )
     expect(notes[1]).toMatch(/about \d/)
+  })
+
+  // A folder missing a document without saying so is worse than no folder (ADR 0037 §3). The other
+  // documents are read after the page opens, and a quick press came before them.
+  it('pressed before the other document is read, waits for it and makes the whole folder', async () => {
+    renderJob()
+    act(() => host!.querySelector<HTMLButtonElement>('.pb-run__go')!.click())
+    expect(host!.querySelector('.pb-run__go')?.textContent).toBe('Making it…')
+    // What makes the prep sheet is fetched as well, which takes longer than a turn of the queue.
+    await vi.waitFor(async () => {
+      await settle()
+      expect(saved).toHaveLength(1)
+    }, { timeout: 4000 })
+    expect(archiveText()).toContain('the-test-that-failed')
   })
 
   it('counts the whole job, and drops to one document when the writer unticks one', async () => {

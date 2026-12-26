@@ -63,10 +63,11 @@ export async function walkTheShow(page: Page, browser: Browser, language: ShowLa
   }
   const save = async () => {
     if (touch) {
-      // The bar has Save while there is something to save; the Brief is kept as it is typed.
-      await page.waitForTimeout(300)
+      // The bar has Save while there is something to save, and a busy machine draws it late; the Brief
+      // is kept as it is typed, and has none.
       const button = topBar(page).getByRole('button', { name: 'Save', exact: true })
-      if (await button.isVisible()) await press(button)
+      const offered = await button.waitFor({ timeout: 2000 }).then(() => true, () => false)
+      if (offered) await press(button)
       await expect(button).toHaveCount(0)
       return
     }

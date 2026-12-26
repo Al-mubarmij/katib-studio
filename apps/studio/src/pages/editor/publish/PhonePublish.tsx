@@ -17,7 +17,7 @@
  * Built on the deliverables' own local foundation (`InstrumentScreen`, `menuAct`), the same
  * idiom `PhonePackaging.tsx` set for a project-level instrument (ADR 0247 P3C).
  */
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import {
   assembleProductionPacket,
   buildPublishRegistry,
@@ -51,7 +51,7 @@ import type { TopBarBack } from '@/shared/phone/TopBar'
 import { ProjectLimit } from '@/shared/projectLimit'
 import { InstrumentScreen } from '../deliverables/phoneInstrument'
 import { exportLabelsFor } from '../deliverables/exportLabels'
-import { ArchiveName, useMadeFiles, useHandedPrepSheet, useOutgoing } from './outgoing'
+import { ArchiveName, useFolderAskedFor, useHanded, useOutgoing } from './outgoing'
 import { packagingCapsByArtifact, useSendPage, type PublishViewProps } from './PublishView'
 import './phonePublish.css'
 
@@ -69,6 +69,8 @@ type Screen = { kind: 'overview' } | { kind: 'language' } | { kind: 'package-for
 type Outcome =
   | { kind: 'idle' }
   | { kind: 'working' }
+  /** Asked for before everything in it was read: made as soon as it is. */
+  | { kind: 'waiting' }
   | { kind: 'done'; handoff: Handoff; paths: readonly string[] }
   | { kind: 'refused'; reasons: readonly string[] }
 
@@ -78,7 +80,6 @@ export function PhonePublish(props: PhonePublishProps) {
     format,
     project,
     projectDocuments,
-    loadDocument,
     formatOf,
     recipe,
     deliverablesProfile,
@@ -116,30 +117,10 @@ export function PhonePublish(props: PhonePublishProps) {
   // The whole job, or one document out of it — the same scope-loading the desk keeps
   // (`DeskPublishView`'s `loaded`/`resolveDocument`): the OPEN document is never loaded,
   // props hold it live; every other one is fetched once so its own size can be honest.
-  const [loaded, setLoaded] = useState<ReadonlyMap<string, StudioDocument>>(() => new Map())
   const [scope, setScope] = useState<ReadonlySet<string>>(() => new Set(projectDocuments.map((entry) => entry.id)))
-  useEffect(() => {
-    let cancelled = false
-    void (async () => {
-      const next = new Map<string, StudioDocument>()
-      for (const entry of projectDocuments) {
-        if (entry.id === doc.id) continue
-        const full = await loadDocument(entry.id)
-        if (full) next.set(entry.id, full)
-      }
-      if (!cancelled) setLoaded(next)
-    })()
-    return () => {
-      cancelled = true
-    }
-  }, [projectDocuments, loadDocument, doc.id])
-
-  const resolveDocument = useCallback((id: string): StudioDocument | null => (id === doc.id ? doc : (loaded.get(id) ?? null)), [doc, loaded])
-
   const [answers, setAnswers] = useState<ReadonlyMap<string, boolean>>(() => new Map())
 
-  const prepSheet = useHandedPrepSheet(props, resolveDocument, languageCode)
-  const made = useMadeFiles(props, language)
+  const { resolveDocument, prepSheet, made, ready } = useHanded(props, languageCode, language)
   const contextFor = useCallback(
     (target: StudioDocument): PublishContext => ({
       ...written(target),
@@ -270,9 +251,10 @@ export function PhonePublish(props: PhonePublishProps) {
     return versionPanelFrom(versions, latest.id, dirty) ?? undefined
   }, [recipe, versions, dirty])
 
-  const blocked = chosenFileCount === 0 || outcome.kind === 'working'
+  const making = outcome.kind === 'working' || outcome.kind === 'waiting'
+  const blocked = chosenFileCount === 0 || making
   const blockedWhy =
-    outcome.kind === 'working'
+    making
       ? 'The folder is being written.'
       : chosenDocuments.length === 0
         ? 'Tick at least one document first.'
@@ -330,6 +312,7 @@ export function PhonePublish(props: PhonePublishProps) {
       setOutcome({ kind: 'refused', reasons: ['Sorry, something unexpected stopped it. Try again.'] })
     }
   }, [chosenDocuments, contextFor, deliveryRecipe, selection, formatOf, format, nowFn, pace, projectTitle, shownTitle, doc, language, chrome, packagingProfile, versionPanel, chapterClock])
+  useFolderAskedFor(outcome.kind === 'waiting' && ready, run)
 
   const back: TopBarBack = { accessibleName: backTo('Hand off'), onBack: () => setScreen({ kind: 'overview' }) }
 
@@ -391,7 +374,7 @@ export function PhonePublish(props: PhonePublishProps) {
       back={phone.back}
       helpTopic="handoff"
       className="pb-phone"
-      primary={{ label: outcome.kind === 'working' ? 'Making it…' : 'Make the folder', disabled: blocked, reason: blockedWhy, onPress: () => void run() }}
+      primary={{ label: making ? 'Making it…' : 'Make the folder', disabled: blocked, reason: blockedWhy, onPress: () => (ready ? void run() : setOutcome({ kind: 'waiting' })) }}
       rows={sendPage.moreRows}
     >
       <ListGroup>

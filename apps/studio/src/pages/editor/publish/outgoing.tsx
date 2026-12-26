@@ -6,7 +6,7 @@
  * Precedent: Word's Numeral option (Arabic, Hindi, Context, System) and the Hijri calendar of its
  * dates, in the select this view's Delivery language already is.
  */
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { DEFAULT_PUBLISH_LANGUAGE, inShownNumerals, inItsVariety, outgoingOf, publishFileContent, resolveJobConstraints, withOutgoing, type Outgoing, type PublishContext, type PublishLanguage, type PublishMade, type StudioDocument } from '@katib/core'
 import { publishLanguageFor, type OutgoingOption } from '@katib/packs'
 import { Bidi } from '@katib/ui'
@@ -62,42 +62,75 @@ export function ArchiveName({ name }: { name: string }) {
   )
 }
 
-/** The project's prep sheet as the folder has it (VD-20), from every document that has been read.
- *  What makes it is fetched here, so the rest of the folder does not carry it (ADR 0129). */
-export function useHandedPrepSheet(
-  { briefProfile, brief, ownWords, project, projectDocuments }: Pick<PublishViewProps, 'briefProfile' | 'brief' | 'ownWords' | 'project' | 'projectDocuments'>,
-  documentOf: (id: string) => StudioDocument | null,
-  languageCode: string,
-): string | undefined {
-  const [make, setMake] = useState<{ prepPageOf: typeof prepPageOf }>()
-  const wanted = briefProfile?.prepSheet !== undefined
-  useEffect(() => {
-    if (wanted) void import('../brief/prepFile').then(setMake, () => undefined)
-  }, [wanted])
-  return useMemo(() => {
-    if (!make || !briefProfile) return undefined
-    const documents = projectDocuments.flatMap(({ id }) => documentOf(id) ?? []).map((document) => ({ document, title: document.title }))
-    return make.prepPageOf({ profile: briefProfile, brief, documents, names: ownWords, project }, languageCode)
-  }, [make, briefProfile, brief, ownWords, project, projectDocuments, documentOf, languageCode])
-}
-
 const research = (document: StudioDocument) => publishFileContent('publish.internal.research', { document } as PublishContext)
 
-/** The files the project type's own parts make (`PublishFile.made`), made again as the episode or
- *  the folder's language changes. */
-export function useMadeFiles({ document: doc, makeFiles }: Pick<PublishViewProps, 'document' | 'makeFiles'>, language: PublishLanguage = DEFAULT_PUBLISH_LANGUAGE): PublishMade | undefined {
-  const [made, setMade] = useState<PublishMade>()
+type Handed = Pick<PublishViewProps, 'document' | 'projectDocuments' | 'loadDocument' | 'briefProfile' | 'brief' | 'ownWords' | 'project' | 'makeFiles'>
+
+/** What the folder is made from and is read after the page opens: the job's other documents, the
+ *  project's prep sheet (VD-20), and the files the project type's own parts make
+ *  (`PublishFile.made`). `ready` once all of it is here for this language, since a folder missing a
+ *  file without saying so is worse than no folder (ADR 0037 §3). */
+export function useHanded(
+  { document: doc, projectDocuments, loadDocument, briefProfile, brief, ownWords, project, makeFiles }: Handed,
+  languageCode: string,
+  language: PublishLanguage = DEFAULT_PUBLISH_LANGUAGE,
+) {
+  // Never the open one: props hold it LIVE, with the edits the writer has not saved, and the header
+  // already promises those are what the folder is made from.
+  const [loaded, setLoaded] = useState<{ of: typeof projectDocuments; besides: string; documents: ReadonlyMap<string, StudioDocument> }>()
   useEffect(() => {
     let current = true
-    void makeFiles?.({ document: doc, language, research }).then(
-      (next) => current && setMade(next),
-      () => current && setMade(undefined),
-    )
+    const others = projectDocuments.filter(({ id }) => id !== doc.id)
+    void Promise.all(others.map(({ id }) => loadDocument(id).catch(() => undefined))).then((read) => {
+      if (current) setLoaded({ of: projectDocuments, besides: doc.id, documents: new Map(read.flatMap((each) => (each ? [[each.id, each]] : []))) })
+    })
+    return () => {
+      current = false
+    }
+  }, [projectDocuments, loadDocument, doc.id])
+  /** A document the writer can actually hand off: the open one, or one that loaded. */
+  const resolveDocument = useCallback((id: string): StudioDocument | null => (id === doc.id ? doc : (loaded?.documents.get(id) ?? null)), [doc, loaded])
+
+  // What makes the prep sheet is fetched here, so the rest of the folder does not carry it (ADR 0129).
+  const wanted = briefProfile?.prepSheet !== undefined
+  const [prep, setPrep] = useState<{ of?: typeof prepPageOf }>()
+  useEffect(() => {
+    if (wanted)
+      void import('../brief/prepFile').then(
+        (made) => setPrep({ of: made.prepPageOf }),
+        () => setPrep({}),
+      )
+  }, [wanted])
+  const prepSheet = useMemo(() => {
+    if (!prep?.of || !briefProfile) return undefined
+    const documents = projectDocuments.flatMap(({ id }) => resolveDocument(id) ?? []).map((document) => ({ document, title: document.title }))
+    return prep.of({ profile: briefProfile, brief, documents, names: ownWords, project }, languageCode)
+  }, [prep, briefProfile, brief, ownWords, project, projectDocuments, resolveDocument, languageCode])
+
+  // Made again as the episode or the folder's language changes.
+  const [own, setOwn] = useState<{ of: unknown; by: unknown; in: unknown; made?: PublishMade }>()
+  useEffect(() => {
+    let current = true
+    const settle = (made?: PublishMade) => current && setOwn({ of: doc, by: makeFiles, in: language, made })
+    void makeFiles?.({ document: doc, language, research }).then(settle, () => settle())
     return () => {
       current = false
     }
   }, [makeFiles, doc, language])
-  return made
+
+  const ready =
+    loaded?.of === projectDocuments &&
+    loaded.besides === doc.id &&
+    (!wanted || prep !== undefined) &&
+    (!makeFiles || (own?.of === doc && own.by === makeFiles && own.in === language))
+  return { resolveDocument, prepSheet, made: makeFiles && own?.made, ready }
+}
+
+/** Makes the folder that was asked for before everything in it had been read. */
+export function useFolderAskedFor(now: boolean, run: () => Promise<void>): void {
+  useEffect(() => {
+    if (now) void run()
+  }, [now, run])
 }
 
 /** One of them on the desk, for someone who may change the project (ADR 0236 §1.8). */
