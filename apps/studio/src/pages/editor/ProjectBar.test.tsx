@@ -75,13 +75,20 @@ describe('the project bar’s name', () => {
     expect(field()).toBeNull()
   })
 
-  it('opens the field with the name selected when the first save asks', () => {
+  it('shows the name in its field when the first save asks, and leaves the keyboard where it was', () => {
+    render()
+    const page = document.createElement('textarea')
+    document.body.append(page)
+    page.focus()
     render({ askForName: true })
     const input = field()
+    expect(document.activeElement).toBe(page)
+    page.remove()
     expect(input).not.toBeNull()
     expect(input?.value).toBe('YouTube video')
     expect(input?.getAttribute('aria-label')).toBe('Project name')
-    // Selected, so the first keystroke replaces the type's name rather than appending.
+    // Selected once the writer is in it, so the first keystroke replaces the type's name.
+    act(() => input?.focus())
     expect(input?.selectionStart).toBe(0)
     expect(input?.selectionEnd).toBe('YouTube video'.length)
   })

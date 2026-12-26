@@ -20,7 +20,7 @@ import { EditorPage } from './EditorPage'
  *
  * `project.test.ts` already pins the pure helpers (`projectIsNamed` / `withProjectNamed`
  * / `renameProject`) and `ProjectBar.test.tsx` already pins the field's own contract
- * (opens selected, Enter/Escape both answer). What neither covers is the WIRING: that an
+ * (it takes no keys, Enter/Escape both answer). What neither covers is the WIRING: that an
  * explicit save is what raises the ask, that it fires only once per unanswered project,
  * that answering it — by any route — is ONE write rather than the two racing writes the
  * fix replaced (the rename and the "they answered" flag were separate writes over one
@@ -177,9 +177,8 @@ describe('the first-save name, wired end to end', () => {
     const field = nameField()
     expect(field).not.toBeNull()
     expect(field?.value).toBe('YouTube video')
-    // Selected, so the first keystroke replaces the type's name rather than appending.
-    expect(field?.selectionStart).toBe(0)
-    expect(field?.selectionEnd).toBe('YouTube video'.length)
+    // The next words are the page's: the field is offered, never entered (ADR 0258).
+    expect(window.document.activeElement).not.toBe(field)
   })
 
   it('never asks for a plain document’s project — its title never matches a type’s label', async () => {

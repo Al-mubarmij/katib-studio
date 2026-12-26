@@ -43,14 +43,14 @@ import { PromiseStrip } from './PromiseStrip'
  *
  * THE NAME IS EDITABLE HERE, in place. Double-click it, exactly as in the Library —
  * one rename behaviour for the whole studio (`useInlineRename`). And when the writer
- * saves a project that is still called what its TYPE called it, the field opens by
- * itself with the name selected, ready to be typed over. That is the moment Word,
- * Pages and TextEdit ask for a name, and it is the only moment this studio has: a
- * project here is not a file that must exist on disk before you can type into it,
- * which is why Scrivener, Premiere and Resolve can ask up front and this cannot
- * without undoing ADR 0023's "a new project drops you straight into writing".
- * Non-modal, because everything here is (ADR 0003): the save already happened, the
- * field is a field, and ignoring it costs nothing.
+ * saves a project that is still called what its TYPE called it, the name shows in its
+ * field, as Google Docs shows a document's name in one at the top of the page. The caret
+ * stays in the writing (ADR 0258): the next words are the page's, and a click in the field
+ * selects the name, ready to be typed over. Creation is the wrong moment to ask: a project
+ * here is not a file that must exist on disk before you can type into it, which is why
+ * Scrivener, Premiere and Resolve can ask up front and this cannot without undoing ADR
+ * 0023's "a new project drops you straight into writing". Non-modal, because everything
+ * here is (ADR 0003): the save already happened, and ignoring the field costs nothing.
  */
 /**
  * WHERE THE LEADING SLOT GOES, AND WHAT IT IS CALLED (F6, C-045).
@@ -172,7 +172,7 @@ interface ProjectBarProps {
   /** What that line is called there (`PromiseStrip`'s `label`). */
   promiseLabel?: string
   promisePlaceholder?: boolean
-  /** Open the name for editing now — the writer just saved and it is still unnamed. */
+  /** Show the name in its field: the writer just saved and it is still unnamed. */
   askForName?: boolean
   /**
    * The writer answered, with the name they settled on — the words they typed, or the
@@ -215,13 +215,12 @@ export function ProjectBar({
     },
   )
   const edits = useWrites()
-  const { start, isEditing } = rename
+  const { offer, isEditing } = rename
   const documentName = useRef<HTMLButtonElement>(null)
 
-  // The ask itself: open the field and select what is in it, so the first keystroke
-  // replaces the type's name. It runs when `askForName` turns true — one save, one ask.
+  // The ask itself, when `askForName` turns true: one save, one ask.
   useEffect(() => {
-    if (askForName && !isEditing) start()
+    if (askForName && !isEditing) offer()
     // `isEditing` is deliberately not a dependency: re-opening the field the writer
     // just closed would trap them in it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -245,6 +244,7 @@ export function ProjectBar({
           value={rename.draft}
           aria-label="Project name"
           onChange={(event) => rename.setDraft(event.target.value)}
+          onFocus={(event) => event.target.select()}
           onKeyDown={rename.onKeyDown}
           onBlur={rename.commit}
         />

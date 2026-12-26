@@ -25,6 +25,8 @@ export interface InlineRename {
   inputRef: RefObject<HTMLInputElement | null>
   /** Open the field (pencil, double-click, or a freshly created row). */
   start: () => void
+  /** Show the field with the keyboard left where it is: the name is offered, not asked for. */
+  offer: () => void
   /** Keep the typed name (Enter, or clicking away). */
   commit: () => void
   /** Put the old name back (Escape). */
@@ -57,19 +59,23 @@ export function useInlineRename(
   const [draft, setDraft] = useState(value)
   const inputRef = useRef<HTMLInputElement | null>(null)
   const settledRef = useRef(false)
+  const offeredRef = useRef(false)
 
   useEffect(() => {
-    if (isEditing) {
+    if (isEditing && !offeredRef.current) {
       inputRef.current?.focus()
       inputRef.current?.select()
     }
   }, [isEditing])
 
-  function start() {
+  function open(offered: boolean) {
+    offeredRef.current = offered
     settledRef.current = false
     setDraft(value)
     setIsEditing(true)
   }
+  const start = () => open(false)
+  const offer = () => open(true)
 
   function commit() {
     if (settledRef.current) return
@@ -98,5 +104,5 @@ export function useInlineRename(
     }
   }
 
-  return { isEditing, draft, setDraft, inputRef, start, commit, cancel, onKeyDown }
+  return { isEditing, draft, setDraft, inputRef, start, offer, commit, cancel, onKeyDown }
 }
