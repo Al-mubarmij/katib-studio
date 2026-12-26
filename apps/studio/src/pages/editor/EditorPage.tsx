@@ -324,6 +324,11 @@ const PhoneProperties = lazy(() => import('@/pages/phone/propertiesSheet').then(
  *  finding's bar at the page's foot, fetched the first time a phone opens them. */
 const PhoneReview = lazy(() => import('@/pages/phone/reviewSheet').then((m) => ({ default: m.PhoneReview })))
 
+/** The room of a bar that is still being fetched, at the height it will have (`.phone-bar`,
+ *  `.tablet-sidebar-head`): without it the page dropped as the bar came, and a tap on a row under
+ *  it, in that moment, landed on nothing. A document's page on a phone keeps the room itself. */
+const barRoom = (height: string) => <div data-bar-room="" style={{ flex: 'none', height }} />
+
 /** A panel under 840 rises in its sheet; from 840 it is the desk's dock, as it stands. */
 function PanelFrame({ sheet, children }: { sheet: { title: string; closeLabel: string; onClose: () => void } | null; children: ReactNode }) {
   if (!sheet) return children
@@ -6775,7 +6780,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     more: buildMore ? (locals: readonly MenuBarAction[]) => buildMore('project', locals) : undefined,
   }
   const touchBar = touchShell ? (
-    <Suspense fallback={null}>
+    <Suspense fallback={isCompact && !onProjectScreen ? null : barRoom('calc(48px + env(safe-area-inset-top))')}>
       {onProjectScreen ? (
         <ProjectTopBar
           {...projectHead}
@@ -7199,7 +7204,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
             treeHold={tablet ? treeHold : undefined}
             head={
               touchShell && !isCompact ? (
-                <Suspense fallback={null}>
+                <Suspense fallback={barRoom('49px')}>
                   <SidebarHead {...projectHead} />
                 </Suspense>
               ) : undefined
