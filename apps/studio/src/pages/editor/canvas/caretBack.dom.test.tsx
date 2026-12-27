@@ -1,5 +1,5 @@
-/** One of the three ways the caret was lost as the page took the keyboard (`caretBack.ts`). The other two are
- *  the browser's own, and are checked in one (`e2e/firstWords.spec.ts`). */
+/** Two of the three ways the caret was lost as the page took the keyboard (`caretBack.ts`). The third is
+ *  the browser's own, and is checked in one, as these are (`e2e/firstWords.spec.ts`). */
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -95,6 +95,22 @@ describe('the caret stays where it was put', () => {
     act(() => page().focus())
     put(5)
     show(true)
+    expect(handle!.readInsertPoint()).toEqual({ sectionId: 'a', position: 5 })
+  })
+  it('when the press that gave the page the keyboard is told late', async () => {
+    // The browser's own word of it does not come in time.
+    const late = (event: Event) => event.isTrusted && event.stopImmediatePropagation()
+    document.addEventListener('selectionchange', late, true)
+    show(false)
+    act(() => {
+      page().dispatchEvent(new Event('touchstart', { bubbles: true }))
+      page().focus()
+    })
+    put(5)
+    // Longer than ProseMirror waits before it puts its own caret back.
+    await act(() => new Promise((done) => setTimeout(done, 60)))
+    document.removeEventListener('selectionchange', late, true)
+    expect(getSelection()!.anchorOffset).toBe(5)
     expect(handle!.readInsertPoint()).toEqual({ sectionId: 'a', position: 5 })
   })
 })
