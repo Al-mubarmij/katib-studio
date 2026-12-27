@@ -37,6 +37,9 @@ keeps the reasons above and changes the form.
 - That stroke is the one line of the page. It is the reading line in the prompter, the ground the frames stand on, the rule under the newsletter's headline, and then it fills out into the folder.
 - Each word the visitor typed is one object that travels from scene to scene with the scroll. Nothing is repeated down the page, so the big heading on every section is gone.
 - Arabic is set in Amiri. The identity names Noto Naskh Arabic, so this is a proposal for the owner to rule on.
+- The picture follows the scroll on a damped spring. When the hand stops between two scenes, the picture goes on in the same direction to the next one, and the page's own scroll is not moved.
+- Everything shown can be used: the word can be pulled, the prompter plays at a speed the visitor sets and starts from any word, a click gives a frame another line, the folder's files open, and typing works without clicking first.
+- Measured with the processor slowed four times: 60 frames a second at 1440 and at 390 wide, in Chromium. It has not been tried on a real phone or in Safari.
 - With reduced motion on, the scenes change without travel. A page of more than 90 words shows its first 90.
 
 ## What it removes
