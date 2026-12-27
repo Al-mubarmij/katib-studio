@@ -1512,7 +1512,12 @@ interface CommitOptions {
    * provider-side typing run.
    */
   historyNavigation?: boolean
+  /** The section a shared document's step moved. The document itself is unchanged: the server moves it. */
+  move?: SectionMoved
 }
+
+/** A section moved in a shared document, and what it stood before and stands before now. */
+type SectionMoved = readonly [id: string, was: string | null, now: string | null]
 
 /** What a caller may say about an edit it is making. */
 export interface EditOptions {
@@ -2103,8 +2108,9 @@ export function StudioProvider({
   const undoRef = useRef<UndoStack<EditSnapshot>>(emptyUndoStack())
   // In a shared document a step takes back only its own change (S-6b; ADR 0236 §4): for each
   // snapshot on either pile, the change a move landing on it makes, from one state to the
-  // other (`ownChange.ts`). Kept beside the piles so `undoStack.ts` stays plain data.
-  const ownChangesRef = useRef(new WeakMap<EditSnapshot, { from: EditSnapshot; to: EditSnapshot }>())
+  // other (`ownChange.ts`). Kept beside the piles so `undoStack.ts` stays plain data. A section
+  // moved is asked of the server, so its undo asks for the way back in the same way.
+  const ownChangesRef = useRef(new WeakMap<EditSnapshot, { from: EditSnapshot; to: EditSnapshot; move?: SectionMoved }>())
   // The writing canvas's own history, while one is mounted (ADR 0014 stage 3). Read
   // live — its depth changes on every history event, and asking it costs nothing.
   const canvasHistoryRef = useRef<CanvasHistory | null>(null)
@@ -2190,7 +2196,7 @@ export function StudioProvider({
    */
   const commitSnapshot = useCallback(
     (before: SnapshotInput, next: SnapshotInput, options: CommitOptions = {}) => {
-      const { coalesceKey, record = true, historyNavigation = false } = options
+      const { coalesceKey, record = true, historyNavigation = false, move } = options
       const earlier = undoRef.current.past.at(-1)
       let top: EditSnapshot | undefined
       if (record) {
@@ -2217,6 +2223,7 @@ export function StudioProvider({
           ownChangesRef.current.set(top, {
             from: { ...top, ...next, cuts: next.cuts ?? listCuts(next.doc.id), project: next.project ?? projectOf(next.doc) },
             to: top,
+            move,
           })
         }
       } else {
@@ -4957,16 +4964,16 @@ export function StudioProvider({
       // section before that one", and comes back as the server's steps (ADR 0236 §4,
       // "Moves"); nothing moves here until it does.
       const cur = activeDocRef.current
-      if (cur) {
-        const order = reorderSectionsPure(cur, fromId, toId).sections.map((section) => section.id)
-        const at = order.indexOf(fromId)
-        if (at !== -1 && order.join() !== cur.sections.map((section) => section.id).join()) {
-          if (live.moveSection(cur.id, fromId, order[at + 1] ?? null)) return
-        }
+      if (!cur) return
+      const next = reorderSectionsPure(cur, fromId, toId)
+      const after = ({ sections }: StudioDocument) => sections[sections.findIndex(({ id }) => id === fromId) + 1]?.id ?? null
+      if (next !== cur && live.moveSection(cur.id, fromId, after(next))) {
+        commitEdit(cur, cur, { move: [fromId, after(cur), after(next)] })
+        return
       }
-      applyEdit((cur) => reorderSectionsPure(cur, fromId, toId))
+      applyEdit(() => next)
     },
-    [applyEdit, live],
+    [applyEdit, commitEdit, live],
   )
 
   /**
@@ -6054,11 +6061,12 @@ export function StudioProvider({
       // stays, and the snapshot put on the other pile moves that same change back again.
       const change = live.saveState(current.id) !== null ? ownChangesRef.current.get(target) : undefined
       if (change) {
-        const { from, to } = change
+        const { from, to, move } = change
         filed = rebaseChange(here.takes, from.takes, to.takes)
         filedCuts = rebaseChange(here.cuts, from.cuts, to.cuts)
         filedProject = here.project && from.project && to.project ? rebaseChange(here.project, from.project, to.project) : here.project
-        ownChangesRef.current.set(here, { from: to, to: from })
+        ownChangesRef.current.set(here, { from: to, to: from, move })
+        if (move) live.moveSection(current.id, move[0], move[back ? 1 : 2])
       }
       try {
         if (JSON.stringify(here.cuts) !== JSON.stringify(filedCuts)) {

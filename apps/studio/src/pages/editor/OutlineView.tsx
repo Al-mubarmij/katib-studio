@@ -15,6 +15,7 @@ import {
   formatMinutes,
   isSpokenSurface,
   partLength,
+  partTitle,
   plansLengths,
   sectionMinutes,
   readTotal,
@@ -155,7 +156,7 @@ export function OutlineView({ document: activeDocument, format: activeFormat, ma
     return sections.map((section, index) => ({
       section,
       index,
-      label: section.title.trim() || 'Untitled section',
+      label: partTitle(section, sections, activeFormat) || 'Untitled section',
       role: marker(section),
       line: openingLine(section.body),
       words: countWords(section.body),

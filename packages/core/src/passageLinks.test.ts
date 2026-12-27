@@ -4,7 +4,6 @@ import {
   addRangeComment,
   duplicateDocument,
   markPassage,
-  markedPassageIntegrity,
   materialPassageLinkIntegrity,
   passageLinksForMaterial,
   passageLinksForSection,
@@ -15,6 +14,7 @@ import {
   updateSection,
   type StudioDocument,
 } from './document'
+import { markedPassageIntegrity } from './ktb'
 import { insertPassageIntoSection } from './exactQuotes'
 import { removeMaterial } from './materialRemoval'
 import { toMarkdown, toPlainText } from './textExports'

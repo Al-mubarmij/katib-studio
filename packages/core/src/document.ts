@@ -254,6 +254,9 @@ export interface Section {
   mustSay?: string
   /** What is heard as this part starts (ADR 0238). Read it through `soundCueOf`. */
   soundCue?: string
+  /** What its words say, for a person who does not read their language (ADR 0258). Read it through
+   *  `meaningOf`. */
+  meaning?: string
   /** Its place among the parts that go first when an episode is too long (ADR 0238). Read it
    *  through `cutFirst` (`runOfShow.ts`). */
   cutRank?: number
@@ -1882,11 +1885,6 @@ export interface MarkedPassageStamp {
   now: string
 }
 
-export interface MarkedPassageIntegrityIssue {
-  index: number
-  reason: 'duplicate-id' | 'owner' | 'keywords' | 'range' | 'quote' | 'context' | 'state' | 'timestamp'
-}
-
 /**
  * Mark a passage of one Material with a keyword, or add the keyword to the mark that
  * already covers those exact words. Returns the same document when the words cannot be
@@ -1969,31 +1967,6 @@ export function reanchorMarkedPassagesForMaterial(
     return { ...passage, material }
   })
   return changed ? { ...doc, markedPassages } : doc
-}
-
-/** Every structural problem in this document's marked passages — what `.ktb` validation refuses. */
-export function markedPassageIntegrity(doc: StudioDocument): MarkedPassageIntegrityIssue[] {
-  const issues: MarkedPassageIntegrityIssue[] = []
-  const ids = new Set<string>()
-  const materials = new Map((doc.materials ?? []).map((item) => [item.id, item]))
-  for (const [index, passage] of (doc.markedPassages ?? []).entries()) {
-    if (!passage.id?.trim() || ids.has(passage.id)) issues.push({ index, reason: 'duplicate-id' })
-    else ids.add(passage.id)
-    if (!isValidIsoTimestamp(passage.createdAt)) issues.push({ index, reason: 'timestamp' })
-    const words = passage.keywords ?? []
-    if (words.length === 0 || words.some((word) => !word.trim()) || new Set(words).size !== words.length) {
-      issues.push({ index, reason: 'keywords' })
-    }
-    const anchor = passage.material
-    if (!anchor?.id?.trim() || ids.has(anchor.id)) issues.push({ index, reason: 'duplicate-id' })
-    else ids.add(anchor.id)
-    const ownerText = materials.get(anchor?.materialId)?.body
-    if (ownerText === undefined) issues.push({ index, reason: 'owner' })
-    for (const issue of durableTextRangeIntegrity(anchor, ownerText)) {
-      issues.push({ index, reason: issue === 'id' ? 'duplicate-id' : issue })
-    }
-  }
-  return issues
 }
 
 /**

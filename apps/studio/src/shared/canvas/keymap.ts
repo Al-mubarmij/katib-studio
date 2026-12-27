@@ -41,6 +41,10 @@
  *    delete, and the writer holding the key cannot tell which they are about to get —
  *    which is the very loss this refusal was written to prevent.
  *
+ *    A NUMBERED ROW IS THE EXCEPTION (ADR 0258 §11): in a carousel's slide, Return on an
+ *    empty line starts the next slide and Backspace takes an empty one away. The type's own
+ *    page answers those two keys before this file (`calendar/slideRows.ts`).
+ *
  *  · Delete at the end of a section refuses for the same reason, in the other direction.
  *
  *    BOTH REFUSALS HOLD FOR EVERY SIZE OF DELETE (VD-1, ADR 0257). A word or a line at a

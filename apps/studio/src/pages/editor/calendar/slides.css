@@ -1,0 +1,86 @@
+/* A carousel's slides in its feed and the strip of them under it (ADR 0258; drawing 03). */
+.feed-slide__words {
+  overflow: hidden;
+  max-block-size: 100%;
+  inline-size: 100%;
+  font-size: var(--w-text-title);
+  text-align: center;
+}
+.feed-slide__words p,
+.feed-thumb__words p {
+  margin: 0;
+  text-align: center;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.feed-slide__words p + p {
+  margin-block-start: 0.5em;
+}
+/* Bold is the word to make big. */
+.feed-slide__words strong {
+  font-size: 1.7em;
+  font-weight: 650;
+}
+.feed-slide__place {
+  position: absolute;
+  inset-block-start: var(--w-space-3);
+  inset-inline-end: var(--w-space-3);
+  padding: 2px var(--w-space-2);
+  border-radius: var(--w-radius-full);
+  background-color: var(--w-surface-card);
+  color: var(--w-ink-primary);
+  font-variant-numeric: tabular-nums;
+}
+.feed-dots {
+  display: flex;
+  justify-content: center;
+  gap: var(--w-space-1);
+  padding-block-start: var(--w-space-3);
+}
+.feed-dot {
+  inline-size: 6px;
+  block-size: 6px;
+  border-radius: var(--w-radius-full);
+  background-color: var(--w-line-strong);
+}
+.feed-dot.is-open {
+  background-color: var(--w-accent-nile);
+}
+.feed-strip {
+  display: flex;
+  gap: var(--w-space-1);
+  overflow-x: auto;
+  padding: 3px;
+  scrollbar-width: thin;
+}
+.feed-thumb {
+  flex: none;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  inline-size: 46px;
+  block-size: 58px;
+  padding: 2px;
+  border: 0;
+  border-radius: var(--w-radius-control);
+  background-color: var(--w-surface-sunken);
+  color: var(--w-ink-primary);
+  cursor: pointer;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.feed-thumb[aria-current] {
+  outline: 2px solid var(--w-accent-nile);
+}
+.feed-thumb:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 1px;
+}
+.feed-thumb__words {
+  overflow: hidden;
+  max-block-size: 100%;
+  inline-size: 100%;
+  font-family: var(--w-font-reading);
+  font-size: 7px;
+  line-height: 1.4;
+}

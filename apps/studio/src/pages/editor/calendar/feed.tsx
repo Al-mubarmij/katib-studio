@@ -8,6 +8,7 @@ import type { TypeParts, TypeRowProps } from '../typeParts'
 const FEED = 'feed'
 const FeedPane = lazy(() => import('./FeedPane').then((m) => ({ default: m.FeedPane })))
 const PostCounts = lazy(() => import('./PostCounts').then((m) => ({ default: m.PostCounts })))
+const LayoutCard = lazy(() => import('./PostCounts').then((m) => ({ default: m.LayoutCard })))
 const CopyPostRow = lazy(() => import('./PostCounts').then((m) => ({ default: m.CopyPostRow })))
 
 type Pane = NonNullable<TypeParts['pane']>
@@ -29,6 +30,16 @@ export const CountsRow = (props: TypeRowProps) =>
       <PostCounts {...props} />
     </Suspense>
   ) : null
+
+/** On a part that is laid out in a picture: what a person who designs it is told. */
+export const LayoutRow = ({ section, ...props }: TypeRowProps) => {
+  const slot = section && props.format.structureTemplate.find(({ role, meaning }) => meaning && role === section.role)
+  return slot ? (
+    <Suspense fallback={null}>
+      <LayoutCard key={section.id} {...props} section={section} words={slot.meaning!} />
+    </Suspense>
+  ) : null
+}
 
 /** On a post whose parts are posts of their own, a thread's. */
 export const CopyRow = ({ section, ...props }: TypeRowProps) =>

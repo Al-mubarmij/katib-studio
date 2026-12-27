@@ -51,6 +51,9 @@ import {
   findMatches,
   documentCharacterCount,
   formatLengthFigure,
+  rowsCounted,
+  rowSlotOf,
+  withRowsNamed,
   formatPlanned,
   plansLengths,
   briefField,
@@ -3021,7 +3024,9 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   /** Add a section, then reveal it — the one route every "+" in the studio takes. */
   const addSectionAndReveal = useCallback(
     (afterId?: string, role?: string) => {
-      const id = addSection(afterId, role)
+      // After a numbered row, another of them.
+      const { activeDocument: page, activeFormat: format } = studioRef.current
+      const id = addSection(afterId, role ?? rowSlotOf(format, page?.sections.find((section) => section.id === afterId) ?? {})?.role)
       if (id) revealSection(id)
     },
     [addSection, revealSection],
@@ -3175,8 +3180,10 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
       // A finger puts in several with the sheet up, and the keyboard would take its place.
       if (isCompact) revealSection(sectionId, { at: start, to: end, title, pulse: false })
     },
+    moveSection: moveSectionAndShow,
+    studio: () => studioRef.current,
     parts: closedParts,
-  }), [projectView, ownLens, showOwnLens, ownPane, standing, locateSectionInDocument, revealInProperties, isCompact, revealSection, closedParts])
+  }), [moveSectionAndShow, projectView, ownLens, showOwnLens, ownPane, standing, locateSectionInDocument, revealInProperties, isCompact, revealSection, closedParts])
   const type = useMemo(() => (typeParts ? { parts: typeParts, acts: typeActs } : null), [typeParts, typeActs])
   const previewing = standing === null ? previewLens : projectView === null && ownPane === standing
   const pressPreview = useCallback(
@@ -4031,6 +4038,8 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   }, [activeProjectType, publishScopeDocuments, liveDocument.id])
   jobPlanRef.current = jobPlan
 
+  // Its parts as a list names them: a slide with no title of its own is "Slide 3".
+  const namedParts = useMemo(() => activeDocument && withRowsNamed(activeDocument, activeFormat).sections, [activeDocument, activeFormat])
   // What the tree reads, less what is expanded: the desk's tree and a phone's project screen
   // are built from the one input, so the two never name different things.
   const treeInput = useMemo<Omit<ProjectTreeInput, 'expanded'> | null>(
@@ -4041,7 +4050,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
             documents: projectDocuments,
             unsaved,
             activeDocumentId: activeDocument.id,
-            sections: activeDocument.sections,
+            sections: namedParts!,
             closedParts,
             partNotes,
             roleLabels: sectionRoleLabels,
@@ -4087,6 +4096,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
       documentDeliverableNodes,
       packagingProfile,
       activeFormat,
+      namedParts,
       activeDeliverableId,
       activeMaterialId,
       materialUsage,
@@ -6066,7 +6076,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   // Named down to plain values first, so the bridge is only rebuilt when something a
   // command can actually see has changed (not on every keystroke).
   const selectedId = selectedSection?.id ?? null
-  const selectedTitle = selectedSection?.title ?? ''
+  const selectedTitle = namedParts?.find(({ id }) => id === selectedId)?.title ?? ''
   // A boolean, recomputed per render (cheap) and compared by VALUE in the deps below —
   // so ordinary typing in a non-empty section no longer rebuilds the bridge (ADR 0153).
   const selectedHasContent = (selectedSection?.body ?? '').trim().length > 0
@@ -6564,10 +6574,11 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   // The section count goes with it because a thread is measured in POSTS, and one section is
   // one post (ADR 0038). Every other unit ignores it.
   const planned = plansLengths(activeFormat)
-  const readout =
+  const figure =
     planned || (unit === 'words' && !statesAPace(activeFormat))
       ? formatPlanned(activeDocument, activeFormat, wordCount, runtimeMinutes)
       : formatLengthFigure(wordCount, runtimeMinutes, unit, activeDocument.sections.length, characterCount)
+  const readout = [rowsCounted(activeDocument, activeFormat), figure].filter(Boolean).join(' · ')
   // The Outline's head line leads with the same numbers, the format's own unit first
   // (ADR 0250; the phone design's Part 2, decision 3), and its header's menu is built here,
   // where the registry's rows are.
@@ -7028,7 +7039,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
           onJumpScreenNote: (note: ScreenNote) => locateSection(note.anchor.sectionId),
           shotRows: deliverables ? shotListRows(activeDocument, deliverables).filter((row) => row.detached) : [],
           onJumpShotRow: (row: { sectionId: string }) => locateSection(row.sectionId),
-          sections: activeDocument.sections,
+          sections: namedParts!,
           format: activeFormat,
           document: activeDocument,
           takes,
@@ -7434,6 +7445,8 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
           <Suspense fallback={null}>
           <Beside
             shown={ownPane ?? ''}
+            section={selectedSectionId}
+            onPick={setPickedSectionId}
             otherRows={typeParts?.pane?.rows(typeActs, activeFormat, studio)}
             documentWord={documentWord}
             material={besideMaterial}

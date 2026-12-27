@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { jobKeywordPlaces, renameKeywordInDocuments } from './renameKeyword'
-import { markedPassageIntegrity, type MarkedPassage, type StudioDocument } from './document'
+import type { MarkedPassage, StudioDocument } from './document'
+import { markedPassageIntegrity } from './ktb'
 import { captureDurableTextRange } from './textRange'
 
 /**

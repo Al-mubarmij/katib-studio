@@ -7,14 +7,16 @@
  * Precedent: `reference/patterns/a-post-as-the-feed-draws-it.md`, in the Inspector's own rows, and on a
  * phone those of `reference/patterns/rows-and-lists-on-a-phone.md`.
  */
-import { capCount, capSentence, type CapCount, type LengthCap, type Section } from '@katib/core'
+import { capCount, capSentence, handoffNoteOf, meaningOf, setPartNote, type CapCount, type LengthCap, type Section, type SectionSlot } from '@katib/core'
 import { hashtagsIn, mentionsIn } from '@katib/core/postText'
 import { chromeCount } from '@katib/core'
 import { placeOf } from '@katib/packs/posts'
 import { errorNotice, infoNotice } from '@/features/session/notice'
 import { useStudio } from '@/features/session/StudioProvider'
-import { FactRow } from '@/shared/phone/controls'
+import { FactRow, PhoneField } from '@/shared/phone/controls'
 import { ListGroup, ListRow } from '@/shared/phone/rows'
+import { autoDir } from '@katib/ui'
+import { useWrites } from '@/shared/projectLimit'
 import type { TypeRowProps } from '../typeParts'
 import { Row } from '../typeViews/facts'
 import { asItGoesOut, postText, xCount } from './asPasted'
@@ -59,13 +61,18 @@ export function PostCounts({ document, format, push }: TypeRowProps) {
     const section = cap && !slot.cap && out.sections.find(({ role }) => role === slot.role)
     return section ? [{ role: slot.role, label: slot.label, cap, text: postText(out, section) }] : []
   })
-  if (!counts || parts.length === 0) return null
+  const rows = format.structureTemplate.flatMap(({ role, rows: named }) => {
+    const cap = named && counts?.many?.[role]
+    const used = out.sections.filter((section) => section.role === role).length
+    return cap && used > 0 ? [{ label: named.many, value: many(used, cap) }] : []
+  })
+  if (parts.length + rows.length === 0) return null
   const words = parts.find(({ role }) => role === 'caption' || role === 'words')
-  const tags = words ? ([['Hashtags', hashtagsIn(words.text).length, counts.hashtags], ['Mentions', mentionsIn(words.text).length, counts.mentions]] as const) : []
-  const rows = parts.flatMap(({ role, label, cap, text }) => [
+  const tags = words && counts ? ([['Hashtags', hashtagsIn(words.text).length, counts.hashtags], ['Mentions', mentionsIn(words.text).length, counts.mentions]] as const) : []
+  rows.push(...parts.flatMap(({ role, label, cap, text }) => [
     { label, value: against(capCount(text, cap, xCount), ' characters') },
     ...(role === words?.role ? tags.flatMap(([tag, used, most]) => (used > 0 && most ? [{ label: tag, value: many(used, most) }] : [])) : []),
-  ])
+  ]))
   const copy = words && <CopyButton text={words.text} what={words.role === 'words' ? 'Post' : 'Caption'} push={push} />
   if (push)
     return (
@@ -95,4 +102,35 @@ export function CopyPostRow({ document, section, push }: TypeRowProps & { sectio
   const out = asItGoesOut(document, activeProject)
   const post = out.sections.find(({ id }) => id === section.id)
   return <CopyButton text={post ? postText(out, post) : ''} what="Post" push={push} />
+}
+
+/** What a person who lays the words out is told of them: what they mean, for one who cannot read them,
+ *  and the notes. Both go on the sheet they are sent (`core/slideSheet.ts`). */
+export function LayoutCard({ document, section, push, words: { card, label } }: TypeRowProps & { section: Section; words: NonNullable<SectionSlot['meaning']> }) {
+  const { changeDocument, setHandoffNote } = useStudio()
+  const edits = useWrites()
+  const fields = [
+    { name: label, value: meaningOf(section), keep: (text: string) => void changeDocument(document.id, (doc) => setPartNote(doc, section.id, 'meaning', text), `meaning:${section.id}`) },
+    { name: 'Notes', value: handoffNoteOf(section), keep: (text: string) => setHandoffNote(section.id, text) },
+  ]
+  if (push)
+    return (
+      <section className="phone-group phone-properties__note">
+        <h2 className="phone-group__heading">{card}</h2>
+        {fields.map(({ name, value, keep }) => (
+          <PhoneField key={name} label={name} multiline value={value} onChange={keep} />
+        ))}
+      </section>
+    )
+  return (
+    <section className="ed-insp-card" aria-label={card}>
+      <h3 className="w-card-title ed-insp-card-title">{card}</h3>
+      {fields.map(({ name, value, keep }) => (
+        <label key={name} className="cal-told">
+          <span className="w-label">{name}</span>
+          <textarea className="ed-input ed-insp-note-input" rows={2} value={value} {...autoDir(value)} {...edits.type((event) => keep(event.target.value))} />
+        </label>
+      ))}
+    </section>
+  )
 }

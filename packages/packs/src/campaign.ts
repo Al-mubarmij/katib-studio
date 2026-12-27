@@ -20,7 +20,7 @@ import {
 import { ARABIC_REGISTERS, CALENDARS, NUMERAL_SYSTEMS, SCRIPT_NUMERALS, WRITTEN_LANGUAGES, type DeliverablesProfile } from './deliverableSpecs'
 import { READER_AWARENESS_LADDER } from './ladders'
 import type { TypeData } from './lateTypes'
-import { CALENDAR_ITEM, CALENDAR_NODE, CAMPAIGN_FRAMES, CAMPAIGN_WORDS, POST_FORMATS } from './posts'
+import { CALENDAR_ITEM, CALENDAR_NODE, CAMPAIGN_FRAMES, CAMPAIGN_WORDS, POST_FORMATS, SLIDES_ITEM } from './posts'
 import type { ProjectType } from './projectTypes'
 
 export * from './campaignFormats'
@@ -610,6 +610,7 @@ export const CAMPAIGN_PUBLISH_RECIPE: PublishRecipe = {
       ],
     },
     CALENDAR_ITEM,
+    SLIDES_ITEM,
     // ---- the writer's own material. Declared, named, and OFF. -----------------
     {
       id: 'brief',
@@ -686,7 +687,7 @@ export const CAMPAIGN_PUBLISH_RECIPE: PublishRecipe = {
     // campaign it said which of the client's people had been overruled.
     { id: 'client', label: 'For the client', itemIds: ['copy', 'options'] },
     // The words with their notes. Nothing of the writer's own.
-    { id: 'designer', label: 'For the designer', itemIds: ['copy'] },
+    { id: 'designer', label: 'For the designer', itemIds: ['copy', 'slides'] },
     { id: 'developer', label: 'For the developer', itemIds: ['copy', 'strings'] },
   ],
   // The same two the video states, for the same two reasons — a campaign's cuts and saved

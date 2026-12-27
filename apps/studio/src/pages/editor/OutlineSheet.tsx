@@ -46,6 +46,7 @@ import {
   isSpokenSurface,
   openingLine,
   partLength,
+  partTitle,
   plansLengths,
   runtimeMinutesForText,
   runtimeTargetOf,
@@ -188,10 +189,12 @@ export function CanvasOutlineSheet({ sections, threads, info, promises, heldBeat
           payoff: (promise?.payoffs ?? 0) > 0,
           heldBeats: heldBeats.find((entry) => entry.sectionId === section.id)?.count ?? 0,
         }
+        const title = partTitle(section, sections, activeFormat)
         return {
           id: section.id,
-          line: lineWithRead(facts ? line.words({ ...facts, typeLine: undefined }, marks) : { role: '', tags: [], facts: [] }, section),
-          title: section.title.trim() || 'Untitled section',
+          // A row called by its kind and number has them for its title, so the line does not say them again.
+          line: lineWithRead(facts ? line.words({ ...facts, typeLine: undefined, roleWord: title === section.title.trim() ? facts.roleWord : '' }, marks) : { role: '', tags: [], facts: [] }, section),
+          title: facts?.label ?? title,
           opening: openingLine(section.body),
           length: activeDocument && plansLengths(activeFormat) ? partTime(activeDocument, section, activeFormat, tempo) : spoken ? formatSeconds(runtimeMinutesForText(section.body, tempo) * 60) : `${chromeCount(countWords(section.body))} words`,
         }

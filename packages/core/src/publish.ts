@@ -401,6 +401,14 @@ export interface PublishContext {
 export interface PublishMade {
   files: Readonly<Record<string, string | Uint8Array>>
   why?: Readonly<Record<string, string>>
+  /** The same for one document of several, by its id: a carousel's own slides (ADR 0258). */
+  of?: Readonly<Record<string, Omit<PublishMade, 'of'>>>
+}
+
+/** What was made for one of the folder's documents, with what was made for them all. */
+export function madeFor(made: PublishMade | undefined, documentId: string): PublishMade | undefined {
+  const own = made?.of?.[documentId]
+  return own ? { files: { ...made?.files, ...own.files }, why: { ...made?.why, ...own.why } } : made
 }
 
 type PublishSerializer = (context: PublishContext) => string
@@ -1897,6 +1905,8 @@ export function publishPreflight(options: PublishPreflightOptions): PublishPrefl
   for (const item of options.recipe.items) {
     if (!options.selection.has(item.id)) continue
     if (publishItemHasContent(item, options.context)) continue
+    // What the type makes is made for the documents that have it, and is no gap in the others.
+    if (item.files.some(({ made }) => made)) continue
     findings.push({
       id: `empty:${item.id}`,
       kind: 'empty-selected',

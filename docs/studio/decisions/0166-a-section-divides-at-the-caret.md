@@ -234,6 +234,8 @@ a justification that has gone stale. **The owner overturns either decision in on
 — a chord is one field on the registry row, and lifting the refusals is deleting two
 entries from one keymap.
 
+**A numbered row is the exception** (ADR 0258 §11, 2026-12-26). A carousel's slide is a section that is one line of a list, and in a list Return on an empty line and Backspace in an empty item are the writer's own keys. So Return on an empty line of a slide starts the next slide, and Backspace in a slide with nothing in it takes it away; with words in it Backspace still refuses, so neither meaning is a guess. Which parts are rows is the Format's record. Every other section keeps both refusals.
+
 ## Stated limits
 
 1. **A join orphans the second section's takes.** Takes are filed against a `TakeAnchor`

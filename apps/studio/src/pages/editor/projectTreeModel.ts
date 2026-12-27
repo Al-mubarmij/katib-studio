@@ -784,10 +784,10 @@ function pushDocumentGroups(
       // metadata column beside the title" (Scrivener shows Label and Status that way,
       // as plain words). It only appears when the writer's title says something
       // DIFFERENT, so the outline never reads "Hook Hook" down the whole page — the
-      // same rule the manuscript's own section marker follows.
+      // same rule the manuscript's own section marker follows. A numbered row's is "Slide 3".
       const role = section.role ? input.roleLabels[section.role] : undefined
       const note =
-        role && role.trim().toLowerCase() !== section.title.trim().toLowerCase()
+        role && role.trim().toLowerCase() !== section.title.trim().toLowerCase().replace(/ \d+$/, '')
           ? role
           : undefined
       push({

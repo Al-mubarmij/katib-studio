@@ -473,7 +473,9 @@ export function chromePlugin(box: ChromeBox): Plugin {
         if (picked !== null && !commentHolds(doc, chrome, picked, selection.from, selection.to)) chrome.onReleaseComment?.()
       },
     }),
+    appendTransaction: (_steps, was, state) => box.current.own?.settle?.(was, state),
     props: {
+      handleKeyDown: (view, event) => box.current.own?.keys?.(view, event),
       /**
        * TWO THINGS A PRESS ON THE PAGE MEANS, both claimed here because the editor's own
        * DOM is where they happen (N1).

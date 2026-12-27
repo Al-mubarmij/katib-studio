@@ -4,7 +4,7 @@
 - **Date:** 2026-12-26
 - **Numbering:** 0258, claimed on the `adr-numbers` ledger before this ADR was written (ADR 0185).
 - **Builds on:** ADR 0158 (the Campaign), ADR 0002 and ADR 0222 §7 (a type's instruments are its own, declared as data), ADR 0011 (nothing saves itself in a writer's own project), ADR 0224 (the pillars), ADR 0232 (Side by side), ADR 0233 (the preview frames), ADR 0236 (shared projects), ADR 0237 (every surface copies a pattern record), ADR 0238 (an episode's stage, the run of show).
-- **Amends:** ADR 0208 (X's count is X's own) · ADR 0233 (a frame may be a post's, travels with its type, and needs no note) · ADR 0205 (a Campaign now holds dates, on its posts; the Sequence still holds none) · ADR 0030 (Reel is Instagram's name for one kind of post; the video's own word stays Short) · ADR 0214 (Caption and Bio leave the Line sheet's Add section menu; a sheet that has them keeps them).
+- **Amends:** ADR 0166 §8 (Return on an empty line starts the next numbered row, and Backspace takes an empty one away) · ADR 0208 (X's count is X's own) · ADR 0233 (a frame may be a post's, travels with its type, and needs no note) · ADR 0205 (a Campaign now holds dates, on its posts; the Sequence still holds none) · ADR 0030 (Reel is Instagram's name for one kind of post; the video's own word stays Short) · ADR 0214 (Caption and Bio leave the Line sheet's Add section menu; a sheet that has them keeps them).
 - **Evidence:** `reference/social-media-in-the-campaign-2026-12-26.md`, the design with its ten drawings, its journeys and its sources; `reference/copywriting-studio/08-one-real-job.md`, the job it serves; `research/social-caption-published-limits.md`.
 
 ## Context
@@ -29,6 +29,14 @@ A Campaign could write a thread and a caption's lines, and nothing knew that a c
     - **Hand off** names a post with a picture and no alt text.
     - Nothing new is stored. The words are sections, the limits are the pack's, and whether the feed is closed is the device's.
 
+11. **A carousel is written slide by slide on the page.** A slide is a section, as a thread's post is, so everything a section has it has. The Format says that a part is a numbered row (`SectionSlot.rows`, `packs/src/posts.ts`) and the page draws it as a line: its number at the side the slides are read from, its words counted at the other. The number is drawn and never written, so nothing keeps it and nothing has to change it.
+    - **Return on an empty line starts the next slide,** and Backspace in an empty one takes it away. These are the two keys ADR 0166 §8 refuses; a row is the exception it names. Shift and Return break a line.
+    - **A slide is moved by one act** by its number on the page, in the strip under the picture, by ⌃⌘↑ and ⌃⌘↓, and by touch, held in the strip or by its handle in a phone's Outline. The desk's tree lists no posts (point 2), so it is not one of the ways. One Undo takes it back, in a shared project too, where until now a moved section of any kind could not be undone: the server is asked for the way back as it was for the way there.
+    - **The slides run from the side of the language they are written in,** and the strip, the dots and the arrow keys with them; the caption's language has no say. How Instagram orders slides for an Arabic reader was not found, and nothing on screen claims it.
+    - **Bold is the word to make big.** The feed and the sheet draw it so. No second mark was made for it.
+    - **Stored:** one field, `Section.meaning`, what the words mean for a person who cannot read them. It is written under For the designer with the studio's own Notes, on every part the pack marks: a slide, the words on a picture. It travels as the notes do, stays with the first of a slide divided, and both are kept, one after the other, where two are joined. In a shared project it is one value of the section, so the last to write it is kept; a slide moved by two people at once stands in one place for both, and none is doubled.
+    - **The slide sheet** is two files in Hand off for each carousel and each picture with words, `slides-for-the-designer.html` and `.docx`, in the project's language: every slide in order with its lines and its big word, what it means, the same slide in the other language where Translations holds one, and the notes. The caption is not on it.
+
 ## Units
 
 One commit each, with its log line and its walk in both languages at the desk, on a tablet and on a phone. The design's part f says what each one is checked on.
@@ -36,9 +44,9 @@ One commit each, with its log line and its walk in both languages at the desk, o
 | Unit | What it is |
 |---|---|
 | C10-1 | Points 6 and 7, for every page of every type and of the Campaign. **Landed 2026-12-26** |
-| C10-2 | The month: kinds, day, hour, stage, the Calendar, Start post, `calendar.csv`. **Landed 2026-12-26;** a Carousel and a film are written with their parts as sections until C10-4 and C10-5 |
+| C10-2 | The month: kinds, day, hour, stage, the Calendar, Start post, `calendar.csv`. **Landed 2026-12-26;** a film is written with its parts as sections until C10-5 |
 | C10-3 | Point 10. **Landed 2026-12-26** for Instagram's Post and Reel, X's Post and Thread, TikTok's Video and Snapchat's Spotlight; Stories have no feed |
-| C10-4 | Carousels, and the slide sheet |
+| C10-4 | Point 11. **Landed 2026-12-26** for Instagram's Carousel, and the sheet for the words on a Post's picture too |
 | C10-5 | Films and stories, and the filming page |
 | C10-6 | Find in project, Put on hold |
 | C10-7 | The posting sheet, and Published coming back (the pages server is deployed) |

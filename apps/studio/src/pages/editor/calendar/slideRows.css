@@ -1,0 +1,182 @@
+/*
+ * A carousel's slides on the page (ADR 0258; drawing 03): a line each between hairlines, the number in a
+ * column of its own at the side the slides are read from, the words counted at the other. Fetched with
+ * a Campaign.
+ */
+.pc-editor[contenteditable] > .pc-section.sl-row[data-side] {
+  --sl-number: 44px;
+  --sl-line: calc(var(--w-reading-size) * var(--w-reading-leading));
+  isolation: isolate;
+  margin-block: 0;
+  padding-block: var(--w-space-3);
+  padding-inline: var(--sl-number) 5.5rem;
+  border-block-start: 1px solid var(--w-line-hairline);
+}
+.sl-row[data-side='rtl'] {
+  direction: rtl;
+}
+.sl-row[data-side='ltr'] {
+  direction: ltr;
+}
+/* What comes after the last keeps the space every part has over it. */
+.pc-editor[contenteditable] > .pc-section.sl-row[data-side]:has(+ .pc-section:not(.sl-row)) {
+  margin-block-end: var(--pc-section-gap);
+}
+.pc-editor[contenteditable] > .pc-section.sl-row[data-side].is-first {
+  margin-block-start: calc(var(--pc-section-gap) + var(--w-space-6));
+}
+/* The rows' own word, over the first of them, as a role's stands over its part (`.pc-marker`). */
+.sl-row.is-first::before {
+  content: attr(data-rows);
+  position: absolute;
+  inset-block-end: calc(100% + var(--w-space-4));
+  inset-inline-start: 0;
+  font-family: var(--w-font-display);
+  font-size: var(--w-text-caption);
+  font-weight: var(--w-weight-medium);
+  letter-spacing: 0.14em;
+  line-height: 1;
+  text-transform: uppercase;
+  color: var(--w-accent-nile);
+}
+.sl-row.is-first[data-rows-in='ar']::before {
+  letter-spacing: normal;
+  text-transform: none;
+}
+/* The row the caret is in. */
+.sl-row.is-caret::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -1px calc(-1 * var(--w-space-3));
+  border: 1px solid var(--w-line-hairline);
+  border-radius: var(--w-radius-control);
+  background-color: var(--w-surface-sunken);
+}
+
+/* A row with no title of its own has its number for one. */
+.sl-row.is-untitled .pc-heading-line {
+  display: contents;
+}
+.sl-row.is-untitled .pc-heading {
+  display: none;
+}
+.sl-beside {
+  display: contents;
+}
+.sl-number,
+.sl-count,
+.sl-row.is-untitled .ed-section-tools:not(.ed-section-line) {
+  position: absolute;
+  inset-block-start: var(--w-space-3);
+  block-size: var(--sl-line);
+  margin: 0;
+  user-select: none;
+}
+.sl-number {
+  inset-inline-start: 0;
+  inline-size: var(--sl-number);
+  padding: 0;
+  border: 0;
+  border-radius: var(--w-radius-control);
+  background: none;
+  font-family: var(--w-font-ui);
+  font-size: var(--w-text-body-sm);
+  font-variant-numeric: tabular-nums;
+  text-align: start;
+  color: var(--w-accent-nile);
+  cursor: grab;
+  touch-action: none;
+}
+.sl-number:hover {
+  color: var(--w-accent-nile-hover);
+}
+.pc-editor:not([contenteditable='true']) .sl-number {
+  cursor: pointer;
+}
+.sl-count {
+  inset-inline-end: 0;
+  line-height: var(--sl-line);
+  white-space: nowrap;
+}
+/* The part's two buttons stand where its count is, while a pointer is on the row; with no pointer to
+   say so, while the caret is in it. What its chips say is in the Inspector. */
+.sl-row.is-untitled .ed-section-tools:not(.ed-section-line) {
+  inset-inline-end: 0;
+  align-items: center;
+  opacity: 0;
+  pointer-events: none;
+}
+.sl-row.is-untitled .ed-chip {
+  display: none;
+}
+.sl-row.is-untitled:hover .ed-section-tools:not(.ed-section-line),
+.sl-row.is-untitled .ed-section-tools:not(.ed-section-line):focus-within {
+  opacity: 1;
+  pointer-events: auto;
+}
+.sl-row.is-untitled:hover .sl-count,
+.sl-row.is-untitled:has(.ed-section-tools:focus-within) .sl-count {
+  visibility: hidden;
+}
+@media (hover: none) {
+  .sl-row.is-untitled.is-caret .ed-section-tools:not(.ed-section-line) {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .sl-row.is-untitled.is-caret .sl-count {
+    visibility: hidden;
+  }
+}
+
+/* On a phone the small line over the words has the number and the count, at the page's own width. */
+.ed-root--compact .pc-editor[contenteditable] > .pc-section.sl-row[data-side] {
+  padding-inline: 0;
+}
+.ed-root--compact .pc-editor[contenteditable] > .pc-section.sl-row[data-side].is-first {
+  margin-block-start: 0;
+}
+.ed-root--compact .pc-editor > .pc-section:not(.sl-row) + .pc-section.sl-row.is-first {
+  margin-block-start: var(--pc-section-gap);
+}
+.ed-root--compact .sl-row.is-first::before,
+.ed-root--compact .sl-row.is-caret::after {
+  content: none;
+}
+.ed-root--compact .sl-row.is-untitled .pc-heading-line {
+  display: block;
+}
+
+/* A row in the hand, and where it will go. Off the page it has none of the page's own rules. */
+.row-lifted.sl-row {
+  --sl-number: 44px;
+  --sl-line: calc(var(--w-reading-size) * var(--w-reading-leading));
+  padding: var(--w-space-3) 0;
+  padding-inline: var(--sl-number) 5.5rem;
+  border-block-start: 0;
+}
+.row-lifted.sl-row p {
+  margin: 0;
+}
+.row-lifted.sl-row .ed-section-tools {
+  display: none;
+}
+.ed-root--compact .row-lifted.sl-row {
+  padding-inline: 0;
+}
+.row-lifted {
+  position: fixed !important;
+  z-index: 60;
+  margin: 0 !important;
+  border-radius: var(--w-radius-control);
+  background-color: var(--w-surface-card);
+  box-shadow: var(--w-shadow-popover);
+  pointer-events: none;
+}
+.row-landing {
+  position: fixed;
+  z-index: 61;
+  border-radius: var(--w-radius-full);
+  background-color: var(--w-accent-nile);
+  pointer-events: none;
+}

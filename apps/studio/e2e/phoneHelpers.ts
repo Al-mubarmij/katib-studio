@@ -72,8 +72,8 @@ export async function expectInsideWindow(page: Page, locators: Locator[] = []): 
  * and scrolls. A box one pixel square is passed over: a visually hidden name (`w-visually-hidden`)
  * shows nothing to slide.
  */
-export async function expectNoSidewaysScroll(page: Page, where: string): Promise<void> {
-  const found = await page.evaluate(() => {
+export async function expectNoSidewaysScroll(page: Page, where: string, meant = ''): Promise<void> {
+  const found = await page.evaluate((meant) => {
     const nameOf = (el: Element) =>
       `${el.tagName.toLowerCase()}${[...el.classList].map((name) => `.${name}`).join('')}`
     const every = [document.scrollingElement ?? document.documentElement, ...document.querySelectorAll('body *')]
@@ -82,6 +82,7 @@ export async function expectNoSidewaysScroll(page: Page, where: string): Promise
     for (const el of every) {
       const rect = el.getBoundingClientRect()
       if (el !== document.scrollingElement && rect.width <= 1 && rect.height <= 1) continue
+      if (meant && el.matches(meant)) continue
       const at = el.scrollLeft
       if (at !== 0) scrolled.push(`${nameOf(el)} at ${at}`)
       el.scrollLeft = 100_000
@@ -95,7 +96,7 @@ export async function expectNoSidewaysScroll(page: Page, where: string): Promise
     }
     const bar = [...document.querySelectorAll('.phone-bar')].find((el) => el.getBoundingClientRect().width > 0)
     return { scrolled, movable, barLeft: bar ? bar.getBoundingClientRect().left : null }
-  })
+  }, meant)
   expect(found.scrolled, `${where}: nothing sits scrolled sideways`).toEqual([])
   expect(found.movable, `${where}: nothing can be scrolled sideways`).toEqual([])
   expect(found.barLeft, `${where}: the top bar starts at the window's left edge`).toBe(0)

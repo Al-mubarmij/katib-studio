@@ -6,7 +6,7 @@ export const CALENDAR_HELP: HelpPage = {
   title: 'A campaign’s posts',
   summary: 'The posts for Instagram, X, TikTok and Snapchat, each on the day it goes out.',
   section: 'The pipeline',
-  keywords: ['campaign', 'calendar', 'post', 'social', 'month', 'instagram', 'carousel', 'reel', 'stories', 'tiktok', 'snapchat', 'spotlight', 'thread', 'caption', 'pillar', 'idea', 'schedule', 'csv', 'preview', 'feed', 'copy', 'hashtags', 'characters', 'alt text'],
+  keywords: ['campaign', 'calendar', 'post', 'social', 'month', 'instagram', 'carousel', 'slide', 'designer', 'meaning', 'reel', 'stories', 'tiktok', 'snapchat', 'spotlight', 'thread', 'caption', 'pillar', 'idea', 'schedule', 'csv', 'preview', 'feed', 'copy', 'hashtags', 'characters', 'alt text'],
   blocks: [
     {
       kind: 'para',
@@ -35,6 +35,16 @@ export const CALENDAR_HELP: HelpPage = {
           term: 'Note',
           note: 'A few words on a day, such as the day you open. Press + on the day, then Add note.',
           phone: { note: 'A few words on a day, such as the day you open. Tap the day, then More, then Add note.' },
+        },
+        {
+          term: 'Slides',
+          note: 'A carousel is written slide by slide. Press Return twice for the next slide, and Shift and Return to break a line. Make the word that should be big bold. To move a slide, drag its number, or drag it in the row under the picture.',
+          phone: { note: 'A carousel is written slide by slide. Press Return twice for the next slide. Make the word that should be big bold. To move a slide, hold it in the row under the picture in Preview and carry it, or drag it in the Outline.' },
+        },
+        {
+          term: 'For the designer',
+          note: 'With a slide selected, the Inspector has Meaning, what the words say for a person who cannot read them, and Notes. Hand off puts both on a sheet with the slides in order, as a page and as a Word file. The caption is not on it.',
+          phone: { note: 'With the cursor in a slide, Properties has Meaning, what the words say for a person who cannot read them, and Notes. Hand off puts both on a sheet with the slides in order, as a page and as a Word file. The caption is not on it.' },
         },
         {
           term: 'The feed',

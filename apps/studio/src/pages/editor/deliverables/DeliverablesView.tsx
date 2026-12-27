@@ -100,6 +100,7 @@ import {
   translationCaptionBodies,
   translationStaleness,
   translationsOf,
+  withRowsNamed,
   translatorNoteFor,
   translationNoteFor,
   translatorNotesOf,
@@ -133,6 +134,7 @@ import {
   type Translation,
 } from '@katib/core'
 import {
+  formatFor,
   NO_CAPTION_NORMS,
   NO_SHOT_COLUMNS,
   captionRulesOf,
@@ -1222,7 +1224,7 @@ function Translations({
                 here never change your script.
               </WriteBackHint>
             </div>
-            {doc.sections.map((section) => {
+            {withRowsNamed(doc, formatFor(doc.formatId)).sections.map((section) => {
               // Source-change staleness (LEX-035): has the English changed since this
               // section's translation was last confirmed against it? Whole-section grain
               // (owner decision) — reused shot-list warning span, never a colour or dot.

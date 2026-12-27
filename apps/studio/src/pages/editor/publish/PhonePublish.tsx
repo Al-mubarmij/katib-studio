@@ -28,7 +28,7 @@ import {
   isSpokenSurface,
   publishBytes,
   publishFiles,
-  publishItemHasContent,
+  madeFor,
   publishItemWhyNot,
   publishItemsForArchive,
   publishPreflight,
@@ -51,7 +51,7 @@ import { ProjectLimit } from '@/shared/projectLimit'
 import { InstrumentScreen } from '../deliverables/phoneInstrument'
 import { exportLabelsFor } from '../deliverables/exportLabels'
 import { useKeptChoice } from './keptChoices'
-import { ArchiveName, useFolderAskedFor, useHanded, useOutgoing, writeFolder } from './outgoing'
+import { ArchiveName, useAvailability, useFolderAskedFor, useHanded, useOutgoing, writeFolder } from './outgoing'
 import { packagingCapsByArtifact, useSendPage, type PublishViewProps } from './PublishView'
 import './phonePublish.css'
 
@@ -126,7 +126,7 @@ export function PhonePublish(props: PhonePublishProps) {
     (target: StudioDocument): PublishContext => ({
       ...written(target),
       prepSheet,
-      made,
+      made: madeFor(made, target.id),
       labels: exportLabelsFor(deliverablesProfile, language),
       chapterClock,
       briefFields: briefFieldsIn(briefProfile, languageCode),
@@ -143,7 +143,15 @@ export function PhonePublish(props: PhonePublishProps) {
   )
 
   const context = useMemo(() => contextFor(doc), [contextFor, doc])
-  const availability = useMemo(() => new Map(recipe.items.map((item) => [item.id, publishItemHasContent(item, context)] as const)), [recipe, context])
+  const chosenDocuments = useMemo(
+    () =>
+      projectDocuments
+        .filter((entry) => !leftOut.has(entry.id))
+        .map((entry) => resolveDocument(entry.id))
+        .filter((entry): entry is StudioDocument => entry !== null),
+    [projectDocuments, leftOut, resolveDocument],
+  )
+  const availability = useAvailability(recipe, context, contextFor, chosenDocuments)
   // "Send a page…" (ADR 0235 L-2), a row of the screen's More, as the desk has it beside the
   // folder's button: the same window, which a phone draws as its sheet.
   const sendPage = useSendPage(recipe, context, availability)
@@ -164,15 +172,6 @@ export function PhonePublish(props: PhonePublishProps) {
       setOutcome({ kind: 'idle' })
     },
     [selection, setAnswers],
-  )
-
-  const chosenDocuments = useMemo(
-    () =>
-      projectDocuments
-        .filter((entry) => !leftOut.has(entry.id))
-        .map((entry) => resolveDocument(entry.id))
-        .filter((entry): entry is StudioDocument => entry !== null),
-    [projectDocuments, leftOut, resolveDocument],
   )
 
   const toggleDocument = useCallback((id: string) => {

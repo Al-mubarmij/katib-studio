@@ -24,6 +24,7 @@ import {
   formatMinutes,
   formatHeldSeconds,
   handoffNoteOf,
+  rowAs,
   hasHandoffNote,
   heldBeatIntegrity,
   heldBeatsForSection,
@@ -2074,14 +2075,15 @@ export function InspectorTab({
   const { activeDocument } = useStudio()
   const Facts = useTypeFacts()
   if (Facts) return <div className="ed-insp"><Facts /></div>
+  const row = section && activeDocument && rowAs(section, activeDocument.sections, format)
   return (
     <div className="ed-insp">
       <section className="ed-insp-card" aria-label="Selected section">
-        <h3 className="w-card-title ed-insp-card-title">Section</h3>
+        <h3 className="w-card-title ed-insp-card-title">{row?.name ?? 'Section'}</h3>
         {section ? (
           <>
             <div className="w-subject ed-insp-section-name">
-              <Bidi>{section.title || 'Untitled section'}</Bidi>
+              <Bidi>{row ? row.words : section.title || 'Untitled section'}</Bidi>
             </div>
             <SectionRoleRow section={section} format={format} />
             <SectionStageRow section={section} format={format} />
@@ -2116,7 +2118,8 @@ export function InspectorTab({
 
       <SourcesCard section={section} selection={passageSelection} onJump={onJumpPassage} onJumpSource={onJumpSourcePassage} onGoToWords={onGoToWords} onLinkWords={onLinkWords} onRepin={onRepinManuscriptPassage} reveal={revealSourceLink} onRevealed={onSourceLinkRevealed} />
 
-      <HandoffNoteGroup section={section} spec={sectionNote} />
+      {/* A part laid out in a picture has its notes in the card for whoever lays it out. */}
+      {format?.structureTemplate.some(({ role, meaning }) => meaning && role === section?.role) ? null : <HandoffNoteGroup section={section} spec={sectionNote} />}
 
       {format?.timelineLanes.includes('takes') === false ? null : <TakesGroup section={section} />}
 

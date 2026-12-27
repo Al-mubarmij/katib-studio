@@ -12,8 +12,8 @@
  * A part is given what a phone's screens are given, so each holds its own phone form.
  */
 import { createContext, useContext, useEffect, useState, type ComponentType, type ReactNode } from 'react'
-import type { EditorState } from 'prosemirror-state'
-import type { Decoration } from 'prosemirror-view'
+import type { EditorState, Transaction } from 'prosemirror-state'
+import type { Decoration, EditorView } from 'prosemirror-view'
 import type { Format, Project, PublishLanguage, PublishMade, Section, StudioDocument } from '@katib/core'
 import type { HeadingNote } from './canvas/headingLine'
 import type { MenuBarItem } from './MenuBar'
@@ -45,6 +45,10 @@ export interface TypeActs {
   selection: () => { sectionId: string; start: number; end: number } | null
   /** The parts of the show's closed pages whose rows list them (`closedParts.ts`), by document. */
   parts: Readonly<Record<string, readonly TreePart[]>>
+  /** The part at one place to the place of another, and it shows itself there. */
+  moveSection: (fromId: string, toId: string) => void
+  /** The work as it is when a key or a button is pressed. */
+  studio: () => ReturnType<typeof useStudio>
   /** To the Inspector, on a part, with the caret in the control of this id; on a phone, to the
    *  page of Properties that holds it. */
   showField: (sectionId: string, id: string, page?: TypePage) => void
@@ -124,8 +128,9 @@ export interface TypeParts {
   /** What the project tree says beside a part of the show's pages, by the part's id. Drawn nowhere. */
   TreeNotes?: ComponentType<{ onNotes: (notes: Readonly<Record<string, string>>) => void }>
   /** What is drawn on the page itself. `key` says when to draw again; `direction` is the way the
-   *  document's lines run. */
-  page?: (read: { document: StudioDocument; format: Format; language: string | null; direction: 'rtl' | 'ltr'; project: Project | null; tempo: number; acts: TypeActs }) => TypeOnPage | null
+   *  document's lines run. A commenter's page can be written on, so whether the writing itself may
+   *  change is said apart (`canChange`). */
+  page?: (read: { document: StudioDocument; format: Format; language: string | null; direction: 'rtl' | 'ltr'; project: Project | null; tempo: number; acts: TypeActs; canChange: boolean }) => TypeOnPage | null
   /**
    * Rows for the menus and the palette, in the registry's own shape (`app/commands.ts`'s
    * `Command`). A phone's menus take them by id: `type.document.` and `type.section.` on the
@@ -146,6 +151,10 @@ export interface TypeOnPage {
   heading?: (sectionId: string) => HeadingNote | null
   /** The same, in words, in the small line over a phone's title. */
   smallLine?: (sectionId: string) => string | null
+  /** A key the page is about to answer, answered here instead when it says so. */
+  keys?: (view: EditorView, event: KeyboardEvent) => boolean
+  /** One more step after a change, where the caret stands in what is not drawn. */
+  settle?: (was: EditorState, state: EditorState) => Transaction | null
 }
 
 /** Which type has which parts is a chunk of its own, so that the start holds nothing of them. */

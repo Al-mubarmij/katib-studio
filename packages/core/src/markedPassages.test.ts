@@ -4,12 +4,12 @@ import {
   duplicateDocument,
   jobKeywords,
   markPassage,
-  markedPassageIntegrity,
   markedPassagesForMaterial,
   unmarkPassage,
   updateMaterial,
   type StudioDocument,
 } from './document'
+import { markedPassageIntegrity } from './ktb'
 
 const NOW = '2026-09-11T00:00:00.000Z'
 const doc = (): StudioDocument => ({

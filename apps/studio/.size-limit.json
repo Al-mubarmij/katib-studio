@@ -202,6 +202,8 @@
       "!dist/assets/PostFeed-*.js",
       "!dist/assets/FeedPane-*.js",
       "!dist/assets/PostCounts-*.js",
+      "!dist/assets/slideRows-*.js",
+      "!dist/assets/slidesFile-*.js",
       "!dist/assets/PhoneCalendar-*.js",
       "!dist/assets/PhonePostFacts-*.js",
       "!dist/assets/monthFile-*.js",
@@ -836,7 +838,7 @@
   {
     "name": "Outline sheet chunk (gzip, on demand)",
     "path": "dist/assets/OutlineSheet-*.js",
-    "limit": "3.2 kB",
+    "limit": "3.25 kB",
     "gzip": true
   },
   {
@@ -1148,7 +1150,7 @@
   {
     "name": "A derived document's line chunk (gzip, on demand)",
     "path": "dist/assets/LineageLine-*.js",
-    "limit": "1 kB",
+    "limit": "1.1 kB",
     "gzip": true
   },
   {
@@ -1575,6 +1577,7 @@
       "!dist/assets/GuestSheet-*.css",
       "!dist/assets/campaignParts-*.css",
       "!dist/assets/PostFeed-*.css",
+      "!dist/assets/slideRows-*.css",
       "!dist/assets/facts-*.css"
     ],
     "limit": "41 kB",
@@ -1583,7 +1586,7 @@
   {
     "name": "The Campaign's posts, Help and Arabic chunk (gzip, on demand)",
     "path": "dist/assets/posts-*.js",
-    "limit": "5.7 kB",
+    "limit": "6.2 kB",
     "gzip": true
   },
   {
@@ -1601,25 +1604,43 @@
   {
     "name": "A post as its feed draws it chunk (gzip, on demand)",
     "path": "dist/assets/PostFeed-*.js",
-    "limit": "1.3 kB",
+    "limit": "2.6 kB",
     "gzip": true
   },
   {
     "name": "The feed beside a post chunk (gzip, on demand)",
     "path": "dist/assets/FeedPane-*.js",
-    "limit": "650 B",
+    "limit": "750 B",
     "gzip": true
   },
   {
     "name": "A post's counts and Copy chunk (gzip, on demand)",
     "path": "dist/assets/PostCounts-*.js",
-    "limit": "1.4 kB",
+    "limit": "1.8 kB",
     "gzip": true
   },
   {
     "name": "A post as its feed draws it, styles (gzip, on demand)",
     "path": "dist/assets/PostFeed-*.css",
-    "limit": "650 B",
+    "limit": "1.05 kB",
+    "gzip": true
+  },
+  {
+    "name": "A carousel's slides on the page chunk (gzip, on demand)",
+    "path": "dist/assets/slideRows-*.js",
+    "limit": "3.4 kB",
+    "gzip": true
+  },
+  {
+    "name": "The slide sheet for the folder chunk (gzip, on demand)",
+    "path": "dist/assets/slidesFile-*.js",
+    "limit": "3.4 kB",
+    "gzip": true
+  },
+  {
+    "name": "A carousel's slides on the page, styles (gzip, on demand)",
+    "path": "dist/assets/slideRows-*.css",
+    "limit": "1.1 kB",
     "gzip": true
   },
   {
@@ -1637,7 +1658,7 @@
   {
     "name": "The Calendar's file for the folder chunk (gzip, on demand)",
     "path": "dist/assets/monthFile-*.js",
-    "limit": "1.4 kB",
+    "limit": "1.7 kB",
     "gzip": true
   },
   {

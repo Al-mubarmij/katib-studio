@@ -255,16 +255,24 @@ const lines = (text: string, dir: 'ltr' | 'rtl', bold = false, look: IParagraphO
     return new Paragraph({ ...look, bidirectional: rtl, children: [new TextRun({ text: line, bold, rightToLeft: rtl })] })
   })
 
+/** The writer's own words in a cell (ADR 0258): their marks, the way each paragraph runs, and a line break
+ *  wherever they broke the line, which whoever lays the words out keeps. */
+const blockLines = (blocks: readonly ManuscriptBlock[]): Paragraph[] =>
+  blocks.map(({ runs, rtl, lang }) => {
+    const children = runs.flatMap((run) => run.text.split('\n').map((text, at) => new TextRun({ ...runOptions({ ...run, text }, rtl, lang), ...(at > 0 && { break: 1 }) })))
+    return new Paragraph({ style: 'Normal', spacing: { after: 0 }, bidirectional: rtl, children })
+  })
+
 /** An A4 page on its side, less Word's one-inch margins, in twentieths of a point. */
 const ROOM = 16838 - 2 * 1440
 
-export interface WordTable {
+export interface WordTable<Cell = string> {
   /** The document's own title, over the table's name and what is said of it. */
   title: string
-  name: string
+  name?: string
   above: readonly string[]
-  /** The heads first. */
-  rows: readonly (readonly string[])[]
+  /** The heads first. A cell is its words, or the writer's own with their marks. */
+  rows: readonly (readonly Cell[])[]
   /** The first columns' widths; the rest share what is left of the page. */
   widths: readonly number[]
   dir: 'ltr' | 'rtl'
@@ -272,7 +280,7 @@ export interface WordTable {
 
 /** A table as a Word file, its page on its side: the heads on every page, and the columns from the
  *  right where the file is in Arabic. */
-export async function tableDocxBytes({ title, name, above, rows, widths, dir }: WordTable): Promise<Uint8Array> {
+export async function tableDocxBytes({ title, name, above, rows, widths, dir }: WordTable<string | readonly ManuscriptBlock[]>): Promise<Uint8Array> {
   const count = rows[0]!.length
   const shared = Math.floor((ROOM - widths.reduce((sum, one) => sum + one, 0)) / (count - widths.length))
   const columnWidths = Array.from({ length: count }, (_, index) => widths[index] ?? shared)
@@ -285,7 +293,7 @@ export async function tableDocxBytes({ title, name, above, rows, widths, dir }: 
         new TableRow({
           tableHeader: at === 0,
           cantSplit: true,
-          children: cells.map((cell, index) => new TableCell({ width: { size: columnWidths[index]!, type: WidthType.DXA }, margins: { top: 60, bottom: 60, left: 90, right: 90 }, children: lines(cell, dir, at === 0) })),
+          children: cells.map((cell, index) => new TableCell({ width: { size: columnWidths[index]!, type: WidthType.DXA }, margins: { top: 60, bottom: 60, left: 90, right: 90 }, children: typeof cell === 'string' ? lines(cell, dir, at === 0) : cell.length > 0 ? blockLines(cell) : lines('', dir) })),
         }),
     ),
   })
@@ -295,7 +303,7 @@ export async function tableDocxBytes({ title, name, above, rows, widths, dir }: 
     sections: [
       {
         properties: { page: { size: { orientation: PageOrientation.LANDSCAPE } } },
-        children: [...lines(title, dir, false, { heading: HeadingLevel.TITLE }), ...lines(name, dir, true), ...above.flatMap((line) => lines(line, dir)), ...lines('', dir), table],
+        children: [...lines(title, dir, false, { heading: HeadingLevel.TITLE }), ...(name === undefined ? [] : lines(name, dir, true)), ...above.flatMap((line) => lines(line, dir)), ...lines('', dir), table],
       },
     ],
   })

@@ -31,9 +31,10 @@ import {
   translationsOf,
   translatorNoteFor,
   translatorNotesOf,
+  withRowsNamed,
   type Translation,
 } from '@katib/core'
-import { registerLabel } from '@katib/packs'
+import { formatFor, registerLabel } from '@katib/packs'
 import { Bidi, passageLang, translationDir } from '@katib/ui'
 import { splitBody } from '../canvas/sync'
 import { translationRows, withTranslationRow } from './translationRows'
@@ -221,7 +222,7 @@ function LanguagePage(props: LanguagePageProps) {
           <ChoiceRow label="Numerals" answer={numeralsAnswer} onPress={() => setChoice('numerals')} />
         </ListGroup>
       ) : null}
-      {doc.sections.map((section) => {
+      {withRowsNamed(doc, formatFor(doc.formatId)).sections.map((section) => {
         const label = section.title || 'Untitled section'
         const stale = translationStaleness(section, translation)
         const marksByParagraph = sourceMarksByParagraph(

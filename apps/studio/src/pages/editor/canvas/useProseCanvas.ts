@@ -975,6 +975,10 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
     // The role's word beside each heading follows its title as it is typed, on every page
     // (`headingMarkers.ts`).
     const plugins = [...canvasPlugins(chromeBox, wiringRef.current.atMenu), headingMarkersPlugin(() => wiringRef.current.marker)]
+    const pick = (state: EditorState) => {
+      const sectionId = sectionIdAt(state)
+      if (sectionId) wiringRef.current.onSelectSection?.((selectedRef.current = sectionId))
+    }
     const view = new EditorView(mount, {
       state: shared
         ? shared.attach(plugins)
@@ -998,6 +1002,11 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
             wiringRef.current.onHistoryUndo,
             wiringRef.current.onHistoryRedo,
           ),
+      },
+      // A click where the caret already stands moves nothing, so no transaction says so. One in
+      // another section is said by the caret's own move there, and not before it.
+      handleClick: ({ state }, at) => {
+        if (state.doc.resolve(at).node(1) === state.selection.$from.node(1)) pick(state)
       },
       handlePaste: (editor, event) =>
         handleCanvasPaste(editor.state, event, wiringRef.current.onPaste),
@@ -1026,11 +1035,9 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
           publishSectionElements()
         }
 
-        const sectionId = sectionIdAt(next)
-        if (sectionId && sectionId !== selectedRef.current) {
-          selectedRef.current = sectionId
-          wiringRef.current.onSelectSection?.(sectionId)
-        }
+        // Every caret put down says its section, for another may have been picked since (a row of
+        // the tree, a section moved) while the caret stood where it is.
+        if (tr.selectionSet || sectionIdAt(next) !== selectedRef.current) pick(next)
         // After the section, because a mark at the caret is a fact ABOUT where the
         // caret now is. Every route that can change the answer lands here: typing, a
         // click, ⌘B, an undo, and the patch effect's own dispatch.

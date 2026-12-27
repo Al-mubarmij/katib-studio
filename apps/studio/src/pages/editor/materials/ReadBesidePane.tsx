@@ -57,6 +57,9 @@ export interface ReadBesidePaneProps extends Omit<PaneMaterialProps, 'material' 
   addRows: readonly MenuBarItem[]
   /** What else the pane can show here (a guest's answers), first in the title's menu. */
   otherRows?: readonly MenuBarItem[]
+  /** The part of the page that is selected, and selecting another from here. */
+  section?: string | null
+  onPick?: (sectionId: string) => void
   /** Drag to resize the pane: the pointer pattern the docks' dividers use. */
   onResizeStart: (e: ReactPointerEvent) => void
   /** The pane's width and its bounds: the keys and Home/End resize it too. */

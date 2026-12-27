@@ -396,6 +396,26 @@ describe.skipIf(!hasSqlite)('keystrokes lost to a concurrent move', () => {
 })
 
 describe.skipIf(!hasSqlite)('undo, in a shared document', () => {
+  it('takes back a section you moved, keeps what the other person did since, and redo moves it again', async () => {
+    const server = await projectServer()
+    const ana = await openStudio(server, 'Ana', 'ana', 'owner')
+    const ben = await openStudio(server, 'Ben', 'ben', 'editor')
+    const order = (studio: typeof ana) => studio.latest!.activeDocument!.sections.map((section) => section.id).join()
+    const both = (wanted: string, what: string) => until(() => order(ana) === wanted && order(ben) === wanted, what)
+
+    act(() => ana.latest!.reorderSections('d1-s3', 'd1-s1'))
+    await both('d1-s3,d1-s1,d1-s2', 'the move at both')
+    act(() => ben.latest!.editSection('d1-s2', { title: 'Close' }))
+    await until(() => ana.latest!.activeDocument!.sections[2]!.title === 'Close', "Ben's title at Ana")
+
+    act(() => ana.latest!.undo())
+    await both('d1-s1,d1-s2,d1-s3', 'the section back, everywhere')
+    expect(ana.latest!.activeDocument!.sections[1]!.title).toBe('Close')
+    act(() => ana.latest!.redo())
+    await both('d1-s3,d1-s1,d1-s2', 'the section moved again')
+    expect(ben.latest!.activeDocument!.sections[2]!.title).toBe('Close')
+  }, 60_000)
+
   it('takes back only your own change, and redo puts only it back', async () => {
     const server = await projectServer()
     const ana = await openStudio(server, 'Ana', 'ana', 'owner')

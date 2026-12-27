@@ -41,6 +41,7 @@ import {
   formatMinutes,
   formatTwoClocks,
   handoffNoteOf,
+  partTitle,
   hasHandoffNote,
   heldBeatIntegrity,
   heldBeatsForSection,
@@ -406,7 +407,7 @@ function Inspector(props: PhonePropertiesProps & { push: (page: Page) => void; o
       <PromisesGroup section={section} />
       {motifs && <motifs.MotifRows onOpen={(motifId) => props.push({ kind: 'motif', motifId })} />}
       {section ? <HeldBeatsGroup section={section} openHeld={props.openHeld} /> : null}
-      {section && props.sectionNote ? <NoteGroup section={section} spec={props.sectionNote} /> : null}
+      {section && props.sectionNote && !activeFormat?.structureTemplate.some(({ role, meaning }) => meaning && role === section.role) ? <NoteGroup section={section} spec={props.sectionNote} /> : null}
       <DocumentGroup {...props} />
     </>
   )
@@ -424,7 +425,7 @@ function SectionGroup({ section, tempo, push }: PhonePropertiesProps & { section
   const marked = section.reel === true
   const reelable = activeFormat?.reelCapable === true
   return (
-    <ListGroup heading={titleOfSection(section)} typedHeading footer={cap ? cap.limitSource : undefined}>
+    <ListGroup heading={(activeDocument && partTitle(section, activeDocument.sections, format)) || titleOfSection(section)} typedHeading footer={cap ? cap.limitSource : undefined}>
       {roles ? (
         <ChoiceRow label="Role" answer={section.role ? roleInLists(section.role, format, projectLanguage.language) : 'No role'} onPress={() => push({ kind: 'role' })} />
       ) : null}

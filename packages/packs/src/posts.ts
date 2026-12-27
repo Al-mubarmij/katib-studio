@@ -8,9 +8,9 @@
  * its `counts`, each in the unit it counts in, and what it does not publish has none. X's thread
  * carries its limit on each of its parts, as a video's does.
  *
- * A carousel's slides and a film's rows are sections one after another until they have their own
- * shapes on the page (C10-4, C10-5): a film's row is what is seen, the words on screen and the words
- * said, three sections in that order.
+ * A carousel's slides are numbered rows of its page (`SLIDE.rows`). A film's are sections one after
+ * another until they have their own shape on the page (C10-5): what is seen, the words on screen and the
+ * words said, three sections in that order.
  *
  * THE ARABIC is a first pass (`open-questions/A-waiting-on-the-owner.md`, A12). «الكابشن» and
  * «شريحة» are what Arabic social writers sell their work by, and «النص البديل» is the term of the
@@ -35,11 +35,13 @@ export const MESSAGE_PAGE = { id: 'format.message', laneRole: 'pillar' }
 type Part = SectionSlot & { ar: string }
 
 const CAPTION: Part = { role: 'caption', label: 'Caption', ar: 'الكابشن', max: 1 }
-const ON_PICTURE: Part = { role: 'on-picture', label: 'On the picture', ar: 'النص على الصورة', max: 1 }
+/** Words that go into a picture: who lays them out may not read them. */
+const LAID_OUT = { meaning: { card: 'For the designer', label: 'Meaning' } }
+const ON_PICTURE: Part = { role: 'on-picture', label: 'On the picture', ar: 'النص على الصورة', max: 1, ...LAID_OUT }
 const PICTURE: Part = { role: 'picture', label: 'Picture', ar: 'الصورة', max: 1 }
 const ALT_TEXT: Part = { role: 'alt-text', label: 'Alt text', ar: 'النص البديل', max: 1 }
 const FIRST_COMMENT: Part = { role: 'first-comment', label: 'First comment', ar: 'التعليق الأول', max: 1 }
-const SLIDE: Part = { role: 'slide', label: 'Slide', ar: 'الشريحة' }
+const SLIDE: Part = { role: 'slide', label: 'Slide', ar: 'الشريحة', rows: { many: 'Slides', manyIn: { ar: 'الشرائح' }, count: ['slide', 'slides'] }, ...LAID_OUT }
 const SEEN: Part = { role: 'seen', label: 'Seen', ar: 'المشهد' }
 const ON_SCREEN: Part = { role: 'on-screen', label: 'On screen', ar: 'النص الظاهر على الشاشة' }
 const SAID: Part = { role: 'said', label: 'Said', ar: 'ما يُقال' }
@@ -77,7 +79,7 @@ const FILM_PLATE = { on: [ON_SCREEN.role], shows: [SEEN.role] }
 
 /** No platform says where it folds a caption: two lines is this studio's own number. */
 const frame = (id: string, label: string, post: PostFrame): PreviewFrame => ({ id: `preview.${id}`, kind: 'post', label, post })
-const INSTAGRAM_FEED = frame('instagram-feed', 'Instagram feed', { words: [CAPTION.role], account: true, plate: PICTURE_PLATE, fold: 2 })
+const INSTAGRAM_FEED = frame('instagram-feed', 'Instagram feed', { words: [CAPTION.role], account: true, plate: PICTURE_PLATE, slides: SLIDE.role, fold: 2 })
 const INSTAGRAM_REEL = frame('instagram-reel', 'Instagram reel', { words: [CAPTION.role], plate: FILM_PLATE, fold: 2 })
 const X_POST = frame('x-post', 'X post', { words: [WORDS.role], account: true, plate: { ...PICTURE_PLATE, ifShown: true } })
 const X_THREAD_FRAME = frame('x-thread', 'X thread', { words: ['hook', 'point', 'cta'], account: true })
@@ -91,10 +93,11 @@ const drawnIn = ({ id }: PreviewFrame) => ({ previewLenses: [id, 'preview.outlin
 
 /* ---- How long each part may be ------------------------------------------------------------ */
 
-/** What a platform publishes of a post's length: each part's, by its role, and how many hashtags and
- *  accounts its words may hold. `research/social-caption-published-limits.md` has every page. */
+/** What a platform publishes of a post's length: each part's, by its role, how many a post may have of
+ *  one, and how many hashtags and accounts its words may hold. `research/social-caption-published-limits.md` has every page. */
 export interface PostCounts {
   parts: Readonly<Record<string, LengthCap>>
+  many?: Readonly<Record<string, LengthCap>>
   hashtags?: LengthCap
   mentions?: LengthCap
 }
@@ -105,6 +108,7 @@ const INSTAGRAM_COUNTS: PostCounts = {
     [CAPTION.role]: { max: 2200, limitSource: INSTAGRAM_LIMITS },
     [ALT_TEXT.role]: { max: 1000, limitSource: 'Instagram Platform, IG User Media: “Alternative text, up to 1000 character, for an image.” (read 2026-12-26)' },
   },
+  many: { [SLIDE.role]: { max: 20, limitSource: 'Instagram Platform, Content Publishing: “Carousels can have up to 20 total images, videos, or a mix of the two.” (read 2026-12-26)' } },
   hashtags: { max: 30, limitSource: INSTAGRAM_LIMITS },
   mentions: { max: 20, limitSource: INSTAGRAM_LIMITS },
 }
@@ -227,6 +231,22 @@ export const CALENDAR_ITEM: PublishItem = {
   nature: 'out',
   scope: 'job',
   files: [{ artifactId: 'publish.campaign.calendar', filename: 'calendar.csv', made: true }],
+}
+
+/** The parts whose words go into a picture, which are the ones the designer's sheet has. */
+export const LAID_OUT_ROLES: readonly string[] = PICTURE_PLATE.on
+
+/** What whoever makes the pictures works from: the words that go into them, and nothing else of the post. */
+export const SLIDES_ITEM: PublishItem = {
+  id: 'slides',
+  label: 'Slides for the designer',
+  note: 'The slides in order: the words, what they mean, the slide in your other languages, and your notes.',
+  folder: '03-social',
+  nature: 'out',
+  files: [
+    { artifactId: 'publish.campaign.slides-html', filename: 'slides-for-the-designer.html', note: 'The slides as a page to print.', made: true },
+    { artifactId: 'publish.campaign.slides-docx', filename: 'slides-for-the-designer.docx', note: 'The slides in Word.', made: true },
+  ],
 }
 
 /** Where a post goes. A Thread made before the kinds were goes where X's do. */

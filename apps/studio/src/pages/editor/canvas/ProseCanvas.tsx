@@ -37,6 +37,8 @@ import {
   linkedMaterialsFor,
   marksOf,
   paragraphDirectionsOf,
+  partTitle,
+  rowAs,
   sameTextMarks,
   sourceNeedsOf,
   validHeldBeats,
@@ -630,14 +632,14 @@ export function ProseCanvas({
   const outlineFilter = phone && phoneLine ? (phoneOutline?.filter ?? null) : null
 
   const type = useType()
+  const canChange = roleLimit(liveRole, 'edit') === null
   const own = useMemo(
-    () => (!lensOn && activeDocument && activeFormat && type?.parts.page?.({ document: activeDocument, format: activeFormat, language: contentLanguage ?? null, direction: lineDirection, project: activeProject, tempo, acts: type.acts })) || null,
-    [lensOn, activeDocument, activeFormat, type, contentLanguage, lineDirection, activeProject, tempo],
+    () => (!lensOn && activeDocument && activeFormat && type?.parts.page?.({ document: activeDocument, format: activeFormat, language: contentLanguage ?? null, direction: lineDirection, project: activeProject, tempo, acts: type.acts, canChange })) || null,
+    [lensOn, activeDocument, activeFormat, type, contentLanguage, lineDirection, activeProject, tempo, canChange],
   )
 
   // What each section's tool row is showing. Every fact comes from its existing owner:
   // takes from the provider and source lineage from the core document query.
-  const canChange = roleLimit(liveRole, 'edit') === null
   const lengthOf = useCapSentence(phone ? activeFormat?.structureTemplate.find((slot) => slot.cap)?.cap : undefined)
   const sectionInfo = useMemo(() => {
     const map = new Map<string, SectionToolsInfo>()
@@ -650,8 +652,8 @@ export function ProseCanvas({
         ? linkedMaterialsFor(activeDocument, section.id).map((material) => material.title.trim() || 'Untitled material')
         : []
       map.set(section.id, {
-        label: section.title || 'Untitled section',
-        ...(phone ? { roleWord: marker(section) } : {}),
+        label: partTitle(section, sections, activeFormat) || 'Untitled section',
+        ...(phone ? { roleWord: rowAs(section, sections, activeFormat)?.name ?? marker(section) } : {}),
         ...(cap && lengthOf(section, cap) ? { capLine: lengthOf(section, cap)! } : {}),
         ...(phone && own?.smallLine?.(section.id) ? { typeLine: own.smallLine(section.id)! } : {}),
         reel: section.reel === true,

@@ -7,8 +7,8 @@
  * dates, in the select this view's Delivery language already is.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { DEFAULT_PUBLISH_LANGUAGE, inShownNumerals, inItsVariety, outgoingOf, publishFileContent, resolveJobConstraints, withOutgoing, type Outgoing, type PublishArchiveOptions, type PublishContext, type PublishedArchive, type PublishLanguage, type PublishMade, type StudioDocument } from '@katib/core'
-import { publishLanguageFor, type OutgoingOption } from '@katib/packs'
+import { DEFAULT_PUBLISH_LANGUAGE, inShownNumerals, inItsVariety, outgoingOf, publishFileContent, publishItemHasContent, resolveJobConstraints, withOutgoing, withRowsNamed, type Outgoing, type PublishArchiveOptions, type PublishContext, type PublishedArchive, type PublishLanguage, type PublishMade, type PublishRecipe, type StudioDocument } from '@katib/core'
+import { formatFor, publishLanguageFor, type OutgoingOption } from '@katib/packs'
 import { Bidi } from '@katib/ui'
 import { writesUnder } from '@/shared/projectLimit'
 import type { prepPageOf } from '../brief/prepFile'
@@ -29,7 +29,7 @@ export function useOutgoing({ project, onChangeProject, deliverablesProfile, scr
   /** A document as the folder has it, as typed where that is another, and the project's word rules. */
   const written = useMemo(
     () => (doc: StudioDocument) => {
-      const typed = inItsVariety(doc, scriptVariety)
+      const typed = inItsVariety(withRowsNamed(doc, formatFor(doc.formatId)), scriptVariety)
       // The rules written on the project (VD-17); a type's own rules are not this writer's to send.
       return { document: inShownNumerals(typed, numerals), jobConstraints: resolveJobConstraints(project ?? {}), ...(numerals && { typed }) }
     },
@@ -124,6 +124,18 @@ export function useHanded(
     (!wanted || prep !== undefined) &&
     (!makeFiles || (own?.of === doc && own.by === makeFiles && own.in === language))
   return { resolveDocument, prepSheet, made: makeFiles && own?.made, ready }
+}
+
+/** Which items have something to put in the folder: read off the open document, and for what the type
+ *  makes off any document that goes, since a carousel's slides are there whichever page is open. */
+export function useAvailability(recipe: PublishRecipe, context: PublishContext, contextFor: (target: StudioDocument) => PublishContext, chosen: readonly StudioDocument[]): ReadonlyMap<string, boolean> {
+  return useMemo(
+    () =>
+      new Map(
+        recipe.items.map((item) => [item.id, publishItemHasContent(item, context) || (item.files.some(({ made }) => made) && chosen.some((target) => publishItemHasContent(item, contextFor(target))))] as const),
+      ),
+    [recipe, context, contextFor, chosen],
+  )
 }
 
 /** What writes the folder, fetched when one is asked for (ADR 0129). */

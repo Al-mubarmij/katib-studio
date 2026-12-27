@@ -299,8 +299,8 @@ describe('the three packs are three different things', () => {
     const by = (id: string) => presets.find((preset) => preset.id === id)!.itemIds
     // The client chooses between the lines, so the ones set aside go too.
     expect([...by('client')].sort()).toEqual(['copy', 'options'])
-    // The designer lays them out; the notes they need are inside the deck.
-    expect([...by('designer')]).toEqual(['copy'])
+    // The designer lays them out: the notes they need are inside the deck, and a carousel's on its sheet (ADR 0258).
+    expect([...by('designer')].sort()).toEqual(['copy', 'slides'])
     // The developer implements them, which is what the keyed strings are for.
     expect([...by('developer')].sort()).toEqual(['copy', 'strings'])
   })

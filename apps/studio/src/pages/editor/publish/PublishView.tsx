@@ -18,7 +18,7 @@ import {
   localizedFolderSegment,
   localizedLeaf,
   publishFileContent,
-  publishItemHasContent,
+  madeFor,
   publishItemWhyNot,
   publishItemsForArchive,
   isJobScoped,
@@ -60,7 +60,7 @@ import { useCompactShell } from '@/shared/useCompactShell'
 import { OpenToAll } from '@/shared/projectLimit'
 import { exportLabelsFor } from '../deliverables/exportLabels'
 import { useKeptChoice } from './keptChoices'
-import { ArchiveName, OutgoingSelect, useFolderAskedFor, useHanded, useOutgoing, writeFolder } from './outgoing'
+import { ArchiveName, OutgoingSelect, useAvailability, useFolderAskedFor, useHanded, useOutgoing, writeFolder } from './outgoing'
 import type { PhonePublishSeam } from './PhonePublish'
 import type { PageToSend } from './SendPageWindow'
 
@@ -429,7 +429,7 @@ function DeskPublishView(props: PublishViewProps) {
     (target: StudioDocument): PublishContext => ({
       ...written(target),
       prepSheet,
-      made,
+      made: madeFor(made, target.id),
       // `language` (ADR 0101/0102) — overlays the profile's own English shot-list/
       // shorts columns, footage types, delivery marks, screen-note labels and caption
       // notes with the catalogued translation, when one applies (`deliverablesVocab.ts`).
@@ -509,11 +509,7 @@ function DeskPublishView(props: PublishViewProps) {
   // them. An item with nothing written into it is shown, greyed, saying so; hiding it
   // would make the folder's shape look different from one project to the next for no
   // reason the writer could see.
-  const availability = useMemo(
-    () =>
-      new Map(recipe.items.map((item) => [item.id, publishItemHasContent(item, context)] as const)),
-    [recipe, context],
-  )
+  const availability = useAvailability(recipe, context, contextFor, chosenDocuments)
 
   /**
    * WHAT IS TICKED IS ONE VALUE, NOT TWO (ADR 0218).

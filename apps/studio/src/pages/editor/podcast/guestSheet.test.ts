@@ -21,7 +21,7 @@ const OF_A_PART = {
   id: DECIDES, role: DECIDES, offSheet: DECIDES,
   title: SEEN,
   body: NEVER, marks: NEVER, paragraphDirections: NEVER, threads: NEVER, reel: NEVER, intention: NEVER, obstacle: NEVER, handoffNote: NEVER, stage: NEVER,
-  read: NEVER, spoken: NEVER, plannedSeconds: NEVER, mustSay: NEVER, soundCue: NEVER, cutRank: NEVER,
+  read: NEVER, spoken: NEVER, plannedSeconds: NEVER, mustSay: NEVER, soundCue: NEVER, meaning: NEVER, cutRank: NEVER,
   'need:1': NEVER, 'asked:1': NEVER,
 } satisfies Partial<Record<keyof Section, Told>>
 

@@ -10,17 +10,24 @@
  * Precedent: `reference/patterns/a-post-as-the-feed-draws-it.md`.
  */
 import { useEffect, useRef, useState } from 'react'
-import { capSentence, firstStrongDirection, type LengthCap, type Project, type Section, type StudioDocument } from '@katib/core'
+import { capSentence, firstStrongDirection, type RowSlot, type LengthCap, type Project, type Section, type StudioDocument } from '@katib/core'
 import { autoDir } from '@katib/ui'
 import type { PostFrame, PreviewFrame } from '@katib/packs'
 import { formatFor } from '@katib/packs'
 import { asItGoesOut, countPasted, postText } from './asPasted'
+import { useType } from '../typeParts'
+import { digitsOf, sideOfRows } from './slideRows'
+import { SlidePlate, SlideStrip } from './Slides'
 import './feed.css'
 
 interface PostFeedProps {
   document: StudioDocument
   project?: Pick<Project, 'metadata'> | null
   frame: PreviewFrame & { post: PostFrame }
+  /** The part of the page that is selected: a slide of a carousel is the one that shows. */
+  section?: string | null
+  /** A slide pressed in the strip, or reached there by a key. */
+  onPick?: (sectionId: string, how: 'press' | 'key') => void
 }
 
 /** The side the words begin on: by the mark in front of them where there is one, else by their letters. */
@@ -68,7 +75,21 @@ const Account = () => (
   </div>
 )
 
-export function PostFeed({ document, project, frame: { post } }: PostFeedProps) {
+/** The slide that shows: the one the caret is in, or the last one looked at. */
+function useOpenSlide(slides: readonly Section[], section: string | null | undefined, caret: () => string | undefined, onPick: PostFeedProps['onPick']) {
+  const [held, setHeld] = useState<{ section: typeof section; id: typeof section }>(() => ({ section, id: section ?? caret() }))
+  if (held.section !== section) setHeld({ section, id: slides.some(({ id }) => id === section) ? section : held.id })
+  return {
+    open: Math.max(0, slides.findIndex(({ id }) => id === held.id)),
+    onOpen: (at: number, how: 'press' | 'key') => {
+      const id = slides[at]!.id
+      setHeld({ section, id })
+      onPick?.(id, how)
+    },
+  }
+}
+
+export function PostFeed({ document, project, frame: { post }, section: selected, onPick }: PostFeedProps) {
   const out = asItGoesOut(document, project)
   const written = (roles: readonly string[]) => out.sections.filter(({ role, body }) => role !== undefined && roles.includes(role) && body.trim())
   const textOf = (section: Section | undefined) => section && postText(out, section)
@@ -76,6 +97,11 @@ export function PostFeed({ document, project, frame: { post } }: PostFeedProps) 
   const thread = post.words.length > 1
   const on = textOf(post.plate && written(post.plate.on)[0])
   const shows = textOf(post.plate && written(post.plate.shows)[0])
+  const slot = formatFor(document.formatId)?.structureTemplate.find((one): one is RowSlot => one.rows !== undefined && one.role === post.slides)
+  const slides = slot ? out.sections.filter(({ role }) => role === slot.role) : []
+  const acts = useType()?.acts
+  const { open, onOpen } = useOpenSlide(slides, selected, () => acts?.caret()?.sectionId, onPick)
+  const side = sideOfRows(out, slides, 'ltr')
   const caps = thread ? formatFor(document.formatId)?.structureTemplate : undefined
   const roomIn = (section: Section, cap: LengthCap | undefined) => cap && capSentence(countPasted(document, project, section, cap), cap.unit)
 
@@ -85,7 +111,9 @@ export function PostFeed({ document, project, frame: { post } }: PostFeedProps) 
     return (
       <div className="feed-card" key={section?.id ?? 'none'}>
         {post.account ? <Account /> : null}
-        {plate ? (
+        {slides.length > 0 ? (
+          <SlidePlate slides={slides} open={open} side={side} digits={digitsOf(project, side)} />
+        ) : plate ? (
           <div className="feed-plate">
             {on ? <p className="w-prose feed-plate__words" {...autoDir(on)}>{on}</p> : null}
             {shows ? <p className="w-meta feed-plate__shows" {...autoDir(shows)}>{shows}</p> : null}
@@ -105,6 +133,11 @@ export function PostFeed({ document, project, frame: { post } }: PostFeedProps) 
   }
   const plate = post.plate !== undefined && (!post.plate.ifShown || on !== undefined || shows !== undefined)
   return (
-    <div className="feed">{thread && posts.length > 0 ? posts.map((section) => card(section, false)) : card(posts[0], plate)}</div>
+    <div className="feed">
+      {thread && posts.length > 0 ? posts.map((section) => card(section, false)) : card(posts[0], plate)}
+      {slot && slides.length > 1 ? (
+        <SlideStrip slides={slides} open={open} side={side} word={slot.label} many={slot.rows.many} onOpen={onOpen} onMove={(from, to) => acts?.moveSection(slides[from]!.id, slides[to]!.id)} />
+      ) : null}
+    </div>
   )
 }

@@ -211,6 +211,15 @@ export interface SectionSlot {
   mustSay?: true
   /** The guest is told of it: its title goes on the sheet they are sent (`guestSheet.ts`). */
   toGuest?: true
+  /**
+   * Each is a numbered row of the page with its words counted, and Return on an empty line starts
+   * the next (`numberedRows.ts`, ADR 0258): what several are called, over the first of them in the
+   * language the page is in, and beside how many there are.
+   */
+  rows?: { many: string; manyIn?: Readonly<Record<string, string>>; count: readonly [one: string, many: string] }
+  /** Someone who may not read its language works from it: the card that says what its words mean and
+   *  its notes, and what the first of them is called (`Section.meaning`, ADR 0258). */
+  meaning?: { card: string; label: string }
   min?: number
   max?: number
   hint?: string

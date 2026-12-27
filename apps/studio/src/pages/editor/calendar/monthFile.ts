@@ -60,8 +60,10 @@ export const files: NonNullable<TypeParts['files']> = async ({ language, studio 
   const wanted = documents.filter((doc) => projectIdOf(doc) === activeProject?.id && (placeOf(doc.formatId) || doc.formatId === MESSAGE_PAGE.id))
   const read = (await Promise.all(wanted.map(async ({ id }) => (id === activeDocument?.id ? activeDocument : readDocument(id).catch(() => undefined))))).filter((doc) => doc !== undefined && doc !== null)
   const posts = read.filter(({ formatId }) => placeOf(formatId))
-  if (posts.length === 0) return { files: made, why: { [CALENDAR_FILE]: 'No posts yet.' } }
+  const { slideSheets } = await import('./slidesFile')
+  const of = await slideSheets(activeDocument && !posts.includes(activeDocument) ? [...posts, activeDocument] : posts, activeProject, language)
+  if (posts.length === 0) return { files: made, why: { [CALENDAR_FILE]: 'No posts yet.' }, of }
   const ideas = read.filter(({ formatId }) => formatId === MESSAGE_PAGE.id).flatMap(ideasIn)
   made[CALENDAR_FILE] = calendarCsv(posts, ideas, language.code.startsWith('ar'))
-  return { files: made }
+  return { files: made, of }
 }

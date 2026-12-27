@@ -5,7 +5,6 @@ import {
   withProjectLanguages,
   projectLanguagesOf,
   promotedShortSectionIds,
-  derivedSourceState,
   derivedStampOf,
   projectBriefOf,
   createDocument,
@@ -28,6 +27,7 @@ import {
   type StudioDocument,
   type Translation,
 } from '@katib/core'
+import { derivedSourceState } from '@katib/core/derivedSource'
 import { appendCut, listCuts, makeCut } from './cutsStore'
 import { createIndexedDbRepository } from './indexeddbRepo'
 import {

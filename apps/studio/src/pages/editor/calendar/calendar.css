@@ -485,6 +485,13 @@
 .cal-dot-day:active:not(.is-shown) {
   background-color: var(--w-press-surface);
 }
+/* A field under its own name, one under another in a card. */
+.cal-told {
+  display: block;
+}
+.cal-told + .cal-told {
+  margin-block-start: var(--w-space-3);
+}
 .cal-copy {
   margin-block-start: var(--w-space-2);
 }

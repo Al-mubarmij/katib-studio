@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { deriveDocumentFromSource } from './deriveDocument'
 import {
-  derivedSourceState,
   derivedStampOf,
   linkedSectionState,
   repurposeTargetsFor,
   type DerivedAncestry,
 } from './derivedDocument'
+import { derivedSourceState } from './derivedSource'
 import { documentWordCount, removeSectionLink, type StudioDocument } from './document'
 import { promoteShortToDocument } from './shortDocument'
 import { type DocumentVersion } from './version'

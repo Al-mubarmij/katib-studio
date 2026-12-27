@@ -73,6 +73,9 @@ export interface PostFrame {
   account?: true
   /** The plate where the picture will be: the words on it, and at its foot what it shows. */
   plate?: { on: readonly string[]; shows: readonly string[]; /** Only with a picture written. */ ifShown?: true }
+  /** The plate is one of several, each a part of this role: the open one, its place among them, and a
+   *  strip of them all. */
+  slides?: string
   /** The words are folded at so many lines. No platform publishes its own, so the number is ours. */
   fold?: number
 }

@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
-import { chromeCount, derivedSourceState, derivedStampOf } from '@katib/core'
+import { chromeCount, derivedStampOf } from '@katib/core'
+import { derivedSourceState } from '@katib/core/derivedSource'
 import { autoDir } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { HelpLink } from '@/shared/helpLink'

@@ -13,7 +13,6 @@
  */
 import {
   isValidIsoTimestamp,
-  markedPassageIntegrity,
   materialPassageLinkIntegrity,
   migrateLegacyMaterial,
   rangeCommentIntegrity,
@@ -69,6 +68,36 @@ import {
   type KtbMaterialFile,
 } from './ktbFormat'
 import { isTranslatorNotesEmpty, translatorNotesOf } from './translatorNotes'
+
+export interface MarkedPassageIntegrityIssue {
+  index: number
+  reason: 'duplicate-id' | 'owner' | 'keywords' | 'range' | 'quote' | 'context' | 'state' | 'timestamp'
+}
+
+/** Every structural problem in this document's marked passages — what `.ktb` validation refuses. */
+export function markedPassageIntegrity(doc: StudioDocument): MarkedPassageIntegrityIssue[] {
+  const issues: MarkedPassageIntegrityIssue[] = []
+  const ids = new Set<string>()
+  const materials = new Map((doc.materials ?? []).map((item) => [item.id, item]))
+  for (const [index, passage] of (doc.markedPassages ?? []).entries()) {
+    if (!passage.id?.trim() || ids.has(passage.id)) issues.push({ index, reason: 'duplicate-id' })
+    else ids.add(passage.id)
+    if (!isValidIsoTimestamp(passage.createdAt)) issues.push({ index, reason: 'timestamp' })
+    const words = passage.keywords ?? []
+    if (words.length === 0 || words.some((word) => !word.trim()) || new Set(words).size !== words.length) {
+      issues.push({ index, reason: 'keywords' })
+    }
+    const anchor = passage.material
+    if (!anchor?.id?.trim() || ids.has(anchor.id)) issues.push({ index, reason: 'duplicate-id' })
+    else ids.add(anchor.id)
+    const ownerText = materials.get(anchor?.materialId)?.body
+    if (ownerText === undefined) issues.push({ index, reason: 'owner' })
+    for (const issue of durableTextRangeIntegrity(anchor, ownerText)) {
+      issues.push({ index, reason: issue === 'id' ? 'duplicate-id' : issue })
+    }
+  }
+  return issues
+}
 
 /**
  * Recursively rebuild `value` with every object's keys sorted, leaving arrays in
@@ -827,9 +856,11 @@ function parseSection(value: unknown, path: string): Section {
   // How it is said and the time it is given (ADR 0238), the same way (`saidOf`, `plannedSecondsOf`).
   if (value.spoken !== undefined) section.spoken = value.spoken as Section['spoken']
   if (value.plannedSeconds !== undefined) section.plannedSeconds = value.plannedSeconds as number
-  // What it must say and what is heard as it starts, the same way (`mustSayOf`, `soundCueOf`).
+  // What it must say and what is heard as it starts, the same way (`mustSayOf`, `soundCueOf`,
+  // `meaningOf`).
   if (value.mustSay !== undefined) section.mustSay = value.mustSay as string
   if (value.soundCue !== undefined) section.soundCue = value.soundCue as string
+  if (value.meaning !== undefined) section.meaning = value.meaning as string
   // What goes first when it runs long, the same way (`cutFirst`).
   if (value.cutRank !== undefined) section.cutRank = value.cutRank as number
   if (value.offSheet === true) section.offSheet = true
