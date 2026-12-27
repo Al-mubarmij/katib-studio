@@ -18,13 +18,8 @@ import {
 import { deliverablesOf } from './documentDeliverables'
 import { linkMaterialToSection, documentLinks } from './lineage'
 import { translationStaleness } from './translations'
-import {
-  canJoinSectionWithNext,
-  canSplitSectionAt,
-  isSplittableOffset,
-  joinSectionWithNext,
-  splitSectionAt,
-} from './sectionSplit'
+import { joinSectionWithNext } from './sectionJoin'
+import { canJoinSectionWithNext, canSplitSectionAt, isSplittableOffset, splitSectionAt } from './sectionSplit'
 
 const NOW = '2026-09-03T00:00:00.000Z'
 

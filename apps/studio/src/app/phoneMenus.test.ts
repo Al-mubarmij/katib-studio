@@ -367,7 +367,7 @@ describe("the document's More (§6.9)", () => {
       ['Read Aloud', 'Teleprompter', 'Preview'],
       ['Find and replace', 'Comments', 'Review writing', 'Word count'],
       ['Properties', 'Reading View', 'View options'],
-      ['Rename…', 'Version history', 'Export'],
+      ['Rename…', 'Version history', 'Export', 'Send a page…'],
       ['Command palette', 'Studio help'],
       ['Delete "The Andalus episode"'],
     ])

@@ -442,6 +442,8 @@ export function chromePlugin(box: ChromeBox): Plugin {
   // identity from one redraw to the next (`headingLine.ts` rebuilds a row when its key
   // changes). Its buttons call the studio's handlers as they are when pressed.
   let toolRows = new Map<string, SectionToolsSpec>()
+  // Whether the first of the presses under way was on this page (`takeLastWordOfLine`).
+  let begun = false
   const liveHandlers: SectionToolsHandlers = {
     onAddAfter: (id) => box.current.handlers.onAddAfter(id),
     onRemove: (id) => box.current.handlers.onRemove(id),
@@ -459,21 +461,28 @@ export function chromePlugin(box: ChromeBox): Plugin {
      * focused (Find walking its matches, a jump to a comment) is not the writer turning away.
      * A caret already inside the words it stays in picks nothing again.
      */
-    view: () => ({
-      update: (view, previous) => {
-        const { doc, selection } = view.state
-        if (doc !== previous.doc || selection.eq(previous.selection) || !view.hasFocus()) return
-        const chrome = box.current
-        const picked = chrome.pickedCommentId ?? null
-        const entered = selection.empty ? commentAtCaret(doc, chrome, selection.head) : null
-        const was = previous.selection.empty ? commentAtCaret(doc, chrome, previous.selection.head) : null
-        if (entered !== null && entered !== picked && entered !== was) {
-          chrome.onPickComment?.(entered)
-          return
-        }
-        if (picked !== null && !commentHolds(doc, chrome, picked, selection.from, selection.to)) chrome.onReleaseComment?.()
-      },
-    }),
+    view: ({ dom }) => {
+      const pressed = (event: MouseEvent) => {
+        if (event.detail < 2) begun = dom.contains(event.target as Node)
+      }
+      document.addEventListener('mousedown', pressed, true)
+      return {
+        destroy: () => document.removeEventListener('mousedown', pressed, true),
+        update: (view, previous) => {
+          const { doc, selection } = view.state
+          if (doc !== previous.doc || selection.eq(previous.selection) || !view.hasFocus()) return
+          const chrome = box.current
+          const picked = chrome.pickedCommentId ?? null
+          const entered = selection.empty ? commentAtCaret(doc, chrome, selection.head) : null
+          const was = previous.selection.empty ? commentAtCaret(doc, chrome, previous.selection.head) : null
+          if (entered !== null && entered !== picked && entered !== was) {
+            chrome.onPickComment?.(entered)
+            return
+          }
+          if (picked !== null && !commentHolds(doc, chrome, picked, selection.from, selection.to)) chrome.onReleaseComment?.()
+        },
+      }
+    },
     appendTransaction: (_steps, was, state) => box.current.own?.settle?.(was, state),
     props: {
       handleKeyDown: (view, event) => box.current.own?.keys?.(view, event),
@@ -525,7 +534,7 @@ export function chromePlugin(box: ChromeBox): Plugin {
         },
         // Beside the end of a line a double-click takes its last word, never the break after it.
         dblclick: (view, event) => {
-          if (onItsWords(event)) takeLastWordOfLine(view, event.clientX, event.clientY)
+          if (onItsWords(event)) takeLastWordOfLine(view, event.clientX, event.clientY, begun)
           return false
         },
       },

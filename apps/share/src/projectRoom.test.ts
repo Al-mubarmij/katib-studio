@@ -336,6 +336,73 @@ describe.skipIf(!DatabaseSync)('the project server, with several studios', () =>
     expectConverged(harness, [editor, commenter])
   })
 
+  it('takes a yes only from the person it names, and lets one given here come back as it was (ADR 0259 point 3)', async () => {
+    const { harness } = await setup()
+    const editor = await join(harness, 'ben', 'ben', 'editor')
+    const commenter = await join(harness, 'cam', 'cam', 'commenter')
+    const refusals: unknown[] = []
+    editor.client.subscribe((event) => {
+      if (event.type === 'refused') refusals.push(event.reason)
+    })
+    const yes = (id: string, author: { id: string; name: string }, more: object = {}) => ({
+      id,
+      documentId: 'd1',
+      body: 'Approved',
+      author,
+      createdAt: '2026-03-04T10:00:00.000Z',
+      verdict: { said: 'approved', whole: true, covers: [{ id: 's1', title: '', body: 'One' }] },
+      ...more,
+    })
+    const put = (pipe: Pipe, record: string, properties: Record<string, unknown>) => pipe.client.changeRecords([{ op: 'create', collection: 'comments', id: record, properties }])
+    const cam = { id: 'cam', name: 'cam' }
+
+    // In her name before she gave one: refused, and gone from the screen that wrote it.
+    put(editor, 'ben:1', yes('y1', cam))
+    expect(editor.client.record('comments', 'ben:1')).toBeDefined()
+    await harness.settle()
+    expect(refusals).toEqual(['not-allowed'])
+    expect(editor.client.record('comments', 'ben:1')).toBeUndefined()
+
+    // Hers, under a name of her choosing: kept with her account's.
+    put(commenter, 'cam:1', yes('y1', { ...cam, name: 'Tareq' }))
+    await harness.settle()
+    expect(harness.store.liveRecords().comments!['cam:1']!.author).toEqual(cam)
+
+    // An editor takes it out; Undo brings that one back in a new record, and no other one.
+    const hers = editor.client.record('comments', 'cam:1')!
+    editor.client.changeRecords([{ op: 'delete', collection: 'comments', id: 'cam:1' }])
+    await harness.settle()
+    put(editor, 'ben:2', hers)
+    put(editor, 'ben:3', { ...hers, createdAt: '2026-03-09T10:00:00.000Z' })
+    await harness.settle()
+    expect(refusals).toHaveLength(2)
+    expect(Object.keys(harness.store.liveRecords().comments!).sort()).toEqual(['ben:2', 'c0'])
+
+    // One from a sent page is in the name typed there.
+    const fromSentPage = { id: 'p1', forWhom: '' }
+    put(editor, 'ben:4', yes('y4', { id: 'page-p1-reader-Tareq', name: 'Tareq' }, { fromSentPage }))
+    put(editor, 'ben:5', yes('y5', cam, { fromSentPage }))
+    await harness.settle()
+    expect(refusals).toHaveLength(3)
+    expect(Object.keys(harness.store.liveRecords().comments!).sort()).toEqual(['ben:2', 'ben:4', 'c0'])
+    expectConverged(harness, [editor, commenter])
+  })
+
+  it('knows the answers a project was made with, and those words are not kept (ADR 0259 point 3)', async () => {
+    const { sql, db } = sqliteProjectSql(DatabaseSync!)
+    const harness = new Harness(sql)
+    const hers = { id: 'y1', documentId: 'd1', body: 'Approved', author: { id: 'cam', name: 'cam' }, createdAt: '2026-03-04T10:00:00.000Z', verdict: { said: 'approved', whole: true, covers: [{ id: 's1', title: '', body: 'Roasted in Riyadh' }] } }
+    const made = seed()
+    await harness.core.create(PROJECT, 'owner', { ...made, collections: { ...made.collections, comments: { y1: hers } } })
+    const editor = await join(harness, 'ben', 'ben', 'editor')
+    editor.client.changeRecords([{ op: 'delete', collection: 'comments', id: 'y1' }])
+    await harness.settle()
+    expect(JSON.stringify(db.prepare('SELECT * FROM answer').all())).not.toContain('Riyadh')
+    editor.client.changeRecords([{ op: 'create', collection: 'comments', id: 'ben:1', properties: hers }])
+    await harness.settle()
+    expect(harness.store.liveRecords().comments).toEqual({ 'ben:1': hers })
+  })
+
   it('refuses a new reply on a resolved comment, for a commenter and an editor alike (the remains brief)', async () => {
     const { harness } = await setup()
     const editor = await join(harness, 'ana', 'ana', 'editor')

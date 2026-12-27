@@ -21,7 +21,8 @@ import {
 } from './plannedLength'
 import { createProject } from './project'
 import { runtimeMinutesForText } from './runtime'
-import { joinSectionWithNext, splitSectionAt } from './sectionSplit'
+import { joinSectionWithNext } from './sectionJoin'
+import { splitSectionAt } from './sectionSplit'
 import type { Format } from './types'
 
 const NOW = '2026-12-25T00:00:00.000Z'

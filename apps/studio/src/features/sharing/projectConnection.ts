@@ -17,6 +17,7 @@
  * Or the server has not been updated to this studio yet (`SERVER_BEHIND_CLOSE_CODE`): it tries
  * again in a minute rather than in seconds.
  */
+import { hearTheCaret } from '@/shared/hearTheCaret'
 import {
   ACCESS_ENDED_CLOSE_CODE,
   SERVER_BEHIND_CLOSE_CODE,
@@ -111,7 +112,9 @@ export class ProjectConnection {
       })
     })
     socket.addEventListener(TEXT_EVENT, (event: { data: unknown }) => {
-      if (this.socket === socket && typeof event.data === 'string') this.options.client.receive(event.data)
+      if (this.socket !== socket || typeof event.data !== 'string') return
+      hearTheCaret()
+      this.options.client.receive(event.data)
     })
     socket.addEventListener('close', (event: { code: number }) => this.onSocketClosed(socket, opened, event.code))
     // A browser fires `close` after every `error` that ends a connection; `close` is where

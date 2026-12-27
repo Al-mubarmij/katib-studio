@@ -202,10 +202,10 @@
     .pc-editor:has(> .tr-head) > :not(.tr-head, .tr-time, .tr-cell) {
       grid-column: 1 / -1;
     }
-    .pc-editor:has(> .tr-head[data-page='rtl']) > :not(.tr-head, .tr-time, .tr-cell) {
+    .pc-editor:has(> .tr-head[data-page='rtl']) > :not(.tr-head, .tr-time, .tr-cell, .an-note) {
       direction: rtl;
     }
-    .pc-editor:has(> .tr-head[data-page='ltr']) > :not(.tr-head, .tr-time, .tr-cell) {
+    .pc-editor:has(> .tr-head[data-page='ltr']) > :not(.tr-head, .tr-time, .tr-cell, .an-note) {
       direction: ltr;
     }
     :is(.tr-head, .tr-heads) {
@@ -245,6 +245,10 @@
     }
     .tr-cell::before {
       content: none;
+    }
+    /* The bar of a cell whose words changed since they were approved is at its own edge. */
+    .tr-cell.an-changed::after {
+      inset-inline-start: 0;
     }
     .tr-cell .pc-para {
       padding-inline: var(--w-space-3);

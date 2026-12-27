@@ -107,6 +107,19 @@ async function main() {
 
   // 4. The owner reads state and comments.
   const authHeaders = { Authorization: `Bearer ${created.ownerKey}` }
+
+  // An answer (ADR 0259 point 3): the page is told only that it was given, its sender who gave it.
+  const postAnswer = await fetch(`${baseUrl}/p/${readToken}/answers`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ on: '1', said: 'approved', body: '', authorName: 'Sam', authorDir: 'ltr' }),
+  })
+  check('an answer can be given with no account', postAnswer.status === 201, `status ${postAnswer.status}`)
+  const shownAnswers = await fetch(`${baseUrl}/p/${readToken}/answers`).then((r) => r.json())
+  check('the page is not told who answered', shownAnswers?.answers?.length === 1 && !JSON.stringify(shownAnswers).includes('Sam'), JSON.stringify(shownAnswers))
+  const ownerAnswers = await fetch(`${baseUrl}/api/pages/${created.id}/answers`, { headers: { ...authHeaders, Origin: origin } }).then((r) => r.json())
+  check('the owner reads who answered', ownerAnswers?.answers?.[0]?.authorName === 'Sam', JSON.stringify(ownerAnswers))
+
   const stateResponse = await fetch(`${baseUrl}/api/pages/${created.id}`, { headers: { ...authHeaders, Origin: origin } })
   const state = await stateResponse.json()
   check('the owner sees the comment counted in the page state', state?.commentCount === 1, JSON.stringify(state))

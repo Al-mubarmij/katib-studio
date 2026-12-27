@@ -248,6 +248,10 @@ describe('a join leaves the caret where the two met (ADR 0242 §4)', () => {
     scrolls.mockClear()
 
     press({ ...K, key: 'K', shiftKey: true })
+    // The act is fetched at the first press (`features/session/joinSections.ts`).
+    await act(async () => {
+      await vi.dynamicImportSettled()
+    })
     await flush()
 
     expect(sections()[1]!.id).toBe(first!.id)

@@ -28,7 +28,7 @@ const OF_A_PART = {
 const OF_AN_EPISODE = {
   title: SEEN, sections: SEEN,
   // What the numbers' choice is given to read (`inShownNumerals`): no words among them.
-  id: DECIDES, formatId: DECIDES, status: DECIDES, createdAt: DECIDES, updatedAt: DECIDES,
+  id: DECIDES, formatId: DECIDES, status: DECIDES, finalFor: DECIDES, createdAt: DECIDES, updatedAt: DECIDES,
   promises: NEVER, motifs: NEVER, keptPromises: NEVER, heldBeats: NEVER, comments: NEVER, breathMarks: NEVER, passageLinks: NEVER, markedPassages: NEVER, notes: NEVER,
   materials: NEVER, links: NEVER, projectId: NEVER, sectionLinks: NEVER, ancestry: NEVER, importRecord: NEVER, dismissedFindings: NEVER, beatSheet: NEVER, scaffoldSheets: NEVER,
   sequenceStep: NEVER, episodeStage: NEVER, season: NEVER, episodeNumber: NEVER, episodeType: NEVER, fromIdea: NEVER, guestIds: NEVER,

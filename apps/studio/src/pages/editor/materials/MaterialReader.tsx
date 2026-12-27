@@ -88,6 +88,7 @@ import type { TopBarBack } from '@/shared/phone/TopBar'
 import { ContextMenu } from '../ContextMenu'
 import type { MenuBarItem } from '../MenuBar'
 import type { DraggedSource } from '../sourceDrag'
+import { useType } from '../typeParts'
 import { FactsDot } from '@/shared/FactsDot'
 import { fileFacts } from './fileFacts'
 import { InsertPassageButton } from './InsertPassageButton'
@@ -302,6 +303,7 @@ export function MaterialPage({
   /** The edit ends: a click away, Escape, or text pasted into an empty material. */
   onEndEditing: () => void
 }) {
+  const Own = useType()?.parts.Material
   const readRef = useRef<HTMLDivElement>(null)
   const editRef = useRef<HTMLDivElement>(null)
   /** The text this page last saved, so an undo from outside is told from the writer's own typing. */
@@ -439,6 +441,7 @@ export function MaterialPage({
   // (`fileFacts.ts`); its ⋮ opens it.
   if (body === '' && material.file)
     return (
+      <>
       <p className="w-meta mr-page__file">
         {fileFacts(material.file, materialName(material)).map((fact, index) => (
           <span key={`${index}-${fact}`}>
@@ -447,6 +450,8 @@ export function MaterialPage({
           </span>
         ))}
       </p>
+      {Own ? <Own material={material} phone={phone} /> : null}
+      </>
     )
   if (body === '') return <p className="w-empty mr-page__empty">Paste the research document here.</p>
 

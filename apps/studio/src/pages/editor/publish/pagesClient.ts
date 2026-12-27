@@ -7,10 +7,12 @@
  */
 import {
   parseCreatePageResponse,
+  parsePageAnswer,
   parsePageComment,
   parsePageState,
   type CreatePageRequest,
   type CreatePageResponse,
+  type PageAnswer,
   type PageComment,
   type PageState,
 } from '@katib/core/handoffPage'
@@ -55,20 +57,21 @@ export async function readPageState(id: string, ownerKey: string): Promise<PageS
   }
 }
 
-/** Every comment left on a page, oldest first, and none once the server no longer has it;
- *  `null` when the server did not answer. */
-export async function readPageComments(id: string, ownerKey: string): Promise<PageComment[] | null> {
+/** Every comment, or every answer, left on a page, oldest first, and none once the server no longer
+ *  has it; `null` when the server did not answer. */
+async function readLeft<T>(id: string, ownerKey: string, what: 'comments' | 'answers', parse: (value: unknown) => T | null): Promise<T[] | null> {
   try {
-    const response = await fetch(`${SERVER_URL}/api/pages/${encodeURIComponent(id)}/comments`, { headers: owner(ownerKey) })
+    const response = await fetch(`${SERVER_URL}/api/pages/${encodeURIComponent(id)}/${what}`, { headers: owner(ownerKey) })
     if (response.status === 404) return []
     if (!response.ok) return null
-    const body = (await json(response)) as { comments?: unknown } | undefined
-    if (!body || !Array.isArray(body.comments)) return null
-    return body.comments.map(parsePageComment).filter((comment): comment is PageComment => comment !== null)
+    const list = ((await json(response)) as Record<string, unknown> | undefined)?.[what]
+    return Array.isArray(list) ? list.flatMap((one) => parse(one) ?? []) : null
   } catch {
     return null
   }
 }
+export const readPageComments = (id: string, ownerKey: string): Promise<PageComment[] | null> => readLeft(id, ownerKey, 'comments', parsePageComment)
+export const readPageAnswers = (id: string, ownerKey: string): Promise<PageAnswer[] | null> => readLeft(id, ownerKey, 'answers', parsePageAnswer)
 
 /** Delete a page and what the server holds of it. True once it is gone, as it is already when
  *  the server no longer knows it. */

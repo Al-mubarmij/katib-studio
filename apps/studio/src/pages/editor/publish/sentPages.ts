@@ -8,9 +8,14 @@
  * It is not in a `.ktb` and not in a project on the account. The owner key is sent only in
  * an `Authorization` header (`pagesClient.ts`). A link made on one device is listed there.
  *
+ * A link of several pages (ADR 0259 point 3) is kept under the document it was sent from and
+ * listed at every document it holds; what each of its marks stood for stays here with it (`asks`),
+ * so the page itself says nothing of the studio's own.
+ *
  * Each write is read back and compared, as `verifiedLocalStore.ts` does. A value that does
  * not parse reads as no links.
  */
+import type { Asked } from '@katib/core/answers'
 import type { KeyValueStore } from '@/shared/persistence/studioStorage'
 
 export const SENT_PAGES_KEY = 'katib.sentPages.v1'
@@ -33,6 +38,11 @@ export interface SentPage {
   state?: SentPageState
   /** The server ids of the comments already brought onto the document (L-3). */
   broughtCommentIds: string[]
+  /** What the page asks an answer to, and how each read when it was sent (`pagesTogether.ts`). */
+  asks?: Asked[]
+  /** The server ids of the answers already on their documents, and how many there were. */
+  broughtAnswerIds?: string[]
+  answerCount?: number
 }
 
 type Stored = Record<string, SentPage[]>
@@ -64,20 +74,48 @@ function readAll(store: KeyValueStore): Stored {
   }
 }
 
-/** The links made from one document, newest first. */
+const holds = (page: SentPage, documentId: string) => page.asks?.some((ask) => ask.documentId === documentId) === true
+
+/** The links that hold one document, sent from it or with it from another, newest first. */
 export function readSentPages(store: KeyValueStore, documentId: string): SentPage[] {
-  return readAll(store)[documentId] ?? []
+  const { [documentId]: own = [], ...others } = readAll(store)
+  const shared = Object.values(others).flat().filter((page) => holds(page, documentId))
+  return shared.length === 0 ? own : [...own, ...shared].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
 }
 
-/**
- * Replace one document's links, and say whether they were kept: the value is read back and
- * compared. A document left with none leaves no entry behind.
- */
-export function writeSentPages(store: KeyValueStore, documentId: string, pages: readonly SentPage[]): boolean {
-  const all = readAll(store)
-  if (pages.length === 0) delete all[documentId]
-  else all[documentId] = [...pages]
+/** Every link this device has sent. */
+export const allSentPages = (store: KeyValueStore): SentPage[] => Object.values(readAll(store)).flat()
+
+function writeAll(store: KeyValueStore, all: Stored): boolean {
+  for (const [documentId, pages] of Object.entries(all)) if (pages.length === 0) delete all[documentId]
   const encoded = JSON.stringify(all)
   store.set(SENT_PAGES_KEY, encoded)
   return store.get(SENT_PAGES_KEY) === encoded
+}
+
+/** One link as it is now, wherever it is kept; nothing where it was deleted meanwhile. */
+export function replaceSentPage(store: KeyValueStore, page: SentPage): boolean {
+  const all = readAll(store)
+  for (const [documentId, pages] of Object.entries(all)) all[documentId] = pages.map((old) => (old.id === page.id ? page : old))
+  return writeAll(store, all)
+}
+
+/**
+ * Replace the links that hold one document, and say whether they were kept: the value is read back
+ * and compared. One kept under another document stays there. A document left with none leaves no
+ * entry behind.
+ */
+export function writeSentPages(store: KeyValueStore, documentId: string, pages: readonly SentPage[]): boolean {
+  const all = readAll(store)
+  const elsewhere = new Set<string>()
+  for (const [home, held] of Object.entries(all)) {
+    if (home === documentId) continue
+    all[home] = held.flatMap((old) => {
+      if (!holds(old, documentId)) return old
+      elsewhere.add(old.id)
+      return pages.find(({ id }) => id === old.id) ?? []
+    })
+  }
+  all[documentId] = pages.filter(({ id }) => !elsewhere.has(id))
+  return writeAll(store, all)
 }

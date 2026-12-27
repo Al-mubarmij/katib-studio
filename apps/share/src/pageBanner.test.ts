@@ -27,6 +27,16 @@ describe('buildHandoffBannerHtml', () => {
   })
 })
 
+describe('the lines above an Arabic page', () => {
+  it('are in Arabic, with the name and the day in their own direction', () => {
+    const html = buildHandoffBannerHtml({ forWhom: 'Tareq <b>', expiresAtIso: '2026-10-01T00:00:00.000Z', privacyUrl: 'https://katibstudio.com/en/privacy', lang: 'ar' })
+    expect(html).toContain('dir="rtl"')
+    expect(html).toContain('<bdi>Tareq &lt;b&gt;</bdi>')
+    expect(html).toContain('الخصوصية')
+    expect(html).not.toContain('Sent from')
+  })
+})
+
 describe('buildGoneHtml', () => {
   it('says nothing more than that the link is unknown or the page is gone', () => {
     const unknown = buildGoneHtml('unknown')

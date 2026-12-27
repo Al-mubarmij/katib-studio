@@ -12,6 +12,7 @@
 
 import {
   parseCreatePageRequest,
+  parseNewAnswerRequest,
   parseNewCommentRequest,
   type PageComment,
 } from '@katib/core/handoffPage'
@@ -31,6 +32,8 @@ export interface RewritePageInput {
   forWhom: string
   expiresAtIso: string
   privacyUrl: string
+  /** The page's own language, which the lines above it are in. */
+  lang: string
 }
 
 export interface PagesRouteDeps {
@@ -57,8 +60,10 @@ export interface PagesRouteDeps {
 const API_PAGES_ROOT = /^\/api\/pages\/?$/
 const API_PAGE_BY_ID = /^\/api\/pages\/([^/]+)$/
 const API_PAGE_COMMENTS = /^\/api\/pages\/([^/]+)\/comments$/
+const API_PAGE_ANSWERS = /^\/api\/pages\/([^/]+)\/answers$/
 const API_PAGE_TAKE_BACK = /^\/api\/pages\/([^/]+)\/take-back$/
 const PUBLIC_PAGE = /^\/p\/([^/]+)$/
+const PUBLIC_PAGE_ANSWERS = /^\/p\/([^/]+)\/answers$/
 const PUBLIC_PAGE_COMMENTS = /^\/p\/([^/]+)\/comments$/
 
 function jsonResponse(body: unknown, status: number, extraHeaders: Record<string, string> = {}): Response {
@@ -165,6 +170,16 @@ async function handleApiRequest(request: Request, url: URL, deps: PagesRouteDeps
     return jsonResponse(commentsPayload(outcome.comments), 200, cors)
   }
 
+  const answersMatch = API_PAGE_ANSWERS.exec(url.pathname)
+  if (answersMatch) {
+    if (request.method !== 'GET') return jsonResponse({ error: 'method-not-allowed' }, 405, cors)
+    const ownerKey = bearerToken(request)
+    if (!ownerKey) return jsonResponse({ error: 'unauthorized' }, 401, cors)
+    const outcome = await deps.core.getAnswersForOwner(answersMatch[1]!, ownerKey)
+    if (!outcome.ok) return jsonResponse({ error: outcome.reason }, outcome.reason === 'not-found' ? 404 : 401, cors)
+    return jsonResponse({ answers: outcome.answers }, 200, cors)
+  }
+
   const byIdMatch = API_PAGE_BY_ID.exec(url.pathname)
   if (byIdMatch) {
     const ownerKey = bearerToken(request)
@@ -216,6 +231,24 @@ async function handlePublicRequest(request: Request, url: URL, deps: PagesRouteD
     return jsonResponse({ error: 'method-not-allowed' }, 405)
   }
 
+  const answersMatch = PUBLIC_PAGE_ANSWERS.exec(url.pathname)
+  if (answersMatch) {
+    const token = answersMatch[1]!
+    if (request.method === 'GET') {
+      const outcome = await deps.core.listShownAnswers(token)
+      if (!outcome.ok) return jsonResponse({ error: outcome.reason }, statusFor(outcome.reason))
+      return jsonResponse({ answers: outcome.answers }, 200)
+    }
+    if (request.method === 'POST') {
+      const parsed = parseNewAnswerRequest(await readJson(request))
+      if (!parsed) return jsonResponse({ error: 'invalid-request' }, 400)
+      const outcome = await deps.core.addAnswer(token, parsed)
+      if (!outcome.ok) return jsonResponse({ error: outcome.reason }, outcome.reason === 'too-many' ? 409 : statusFor(outcome.reason))
+      return jsonResponse({ answer: outcome.answer }, 201)
+    }
+    return jsonResponse({ error: 'method-not-allowed' }, 405)
+  }
+
   const pageMatch = PUBLIC_PAGE.exec(url.pathname)
   if (pageMatch) {
     if (request.method !== 'GET') return new Response('Method not allowed', { status: 405 })
@@ -229,6 +262,7 @@ async function handlePublicRequest(request: Request, url: URL, deps: PagesRouteD
       forWhom: outcome.page.forWhom,
       expiresAtIso: toIso(outcome.page.expiresAt),
       privacyUrl: deps.privacyUrl,
+      lang: outcome.page.lang,
     })
   }
 

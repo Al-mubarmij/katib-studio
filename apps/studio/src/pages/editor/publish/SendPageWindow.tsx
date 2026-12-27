@@ -65,6 +65,8 @@ export interface PageToSend {
   html: string
   lang: string
   dir: 'ltr' | 'rtl'
+  /** What the page asks an answer to, where it does (`answers/SendPages.tsx`). */
+  asks?: SentPage['asks']
 }
 
 export interface SendPageWindowProps {
@@ -72,7 +74,11 @@ export interface SendPageWindowProps {
   onClose: () => void
   /** The document the page is made from; its links are listed. */
   documentId: string
-  page: () => PageToSend
+  /** Null while there is none to send, and a sentence where it cannot be. */
+  page: () => PageToSend | string | Promise<PageToSend | string>
+  /** What goes on it, chosen over the form, and whether any is. */
+  children?: ReactNode
+  ready?: boolean
   /** Injected only so a test can say what day it is. */
   now?: () => number
 }
@@ -91,17 +97,21 @@ export function sentFacts(page: SentPage, now: number): string {
   const when = hasExpired(page, now) ? 'Expired' : `Expires ${shownDate(page.expiresAt)}`
   const seen = views === 1 ? '1 view' : `${views} views`
   const said = comments === 1 ? '1 comment' : `${comments} comments`
-  return `${when} · ${seen} · ${said}`
+  const answers = page.answerCount ? ` · ${page.answerCount === 1 ? '1 answer' : `${page.answerCount} answers`}` : ''
+  return `${when} · ${seen} · ${said}${answers}`
 }
 
-export function SendPageWindow({ open, onClose, documentId, page, now = Date.now }: SendPageWindowProps) {
-  const { showNotice, activeDocument, applyDocumentOperation } = useStudio()
+export function SendPageWindow({ open, onClose, documentId, page, children, ready = true, now = Date.now }: SendPageWindowProps) {
+  const studio = useStudio()
+  const { showNotice, activeDocument, applyDocumentOperation } = studio
+  const studioRef = useRef(studio)
   const { limit } = useWrites()
   const { viewState } = useStudioStorage()
   const documentRef = useRef(activeDocument)
   useEffect(() => {
     documentRef.current = activeDocument
-  }, [activeDocument])
+    studioRef.current = studio
+  }, [activeDocument, studio])
   const [sent, setSent] = useState<SentPage[]>(() => readSentPages(viewState, documentId))
   const [forWhom, setForWhom] = useState('')
   const [days, setDays] = useState<number>(HANDOFF_PAGE_LIMITS.defaultExpiryDays)
@@ -148,8 +158,13 @@ export function SendPageWindow({ open, onClose, documentId, page, now = Date.now
    * now come back and how many are new; `null` when the server did not answer.
    */
   const bring = useCallback(
-    async (row: SentPage): Promise<{ row: SentPage; added: number } | null> => {
+    async (row: SentPage): Promise<{ row: SentPage; added: number; answers?: number } | null> => {
       const doc = documentRef.current
+      if (row.asks && limit === null) {
+        const { bringHome } = await import('../answers/bringHome')
+        const home = await bringHome(row, studioRef.current)
+        return home && { row: home.row, added: home.comments, answers: home.answers }
+      }
       // Someone who may not change the document has nowhere to put them: they stay with the page.
       if (!doc || doc.id !== documentId || limit !== null) return { row, added: 0 }
       const { commentsToBring } = await import('./bringComments')
@@ -183,13 +198,15 @@ export function SendPageWindow({ open, onClose, documentId, page, now = Date.now
         else if (answer) read.set(row.id, { ...row, state: { openCount: answer.openCount, commentCount: answer.commentCount, checkedAt } })
       })
       let added = 0
+      let answered = 0
       for (const row of read.values()) {
-        if (!row || !waiting(row)) continue
+        if (!row || !(row.asks || waiting(row))) continue
         const brought = await bring(row)
         if (cancelled) return
         if (!brought) continue
         read.set(row.id, brought.row)
         added += brought.added
+        answered += brought.answers ?? 0
       }
       const fresh = readSentPages(viewState, documentId)
       keep(fresh.flatMap((row) => {
@@ -197,7 +214,8 @@ export function SendPageWindow({ open, onClose, documentId, page, now = Date.now
         if (update === null) return []
         return [update === undefined ? row : { ...update, broughtCommentIds: [...new Set([...row.broughtCommentIds, ...update.broughtCommentIds])] }]
       }))
-      if (added > 0) showNotice(infoNotice(newComments(added)))
+      if (answered > 0) showNotice(infoNotice((await import('../answers/bringHome')).saidHome({ answers: answered, comments: added })!))
+      else if (added > 0) showNotice(infoNotice(newComments(added)))
     })()
     return () => {
       cancelled = true
@@ -207,10 +225,16 @@ export function SendPageWindow({ open, onClose, documentId, page, now = Date.now
   const create = async (event: FormEvent) => {
     event.preventDefault()
     const name = forWhom.trim()
-    if (busy || name === '') return
+    if (busy || !ready || name === '') return
     setBusy(true)
     setFailed(null)
-    const { html, lang, dir } = page()
+    const given = await page()
+    if (typeof given === 'string') {
+      setBusy(false)
+      setFailed({ at: 'create', why: given })
+      return
+    }
+    const { html, lang, dir, asks } = given
     const { createPage } = await client()
     const answer = await createPage({ html, forWhom: name, expiresInDays: days, lang, dir })
     setBusy(false)
@@ -227,6 +251,7 @@ export function SendPageWindow({ open, onClose, documentId, page, now = Date.now
       expiresAt: answer.expiresAt,
       state: { openCount: 0, commentCount: 0, checkedAt: answer.createdAt },
       broughtCommentIds: [],
+      ...(asks ? { asks } : {}),
     }
     keep([row, ...readSentPages(viewState, documentId).filter((old) => old.id !== row.id)])
     setMade(answer.url)
@@ -257,13 +282,14 @@ export function SendPageWindow({ open, onClose, documentId, page, now = Date.now
       onClose={onClose}
       variant="share"
       phone={{
-        act: { label: busy ? 'Creating link…' : 'Create link', onAct: () => form.current?.requestSubmit(), disabled: busy },
+        act: { label: busy ? 'Creating link…' : 'Create link', onAct: () => form.current?.requestSubmit(), disabled: busy || !ready },
         holdOnSwipe: forWhom.trim() !== '',
         focusOnOpen: false,
       }}
     >
       <div className="share-form">
         <form ref={form} className="share-add" onSubmit={(event) => void create(event)}>
+          {children}
           <label className="w-label" htmlFor={forId}>
             For
           </label>
@@ -289,7 +315,7 @@ export function SendPageWindow({ open, onClose, documentId, page, now = Date.now
           </select>
           {failedAt('create')}
           <div className="share-footer share-footer--end">
-            <button type="submit" className="ed-control ed-control--primary" aria-disabled={busy ? true : undefined}>
+            <button type="submit" className="ed-control ed-control--primary" aria-disabled={busy || !ready ? true : undefined}>
               {busy ? 'Creating link…' : 'Create link'}
             </button>
           </div>

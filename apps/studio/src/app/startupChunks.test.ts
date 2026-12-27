@@ -51,6 +51,11 @@ const ON_DEMAND: readonly { surface: string; module: string; row: string | null 
   { surface: 'the Campaign’s Calendar', module: 'apps/studio/src/pages/editor/calendar/campaignParts.ts', row: "The Campaign's Calendar chunk (gzip, on demand)" },
   { surface: 'the podcast’s records', module: 'packages/packs/src/podcast.ts', row: "The podcast's records chunk (gzip, on demand)" },
   { surface: 'the podcast’s parts', module: 'apps/studio/src/pages/editor/podcast/podcastParts.ts', row: "The podcast's parts chunk (gzip, on demand)" },
+  // Answers to a page, for every type (ADR 0259 point 3), and joining two sections.
+  { surface: 'answers to a page', module: 'apps/studio/src/pages/editor/answers/answerParts.ts', row: 'Answers to a page chunk (gzip, on demand)' },
+  { surface: 'the pages chosen for one link', module: 'apps/studio/src/pages/editor/answers/SendPages.tsx', row: 'Pages chosen for one link chunk (gzip, on demand)' },
+  { surface: 'answers coming home from a link', module: 'apps/studio/src/pages/editor/answers/bringHome.ts', row: 'Answers coming home from a link chunk (gzip, on demand)' },
+  { surface: 'joining two sections', module: 'apps/studio/src/features/session/joinSections.ts', row: 'Joining two sections chunk (gzip, on demand)' },
   {
     surface: 'the editor',
     module: 'apps/studio/src/pages/editor/EditorPage.tsx',
@@ -568,6 +573,8 @@ const PH1_CHUNKS: readonly { row: string; glob: string; module: string; importer
   { row: 'Record the read chunk (gzip, on demand)', glob: 'dist/assets/Recording-*.js', module: 'apps/studio/src/pages/editor/rehearsal/Recording.tsx', importer: 'apps/studio/src/pages/editor/rehearsal/RehearsalBar.tsx', reach: "import('./Recording')", phone: false },
   { row: 'Hearing the read back chunk (gzip, on demand)', glob: 'dist/assets/KeptRecording-*.js', module: 'apps/studio/src/pages/editor/rehearsal/KeptRecording.tsx', importer: 'apps/studio/src/pages/editor/rehearsal/YourRead.tsx', reach: "import('./KeptRecording')", phone: false },
   { row: 'Hearing the read back on a phone chunk (gzip, on demand)', glob: 'dist/assets/phoneKeptRecording-*.js', module: 'apps/studio/src/pages/phone/phoneKeptRecording.tsx', importer: 'apps/studio/src/pages/phone/phoneYourRead.tsx', reach: "import('./phoneKeptRecording')", phone: true },
+  // The links this device sent, held by the window that sends one and by the answers coming home (C9-5).
+  { row: 'The links this device sent chunk (gzip, on demand)', glob: 'dist/assets/sentPages-*.js', module: 'apps/studio/src/pages/editor/publish/sentPages.ts', importer: 'apps/studio/src/pages/editor/answers/bringHome.ts', reach: "from '../publish/sentPages'", phone: false },
 ]
 
 /** Chunks named after a module of core's: the acts that rewrite words in place (VD-5), and a quote's
@@ -577,6 +584,11 @@ const CORE_CHUNKS: readonly { row: string; module: string; takes: string; home?:
   // A project without what was deleted for good (C9-4), shared by the window, this device's stores,
   // the open pages and a project read from a file.
   { row: 'Without the deleted materials chunk (gzip, on demand)', module: 'deleteForGood', takes: 'withoutMaterials' },
+  // What an answer covers and whose stand (C9-5), shared by the page's parts, the pages sent and
+  // what comes home from them; and the deliverables' words in each language, which a page sent has too.
+  { row: 'What an answer covers chunk (gzip, on demand)', module: 'answers', takes: 'answersBySection' },
+  { row: "A sent page's comments on the document chunk (gzip, on demand)", module: 'pageComments', takes: 'pageCommentsOntoDocument' },
+  { row: "The deliverables' words chunk (gzip, on demand)", module: 'publishChrome', takes: 'publishChromeFor', home: 'packs' },
   // The script as text, fetched with the first export (ADR 0143).
   { row: 'Text exports chunk (gzip, on demand)', module: 'textExports', takes: 'exportDocument' },
   { row: 'Words changed in place chunk (gzip, on demand)', module: 'editsInPlace', takes: 'replaceAll' },
@@ -846,7 +858,7 @@ describe('the startup path holds only what a writer needs before choosing anythi
     const css = budget.find((entry) => entry.name === 'every CSS file (gzip)')
     const cssPaths = Array.isArray(css?.path) ? css.path : [css?.path]
     expect(cssPaths[0], 'the CSS total must sum every built stylesheet').toBe('dist/assets/*.css')
-    const lateStyles = ["The Calendar's styles (gzip, on demand)", "What types' views share, styles (gzip, on demand)", "The podcast's styles (gzip, on demand)", 'The pane a type shows its own things in, styles (gzip, on demand)', 'A post as its feed draws it, styles (gzip, on demand)', "A post's slides, shots and stories on the page, styles (gzip, on demand)", "A guest in an episode's rows, styles (gzip, on demand)", "The guest's sheet, styles (gzip, on demand)", "The run of show's styles (gzip, on demand)"]
+    const lateStyles = ["Answers' styles (gzip, on demand)", "The Calendar's styles (gzip, on demand)", "What types' views share, styles (gzip, on demand)", "The podcast's styles (gzip, on demand)", 'The pane a type shows its own things in, styles (gzip, on demand)', 'A post as its feed draws it, styles (gzip, on demand)', "A post's slides, shots and stories on the page, styles (gzip, on demand)", "A guest in an episode's rows, styles (gzip, on demand)", "The guest's sheet, styles (gzip, on demand)", "The run of show's styles (gzip, on demand)"]
     const styles = budget.filter(({ name }) => lateStyles.includes(name))
     expect(styles.map(({ limit }) => Boolean(limit))).toEqual(lateStyles.map(() => true))
     const phonePaths = [...(Array.isArray(phone?.path) ? phone.path : [phone?.path]), ...styles.map(({ path }) => path)]

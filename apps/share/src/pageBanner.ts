@@ -33,12 +33,23 @@ export interface HandoffBannerInput {
   forWhom: string
   expiresAtIso: string
   privacyUrl: string
+  /** The page's own language: an Arabic page has these lines in Arabic. */
+  lang?: string
 }
 
 export function buildHandoffBannerHtml(input: HandoffBannerInput): string {
   const forWhom = escapeHtml(input.forWhom)
   const expiresOn = escapeHtml(isoDateOnly(input.expiresAtIso))
   const privacyUrl = escapeAttribute(input.privacyUrl)
+  if (/^ar\b/i.test(input.lang ?? '')) {
+    return (
+      `<div class="katib-handoff-banner" role="note" lang="ar" dir="rtl">` +
+      `<p>أُرسلت هذه الصفحة من استديو الكاتب إلى <bdi>${forWhom}</bdi>.</p>` +
+      `<p>ينتهي هذا الرابط في <bdi>${expiresOn}</bdi>.</p>` +
+      `<p><a href="${privacyUrl}" rel="noreferrer noopener">الخصوصية</a></p>` +
+      `</div>`
+    )
+  }
   return (
     `<div class="katib-handoff-banner" role="note">` +
     `<p>Sent from Katib Studio, for ${forWhom}.</p>` +

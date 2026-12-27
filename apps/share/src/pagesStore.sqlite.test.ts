@@ -17,7 +17,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { PAGES_SQL } from './pagesStore'
+import { PAGES_SQL, rowToAnswerRecord } from './pagesStore'
 
 let DatabaseSync: typeof import('node:sqlite').DatabaseSync | undefined
 try {
@@ -26,12 +26,10 @@ try {
   DatabaseSync = undefined
 }
 
-const migrationPath = join(import.meta.dirname, '..', 'migrations', '0001_pages.sql')
-
 function freshDb() {
   if (!DatabaseSync) throw new Error('node:sqlite unavailable — guarded by describe.skipIf below')
   const db = new DatabaseSync(':memory:')
-  db.exec(readFileSync(migrationPath, 'utf8'))
+  for (const name of ['0001_pages.sql', '0012_page_answers.sql']) db.exec(readFileSync(join(import.meta.dirname, '..', 'migrations', name), 'utf8'))
   return db
 }
 
@@ -83,6 +81,22 @@ describe.skipIf(!DatabaseSync)('PAGES_SQL against a real SQLite engine (node:sql
     db.prepare(PAGES_SQL.deletePage).run('p1')
     expect(db.prepare(PAGES_SQL.getPageById).get('p1')).toBeUndefined()
     expect((db.prepare(PAGES_SQL.countComments).get('p1') as { count: number }).count).toBe(0)
+  })
+
+  it('keeps the answers to a page in order, and deletes them with it (ADR 0259 point 3)', () => {
+    const db = freshDb()
+    db.prepare(PAGES_SQL.insertPage).run('p1', 'rh', 'oh', 'key', 'Tareq', 'ar', 'rtl', 1_000, 2_000)
+    db.prepare(PAGES_SQL.insertAnswer).run('a2', 'p1', '2', 'change', 'أقصر', 'طارق', 'rtl', 4_000)
+    db.prepare(PAGES_SQL.insertAnswer).run('a1', 'p1', '1', 'approved', '', 'طارق', 'rtl', 3_000)
+    expect((db.prepare(PAGES_SQL.countAnswers).get('p1') as { count: number }).count).toBe(2)
+    const rows = db.prepare(PAGES_SQL.listAnswers).all('p1') as unknown as Parameters<typeof rowToAnswerRecord>[0][]
+    expect(rows.map(rowToAnswerRecord)).toEqual([
+      { id: 'a1', pageId: 'p1', on: '1', said: 'approved', body: '', authorName: 'طارق', authorDir: 'rtl', createdAt: 3_000 },
+      { id: 'a2', pageId: 'p1', on: '2', said: 'change', body: 'أقصر', authorName: 'طارق', authorDir: 'rtl', createdAt: 4_000 },
+    ])
+    db.prepare(PAGES_SQL.deleteAnswersForPage).run('p1')
+    db.prepare(PAGES_SQL.deletePage).run('p1')
+    expect((db.prepare(PAGES_SQL.countAnswers).get('p1') as { count: number }).count).toBe(0)
   })
 
   it('counts and increments the rate-limit bucket, first insert then increment', () => {

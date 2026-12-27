@@ -33,6 +33,12 @@ describe('a project without them', () => {
     expect(withoutMaterials(held, gone)).toEqual({ document: left, versions: [{ id: 'v', snapshot: left }], cuts: [{ id: 'c' }], materialFiles: { other: { data: 'BBBB' } } })
   })
 
+  it('loses an answer to the material, and keeps an answer to the page', () => {
+    const answer = (id: string, over: object = {}) => ({ id, body: 'Approved', verdict: { said: 'approved', covers: [{ id: 's', title: '', body: 'x' }] }, ...over })
+    const page = { comments: [answer('c1'), answer('c2', { material: { materialId: 'maha' } })] }
+    expect(withoutMaterials(page, gone)).toEqual({ comments: [page.comments[0]] })
+  })
+
   it('takes an earlier copy known only by its file, with the links it had in that version', () => {
     const earlier = { materials: [material('older', { file: file('voice') })], links: [{ id: 'l', materialId: 'older', sectionId: 's' }] }
     expect(withoutMaterials(earlier, gone)).toEqual({ materials: [] })

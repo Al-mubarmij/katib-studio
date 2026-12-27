@@ -65,6 +65,7 @@ import {
   setTargetWpm,
   sourceNeedsOf,
   statesAPace,
+  statusOf,
   takePreview,
   targetReadout,
   toggleSectionThread,
@@ -901,7 +902,7 @@ function DocumentGroup({ readout, promise, promiseLabel = 'Promise', push, secti
     <ListGroup heading="Document">
       {promise ? <ListRow title={promiseLabel} detail={promise} className="phone-properties__promise" /> : null}
       <FactRow label="Format" value={activeFormat?.label ?? 'Document'} />
-      {activeFormat?.stages ? null : <ChoiceRow label="Status" answer={capitalize(activeDocument.status)} onPress={() => push({ kind: 'status' })} />}
+      {activeFormat?.stages ? null : <ChoiceRow label="Status" answer={capitalize(statusOf(activeDocument))} onPress={() => push({ kind: 'status' })} />}
       <TypeRows at="document" section={section} tempo={tempo} push={(page) => push({ kind: 'type', page })} />
       <FactRow label="Length" value={readout} />
       {record ? (
@@ -1026,7 +1027,7 @@ function PageBody({ page, props, held, onHeld, heldValid, push, pop, worryToken 
         <OptionList
           legend="Status"
           options={DOC_STATUSES.map((status) => ({ id: status, label: capitalize(status) }))}
-          value={activeDocument?.status ?? 'draft'}
+          value={activeDocument ? statusOf(activeDocument) : 'draft'}
           onChoose={(id, how) => {
             setStatus(id as DocStatus)
             if (how === 'tap') pop()

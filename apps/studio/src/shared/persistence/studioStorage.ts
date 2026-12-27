@@ -50,6 +50,8 @@ import type { EditorState, Plugin, Transaction } from 'prosemirror-state'
 import type { ProjectRole } from '@katib/core/sharedProject/roles'
 import type { AnonymousAnimal } from '@katib/core/sharedProject/frames'
 import {
+  partsApproved,
+  statusOf,
   documentWordCount,
   type CommentAuthor,
   type DocTakes,
@@ -921,13 +923,14 @@ function memoryDocuments(): DocumentRepository {
           id: doc.id,
           title: doc.title,
           formatId: doc.formatId,
-          status: doc.status,
+          status: statusOf(doc),
           updatedAt: doc.updatedAt,
           wordCount: documentWordCount(doc),
           projectId: doc.projectId,
           ...(doc.ancestry === undefined ? {} : { ancestry: doc.ancestry }),
           ...(doc.sequenceStep === undefined ? {} : { sequenceStep: doc.sequenceStep }),
           ...(doc.fromIdea === undefined ? {} : { fromIdea: doc.fromIdea }),
+          ...(doc.comments?.length ? { approved: partsApproved(doc) } : {}),
         })),
       )
     },
@@ -1172,7 +1175,7 @@ export function createMemoryStorage(): StudioStorage {
             id: document.id,
             title: document.title,
             formatId: document.formatId,
-            status: document.status,
+            status: statusOf(document),
             projectId: document.projectId,
             updatedAt: document.updatedAt,
             deletedAt,

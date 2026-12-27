@@ -44,6 +44,10 @@ export const HANDOFF_PAGE_LIMITS = {
   commentChars: 2_000,
   /** How many comments one page ever holds at once. */
   commentsPerPage: 200,
+  /** How many answers one page ever holds at once. */
+  answersPerPage: 200,
+  /** What an answer is on, as the page marks it. */
+  answerOnChars: 80,
   /** "Who it is for" — user-perceived characters. */
   labelChars: 80,
   /** A comment's typed name — user-perceived characters. */
@@ -303,7 +307,51 @@ export function parseNewCommentRequest(value: unknown): NewCommentRequest | null
 }
 
 // ---------------------------------------------------------------------------
-// 6. Capturing a comment's anchor from a selection
+// 6. Answers (ADR 0259 point 3): Approve, or Request a change, on one thing of the page. A page
+//    that takes answers marks each thing with `data-answer`, and an answer says which by it; a
+//    page made before this has no marks, so it shows no buttons.
+// ---------------------------------------------------------------------------
+
+export interface PageAnswer {
+  id: string
+  /** Which thing of the page: its `data-answer`. */
+  on: string
+  said: 'approved' | 'change'
+  /** What to change; what they added to a yes, or nothing. */
+  body: string
+  authorName: string
+  authorDir: 'ltr' | 'rtl'
+  createdAt: string
+}
+
+/** What a browser posts to answer: `PageAnswer` minus what the relay mints. */
+export type NewAnswerRequest = Omit<PageAnswer, 'id' | 'createdAt'>
+
+/** What the page itself is told: that a thing was answered, and when, never by whom or in what words. */
+export type ShownAnswer = Pick<PageAnswer, 'id' | 'on' | 'said' | 'createdAt'>
+
+const ANSWER_KEYS = ['on', 'said', 'body', 'authorName', 'authorDir'] as const
+
+export function parseNewAnswerRequest(value: unknown): NewAnswerRequest | null {
+  if (!isPlainObject(value) || !hasExactlyKeys(value, ANSWER_KEYS)) return null
+  if (!isNonEmptyString(value.on) || value.on.length > HANDOFF_PAGE_LIMITS.answerOnChars) return null
+  if (value.said !== 'approved' && value.said !== 'change') return null
+  if (typeof value.body !== 'string' || graphemeLength(value.body) > HANDOFF_PAGE_LIMITS.commentChars) return null
+  if (value.said === 'change' && value.body.trim() === '') return null
+  if (!isNonEmptyString(value.authorName) || graphemeLength(value.authorName) > HANDOFF_PAGE_LIMITS.nameChars) return null
+  if (!isTextDirection(value.authorDir)) return null
+  return { on: value.on, said: value.said, body: value.body, authorName: value.authorName, authorDir: value.authorDir }
+}
+
+export function parsePageAnswer(value: unknown): PageAnswer | null {
+  if (!isPlainObject(value)) return null
+  const { id, createdAt, ...rest } = value
+  const request = parseNewAnswerRequest(rest)
+  return request && isNonEmptyString(id) && isValidIsoTimestamp(createdAt) ? { id, ...request, createdAt } : null
+}
+
+// ---------------------------------------------------------------------------
+// 7. Capturing a comment's anchor from a selection
 // ---------------------------------------------------------------------------
 
 export interface CommentAnchor {

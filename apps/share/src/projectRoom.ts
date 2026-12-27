@@ -78,6 +78,7 @@ import {
   decodeClientFrame,
   effectiveRole,
   collectionsView,
+  commentAuthorId,
   isGeneralAccess,
   isChangeTimeOnly,
   isId,
@@ -1159,7 +1160,7 @@ export class ProjectRoomCore {
     if (!frame.ops.every((op) => mayWriteCollection(connection.role, op.collection, signedOut))) return refuse('not-allowed')
     // What was deleted for good does not come back from a device that was away (C9-4).
     const gone = deletedHere(this.store)
-    const ops = gone === null ? frame.ops : changesWithoutDeleted(frame.ops, (collection, id) => this.store.record(collection, id), gone)
+    const ops = (gone === null ? frame.ops : changesWithoutDeleted(frame.ops, (collection, id) => this.store.record(collection, id), gone)).map((op) => answeredBy(connection, op))
     if (!fitsInARow(JSON.stringify(ops))) return refuse('too-large')
 
     // Work out every row first, so a frame too large for storage is refused whole. Each change
@@ -1173,7 +1174,7 @@ export class ProjectRoomCore {
     for (const op of ops) {
       const key = JSON.stringify([op.collection, op.id])
       const current = next.has(key) ? next.get(key)!.state : this.store.record(op.collection, op.id)
-      if (!mayWriteRecord(connection.role, connection.userId, op, current && !current.deleted ? current.properties : undefined, signedOut)) return refuse('not-allowed')
+      if (!mayWriteRecord(connection.role, connection.userId, op, current && !current.deleted ? current.properties : undefined, signedOut, (answer) => this.store.heldAnswer(answer))) return refuse('not-allowed')
       if (this.deps.notices) notices.push(...commentNoticesFor(op, current, connection, at))
       const state = nextRecordState(current, op)
       next.set(key, { collection: op.collection, id: op.id, state, changed: (next.get(key)?.changed ?? false) || state !== current })
@@ -2048,6 +2049,13 @@ export interface HistoryListing {
 
 /** One version whole, the people as their colours (see `HistoryListing`). */
 export type HistoryVersionReading = Omit<HistoryVersionContent, 'people'> & { colors: Record<string, number> }
+
+/** An answer in its sender's own name carries the name their account has, whatever they sent
+ *  (ADR 0259 point 3). */
+function answeredBy({ userId, name }: Pick<Connection, 'userId' | 'name'>, op: RecordOp): RecordOp {
+  if (op.op === 'delete' || op.collection !== 'comments' || !op.properties.verdict || name.trim() === '' || commentAuthorId(op.properties) !== userId) return op
+  return { ...op, properties: { ...op.properties, author: { id: userId, name } } }
+}
 
 export type RestoreOutcome = { ok: true; id: number | null } | { ok: false; reason: 'not-allowed' | 'gone' | 'too-large' }
 

@@ -17,7 +17,7 @@
  * D1 rows hold `readHash`/`ownerHash` only, never the secrets themselves.
  */
 
-import { HANDOFF_PAGE_LIMITS, type CreatePageRequest, type CreatePageResponse, type NewCommentRequest, type PageComment, type PageState } from '@katib/core/handoffPage'
+import { HANDOFF_PAGE_LIMITS, type CreatePageRequest, type CreatePageResponse, type NewAnswerRequest, type NewCommentRequest, type PageAnswer, type PageComment, type PageState, type ShownAnswer } from '@katib/core/handoffPage'
 
 // ---------------------------------------------------------------------------
 // The small interfaces this class is built from
@@ -53,6 +53,13 @@ export interface CommentRecord {
   createdAt: number
 }
 
+/** An answer to one thing of a page (ADR 0259 point 3). */
+export interface AnswerRecord extends NewAnswerRequest {
+  id: string
+  pageId: string
+  createdAt: number
+}
+
 export type NewPageRecord = Omit<PageRecord, 'takenBackAt' | 'openCount' | 'lastOpenedAt'>
 export type NewCommentRecord = Omit<CommentRecord, 'id' | 'createdAt'> & { id: string; createdAt: number }
 
@@ -63,11 +70,14 @@ export interface PageStore {
   getPageByReadHash(readHash: string): Promise<PageRecord | null>
   recordOpen(id: string, openedAtMs: number): Promise<void>
   markTakenBack(id: string, takenBackAtMs: number): Promise<void>
-  /** Deletes the page row and every one of its comments. */
+  /** Deletes the page row and every one of its comments and answers. */
   deletePageAndComments(id: string): Promise<void>
   insertComment(comment: NewCommentRecord): Promise<void>
   listComments(pageId: string): Promise<CommentRecord[]>
   countComments(pageId: string): Promise<number>
+  insertAnswer(answer: AnswerRecord): Promise<void>
+  listAnswers(pageId: string): Promise<AnswerRecord[]>
+  countAnswers(pageId: string): Promise<number>
   countCreationsThisHour(ipHash: string, hour: number): Promise<number>
   recordCreation(ipHash: string, hour: number): Promise<void>
   /** Pages whose `expiresAt` has already passed, as of `nowMs`. */
@@ -200,6 +210,12 @@ export class PagesCore {
     return { ok: true, comments: records.map(toPageComment) }
   }
 
+  async getAnswersForOwner(id: string, ownerKey: string): Promise<{ ok: true; answers: PageAnswer[] } | OwnerLookupFailure> {
+    const page = await this.authorizedPage(id, ownerKey)
+    if ('reason' in page) return page
+    return { ok: true, answers: (await this.store.listAnswers(page.id)).map(toPageAnswer) }
+  }
+
   async takeBack(id: string, ownerKey: string): Promise<{ ok: true } | OwnerLookupFailure> {
     const page = await this.authorizedPage(id, ownerKey)
     if ('reason' in page) return page
@@ -272,6 +288,24 @@ export class PagesCore {
     return { ok: true, comment: toPageComment(record) }
   }
 
+  /** What has been answered and when, never by whom or in what words: one address may reach several people. */
+  async listShownAnswers(readToken: string): Promise<{ ok: true; answers: ShownAnswer[] } | PublicLookupFailure> {
+    const page = await this.publicPage(readToken)
+    if ('reason' in page) return page
+    return { ok: true, answers: (await this.store.listAnswers(page.id)).map(toShownAnswer) }
+  }
+
+  async addAnswer(readToken: string, request: NewAnswerRequest): Promise<
+    { ok: true; answer: ShownAnswer } | PublicLookupFailure | { ok: false; reason: 'too-many' }
+  > {
+    const page = await this.publicPage(readToken)
+    if ('reason' in page) return page
+    if ((await this.store.countAnswers(page.id)) >= HANDOFF_PAGE_LIMITS.answersPerPage) return { ok: false, reason: 'too-many' }
+    const record: AnswerRecord = { id: this.random.id(), pageId: page.id, ...request, createdAt: this.clock.nowMs() }
+    await this.store.insertAnswer(record)
+    return { ok: true, answer: toShownAnswer(record) }
+  }
+
   // -- The daily purge ---------------------------------------------------------
 
   async runScheduledPurge(): Promise<void> {
@@ -286,6 +320,14 @@ export class PagesCore {
     const currentHour = Math.floor(now / HOUR_MS)
     await this.store.trimCreationsBefore(currentHour - CREATIONS_KEPT_HOURS)
   }
+}
+
+function toPageAnswer({ id, on, said, body, authorName, authorDir, createdAt }: AnswerRecord): PageAnswer {
+  return { id, on, said, body, authorName, authorDir, createdAt: toIso(createdAt) }
+}
+
+function toShownAnswer({ id, on, said, createdAt }: AnswerRecord): ShownAnswer {
+  return { id, on, said, createdAt: toIso(createdAt) }
 }
 
 function toPageComment(record: CommentRecord | NewCommentRecord): PageComment {

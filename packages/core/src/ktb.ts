@@ -26,11 +26,13 @@ import {
   type MaterialSource,
   type CommentAuthor,
   type CommentReply,
+  type Covered,
   type RangeComment,
   type Section,
   type SectionLink,
   type StoryMotif,
   type StudioDocument,
+  type Verdict,
 } from './document'
 import { goneMaterials, withoutMaterials, type GoneMaterials } from './deleteForGood'
 import { isValidBreathPosition, type BreathMark } from './breathMarks'
@@ -579,6 +581,16 @@ function parseCommentReplies(value: unknown, path: string): CommentReply[] {
   })
 }
 
+function parseVerdict(value: unknown): Verdict | undefined {
+  if (!isPlainObject(value) || (value.said !== 'approved' && value.said !== 'change') || !Array.isArray(value.covers)) return undefined
+  const covers: Covered[] = []
+  for (const one of value.covers) {
+    if (!isPlainObject(one) || typeof one.id !== 'string' || typeof one.title !== 'string' || typeof one.body !== 'string') return undefined
+    covers.push({ id: one.id, title: one.title, body: one.body })
+  }
+  return { said: value.said, ...(value.whole === true ? { whole: true } : {}), covers }
+}
+
 function parseRangeComments(value: unknown, path: string, sections: readonly Section[]): RangeComment[] | undefined {
   if (value === undefined) return undefined
   if (!Array.isArray(value)) invalidArchiveField(path)
@@ -625,11 +637,15 @@ function parseRangeComments(value: unknown, path: string, sections: readonly Sec
     const fromSentPage = isPlainObject(record.fromSentPage) && typeof record.fromSentPage.id === 'string' && typeof record.fromSentPage.forWhom === 'string'
       ? { fromSentPage: { id: record.fromSentPage.id, forWhom: record.fromSentPage.forWhom } }
       : {}
+    // The answer it is (ADR 0259 point 3), and the picture it is on: kept when each is whole.
+    const verdict = parseVerdict(record.verdict)
+    const picture = isPlainObject(record.material) && typeof record.material.materialId === 'string' ? { material: { materialId: record.material.materialId } } : {}
     return {
       id, anchor: { id: anchorId, sectionId, start: start as number, end: end as number, quote, prefix, suffix, state: anchorState }, body, state, createdAt, updatedAt, ...author,
       ...(mentions ? { mentions } : {}),
       ...(replies && replies.length > 0 ? { replies } : {}),
       ...fromSentPage,
+      ...(verdict ? { verdict, ...picture } : {}),
     }
   })
   const validationDoc: StudioDocument = {
@@ -1166,6 +1182,7 @@ function parseVersionSnapshot(value: unknown, path: string, expectedDocumentId: 
     updatedAt: requiredString(value.updatedAt, `${path}.updatedAt`),
   }
 
+  if (typeof value.finalFor === 'string') snapshot.finalFor = value.finalFor
   const snapshotSectionIds = new Set(snapshot.sections.map((section) => section.id))
   const heldBeats = parseHeldBeats(value.heldBeats, `${path}.heldBeats`, snapshotSectionIds)
   if (heldBeats !== undefined && heldBeats.length > 0) snapshot.heldBeats = heldBeats

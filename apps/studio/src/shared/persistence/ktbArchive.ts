@@ -58,6 +58,7 @@ import {
   type StoryPromise,
   type StudioDocument,
   type Translation,
+  answerMovedTo,
 } from '@katib/core'
 import { withoutMaterials } from '@katib/core/deleteForGood'
 import { deletedOnThisDevice } from '../deletedOnThisDevice'
@@ -880,7 +881,7 @@ export function remapImportedDocument(
     }
     if (doc.comments && doc.comments.length > 0) {
       next.comments = doc.comments.map((comment) => ({
-        ...comment,
+        ...answerMovedTo(comment, (id) => (comment.material ? mapMaterialId(id) : mapSectionId(id))),
         id: mapCommentId(comment.id),
         anchor: {
           ...comment.anchor,

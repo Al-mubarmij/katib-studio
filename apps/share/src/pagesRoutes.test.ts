@@ -200,6 +200,39 @@ describe("the owner's routes", () => {
     expect(noSuchPage?.status).toBe(404)
   })
 
+  it('an answer: the page is told that it was given and when, its sender who gave it, and it goes with the page (ADR 0259 point 3)', async () => {
+    const { deps } = build()
+    const created = await makePage(deps)
+    const readToken = created.url.split('/p/')[1]!
+    const at = (path: string) => new URL(`https://share.katibstudio.com${path}`)
+    const ask = (path: string, init: Parameters<typeof req>[1] = {}) => handlePagesRequest(req(path, init), at(path), deps)
+    const post = (body: unknown) => ask(`/p/${readToken}/answers`, { method: 'POST', body: JSON.stringify(body) })
+    const owner = { origin: ALLOWED[0], headers: { Authorization: `Bearer ${created.ownerKey}` } }
+    const yes = { on: '1', said: 'approved', body: '', authorName: 'طارق', authorDir: 'rtl' }
+
+    expect((await post(yes))?.status).toBe(201)
+    expect((await post({ ...yes, said: 'change', body: 'أقصر من فضلك' }))?.status).toBe(201)
+    // Nothing but a yes or a request with its words, by somebody with a name.
+    for (const bad of [{ ...yes, said: 'maybe' }, { ...yes, said: 'change' }, { ...yes, authorName: ' ' }, { ...yes, on: 'x'.repeat(81) }, { ...yes, more: 1 }, null]) expect((await post(bad))?.status).toBe(400)
+
+    const shown = await json((await ask(`/p/${readToken}/answers`))!)
+    expect(shown.answers.map(Object.keys)).toEqual([['id', 'on', 'said', 'createdAt'], ['id', 'on', 'said', 'createdAt']])
+    expect(JSON.stringify(shown)).not.toMatch(/طارق|أقصر/)
+
+    const { answers } = await json((await ask(`/api/pages/${created.id}/answers`, owner))!)
+    expect(answers).toMatchObject([yes, { said: 'change', body: 'أقصر من فضلك' }])
+    expect((await ask(`/api/pages/${created.id}/answers`, { origin: ALLOWED[0], headers: { Authorization: 'Bearer wrong' } }))?.status).toBe(401)
+    expect((await ask(`/api/pages/${created.id}/answers`, { origin: ALLOWED[0] }))?.status).toBe(401)
+    // The state of a page is read by studios from before this, word for word.
+    expect(Object.keys(await json((await ask(`/api/pages/${created.id}`, owner))!)).sort()).toEqual(['commentCount', 'createdAt', 'expiresAt', 'id', 'lastOpenedAt', 'openCount', 'takenBackAt'].sort())
+
+    await ask(`/api/pages/${created.id}/take-back`, { ...owner, method: 'POST' })
+    expect((await post(yes))?.status).toBe(410)
+    expect((await json((await ask(`/api/pages/${created.id}/answers`, owner))!)).answers).toHaveLength(2)
+    await ask(`/api/pages/${created.id}`, { ...owner, method: 'DELETE' })
+    expect((await ask(`/api/pages/${created.id}/answers`, owner))?.status).toBe(404)
+  })
+
   it('take-back then delete: comments stay readable by the owner after take-back, and vanish after delete', async () => {
     const { deps } = build()
     const created = await makePage(deps)

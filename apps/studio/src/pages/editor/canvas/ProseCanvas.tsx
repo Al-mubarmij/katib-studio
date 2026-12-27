@@ -512,6 +512,7 @@ export function ProseCanvas({
     redo,
     takesForSection,
     liveRole,
+    applyDocumentOperation,
     projectLanguage,
     activeProject,
   } = useStudio()
@@ -631,11 +632,11 @@ export function ProseCanvas({
   // page the way a keyword's solo dims them on the desk.
   const outlineFilter = phone && phoneLine ? (phoneOutline?.filter ?? null) : null
 
-  const type = useType()
   const canChange = roleLimit(liveRole, 'edit') === null
+  const type = useType()
   const own = useMemo(
-    () => (!lensOn && activeDocument && activeFormat && type?.parts.page?.({ document: activeDocument, format: activeFormat, language: contentLanguage ?? null, direction: lineDirection, project: activeProject, tempo, acts: type.acts, canChange, phone })) || null,
-    [lensOn, activeDocument, activeFormat, type, contentLanguage, lineDirection, activeProject, tempo, canChange, phone],
+    () => (!lensOn && activeDocument && activeFormat && type?.parts.page?.({ document: activeDocument, format: activeFormat, language: contentLanguage ?? null, direction: lineDirection, project: activeProject, tempo, acts: type.acts, canChange, phone, change: applyDocumentOperation })) || null,
+    [lensOn, activeDocument, activeFormat, type, contentLanguage, lineDirection, activeProject, tempo, canChange, phone, applyDocumentOperation],
   )
 
   // What each section's tool row is showing. Every fact comes from its existing owner:

@@ -79,7 +79,12 @@ export function restoreChanges(
 ): RecordOp[] {
   const document = readDocument(version, documentId, { title: '', sections: sectionIds.map((id) => ({ id, title: '', body: '' })) })
   if (!document) return []
-  return documentChanges(current, { ...document, updatedAt: at }, newKey)
+  // An answer is not part of what a version puts back (ADR 0259 point 3): those given since stay,
+  // and one taken back stays taken back.
+  const isAnswer = (id: string) => Boolean((current.record('comments', id) ?? version.record('comments', id))?.verdict)
+  return documentChanges(current, { ...document, updatedAt: at }, newKey).filter(
+    (op) => op.collection !== 'comments' || !(isAnswer(op.id) || (op.op === 'create' && op.properties.verdict)),
+  )
 }
 
 // ---------------------------------------------------------------------------

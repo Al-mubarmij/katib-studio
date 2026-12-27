@@ -243,6 +243,16 @@ export class ShareStandIn {
     return this.rooms.get(projectId)?.core.currentDocument(documentId)?.doc.textContent ?? null
   }
 
+  /** The sections each answer in the project covers, in the order they are covered. */
+  covered(projectId: string): string[][] {
+    const rows = this.room(projectId).db.prepare('SELECT * FROM record').all() as Record<string, unknown>[]
+    return rows.flatMap((row) => {
+      const kept = Object.values(row).find((value) => typeof value === 'string' && value.includes('"covers"'))
+      if (typeof kept !== 'string') return []
+      return [(JSON.parse(kept) as { verdict: { covers: { id: string }[] } }).verdict.covers.map(({ id }) => id)]
+    })
+  }
+
   /** Whether anything the server keeps of the project says `words`: any row of its database, any
    *  version or file in its buckets (C9-4). */
   holds(projectId: string, words: string): boolean {

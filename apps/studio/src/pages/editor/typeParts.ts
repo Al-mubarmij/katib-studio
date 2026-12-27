@@ -9,12 +9,15 @@
  * part reads and changes the work through `useStudio()`, as every part of the studio does; what
  * only the page can do (go to a part, show a view) is in `TypeActs`, by `useType()`.
  *
+ * ANSWERS TO A PAGE are not one type's, so they join whatever parts the open type has, once there
+ * is something to answer (`answers/answerParts.ts`, ADR 0259 point 3; `EditorPage` fetches them).
+ *
  * A part is given what a phone's screens are given, so each holds its own phone form.
  */
 import { createContext, useContext, useEffect, useState, type ComponentType, type ReactNode } from 'react'
 import type { EditorState, Transaction } from 'prosemirror-state'
 import type { Decoration, EditorView } from 'prosemirror-view'
-import type { Format, PaceDefaults, Project, PublishLanguage, PublishMade, Section, StudioDocument } from '@katib/core'
+import type { Format, MaterialItem, PaceDefaults, Project, PublishLanguage, PublishMade, Section, StudioDocument } from '@katib/core'
 import type { HeadingNote } from './canvas/headingLine'
 import type { MenuBarItem } from './MenuBar'
 import type { ReadBesidePaneProps } from './materials/ReadBesidePane'
@@ -31,6 +34,9 @@ export interface TypeActs {
   showLens: (id: string | null) => void
   pane: string | null
   showPane: (id: string | null) => void
+  /** What of the parts' own is up over the page, by its id, or null (`TypeParts.Over`). */
+  over: string | null
+  showOver: (id: string | null) => void
   /** To a part's heading, or to words of its text, in this document or another. */
   goToSection: (documentId: string, sectionId: string, words?: { start: number; end: number }) => void
   /** Words just put into the open document, a part's own or its title: they come into view, and the
@@ -139,12 +145,17 @@ export interface TypeParts {
     standing?: (format: Format | null) => string | null
     Pane: ComponentType<ReadBesidePaneProps & { shown: string }>
   }
+  /** Drawn with the page while the parts are here: the windows `acts.over` opens, and a bar of the
+   *  page's at a phone's foot (`page`: the document is what a phone shows). */
+  Over?: ComponentType<{ page: boolean; tempo: number }>
+  /** Under a material's kept file, where it is read. */
+  Material?: ComponentType<{ material: MaterialItem; phone: boolean }>
   /** What the project tree says beside a part of the show's pages, by the part's id. Drawn nowhere. */
   TreeNotes?: ComponentType<{ onNotes: (notes: Readonly<Record<string, string>>) => void }>
   /** What is drawn on the page itself. `key` says when to draw again; `direction` is the way the
    *  document's lines run. A commenter's page can be written on, so whether the writing itself may
-   *  change is said apart (`canChange`). */
-  page?: (read: { document: StudioDocument; format: Format; language: string | null; direction: 'rtl' | 'ltr'; project: Project | null; tempo: number; acts: TypeActs; canChange: boolean; phone: boolean }) => TypeOnPage | null
+   *  change is said apart (`canChange`), and `change` makes one undo step of it. */
+  page?: (read: { document: StudioDocument; format: Format; language: string | null; direction: 'rtl' | 'ltr'; project: Project | null; tempo: number; acts: TypeActs; canChange: boolean; phone: boolean; change: (run: (doc: StudioDocument) => StudioDocument) => void }) => TypeOnPage | null
   /**
    * Rows for the menus and the palette, in the registry's own shape (`app/commands.ts`'s
    * `Command`). A phone's menus take them by id: `type.document.` and `type.section.` on the

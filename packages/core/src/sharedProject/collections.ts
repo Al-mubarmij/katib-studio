@@ -20,7 +20,8 @@
  * given a home here, so nothing a writer keeps can be quietly left out of a shared project.
  */
 
-import type { StudioDocument } from '../document'
+import type { RangeComment, StudioDocument } from '../document'
+import { pageAuthorId } from '../pageComments'
 import type { Project } from '../project'
 import type { RecordOp, RecordProperties } from './records'
 import { may, type ProjectRole } from './roles'
@@ -45,6 +46,7 @@ export const DOCUMENT_FIELD_HOMES = {
   sections: 'manuscript',
   formatId: 'record',
   status: 'record',
+  finalFor: 'record',
   promises: 'collection',
   motifs: 'collection',
   keptPromises: 'collection',
@@ -266,6 +268,33 @@ export function metadataFromRecord(record: Readonly<Record<string, unknown>>): u
   return days[0] ? { ...(record.metadata as object), dayNotes: Object.fromEntries(days.map((key) => [key.slice(DAY_NOTE_PREFIX.length), record[key]])) } : record.metadata
 }
 
+/** What an answer keeps as it was given, whoever asks (ADR 0259 point 3): another answer is
+ *  another record. Its replies, whether it is resolved and its place in the page are not among them. */
+const ANSWER_KEPT = ['verdict', 'material', 'author', 'body', 'createdAt', 'fromSentPage'] as const
+
+/**
+ * Who answered, when, how, and to which words, as one string; `null` for a comment that is no answer.
+ * The ids are not in it, so an answer that comes back in a new record, or on a copy of its page, is
+ * the same answer.
+ */
+export function answerText(properties: RecordProperties | undefined): string | null {
+  const { verdict, author, createdAt, body, fromSentPage, material } = (properties ?? {}) as Partial<RangeComment>
+  if (!verdict) return null
+  return JSON.stringify([author?.id, author?.name, createdAt, body, fromSentPage?.id, Boolean(material), verdict.said, Boolean(verdict.whole), (verdict.covers ?? []).map(({ title, body }) => [title, body])])
+}
+
+/**
+ * May an answer come in that this record did not hold (ADR 0259 point 3)? In the name of the person
+ * who sends it, whatever their role. One from a sent page is in the name typed there, whose id says
+ * which page (`pageAuthorId`) and so is never an account's. Any other has to have been `given` in
+ * this project before: it comes back by Undo, or with a copy of its page.
+ */
+function mayAnswer(userId: string, answer: RecordProperties, given: (answer: string) => boolean): boolean {
+  const { author, fromSentPage } = answer as Partial<RangeComment>
+  if (fromSentPage) return typeof author?.name === 'string' && author.id === pageAuthorId(fromSentPage.id, author.name)
+  return author?.id === userId || given(answerText(answer)!)
+}
+
 /**
  * May this person make this one change, given the record as it stands (`stored`, `undefined`
  * when there is none)? The collection's rule first (`mayWriteCollection`); then a commenter
@@ -285,9 +314,16 @@ export function metadataFromRecord(record: Readonly<Record<string, unknown>>): u
  * too. Reopening it first (a change that itself sets `state` back to `'open'`) is the only
  * way in; removing a reply (its property set to `null`) is never blocked by this, only adding
  * or changing one is.
+ *
+ * `given` says whether an answer (`answerText`) was given in this project before (`mayAnswer`).
  */
-export function mayWriteRecord(role: ProjectRole | null, userId: string, op: RecordOp, stored: RecordProperties | undefined, signedOut = false): boolean {
+export function mayWriteRecord(role: ProjectRole | null, userId: string, op: RecordOp, stored: RecordProperties | undefined, signedOut = false, given: (answer: string) => boolean = () => false): boolean {
   if (!mayWriteCollection(role, op.collection, signedOut)) return false
+  if (op.collection === 'comments' && op.op !== 'delete') {
+    if (stored?.verdict && ANSWER_KEPT.some((key) => key in op.properties && JSON.stringify(op.properties[key]) !== JSON.stringify(stored[key]))) return false
+    // A set on a record that is not there changes nothing.
+    if (!stored?.verdict && op.properties.verdict && (stored || op.op === 'create') && !mayAnswer(userId, { ...stored, ...op.properties }, given)) return false
+  }
   if (op.op === 'set' && stored?.state === 'resolved' && op.properties.state !== 'open') {
     for (const [key, value] of Object.entries(op.properties)) {
       if (isReplyProperty(key) && value !== null) return false

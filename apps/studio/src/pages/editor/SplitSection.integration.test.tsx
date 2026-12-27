@@ -184,8 +184,8 @@ describe('splitting a section, through the provider a writer actually drives', (
       studio().splitSection(id, AT)
     })
     expect(doc().sections).toHaveLength(before + 1)
-    act(() => {
-      studio().joinSectionWithNext(id)
+    await act(async () => {
+      await studio().joinSectionWithNext(id)
     })
     expect(doc().sections).toHaveLength(before)
     expect(doc().sections.find((section) => section.id === id)!.body).toBe(BODY)
@@ -200,8 +200,8 @@ describe('splitting a section, through the provider a writer actually drives', (
     const next = doc().sections[index + 1]!
     act(() => studio().editSection(next.id, { body: 'The next one was written apart.' }))
     let met: number | null = null
-    act(() => {
-      met = studio().joinSectionWithNext(id)
+    await act(async () => {
+      met = await studio().joinSectionWithNext(id)
     })
     const joined = doc().sections[index]!
     expect(joined.body).toBe(`${BODY}\n\nThe next one was written apart.`)
@@ -221,8 +221,8 @@ describe('splitting a section, through the provider a writer actually drives', (
     act(() => studio().addTake(next.id))
     expect(anchorForSection(studio().takes, next.id)).toBeDefined()
 
-    act(() => {
-      studio().joinSectionWithNext(id)
+    await act(async () => {
+      await studio().joinSectionWithNext(id)
     })
     expect(anchorForSection(studio().takes, next.id)).toBeUndefined()
     const anchor = anchorForSection(studio().takes, id)!
@@ -258,8 +258,8 @@ describe('splitting a section, through the provider a writer actually drives', (
     const last = doc().sections[doc().sections.length - 1]!
     const before = structuredClone(doc().sections)
     const undoWasAvailable = studio().canUndo
-    act(() => {
-      studio().joinSectionWithNext(last.id)
+    await act(async () => {
+      await studio().joinSectionWithNext(last.id)
     })
     expect(doc().sections).toEqual(before)
     expect(studio().canUndo).toBe(undoWasAvailable)

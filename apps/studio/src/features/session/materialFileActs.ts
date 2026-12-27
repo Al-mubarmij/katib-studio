@@ -171,7 +171,7 @@ function fileOf(seam: MaterialFileSeam, id: string): { doc: StudioDocument; file
  * opened"). `null` when they could not be had at all — a local project this device never kept
  * them for, or the server could not be asked (offline, or the file is gone).
  */
-async function localOrFetched(seam: MaterialFileSeam, doc: StudioDocument, file: MaterialFile): Promise<StoredMaterialFile | null> {
+export async function fileBytes(seam: MaterialFileSeam, doc: StudioDocument, file: MaterialFile): Promise<StoredMaterialFile | null> {
   try {
     const kept = await seam.store.get(file.key)
     if (kept) return kept
@@ -191,7 +191,7 @@ async function localOrFetched(seam: MaterialFileSeam, doc: StudioDocument, file:
  */
 export async function openFile(seam: MaterialFileSeam, id: string, tab: Window | null): Promise<void> {
   const found = fileOf(seam, id)
-  const kept = found && (await localOrFetched(seam, found.doc, found.file))
+  const kept = found && (await fileBytes(seam, found.doc, found.file))
   if (!found || !kept) {
     tab?.close()
     if (found) seam.say(errorNotice('That file could not be opened. Try again.'))
@@ -207,7 +207,7 @@ export async function openFile(seam: MaterialFileSeam, id: string, tab: Window |
 /** Save material `id`'s kept file back to the computer, as it was received, under its own name. */
 export async function downloadFile(seam: MaterialFileSeam, id: string): Promise<void> {
   const found = fileOf(seam, id)
-  const kept = found && (await localOrFetched(seam, found.doc, found.file))
+  const kept = found && (await fileBytes(seam, found.doc, found.file))
   if (found && !kept) seam.say(errorNotice('That file could not be downloaded. Try again.'))
   if (!found || !kept) return
   downloadBytes({ filename: found.file.name, mime: kept.type || found.file.type, bytes: new Uint8Array(kept.bytes) })

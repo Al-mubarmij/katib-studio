@@ -45,15 +45,15 @@ import { ContextMenu } from '../ContextMenu'
 import type { MenuBarItem } from '../MenuBar'
 import { MentionField, mentionsIn } from '../MentionField'
 import { replyDraftKey, useCommentDrafts, useDraft } from './commentDrafts'
-import { commentTime } from './commentTime'
+import { commentTime, commentWhen } from './commentTime'
 
 const NO_ONE: readonly CommentAuthor[] = []
 
 export { commentTime }
 
 /** Who and when — the card's accessible name is its own head, never a label of its own. */
-export function commentSubject(item: { author?: { name: string }; createdAt: string }): string {
-  const time = commentTime(item.createdAt)
+export function commentSubject(item: Parameters<typeof commentWhen>[0] & { author?: { name: string } }): string {
+  const time = commentWhen(item)
   return item.author ? `${item.author.name}, ${time}` : time
 }
 
@@ -104,7 +104,7 @@ export function MoreMenu({ items }: { items: MenuBarItem[] }) {
 /** The head of a card or a reply: the face and name in a shared project, the time always; a
  *  suggestion's face is ringed in its suggester's colour (`colour`), as their face at the top
  *  right is: the same `people-face` ring (`sharing.css`). */
-export function CommentHead({ author, createdAt, colour = null, children }: { author?: { name: string }; createdAt: string; colour?: number | null; children?: ReactNode }) {
+export function CommentHead({ author, createdAt, when = commentTime(createdAt), colour = null, children }: { author?: { name: string }; createdAt: string; when?: string; colour?: number | null; children?: ReactNode }) {
   return (
     <header className="ed-comment-head">
       {author && (
@@ -115,7 +115,7 @@ export function CommentHead({ author, createdAt, colour = null, children }: { au
       <div className="ed-comment-who">
         {author && <Bidi className="w-value ed-comment-name">{author.name}</Bidi>}
         <time className="w-meta ed-comment-time" dateTime={createdAt}>
-          {commentTime(createdAt)}
+          {when}
         </time>
       </div>
       {children}
@@ -335,9 +335,10 @@ export function useLinkToComment(linkTo: string | null) {
 
 /** A thread's More (rows 16 to 19): Edit and Delete, greyed with the role's reason, and Link to
  *  comment in a shared project. */
-export function threadRows(limit: string | null, copyLink: (() => void) | null, edit: () => void, remove: () => void): MenuBarItem[] {
+/** `edit` is null for an answer, which is kept as it was given (ADR 0259 point 3). */
+export function threadRows(limit: string | null, copyLink: (() => void) | null, edit: (() => void) | null, remove: () => void): MenuBarItem[] {
   return [
-    limitedRow('edit', 'Edit', limit, edit),
+    ...(edit ? [limitedRow('edit', 'Edit', limit, edit)] : []),
     limitedRow('delete', 'Delete', limit, remove),
     ...(copyLink ? [{ kind: 'action' as const, id: 'link', label: 'Link to comment', run: copyLink }] : []),
   ]
@@ -379,7 +380,7 @@ export function CommentCard({ comment, picked, onPick, onRelease, replyHere = tr
   const signInFirst = liveWithoutAccount && replyLimit === null
   const [editing, setEditing] = useState(false)
   const { copy, notCopied } = useLinkToComment(linkTo)
-  const more = threadRows(limit, copy, () => setEditing(true), () => removeRangeComment(comment.id))
+  const more = threadRows(limit, copy, comment.verdict ? null : () => setEditing(true), () => removeRangeComment(comment.id))
   const replies = comment.replies ?? []
   return (
     <article
@@ -389,8 +390,8 @@ export function CommentCard({ comment, picked, onPick, onRelease, replyHere = tr
       aria-label={commentSubject(comment)}
       onFocus={() => onPick(comment.id)}
     >
-      <CommentHead author={comment.author} createdAt={comment.createdAt}>
-        {comment.state === 'open' ? (
+      <CommentHead author={comment.author} createdAt={comment.createdAt} when={commentWhen(comment)}>
+        {comment.verdict?.said === 'approved' ? null : comment.state === 'open' ? (
           <CommentAction limit={limit} label="Resolve" run={() => resolveRangeComment(comment.id)} />
         ) : (
           <CommentAction limit={limit} label="Re-open" run={() => reopenRangeComment(comment.id)} />

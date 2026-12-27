@@ -21,6 +21,7 @@
  */
 
 import { captureCommentAnchor } from '@katib/core/handoffPage'
+import { layAnswers } from './answers'
 import { buildNewCommentRequest, checkComposeLimits, commentRows, readTokenFromPathname, resolveCommentTarget, type CommentRow } from './commentsLogic'
 
 const READ_TOKEN = readTokenFromPathname(location.pathname)
@@ -344,3 +345,11 @@ for (const section of document.querySelectorAll<HTMLElement>('[data-section-id]'
   const sectionId = section.getAttribute('data-section-id')
   if (sectionId) void loadComments(sectionId, commentsContainerFor(section))
 }
+
+layAnswers({
+  token: READ_TOKEN,
+  arabic: STRINGS === CATALOGUE.ar,
+  words: { yourName: STRINGS.yourName, send: STRINGS.send, cancel: STRINGS.cancel, needName: STRINGS.needName, needBody: STRINGS.needBody, notSent: STRINGS.notSent },
+  name: { get: () => rememberedName, set: (name) => (rememberedName = name) },
+  labelled,
+})

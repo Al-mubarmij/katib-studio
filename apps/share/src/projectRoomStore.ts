@@ -64,7 +64,8 @@
  * 2026-09-23); `MAX_ROW_BYTES` keeps every write under it with room to spare.
  */
 
-import { SHARED_PROJECT_LIMITS, type RecordProperties, type RecordState } from '@katib/core/sharedProject'
+import { createHash } from 'node:crypto'
+import { answerText, SHARED_PROJECT_LIMITS, type RecordProperties, type RecordState } from '@katib/core/sharedProject'
 
 /** Under the 2 MB row ceiling, with room for the row's other columns. */
 export const MAX_ROW_BYTES = 1_900_000
@@ -133,10 +134,13 @@ export const PROJECT_ROOM_SCHEMA: readonly string[] = [
     author_id TEXT NOT NULL,
     body TEXT NOT NULL
   )`,
+  // C9-5: every answer this project has held, by a digest of who gave it, when and to which words
+  // (`answerText`). It stays when the answer is deleted, so Undo can bring that one back.
+  `CREATE TABLE IF NOT EXISTS answer (digest TEXT PRIMARY KEY)`,
 ]
 
 /** Every table the schema makes, for `clear`. */
-export const PROJECT_ROOM_TABLES = ['meta', 'document', 'step_batch', 'record', 'change', 'client', 'first_change', 'person_color', 'history', 'notice'] as const
+export const PROJECT_ROOM_TABLES = ['meta', 'document', 'step_batch', 'record', 'change', 'client', 'first_change', 'person_color', 'history', 'notice', 'answer'] as const
 
 export const PROJECT_ROOM_SQL = {
   getMeta: `SELECT value FROM meta WHERE key = ?`,
@@ -219,6 +223,8 @@ export const PROJECT_ROOM_SQL = {
     ON CONFLICT(id) DO UPDATE SET last_ref = MAX(client.last_ref, excluded.last_ref), at = excluded.at`,
   // A client not seen for a long time, longer than any real reconnect (the remains brief).
   trimStaleClients: `DELETE FROM client WHERE at < ?`,
+  keepAnswer: `INSERT INTO answer (digest) VALUES (?) ON CONFLICT(digest) DO NOTHING`,
+  findAnswer: `SELECT 1 AS found FROM answer WHERE digest = ?`,
   // S-9: comment emails waiting.
   insertNotice: `INSERT INTO notice (key, due_at, author_id, body) VALUES (?, ?, ?, ?) ON CONFLICT(key) DO NOTHING`,
   nextNoticeDue: `SELECT MIN(due_at) AS due_at FROM notice`,
@@ -277,6 +283,8 @@ export interface NewChange {
 }
 
 const textEncoder = new TextEncoder()
+
+const digestOf = (text: string): string => createHash('sha256').update(text).digest('hex')
 
 /** Bytes a string takes stored: SQLite keeps TEXT as UTF-8. */
 export function storedBytes(text: string): number {
@@ -407,9 +415,17 @@ export class ProjectRoomStore {
     return { deleted: false, properties: JSON.parse(row.properties) as RecordProperties }
   }
 
-  /** `properties` is the JSON text already measured by the caller, or `null` for a delete. */
+  /** `properties` is the JSON text already measured by the caller, or `null` for a delete. Every
+   *  way in comes through here, so an answer kept is an answer known from then on. */
   putRecord(collection: string, id: string, properties: string | null): void {
     this.sql.exec(PROJECT_ROOM_SQL.putRecord, collection, id, properties)
+    const answer = collection === 'comments' && properties !== null ? answerText(JSON.parse(properties) as RecordProperties) : null
+    if (answer !== null) this.sql.exec(PROJECT_ROOM_SQL.keepAnswer, digestOf(answer))
+  }
+
+  /** Whether this project has held this answer (`answerText`), deleted since or not. */
+  heldAnswer(answer: string): boolean {
+    return this.sql.exec(PROJECT_ROOM_SQL.findAnswer, digestOf(answer)).length > 0
   }
 
   liveRecords(): Record<string, Record<string, RecordProperties>> {

@@ -23,9 +23,28 @@ const nodeOnlyModules = {
   },
 }
 
+// A part of the studio shows once its styles are on the page. Vite's own helper lets it show sooner in
+// two cases: Safari says a file of styles has loaded and holds it back while another is on its way, and
+// a second part that needs a file already asked for does not wait for it. On a slow line the page then
+// stood bare for a moment, and a press on it missed the words (`e2e/firstWords.spec.ts`).
+const stylesBeforeParts = {
+  name: 'katib:styles-before-parts',
+  transform(code: string, id: string) {
+    if (id !== '\0vite/preload-helper.js') return null
+    const changes = [
+      ['if (dep in seen) return;', 'if (dep in seen) return seen[dep];'],
+      ['return new Promise((res, rej) => {', 'return seen[dep] = new Promise((res, rej) => {'],
+      ['link.addEventListener("load", res);', 'const shown = () => ([...document.styleSheets].some(({ ownerNode }) => ownerNode === link) ? res() : setTimeout(shown, 16)); link.addEventListener("load", shown);'],
+    ] as const
+    for (const [was] of changes) if (code.split(was).length !== 2) throw new Error("Vite's preload helper has changed; read `stylesBeforeParts` in vite.config.ts again")
+    return { code: changes.reduce((now, [was, is]) => now.replace(was, is), code), map: null }
+  },
+}
+
 export default defineConfig({
   plugins: [
     nodeOnlyModules,
+    stylesBeforeParts,
     react(),
     tailwindcss(),
     // PWA installability (ADR 0113, spec §2): `generateSW` (the least code — one

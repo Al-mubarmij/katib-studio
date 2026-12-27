@@ -16,7 +16,8 @@ import {
   withRead,
   wordsMark,
 } from './rehearsal'
-import { joinSectionWithNext, splitSectionAt } from './sectionSplit'
+import { joinSectionWithNext } from './sectionJoin'
+import { splitSectionAt } from './sectionSplit'
 import { sectionReadOf } from './sectionRead'
 import { makeVersion } from './version'
 

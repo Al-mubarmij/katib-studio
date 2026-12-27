@@ -3,18 +3,35 @@
  * over a real `PagesCore` with the server's own in-memory fakes (`apps/share/src/testSupport/
  * pagesFakes.ts`), on the real clock. A browser reaches it through `context.route`, as
  * `shareStandIn.ts` stands in for the rest of the server; every other request to the server is
- * refused, so nothing reaches `share.katibstudio.com`. The reader's side is the server's own
- * (its tests and `smoke-pages.mjs`); here a reader's comment is left through the same core.
+ * refused, so nothing reaches `share.katibstudio.com`. A reader's page carries the banner, the script
+ * and the headers the server gives it, set in by hand where the server uses `HTMLRewriter` (its own
+ * tests and `smoke-pages.mjs` prove that); a reader's comment can also be left through the same core.
  *
  * Not a `.spec` file: no assertions here.
  */
+import { execFileSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import type { BrowserContext, Route } from '@playwright/test'
 import type { NewCommentRequest } from '@katib/core/handoffPage'
+import { buildHandoffBannerHtml, commentsLayerScriptTag } from '../../share/src/pageBanner'
+import { handoffPageHeaders } from '../../share/src/pageSecurityHeaders'
 import { PagesCore } from '../../share/src/pagesCore'
 import { handlePagesRequest } from '../../share/src/pagesRoutes'
 import { FakeClock, InMemoryObjectStore, InMemoryPageStore, SequentialRandom } from '../../share/src/testSupport/pagesFakes'
 
 export const SERVER = 'https://share.katibstudio.com'
+
+const SHARE = fileURLToPath(new URL('../../share/', import.meta.url))
+let script: string | undefined
+/** The reader's script as a deploy builds it. */
+const readersScript = (): string => {
+  if (script === undefined) {
+    execFileSync('node', ['scripts/build-client.mjs'], { cwd: SHARE })
+    script = readFileSync(`${SHARE}public/assets/comments.js`, 'utf8')
+  }
+  return script
+}
 
 export class PagesStandIn {
   readonly store = new InMemoryPageStore()
@@ -26,8 +43,10 @@ export class PagesStandIn {
 
   constructor(private readonly studio: string) {}
 
-  async attach(context: BrowserContext): Promise<void> {
-    await context.route(`${SERVER}/**`, (route) => route.abort('blockedbyclient'))
+  /** `alone`, and the rest of the server is refused; not, and another stand-in answers it. */
+  async attach(context: BrowserContext, alone = true): Promise<void> {
+    if (alone) await context.route(`${SERVER}/**`, (route) => route.abort('blockedbyclient'))
+    await context.route(`${SERVER}/assets/comments.js`, (route) => route.fulfill({ contentType: 'text/javascript', body: readersScript() }))
     await context.route(`${SERVER}/api/pages**`, (route) => this.answer(route))
     await context.route(`${SERVER}/p/**`, (route) => this.answer(route))
   }
@@ -45,7 +64,10 @@ export class PagesStandIn {
       allowedOrigins: [this.studio],
       privacyUrl: 'https://katibstudio.com/en/privacy',
       publicOrigin: SERVER,
-      renderPage: ({ html }) => new Response(html, { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } }),
+      renderPage: ({ html, ...shown }) => {
+        const page = html.replace(/<body[^>]*>/, (body) => body + buildHandoffBannerHtml(shown)).replace('</body>', `${commentsLayerScriptTag('stand-in')}</body>`)
+        return new Response(page, { status: 200, headers: handoffPageHeaders('stand-in') })
+      },
     })
     if (!response) return route.fulfill({ status: 404 })
     const answerHeaders: Record<string, string> = {}

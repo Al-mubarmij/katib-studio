@@ -38,7 +38,7 @@ import { startPulse } from '../pulse'
 import type { CommentCard } from './CommentCard'
 import type { CommentComposer } from './CommentComposer'
 import { composeDraftKey, useCommentDrafts, useDraft } from './commentDrafts'
-import { commentTime } from './commentTime'
+import { byLink, commentTime } from './commentTime'
 import { cardWantsTop, cardsFit, columnWidthWanted, laneWidthOf, sectionsTouched, spanTopIn, stackCards, wordsBoxIn, type WordsBox } from './commentPositions'
 import './comments.css'
 
@@ -478,7 +478,7 @@ export const CommentMargin = memo(function CommentMargin({
       {shown.map((comment) => {
         const top = tops.get(comment.id)
         const minimized = effectiveView === 'minimize' && picked?.id !== comment.id
-        const who = comment.author?.name ?? commentTime(comment.createdAt)
+        const who = comment.author ? comment.author.name + byLink(comment) : commentTime(comment.createdAt)
         return (
           <div
             key={comment.id}

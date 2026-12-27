@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import type { KeyValueStore } from '@/shared/persistence/studioStorage'
-import { readSentPages, SENT_PAGES_KEY, writeSentPages, type SentPage } from './sentPages'
+import { allSentPages, readSentPages, replaceSentPage, SENT_PAGES_KEY, writeSentPages, type SentPage } from './sentPages'
 
 function memory(): KeyValueStore & { values: Map<string, string> } {
   const values = new Map<string, string>()
@@ -55,5 +55,22 @@ describe('the links this device has sent', () => {
     writeSentPages(store, 'd1', [page('a')])
     writeSentPages(store, 'd1', [])
     expect(JSON.parse(store.values.get(SENT_PAGES_KEY)!)).toEqual({})
+  })
+
+  it('shows a link of several pages at each of them, and keeps it once', () => {
+    const store = memory()
+    const both: SentPage = { ...page('both'), createdAt: '2026-10-17T09:00:00.000Z', asks: [{ on: '0', documentId: 'd1', covers: [] }, { on: '1', documentId: 'd2', covers: [] }] }
+    writeSentPages(store, 'd1', [both, page('a')])
+    writeSentPages(store, 'd2', [both, page('b')])
+    expect(allSentPages(store).map(({ id }) => id)).toEqual(['both', 'a', 'b'])
+    expect(readSentPages(store, 'd2').map(({ id }) => id)).toEqual(['both', 'b'])
+    // Changed from the other document, and then deleted from it.
+    expect(replaceSentPage(store, { ...both, answerCount: 2 })).toBe(true)
+    expect(readSentPages(store, 'd1')[0]?.answerCount).toBe(2)
+    writeSentPages(store, 'd2', readSentPages(store, 'd2').filter(({ id }) => id !== 'both'))
+    expect(readSentPages(store, 'd1').map(({ id }) => id)).toEqual(['a'])
+    // One deleted meanwhile does not come back.
+    replaceSentPage(store, both)
+    expect(allSentPages(store).map(({ id }) => id)).toEqual(['a', 'b'])
   })
 })

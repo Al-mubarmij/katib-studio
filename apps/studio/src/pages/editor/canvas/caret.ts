@@ -200,19 +200,23 @@ const lettersOf = (text: string) => text.replace(/\s/g, '')
  * by word as the browser does; and only where the browser selected the break or the whole
  * paragraph. ProseMirror is told at once, so a third press quick after it finds the word selected
  * and takes the paragraph.
+ *
+ * Two presses are one gesture only where both are on the page. When the first of them opened the
+ * page (`begun` false), the second is one press here: nothing is selected, a word included, or the
+ * next letter would take it away, and the caret stands where the press was.
  */
-export function takeLastWordOfLine(view: EditorView, x: number, y: number): void {
+export function takeLastWordOfLine(view: EditorView, x: number, y: number, begun: boolean): void {
   const drawn = view.dom.ownerDocument.getSelection()
   if (!drawn) return
   try {
     const { doc } = view.state
     const end = view.posAtCoords({ left: x, top: y })!.pos
     const $end = doc.resolve(end)
-    if ($end.nodeAfter && $end.nodeAfter.type.name !== 'hardBreak') return
     const selected = lettersOf(drawn.toString())
-    if (selected && selected !== lettersOf($end.parent.textContent)) return
+    if (begun && $end.nodeAfter && $end.nodeAfter.type.name !== 'hardBreak') return
+    if (begun && selected && selected !== lettersOf($end.parent.textContent)) return
     const line = doc.textBetween($end.start(), end, undefined, '\n').split('\n').at(-1)!
-    const start = end - (LINE_END.exec(line)?.[0].length ?? 0)
+    const start = end - ((begun && LINE_END.exec(line)?.[0].length) || 0)
     const from = view.domAtPos(start)
     const to = view.domAtPos(end)
     drawn.setBaseAndExtent(from.node, from.offset, to.node, to.offset)

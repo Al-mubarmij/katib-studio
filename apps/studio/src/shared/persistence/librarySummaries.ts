@@ -10,14 +10,14 @@
  * The same for a project's record (`readableProjects`), which the project list sorts by
  * `createdAt` and reads `documentIds` of.
  */
-import { documentWordCount, type DocumentSummary, type Project, type StudioDocument } from '@katib/core'
+import { partsApproved, documentWordCount, statusOf, type DocumentSummary, type Project, type StudioDocument } from '@katib/core'
 
 export function summarise(doc: StudioDocument): DocumentSummary {
   return {
     id: doc.id,
     title: doc.title,
     formatId: doc.formatId,
-    status: doc.status,
+    status: statusOf(doc),
     updatedAt: doc.updatedAt,
     wordCount: documentWordCount(doc),
     // Carried so the library can group without loading every body. Absent on
@@ -31,6 +31,8 @@ export function summarise(doc: StudioDocument): DocumentSummary {
     ...(doc.sequenceStep === undefined ? {} : { sequenceStep: doc.sequenceStep }),
     // Carried for the same reason: an idea names the episode made from it (ADR 0238).
     ...(doc.fromIdea === undefined ? {} : { fromIdea: doc.fromIdea }),
+    // Carried for the same reason: the project tree says how much of each page is approved.
+    ...(doc.comments?.length ? { approved: partsApproved(doc) } : {}),
   }
 }
 

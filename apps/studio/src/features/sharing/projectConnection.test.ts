@@ -52,6 +52,11 @@ class FakeSocket {
     for (const listener of this.listeners.get('open') ?? []) listener({})
   }
 
+  /** The server says something. */
+  say(data: string): void {
+    for (const listener of this.listeners.get('message') ?? []) listener({ data })
+  }
+
   /** The server closes it with `code`. */
   closeWith(code: number): void {
     this.readyState = FakeSocket.CLOSED
@@ -154,4 +159,17 @@ describe('ProjectConnection — access ended (4403), as before', () => {
     expect(sockets).toHaveLength(1)
     expect(checkForUpdate).not.toHaveBeenCalled()
   })
+})
+
+it('has the page hear where the caret was put before what the server says can redraw it', () => {
+  const { opened, client } = connection()
+  const order: string[] = []
+  const heard = () => order.push('caret')
+  document.addEventListener('selectionchange', heard)
+  vi.spyOn(client, 'receive').mockImplementation(() => void order.push('server'))
+  sockets.at(-1)!.open()
+  sockets.at(-1)!.say('{}')
+  expect(order).toEqual(['caret', 'server'])
+  document.removeEventListener('selectionchange', heard)
+  opened.close()
 })

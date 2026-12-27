@@ -481,6 +481,16 @@ const FROM_PATTERN: readonly string[] = [
   // Send a page (ADR 0235 L-2), opened from Hand off, from `sending-a-page-for-comments.md`
   // (Dropbox Transfer's create and its Sent tab, Frame.io's Shares).
   'pages/editor/publish/SendPageWindow.tsx',
+  // Approve and Request a change (C9-5, ADR 0259), outside the suffix net but for the window, from
+  // `an-approval.md` (Google Drive's approvals, Figma's Changed and Compare changes, GitHub's
+  // Request changes): the window, the card and the lines of who answered, the foot of a phone's
+  // page, a picture's, and the pages chosen for one link.
+  'pages/editor/answers/RequestChangeWindow.tsx',
+  'pages/editor/answers/AnswersCard.tsx',
+  'pages/editor/answers/AnswersOver.tsx',
+  'pages/editor/answers/PictureAnswers.tsx',
+  'pages/editor/answers/SectionAnswers.tsx',
+  'pages/editor/answers/SendPages.tsx',
   // A name's own page and its places (VD-2, ADR 0257), outside the suffix net, from
   // `a-names-own-page.md` (Notion's row opened as a page, Obsidian's aliases and mentions): the
   // desk's page, and the parts of it a phone's record of the name holds.

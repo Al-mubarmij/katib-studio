@@ -107,6 +107,7 @@ import {
   type JobObservationId,
   type JobWords,
   type MaterialPassageLink,
+  type PartApproval,
   type RangeComment,
   type Section,
   type StudioDocument,
@@ -118,6 +119,9 @@ import {
   type ArabicStemLexicon,
   type RangeAnchor,
   type WordsPlace,
+  approvedOf,
+  partsApproved,
+  statusOf,
 } from '@katib/core'
 import {
   deliverableNodeFor,
@@ -475,6 +479,12 @@ interface PendingReveal {
  * pack data wherever a sentence needs it (`vocabulary.test.ts`).
  */
 const IN_HANDOFF_WORD = 'In the hand-off'
+/** A document's word in the tree, and how much of it is approved (ADR 0259 point 3). */
+function standingWith(word: string | undefined, approved: readonly PartApproval[] | undefined, formatId: string): { standing?: string } {
+  const [yes, of] = approved ? approvedOf(approved, formatFor(formatId)) : []
+  const said = [word, of && (yes === of ? 'Approved' : `${yes} of ${of}`)].filter(Boolean)
+  return said.length > 0 ? { standing: said.join(' · ') } : {}
+}
 const SET_ASIDE_WORD = 'Set aside'
 /** One empty list, so a document with no comments never re-measures the margin. */
 const NO_COMMENTS: readonly RangeComment[] = []
@@ -815,6 +825,8 @@ export interface EditorCommandBridge {
    * no selection, only a place in the writing, so the registry gates it on
    * `selectedSection` and the provider refuses an impossible offset with its own notice.
    */
+  /** The window that sends some of the project's pages as one link (ADR 0259 point 3). */
+  sendPage?: () => void
   splitSection?: () => void
   /** The same cut, with an empty section standing between the two halves (ADR 0166). */
   insertSectionHere?: () => void
@@ -1417,7 +1429,10 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     () => projectTypeFor(activeProject ? projectTypeIdOf(activeProject) : null),
     [activeProject],
   )
-  const typeParts = useTypeParts(activeProjectType.partsId)
+  const ownParts = useTypeParts(activeProjectType.partsId)
+  const [over, showOver] = useState<string | null>(null)
+  const [withAnswers, setWithAnswers] = useState<((parts: TypeParts | null) => TypeParts) | null>(null)
+  const typeParts = useMemo(() => (withAnswers && ownParts !== undefined ? withAnswers(ownParts) : ownParts), [withAnswers, ownParts])
   /**
    * What the chrome CALLS the project you are inside — the resolved record's own current
    * name, never a constant.
@@ -3156,6 +3171,8 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     lens: projectView === null ? ownLens : null,
     showLens: showOwnLens,
     pane: ownPane,
+    over,
+    showOver,
     showPane: (id) => {
       setOwnPane(id)
       if (id !== null) setProjectView(null)
@@ -3188,7 +3205,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     sectionMenu: (id, button) => sectionMenuRef.current(id, button),
     studio: () => studioRef.current,
     parts: closedParts,
-  }), [moveSectionAndShow, projectView, ownLens, showOwnLens, ownPane, standing, locateSectionInDocument, revealInProperties, isCompact, revealSection, closedParts])
+  }), [moveSectionAndShow, projectView, ownLens, showOwnLens, ownPane, over, standing, locateSectionInDocument, revealInProperties, isCompact, revealSection, closedParts])
   const type = useMemo(() => (typeParts ? { parts: typeParts, acts: typeActs } : null), [typeParts, typeActs])
   const previewing = standing === null ? previewLens : projectView === null && ownPane === standing
   const pressPreview = useCallback(
@@ -3204,7 +3221,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   const OwnView = showsTypeView ? typeParts?.views?.[projectView]?.View : undefined
   // The type's parts could not be fetched: said as any part that was not is, with the writing
   // (on a phone the project's screen) in the place of a view of theirs.
-  const typePartsLost = typeParts === null && activeProjectType.partsId !== undefined
+  const typePartsLost = ownParts === null && activeProjectType.partsId !== undefined
   useEffect(() => {
     if (typePartsLost) showNotice(partNotLoaded())
   }, [typePartsLost, showNotice])
@@ -3416,6 +3433,12 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
       }),
     [showNotice],
   )
+  // Answers to a page (`answers/`), once a project has somebody to give one, or one has come.
+  const answered =
+    over !== null || studio.liveRole !== null || activeDocument?.comments?.some(({ verdict }) => verdict) || viewState.get('katib.sentPages.v1')?.includes('"asks":') === true
+  useEffect(() => {
+    if (answered) onDemand(() => import('./answers/answerParts'), (acts) => setWithAnswers(() => acts.withAnswers))
+  }, [answered, onDemand])
 
   /**
    * Run one Arabic operation over the writer's selection, or over the whole script when
@@ -3833,6 +3856,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
    * A set-aside id that names a document the job no longer holds is simply not drawn;
    * the record is tolerant by design and the tree never invents a row to carry one.
    */
+  const openApproved = useMemo(() => activeDocument?.comments && partsApproved(activeDocument), [activeDocument])
   const documentStanding = useMemo(() => {
     const words = new Map<string, string>()
     const formatId = liveDocument.formatId
@@ -3898,9 +3922,9 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
         title: doc.id === activeDocument.id ? activeDocument.title : doc.title,
         formatLabel: formatFor(doc.formatId).label,
         formatId: doc.formatId,
-        ...(documentStanding.has(doc.id) ? { standing: documentStanding.get(doc.id) } : {}),
+        ...standingWith(documentStanding.get(doc.id), doc.id === activeDocument.id ? openApproved : doc.approved, doc.formatId),
       }))
-  }, [documents, activeDocument, activeProject, documentStanding])
+  }, [documents, activeDocument, activeProject, documentStanding, openApproved])
   /**
    * The job's sequence, derived (ADR 0205): its steps in the project's own document
    * order, each one's declared gap, and the day that follows from them. The OPEN
@@ -5069,8 +5093,9 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     // The ref, not the value: a dep on the document would rebuild the command bridge on
     // every keystroke (ADR 0153).
     const from = activeDocumentRef.current
-    const at = joinSectionWithNext(selectedSectionId, typeParts?.row?.(studioRef.current, selectedSectionId)?.join)
-    if (at !== null) revealSection(selectedSectionId, { at, pulse: false, from })
+    void joinSectionWithNext(selectedSectionId, typeParts?.row?.(studioRef.current, selectedSectionId)?.join).then((at) => {
+      if (at !== null) revealSection(selectedSectionId, { at, pulse: false, from })
+    })
   }, [joinSectionWithNext, revealSection, selectedSectionId, typeParts])
 
   /**
@@ -6135,6 +6160,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
       textSize,
       setTextSize,
       addSection: addSectionAndReveal,
+      sendPage: () => showOver('send'),
       splitSection: () => startSplitSection(),
       insertSectionHere: startInsertSectionHere,
       joinWithNext: startJoinWithNext,
@@ -7921,7 +7947,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
             onResizerChange={setRightWidth}
             section={selectedSection}
             format={activeFormat}
-            status={activeDocument.status}
+            status={statusOf(activeDocument)}
             statuses={DOC_STATUSES}
             onSetStatus={setStatus}
             readout={readout}
@@ -8475,6 +8501,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
         </span>
       </footer>
       )}
+      {typeParts?.Over ? <typeParts.Over page={phonePage} tempo={spokenTempo} /> : null}
       </div>
     {editLimit === null ? null : (
       <Suspense>

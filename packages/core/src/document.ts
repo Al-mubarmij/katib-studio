@@ -134,6 +134,26 @@ export interface SectionLink {
 
 export const DOC_STATUSES: DocStatus[] = ['draft', 'revised', 'final']
 
+/**
+ * One thing an answer was given for, as it read then (ADR 0259 point 3): a section's heading and
+ * words, or a picture's name and its file's key. A post is its sections; a fact or a hand-over
+ * goes in the same way, by its own id.
+ */
+export interface Covered {
+  id: string
+  title: string
+  body: string
+}
+
+/** A yes, or a request for a change, on a comment (`RangeComment.verdict`). Never edited: another
+ *  answer is another comment. */
+export interface Verdict {
+  said: 'approved' | 'change'
+  /** The page was answered whole, not one part of it. */
+  whole?: true
+  covers: Covered[]
+}
+
 export interface Section {
   id: string
   /** The Format structure-slot this section came from, e.g. 'hook' | 'cta'. Optional. */
@@ -540,6 +560,11 @@ export interface RangeComment {
    * since a suggestion's words are not in the writing.
    */
   suggestion?: string
+  /** The answer this comment is, and the words it was given for (ADR 0259 point 3). */
+  verdict?: Verdict
+  /** The picture the answer is on, by its material. The answer goes with a material deleted for
+   *  good (`deleteForGood.ts`). */
+  material?: { materialId: string }
 }
 
 export interface MaterialRangeAnchor extends DurableTextRange {
@@ -663,6 +688,8 @@ export interface StudioDocument {
   /** References a Format.id (resolved via @katib/packs). */
   formatId: string
   status: DocStatus
+  /** The words the page was set to Final with (`statusOf`), by their mark. */
+  finalFor?: string
   sections: Section[]
   /**
    * The setup/payoff marks the writer has made (see `StoryPromise`). Optional so
@@ -1175,7 +1202,7 @@ export function duplicateDocument(doc: StudioDocument, opts: DuplicateDocumentOp
     sectionId: idMap.get(beat.sectionId) ?? beat.sectionId,
   }))
   const comments: RangeComment[] = (doc.comments ?? []).map((comment) => ({
-    ...structuredClone(comment),
+    ...answerMovedTo(structuredClone(comment), (id) => (comment.material ? materialIdMap : idMap).get(id) ?? id),
     id: opts.commentId?.(comment.id) ?? mintOwnedId(),
     anchor: {
       ...comment.anchor,
@@ -1245,6 +1272,7 @@ export function duplicateDocument(doc: StudioDocument, opts: DuplicateDocumentOp
     updatedAt: opts.now,
   }
   if (doc.projectId !== undefined) copy.projectId = doc.projectId
+  if (doc.finalFor !== undefined) copy.finalFor = doc.finalFor
   // The copy of an episode is a new one: in its season, and at no stage and with no number yet.
   if (doc.season !== undefined) copy.season = doc.season
   if (doc.episodeType !== undefined) copy.episodeType = doc.episodeType
@@ -1541,8 +1569,12 @@ export function removeRangeComment(doc: StudioDocument, id: string): StudioDocum
   return { ...doc, comments }
 }
 
+/** A yes stands on the words it holds, not on a place in the page: it is never re-anchored, and a
+ *  section removed or cut does not take it along. */
+const isYes = (comment: RangeComment): boolean => comment.verdict?.said === 'approved'
+
 export const rangeCommentsForSection = (doc: StudioDocument, sectionId: string): RangeComment[] =>
-  (doc.comments ?? []).filter((comment) => comment.anchor.sectionId === sectionId)
+  (doc.comments ?? []).filter((comment) => comment.anchor.sectionId === sectionId && !isYes(comment))
 
 export const openRangeComments = (doc: StudioDocument): RangeComment[] =>
   (doc.comments ?? []).filter((comment) => comment.state === 'open')
@@ -1553,13 +1585,116 @@ export const openRangeComments = (doc: StudioDocument): RangeComment[] =>
 export function reanchorCommentsForSection(doc: StudioDocument, sectionId: string, nextBody: string, previousBody?: string): StudioDocument {
   let changed = false
   const comments = (doc.comments ?? []).map((comment) => {
-    if (comment.anchor.sectionId !== sectionId) return comment
+    if (comment.anchor.sectionId !== sectionId || isYes(comment)) return comment
     const anchor = { ...reanchorDurableTextRangeAfterEdit(comment.anchor, previousBody, nextBody), sectionId }
     if (JSON.stringify(anchor) === JSON.stringify(comment.anchor)) return comment
     changed = true
     return { ...comment, anchor }
   })
   return changed ? { ...doc, comments } : doc
+}
+
+/** An answer on a copy of its page: the parts and the picture it covers, by the copy's ids. */
+export function answerMovedTo(comment: RangeComment, idOf: (id: string) => string): RangeComment {
+  const { verdict, material } = comment
+  return {
+    ...comment,
+    ...(verdict && { verdict: { ...verdict, covers: verdict.covers.map((one) => ({ ...one, id: idOf(one.id) })) } }),
+    ...(material && { material: { materialId: idOf(material.materialId) } }),
+  }
+}
+
+/** An earlier version put back, with the answers as they are now: one given since stays, and one
+ *  taken back stays taken back. */
+export function withAnswersOf(now: StudioDocument, earlier: StudioDocument): StudioDocument {
+  const answers = now.comments?.filter(({ verdict }) => verdict) ?? []
+  const [home] = earlier.sections
+  if (!home || (answers.length === 0 && !earlier.comments?.some(({ verdict }) => verdict))) return earlier
+  const kept = answers.map((comment) =>
+    earlier.sections.some(({ id }) => id === comment.anchor.sectionId) ? comment : { ...comment, anchor: { ...comment.anchor, sectionId: home.id, state: 'detached' as const } },
+  )
+  return { ...earlier, comments: [...(earlier.comments ?? []).filter(({ verdict }) => !verdict), ...kept] }
+}
+
+const read = (part: Pick<Covered, 'title' | 'body'>): string => `${part.title.trim()}\n${part.body.trim()}`
+/** Whether two readings of one part say the same. Its marks and the space round it do not count. */
+export const sameWords = (a: Pick<Covered, 'title' | 'body'>, b: Pick<Covered, 'title' | 'body'>): boolean => read(a) === read(b)
+/** The parts of a page there is something to answer in. */
+export const writtenSections = (doc: StudioDocument): Section[] => doc.sections.filter((section) => section.body.trim() !== '')
+
+/** Where one person's answer stands on one part, by the words it was given for. */
+export interface Standing {
+  comment: RangeComment
+  was: Covered
+  /** `lapsed`: a yes to other words than these. */
+  is: 'approved' | 'change' | 'lapsed'
+}
+
+/** Whose answer it is: a name typed on a sent page is one person, whichever page it was. */
+export const answererOf = ({ author, fromSentPage }: RangeComment): string => (fromSentPage ? `page ${author?.name}` : (author?.id ?? ''))
+
+/**
+ * Each person's answer to one part, by person (ADR 0259 point 3). The last answer to these very
+ * words decides, so words put back have their yes again; failing one, a yes to other words lapsed.
+ */
+export function answersTo(doc: StudioDocument, part: Covered): Map<string, Standing> {
+  const people = new Map<string, Standing>()
+  for (const comment of [...(doc.comments ?? [])].sort((a, b) => a.createdAt.localeCompare(b.createdAt))) {
+    const was = comment.verdict?.covers.find((one) => one.id === part.id)
+    if (!comment.verdict || !was) continue
+    const who = answererOf(comment)
+    if (sameWords(was, part)) people.set(who, { comment, was, is: comment.verdict.said })
+    else if (isYes(comment) && (people.get(who)?.is ?? 'lapsed') === 'lapsed') people.set(who, { comment, was, is: 'lapsed' })
+  }
+  return people
+}
+
+/** Whether one part of a page is approved: somebody's yes stands on it and nobody's lapsed there or
+ *  asked for a change. `null` for one with nothing in it, which nobody could approve. */
+export interface PartApproval {
+  role?: string
+  /** Of a part that is gone, by which its kind is known (`approvedOf`, `numberedRows.ts`). */
+  title?: string
+  yes: boolean | null
+}
+
+/** Each part of a page and whether it is approved, for a list to count in its own way (`approvedOf`,
+ *  `numberedRows.ts`); undefined on a page nobody approved. */
+export function partsApproved(doc: StudioDocument): PartApproval[] | undefined {
+  const yeses = doc.comments?.filter((comment) => isYes(comment) && !comment.material) ?? []
+  if (yeses.length === 0) return undefined
+  // A part approved with the page and gone since: the page is not the one they approved.
+  const last = new Map(yeses.filter(({ verdict }) => verdict?.whole).map((comment) => [answererOf(comment), comment]))
+  const missed = new Map([...last.values()].flatMap(({ verdict }) => verdict!.covers.map((part) => [part.id, part])))
+  const parts = doc.sections.map((part): PartApproval => {
+    const answers = [...answersTo(doc, part).values()]
+    const had = missed.delete(part.id)
+    return { role: part.role, yes: part.body.trim() ? answers.length > 0 && answers.every(({ is }) => is === 'approved') : had ? false : null }
+  })
+  return [...parts, ...[...missed.values()].map(({ title }) => ({ title, yes: false }))]
+}
+
+/** A short mark of a page's words, the same for the same words in any order. */
+function pageMark(doc: StudioDocument): string {
+  let a = 7
+  let b = 11
+  for (const char of writtenSections(doc).map(read).sort().join('\n\n')) {
+    a = Math.imul(a ^ char.codePointAt(0)!, 0x9e3779b1)
+    b = Math.imul(b ^ (a >>> 15), 0x85ebca77) + a
+  }
+  return (a >>> 0).toString(36) + (b >>> 0).toString(36)
+}
+
+/** The status as it stands: a page set to Final whose words have changed since is Revised, and
+ *  Final again once they are back. One set to Final before this was kept stays Final. */
+export const statusOf = (doc: StudioDocument): DocStatus =>
+  doc.status === 'final' && doc.finalFor !== undefined && doc.finalFor !== pageMark(doc) ? 'revised' : doc.status
+
+/** The page with this status chosen for it. */
+export function withStatus(doc: StudioDocument, status: DocStatus): StudioDocument {
+  if (status === statusOf(doc) && (status !== 'final' || doc.finalFor !== undefined)) return doc
+  const { finalFor: _, ...rest } = doc
+  return status === 'final' ? { ...rest, status, finalFor: pageMark(doc) } : { ...rest, status }
 }
 
 export function rangeCommentIntegrity(doc: StudioDocument): RangeCommentIntegrityIssue[] {
@@ -1587,8 +1722,12 @@ export function rangeCommentIntegrity(doc: StudioDocument): RangeCommentIntegrit
 }
 
 export function removeRangeCommentsForSection(doc: StudioDocument, sectionId: string): StudioDocument {
-  const comments = (doc.comments ?? []).filter((comment) => comment.anchor.sectionId !== sectionId)
-  if (comments.length === (doc.comments ?? []).length) return doc
+  const here = (comment: RangeComment) => comment.anchor.sectionId === sectionId
+  if (!doc.comments?.some(here)) return doc
+  const home = doc.sections.find((section) => section.id !== sectionId)?.id
+  const comments = doc.comments.flatMap((comment) =>
+    !here(comment) ? comment : home && isYes(comment) ? { ...comment, anchor: { ...comment.anchor, sectionId: home } } : [],
+  )
   const copy: StudioDocument = { ...doc, comments }
   if (comments.length === 0) delete copy.comments
   return copy

@@ -12,7 +12,7 @@
  * and one query set serve both.
  */
 
-import type { PageRecord, CommentRecord, NewPageRecord, NewCommentRecord, PageStore, ObjectStore } from './pagesCore'
+import type { AnswerRecord, PageRecord, CommentRecord, NewPageRecord, NewCommentRecord, PageStore, ObjectStore } from './pagesCore'
 
 export const PAGES_SQL = {
   insertPage: `INSERT INTO pages
@@ -24,6 +24,12 @@ export const PAGES_SQL = {
   markTakenBack: `UPDATE pages SET taken_back_at = ? WHERE id = ?`,
   deletePage: `DELETE FROM pages WHERE id = ?`,
   deleteCommentsForPage: `DELETE FROM comments WHERE page_id = ?`,
+  deleteAnswersForPage: `DELETE FROM answers WHERE page_id = ?`,
+  insertAnswer: `INSERT INTO answers
+    (id, page_id, answer_on, said, body, author_name, author_dir, created_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+  listAnswers: `SELECT * FROM answers WHERE page_id = ? ORDER BY created_at ASC`,
+  countAnswers: `SELECT COUNT(*) AS count FROM answers WHERE page_id = ?`,
   insertComment: `INSERT INTO comments
     (id, page_id, section_id, quote, prefix, suffix, start_at, end_at, body, author_name, author_dir, created_at)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -66,6 +72,30 @@ interface CommentRow {
   author_name: string
   author_dir: string
   created_at: number
+}
+
+interface AnswerRow {
+  id: string
+  page_id: string
+  answer_on: string
+  said: string
+  body: string
+  author_name: string
+  author_dir: string
+  created_at: number
+}
+
+export function rowToAnswerRecord(row: AnswerRow): AnswerRecord {
+  return {
+    id: row.id,
+    pageId: row.page_id,
+    on: row.answer_on,
+    said: row.said === 'approved' ? 'approved' : 'change',
+    body: row.body,
+    authorName: row.author_name,
+    authorDir: row.author_dir === 'rtl' ? 'rtl' : 'ltr',
+    createdAt: row.created_at,
+  }
 }
 
 export function rowToPageRecord(row: PageRow): PageRecord {
@@ -133,6 +163,7 @@ export class D1PageStore implements PageStore {
   async deletePageAndComments(id: string): Promise<void> {
     await this.db.batch([
       this.db.prepare(PAGES_SQL.deleteCommentsForPage).bind(id),
+      this.db.prepare(PAGES_SQL.deleteAnswersForPage).bind(id),
       this.db.prepare(PAGES_SQL.deletePage).bind(id),
     ])
   }
@@ -151,6 +182,22 @@ export class D1PageStore implements PageStore {
 
   async countComments(pageId: string): Promise<number> {
     const row = await this.db.prepare(PAGES_SQL.countComments).bind(pageId).first<{ count: number }>()
+    return row?.count ?? 0
+  }
+
+  async insertAnswer(answer: AnswerRecord): Promise<void> {
+    await this.db.prepare(PAGES_SQL.insertAnswer).bind(
+      answer.id, answer.pageId, answer.on, answer.said, answer.body, answer.authorName, answer.authorDir, answer.createdAt,
+    ).run()
+  }
+
+  async listAnswers(pageId: string): Promise<AnswerRecord[]> {
+    const { results } = await this.db.prepare(PAGES_SQL.listAnswers).bind(pageId).all<AnswerRow>()
+    return results.map(rowToAnswerRecord)
+  }
+
+  async countAnswers(pageId: string): Promise<number> {
+    const row = await this.db.prepare(PAGES_SQL.countAnswers).bind(pageId).first<{ count: number }>()
     return row?.count ?? 0
   }
 

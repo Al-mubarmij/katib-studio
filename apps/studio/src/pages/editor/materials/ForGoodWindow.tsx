@@ -209,7 +209,9 @@ export default function ForGoodWindow({ asked, onAsk, onGoTo }: ForGoodWindowPro
                 So do the copies in your folder “<Bidi>{folder}</Bidi>”.
               </>
             )}
-            {' Words you quoted from it stay in earlier versions of your pages.'}
+            {documents.some(({ comments }) => comments?.some(({ verdict }) => verdict))
+              ? ' Words you quoted from it stay in earlier versions of your pages, and in what was approved.'
+              : ' Words you quoted from it stay in earlier versions of your pages.'}
           </p>
         )}
         {state === 'failed' ? <FailedLine why="Sorry, it could not be deleted." hint={shared ? 'Check your connection and try again.' : 'Try again.'} /> : null}

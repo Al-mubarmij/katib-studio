@@ -20,6 +20,8 @@ import { EditorState, TextSelection, type Transaction } from 'prosemirror-state'
 import { Decoration, type EditorView } from 'prosemirror-view'
 import { chromeCount, formatLength, isOnlyItsKind, rowRoles, toNumerals, unitsOf, type Section } from '@katib/core'
 import { columnsOf, lengthSaid, rowsPut, saidBy, tableLength, tableOf, tableRows, wholeRow, type RowPut, type TableRow } from '@katib/core/tableRows'
+// A row is joined on a plain key, so the join is here before it is pressed.
+import '@/features/session/joinSections'
 import { attrString, canvasSchema } from '../canvas/schema'
 import { speaksTheInterface } from '../canvas/sectionTools'
 import { docToProse, snapshotProse } from '../canvas/sync'
@@ -254,7 +256,8 @@ export const filmRows = ({ document: page, format, language, direction, project,
         },
       })
     })
-    if (phone && isHere) {
+    // Somebody who only reads has no caret, and answers a row from its own ⋯ (`answers.css`).
+    if (phone && (isHere || !canChange)) {
       const more = made.appendChild(element('button', 'tr-more', '•••', { type: 'button', tabindex: '-1', 'aria-haspopup': 'menu', 'aria-label': `More actions for “${across.one} ${(fact?.index ?? 0) + 1}”` }))
       more.addEventListener('mousedown', (event) => event.preventDefault())
       more.addEventListener('click', () => acts.sectionMenu(id, more))
@@ -362,7 +365,7 @@ export const filmRows = ({ document: page, format, language, direction, project,
         const last = land === 'end' ? first.parts.at(-1)! : first.parts[0]!
         const [start, end] = wordsOf(last)
         const studio = acts.studio()
-        studio.joinSectionWithNext(id, rowOf(studio, id)?.join)
+        void studio.joinSectionWithNext(id, rowOf(studio, id)?.join)
         const at = land === 'end' ? end - start : 0
         acts.landed(last.id, { start: at, end: at })
         return true

@@ -55,7 +55,6 @@ import {
   formatHeldSeconds,
   hasLink,
   insertSectionAt,
-  joinSectionWithNext as joinSectionWithNextPure,
   isDefaultProject,
   isolateAuto,
   keptTakesFor,
@@ -126,7 +125,6 @@ import {
   reconcileProjectDocumentOrder,
   reorderProjectDocuments,
   reanchorTakes,
-  refileJoinedTakes,
   translationsOf,
   withTranslations,
   addTranslation as addTranslationPure,
@@ -240,6 +238,8 @@ import {
   type TwoClocks,
   type MaterialItem,
   type insertPassageIntoSection as InsertPassageIntoSection,
+  withAnswersOf,
+  withStatus,
 } from '@katib/core'
 import {
   fetchTypeData,
@@ -273,6 +273,8 @@ import { oneAtATime, StudioStorageContext, type AccountMove, type DeletedDocumen
 import { may, type ProjectRole } from '@katib/core/sharedProject/roles'
 import { OWN_COMMENTS_ONLY, roleLimit } from '@/features/sharing/roleLimits'
 import { LIMITS_ON_USE } from '@katib/core/sharedProject/limits'
+import { joinHere } from './joinHere'
+import type { JoinArranged } from './joinSections'
 import { rebaseChange } from './ownChange'
 import type { BackCatalogueFileResult, readBriefFile } from '@/shared/fileImports'
 import { registerStudioSw } from '@/shared/pwa/registerStudioSw'
@@ -843,7 +845,7 @@ export interface StudioValue {
    *  inverse of `splitSection`, and one undo step like every other edit. Hands back the
    *  body offset where the two met, so the screen can put the caret there; null when
    *  there was nothing after it to join. */
-  joinSectionWithNext: (sectionId: string, arrange?: JoinArranged) => number | null
+  joinSectionWithNext: (sectionId: string, arrange?: JoinArranged) => Promise<number | null>
   /** Remove a section by id. */
   /** Several go as one: into Cuts together, and back together. */
   removeSection: (ids: string | readonly string[]) => void
@@ -1530,8 +1532,6 @@ interface SplitOptions {
   blankBetween?: boolean
   arrange?: (divided: StudioDocument, newId: string) => StudioDocument
 }
-/** Two rows of a table joined, given how one part is joined with the one after it. */
-type JoinArranged = (doc: StudioDocument, join: (doc: StudioDocument, id: string) => StudioDocument) => StudioDocument
 
 /** What a caller may say about an edit it is making. */
 export interface EditOptions {
@@ -5088,26 +5088,13 @@ export function StudioProvider({
    * pairs are forgotten, and a join of two old halves keeps them two paragraphs.
    */
   const joinSectionWithNext = useCallback(
-    (sectionId: string, arrange?: JoinArranged): number | null => {
+    async (sectionId: string, arrange?: JoinArranged): Promise<number | null> => {
+      if (!joinHere.joined) await import('./joinSections').catch(() => setNotice(partNotLoaded()))
       const cur = activeDocRef.current
-      if (!cur) return null
-      let filed = takesRef.current
-      // Where the second section's words begin: the place the two met.
-      let seam: number | null = null
-      const join = (doc: StudioDocument, id: string) => {
-        const index = doc.sections.findIndex((section) => section.id === id)
-        const second = index < 0 ? undefined : doc.sections[index + 1]
-        if (!second) return doc
-        const next = joinSectionWithNextPure(doc, id, { writtenApart: splitPairsRef.current.get(second.id) !== id })
-        const joined = next.sections[index]!
-        filed = refileJoinedTakes(filed, joined, second.id)
-        if (id === sectionId) seam = joined.body.length - second.body.length
-        return next
-      }
-      const next = arrange ? arrange(cur, join) : join(cur, sectionId)
-      if (next === cur) return null
-      commitSnapshot({ doc: cur, takes: takesRef.current }, { doc: { ...next, updatedAt: nowIso() }, takes: filed })
-      return seam ?? next.sections.find(({ id }) => id === sectionId)?.body.length ?? null
+      const found = joinHere.joined && cur && joinHere.joined({ doc: cur, takes: takesRef.current }, sectionId, splitPairsRef.current, arrange)
+      if (!found) return null
+      commitSnapshot({ doc: cur, takes: takesRef.current }, { doc: { ...found.doc, updatedAt: nowIso() }, takes: found.takes })
+      return found.met
     },
     [commitSnapshot],
   )
@@ -5267,7 +5254,7 @@ export function StudioProvider({
 
   const setStatus = useCallback(
     (status: DocStatus) => {
-      applyEdit((cur) => (cur.status === status ? cur : { ...cur, status }))
+      applyEdit((cur) => withStatus(cur, status))
     },
     [applyEdit],
   )
@@ -6481,7 +6468,7 @@ export function StudioProvider({
       // A phone's saved changes waiting for their version are kept first, so the history
       // holds them before the document steps back.
       phoneVersionsRef.current?.keepWaiting()
-      const stopped = restoreDocumentWithCuts(cur, v.snapshot)
+      const stopped = restoreDocumentWithCuts(cur, withAnswersOf(cur, v.snapshot))
       if (stopped !== null) return stopped
       // Sit on the restored node so the next save BRANCHES from it, not from the newest
       // save — this is "branch from any past node".

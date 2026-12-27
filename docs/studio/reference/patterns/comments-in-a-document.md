@@ -102,6 +102,7 @@ _Rows 1 to 8 add a comment; rows 9 to 27 are the words on the page and the card 
 
 | Element | Studio's words | Reason | Ruling |
 |---|---|---|---|
+| 12 | [time], by link | An approval or a request that came from a page sent as a link: the name beside it was typed there | ADR 0259 point 3 |
 | 28, 29 | Comments, a tab of the right dock (`PropertiesPanel.tsx`), holding rows 30 to 35; choosing the tab opens the list and choosing another closes it | The studio's right side is a docked tab strip (ADR 0013), not a panel toggled from a top-right button; the owner ruled the list is a tab of its own | The owner, 2026-09-25: "comments need their own tab" |
 | 15, 16, 17, 18, 20, 21, 26 | the same words, greyed with one line of reason when the person's role cannot use them (`roleLimits.ts`: "You can view this project but not comment on it.", "You can comment on this project but not change it.", "You can change only your own comments.") | The studio's rule for a command that cannot act: shown greyed with its reason, never hidden | ADR 0236 §2a (the owner's ruling, 2026-09-24) |
 | 19 | Link copied. | In the notice, once the link is copied; the sources give no words for how it went, so the studio's own for a copied link stand | `notices-that-pass.md`, step 6; ADR 0237 C-4 |

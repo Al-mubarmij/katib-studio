@@ -26,7 +26,8 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { WAIT_MS } from '@/testWaits'
-import type { Project, RangeComment, StudioDocument } from '@katib/core'
+import { duplicateDocument, type Project, type RangeComment, type StudioDocument } from '@katib/core'
+import { withAnswer } from '@katib/core/answers'
 import { buildProjectSeed } from '@katib/core/sharedProject'
 import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
 import { withSharedProjects } from '@/features/sharing/sharedProjectsDoor'
@@ -465,4 +466,64 @@ describe.skipIf(!hasSqlite)('who wrote it (the owner, 2026-09-25: as Google Docs
     expect(headParts(hers.querySelector(':scope > .ed-comment-head'))).toEqual(['face A', 'name Ana', `time ${commentTime(AT)}`])
     expect(headParts(hers.querySelector('.ed-comment-reply .ed-comment-head'))).toEqual(['face C', 'name Cam', expect.stringMatching(/^time \S/)])
   }, 60_000)
+})
+
+describe.skipIf(!hasSqlite)('a yes and whose it is (ADR 0259 point 3)', () => {
+  const now = (studio: Studio) => studio.latest!.activeDocument!.comments ?? []
+  const yeses = (studio: Studio) => now(studio).filter(({ verdict }) => verdict)
+  const stored = (server: FakeProjectServer) => Object.values(server.store.liveRecords().comments ?? {}).filter(({ verdict }) => verdict)
+  const approveAs = (studio: Studio, author: { id: string; name: string }) =>
+    act(() => studio.latest!.applyDocumentOperation((doc) => withAnswer(doc, { said: 'approved', on: { page: true } }, { commentId: crypto.randomUUID(), anchorId: crypto.randomUUID(), now: AT, author })))
+
+  it("a yes an editor writes in the client's name is refused, and does not stay on the editor's own screen", async () => {
+    const server = await projectServer()
+    const ben = await openOnComment(server, 'Ben', 'ben', 'editor')
+    approveAs(ben, { id: 'cam', name: 'Cam' })
+    await until(() => yeses(ben).length === 0, 'the yes gone again')
+    expect(stored(server)).toEqual([])
+    expect(now(ben).map(({ id }) => id)).toEqual(['c1'])
+
+    approveAs(ben, { id: 'ben', name: 'Ben' })
+    await until(() => stored(server).length === 1, 'his own kept')
+    expect(yeses(ben)).toHaveLength(1)
+  })
+
+  it("the client's own yes, deleted by an editor, comes back by Undo; and stays on a copy of its page", async () => {
+    const server = await projectServer()
+    const ben = await openOnComment(server, 'Ben', 'ben', 'editor')
+    const cam = await openOnComment(server, 'Cam', 'cam', 'commenter')
+    approveAs(cam, { id: 'cam', name: 'Cam' })
+    await until(() => yeses(ben).length === 1, "Cam's yes at Ben's")
+    act(() => ben.latest!.removeRangeComment(yeses(ben)[0]!.id))
+    await until(() => stored(server).length === 0, 'taken out')
+    act(() => ben.latest!.undo())
+    await until(() => stored(server).length === 1 && yeses(cam).length === 1, 'back again')
+    expect(yeses(cam)[0]!.author).toEqual({ id: 'cam', name: 'Cam' })
+
+    const copy = duplicateDocument(ben.latest!.activeDocument!, { id: 'd1-copy', now: AT, sectionId: () => crypto.randomUUID() })
+    await act(async () => {
+      await ben.door.documents.save(copy)
+    })
+    await until(() => stored(server).length === 2, "the copy's yes")
+    expect((await ben.door.documents.get('d1-copy'))!.comments!.filter(({ verdict }) => verdict)).toHaveLength(1)
+  })
+
+  it("a page from another project comes without the yeses others gave there; what they asked for is a comment, and the answers by link are whole", async () => {
+    const server = await projectServer()
+    const ben = await openOnComment(server, 'Ben', 'ben', 'editor')
+    const stamp = (id: string) => ({ commentId: id, anchorId: `${id}-a`, now: AT })
+    const plain = { ...document_('d9', []), comments: [{ ...comment('c9', 'd9') }] }
+    const others = withAnswer(plain, { said: 'approved', on: { page: true } }, { ...stamp('hers'), author: { id: 'lina', name: 'Lina' } })
+    const asked = withAnswer(others, { said: 'change', on: { page: true }, note: 'Say Thursday' }, { ...stamp('asked'), author: { id: 'lina', name: 'Lina' } })
+    const page = withAnswer(asked, { said: 'approved', on: { page: true } }, { ...stamp('linked'), author: { id: 'page-p1-reader-Tareq', name: 'Tareq' }, fromSentPage: { id: 'p1', forWhom: '' } })
+    await act(async () => {
+      await ben.door.documents.save(page)
+    })
+    const arrived = () => Object.values(server.store.liveRecords().comments ?? {}).filter(({ documentId }) => documentId === 'd9')
+    await until(() => arrived().length > 0, 'the page')
+    const read = (all: readonly Partial<RangeComment>[]) => all.map(({ id, body, verdict }) => `${id} ${body} ${verdict?.said}`).sort()
+    const wanted = ['asked Say Thursday undefined', 'c9 Check this undefined', 'linked Approved approved']
+    expect(read(arrived())).toEqual(wanted)
+    expect(read((await ben.door.documents.get('d9'))!.comments!)).toEqual(wanted)
+  })
 })

@@ -54,6 +54,8 @@ const THE_READERS_FIELDS: Record<string, string> = {
   'pages/editor/ProjectBar.tsx': 'the project’s name, opened by `edits.twice`',
   'pages/editor/TeleprompterLens.tsx': 'the prompter’s type',
   'pages/editor/VersionHistoryPanel.tsx': 'the list’s filters, and the names its greyed rows open',
+  'pages/editor/answers/RequestChangeWindow.tsx': 'a comment, whose limit is the comment’s, in a window its greyed button opens',
+  'pages/editor/answers/SendPages.tsx': 'the pages and pictures this person sends',
   'pages/editor/comments/CommentCard.tsx': 'a comment, whose limit is the comment’s',
   'pages/editor/calendar/CalendarView.tsx': 'which platform and idea to see, and a day’s note, opened by its greyed button and row',
   'pages/editor/calendar/DayField.tsx': 'the date picker Move to… opens, from its greyed row',

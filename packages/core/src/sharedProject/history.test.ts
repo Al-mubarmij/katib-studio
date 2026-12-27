@@ -53,6 +53,14 @@ describe('a version of one document', () => {
     expect(ops.some((op) => op.collection === 'takes' || op.collection === 'versions')).toBe(false)
   })
 
+  it('leaves the answers as they are: one given since stays, one taken back stays taken back (ADR 0259 point 3)', () => {
+    const answer = (id: string) => ({ id, documentId: 'd1', order: 'a1', body: 'Approved', verdict: { said: 'approved', whole: true, covers: [] } })
+    const then = collectionsView({ ...collections, comments: { ...collections.comments, 'd1:back': answer('back') } })
+    const now = collectionsView({ ...collections, comments: { ...collections.comments, 'd1:since': answer('since') } })
+    const ops = restoreChanges(now, then, 'd1', ['s1'], '2026-09-24T10:00:00.000Z', () => 'k')
+    expect(ops.filter(({ collection }) => collection === 'comments')).toEqual([])
+  })
+
   it('changes nothing for a document the version holds no record of', () => {
     expect(restoreChanges(collectionsView(collections), collectionsView({}), 'd1', ['s1'], '2026-09-24T10:00:00.000Z', () => 'k')).toEqual([])
   })

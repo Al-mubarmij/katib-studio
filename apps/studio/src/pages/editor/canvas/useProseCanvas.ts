@@ -63,6 +63,8 @@ import {
   type AtMenuBox,
 } from './atTrigger'
 import { firstBodyPos, placeCaretNear as placeCaretAtPoint } from './caret'
+import { hearTheCaret } from '@/shared/hearTheCaret'
+import { caretStays } from './caretBack'
 import { keepCaretSide } from './caretSide'
 import { chromeSignature, type CanvasChrome } from './chrome'
 import { FIND_CURRENT_CLASS } from './find'
@@ -979,6 +981,7 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
       const sectionId = sectionIdAt(state)
       if (sectionId) wiringRef.current.onSelectSection?.((selectedRef.current = sectionId))
     }
+    const stays = caretStays()
     const view = new EditorView(mount, {
       state: shared
         ? shared.attach(plugins)
@@ -996,6 +999,7 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
       // input here keeps prosemirror-history's own beforeinput handler from bypassing
       // the studio's unified router (and, in particular, its abandoned-redo floor).
       handleDOMEvents: {
+        ...stays.events,
         beforeinput: (_view, event) =>
           routeNativeHistoryInput(
             event,
@@ -1005,7 +1009,9 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
       },
       // A click where the caret already stands moves nothing, so no transaction says so. One in
       // another section is said by the caret's own move there, and not before it.
-      handleClick: ({ state }, at) => {
+      handleClick: (view, at) => {
+        stays.click(view, at)
+        const { state } = view
         if (state.doc.resolve(at).node(1) === state.selection.$from.node(1)) pick(state)
       },
       handlePaste: (editor, event) =>
@@ -1128,14 +1134,14 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
   const script = wiring.scriptVariety
   useEffect(() => {
     const view = viewRef.current
-    if (view && passageLanguageKey.getState(view.state)?.script !== script) view.dispatch(view.state.tr.setMeta(passageLanguageKey, { script }))
+    if (view && passageLanguageKey.getState(view.state)?.script !== script && hearTheCaret()) view.dispatch(view.state.tr.setMeta(passageLanguageKey, { script }))
   }, [mountKey, script])
 
   // The way the document's lines run, told the same way.
   const lines = wiring.lineDirection ?? 'ltr'
   useEffect(() => {
     const view = viewRef.current
-    if (view && lineDirectionKey.getState(view.state) !== lines) view.dispatch(view.state.tr.setMeta(lineDirectionKey, lines))
+    if (view && lineDirectionKey.getState(view.state) !== lines && hearTheCaret()) view.dispatch(view.state.tr.setMeta(lineDirectionKey, lines))
   }, [mountKey, lines])
 
   // Something OUTSIDE the canvas changed the document. Bring the change in section by
@@ -1179,6 +1185,7 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
         }
       }
     }
+    hearTheCaret()
     // A new rule for the role's word redraws the markers even when nothing else moved.
     if (!land(source) && markerMoved) view.dispatch(view.state.tr)
     // The snapshot is taken from the PAGE, not from what arrived: it has to say what
@@ -1246,6 +1253,7 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
     chromeBox.current = wiringRef.current.chrome
     const view = viewRef.current
     if (!view) return
+    hearTheCaret()
     view.dispatch(view.state.tr)
   }, [chromeKey])
 

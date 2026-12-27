@@ -81,7 +81,9 @@ import {
 } from '@katib/core'
 import { canvasSchema, holdsSuggestion } from '@katib/core/canvasSchema'
 import {
+  answerText,
   collectionsView,
+  commentAuthorId,
   cutsChanges,
   DELETED_MATERIALS_COLLECTION,
   DOCUMENT_COLLECTION,
@@ -184,6 +186,8 @@ export type SharedProjectsDoor = Pick<StudioStorage, 'documents' | 'projects' | 
   live: Omit<StudioStorage['live'], 'subscribe'>
 }
 
+const COMMENTS = 'comments'
+
 /** The writer's own view state: the document they last had open in each shared project. */
 const LAST_DOCUMENT_KEY = 'katib.sharedProjects.lastDocument'
 
@@ -281,6 +285,8 @@ interface Held {
   readonly moveRefs: Set<number>
   /** A commenter's changes, so a refused one is told apart: a comment someone else wrote. */
   readonly commentRefs: Set<number>
+  /** Answers taken out here since the project was opened, which Undo may put back (`answerText`). */
+  readonly deletedAnswers: Set<string>
   /** Each document's change time: when it last went out, and the send waiting for the last. */
   readonly stampedAt: Map<string, number>
   readonly stampTimers: Map<string, ReturnType<typeof setTimeout>>
@@ -728,6 +734,24 @@ export function createSharedProjectsDoor(
       .catch(() => {})
   }
 
+  /**
+   * The answers among these changes that the server would refuse (`mayWriteRecord`): somebody
+   * else's, given in another project. A page brought from there comes without those yeses, and what
+   * they asked for is a comment. One deleted here is known, so Undo brings it back.
+   */
+  function answersOfOthers({ client, userId, deletedAnswers }: Held, ops: readonly RecordOp[]): Set<unknown> {
+    const others = new Set<unknown>()
+    for (const op of ops) {
+      if (op.collection !== COMMENTS || op.op === 'set') continue
+      const answer = answerText(op.op === 'delete' ? client.record(COMMENTS, op.id) : op.properties)
+      if (!answer) continue
+      if (op.op === 'delete') deletedAnswers.add(answer)
+      else if (!op.properties.fromSentPage && commentAuthorId(op.properties) !== userId && !deletedAnswers.has(answer) && !client.recordIds(COMMENTS).some((id) => answerText(client.record(COMMENTS, id)) === answer))
+        others.add(op.properties.id)
+    }
+    return others
+  }
+
   function write(written: StudioDocument, options: { manuscript: boolean; act?: boolean }): boolean {
     const held = holderOfDocument(written)
     if (!held) return false
@@ -759,7 +783,17 @@ export function createSharedProjectsDoor(
     } else if (options.manuscript || !held.bindings.get(document.id)?.attached) {
       kept = patchManuscript(held, document, options.act)
     }
-    const ops = throttleStamp(held, document.id, documentChanges(client, document, newKey(held), held.lastWritten.get(document.id)))
+    let changes = documentChanges(client, document, newKey(held), held.lastWritten.get(document.id))
+    const others = answersOfOthers(held, changes)
+    if (others.size > 0) {
+      kept = false
+      // A yes with nothing written beside it is nothing more; a request's words are a comment.
+      const comments = document.comments?.flatMap(({ verdict, ...comment }) => (!others.has(comment.id) ? [{ ...comment, ...(verdict && { verdict }) }] : verdict?.said === 'approved' && !comment.replies ? [] : [comment]))
+      const allowed = { ...document, comments }
+      if (held.pendingAdds.has(document.id)) held.pendingAdds.set(document.id, allowed)
+      changes = documentChanges(client, allowed, newKey(held), held.lastWritten.get(document.id))
+    }
+    const ops = throttleStamp(held, document.id, changes)
     if (document.projectId === held.projectId) ops.push(...projectEntryChanges(client, document.id, newKey(held)))
     if (send(held, ops) && kept) {
       held.lastWritten.set(document.id, document)
@@ -1522,6 +1556,7 @@ export function createSharedProjectsDoor(
       goTo: null,
       moveRefs: new Set(),
       commentRefs: new Set(),
+      deletedAnswers: new Set(),
       stampedAt: new Map(),
       stampTimers: new Map(),
       copyTimer: null,

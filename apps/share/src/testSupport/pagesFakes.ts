@@ -5,7 +5,7 @@
  * file itself: no assertions live here, only fakes.
  */
 
-import type { Clock, CommentRecord, NewCommentRecord, NewPageRecord, ObjectStore, PageRecord, PageStore, RandomSource } from '../pagesCore'
+import type { AnswerRecord, Clock, CommentRecord, NewCommentRecord, NewPageRecord, ObjectStore, PageRecord, PageStore, RandomSource } from '../pagesCore'
 
 export class FakeClock implements Clock {
   ms: number
@@ -48,6 +48,7 @@ export class InMemoryObjectStore implements ObjectStore {
 export class InMemoryPageStore implements PageStore {
   readonly pages = new Map<string, PageRecord>()
   readonly comments = new Map<string, CommentRecord[]>()
+  readonly answers = new Map<string, AnswerRecord[]>()
   readonly creations = new Map<string, number>()
 
   async insertPage(page: NewPageRecord): Promise<void> {
@@ -71,6 +72,7 @@ export class InMemoryPageStore implements PageStore {
   async deletePageAndComments(id: string): Promise<void> {
     this.pages.delete(id)
     this.comments.delete(id)
+    this.answers.delete(id)
   }
   async insertComment(comment: NewCommentRecord): Promise<void> {
     const list = this.comments.get(comment.pageId) ?? []
@@ -82,6 +84,15 @@ export class InMemoryPageStore implements PageStore {
   }
   async countComments(pageId: string): Promise<number> {
     return (this.comments.get(pageId) ?? []).length
+  }
+  async insertAnswer(answer: AnswerRecord): Promise<void> {
+    this.answers.set(answer.pageId, [...(this.answers.get(answer.pageId) ?? []), answer])
+  }
+  async listAnswers(pageId: string): Promise<AnswerRecord[]> {
+    return [...(this.answers.get(pageId) ?? [])]
+  }
+  async countAnswers(pageId: string): Promise<number> {
+    return (this.answers.get(pageId) ?? []).length
   }
   private creationKey(ipHash: string, hour: number): string {
     return `${ipHash}:${hour}`

@@ -958,6 +958,15 @@ const REGISTRY: CommandEntry[] = [
     ...NEEDS_PROJECT,
     run: (c) => c.openShare(),
   },
+  {
+    id: 'file.sendPage',
+    needs: 'edit',
+    label: 'Send a page…',
+    menu: ['File'],
+    group: 'share',
+    ...NEEDS_PROJECT,
+    run: (c) => c.editor?.sendPage?.(),
+  },
   // THE DOCUMENT AS AN OBJECT — rename it. This group held three acts (Rename ·
   // Duplicate · Move to ▸) until ADR 0135 cut the other two WITH their acts, on the
   // owner's 2026-08-27 ruling that a project holds one video's job and its own related

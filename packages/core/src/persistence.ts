@@ -4,7 +4,7 @@
  * IndexedDB now, a server later — swapping the store never touches a feature
  * (dependency inversion). Front-end-first, but real (not frozen mock) — ADR 0005.
  */
-import { type DocumentAncestry, type StudioDocument } from './document'
+import { type DocumentAncestry, type PartApproval, type StudioDocument } from './document'
 import { type SequenceStep } from './sequence'
 import { type Project } from './project'
 
@@ -38,6 +38,8 @@ export interface DocumentSummary {
   sequenceStep?: SequenceStep
   /** The idea an episode was started from (ADR 0238), carried so the idea can name its episode. */
   fromIdea?: string
+  /** Which of its parts are approved (`partsApproved`), carried for the project tree to count. */
+  approved?: PartApproval[]
 }
 
 /** The storage contract every adapter fulfils. */

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { Section, StudioDocument } from './document'
 import { guestSheet, guestSheetBlocks, guestSheetHtml, isGuestSheetEmpty, onSheet, setOnSheet, toldBlocks, topicsOf } from './guestSheet'
-import { joinSectionWithNext, splitSectionAt } from './sectionSplit'
+import { joinSectionWithNext } from './sectionJoin'
+import { splitSectionAt } from './sectionSplit'
 import type { Format } from './types'
 
 const TOPIC = { role: 'topic', label: 'Topic', toGuest: true }

@@ -20,9 +20,11 @@ import {
   editShotRow,
   markPassage,
   withDeliverables,
+  withStatus,
   type MaterialItem,
   type Section,
 } from './document'
+import { withAnswer } from './answers'
 import { insertPassageIntoSection } from './exactQuotes'
 import {
   addPronunciationTerm,
@@ -208,6 +210,32 @@ describe('serializeKtb → parseKtb round-trip', () => {
     expect(parsed.versions['doc-1']![0]!.snapshot.motifs).toEqual(motifs)
     bundle.documents[0]!.motifs = [{ ...motifs[0]!, most: -1 }]
     expect(() => validateKtbAggregate(bundle)).toThrow('motifs[0].most')
+  })
+
+  it('keeps an answer with the words it was given for, and what Final was set with, live and in History (ADR 0259 point 3)', () => {
+    const bundle = makeBundle()
+    bundle.materials = structuredClone(bundle.project.sharedMaterials)
+    const first = { ...bundle.documents[0]!, sections: bundle.documents[0]!.sections.map((section, at) => ({ ...section, body: `الاشتراك شهري ${at}` })) }
+    const stamp = { commentId: 'yes', anchorId: 'yes-anchor', now: '2026-03-04T10:00:00.000Z', author: { id: 'lina', name: 'Lina' } }
+    const doc = withStatus(withAnswer(first, { said: 'approved', on: { page: true }, note: 'شكرًا' }, stamp), 'final')
+    expect(doc.comments?.at(-1)?.verdict?.covers.length).toBeGreaterThan(0)
+    const picture = withAnswer(
+      { ...doc, materials: [...(doc.materials ?? []), { id: 'box', title: 'box.png', sources: [], body: '', file: { name: 'box.png', type: 'image/png', size: 3, key: 'box-key' } }] },
+      { said: 'change', on: { materialId: 'box' }, note: 'Bigger' },
+      { ...stamp, commentId: 'ask', anchorId: 'ask-anchor' },
+    )
+    bundle.documents[0] = picture
+    bundle.versions[picture.id]![0]!.snapshot = structuredClone(picture)
+    const parsed = validateKtbAggregate(parseKtb(serializeKtb(bundle)))
+    for (const read of [parsed.documents[0]!, parsed.versions[picture.id]![0]!.snapshot]) {
+      expect(read.comments).toEqual(picture.comments)
+      expect(read.finalFor).toBe(picture.finalFor)
+    }
+    const bad = structuredClone(bundle)
+    ;(bad.documents[0]!.comments!.at(-1)!.verdict as { said: string }).said = 'maybe'
+    // An answer this studio cannot read opens as the comment it also is.
+    expect(validateKtbAggregate(parseKtb(serializeKtb(bad))).documents[0]!.comments!.at(-1)).toMatchObject({ body: 'Bigger' })
+    expect(validateKtbAggregate(parseKtb(serializeKtb(bad))).documents[0]!.comments!.at(-1)).not.toHaveProperty('verdict')
   })
 
   it('preserves and strictly validates durable range comments in live and History documents', () => {

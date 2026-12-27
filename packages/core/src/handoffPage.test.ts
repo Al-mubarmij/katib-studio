@@ -21,6 +21,8 @@ describe('HANDOFF_PAGE_LIMITS', () => {
       htmlBytes: 1_000_000,
       commentChars: 2_000,
       commentsPerPage: 200,
+      answersPerPage: 200,
+      answerOnChars: 80,
       labelChars: 80,
       nameChars: 80,
       expiryDays: [7, 14, 30, 90],

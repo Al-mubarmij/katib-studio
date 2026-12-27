@@ -18,6 +18,7 @@ import { startRowAt } from '@katib/core/startRow'
 import { attrString } from '../canvas/schema'
 import { speaksTheInterface } from '../canvas/sectionTools'
 import type { TypeOnPage, TypeParts } from '../typeParts'
+import '@/features/session/joinSections'
 import { startRowDrag } from './rowDrag'
 import './slideRows.css'
 
@@ -152,9 +153,8 @@ export const slideRows: NonNullable<TypeParts['page']> = ({ document: post, form
       const before = $from.index(0) > 0 ? doc.child($from.index(0) - 1) : null
       if (!blank || $from.index(1) !== 1 || !before || !isRow(before) || !isOnlyItsKind(section.firstChild!.textContent, slot)) return false
       const row = attrString(before, 'id')
-      const at = acts.studio().joinSectionWithNext(row)
-      if (at !== null) acts.landed(row, { start: at, end: at })
-      return at !== null
+      void acts.studio().joinSectionWithNext(row).then((at) => at !== null && acts.landed(row, { start: at, end: at }))
+      return true
     },
     settle: (was, state) => outOfHiddenTitle(state, was, (section) => (isRow(section) ? slot : undefined)),
   }

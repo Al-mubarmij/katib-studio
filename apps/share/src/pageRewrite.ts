@@ -49,6 +49,7 @@ export function buildHandoffResponse(input: RewritePageInput): Response {
     forWhom: input.forWhom,
     expiresAtIso: input.expiresAtIso,
     privacyUrl: input.privacyUrl,
+    lang: input.lang,
   })
   const commentsScript = commentsLayerScriptTag(nonce)
 

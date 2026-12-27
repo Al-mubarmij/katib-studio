@@ -55,7 +55,7 @@ import type { ProjectPerson } from '@/features/sharing/sharingClient'
 import { commentRows } from '@/pages/editor/comments/CommentsTab'
 import { CommentHead, EditableText, ReplyItem, commentSubject, threadRows, useLinkToComment, useReplyDraft, type MoreOf } from '@/pages/editor/comments/CommentCard'
 import { composeDraftKey, holdsWords, useCommentDrafts, useDraft } from '@/pages/editor/comments/commentDrafts'
-import { commentTime } from '@/pages/editor/comments/commentTime'
+import { commentWhen } from '@/pages/editor/comments/commentTime'
 import { ContextMenu } from '@/pages/editor/ContextMenu'
 import type { CanvasBodySelection } from '@/pages/editor/canvas/useProseCanvas'
 import { MentionField, mentionsIn } from '@/pages/editor/MentionField'
@@ -237,7 +237,7 @@ function CommentsSheet({ at, comments, order, measure, linkTo, onShowList, onSho
         className={cn('phone-comments-sheet', thread && 'phone-comments-sheet--card')}
         back={thread ? { accessibleName: backTo('Comments'), onBack: onShowList } : undefined}
         act={
-          thread === null
+          thread === null || thread.verdict?.said === 'approved'
             ? undefined
             : thread.state === 'open'
               ? { label: 'Resolve', disabled: limit !== null, reason: limit, onAct: () => resolveRangeComment(thread.id) }
@@ -290,12 +290,12 @@ function List({
             <span className="phone-comments-row__who">
               {comment.author ? (
                 <>
-                  <Bidi>{comment.author.name}</Bidi> · {commentTime(comment.createdAt)}
+                  <Bidi>{comment.author.name}</Bidi> · {commentWhen(comment)}
                 </>
               ) : (
-                commentTime(comment.createdAt)
+                commentWhen(comment)
               )}
-              {comment.state === 'resolved' && ' · Resolved'}
+              {comment.state === 'resolved' && comment.verdict?.said !== 'approved' && ' · Resolved'}
             </span>
             <span className="phone-comments-row__text" {...autoDir(comment.body)}>
               {comment.body}
@@ -374,8 +374,8 @@ function Thread({ thread, limit, linkTo, reply }: { thread: RangeComment; limit:
   const standing = signInFirst ? null : (replyLimit ?? limit)
   return (
     <article className="phone-comment-card" data-comment-id={thread.id} aria-label={commentSubject(thread)}>
-      <CommentHead author={thread.author} createdAt={thread.createdAt}>
-        {phoneMore(threadRows(limit, copy, () => setEditing(true), () => removeRangeComment(thread.id)))}
+      <CommentHead author={thread.author} createdAt={thread.createdAt} when={commentWhen(thread)}>
+        {phoneMore(threadRows(limit, copy, thread.verdict ? null : () => setEditing(true), () => removeRangeComment(thread.id)))}
       </CommentHead>
       {notCopied}
       {thread.anchor.state !== 'attached' ? (

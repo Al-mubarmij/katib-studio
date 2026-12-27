@@ -237,6 +237,7 @@ const DOCUMENT: readonly Entry[] = [
   // The desk's File ▸ Version history ▸ See version history, in the phone's word for the screen it opens (§6.20).
   { id: 'file.versionHistory', as: 'Version history' },
   { group: 'Export', entries: [{ prefix: 'file.export.' }] },
+  { ids: ['file.sendPage'] },
   'break',
   { ids: ['view.commandPalette'] },
   'help',
@@ -280,6 +281,7 @@ const TABLET_PAGE_HEAD: readonly Entry[] = [
   'break',
   { group: 'View', entries: TABLET_VIEW },
   { group: 'Export', entries: [{ prefix: 'file.export.' }] },
+  { ids: ['file.sendPage'] },
   'break',
   { ids: ['file.preferences', 'view.commandPalette'] },
   'help',
@@ -384,7 +386,10 @@ function build(entries: readonly Entry[], input: BuildInput, prefix: string): Me
       push(rowFor(command, ctx))
     }
   }
-  const all = entries.flatMap((entry): readonly Entry[] => (typeof entry !== 'string' && 'prefix' in entry && entry.prefix.startsWith('type.') ? typeEntries(commands, entry.prefix) : [entry]))
+  // A row the table names itself is not among its type's again.
+  const named = new Set(entries.flatMap((entry) => (typeof entry !== 'string' && 'as' in entry ? entry.id : [])))
+  const others = commands.filter(({ id }) => !named.has(id))
+  const all = entries.flatMap((entry): readonly Entry[] => (typeof entry !== 'string' && 'prefix' in entry && entry.prefix.startsWith('type.') ? typeEntries(others, entry.prefix) : [entry]))
   for (const entry of all) {
     if (entry === 'break') {
       pendingBreak = true
@@ -598,6 +603,9 @@ export function buildPhoneInsertMenu(ctx: CommandContext): BuiltContextMenu {
  */
 const SECTION: readonly Entry[] = [
   { id: 'view.toggleProperties', as: 'Properties' },
+  'break',
+  { id: 'type.section.approve', as: 'Approve section' },
+  { id: 'type.section.change', as: 'Request a change…' },
   'break',
   { prefix: 'type.section.' },
   'break',

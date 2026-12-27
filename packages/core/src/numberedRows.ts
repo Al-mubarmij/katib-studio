@@ -12,7 +12,7 @@
  * A part whose title is only the word for its kind ("Slide", «الشريحة», or none) has no title of its
  * own: the page draws its number in the title's place, and a list calls it "Slide 3" or "Shot 3, Said".
  */
-import type { Section, StudioDocument } from './document'
+import type { PartApproval, Section, StudioDocument } from './document'
 import type { Format, SectionSlot } from './types'
 
 export type RowSlot = SectionSlot & Required<Pick<SectionSlot, 'rows'>>
@@ -42,6 +42,17 @@ export function unitsOf<S extends Role>(sections: readonly S[], format: Holder):
     last = column
   }
   return units
+}
+
+/** The parts as they were kept, each with its column again: a kept part has its title and no role. */
+export const withRoles = <P extends { title?: string; role?: string }>(parts: readonly P[], format: Holder): (P & Role)[] =>
+  parts.map((part) => ({ ...part, role: part.role ?? format?.structureTemplate.find((slot) => rowSlotOf(format, slot) && isOnlyItsKind(part.title ?? '-', slot))?.role }))
+
+/** How much of a page is approved, of how much, as its lists count it: a table's row is one, and is
+ *  approved when every part of it that says something is. */
+export function approvedOf(parts: readonly PartApproval[], format: Holder): [approved: number, of: number] {
+  const units = unitsOf(withRoles(parts, format), format).flatMap((unit) => (unit.every(({ yes }) => yes === null) ? [] : [unit.every(({ yes }) => yes !== false)]))
+  return [units.filter(Boolean).length, units.length]
 }
 
 /** The unit a part is in, and the ones before it and after it. */

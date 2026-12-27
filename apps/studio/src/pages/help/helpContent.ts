@@ -1116,13 +1116,18 @@ function handoffPage(): HelpPage {
           { term: 'Export', note: 'File > Export. One document as one file — which shapes are on offer depends on the document’s own format: a Script or a Short also offers PDF and Microsoft Word, beside plain text, Markdown and the rest.' },
           { term: 'Hand off', note: 'The folder for somebody else. This page.' },
           { term: 'Numerals and Dates', note: 'The digits your script’s numbers have in the prompter, Preview and every file, and the calendar of the studio’s own dates. The script keeps what you typed.' },
-          { term: 'Send a page', note: 'Hand off > Send a page…. The editor’s page alone, or a podcast’s guest’s sheet, as a link that expires, for somebody to read and comment on.' },
+          { term: 'Send a page', note: 'Hand off > Send a page…. The editor’s page alone, or a podcast’s guest’s sheet, as a link that expires, for somebody to read and comment on. File > Send a page… sends any pages and pictures you tick, for somebody to approve.' },
         ],
       },
       {
         // ADR 0235 L-2: the second way out of Hand off.
         kind: 'para',
         text: 'Send a page… sends the editor’s page alone as a link, and in a podcast the guest’s sheet. Write who it is for, choose when it expires and press Create link; Copy link puts it on the clipboard. Whoever opens the link reads the page and can comment on any words in it, with no account. Sent lists the links made from this document on this device, with their views and comments, and Delete stops a link working. Each time Send a page opens, new comments come onto your page with the name each reader typed, in the margin and in the Comments tab; a comment whose words are no longer on your page is in the Comments tab only.',
+      },
+      {
+        // ADR 0259 point 3 (C9-5): pages sent to be approved.
+        kind: 'para',
+        text: 'File > Send a page… puts several pages in one link. Tick the pages and the pictures; nothing else of the project goes with them, not the Brief, the comments, the notes or anybody’s name but yours. The reader has Approve and Request a change under each one, with no account, and types their name once. Their answers come onto each page when you open the project. “Sharing a project” says how an approval stands.',
       },
       {
         kind: 'para',
@@ -1580,7 +1585,7 @@ const SHARING: HelpPage = {
   title: 'Sharing a project',
   summary: 'Share a project, and work in it with other people at the same time.',
   section: 'Working with others',
-  keywords: ['share', 'invite', 'editor', 'commenter', 'viewer', 'owner', 'suggest', 'suggestion', 'together', 'people', 'offline', 'leave', 'transfer', 'account'],
+  keywords: ['share', 'invite', 'editor', 'commenter', 'viewer', 'owner', 'suggest', 'suggestion', 'approve', 'approval', 'together', 'people', 'offline', 'leave', 'transfer', 'account'],
   blocks: [
     {
       kind: 'para',
@@ -1603,7 +1608,7 @@ const SHARING: HelpPage = {
         },
         {
           term: 'Commenter',
-          note: 'Reads, comments, replies and suggests edits. On a phone the page says “Commenting” at the top.',
+          note: 'Reads, comments, replies, suggests edits and approves. On a phone the page says “Commenting” at the top.',
         },
         {
           term: 'Viewer',
@@ -1616,6 +1621,19 @@ const SHARING: HelpPage = {
         {
           term: 'Suggesting',
           note: 'The mode button at the top right, or View > Mode, switches between Editing, Suggesting and Viewing. In Suggesting, what you type and delete becomes a suggestion in your colour, with a card in the margin; a commenter cannot switch to Editing. An editor accepts or rejects each one from its card, or all at once from Edit > Review suggested edits. A commenter can reject their own.',
+        },
+        {
+          term: 'Approve',
+          note: 'File > Approvals approves the page or the section you are in, a film’s shot whole, and so does Approve under Answers in Properties. On a phone a commenter has Approve at the foot of the page. A picture has its own, on its page in Materials. Answers lists who approved and when. Nobody can approve in somebody else’s name.',
+          phone: { note: 'A commenter has Approve and Request a change at the foot of the page. Properties > Answers lists who approved and when, and the ⋯ at a section’s heading has Approve section. A picture has its own, on its page in Materials.' },
+        },
+        {
+          term: 'Changed since approved',
+          note: 'An approval covers the words it was given for. When a section’s words change, that section says so and the page’s row counts what is still approved, as in “6 of 7”. Compare shows the approved words under the section, and Put back returns them. Undo brings the approval back, and moving a section does not affect it.',
+        },
+        {
+          term: 'Request a change',
+          note: 'File > Approvals > Request a change…. What you write is a comment on the words you selected, or on the page.',
         },
         {
           term: 'Who is here',
