@@ -107,6 +107,10 @@ const EXCEPTIONS: readonly { path: string; reason: string }[] = [
     path: 'apps/studio/src/pages/editor/calendar/CalendarView.tsx',
     reason: "one press selects a post and shows its facts, and the card stays; a second opens it (ADR 0258). Return and the card's menu open it too. `e2e/calendar.spec.ts` makes the second press.",
   },
+  {
+    path: 'apps/studio/src/pages/editor/find/FindView.tsx',
+    reason: 'one press selects a place found and shows it beside the list, and the row stays; a second goes to it, as Return does (ADR 0258). `e2e/findInProject.spec.ts` makes the second press.',
+  },
 ]
 
 function offencesIn(file: string, relativePath: string): Offence[] {

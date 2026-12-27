@@ -17,7 +17,7 @@ import { EVERY, isTicked, look, looking, madeAgain, MOST, NONE, useSearch, withT
 import { againRows, groupsOf, stageIn, titleOf, type Known } from './placeRows'
 
 const everyPage = () => true
-const some = (count: number, one: string, many = `${one}s`) => `${count.toLocaleString('en')} ${count === 1 ? one : many}`
+const some = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`
 
 /** What these pages are called, one and several: posts where all of them are. */
 function called(pages: readonly StudioDocument[]): [string, string] {
@@ -129,7 +129,7 @@ export function useFind() {
   }
 
   const inPages = [...new Set(rows.map(({ place }) => place.pageId))].flatMap((id) => pageOf(id) ?? [])
-  const places = rows.length >= MOST ? `${MOST.toLocaleString('en')}+ places` : some(rows.length, 'place')
+  const places = rows.length >= MOST ? `${MOST}+ places` : some(rows.length, 'place')
   return {
     projectId,
     typed,
