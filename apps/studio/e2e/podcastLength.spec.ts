@@ -209,9 +209,9 @@ test('the template and the show’s pages say their words, and a video keeps its
   await openInterview(page, 'en')
   await row(page, 'Episode template').click()
   await expect(line(page, 0)).toHaveText(/^Word for word/)
-  // Nobody says the episode's own place, or what the guest is told.
+  // Nobody says the episode's own place, or what the guest is told: that one says where it goes.
   await expect(part(page, 1).locator('.pc-heading-note')).toHaveCount(0)
-  await expect(part(page, 3).locator('.pc-heading-note')).toHaveCount(0)
+  await expect(part(page, 3).locator('.pc-heading-note')).toHaveText('On the guest’s sheet')
   await expect(status(page)).toContainText('0 words')
   await expect(status(page)).not.toContainText('min')
   await row(page, 'Ideas').click()

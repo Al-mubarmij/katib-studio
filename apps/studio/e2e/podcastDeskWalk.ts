@@ -69,6 +69,9 @@ export async function walkTheShow(page: Page, browser: Browser, language: ShowLa
       const offered = await button.waitFor({ timeout: 2000 }).then(() => true, () => false)
       if (offered) await press(button)
       await expect(button).toHaveCount(0)
+      // Save goes as the writing starts, and the page is written some milliseconds after: a walk that
+      // leaves at a machine's speed would leave before it.
+      await page.waitForTimeout(300)
       return
     }
     await page.keyboard.press('ControlOrMeta+s')
