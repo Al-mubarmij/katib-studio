@@ -12,6 +12,9 @@
  * direction, taken after every step. A paragraph is drawn `dir="auto"` (`canvasSchema.ts`) with
  * the `lang` of its words (`passageLanguage.ts`), so the textarea is `dir="auto"` with the
  * paragraph's `lang`, under a root of the page's own direction.
+ * A line with no letters is the one place the page has a rule of its own: it runs with the
+ * writing, right to left in an Arabic document (ADR 0242), and `dir="auto"` says left to right.
+ * The control's record says the page's rule there (`asThePageRuns`).
  *
  * WALKS. A key pressed until the caret stops: in the textarea the caret stops at the line's
  * edge, while on the page it goes on into the next paragraph, which is the page being a page.
@@ -227,6 +230,10 @@ export class Driver {
 
 export type Case = (run: Driver) => Promise<void>
 
+/** The control's record, with a line of no letters running as an Arabic document's does. */
+const asThePageRuns = ({ step, state }: Snap): Snap =>
+  /\p{L}/u.test(state.text.split('\n')[0]!) ? { step, state } : { step, state: { ...state, direction: 'rtl' } }
+
 /** Runs `body` in the control, then on the page, and holds the page to the control. */
 export async function qualify(control: Field, page: Field, body: Case): Promise<Snap[]> {
   const walks: number[] = []
@@ -237,7 +244,7 @@ export async function qualify(control: Field, page: Field, body: Case): Promise<
   expect(reference.snaps.some((snap) => snap.state.text.length > 0), `${control.kind} took the typing`).toBe(true)
   const studio = new Driver(page, walks, 1, besideAPage)
   await body(studio)
-  expect(studio.snaps, `the page does what ${control.kind} does, step by step`).toEqual(reference.snaps)
+  expect(studio.snaps, `the page does what ${control.kind} does, step by step`).toEqual(reference.snaps.map(asThePageRuns))
   expect(walks, `the page replayed every walk ${control.kind} made`).toEqual([])
   console.log(`QUALIFIED ${reference.snaps.length} steps`)
   return reference.snaps

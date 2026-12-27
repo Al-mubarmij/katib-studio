@@ -18,7 +18,8 @@ const settled = (page: Page) => page.waitForTimeout(400)
 const hands: Hands = {
   undo: (page) => bar(page).getByRole('button', { name: 'Undo', exact: true }).tap(),
   redo: (page) => bar(page).getByRole('button', { name: 'Redo', exact: true }).tap(),
-  saved: (page, words) => expect.poll(() => kept(page)).toEqual(words),
+  // A save comes two seconds after the last change, and later on a busy machine: 4 of 5 seconds, once.
+  saved: (page, words) => expect.poll(() => kept(page), { timeout: 20_000 }).toEqual(words),
 }
 
 async function open(page: Page, language: PieceLanguage): Promise<void> {

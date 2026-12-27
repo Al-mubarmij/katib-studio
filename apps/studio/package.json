@@ -10,7 +10,7 @@
     "preview": "vite preview",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.node.json --noEmit",
     "lint:css": "stylelint \"src/**/*.css\" \"../../packages/ui/src/**/*.css\"",
-    "lint": "eslint . --max-warnings 0 && pnpm run lint:css",
+    "lint": "NODE_OPTIONS=--max-old-space-size=3072 eslint . --max-warnings 0 && pnpm run lint:css",
     "test": "vitest run --passWithNoTests",
     "size": "size-limit"
   },
