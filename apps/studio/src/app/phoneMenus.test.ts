@@ -266,6 +266,7 @@ describe("the project's More (§1.6; Part 5)", () => {
     ])
     expect(groups(more)).toEqual([
       ['Share…', 'Rename…', 'Language'],
+      ['Find in project'],
       ['Download a copy (.ktb)…', 'Show deleted documents'],
       ['Command palette', 'Studio help'],
       ['Move to trash'],
@@ -365,7 +366,7 @@ describe("the document's More (§6.9)", () => {
     expect(groups(more)).toEqual([
       ['Request edit access'],
       ['Read Aloud', 'Teleprompter', 'Preview'],
-      ['Find and replace', 'Comments', 'Review writing', 'Word count'],
+      ['Find and replace', 'Find in project', 'Comments', 'Review writing', 'Word count'],
       ['Properties', 'Reading View', 'View options'],
       ['Rename…', 'Version history', 'Export', 'Send a page…'],
       ['Command palette', 'Studio help'],

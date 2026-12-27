@@ -1500,6 +1500,14 @@ const REGISTRY: CommandEntry[] = [
     ...NEEDS_PROJECT,
     run: (c) => c.editor?.findReplace(),
   },
+  {
+    id: 'edit.findInProject',
+    label: 'Find in project',
+    menu: ['Edit'],
+    group: 'find',
+    ...NEEDS_PROJECT,
+    run: (c) => c.editor?.findInProject?.(),
+  },
   ...FORMAT_COMMANDS,
   CLEAR_TEXT_FORMATTING_COMMAND,
   /**

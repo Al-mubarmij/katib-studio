@@ -22,7 +22,7 @@ import {
   type ReactNode,
 } from 'react'
 import type { PhoneVersions } from './phoneSaving'
-import type * as JobWideActs from './jobWideActs'
+import type { JobWideChange } from './jobWideActs'
 import {
   addHeldBeat as addHeldBeatPure,
   addRangeComment as addRangeCommentPure,
@@ -270,6 +270,7 @@ import { type ProjectTrashSummary } from '@/shared/persistence/projectTrashStore
 import type { PhoneAlertWords } from './phoneSaving'
 import type { SaveCheck } from './sameProjectTwice'
 import { oneAtATime, StudioStorageContext, type AccountMove, type DeletedDocument, type LivePerson, type LiveRefusal, type LiveSaveState, type OfflineReview, type StoreChange, type StudioStorage } from '@/shared/persistence/studioStorage'
+import type { PageChange } from '@katib/core/projectPlaces'
 import { may, type ProjectRole } from '@katib/core/sharedProject/roles'
 import { OWN_COMMENTS_ONLY, roleLimit } from '@/features/sharing/roleLimits'
 import { LIMITS_ON_USE } from '@katib/core/sharedProject/limits'
@@ -290,6 +291,7 @@ import type { MaterialRemovalSeam } from './materialRemoval'
 export type MaterialSeam = MaterialFileSeam & MaterialRemovalSeam
 import { NoticeToast } from '@/shared/NoticeToast'
 import { useCompactShell } from '@/shared/useCompactShell'
+import type { PagesActed } from './pagesAct'
 import { savesInTurn } from './savesInTurn'
 import { flushSync } from 'react-dom'
 import {
@@ -332,7 +334,7 @@ export interface LibrarySearch {
 const SEARCH_FAILED = 'Sorry, your documents could not be searched.'
 
 /** A change to the project's own names and terms, as `editProjectTerms` takes it. */
-type NamesEdit = (entries: readonly LexiconEntry[]) => readonly LexiconEntry[]
+export type NamesEdit = (entries: readonly LexiconEntry[]) => readonly LexiconEntry[]
 
 /** Finishes a document just made, before it is saved and opened (`createDocument`). */
 export type DocumentShape = (made: StudioDocument) => StudioDocument | Promise<StudioDocument>
@@ -559,6 +561,8 @@ export interface StudioValue {
    * when it could not be, for the control to say beside itself.
    */
   changeDocument: (id: string, change: (doc: StudioDocument) => StudioDocument, coalesceKey?: string) => Promise<boolean>
+  /** One act on several pages of the project and its Brief at once: one Undo takes it back (`pagesAct.ts`). */
+  actOnPages: (changes: readonly PageChange[], turned?: (stands: boolean) => void) => Promise<PagesActed>
   /** Move a document to where another stands in the project's order, one step of Undo. */
   moveDocument: (id: string, toId: string) => void
   /** Search every document's text ("have I written this before?"). Never rejects: a read that
@@ -1489,6 +1493,9 @@ export interface EditSnapshot {
    */
   pmBefore: number
   pmAfter: number
+  /** What the same act did to the project's other pages and its Brief, taken back and made again
+   *  with this step (`pagesAct.ts`). */
+  also?: (back: boolean) => void
 }
 
 /** A snapshot as the callers build it; its place in the timeline is stamped on at commit time. */
@@ -1520,6 +1527,8 @@ interface CommitOptions {
   historyNavigation?: boolean
   /** What a shared document's step moved. The document itself is unchanged: the server moves it. */
   move?: SectionMoved
+  /** See `EditSnapshot.also`. */
+  also?: EditSnapshot['also']
 }
 
 /** What moved in a shared document, one part or a row's parts, and what it stood before and stands
@@ -2210,7 +2219,7 @@ export function StudioProvider({
    */
   const commitSnapshot = useCallback(
     (before: SnapshotInput, next: SnapshotInput, options: CommitOptions = {}) => {
-      const { coalesceKey, record = true, historyNavigation = false, move } = options
+      const { coalesceKey, record = true, historyNavigation = false, move, also } = options
       const earlier = undoRef.current.past.at(-1)
       let top: EditSnapshot | undefined
       if (record) {
@@ -2223,6 +2232,7 @@ export function StudioProvider({
             project: before.project ?? projectOf(before.doc),
             pmBefore: at,
             pmAfter: at,
+            also,
           },
           { coalesceKey },
         )
@@ -4440,17 +4450,16 @@ export function StudioProvider({
       } catch {
         // Told by the answer.
       }
-      await refreshLibrary()
       return changed
     },
-    [repository, refreshLibrary, applyEdit, changeWordsLeft],
+    [repository, applyEdit, changeWordsLeft],
   )
   const saveClosedRef = useRef(saveClosed)
   useEffect(() => {
     saveClosedRef.current = saveClosed
   }, [saveClosed])
   // One line of saves for as long as the studio is open.
-  const [changeClosed] = useState(() => savesInTurn<StudioDocument>((id, change) => saveClosedRef.current(id, change)))
+  const [changeClosed] = useState(() => savesInTurn<StudioDocument>((id, change) => saveClosedRef.current(id, change), () => refreshLibraryRef.current()))
   const changeDocument = useCallback(
     async (id: string, change: (doc: StudioDocument) => StudioDocument, coalesceKey?: string): Promise<boolean> => {
       if (activeDocRef.current?.id !== id) return changeClosed(id, change)
@@ -4510,7 +4519,8 @@ export function StudioProvider({
    * fork for a keyword, and the only line that differs between them is the pure
    * per-document transform. A second copy would be the same durability contract written
    * twice, which is exactly what ADR 0046 exists to stop — so the transform is a
-   * parameter and the two acts below are each four lines.
+   * parameter and the two acts below are each four lines. The loop itself is
+   * `changeEveryDocument` (`jobWideActs.ts`), fetched with the first of them.
    */
   const loadTheJob = useCallback(async (): Promise<TermRenameInput[]> => {
     const active = activeDocRef.current
@@ -4529,63 +4539,23 @@ export function StudioProvider({
     return loaded.filter((row): row is TermRenameInput => row !== null)
   }, [repository, documentsInProjectOrder])
 
-  /** What one job-wide act has to say for itself: its change, and the word for what it changes. */
-  interface JobWideChange {
-    /** The pure per-document transform — the one line that differs between the acts. */
-    change: (acts: typeof JobWideActs, documents: readonly TermRenameInput[]) => TermRenameResult[]
-    /** What becomes of the project's names with it. */
-    names?: NamesEdit
-    /** What it renames, in the two lines under the row: the read itself failed and nothing was
-     *  attempted, or documents changed and could not be saved. */
-    what: 'word' | 'keyword'
-  }
-
   const changeEveryDocumentInTheJob = useCallback(
-    async ({ change: changeWith, names, what }: JobWideChange): Promise<JobWideOutcome> => {
-      let active = activeDocRef.current
-      if (!active) return { changed: [], failure: null }
-      let change: ChangeEveryDocument
-      let places: TermRenameResult[] = []
-      const was = new Map<string, StudioDocument>()
-      try {
-        const acts = await import('./jobWideActs')
-        active = activeDocRef.current ?? active
-        change = (documents) => changeWith(acts, documents)
-        const job = await loadTheJob()
-        for (const { document } of job) was.set(document.id, document)
-        places = change(job)
-      } catch {
-        return { changed: [], failure: `Sorry, that ${what} could not be changed.` }
-      }
-      // The list and the open document first, in one tick and under one key: one step of the ledger.
-      const step = names && { coalesceKey: `lexicon:merge:${nowIso()}` }
-      if (names) editProjectTerms(names, step?.coalesceKey)
-      const open = places.find((place) => place.id === active.id)
-      if (open)
-        // The document core already built is the one to keep, exactly as the Arabic
-        // sweep keeps its own; the recompute is only for a document that moved
-        // underneath us between the read and the press.
-        applyDocumentOperation(
-          (cur) => (cur === active ? open.document : (change([{ document: cur, title: cur.title }])[0]?.document ?? cur)),
-          step,
-        )
-      const done: TermRenamePlace[] = []
-      let failed = 0
-      for (const place of places) {
-        try {
-          if (place !== open) {
-            const stamped = { ...place.document, updatedAt: nowIso() }
-            await repository.save(stamped)
-            if (!pages.get(place.id)) appendVersion(makeVersion(stamped, stamped.updatedAt))
-            changeWordsLeft(was.get(place.id)!, stamped.updatedAt, (left) => change([{ document: left, title: place.title }])[0]?.document ?? left)
-          }
-          done.push({ id: place.id, title: place.title, count: place.count })
-        } catch {
-          failed += 1
-        }
-      }
-      await refreshLibrary()
-      return { changed: done, failure: failed > 0 ? `${failed === 1 ? 'One document' : `${failed} documents`} could not be saved with the new ${what}.` : null }
+    async (job: JobWideChange): Promise<JobWideOutcome> => {
+      if (!activeDocRef.current) return { changed: [], failure: null }
+      const acts = await import('./jobWideActs').catch(() => null)
+      return (
+        acts?.changeEveryDocument(job, {
+          open: () => activeDocRef.current,
+          load: loadTheJob,
+          names: editProjectTerms,
+          apply: applyDocumentOperation,
+          save: (doc) => repository.save(doc),
+          leftOpen: (id) => pages.get(id) !== undefined,
+          keep: (doc) => appendVersion(makeVersion(doc, doc.updatedAt)),
+          wordsLeft: changeWordsLeft,
+          refresh: refreshLibrary,
+        }) ?? { changed: [], failure: `Sorry, that ${job.what} could not be changed.` }
+      )
     },
     [repository, refreshLibrary, applyDocumentOperation, editProjectTerms, loadTheJob, appendVersion, changeWordsLeft, pages],
   )
@@ -6142,6 +6112,7 @@ export function StudioProvider({
       // Undoing over a brief edit puts the project back too — by reference, so a step
       // that never touched the project writes nothing.
       if (filedProject !== null && filedProject !== projectOf(doc)) writeProject(filedProject)
+      target.also?.(back)
       bumpCuts()
       syncUndoFlags()
     },
@@ -6149,6 +6120,33 @@ export function StudioProvider({
   )
   const undo = useCallback(() => travel(true), [travel])
   const redo = useCallback(() => travel(false), [travel])
+  const actOnPages = useCallback(
+    async (changes: readonly PageChange[], turned?: (stands: boolean) => void) =>
+      (await import('./pagesAct')).actOnPages(changes, {
+        openId: () => activeDocRef.current?.id,
+        next: (back) => {
+          const { step, route } = nextStep(back)
+          return route === 'provider' ? step?.also : undefined
+        },
+        travel,
+        open: (change, also) => {
+          const doc = activeDocRef.current!
+          const filed = takesRef.current
+          const next = change(doc)
+          commitSnapshot({ doc, takes: filed }, { doc: next === doc ? doc : { ...next, updatedAt: nowIso() }, takes: filed }, { also })
+        },
+        closed: changeClosed,
+        brief: (change) => {
+          const project = activeDocRef.current && projectOf(activeDocRef.current)
+          if (project) writeProject(withProjectBrief(project, change(projectBriefOf(project) ?? projectBriefRef.current)))
+        },
+        leftOpen: (id) => pages.get(id) !== undefined,
+        read: (id) => repository.get(id),
+        versions: listVersions,
+        keep: (doc) => appendVersion(makeVersion(doc, doc.updatedAt)),
+      }, turned),
+    [nextStep, travel, commitSnapshot, changeClosed, projectOf, writeProject, pages, repository, listVersions, appendVersion],
+  )
 
   /**
    * One page written, with its version on top of `parentId`; the time it was saved at. It throws
@@ -6752,6 +6750,7 @@ export function StudioProvider({
     renameDocument,
     setSequenceStep,
     changeDocument,
+    actOnPages,
     moveDocument,
     searchLibrary,
     exportProject,

@@ -87,7 +87,7 @@ export const EPISODE_STAGES: NonNullable<Format['stages']> = [
   { id: 'ready', label: 'Ready to record', count: ['ready to record', 'ready to record'] },
   { id: 'recorded', label: 'Recorded', count: ['recorded', 'recorded'] },
   { id: 'edited', label: 'Edited', count: ['edited', 'edited'] },
-  { id: 'published', label: 'Published', count: ['published', 'published'], keepsNumber: true },
+  { id: 'published', label: 'Published', count: ['published', 'published'], keepsNumber: true, out: true },
 ]
 
 /** What the three an episode is written in share, and the show's own pages do not: its stages, and

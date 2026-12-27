@@ -51,7 +51,7 @@ export function stepsOfThePage(stack: UndoStack<EditSnapshot>, now: Pick<EditSna
     steps
       .filter((step, i) => {
         const next = steps[i + 1] ?? now
-        return step.doc !== next.doc || step.takes !== next.takes
+        return step.doc !== next.doc || step.takes !== next.takes || step.also
       })
       .map((step) => ({ ...step, project: null }))
   return { past: own(stack.past), future: own(stack.future), lastKey: null, lastAt: 0 }

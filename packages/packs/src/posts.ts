@@ -38,15 +38,18 @@ type Part = SectionSlot & { ar: string }
 
 const CAPTION: Part = { role: 'caption', label: 'Caption', ar: 'الكابشن', max: 1 }
 /** Words that go into a picture: who lays them out may not read them. */
-const LAID_OUT = { meaning: { card: 'For the designer', label: 'Meaning' } }
+const IN_THE_PICTURE = { madeInto: { where: 'In the picture', by: 'Picture by' } }
+/** The same of a film, by where in it they are. */
+const inTheFilm = (where: string) => ({ madeInto: { where: `${where} in the film`, by: 'Filmed by' } })
+const LAID_OUT = { meaning: { card: 'For the designer', label: 'Meaning' }, ...IN_THE_PICTURE }
 const ON_PICTURE: Part = { role: 'on-picture', label: 'On the picture', ar: 'النص على الصورة', max: 1, ...LAID_OUT }
-const PICTURE: Part = { role: 'picture', label: 'Picture', ar: 'الصورة', max: 1 }
+const PICTURE: Part = { role: 'picture', label: 'Picture', ar: 'الصورة', max: 1, ...IN_THE_PICTURE }
 const ALT_TEXT: Part = { role: 'alt-text', label: 'Alt text', ar: 'النص البديل', max: 1 }
 const FIRST_COMMENT: Part = { role: 'first-comment', label: 'First comment', ar: 'التعليق الأول', max: 1 }
 const SLIDE: Part = { role: 'slide', label: 'Slide', ar: 'الشريحة', rows: { many: 'Slides', manyIn: { ar: 'الشرائح' }, count: ['slide', 'slides'] }, ...LAID_OUT }
-const SEEN = { role: 'seen', label: 'Seen', ar: 'المشهد' }
-const ON_SCREEN: Part = { role: 'on-screen', label: 'On screen', ar: 'النص الظاهر على الشاشة' }
-const SAID: Part = { role: 'said', label: 'Said', ar: 'ما يُقال', said: 'read' }
+const SEEN = { role: 'seen', label: 'Seen', ar: 'المشهد', ...inTheFilm('Seen') }
+const ON_SCREEN: Part = { role: 'on-screen', label: 'On screen', ar: 'النص الظاهر على الشاشة', ...inTheFilm('On screen') }
+const SAID: Part = { role: 'said', label: 'Said', ar: 'ما يُقال', said: 'read', ...inTheFilm('Said') }
 const TO_TAP: Part = { role: 'to-tap', label: 'To tap', ar: 'الملصق' }
 const SHOT: Part = {
   ...SEEN,
@@ -67,8 +70,8 @@ export const POST_STAGES: NonNullable<Format['stages']> = [
   { id: 'review', label: 'In review', count: ['in review', 'in review'] },
   { id: 'approved', label: 'Approved', count: ['approved', 'approved'] },
   { id: 'queued', label: 'Queued', count: ['queued', 'queued'] },
-  { id: 'published', label: 'Published', count: ['published', 'published'] },
-  { id: 'hold', label: 'On hold', count: ['on hold', 'on hold'] },
+  { id: 'published', label: 'Published', count: ['published', 'published'], out: true },
+  { id: 'hold', label: 'On hold', count: ['on hold', 'on hold'], held: true },
 ]
 
 /* ---- The kinds ------------------------------------------------------------------------- */

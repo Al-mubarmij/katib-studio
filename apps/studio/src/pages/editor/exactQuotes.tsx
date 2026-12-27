@@ -12,7 +12,7 @@
  * material, or with the first link looked at; never at the start (ADR 0129).
  */
 import { Fragment, useState, type ComponentProps } from 'react'
-import { QUOTE_CHANGED, changedOnCard, compareQuote, findChangedQuotes, findingsOutsideQuotes, markQuoteEdited, readQuote, restoreQuote, setExactQuote, type CheckFinding, type Format, type MaterialPassageLink, type QuoteReading, type ScreenNote, type StudioDocument } from '@katib/core'
+import { QUOTE_CHANGED, changedOnCard, compareQuote, findChangedQuotes, findingsOutsideQuotes, markQuoteEdited, readQuote, restoreQuote, setExactQuote, type CheckFinding, type Format, type MaterialPassageLink, type QuoteReading, type ScreenNote, type Section, type StudioDocument } from '@katib/core'
 import { Bidi, autoDir } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { useWrites } from '@/shared/projectLimit'
@@ -27,6 +27,26 @@ export const checkQuotes = (document: StudioDocument, format: Format | undefined
   ...(format?.checkIds?.includes('quote') ? findChangedQuotes(document) : []),
   ...findingsOutsideQuotes(document, found),
 ]
+
+/**
+ * Where a source's words go: where they were dropped, over the words selected, at the caret, or at the
+ * end of the section chosen. Words selected are replaced only where the writer can see them: from a
+ * view that hides the writing (a material's own page, at a desk or on a phone) the words go after the
+ * selection, and nothing out of sight is written over (ADR 0230 §3, ADR 0247 P2G).
+ */
+export function whereAPassageGoes(
+  dropped: { sectionId: string; at: number } | undefined,
+  writing: { read: () => { sectionId: string; start: number; end: number } | null; readCaret: () => { sectionId: string; position: number } | null } | null,
+  chosen: Section | null,
+  inSight: boolean,
+): { sectionId: string; at: number; replaceTo?: number } | null {
+  if (dropped) return dropped
+  const selection = writing?.read()
+  if (selection) return inSight ? { sectionId: selection.sectionId, at: selection.start, replaceTo: selection.end } : { sectionId: selection.sectionId, at: selection.end }
+  const caret = writing?.readCaret()
+  if (caret) return { sectionId: caret.sectionId, at: caret.position }
+  return chosen && { sectionId: chosen.id, at: chosen.body.length }
+}
 
 export const EXACT_QUOTE = 'Exact quote'
 export const RESTORE_WORDS = 'Restore the source’s words'

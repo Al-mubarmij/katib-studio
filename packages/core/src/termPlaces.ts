@@ -102,7 +102,7 @@ export interface TermPlaceLine {
 }
 
 /** The place in its whole paragraph, or in one line of it cut at whole words. */
-export function termPlaceLine(place: TermPlace, whole: boolean): TermPlaceLine {
+export function termPlaceLine(place: Pick<TermPlace, 'paragraph' | 'at' | 'start' | 'end'>, whole: boolean): TermPlaceLine {
   const { paragraph, at } = place
   const end = at + place.end - place.start
   let before = paragraph.slice(0, at)

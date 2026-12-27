@@ -191,8 +191,10 @@ export function editInPlace(doc: StudioDocument, sectionId: string, edits: reado
  * One replacement as the edits that leave a comment or a link on the name attached. A record lets
  * go when every letter it holds is replaced at once (`growOrRemapDurableTextRangeInterior`), which
  * is right for other words and wrong for the same name spelled otherwise: so the new spelling goes
- * in after the first letter, and then the old one goes.
+ * in after the first letter, and then the old one goes. It goes in between two marks of its own, so
+ * that where it went is plain when it begins or ends as the old one does (89 to 95).
  */
+const EDGE = '\uE000'
 function keepingItsRecords(body: string, edit: TextEdit): TextEdit[] {
   const { start, end, replacement } = edit
   const inside = start + (/^.\p{M}*/su.exec(body.slice(start, end))?.[0].length ?? 0)
@@ -200,9 +202,9 @@ function keepingItsRecords(body: string, edit: TextEdit): TextEdit[] {
   if (shares || inside >= end || replacement === '') return [edit]
   const after = start + replacement.length
   return [
-    { start: inside, end: inside, replacement },
-    { start, end: inside, replacement: '' },
-    { start: after, end: after + end - inside, replacement: '' },
+    { start: inside, end: inside, replacement: EDGE + replacement + EDGE },
+    { start, end: inside + 1, replacement: '' },
+    { start: after, end: after + 1 + end - inside, replacement: '' },
   ]
 }
 

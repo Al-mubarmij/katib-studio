@@ -946,6 +946,7 @@ export interface EditorCommandBridge {
   /** File ▸ Version history ▸ Name current version: its window. */
   lockDraft: () => void
   findReplace: () => void
+  findInProject?: () => void
   /** Read Aloud (View ▸ Read Aloud; ADR 0257 VD-7), and whether its controls are up. There only
    *  for a Format that states a pace to be spoken at (`statesAPace`, pack data). */
   readAloud?: false | { on: boolean; toggle: () => void }
@@ -1431,8 +1432,8 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   )
   const ownParts = useTypeParts(activeProjectType.partsId)
   const [over, showOver] = useState<string | null>(null)
-  const [withAnswers, setWithAnswers] = useState<((parts: TypeParts | null) => TypeParts) | null>(null)
-  const typeParts = useMemo(() => (withAnswers && ownParts !== undefined ? withAnswers(ownParts) : ownParts), [withAnswers, ownParts])
+  const [joined, setJoined] = useState<readonly ((parts: TypeParts | null) => TypeParts)[]>([])
+  const typeParts = useMemo(() => ownParts === undefined ? ownParts : joined.reduce<TypeParts | null>((parts, join) => join(parts), ownParts), [joined, ownParts])
   /**
    * What the chrome CALLS the project you are inside — the resolved record's own current
    * name, never a constant.
@@ -2027,11 +2028,14 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
    * opens where they left it; on a phone, the document's Back returns to it.
    */
   const [openTerm, setOpenTerm] = useState<OpenTerm | null>(null)
+  /** Find in project's view, once it has shown: a phone goes back to it from what it opened. */
+  const [findView, setFindView] = useState<ProjectViewId | null>(null)
   const [prepHeld, setPrepHeld] = useState<HeldPrep | null>(null)
   const openTermEntry = openTerm && projectTerms.find((entry) => entry.id === openTerm.id)
   useEffect(() => {
     if (phoneScreen !== 'project') return
     setOpenTerm(null)
+    setFindView(null)
     setPhonePlace(null)
   }, [phoneScreen])
 
@@ -3163,6 +3167,24 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     activeDocId,
     readDocument,
   )
+  /**
+   * A view of any document, with the material or the deliverable it opens at (a source's own page is
+   * where a marked passage is read). Opening a document RESETS the project view (the branch-reveal
+   * effect above) and the open material (the research-surface reset further down, ADR 0031), a moment
+   * after its promise is done. So the view is held here and shown by an effect declared BELOW the last
+   * of those resets, which is what puts it last in the same pass, the ordering `revealSection`'s own
+   * effect already relies on.
+   */
+  const [pendingView, setPendingView] = useState<{ view: ProjectViewId; id: string | null } | null>(null)
+  const showViewOf = useCallback(
+    (documentId: string, view: ProjectViewId, id: string | null = null) => {
+      const show = () => setPendingView({ view, id })
+      if (documentId === activeDocId) show()
+      else void openDocument(documentId).then(show)
+    },
+    [activeDocId, openDocument],
+  )
+  const openMaterialInDocument = useCallback((documentId: string, materialId: string) => showViewOf(documentId, 'material', materialId), [showViewOf])
   const [partNotes, setPartNotes] = useState<Readonly<Record<string, string>>>({})
   const sectionMenuRef = useRef<(sectionId: string, button: HTMLElement) => void>(() => undefined)
   const typeActs = useMemo<TypeActs>(() => ({
@@ -3179,6 +3201,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
       if (id === standing) setStandingClosed(false)
     },
     goToSection: locateSectionInDocument,
+    goToView: showViewOf,
     nameDocument: (id) => {
       setProjectView(null)
       setPhoneScreen('document')
@@ -3205,7 +3228,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     sectionMenu: (id, button) => sectionMenuRef.current(id, button),
     studio: () => studioRef.current,
     parts: closedParts,
-  }), [moveSectionAndShow, projectView, ownLens, showOwnLens, ownPane, over, standing, locateSectionInDocument, revealInProperties, isCompact, revealSection, closedParts])
+  }), [moveSectionAndShow, projectView, ownLens, showOwnLens, ownPane, over, standing, locateSectionInDocument, revealInProperties, isCompact, revealSection, closedParts, showViewOf])
   const type = useMemo(() => (typeParts ? { parts: typeParts, acts: typeActs } : null), [typeParts, typeActs])
   const previewing = standing === null ? previewLens : projectView === null && ownPane === standing
   const pressPreview = useCallback(
@@ -3240,28 +3263,6 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
       else void openDocument(documentId).then(reveal)
     },
     [activeDocId, openDocument, revealSection],
-  )
-
-  /**
-   * The same for a source's own page, which is where a marked passage is read — and it
-   * needs the wait for a second reason as well. Opening a document RESETS two things
-   * this jump is about to set: the project view (the branch-reveal effect above) and the
-   * open material (the research-surface reset further down, ADR 0031). Doing the work
-   * inside the promise would be undone by both a moment later. So the material is held
-   * pending here and opened by an effect declared BELOW the last of those resets, which
-   * is what puts it last in the same pass — the ordering `revealSection`'s own effect
-   * already relies on.
-   */
-  const [pendingMaterial, setPendingMaterial] = useState<string | null>(null)
-  const openMaterialInDocument = useCallback(
-    (documentId: string, materialId: string) => {
-      if (documentId === activeDocId) {
-        openMaterial(materialId)
-        return
-      }
-      void openDocument(documentId).then(() => setPendingMaterial(materialId))
-    },
-    [activeDocId, openDocument, openMaterial],
   )
 
   useEffect(() => {
@@ -3433,12 +3434,23 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
       }),
     [showNotice],
   )
+  /** Parts for every type join the open type's own, each once. */
+  const join = (one: (parts: TypeParts | null) => TypeParts) => setJoined((now) => (now.includes(one) ? now : [...now, one]))
   // Answers to a page (`answers/`), once a project has somebody to give one, or one has come.
   const answered =
     over !== null || studio.liveRole !== null || activeDocument?.comments?.some(({ verdict }) => verdict) || viewState.get('katib.sentPages.v1')?.includes('"asks":') === true
   useEffect(() => {
-    if (answered) onDemand(() => import('./answers/answerParts'), (acts) => setWithAnswers(() => acts.withAnswers))
+    if (answered) onDemand(() => import('./answers/answerParts'), (acts) => join(acts.withAnswers))
   }, [answered, onDemand])
+  const findInProject = useCallback(
+    () =>
+      onDemand(() => import('./find/findParts'), (part) => {
+        join(part.withFind)
+        setProjectView(part.FIND)
+        setFindView(part.FIND)
+      }),
+    [onDemand],
+  )
 
   /**
    * Run one Arabic operation over the writer's selection, or over the whole script when
@@ -4900,20 +4912,8 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
    *  anchored term is listed with its respelling and variant. Reached from the small guide
    *  standing after the word's first mention in the script. */
   const openPronunciation = useCallback(() => {
-    setProjectView('deliverables')
-    setActiveDeliverableId('deliverable.pronunciation')
-    setExpandedNodes((current) =>
-      activeDocId ? new Set(current).add(deliverablesNodeId(activeDocId)) : current,
-    )
-  }, [activeDocId])
-  /** The same in another document (a name's page, VD-2): held until that document has opened,
-   *  which closes every view, as `pendingMaterial` is. */
-  const [pendingPronunciation, setPendingPronunciation] = useState(false)
-  useEffect(() => {
-    if (!pendingPronunciation) return
-    setPendingPronunciation(false)
-    openPronunciation()
-  }, [pendingPronunciation, openPronunciation])
+    showViewOf(activeDocId ?? '', 'deliverables', 'deliverable.pronunciation')
+  }, [activeDocId, showViewOf])
   /**
    * Start an on-screen-text note or a quote card over the live selection (ADR 0025).
    *
@@ -5382,24 +5382,9 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     async (materialId: string, start: number, end: number, place?: { sectionId: string; at: number }) => {
       const quotes = await import('./exactQuotes').catch(() => null)
       if (!quotes) return showNotice(partNotLoaded())
-      const { insertPassageIntoSection } = quotes
-      const selection = place ? null : (rangeActions.current?.read() ?? null)
-      const caret = selection ? null : (rangeActions.current?.readCaret() ?? null)
-      // Rule 1 replaces only words the writer can see: from a view that hides the writing (a
-      // material's own page, at a desk or on a phone) the words go after the selection, and
-      // nothing out of sight is written over (ADR 0230 §3, ADR 0247 P2G).
-      const target = selection
-        ? projectView === null
-          ? { sectionId: selection.sectionId, at: selection.start, replaceTo: selection.end }
-          : { sectionId: selection.sectionId, at: selection.end }
-        : (place ??
-          (caret
-            ? { sectionId: caret.sectionId, at: caret.position }
-            : selectedSection
-              ? { sectionId: selectedSection.id, at: selectedSection.body.length }
-              : null))
+      const target = quotes.whereAPassageGoes(place, rangeActions.current, selectedSection, projectView === null)
       if (!target) return
-      const landed = insertMaterialPassage(materialId, start, end, target, insertPassageIntoSection)
+      const landed = insertMaterialPassage(materialId, start, end, target, quotes.insertPassageIntoSection)
       if (!landed) return
       setPickedSectionId(landed.sectionId)
       setPendingInsertCaret({ sectionId: landed.sectionId, position: landed.end, quiet: projectView !== null })
@@ -5491,18 +5476,22 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
 
   /**
    * …and the Keywords board's passage jump lands HERE, after that reset (ADR 0229). It
-   * is the second half of `openMaterialInDocument` above: the source is opened only once
+   * is the second half of `showViewOf` above: the view is shown only once
    * its document has really arrived, and only after the resets that clear the project
    * view and the open material have run for that same document switch. Declared below
    * them on purpose — effects run in the order they are written, and that order is the
    * whole of why this works.
    */
   useEffect(() => {
-    if (!pendingMaterial) return
-    if (!(activeDocument?.materials ?? []).some((item) => item.id === pendingMaterial)) return
-    setPendingMaterial(null)
-    openMaterial(pendingMaterial)
-  }, [pendingMaterial, activeDocument, openMaterial])
+    if (!pendingView) return
+    const { view, id } = pendingView
+    if (view === 'material' && !activeDocument?.materials?.some((item) => item.id === id)) return
+    setPendingView(null)
+    setProjectView(view)
+    setActiveDeliverableId(view === 'material' ? null : id)
+    if (view === 'material') setActiveMaterialId(id)
+    if (view === 'deliverables' && activeDocId) setExpandedNodes((current) => new Set(current).add(deliverablesNodeId(activeDocId)))
+  }, [pendingView, activeDocId, activeDocument])
 
   /** The prep sheet over the Brief, and the way back to it (ADR 0257 VD-20). After the resets above,
    *  for their reason: it shows the Brief again once its document has opened. */
@@ -6208,6 +6197,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
       versionHistory: openVersions,
       lockDraft: openLockDraft,
       findReplace: openFind,
+      findInProject,
       readAloud: statesAPace(activeFormat) && { on: readingAloud, toggle: () => {
           // From a lens or a project view it goes back to the page first, as the lenses do
           // (ADR 0137); Find gives up its place over the page.
@@ -6378,6 +6368,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
       openVersions,
       openLockDraft,
       openFind,
+      findInProject,
       activeFormat,
       readingAloud,
       activeDocId,
@@ -6717,7 +6708,12 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   // The seam the phone screens of Names and terms, Keywords, the Sequence, the Brief,
   // Packaging and Hand off read (ADR 0247 P3C to P3F): Back to the project's own screen.
   // Each view's own wrapper draws its phone screen only under 600 (`useCompactShell`).
-  const phoneBackToProject = { back: { accessibleName: `Back to “${activeProjectTitle}”`, onBack: () => setPhoneScreen('project') } }
+  const toFind = isCompact && findView !== null && projectView !== findView
+  const phoneBackToProject = {
+    back: toFind
+      ? { accessibleName: 'Back to Find in project', onBack: () => setProjectView(findView) }
+      : { accessibleName: `Back to “${activeProjectTitle}”`, onBack: () => setPhoneScreen('project') },
+  }
   // Every project view draws its own bar on a phone, every deliverable's screen among them (ADR
   // 0247 P2G, P3A to P3F; the phone design's §7.1 to §7.18), and the status readout is not over them.
   const phoneInstrumentBar = isCompact && projectView !== null
@@ -6950,6 +6946,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
       )}
       <ScreenLayer onBack={closeDocument} />
       {isCompact && phoneScreen === 'document' ? <ScreenLayer onBack={() => setPhoneScreen('project')} /> : null}
+      {toFind && projectView === null ? <ScreenLayer onBack={phoneBackToProject.back.onBack} /> : null}
       {backToTerm && projectView === null && !backToPrep ? <ScreenLayer onBack={backToTerm.onBack} /> : null}
       {isCompact && backToPrep && projectView !== 'terms' ? <ScreenLayer onBack={backToPrep.onBack} /> : null}
     </Suspense>
@@ -7617,8 +7614,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
               openDocument: activeDocument,
               onGoTo: goToTermPlace,
               onOpenPronunciation: (id) => {
-                if (id === activeDocument.id) openPronunciation()
-                else void openDocument(id).then(() => setPendingPronunciation(true))
+                showViewOf(id, 'deliverables', 'deliverable.pronunciation')
               },
             }}
             phone={backToPrep ? { ...phoneBackToProject, fromRecord: backToPrep } : phoneBackToProject}

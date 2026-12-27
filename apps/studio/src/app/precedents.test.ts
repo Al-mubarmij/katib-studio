@@ -457,6 +457,10 @@ const FROM_PATTERN: readonly string[] = [
   'pages/editor/podcast/PhoneRunOfShow.tsx',
   'pages/editor/podcast/useRun.ts',
   'pages/editor/podcast/CutPlaceRow.tsx',
+  // Find in project (C10-6, ADR 0258), from `words-found-across-the-project.md` (Scrivener's Project
+  // Search, Visual Studio Code's replace across files): the desk's list, a phone's screen and its sheet.
+  'pages/editor/find/FindView.tsx',
+  'pages/editor/find/PhoneFind.tsx',
   // A Campaign's month of posts (ADR 0258), from `a-month-of-posts.md`: the desk's and a phone's, a
   // post's facts on each, moving one by hand and by the device's date picker, and starting one.
   'pages/editor/calendar/CalendarView.tsx',

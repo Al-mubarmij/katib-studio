@@ -6,20 +6,27 @@
  * start from the same words, and the second would take the first's away. What is asked of a
  * document while another save runs goes into one next save of it: a sentence is two or three saves
  * and not one for each letter, and little is still on its way when the window closes.
+ *
+ * The library is read again when none is left to save, and then each is told: an act on a hundred
+ * pages reads it once.
  */
 type Edit<T> = (doc: T) => T
 
-export function savesInTurn<T>(save: (id: string, edit: Edit<T>) => Promise<boolean>) {
+export function savesInTurn<T>(save: (id: string, edit: Edit<T>) => Promise<boolean>, saved: () => Promise<unknown> = () => Promise.resolve()) {
   const waiting = new Map<string, { edit: Edit<T>; settled: (done: boolean) => void }[]>()
   let running = false
 
   const run = async () => {
     running = true
+    const told: (() => void)[] = []
     for (let next = waiting.entries().next(); !next.done; next = waiting.entries().next()) {
       const [id, asked] = next.value
       waiting.delete(id)
       const done = await save(id, (doc) => asked.reduce((cur, { edit }) => edit(cur), doc)).catch(() => false)
-      for (const { settled } of asked) settled(done)
+      told.push(() => asked.forEach(({ settled }) => settled(done)))
+      if (waiting.size > 0) continue
+      await saved()
+      for (const tell of told.splice(0)) tell()
     }
     running = false
   }

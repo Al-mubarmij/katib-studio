@@ -213,11 +213,15 @@
       "!dist/assets/PhoneCalendar-*.js",
       "!dist/assets/PhonePostFacts-*.js",
       "!dist/assets/monthFile-*.js",
-      "!dist/assets/facts-*.js",
+      "!dist/assets/typeViews-*.js",
       "!dist/assets/Picker-*.js",
       "!dist/assets/partsOfTypes-*.js",
       "!dist/assets/csv-*.js",
       "!dist/assets/answerParts-*.js",
+      "!dist/assets/findParts-*.js",
+      "!dist/assets/PhoneFind-*.js",
+      "!dist/assets/projectPlaces-*.js",
+      "!dist/assets/pagesAct-*.js",
       "!dist/assets/answers-*.js",
       "!dist/assets/SendPages-*.js",
       "!dist/assets/bringHome-*.js",
@@ -322,7 +326,7 @@
   {
     "name": "Help window chunk (gzip, on demand)",
     "path": "dist/assets/HelpWindow-*.js",
-    "limit": "30.6 kB",
+    "limit": "31.2 kB",
     "gzip": true
   },
   {
@@ -1212,7 +1216,7 @@
   {
     "name": "Exact quotes chunk (gzip, on demand)",
     "path": "dist/assets/exactQuotes-*.js",
-    "limit": "3.9 kB",
+    "limit": "4.1 kB",
     "gzip": true
   },
   {
@@ -1308,7 +1312,7 @@
   {
     "name": "Job-wide acts chunk (gzip, on demand)",
     "path": "dist/assets/jobWideActs-*.js",
-    "limit": "880 B",
+    "limit": "1.45 kB",
     "gzip": true
   },
   {
@@ -1474,7 +1478,7 @@
   {
     "name": "A template's rows on a phone chunk (gzip, on demand)",
     "path": "dist/assets/PhoneTemplateRows-*.js",
-    "limit": "1.05 kB",
+    "limit": "1.07 kB",
     "gzip": true
   },
   {
@@ -1592,8 +1596,9 @@
       "!dist/assets/campaignParts-*.css",
       "!dist/assets/PostFeed-*.css",
       "!dist/assets/filmRows-*.css",
-      "!dist/assets/facts-*.css",
-      "!dist/assets/answerParts-*.css"
+      "!dist/assets/typeViews-*.css",
+      "!dist/assets/answerParts-*.css",
+      "!dist/assets/findParts-*.css"
     ],
     "limit": "41 kB",
     "gzip": true
@@ -1601,7 +1606,7 @@
   {
     "name": "The Campaign's posts, Help and Arabic chunk (gzip, on demand)",
     "path": "dist/assets/posts-*.js",
-    "limit": "7 kB",
+    "limit": "8.8 kB",
     "gzip": true
   },
   {
@@ -1714,7 +1719,7 @@
   },
   {
     "name": "Rows in the Inspector that types share chunk (gzip, on demand)",
-    "path": "dist/assets/facts-*.js",
+    "path": "dist/assets/typeViews-*.js",
     "limit": "2.15 kB",
     "gzip": true
   },
@@ -1727,7 +1732,7 @@
   {
     "name": "Where each type's parts are chunk (gzip, on demand)",
     "path": "dist/assets/partsOfTypes-*.js",
-    "limit": "800 B",
+    "limit": "830 B",
     "gzip": true
   },
   {
@@ -1744,7 +1749,7 @@
   },
   {
     "name": "What types' views share, styles (gzip, on demand)",
-    "path": "dist/assets/facts-*.css",
+    "path": "dist/assets/typeViews-*.css",
     "limit": "570 B",
     "gzip": true
   },
@@ -1800,6 +1805,36 @@
     "name": "The links this device sent chunk (gzip, on demand)",
     "path": "dist/assets/sentPages-*.js",
     "limit": "1.9 kB",
+    "gzip": true
+  },
+  {
+    "name": "Find in project chunk (gzip, on demand)",
+    "path": "dist/assets/findParts-*.js",
+    "limit": "8.6 kB",
+    "gzip": true
+  },
+  {
+    "name": "Find in project on a phone chunk (gzip, on demand)",
+    "path": "dist/assets/PhoneFind-*.js",
+    "limit": "2 kB",
+    "gzip": true
+  },
+  {
+    "name": "Every place a word stands, and a number with its noun chunk (gzip, on demand)",
+    "path": "dist/assets/projectPlaces-*.js",
+    "limit": "6.6 kB",
+    "gzip": true
+  },
+  {
+    "name": "One act on several pages chunk (gzip, on demand)",
+    "path": "dist/assets/pagesAct-*.js",
+    "limit": "800 B",
+    "gzip": true
+  },
+  {
+    "name": "Find in project's styles (gzip, on demand)",
+    "path": "dist/assets/findParts-*.css",
+    "limit": "1.2 kB",
     "gzip": true
   }
 ]

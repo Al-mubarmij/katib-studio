@@ -1,0 +1,224 @@
+/*
+ * Find in project (ADR 0258 point 13), fetched with it: the two fields, each way a number is written,
+ * and the places in their groups. Warraq tokens and logical properties only.
+ */
+.fp-view {
+  /* A row's columns: the box, the page, the line, what the words are. */
+  --fp-columns: 1.25rem minmax(9rem, 5fr) minmax(0, 8fr) minmax(7rem, 3fr);
+}
+.fp-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: var(--w-space-3);
+}
+.fp-field {
+  min-inline-size: 0;
+}
+.fp-writings {
+  display: grid;
+  grid-template-columns: max-content max-content minmax(0, 18rem);
+  gap: var(--w-space-2) var(--w-space-3);
+  margin: 0;
+  margin-block-start: var(--w-space-3);
+  padding: 0;
+  list-style: none;
+}
+.fp-writings > li {
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-column: 1 / -1;
+  align-items: center;
+}
+.fp-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--w-space-3);
+  margin-block: var(--w-space-3) var(--w-space-4);
+}
+.fp-scope {
+  max-inline-size: 12rem;
+}
+.fp-count {
+  flex: 1;
+}
+
+.fp-head {
+  display: grid;
+  grid-template-columns: 1.25rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--w-space-3);
+  padding-block: var(--w-space-3) var(--w-space-2);
+  padding-inline: var(--w-space-2);
+}
+.fp-head > h2 {
+  margin: 0;
+}
+.fp-list {
+  margin: 0;
+  margin-block-end: var(--w-space-3);
+  padding: 0;
+  border-block-start: 1px solid var(--w-line-hairline);
+  list-style: none;
+}
+.fp-row {
+  display: grid;
+  grid-template-columns: var(--fp-columns);
+  align-items: center;
+  column-gap: var(--w-space-3);
+  padding-inline: var(--w-space-2);
+  border-block-end: 1px solid var(--w-line-hairline);
+  /* A long list is laid out where it is looked at. */
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 62px;
+}
+.fp-row:hover {
+  background-color: var(--w-surface-sunken);
+}
+.fp-row.is-selected {
+  background-color: var(--w-accent-nile-tint);
+}
+.fp-row > input,
+.fp-head > input {
+  accent-color: var(--w-accent-nile);
+  margin: 0;
+  inline-size: 16px;
+  block-size: 16px;
+}
+.fp-row__go {
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-column: 2 / -1;
+  align-items: center;
+  padding: 0;
+  padding-block: var(--w-space-3);
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+}
+button.fp-row__go {
+  cursor: pointer;
+}
+.fp-row__go:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: -2px;
+}
+.fp-row__page {
+  display: grid;
+  gap: var(--w-space-1);
+}
+.fp-row__name {
+  justify-self: start;
+  font-size: var(--w-text-body-sm);
+  font-weight: var(--w-weight-semibold);
+  overflow-wrap: anywhere;
+}
+.fp-row__line {
+  font-family: var(--w-font-reading);
+  font-size: var(--w-text-body-sm);
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.fp-lit {
+  padding-inline: 2px;
+  border-radius: 2px;
+  background-color: var(--w-accent-nile);
+  color: var(--w-ink-on-accent);
+}
+.fp-was {
+  color: var(--w-ink-secondary);
+}
+.fp-will {
+  font-weight: var(--w-weight-semibold);
+  text-decoration: none;
+}
+.fp-made {
+  color: var(--w-status-warn);
+}
+.fp-row__at {
+  white-space: nowrap;
+}
+.fp-row__by {
+  display: block;
+}
+
+.fp-title,
+.fp-words {
+  margin-block: 0 var(--w-space-3);
+}
+.fp-words {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 8;
+  line-clamp: 8;
+  text-align: start;
+  /* Each paragraph from its own side: a caption is often in two languages. */
+  unicode-bidi: plaintext;
+  white-space: pre-wrap;
+}
+
+/* Beside the panels of a small window, where the words are stands under the line. */
+@container (inline-size < 40rem) {
+  .fp-row {
+    grid-template-columns: 1.25rem minmax(0, 1fr);
+  }
+  .fp-row__go {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--w-space-1);
+  }
+}
+@media (pointer: coarse) {
+  .fp-view :is(.ed-control, .ed-input, .fp-scope) {
+    block-size: var(--w-touch-target);
+  }
+  .fp-row > input,
+  .fp-head > input {
+    inline-size: 24px;
+    block-size: 24px;
+  }
+}
+
+/* ---- On a phone ------------------------------------------------------------------------ */
+/* Whether it is in a film, and who makes it again, is never cut short. */
+.fp-phone-row .phone-item__line3 {
+  white-space: normal;
+}
+/* A fact goes to the next line whole, a day in Arabic above all. */
+.fp-phone-row .phone-item__line3 bdi {
+  display: inline-block;
+  max-inline-size: 100%;
+}
+.fp-phone-made {
+  display: block;
+}
+.phone-sheet .fp-writings {
+  grid-template-columns: minmax(0, 2fr) max-content minmax(0, 3fr);
+  padding-inline: var(--w-gutter-phone);
+}
+.phone-sheet .fp-field {
+  block-size: var(--w-touch-target);
+}
+.fp-phone-go {
+  display: grid;
+  place-items: center;
+  inline-size: var(--w-touch-target);
+  align-self: stretch;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--w-ink-faint);
+}
+.fp-phone-go:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: -2px;
+}
+
+/* ---- press states (ADR 0146; census: app/pressStates.test.ts) ----------- */
+button.fp-row__go:active {
+  background-color: var(--w-press-surface);
+}
+.fp-phone-go:active {
+  background-color: var(--w-press-surface);
+}

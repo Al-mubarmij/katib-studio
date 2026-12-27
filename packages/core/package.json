@@ -14,6 +14,7 @@
     "./askedQuestions": "./src/askedQuestions.ts",
     "./episodes": "./src/episodes.ts",
     "./posts": "./src/posts.ts",
+    "./projectPlaces": "./src/projectPlaces.ts",
     "./episodeBirth": "./src/episodeBirth.ts",
     "./cutOrder": "./src/cutOrder.ts",
     "./runOfShow": "./src/runOfShow.ts",

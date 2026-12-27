@@ -56,6 +56,10 @@ const ON_DEMAND: readonly { surface: string; module: string; row: string | null 
   { surface: 'the pages chosen for one link', module: 'apps/studio/src/pages/editor/answers/SendPages.tsx', row: 'Pages chosen for one link chunk (gzip, on demand)' },
   { surface: 'answers coming home from a link', module: 'apps/studio/src/pages/editor/answers/bringHome.ts', row: 'Answers coming home from a link chunk (gzip, on demand)' },
   { surface: 'joining two sections', module: 'apps/studio/src/features/session/joinSections.ts', row: 'Joining two sections chunk (gzip, on demand)' },
+  // Find in project, for every type (ADR 0258 point 13), its phone screen, and the act it ends in.
+  { surface: 'Find in project', module: 'apps/studio/src/pages/editor/find/findParts.ts', row: 'Find in project chunk (gzip, on demand)' },
+  { surface: 'Find in project on a phone', module: 'apps/studio/src/pages/editor/find/PhoneFind.tsx', row: 'Find in project on a phone chunk (gzip, on demand)' },
+  { surface: 'one act on several pages', module: 'apps/studio/src/features/session/pagesAct.ts', row: 'One act on several pages chunk (gzip, on demand)' },
   {
     surface: 'the editor',
     module: 'apps/studio/src/pages/editor/EditorPage.tsx',
@@ -545,7 +549,7 @@ const PH1_CHUNKS: readonly { row: string; glob: string; module: string; importer
   { row: 'The films to shoot for the folder chunk (gzip, on demand)', glob: 'dist/assets/filmsFile-*.js', module: 'apps/studio/src/pages/editor/calendar/filmsFile.ts', importer: 'apps/studio/src/pages/editor/calendar/monthFile.ts', reach: "import('./filmsFile')", phone: false },
   { row: 'The slide sheet for the folder chunk (gzip, on demand)', glob: 'dist/assets/slidesFile-*.js', module: 'apps/studio/src/pages/editor/calendar/slidesFile.ts', importer: 'apps/studio/src/pages/editor/calendar/monthFile.ts', reach: "import('./slidesFile')", phone: false },
   { row: "The Calendar's file for the folder chunk (gzip, on demand)", glob: 'dist/assets/monthFile-*.js', module: 'apps/studio/src/pages/editor/calendar/monthFile.ts', importer: 'apps/studio/src/pages/editor/calendar/campaignParts.ts', reach: "import('./monthFile')", phone: false },
-  { row: "Rows in the Inspector that types share chunk (gzip, on demand)", glob: 'dist/assets/facts-*.js', module: 'apps/studio/src/pages/editor/typeViews/facts.tsx', importer: 'apps/studio/src/pages/editor/calendar/PostFacts.tsx', reach: "from '../typeViews/facts'", phone: false },
+  { row: "Rows in the Inspector that types share chunk (gzip, on demand)", glob: 'dist/assets/typeViews-*.js', module: 'apps/studio/src/pages/editor/typeViews/facts.tsx', importer: 'apps/studio/src/pages/editor/calendar/PostFacts.tsx', reach: "from '../typeViews/facts'", phone: false },
   { row: "A filter on a phone that types share chunk (gzip, on demand)", glob: 'dist/assets/Picker-*.js', module: 'apps/studio/src/pages/editor/typeViews/Picker.tsx', importer: 'apps/studio/src/pages/editor/calendar/PhoneCalendar.tsx', reach: "from '../typeViews/Picker'", phone: false },
   { row: "Where each type's parts are chunk (gzip, on demand)", glob: 'dist/assets/partsOfTypes-*.js', module: 'apps/studio/src/pages/editor/partsOfTypes.ts', importer: 'apps/studio/src/pages/editor/typeParts.ts', reach: "import('./partsOfTypes')", phone: false },
   { row: "A name's places on a phone chunk (gzip, on demand)", glob: 'dist/assets/PhoneTermPlaces-*.js', module: 'apps/studio/src/pages/editor/terms/PhoneTermPlaces.tsx', importer: 'apps/studio/src/pages/editor/terms/TermsView.tsx', reach: "import('./PhoneTermPlaces')", phone: true },
@@ -586,6 +590,8 @@ const CORE_CHUNKS: readonly { row: string; module: string; takes: string; home?:
   { row: 'Without the deleted materials chunk (gzip, on demand)', module: 'deleteForGood', takes: 'withoutMaterials' },
   // What an answer covers and whose stand (C9-5), shared by the page's parts, the pages sent and
   // what comes home from them; and the deliverables' words in each language, which a page sent has too.
+  // Every place a word stands in a project (C10-6), read by its view and by the act that writes there.
+  { row: 'Every place a word stands, and a number with its noun chunk (gzip, on demand)', module: 'projectPlaces', takes: 'finderFor' },
   { row: 'What an answer covers chunk (gzip, on demand)', module: 'answers', takes: 'answersBySection' },
   { row: "A sent page's comments on the document chunk (gzip, on demand)", module: 'pageComments', takes: 'pageCommentsOntoDocument' },
   { row: "The deliverables' words chunk (gzip, on demand)", module: 'publishChrome', takes: 'publishChromeFor', home: 'packs' },
@@ -858,7 +864,7 @@ describe('the startup path holds only what a writer needs before choosing anythi
     const css = budget.find((entry) => entry.name === 'every CSS file (gzip)')
     const cssPaths = Array.isArray(css?.path) ? css.path : [css?.path]
     expect(cssPaths[0], 'the CSS total must sum every built stylesheet').toBe('dist/assets/*.css')
-    const lateStyles = ["Answers' styles (gzip, on demand)", "The Calendar's styles (gzip, on demand)", "What types' views share, styles (gzip, on demand)", "The podcast's styles (gzip, on demand)", 'The pane a type shows its own things in, styles (gzip, on demand)', 'A post as its feed draws it, styles (gzip, on demand)', "A post's slides, shots and stories on the page, styles (gzip, on demand)", "A guest in an episode's rows, styles (gzip, on demand)", "The guest's sheet, styles (gzip, on demand)", "The run of show's styles (gzip, on demand)"]
+    const lateStyles = ["Find in project's styles (gzip, on demand)", "Answers' styles (gzip, on demand)", "The Calendar's styles (gzip, on demand)", "What types' views share, styles (gzip, on demand)", "The podcast's styles (gzip, on demand)", 'The pane a type shows its own things in, styles (gzip, on demand)', 'A post as its feed draws it, styles (gzip, on demand)', "A post's slides, shots and stories on the page, styles (gzip, on demand)", "A guest in an episode's rows, styles (gzip, on demand)", "The guest's sheet, styles (gzip, on demand)", "The run of show's styles (gzip, on demand)"]
     const styles = budget.filter(({ name }) => lateStyles.includes(name))
     expect(styles.map(({ limit }) => Boolean(limit))).toEqual(lateStyles.map(() => true))
     const phonePaths = [...(Array.isArray(phone?.path) ? phone.path : [phone?.path]), ...styles.map(({ path }) => path)]

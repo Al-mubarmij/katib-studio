@@ -10,7 +10,8 @@
  * only the page can do (go to a part, show a view) is in `TypeActs`, by `useType()`.
  *
  * ANSWERS TO A PAGE are not one type's, so they join whatever parts the open type has, once there
- * is something to answer (`answers/answerParts.ts`, ADR 0259 point 3; `EditorPage` fetches them).
+ * is something to answer (`answers/answerParts.ts`, ADR 0259 point 3; `EditorPage` fetches them). So
+ * does Find in project, on its first press (`find/findParts.ts`, ADR 0258 point 13).
  *
  * A part is given what a phone's screens are given, so each holds its own phone form.
  */
@@ -39,6 +40,8 @@ export interface TypeActs {
   showOver: (id: string | null) => void
   /** To a part's heading, or to words of its text, in this document or another. */
   goToSection: (documentId: string, sectionId: string, words?: { start: number; end: number }) => void
+  /** To a view of this document or another: a material by its id, or a deliverable by its. */
+  goToView: (documentId: string, view: ProjectViewId, id?: string) => void
   /** Words just put into the open document, a part's own or its title: they come into view, and the
    *  caret stands after them. */
   landed: (sectionId: string, words: { start: number; end: number; title?: boolean }) => void

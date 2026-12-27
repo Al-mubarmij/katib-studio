@@ -20,7 +20,7 @@ A Campaign could write a thread and a caption's lines, and nothing knew that a c
 5. **Four platforms first:** Instagram, TikTok, X and Snapchat. Another is a row of data once its own published limits have been read. Where a platform publishes no limit the studio shows a count and no limit.
 6. **Every page made from the Message starts empty,** with the pillar it was started from, and the Message readable beside it.
 7. **A page left with unsaved words keeps them open.** The tree and the Calendar mark it, going back shows it as it was left, and Save saves every page that has changes. Nothing saves itself (ADR 0011).
-8. **Find in project** finds words in every page of the project, waiting apart from published, and says when they stand in a picture or a film.
+8. **Find in project** finds words in every page of the project, waiting apart from published, and says when they stand in a picture or a film. Point 13 says how.
 9. **Each person gets their own page:** the slide sheet, the filming page, the posting sheet, the replies, the creator's page, the page to approve.
 
 10. **A caption is read where it will be read.** The feed stands beside the post in the pane a material is read in (ADR 0244), at the desk and on a tablet on its side, until the writer closes it; upright and on a phone it is Preview, full screen. It draws the words, the words on the picture and what the picture shows, folds a caption at two lines, which is the studio's own number, and opens it with more. A grey bar stands for the account.
@@ -47,6 +47,13 @@ A Campaign could write a thread and a caption's lines, and nothing knew that a c
     - **Where the page is too narrow for four columns a shot is a block:** its time, what is seen, On screen, Said. That is a phone, and the page between two docks on a tablet. It is a table for a screen reader in both.
     - **Films to shoot** is two files in Hand off, `films.html` and `.docx`, in the project's language: a film to a page with its day, its length, a shot to a row, and the words to say large enough to read at arm's length.
     - **Two people.** Each cell is a section, so two people in one row, or in two, never meet. A row is moved as its parts, last to first, in one change, and the server places each before the one that follows. Whoever adds a shot beside one being moved keeps it where they put it: a place between two parts goes with the part before it. Of two moves of one shot, the later stands.
+13. **Find in project is for the words that have to change everywhere,** Edit ▸ Find in project, in every type.
+    - **Every place, and which can still change.** Every page is searched with its title, headings, notes, meanings, translations and deliverables, and the Brief, comments and Materials. A page whose stage is out (`Format.stages[].out`) stands under that stage's name with no box. Another page with a stage is under Waiting, by day; one with no stage is under its own title. Pages are held before they are rewritten: **Put 5 on hold** moves every page with a ticked place to the stage its Format says holds it (`held`), and a type with no such stage has no such button.
+    - **A line that rests on the words is a place too.** «أقل من 3 ريالات للفنجان» has no 89 in it and is false when 89 changes. Linked in Materials to a passage that has 89, it is listed, held with the rest, and has nothing to replace.
+    - **A number takes its noun with it.** «89 ريالًا» becomes «109 ريالات», in digits or in words, by the rule of counted nouns (`core/countedNouns.ts`). Each way the number is written is shown once with what it becomes, and the writer can type over it. 1 and 2, and a noun the studio does not know, are the writer's to say. 89 inside 1890 is found and starts without a tick.
+    - **What somebody makes again.** A part whose words go into a picture or a film says so in its Format (`SectionSlot.madeInto`). After a replacing those lines are listed first, as they are now, with who makes each, and Copy takes the list.
+    - **Never replaced:** a comment, which is what somebody said, a material, which is what a source says, and an exact quote (ADR 0257). Not searched: the words an answer was given for (ADR 0259), Takes, Cuts, versions, Names and terms, and the days' notes.
+    - **One act, one Undo** (`pagesAct.ts`). The open page changes as for any edit and waits for Save where the project does; every other page is saved, with a version of it before and one after. The step of Undo on the open page carries the rest, and the notice's Undo takes it back from any page. Each change is made on the page as it is at that moment: a place somebody changed since the list was made is left and its page is named, and Undo takes back this act's words and nothing written since. Nothing new is stored.
 
 ## Units
 
@@ -59,7 +66,7 @@ One commit each, with its log line and its walk in both languages at the desk, o
 | C10-3 | Point 10. **Landed 2026-12-26** for Instagram's Post and Reel, X's Post and Thread, TikTok's Video and Snapchat's Spotlight |
 | C10-4 | Point 11. **Landed 2026-12-26** for Instagram's Carousel, and the sheet for the words on a Post's picture too |
 | C10-5 | Point 12. **Landed 2026-12-27** for Instagram's Reel and Stories, TikTok's Video and Snapchat's Spotlight and Stories, their feeds, and the page to film from. A film written since C10-2 opens as its rows |
-| C10-6 | Find in project, Put on hold |
+| C10-6 | Point 13. **Landed 2026-12-27** |
 | C10-7 | The posting sheet, and Published coming back (the pages server is deployed) |
 | C10-8 | The client's answer |
 | C10-9 | Profile, Replies, the creator's page, Same idea, Feed |

@@ -37,10 +37,18 @@ vi.mock('./jobWideActs', async (original) => {
   const acts = await original<typeof JobWideActs>()
   return {
     ...acts,
-    renameTermInDocuments: ((...given) => {
-      if (run.fails) throw new Error('no network')
-      return acts.renameTermInDocuments(...given)
-    }) satisfies typeof acts.renameTermInDocuments,
+    changeEveryDocument: ((job, door) =>
+      acts.changeEveryDocument(
+        run.fails
+          ? {
+              ...job,
+              change: () => {
+                throw new Error('no network')
+              },
+            }
+          : job,
+        door,
+      )) satisfies typeof acts.changeEveryDocument,
   }
 })
 

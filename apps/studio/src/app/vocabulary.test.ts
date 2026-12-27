@@ -294,6 +294,8 @@ const RESERVED: ReservedWord[] = [
       'deliverable.teaser',
       'deliverables:teaser:picture',
       'deliverables:teaser:caption',
+      // The kind of text it is, and the stored field it is read at, for Find in project.
+      'teaser',
       // The archive-field path a `.ktb` validation error names — it must match the
       // STORED field, not the writer's word for it (the `thread` row's `.threads`).
       '.teaser',
@@ -310,6 +312,8 @@ const RESERVED: ReservedWord[] = [
       /^packages\/packs\//,
       // The page that explains the deliverable to a writer.
       /^apps\/studio\/src\/pages\/help\//,
+      // Find in project says that a place stands in it, by its name.
+      /^apps\/studio\/src\/pages\/editor\/find\/placeRows\.ts$/,
     ],
   },
   {

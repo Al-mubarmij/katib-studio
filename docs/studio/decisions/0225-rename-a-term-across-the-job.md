@@ -1,6 +1,6 @@
 # ADR 0225 — Rename a term across the job
 
-- **Status:** Accepted
+- **Status:** Accepted. Any words, not only a listed name, are found and changed across a project by Find in project, which lists them first, lets each be left out and has one Undo over every page (ADR 0258 point 13, 2026-12-27).
 - **Date:** 2026-09-11
 - **Numbering:** 0225, claimed on the `adr-numbers` ledger before this ADR was
   written (ADR 0185), so no other branch can hold it.

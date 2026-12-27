@@ -228,6 +228,9 @@ export interface SectionSlot {
   /** Someone who may not read its language works from it: the card that says what its words mean and
    *  its notes, and what the first of them is called (`Section.meaning`, ADR 0258). */
   meaning?: { card: string; label: string }
+  /** What its words end up in, which somebody makes again when they change, and what who made it is
+   *  called: "In the picture", "Picture by". */
+  madeInto?: { where: string; by: string }
   min?: number
   max?: number
   hint?: string
@@ -446,9 +449,11 @@ export interface Format {
    * a draft, then ready to record, recorded, edited and published. A document of the Format
    * says these in place of the studio's draft, revised and final, and starts at the first.
    * `count` is what a count of them says, one and several. `keepsNumber`: an episode that
-   * reaches it keeps its number. Pack data (ADR 0002); read through `episodes.ts`.
+   * reaches it keeps its number. `out`: it is where its readers are, and changing its words changes
+   * nothing they have. `held`: it waits, whatever it was (ADR 0258 point 13). Pack data (ADR 0002);
+   * read through `episodes.ts`.
    */
-  stages?: readonly { id: string; label: string; count: readonly [one: string, several: string]; keepsNumber?: true }[]
+  stages?: readonly { id: string; label: string; count: readonly [one: string, several: string]; keepsNumber?: true; out?: true; held?: true }[]
   /**
    * The structure-slot role whose sections declare the JOB's named lanes (ADR 0193) -
    * a Message's `pillar`. Declared only by a Format written to be CUT FROM, and only

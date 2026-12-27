@@ -95,6 +95,12 @@ Every message the studio shows, as ADR 0237 C-4 left it: its words, with each va
 | “[title]” is now its own document in this project. | toast with View document | Make a Short its own document | `StudioProvider.tsx`, `promoteShort` |
 | [Caption / Post] copied. | toast | Copy caption and Copy post (ADR 0258) | `calendar/PostCounts.tsx` |
 | The [caption / post] could not be copied. | stays | The same, when the browser refuses the clipboard | `calendar/PostCounts.tsx` |
+| [n] places replaced in [n] pages. | toast with Undo | Replace in Find in project (ADR 0258) | `find/useFind.ts` |
+| [n] posts put on hold. | toast with Undo | Put [n] on hold, there | `find/useFind.ts` |
+| [n] places changed since and were left, in [titles]. | stays, after either line above, with Undo where anything was done | A place somebody wrote in after the list was made | `find/useFind.ts` |
+| [titles] could not be saved. | stays, the same | A page that could not be written | `find/useFind.ts` |
+| List copied. | toast | Copy on To make again, there | `find/shared.tsx` |
+| The list could not be copied. | stays | The same, when the browser refuses the clipboard | `find/shared.tsx` |
 | View document | the action on the line above (row 5) | Goes to the new document | `StudioProvider.tsx`, `promoteShort` |
 | Sorry, that Short could not be made into a document. | stays | The same, when it fails | `StudioProvider.tsx`, `promoteShort` |
 | Started from “[title]”. | toast | A new document from this one | `StudioProvider.tsx`, `newFromScript` |

@@ -1,0 +1,155 @@
+/**
+ * FIND IN PROJECT ON A PHONE (ADR 0258 point 13): a screen with the search over its list. A tap ticks a
+ * place, and the arrow after it goes there; a place that is out has no box, and a tap goes to it. The two
+ * acts are the bar at the foot, and the new words are typed in a sheet, with each way a number is
+ * written under them.
+ *
+ * Precedent: `reference/patterns/words-found-across-the-project.md`, in the forms of
+ * `reference/patterns/the-instruments-on-a-phone.md` and `reference/patterns/search-on-a-phone.md`.
+ */
+import { useState } from 'react'
+import { Bidi } from '@katib/ui'
+import { useStudio } from '@/features/session/StudioProvider'
+import { ChevronRightIcon } from '@/shared/icons'
+import { PhoneField } from '@/shared/phone/controls'
+import { DockedToolbar } from '@/shared/phone/DockedToolbar'
+import { CANCEL_LABEL } from '@/shared/phone/phoneWords'
+import { Facts, ListRow, PlainList } from '@/shared/phone/rows'
+import { SearchBand } from '@/shared/phone/SearchBand'
+import { Sheet } from '@/shared/phone/Sheet'
+import type { TopBarBack } from '@/shared/phone/TopBar'
+import { useWrites } from '@/shared/projectLimit'
+import { EmptyLine, InstrumentScreen, PlainHeading } from '../deliverables/phoneInstrument'
+import { useType } from '../typeParts'
+import { Picker } from '../typeViews/Picker'
+import { goToPlace } from './goToPlace'
+import { Line } from './Line'
+import type { PlaceRow } from './placeRows'
+import { useCopyAgain, useDrawn, Writings } from './shared'
+import { useFind } from './useFind'
+import './find.css'
+
+const NOTHING = 'Tick a place first.'
+
+export function PhoneFind({ back }: { back: TopBarBack }) {
+  const find = useFind()
+  const { limit } = useWrites()
+  const { dismissNotice } = useStudio()
+  const acts = useType()?.acts
+  const copy = useCopyAgain(find)
+  const [replacing, setReplacing] = useState(false)
+  const [drawn, more] = useDrawn(find.typed)
+  const go = ({ place }: PlaceRow) => acts && goToPlace(acts, place, find.pageOf(place.pageId))
+  const open = () => {
+    // What the last act said stands at the foot, where the new words are typed.
+    dismissNotice()
+    setReplacing(true)
+  }
+  const tickable = find.rows.some(({ can }) => can)
+
+  let left = drawn
+  return (
+    <InstrumentScreen title="Find in project" back={back} helpTopic="find-in-project">
+      <SearchBand label="Find" placeholder="Find" value={find.typed} onChange={find.type} />
+      <div className="tv-phone__pickers">
+        <Picker label="Look in" value={find.scopes.find(({ id }) => id === find.scope)!.label} rows={find.scopes} onChoose={(scope) => find.see({ scope })} />
+      </div>
+      <p className="w-meta tv-phone__counts" role="status">
+        {find.count}
+      </p>
+      {find.again.length > 0 ? (
+        <section aria-label="To make again">
+          <PlainHeading>To make again</PlainHeading>
+          <PlainList label="To make again">
+            {find.again.map((row) => (
+              <ListRow key={row.place.id} className="fp-phone-row" title={row.name} detail={row.place.line} detailWraps extra={<Under row={row} />} chevron onPress={() => go(row)} />
+            ))}
+            <ListRow title="Copy" tone="act" onPress={() => void copy()} />
+          </PlainList>
+        </section>
+      ) : null}
+      {find.count !== null && find.rows.length === 0 && find.again.length === 0 ? <EmptyLine>No places found.</EmptyLine> : null}
+      {find.groups.map((group) => {
+        const rows = group.rows.slice(0, Math.max(0, left))
+        left -= group.rows.length
+        return rows.length === 0 ? null : (
+          <section key={group.id} aria-label={group.name}>
+            <PlainHeading>{group.typed ? <Bidi>{group.name}</Bidi> : group.name}</PlainHeading>
+            <PlainList label={group.name}>
+              {rows.map((row) => {
+                const { place, can, name } = row
+                const ticked = can && find.isTicked(place)
+                return (
+                  <ListRow
+                    key={place.id}
+                    className="fp-phone-row"
+                    title={name}
+                    detail={<Line place={place} put={ticked ? find.put(place) : null} />}
+                    detailText={place.line}
+                    detailWraps
+                    extra={<Under row={row} />}
+                    checked={can ? ticked : undefined}
+                    checkAt="leading"
+                    onPress={() => (can && limit === null ? find.tick([place], !ticked) : go(row))}
+                    trailing={
+                      can && limit === null ? (
+                        <button type="button" className="fp-phone-go" aria-label={`Open “${name}”`} onClick={() => go(row)}>
+                          <ChevronRightIcon size={18} />
+                        </button>
+                      ) : undefined
+                    }
+                    chevron={!can || limit !== null}
+                  />
+                )
+              })}
+            </PlainList>
+          </section>
+        )
+      })}
+      {left < 0 ? <div ref={more} className="fp-more" /> : null}
+      {tickable ? (
+        <DockedToolbar
+          label="Find in project"
+          start={
+            find.holds
+              ? { label: find.toHold > 0 ? `Put ${find.toHold} on hold` : 'Put on hold', onPress: find.hold, disabled: limit !== null || find.toHold === 0, reason: limit ?? NOTHING }
+              : undefined
+          }
+          end={{ label: 'Replace…', onPress: open, disabled: limit !== null || !find.rows.some(({ place, can }) => can && find.isTicked(place)), reason: limit ?? NOTHING }}
+        />
+      ) : null}
+      <Sheet
+        open={replacing}
+        onClose={() => setReplacing(false)}
+        title="Replace"
+        cancel={() => setReplacing(false)}
+        close={{ label: CANCEL_LABEL }}
+        act={{
+          label: 'Replace',
+          disabled: find.replacing === 0,
+          onAct: () => {
+            find.replace()
+            setReplacing(false)
+          },
+        }}
+      >
+        <PhoneField label="Replace with" enterKeyHint="done" value={find.to} onChange={(to) => find.see({ to })} />
+        <Writings find={find} />
+      </Sheet>
+    </InstrumentScreen>
+  )
+}
+
+/** Under the words: what they are, and who makes them again, before the facts of their page. */
+function Under({ row: { where, row, by, made, facts } }: { row: PlaceRow }) {
+  const at = [[where, row].filter(Boolean).join(', '), by].filter((one): one is string => Boolean(one))
+  if (!made) return <Facts facts={[...at, ...facts]} />
+  return (
+    <>
+      <span className="fp-made fp-phone-made">
+        <Facts facts={at} />
+      </span>
+      <Facts facts={facts} />
+    </>
+  )
+}
