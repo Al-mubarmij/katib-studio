@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>The driving test · Katib Studio</title>
+<link rel="stylesheet" href="look.css">
+<style>
+.dock.s{width:380px}
+.pc{display:grid;grid-template-columns:34px 1fr 44px 34px;gap:10px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--hair);cursor:grab;position:relative}
+.pc canvas{height:34px;width:100%;display:block}.pc i,.bl i{font:400 12.5px 'IBM Plex Mono',monospace;color:var(--faint);text-align:end}
+.pc.used canvas{opacity:.5}.pc.sel{background:var(--over);box-shadow:inset 2px 0 var(--acc)}
+.pc .more{grid-column:2/-1;display:flex;gap:8px;margin-top:2px}.pc .more .btn{height:28px;font-size:13px}
+.ib{width:34px;height:34px;border-radius:17px;display:grid;place-items:center;border:1px solid var(--strong)}.ib:hover{background:var(--over)}
+.ib.n{border-color:transparent;font:600 14px 'IBM Plex Mono';color:var(--acc)}
+.page{flex:1;padding:26px 24px 60px;min-height:0}.in{width:660px;max-width:100%;margin:0 auto}
+.hd2{display:flex;align-items:center;gap:12px;margin:0 0 20px;color:var(--sec)}
+.bl{display:grid;grid-template-columns:34px 1fr 24px;gap:3px 12px;align-items:center;padding:9px 0 11px;border-radius:6px;position:relative}
+.bl canvas{height:22px;width:100%;display:block;opacity:.75}.bl .ib{width:30px;height:30px}
+.bl p{grid-column:2;font:400 20px/1.55 Newsreader,'Noto Naskh Arabic',serif;outline:0;min-height:1.6em;caret-color:var(--acc);border-bottom:1px solid transparent}.bl p:empty{border-color:var(--strong)}
+.bl .x{color:var(--faint);opacity:0}.bl:hover .x,.bl:focus-within .x{opacity:1}.bl.over,.pc.over{box-shadow:0 -2px 0 var(--acc)}.bl.on canvas{opacity:1}
+.drop{height:120px;border:1px dashed var(--strong);border-radius:8px;display:grid;place-items:center;color:var(--sec)}
+.drop.over{border-color:var(--acc)}
+.rec{position:absolute;inset:0;background:var(--page);z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:30px}.rec b{font:400 64px 'IBM Plex Mono'}.rec canvas{width:min(620px,86vw);height:120px}
+.seg2{display:none}[hidden]{display:none!important}
+@media(max-width:700px){
+ .seg2{display:flex;margin:4px 16px 10px;background:var(--card);border-radius:9px;padding:2px;flex:none}.seg2 button{flex:1;height:34px;border-radius:7px;font-size:15px;color:var(--sec)}.seg2 button[aria-pressed=true]{background:#3a3d48;color:var(--ink)}
+ .dock.s{width:100%;border:0;background:var(--page)}.dock.s .ph{display:none}.ctr{background:var(--page)}
+ .v-said .ctr,.v-page .dock.s,.v-page~#talk2{display:none}
+ .pc{grid-template-columns:44px 1fr 48px 44px;padding:12px 16px}.ib{width:44px;height:44px;border-radius:22px}.pc canvas{height:40px}.pc i,.bl i{font-size:14px}.pc .more .btn{height:40px;font-size:15px}
+ .bl{grid-template-columns:44px 1fr 24px}.bl .ib{width:44px;height:44px}.page{padding:8px 16px 100px}
+ .dock.s .scroll{padding-bottom:110px}
+ #talk2{position:absolute;right:16px;bottom:34px;width:60px;height:60px;border-radius:30px;background:var(--acc);color:var(--on);display:grid;place-items:center;z-index:4;box-shadow:0 4px 20px rgb(0 0 0/.44)}
+}
+@media(min-width:701px){#talk2{display:none}}
+</style></head>
+<body><div class="app">
+<div class="menu"><span>File</span><span>Edit</span><span>Insert</span><span>Markers</span><span>View</span><span>Help</span></div>
+<div class="top"><span class="bk">← Library</span><span class="bar"></span><b>Notebook</b><span class="bk">/</span><b>The driving test</b><small>Note</small><span style="margin-left:auto"></span><button class="btn" id="talk"></button></div>
+<div class="phonehd"><span class="a"><svg class="i" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></span><span>The driving test</span></div>
+<div class="seg2" role="group" aria-label="View"><button data-v="said">Said</button><button data-v="page">Page</button></div>
+<div class="body v-said" id="body"><div class="dock s"><div class="ph"><span class="lab">Said</span><span class="mono" id="len"></span></div><div class="scroll" id="said" style="flex:1"></div></div>
+<div class="ctr"><div class="page scroll" id="page"><div class="in"><div class="hd2"><button class="ib" id="all" aria-label="Play the page"></button><span id="tot" class="mono"></span></div><div id="blocks"></div><div class="drop" id="drop"></div></div></div></div></div>
+<button id="talk2" aria-label="Talk"></button>
+<div class="st"><span id="s1"></span><span id="s2"></span></div>
+<div class="rec" id="rec" hidden><b id="rt">0:00</b><canvas id="rw"></canvas><button class="btn pri" id="done" style="height:52px;padding:0 34px;font-size:17px;border-radius:26px">Done</button></div></div>
+<script src="sound-en.js"></script><script src="sound.js"></script>
+<script>
+const $=(q)=>document.querySelector(q),I=(d,f,s=16)=>`<svg class="i" width="${s}" height="${s}" viewBox="0 0 24 24" fill="${f?'currentColor':'none'}" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`
+const PLAY=I('<path d="M8 5l11 7-11 7z"/>',1,14),HOLD=I('<path d="M7 5h3v14H7zM14 5h3v14h-3z"/>',1,14),PLUS=I('<path d="M12 5v14M5 12h14"/>'),X=I('<path d="M6 6l12 12M18 6L6 18"/>',0,14),MIC=I('<rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/>')
+let snd,pcs=[],page=[],sel=null,src=null,playing=null,began=0,queue=[],whole=false,id=0
+const dur=(p)=>p.b-p.a,at=()=>playing&&src?playing.a+Math.min(dur(playing),snd.ctx.currentTime-began):-1
+function stop(){if(src){src.onended=null;try{src.stop()}catch{}}src=null;playing=null;queue=[];whole=false}
+function play(list){stop();snd.ctx.resume();const next=()=>{const p=list.shift();if(!p){src=null;playing=null;whole=false;paint();return}playing=p;src=snd.ctx.createBufferSource();src.buffer=snd.buf;src.connect(snd.ctx.destination);began=snd.ctx.currentTime;src.start(0,p.a,dur(p));src.onended=next;queue=list;paint()};next()}
+const toggle=(p)=>playing===p?(stop(),paint()):play([p])
+const secs=(s)=>clock(Math.max(1,Math.round(s)))
+function draw(){
+ $('#said').innerHTML=pcs.map((p,i)=>{const n=page.indexOf(p);return `<div class="pc ${n>=0?'used':''} ${sel===p.id?'sel':''}" draggable="true" data-p="${p.id}"><button class="ib" data-play="${p.id}" aria-label="Play piece ${i+1}"></button><canvas data-w="${p.id}"></canvas><i>${secs(dur(p))}</i>${n>=0?`<button class="ib n" data-off="${p.id}" aria-label="On the page, number ${n+1}. Take it off">${n+1}</button>`:`<button class="ib" data-on="${p.id}" aria-label="Put piece ${i+1} on the page">${PLUS}</button>`}${sel===p.id?`<div class="more"><button class="btn" data-cut="${p.id}">Cut here</button>${i<pcs.length-1?`<button class="btn" data-join="${p.id}">Join to the next</button>`:''}</div>`:''}</div>`}).join('')
+ $('#blocks').innerHTML=page.map(p=>`<div class="bl" draggable="false" data-b="${p.id}"><button class="ib" data-play="${p.id}" aria-label="Play this piece"></button><canvas data-w="${p.id}" draggable="true"></canvas><button class="x" data-off="${p.id}" aria-label="Take it off the page">${X}</button><p contenteditable="plaintext-only" spellcheck="false" data-t="${p.id}" dir="auto"></p></div>`).join('');page.forEach(p=>$(`[data-t="${p.id}"]`).textContent=p.text)
+ $('#drop').textContent=page.length?'':'Put pieces here, in the order you want';$('#drop').style.height=page.length?'50px':'';$('#drop').style.borderColor=page.length?'transparent':''
+ $('#tot').textContent=page.length?secs(page.reduce((s,p)=>s+dur(p),0)):'';$('#all').hidden=!page.length;$('#len').textContent=snd?clock(snd.length):''
+ $('#talk').innerHTML=MIC+'Talk';$('#talk2').innerHTML=I('<rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/>',0,26)
+ $('#s1').textContent=`${pcs.length} pieces, ${page.length} on the page`;$('#s2').textContent=`${page.reduce((n,p)=>n+(p.text.match(/[\p{L}\p{M}’\d]+/gu)||[]).length,0)} words`
+ document.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',$('#body').classList.contains('v-'+b.dataset.v)));paint()}
+function paint(){if(!snd)return;const t=at();document.querySelectorAll('[data-w]').forEach(c=>{const p=pcs.find(x=>x.id==c.dataset.w);wave(c,snd.env,p.a,p.b,{at:p===playing?t:p.held&&sel===p.id?p.held:-1})});document.querySelectorAll('[data-play]').forEach(b=>b.innerHTML=playing&&b.dataset.play==playing.id?HOLD:PLAY);$('#all').innerHTML=playing&&whole?HOLD:PLAY;document.querySelectorAll('.bl').forEach(b=>b.classList.toggle('on',!!playing&&b.dataset.b==playing.id))}
+const get=(i)=>pcs.find(p=>p.id==i),put=(p,n=page.length)=>{const k=page.indexOf(p);if(k>=0){page.splice(k,1);if(k<n)n--}page.splice(n,0,p);draw()}
+document.addEventListener('click',e=>{const b=e.target.closest('button'),d=b?b.dataset:{};if(d.play)toggle(get(d.play));else if(d.on)put(get(d.on));else if(d.off){page=page.filter(p=>p.id!=d.off);draw()}
+ else if(d.join){const p=get(d.join),i=pcs.indexOf(p),q=pcs[i+1];p.b=q.b;p.text=[p.text,q.text].filter(Boolean).join(' ');page=page.filter(x=>x!==q);pcs.splice(i+1,1);draw()}
+ else if(d.cut){const p=get(d.cut),t=p.held||(p.a+p.b)/2,i=pcs.indexOf(p),q={id:++id,a:t,b:p.b,text:''};p.b=t;p.held=0;pcs.splice(i+1,0,q);const n=page.indexOf(p);if(n>=0)page.splice(n+1,0,q);draw()}
+ else if(d.v){$('#body').className='body v-'+d.v;draw()}
+ else if(b&&b.id==='all'){if(whole){stop();paint()}else{play(page.slice());whole=true;paint()}}else if(b&&(b.id==='talk'||b.id==='talk2'))talk();else if(b&&b.id==='done')finish()
+ else if(!b){const c=e.target.closest('.pc');if(c){const p=get(c.dataset.p);const w=e.target.closest('canvas');if(w){const r=w.getBoundingClientRect();p.held=p.a+(e.clientX-r.left)/r.width*dur(p)}sel=p.id;draw()}}})
+document.addEventListener('focusin',e=>{const t=e.target.dataset?.t;if(t&&!e.target.textContent&&playing!==get(t))play([get(t)])})
+document.addEventListener('input',e=>{const t=e.target.dataset.t;if(t){get(t).text=e.target.textContent;$('#s2').textContent=`${page.reduce((n,p)=>n+(p.text.match(/[\p{L}\p{M}’\d]+/gu)||[]).length,0)} words`}})
+document.addEventListener('keydown',e=>{const t=e.target.dataset?.t;if(!t)return;if(e.altKey&&e.code==='Space'){e.preventDefault();toggle(get(t))}if(e.key==='Enter'){e.preventDefault();const n=page.indexOf(get(t))+1;if(page[n])$(`[data-t="${page[n].id}"]`).focus()}
+ if(e.altKey&&/Arrow(Up|Down)/.test(e.key)){e.preventDefault();const p=get(t),n=page.indexOf(p),k=n+(e.key==='ArrowUp'?-1:1);if(page[k]){page.splice(n,1);page.splice(k,0,p);draw();$(`[data-t="${t}"]`).focus()}}})
+let drag=null;document.addEventListener('dragstart',e=>{const c=e.target.closest('.pc')||e.target.closest('.bl');if(!c)return;drag=get(c.dataset.p||c.dataset.b);e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain','')})
+const clear=()=>document.querySelectorAll('.over').forEach(x=>x.classList.remove('over'))
+document.addEventListener('dragover',e=>{if(!drag)return;const o=e.target.closest('.bl')||(e.target.closest('.ctr')&&$('#drop'));clear();if(o){e.preventDefault();o.classList.add('over')}})
+document.addEventListener('drop',e=>{if(!drag)return;e.preventDefault();const o=e.target.closest('.bl');clear();if(e.target.closest('.ctr'))put(drag,o?page.indexOf(get(o.dataset.b)):page.length);drag=null});document.addEventListener('dragend',()=>{drag=null;clear()})
+let mr,chunks,t0,an,stream;async function talk(){stop();try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}catch{$('#s1').textContent='The browser did not give the microphone.';return}
+ chunks=[];mr=new MediaRecorder(stream);mr.ondataavailable=e=>chunks.push(e.data);mr.start();t0=performance.now();const ac=new AudioContext();an=ac.createAnalyser();ac.createMediaStreamSource(stream).connect(an);$('#rec').hidden=false;const live=[],b=new Float32Array(1024);const tick=()=>{if($('#rec').hidden){ac.close();return}an.getFloatTimeDomainData(b);live.push(Math.min(1,Math.sqrt(b.reduce((s,v)=>s+v*v,0)/1024)*6));$('#rt').textContent=clock((performance.now()-t0)/1000);wave($('#rw'),live.slice(-200),0,4,{at:9});requestAnimationFrame(tick)};tick()}
+function finish(){mr.onstop=async()=>{stream.getTracks().forEach(t=>t.stop());$('#rec').hidden=true;page=[];await load(await new Blob(chunks,{type:mr.mimeType}).arrayBuffer())};mr.stop()}
+async function load(bytes){snd=await readSound(bytes,{pause:.8});pcs=snd.said.map(([a,b])=>({id:++id,a,b,text:''}));sel=null;draw()}
+load(bytesOf(SOUND));const loop=()=>{if(playing)paint();requestAnimationFrame(loop)};loop();addEventListener('resize',paint)
+</script></body></html>

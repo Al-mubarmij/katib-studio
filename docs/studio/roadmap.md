@@ -108,7 +108,7 @@ _Shipped sequence stays verbatim in [`reference/roadmap-archive-2026-08.md`](ref
 | 98 | L4 | later | A filming-day checklist derived from the shot list | planned | — | — | — |
 | 99 | L5 | later | A delta saying what changed since the editor's zip | planned | — | — | — |
 | 100 | L6 | later | The invisible-character inspector, FR-U272 | planned | — | — | — |
-| 101 | L7 | later | The idea inbox, FR-U011 | planned | — | — | — |
+| 101 | L7 | later | The idea inbox, FR-U011, now designed as the Notebook: a place above projects to start writing in | planned | Designed and drawn (`reference/people-with-no-fixed-way-2026-12-27.md`); five choices wait on the owner. The other ideas of December are kept in the Atlas, DEC-001 to DEC-024 | 0011 0248 | 2026-12-27 |
 | 102 | L8 | later | The podcast project type: a show with its episodes and its own instruments, seven units P-1 to P-7 | planned | The first release, P-1 to P-3, is live and offered in New project since 2026-12-26. P-4, the episode page and the feed files, is designed and its first commit, Chapters, half built; then P-5 to P-7 | 0238 | 2026-12-26 |
 | 103 | L9 | later | Multi-destination packaging | planned | — | — | — |
 | 104 | L10 | later | Bilingual chrome, FR-U216 | planned | — | — | — |

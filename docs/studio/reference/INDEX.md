@@ -320,3 +320,5 @@ _Catalogs and working notes that belong to no run._
 | [social-media-in-the-campaign-2026-12-26.md](social-media-in-the-campaign-2026-12-26.md) | C10 0258 | 2026-12-26 |
 | [what-a-campaign-lacked-2026-12-26.md](what-a-campaign-lacked-2026-12-26.md) | C9 0259 | 2026-12-26 |
 | [website-rethink-2026-12-27.md](website-rethink-2026-12-27.md) | 0151 | 2026-12-27 |
+| [people-with-no-fixed-way-2026-12-27.md](people-with-no-fixed-way-2026-12-27.md) | L7 | 2026-12-27 |
+| [bold-ideas-2026-12-27.md](bold-ideas-2026-12-27.md) | Atlas DEC | 2026-12-27 |

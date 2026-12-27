@@ -2685,3 +2685,38 @@ When the owner decides on an idea, keep its candidate row intact and add it to t
 - **superseded ->** point to the replacing atlas ID.
 
 This is the guarantee against burial: every named candidate has a stable address, a durable file, an explicit default disposition, and a visible route into build authority. Silence remains `UNDECIDED`; it is not rejection.
+
+# XXXVII. The ideas of December 2026
+
+Added 2026-12-27 on the owner’s ask that no suggestion be lost. DEC-001 to DEC-007 come from the study the owner asked for, in the main session’s order, which differs from the study’s own; DEC-008 to DEC-024 were offered in chat between 2026-12-26 and 2026-12-27. All are `UNDECIDED`. The study’s fifty ideas, those it dropped and why, are in “Every other idea” of [bold ideas](reference/bold-ideas-2026-12-27.md), and their numbers there are their addresses.
+
+**The direction behind them.** The studio stays with the words until they have been said, and then keeps them. Today every type ends at its hand-off (ADR 0222 §3), so this would change a written decision.
+
+**What the owner said of them, 2026-12-27.** They are nearly all about writing. What comes before a word is written, and more than writing, is still to be thought of; new features have become old ones in new formats. A study of social media beyond the writing is under way and will be added here.
+
+| ID | Idea | What it is | Where it stands |
+|---|---|---|---|
+| DEC-001 | What you have said | Old posts from X and Instagram come in on the first day and come up by themselves beside what is being written; last Ramadan’s pieces return before the next; a year becomes a printed book. [bold ideas](reference/bold-ideas-2026-12-27.md) §2, drawn. | First, in the main session’s view; belongs in the Notebook |
+| DEC-002 | Hear it before it is made | Each person records their part from a link; the piece plays in order in real voices; the client says yes to something heard. [bold ideas](reference/bold-ideas-2026-12-27.md) §4. | Second; after Approve (C9-5) |
+| DEC-003 | Put the words on the film | Play the finished film, press a key as each line starts, and take captions in both languages and a list of lines to record again. [bold ideas](reference/bold-ideas-2026-12-27.md) §1, drawn. | Third; YouTube times a pasted script in one language, so the worth is in two languages |
+| DEC-004 | Talk first | Speech cut at its pauses, put in order by ear, then written over; a client’s voice note cut into its demands. [bold ideas](reference/bold-ideas-2026-12-27.md) §3, drawn. | Test it with the drawing first |
+| DEC-005 | Cut it on the day | What goes when the time shrinks is decided beforehand; the phone shows the part, the next one and the time left. [bold ideas](reference/bold-ideas-2026-12-27.md) §5. | For hosts, speakers and comedians |
+| DEC-006 | Two originals | Arabic and English tied both ways, neither one the translation. [bold ideas](reference/bold-ideas-2026-12-27.md) §6. | Widens C9-9 |
+| DEC-007 | A number to send things to | A WhatsApp number that only receives; what is forwarded is in the Notebook. [bold ideas](reference/bold-ideas-2026-12-27.md) §7. | Thin evidence |
+| DEC-008 | The Notebook | A place above projects that opens on an empty page and asks nothing; a note turns into a post, a thread, a film, a joke or a project; old notes are found, joined and put here; days only when one is given. [people with no fixed way](reference/people-with-no-fixed-way-2026-12-27.md), drawn, nine steps. | Roadmap L7; five choices wait on the owner |
+| DEC-009 | Stand-up | Jokes with their other endings, a set in order against its minutes, the gig, the stage with joke names large, and the comedian’s own marks after, never counted. [people with no fixed way](reference/people-with-no-fixed-way-2026-12-27.md), drawn. | After the Notebook’s basics |
+| DEC-010 | A post is something any writing can become | Social media is no project type: a caption, a carousel and a film can grow from a note, a script, an episode or a campaign. | The study and the main session agree; the Campaign stays the room for a client’s work |
+| DEC-011 | One thought in many forms | A note becomes a post, a thread, a video and a newsletter, all still joined, with nobody having to draw the joins. | Unresearched |
+| DEC-012 | From long to short | A finished podcast or film becomes a week of posts. Exists in part for video. | Falls out of DEC-003 once each line has its time |
+| DEC-013 | Replies | Many people write more replies than posts. | Weak: replying happens where the comment is; ready answers are in C10-9 |
+| DEC-014 | After it is out | The studio does not post and does not show results. Some will expect both. | Left out for now, on purpose |
+| DEC-015 | One calendar across a freelancer’s clients | Every client’s days in one view. | One unit; the days exist already |
+| DEC-016 | A series with its parts in place | A format that repeats, such as “three mistakes every Sunday”: each new one starts with its fixed parts there. | The show’s template does this for a podcast |
+| DEC-017 | Openings against a clock | Several versions of the first three seconds, read aloud against a clock; those not used are kept. | Unresearched |
+| DEC-018 | Shoot day | Choose six videos and get one list of all their shots, by place, outfit and props, to tick off while filming. | Wider than L4, which is one project’s list |
+| DEC-019 | One shoot, many posts | The same footage becomes a Reel, a TikTok and a carousel, each with its own words. | Needs C10-3 to C10-5, which exist or are being built |
+| DEC-020 | Brand deals | What must be said and what must not, the «إعلان» label, and the brand’s yes before filming. | Needs Approve and C9-6 |
+| DEC-021 | A few points to glance at | For people who talk to the camera from three points and want no script. | In the Notebook’s step 5 |
+| DEC-022 | Ten readers read your page aloud | You hear where each of them trips. | DEC-002’s link does it for prose |
+| DEC-023 | An ongoing account | A home for a company or a creator who posts all year with a team. | Dropped by the main session: it is DEC-001 seen by the place a piece went |
+| DEC-024 | The words as a free page | DEC-003’s one job on the public site with no account, as a first meeting with the studio. | Follows DEC-003’s test |

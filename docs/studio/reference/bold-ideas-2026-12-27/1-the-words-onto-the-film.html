@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>باب جدتي · استديو الكاتب</title>
+<link rel="stylesheet" href="look.css">
+<style>
+.page{flex:1;padding:26px 40px 20px;min-height:0}
+.page h1{font:600 27px 'Noto Naskh Arabic',serif;margin:0 74px 14px 0}
+.ln{display:grid;grid-template-columns:62px 1fr;gap:12px;padding:8px 0;border-top:1px solid transparent;position:relative}
+.ln .t{font:400 15px 'IBM Plex Sans Arabic';font-variant-numeric:tabular-nums;color:var(--faint);padding:9px 0;direction:ltr;text-align:start;align-self:start;height:40px}
+.ln .t:hover{color:var(--ink)}
+.ln p{font:400 21px/1.7 'Noto Naskh Arabic',serif;outline-offset:3px;border-radius:4px;padding:1px 6px;margin:0 -6px}
+.ln .en{font:400 17px/1.45 Newsreader,serif;color:var(--sec);direction:ltr;text-align:left}
+.ln.now{background:rgb(224 138 114/.1);box-shadow:inset -2px 0 var(--acc)}
+.ln.next p:first-child{color:var(--ink)}
+.timing .ln:not(.now):not(.next):not(.done){opacity:.55}
+.ask{display:flex;gap:8px;margin:7px 0 3px;align-items:center;font-size:13.5px;color:var(--warn)}
+.ln.redo .t{color:var(--warn)}
+.strip{flex:none;border-top:1px solid var(--hair);background:#15161a;padding:12px 16px;display:flex;align-items:center;gap:14px;height:92px}
+.strip .w{flex:1;height:64px;position:relative;cursor:pointer}
+.strip canvas{width:100%;height:44px;position:absolute;top:0;display:block}
+.blk{position:absolute;top:46px;height:16px;border-radius:3px;background:#3a3d48;font-size:11px;line-height:16px;text-align:center;color:var(--ink);overflow:hidden}.blk.redo{background:var(--warn);color:var(--on)}
+.round{width:42px;height:42px;border-radius:21px;border:1px solid var(--strong);display:grid;place-items:center;flex:none}.round:hover{background:var(--over)}
+.big{height:48px;padding:0 18px;border-radius:8px;font-size:15px;gap:9px;flex:none;min-width:150px}
+kbd{font:500 12px 'IBM Plex Sans Arabic';border:1px solid rgb(0 0 0/.4);border-radius:4px;padding:1px 7px}
+.film{margin:14px auto 0;width:234px;height:416px;border-radius:8px;overflow:hidden;position:relative;background:#000;flex:none}
+.film canvas{width:100%;height:100%;display:block}
+.cap{position:absolute;left:10px;right:10px;bottom:52px;text-align:center;pointer-events:none}
+.cap span{background:rgb(0 0 0/.66);color:#fff;-webkit-box-decoration-break:clone;box-decoration-break:clone;padding:2px 7px;border-radius:3px}
+.cap .a{font:600 16px/1.75 'IBM Plex Sans Arabic'}.cap .e{font:500 13px/1.7 'IBM Plex Sans Arabic';direction:ltr;margin-top:3px}
+.seg{display:flex;justify-content:center;gap:6px;margin-top:10px}
+.seg .btn{height:30px}
+.card h3{font-size:14px;font-weight:600;margin-bottom:9px}.files{display:flex;flex-wrap:wrap;gap:8px}.files h3{flex:0 0 100%;margin-bottom:2px}.files .btn{flex:1}
+.redoList p{font:400 16px/1.6 'Noto Naskh Arabic'}
+.nav{display:block;width:100%;text-align:start;padding:8px 26px 8px 14px;font-size:15px;color:var(--sec)}.nav.on{color:var(--ink);font-weight:600;box-shadow:inset 2px 0 var(--acc);background:var(--over)}
+.prompt{position:fixed;inset:0;background:#000;z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:40px;padding:8vw;text-align:center;font:600 clamp(32px,5vw,64px)/1.6 'Noto Naskh Arabic'}
+.prompt .btn{position:absolute;top:20px;left:20px;font:400 15px 'IBM Plex Sans Arabic';height:40px}
+[hidden]{display:none!important}
+@media(max-width:700px){
+ .dock.s{display:none}
+ .body{flex-direction:column}
+ .dock.e{display:contents}.dock.e .ph{display:none}
+ .filmbox{order:0;background:#000;display:flex;justify-content:center}
+ .film{margin:0;width:100%;height:288px;border-radius:0}.film canvas{object-fit:cover;object-position:50% 62%}
+ .cap{bottom:14px}.cap .a{font-size:19px}.cap .e{font-size:15px}
+ .seg{position:absolute;z-index:2;margin:0;inset-inline-end:12px;top:58px}.seg .btn{background:rgb(0 0 0/.6);height:36px;min-width:44px}
+ .ctr{order:1;min-height:0;background:var(--page)}
+ .page{padding:8px 16px 16px}.page h1{display:none}
+ .ln{grid-template-columns:44px 1fr;gap:8px;padding:9px 8px}.ln p{font-size:20px;line-height:1.65}.ln .en{font-size:16px}
+ .strip{height:auto;flex-wrap:wrap;padding:8px 16px 30px;gap:10px}.strip .w{flex:0 0 100%;height:56px;order:-1}.strip canvas{height:36px}.blk{top:39px}
+ .round{width:56px;height:56px;border-radius:28px}.big{flex:1;height:56px;font-size:18px;border-radius:12px}.big kbd{display:none}
+ .ctr{order:2;flex:1;min-height:0}
+ .cards{display:none}.cards.show{display:flex;gap:8px;order:1;padding:10px 16px;border-bottom:1px solid var(--hair);background:#15161a}
+ .cards .card{margin:0;padding:0;background:none;flex-wrap:nowrap}.cards .files{flex:1}.cards h3,.cards p{display:none}.cards .btn{height:44px;font-size:15px;margin:0!important;padding:0 10px}
+}
+</style></head>
+<body><div class="app">
+<div class="menu"><span>ملف</span><span>تحرير</span><span>إدراج</span><span>علامات</span><span>عرض</span><span>مساعدة</span></div>
+<div class="top"><span class="bk">المكتبة →</span><span class="bar"></span><b>بيوت قديمة</b><span class="bk">/</span><b>باب جدتي</b><small>فيلم قصير، ٤٠ ثانية</small></div>
+<div class="phonehd"><span class="a"><svg class="i" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg></span><span>باب جدتي</span></div>
+<div class="body">
+ <div class="dock s"><div class="ph"><span class="lab">بيوت قديمة</span></div><div style="padding:8px 0"><span class="nav on">باب جدتي</span><span class="nav">البئر التي في المطبخ</span><span class="nav">من سكن الغرفة الأخيرة</span><span class="nav">بيت بلا نافذة على الشارع</span><span class="nav">السدرة سبقت البيت</span></div></div>
+ <div class="ctr"><div class="page scroll" id="page"><h1>باب جدتي</h1><div id="lines"></div></div>
+  <div class="strip"><button class="round" id="play" aria-label="تشغيل"></button><div class="w" id="w"><canvas id="wave"></canvas><div id="blks"></div></div><button class="btn pri big" id="tap">وقّت السطور</button></div></div>
+ <div class="dock e"><div class="ph"><span class="lab">الفيلم</span></div>
+  <div class="filmbox"><div class="film"><canvas id="film" width="468" height="832"></canvas><div class="cap" id="cap"></div></div></div>
+  <div class="seg" role="group" aria-label="الترجمة على الفيلم"><button class="btn" data-l="ar">عربي</button><button class="btn" data-l="en">English</button><button class="btn" data-l="both">معًا</button></div>
+  <div class="cards" id="cards"></div></div>
+</div>
+<div class="st"><span>العربية والإنجليزية</span><span id="words"></span></div></div>
+<div class="prompt" id="prompt" hidden></div>
+<script src="sound-ar.js"></script><script src="sound.js"></script>
+<script>
+const L=[['باب بيت جدتي أقصر من أبي. كلّما دخل طأطأ رأسه.','My grandmother’s door is shorter than my father. Every time he goes in, he lowers his head.'],
+['كنت أظنها غلطة من البنّاء.','I used to think the builder got it wrong.'],
+['سألتها، فقالت: هذا الباب يذكّر الداخل أن يسلّم.','I asked her. She said: this door reminds whoever comes in to say hello.'],
+['في الصيف كنا ننام في السطح، وجدي يرشّ الأرض بالماء قبل المغرب.','In summer we slept on the roof. My grandfather splashed the floor with water before sunset.'],
+['البيت الجديد أبوابه عالية، ولا أحد يطأطئ رأسه فيه.','The new house has tall doors. Nobody lowers his head in it.'],
+['رجعت الأسبوع الماضي أصوّر الباب، فطأطأت رأسي قبل أن أنتبه.','Last week I went back to film the door. I lowered my head before I noticed.']]
+ .map(([ar,en])=>({ar,en,timed:ar,a:null,b:null,redo:false}))
+const $=(q)=>document.querySelector(q), ar=(n)=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d])
+const I=(d,f)=>`<svg class="i" width="18" height="18" viewBox="0 0 24 24" fill="${f?'currentColor':'none'}" stroke="currentColor" stroke-width="1.7">${d}</svg>`
+const PLAY=I('<path d="M8 5l11 7-11 7z"/>',1),HOLD=I('<path d="M7 5h3v14H7zM14 5h3v14h-3z"/>',1)
+let snd,audio=new Audio(SOUND),lang='both',timing=false,next=0,stopAt=0
+const changed=(l)=>l.a!==null&&l.ar.trim()!==l.timed
+const at=()=>audio.currentTime
+const current=()=>{const t=at();return L.findIndex(l=>l.a!==null&&t>=l.a&&t<l.b)}
+function lines(){ $('#lines').innerHTML=L.map((l,i)=>`<div class="ln ${l.redo?'redo':''} ${l.a!==null?'done':''}" data-i="${i}">${l.a===null?'<span class="t">–</span>':`<button class="t" data-go="${i}" aria-label="اسمع هذا السطر">${ar(clock(l.a))}</button>`}<div><p contenteditable="plaintext-only" spellcheck="false" data-ar="${i}">${l.ar}</p><p class="en" contenteditable="plaintext-only" spellcheck="false" data-en="${i}" lang="en">${l.en}</p><div class="ask" data-ask="${i}" hidden></div></div></div>`).join('');L.forEach((_,i)=>ask(i));marks() }
+function ask(i){const l=L[i],e=$(`[data-ask="${i}"]`);e.hidden=!changed(l);if(e.hidden)return;e.innerHTML=l.redo?`يُعاد تسجيله <button class="btn" data-said="${i}" style="color:var(--ink)">هكذا قلته</button>`:`<button class="btn" data-said="${i}" style="color:var(--ink)">هكذا قلته</button><button class="btn" data-redo="${i}" style="color:var(--ink)">أعيد تسجيله</button>`}
+function marks(){const c=current();document.querySelectorAll('.ln').forEach((e,i)=>{e.classList.toggle('now',timing?i===next-1:i===c);e.classList.toggle('next',timing&&i===next)})}
+function cards(){const done=L.every(l=>l.a!==null),r=L.filter(l=>l.redo);$('#cards').className='cards'+(done?' show':'')
+ $('#cards').innerHTML=done?`<div class="card files"><h3>ملفات الترجمة</h3><button class="btn" data-srt="ar">عربي <bdi dir="ltr">.srt</bdi></button><button class="btn" data-srt="en">English <bdi dir="ltr">.srt</bdi></button></div>${r.length?`<div class="card redoList"><h3>يُعاد تسجيله</h3>${r.map(l=>`<p>${l.ar}</p>`).join('')}<button class="btn" id="toPrompt" style="margin-top:9px">إلى البرومبتر</button></div>`:''}`:''}
+function strip(){ if(!snd)return;wave($('#wave'),snd.env,0,snd.length,{at:at(),rtl:true});const W=$('#w').clientWidth;$('#blks').innerHTML=L.map((l,i)=>l.a===null?'':`<span class="blk ${l.redo?'redo':''}" style="right:${l.a/snd.length*W}px;width:${Math.max(8,((timing&&i===next-1?Math.max(l.a,at()):l.b)-l.a)/snd.length*W)}px">${ar(i+1)}</span>`).join('')}
+function cap(){const i=timing?next-1:current(),l=L[i];$('#cap').innerHTML=l&&(timing||l.a!==null)?`${lang!=='en'?`<div class="a"><span>${l.ar}</span></div>`:''}${lang!=='ar'?`<div class="e" lang="en"><span>${l.en}</span></div>`:''}`:''}
+function bar(){ $('#play').innerHTML=audio.paused?PLAY:HOLD;$('#play').setAttribute('aria-label',audio.paused?'تشغيل':'إيقاف')
+ const done=L.every(l=>l.a!==null);$('#tap').innerHTML=timing?`${next<L.length?`يبدأ السطر ${ar(next+1)}`:'انتهى'} <kbd>مسافة</kbd>`:done?'وقّت من جديد':'وقّت السطور';$('#tap').classList.toggle('pri',timing||!done)
+ document.querySelectorAll('[data-l]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===lang))
+ $('#words').textContent=`${ar(L.map(l=>l.ar).join(' ').split(/\s+/).length)} كلمة` }
+function all(){lines();cards();strip();cap();bar()}
+// A press lands after the voice has begun, so the line starts where its sound does.
+function starts(t){const s=snd.said.filter(([a])=>a>t-1.6&&a<t+.5).sort((x,y)=>Math.abs(x[0]-t+.3)-Math.abs(y[0]-t+.3))[0];return s?s[0]:t}
+function ends(a,b){const s=snd.said.filter(([x,y])=>x>=a-.05&&x<b-.2);return s.length?Math.min(b,s.at(-1)[1]):b}
+async function tap(){ if(!snd)return
+ if(!timing){L.forEach(l=>{l.a=l.b=null;l.redo=false;l.timed=l.ar.trim()});timing=true;next=0;audio.currentTime=0;stopAt=0;await audio.play();$('#app');document.body.classList.add('timing');all();return}
+ if(next<L.length){const t=Math.max(next?L[next-1].a+.3:0,starts(at()));if(next)L[next-1].b=ends(L[next-1].a,t);L[next].a=t;L[next].b=snd.length;next++;lines();strip();cap();bar();const e=$(`.ln[data-i="${next-1}"]`);e.scrollIntoView({block:'nearest'})}
+ if(next===L.length)finish() }
+function finish(){const l=L.at(-1);l.b=ends(l.a,snd.length);timing=false;document.body.classList.remove('timing');all()}
+audio.addEventListener('ended',()=>{if(timing){timing=false;document.body.classList.remove('timing')}all()})
+const go=(i)=>{audio.currentTime=L[i].a;stopAt=L[i].b;audio.play();bar()}
+document.addEventListener('click',(e)=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset
+ if(b.id==='tap')tap();else if(b.id==='play'){stopAt=0;audio.paused?audio.play():audio.pause();setTimeout(bar,30)}
+ else if(d.go)go(+d.go);else if(d.l){lang=d.l;cap();bar()}
+ else if(d.said){const l=L[d.said];l.timed=l.ar.trim();l.redo=false;lines();cards();strip()}
+ else if(d.redo){L[d.redo].redo=true;lines();cards();strip()}
+ else if(d.srt)srt(d.srt)
+ else if(b.id==='toPrompt'){$('#prompt').hidden=false;$('#prompt').innerHTML=`<button class="btn" id="close">إغلاق</button>${L.filter(l=>l.redo).map(l=>`<div>${l.ar}</div>`).join('')}`;$('#close').focus()}
+ else if(b.id==='close')$('#prompt').hidden=true })
+$('#w').addEventListener('click',(e)=>{if(timing||!snd)return;const r=$('#w').getBoundingClientRect();audio.currentTime=(r.right-e.clientX)/r.width*snd.length;stopAt=0;frame()})
+document.addEventListener('keydown',(e)=>{if(e.key==='Escape')$('#prompt').hidden=true;if(e.code!=='Space'||e.target.isContentEditable||e.target.closest('button')&&!timing)return;e.preventDefault();timing?tap():$('#play').click()})
+document.addEventListener('keyup',(e)=>{if(timing&&e.code==='Space')e.preventDefault()})
+document.addEventListener('input',(e)=>{const d=e.target.dataset;if(d.ar!==undefined){const l=L[d.ar];l.ar=e.target.textContent;if(!changed(l))l.redo=false;ask(+d.ar);cards();cap();bar();strip()}if(d.en!==undefined){L[d.en].en=e.target.textContent;cap()}})
+function srt(k){const T=(s)=>{const m=Math.round(s*1000),p=(n,w=2)=>String(n).padStart(w,'0');return`${p(Math.floor(m/36e5))}:${p(Math.floor(m/6e4)%60)}:${p(Math.floor(m/1e3)%60)},${p(m%1e3,3)}`}
+ const out=L.map((l,i)=>`${i+1}\n${T(l.a)} --> ${T(l.b)}\n${l[k].trim()}\n`).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+out],{type:'application/x-subrip'}));a.download=k==='ar'?'باب جدتي.srt':'My grandmother’s door.srt';a.click()}
+// The film: three plain places, drawn.
+const F=$('#film'),c=F.getContext('2d'),NO=document.createElement('canvas');NO.width=520;NO.height=884;{const n=NO.getContext('2d'),d=n.createImageData(520,884);for(let i=0;i<d.data.length;i+=4){const v=Math.random()*255;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=13}n.putImageData(d,0,0)}
+const G=(x0,y0,x1,y1,...s)=>{const g=c.createLinearGradient(x0,y0,x1,y1);s.forEach(([p,k])=>g.addColorStop(p,k));return g},R=(x,y,w,h,f)=>{c.fillStyle=f;c.fillRect(x,y,w,h)},P=(f,...p)=>{c.fillStyle=f;c.beginPath();p.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.fill()}
+function lowDoor(t,late){R(0,0,468,832,late?G(0,0,468,832,[0,'#6d4c36'],[1,'#33241c']):G(0,0,468,832,[0,'#a07a57'],[1,'#5f452f']))
+ for(let y=60;y<700;y+=46)R(0,y,468,1.5,'rgb(0 0 0/.07)')
+ for(let i=0;i<7;i++)P(late?'#241812':'#3a281b',[62+i*57,196],[78+i*57,164],[94+i*57,196])
+ R(120,330,228,372,'#2a1c12');R(130,340,208,362,late?G(130,0,338,0,[0,'#4a2f1c'],[1,'#2c1b11']):G(130,0,338,0,[0,'#6f4a2b'],[1,'#472d1a']))
+ for(let i=1;i<5;i++)R(130+i*41.6,340,2,362,'rgb(0 0 0/.35)');for(const y of[392,510,630]){R(130,y,208,16,'rgb(0 0 0/.28)');for(let i=0;i<6;i++){c.fillStyle='#19110b';c.beginPath();c.arc(146+i*35,y+8,4,0,7);c.fill()}}
+ R(308,528,14,40,'#17100a');R(0,702,468,130,late?'#231811':'#4b3524');R(108,702,252,14,late?'#3a281c':'#7d5d41')
+ if(!late)P('rgb(20 12 6/.36)',[0,0],[250,0],[0,560]);else P('rgb(236 170 110/.13)',[468,250],[468,520],[200,702],[120,702]) }
+function roof(t){R(0,0,468,832,G(0,0,0,600,[0,'#27304a'],[.55,'#7a5560'],[1,'#c98a5e']));c.fillStyle='rgb(255 255 255/.8)';c.fillRect(352,120,3,3);c.fillRect(96,206,2,2)
+ R(0,520,468,120,'#5a3f2f');for(let i=0;i<6;i++){const x=-14+i*92;P('#5a3f2f',[x,520],[x+14,520],[x+14,494],[x+28,494],[x+28,468],[x+48,468],[x+48,494],[x+62,494],[x+62,520])}
+ R(0,640,468,192,G(0,640,0,832,[0,'#6e4d3a'],[1,'#3d2a20']));for(let i=0;i<9;i++){c.fillStyle='rgb(222 160 116/.16)';c.beginPath();c.ellipse(50+i*52%440,680+i*37%130,64,7,0,0,7);c.fill()} R(70,652,150,34,'#d8c9b2');R(70,680,150,10,'#8d7a63');R(250,652,150,34,'#cbbba3');R(250,680,150,10,'#85735d')}
+function tall(t){R(0,0,468,832,G(0,0,468,0,[0,'#c9c8c4'],[1,'#a3a29e']));R(140,40,190,700,'#17181a');R(148,48,174,692,G(148,0,322,0,[0,'#2b2d30'],[1,'#1d1f22']));R(296,260,7,300,'#b9b4a8');R(0,740,468,92,'#7d7c79');P('rgb(255 255 255/.22)',[330,0],[468,0],[468,740],[400,740])}
+function film(){const t=at();c.save();const from=t<16.9?0:t<24.7?16.9:t<31.6?24.7:31.6,z=1+(t-from)*.006;c.translate(234,500);c.scale(z,z);c.translate(-234,-500);t<16.9?lowDoor(t):t<24.7?roof(t):t<31.6?tall(t):lowDoor(t,true);c.restore();const o=Math.floor(t*12)%3*17;c.drawImage(NO,-o,-o)}
+let last=-9;function frame(){film();marks();const i=timing?next-1:current();if(i!==last){last=i;cap()}timing?strip():wave($('#wave'),snd.env,0,snd.length,{at:at(),rtl:true});if(stopAt&&at()>=stopAt){audio.pause();stopAt=0;bar()}}
+const loop=()=>{if(!audio.paused)frame();requestAnimationFrame(loop)}
+readSound(bytesOf(SOUND)).then(s=>{snd=s;all();film();loop()});addEventListener('resize',()=>{if(snd){strip();frame()}})
+for(const k of['play','pause','seeked'])audio.addEventListener(k,()=>{if(snd){bar();frame()}})
+</script></body></html>

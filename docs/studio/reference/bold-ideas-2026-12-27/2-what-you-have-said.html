@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>A plate came back · Katib Studio</title>
+<link rel="stylesheet" href="look.css">
+<style>
+.sf{margin:12px;height:34px;border:1px solid var(--edge);border-radius:6px;display:flex;align-items:center;gap:8px;padding:0 10px;color:var(--faint);flex:none}.sf input{flex:1;min-width:0;outline:0;color:var(--ink)}
+.gr{padding:8px 14px 8px;display:flex;justify-content:space-between;color:var(--sec);font-size:13px;font-weight:600}
+.it{display:block;width:100%;text-align:start;padding:11px 14px;border-top:1px solid var(--hair);position:relative}.it:hover{background:#1b1c21}
+.it.on{background:var(--over);box-shadow:inset 2px 0 var(--acc)}
+.it p{font:400 16px/1.42 Newsreader,serif;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+[dir=rtl].x,.it p[dir=rtl]{font-family:'Noto Naskh Arabic',serif;line-height:1.75}
+.it small{display:block;color:var(--faint);font-size:12.5px;margin-top:4px}
+mark{background:rgb(224 138 114/.24);color:inherit;border-radius:2px;padding:0 1px}
+.page{flex:1;padding:58px 24px 40px;min-height:0}
+#write{width:640px;max-width:100%;margin:0 auto;font:400 20px/1.6 Newsreader,'Noto Naskh Arabic',serif;outline:0;min-height:300px;caret-color:var(--acc)}#write p{margin-bottom:13px;min-height:1.6em}#write p[dir=rtl]{font-family:'Noto Naskh Arabic',serif;line-height:1.9}
+.full{font:400 18px/1.5 Newsreader,serif;margin-bottom:12px}.full[dir=rtl]{font-family:'Noto Naskh Arabic',serif;line-height:1.85}
+.r{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--hair);font-size:13.5px}.r span:first-child{color:var(--sec)}
+.acts{display:flex;gap:8px;margin:14px 16px}
+.foot{margin-top:auto;border-top:1px solid var(--hair);padding:12px 14px;color:var(--sec);font-size:13px;flex:none}
+.ord{display:flex;align-items:center;gap:10px;padding:10px 14px;border-top:1px solid var(--hair);cursor:grab;background:#15161a}.ord p{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:400 15px/1.5 Newsreader,'Noto Naskh Arabic',serif}.ord i{font:400 12.5px 'IBM Plex Mono';color:var(--faint);order:3}.ord.over{box-shadow:0 -2px 0 var(--acc)}.ord.drag{opacity:.4}
+.spread{display:grid;grid-template-columns:repeat(2,330px);gap:3px 3px;justify-content:center;padding:34px 0}
+.leaf{height:468px;background:#f4f1ea;color:#1b1a18;padding:46px 40px;display:flex;flex-direction:column;justify-content:center;position:relative;margin-bottom:26px}
+.leaf p{font:400 18px/1.55 Newsreader,serif}.leaf p[dir=rtl]{font-family:'Noto Naskh Arabic',serif;font-size:19px;line-height:1.95}.leaf small{color:#6b655b;font-size:11.5px;margin-top:18px}.leaf[data-rtl] small{text-align:right}.leaf i{position:absolute;bottom:22px;left:0;right:0;text-align:center;font:400 12px Newsreader;color:#6b655b}
+.leaf h2{font:600 32px/1.2 Fraunces,serif}
+.bar2,.sheet{display:none}[hidden]{display:none!important}
+@media(max-width:700px){
+ .dock{display:none}.ctr{background:var(--page)}.page{padding:12px 20px 80px}#write{font-size:20px}
+ .bar2{display:flex;position:absolute;bottom:0;left:0;right:0;height:78px;padding:0 20px 24px;align-items:center;justify-content:space-between;background:var(--card);border-top:1px solid var(--hair);width:100%}.bar2 b{color:var(--acc);font-weight:400}
+ .sheet.open{display:flex;flex-direction:column;position:absolute;left:0;right:0;bottom:0;height:64%;background:var(--over);border-radius:14px 14px 0 0;z-index:3;box-shadow:0 -4px 20px rgb(0 0 0/.5)}
+ .sheet .hd{display:flex;justify-content:space-between;padding:16px 20px 8px;font-weight:600}.sheet .hd button{color:var(--acc)}
+ .sheet .gr{padding:8px 20px;font-size:14px}.sheet .it{padding:13px 20px}.sheet .it.on{background:#30333f}.sheet .it p{font-size:18px}.sheet .it small{font-size:14.5px}.sheet .acts{margin:10px 20px 4px}.sheet .btn{height:44px;font-size:16px;flex:1}
+}
+@media print{body{overflow:visible;background:#fff}.menu,.top,.dock,.st,.bar2,.sheet{display:none!important}.app,.body,.ctr,.page{display:block;height:auto;overflow:visible;background:#fff;padding:0}.spread{display:block;padding:0}.leaf{height:100vh;break-after:page;margin:0;background:#fff}@page{size:A5;margin:12mm}}
+</style></head>
+<body><div class="app">
+<div class="menu"><span>File</span><span>Edit</span><span>Insert</span><span>Markers</span><span>View</span><span>Help</span></div>
+<div class="top"><span class="bk">← Library</span><span class="bar"></span><b id="name">Notebook</b><small id="kind">Note</small><span style="margin-left:auto"></span><button class="btn" id="book" aria-pressed="false">Book</button></div>
+<div class="phonehd"><span class="a"><svg class="i" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></span><span>Note</span></div>
+<div class="body"><div class="dock s"><div class="ph"><span class="lab" id="lt">Said before</span></div><label class="sf" id="sfw"><svg class="i" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg><input id="q" placeholder="Search what you have said" aria-label="Search what you have said"></label><div class="scroll" id="list" style="flex:1"></div><div class="foot" id="foot"></div></div>
+<div class="ctr"><div class="page scroll" id="page"><div id="write" contenteditable="true" spellcheck="false" role="textbox" aria-multiline="true" aria-label="Your page"><p>A plate came back down the stairs this morning.</p><p>The neighbour had put seven dates on it. So now I owe her something before sunset, and I have half an onion.</p></div><div class="spread" id="spread" hidden></div></div><button class="bar2" id="open"></button></div>
+<div class="dock e"><div class="ph"><span class="lab" id="rt">What went out</span></div><div id="right" class="scroll"></div></div></div>
+<div class="st"><span id="s1"></span><span>Saved 5:12 PM</span></div>
+<div class="sheet" id="sheet"></div></div>
+<script>
+const P=[
+['2025-03-03','X','ar','جارتي ترسل صحنًا كل يوم قبل المغرب، وأنا أعيده ممتلئًا. لم يرجع صحن فارغ منذ ست سنوات.','plate'],
+['2025-03-22','Newsletter','en','A plate has been going up and down our stairs for six years. It has never once come back empty, and neither of us can remember whose plate it is.','plate'],
+['2025-07-11','X','en','I can make tea in the dark in any house I have lived in. In this one I still can’t find the light.'],
+['2025-10-02','Instagram','ar','حملت معي من الخرطوم مفتاحًا وملعقة. المفتاح لا يفتح شيئًا هنا، والملعقة تعمل كل يوم.'],
+['2025-12-14','X','en','Things my father has fixed with one screwdriver: the radio, the fridge door, an argument.'],
+['2026-02-21','Instagram','ar','في أول رمضان لي خارج البيت أفطرت على أذان من الهاتف. كان الأذان لمدينة أخرى، فأفطرت قبل المغرب بأربع دقائق.'],
+['2026-03-09','X','en','My mother measures sugar by looking away from the spoon.'],
+['2026-03-17','Instagram','ar','كعك العيد يُعمل في ثلاثة أيام ويؤكل في زيارة واحدة.'],
+['2026-05-04','Talk, Cairo','en','The first word I lost in Arabic was the word for the lid of a pot. I stood in my own kitchen and described it with my hands.'],
+['2026-06-18','X','ar','سألني البائع: من أين أنت؟ قلت: من آخر الشارع. ضحك وقال: وقبل الشارع؟'],
+['2026-08-30','Newsletter','en','When we moved I wrote “kitchen, not urgent” on a box. It had my mother’s letters in it. I found them eleven months later, looking for a sieve.'],
+['2026-10-12','Instagram','ar','أمي تكتب الوصفة هكذا: ملح كما تعرفين.','salt'],
+['2026-11-20','X','en','The recipe said “salt, as you know”. I rang my mother to ask how much. She said: you know.','salt'],
+['2026-12-01','X','en','A neighbour is somebody who can tell from your lights that you are home.'],
+].map(([on,where,lang,text,tie],id)=>({id,on:new Date(on+'T12:00'),where,lang,text,tie}))
+const TODAY=new Date('2026-12-27T12:00'),$=(q)=>document.querySelector(q),dir=(l)=>l==='ar'?'rtl':'ltr'
+const day=(d)=>d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})
+const H=(d,o)=>new Intl.DateTimeFormat('en-GB-u-ca-islamic-umalqura-nu-latn',o).formatToParts(d).reduce((a,p)=>(a[p.type]=p.value,a),{})
+const hij=(d)=>{const p=H(d,{day:'numeric',month:'long',year:'numeric'});return `${p.month} ${p.day}, ${p.year}`}, hm=(d)=>+H(d,{month:'numeric'}).month
+// Words are compared by their letters: Arabic marks, alef forms and joined letters are set aside. Nothing is guessed.
+const STOP=new Set('the a an and or so to of in on it its is was has had have been be i my me you your that this with for from at by as not no never now never still can any one she her he his them they than when what who which there here down up out into again before after said put came come back some somebody made make morning day days'.split(' ').concat('في من على لا لم ما كل هذا هذه كان كانت وانا انا قبل بعد لي هنا ان او ثم هكذا كما منذ'.split(' ')))
+const norm=(w)=>{w=w.toLowerCase().replace(/[ً-ْـ]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/’s$/,'');if(STOP.has(w))return'';if(/[ء-ي]/.test(w)){w=w.replace(/^(و|ف|ب|ل)?ال(?=.{3})/,'').replace(/^[وفب](?=.{4})/,'').replace(/(ها|هم|ات|تي|ا|ه|ي)$/,(m)=>w.length-m.length>2?'':m);return w.length>2?w:''}
+ w=w.replace(/(ing|es|s)$/,(m)=>w.length-m.length>3?'':m);return w.length>2?w:''}
+const words=(t)=>t.match(/[\p{L}\p{M}’]+/gu)||[],bag=P.map(p=>new Set(words(p.text).map(norm).filter(Boolean)))
+const df=(w)=>bag.filter(b=>b.has(w)).length
+function find(t){const ws=new Set(words(t).map(norm).filter(Boolean));const hits=P.map((p,i)=>[p,[...ws].filter(w=>bag[i].has(w))]).filter(([,m])=>m.length).sort((a,b)=>b[1].reduce((s,w)=>s+1/df(w),0)-a[1].reduce((s,w)=>s+1/df(w),0)||b[0].on-a[0].on).map(([p,m])=>({p,m}))
+ for(const h of[...hits])if(h.p.tie)P.filter(x=>x.tie===h.p.tie&&!hits.some(y=>y.p===x)).forEach(x=>hits.splice(hits.indexOf(h)+1,0,{p:x,m:[]}));return hits}
+const esc=(s)=>s.replace(/[&<]/g,c=>c==='&'?'&amp;':'&lt;')
+const lit=(t,m)=>esc(t).replace(/[\p{L}\p{M}’]+/gu,w=>m.includes(norm(w))?`<mark>${w}</mark>`:w)
+let sel=1,book=false,order=P.slice().filter(p=>p.on.getFullYear()===2026).map(p=>p.id)
+const item=({p,m=[]})=>`<button class="it ${p.id===sel?'on':''}" data-id="${p.id}"><p dir="${dir(p.lang)}">${lit(p.text,m)}</p><small>${p.where} · ${day(p.on)}${p.tie?` · also in ${p.lang==='ar'?'English':'Arabic'}`:''}</small></button>`
+// The next time a month of the Hijri year begins after today, and what went out in it before.
+function season(){for(let i=1;i<75;i++){const d=new Date(+TODAY+i*864e5);if(H(d,{day:'numeric'}).day==='1'&&hm(d)===9)return{from:d,was:P.filter(p=>hm(p.on)===9)}}}
+function hits(){const q=$('#q').value.trim();return q?find(q):find($('#write').innerText)}
+function listHTML(){const h=hits(),s=season();return (h.length?`<div class="gr"><span>${$('#q').value.trim()?'Found':'On this'}</span></div>${h.slice(0,4).map(item).join('')}`:'')+(s&&!$('#q').value.trim()?`<div class="gr" style="margin-top:${h.length?14:0}px;border-top:${h.length?'1px solid var(--hair)':0}"><span>Ramadan</span><span style="font-weight:400">from ${s.from.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}</span></div>${s.was.filter(p=>!h.slice(0,4).some(x=>x.p===p)).map(p=>item({p})).join('')}`:'')}
+function right(){const p=P[sel],t=p.tie&&P.find(x=>x.tie===p.tie&&x!==p);$('#right').innerHTML=`<div class="card"><p class="full" dir="${dir(p.lang)}">${esc(p.text)}</p><div class="r"><span>Where</span><span>${p.where}</span></div><div class="r"><span>When</span><span>${day(p.on)}</span></div><div class="r"><span></span><span>${hij(p.on)}</span></div></div>${t?`<div class="card"><p class="full" dir="${dir(t.lang)}">${esc(t.text)}</p><div class="r"><span>${t.lang==='ar'?'Arabic':'English'}</span><button data-id="${t.id}" style="text-decoration:underline;text-underline-offset:3px">${t.where}, ${day(t.on)}</button></div></div>`:''}<div class="acts"><button class="btn" data-put="${p.id}">Put here</button><button class="btn" data-book="${p.id}" ${order.includes(p.id)?'disabled':''}>${order.includes(p.id)?'In the book':'Put in the book'}</button></div>`}
+const leaf=(h,n,rtl)=>`<div class="leaf" ${rtl?'data-rtl':''}>${h}${n?`<i>${n}</i>`:''}</div>`
+function draw(){ $('#book').setAttribute('aria-pressed',book);$('#write').hidden=book;$('#spread').hidden=!book;$('#sfw').hidden=book;$('#name').textContent=book?'What I said in 2026':'Notebook';$('#kind').textContent=book?'Book':'Note'
+ $('#lt').textContent=book?'Order':'Said before';$('#rt').textContent=book?'Book':'What went out'
+ if(book){$('#list').innerHTML=order.map((id,i)=>`<div class="ord" draggable="true" tabindex="0" data-o="${i}" aria-label="Move with Alt and the arrow keys"><svg class="i" width="12" height="16" viewBox="0 0 12 16" fill="#9DA0A9"><circle cx="3" cy="3" r="1.3"/><circle cx="9" cy="3" r="1.3"/><circle cx="3" cy="8" r="1.3"/><circle cx="9" cy="8" r="1.3"/><circle cx="3" cy="13" r="1.3"/><circle cx="9" cy="13" r="1.3"/></svg><p dir="${dir(P[id].lang)}">${esc(P[id].text)}</p><i>${i+3}</i></div>`).join('')
+  $('#spread').innerHTML=leaf('<h2>What I said in 2026</h2>',0)+leaf('<p style="font-size:15px;color:#6b655b">For my mother, who knows how much salt.</p>',0)+order.map((id,i)=>{const p=P[id];return leaf(`<p dir="${dir(p.lang)}">${esc(p.text)}</p><small>${p.where}, ${p.on.toLocaleDateString('en-GB',{day:'numeric',month:'long'})}</small>`,i+3,p.lang==='ar')}).join('')
+  $('#right').innerHTML=`<div class="card"><div class="r" style="border:0"><span>Pieces</span><span>${order.length}</span></div><div class="r"><span>Pages</span><span>${order.length+2}</span></div><div class="r"><span>Size</span><span>A5</span></div></div><div class="acts"><button class="btn" id="print">Print</button></div>`;$('#foot').textContent='From everything that went out in 2026'
+ }else{$('#list').innerHTML=listHTML();right();$('#foot').textContent=`${P.length} pieces, 2025 and 2026`}
+ const n=hits().length;$('#open').innerHTML=`<span>Said before</span><b>${n||''}</b>`;$('#open').hidden=book;$('#s1').textContent=book?`${order.length+2} pages`:`${words($('#write').innerText).length} words`;if($('#sheet').classList.contains('open'))sheet()}
+function sheet(){const p=P[sel];$('#sheet').className='sheet open';$('#sheet').innerHTML=`<div class="hd"><span>Said before</span><button id="shut">Done</button></div><div class="scroll" style="flex:1">${listHTML()}</div><div class="acts" style="padding-bottom:26px"><button class="btn" data-put="${p.id}">Put here</button></div>`}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset
+ if(d.id){sel=+d.id;draw()}else if(d.put){const p=P[d.put],el=document.createElement('p');el.dir=dir(p.lang);el.textContent=p.text;$('#write').append(el);$('#sheet').className='sheet';draw();el.scrollIntoView({block:'nearest'})}
+ else if(d.book){order.push(+d.book);draw()}else if(b.id==='book'){book=!book;draw();$('#page').scrollTop=0}else if(b.id==='print')print();else if(b.id==='open')sheet();else if(b.id==='shut')$('#sheet').className='sheet'})
+$('#write').addEventListener('input',()=>{const h=hits();if(h.length&&!h.some(x=>x.p.id===sel))sel=h[0].p.id;draw()});$('#q').addEventListener('input',draw)
+let from=null;const L=$('#list');const move=(a,b)=>{const[x]=order.splice(a,1);order.splice(b,0,x);draw()}
+L.addEventListener('dragstart',e=>{const o=e.target.closest('.ord');from=+o.dataset.o;o.classList.add('drag');e.dataTransfer.effectAllowed='move'})
+L.addEventListener('dragover',e=>{const o=e.target.closest('.ord');if(!o||from===null)return;e.preventDefault();L.querySelectorAll('.over').forEach(x=>x.classList.remove('over'));o.classList.add('over')})
+L.addEventListener('drop',e=>{const o=e.target.closest('.ord');if(o&&from!==null){const to=+o.dataset.o;move(from,to>from?to-1:to)}from=null});L.addEventListener('dragend',()=>{from=null;if(book)draw()})
+L.addEventListener('keydown',e=>{const o=e.target.closest('.ord');if(!o||!e.altKey||!/Arrow(Up|Down)/.test(e.key))return;e.preventDefault();const a=+o.dataset.o,b=a+(e.key==='ArrowUp'?-1:1);if(b<0||b>=order.length)return;move(a,b);L.children[b].focus()})
+draw()
+</script></body></html>
