@@ -37,6 +37,17 @@ A Campaign could write a thread and a caption's lines, and nothing knew that a c
     - **Stored:** one field, `Section.meaning`, what the words mean for a person who cannot read them. It is written under For the designer with the studio's own Notes, on every part the pack marks: a slide, the words on a picture. It travels as the notes do, stays with the first of a slide divided, and both are kept, one after the other, where two are joined. In a shared project it is one value of the section, so the last to write it is kept; a slide moved by two people at once stands in one place for both, and none is doubled.
     - **The slide sheet** is two files in Hand off for each carousel and each picture with words, `slides-for-the-designer.html` and `.docx`, in the project's language: every slide in order with its lines and its big word, what it means, the same slide in the other language where Translations holds one, and the notes. The caption is not on it.
 
+12. **A film is a table on the page, a shot to a row.** A shot is three parts of the page, a section each: what is seen, the words on screen, what is said. So everything a section has, comments, Find, versions, Names and terms, Translations, it has in every column, and there is still one page (ADR 0014). The Format says that a part is a row's first column and which parts are the others (`SectionSlot.rows.across`); nothing else is written about the row, and a part with no first column before it makes a row by itself, with a gap in the others, so no words can fall out of the table. Stories are the same table, a story to a row, with **To tap** last and no seconds.
+    - **Tab goes across, Return makes the next shot,** and Backspace in an empty shot takes it away. Several cells are copied, cut, cleared and typed over as in a table, and rows copied go in as rows. The rows are the carousel's own (point 11), with columns.
+    - **A shot moves, goes and comes back whole,** by its time on the page, by ⌃⌘↑ and ⌃⌘↓, from Insert, and by its handle in a phone's Outline; removed, it is one line in Cuts. One Undo takes any of it back.
+    - **Seconds are typed** for a shot, by pressing its time, in the Inspector or in Properties on a phone. They are the planned length a part of an episode has, kept on the words said, and the shots after it start later. **Said aloud** is the words at the writer's own pace, with ≈; it is set beside the seconds and nothing is said about the two. The film's card in the Inspector goes by its kind, Reel, and has both added up over what Counts has for any other post.
+    - **Said by** is one new field, `Section.speaker`, on the words said, offered from the Said by of the project's other shots and changed for all of them where it was misspelt.
+    - **The frame shows the words on screen alone,** upright, and is stepped through shot by shot, the caption at its foot. The teleprompter runs the words said and nothing else.
+    - **In an Arabic film the columns run from the right,** by the language its shots are written in, and each cell keeps its own direction.
+    - **Where the page is too narrow for four columns a shot is a block:** its time, what is seen, On screen, Said. That is a phone, and the page between two docks on a tablet. It is a table for a screen reader in both.
+    - **Films to shoot** is two files in Hand off, `films.html` and `.docx`, in the project's language: a film to a page with its day, its length, a shot to a row, and the words to say large enough to read at arm's length.
+    - **Two people.** Each cell is a section, so two people in one row, or in two, never meet. A row is moved as its parts, last to first, in one change, and the server places each before the one that follows. Whoever adds a shot beside one being moved keeps it where they put it: a place between two parts goes with the part before it. Of two moves of one shot, the later stands.
+
 ## Units
 
 One commit each, with its log line and its walk in both languages at the desk, on a tablet and on a phone. The design's part f says what each one is checked on.
@@ -44,10 +55,10 @@ One commit each, with its log line and its walk in both languages at the desk, o
 | Unit | What it is |
 |---|---|
 | C10-1 | Points 6 and 7, for every page of every type and of the Campaign. **Landed 2026-12-26** |
-| C10-2 | The month: kinds, day, hour, stage, the Calendar, Start post, `calendar.csv`. **Landed 2026-12-26;** a film is written with its parts as sections until C10-5 |
-| C10-3 | Point 10. **Landed 2026-12-26** for Instagram's Post and Reel, X's Post and Thread, TikTok's Video and Snapchat's Spotlight; Stories have no feed |
+| C10-2 | The month: kinds, day, hour, stage, the Calendar, Start post, `calendar.csv`. **Landed 2026-12-26** |
+| C10-3 | Point 10. **Landed 2026-12-26** for Instagram's Post and Reel, X's Post and Thread, TikTok's Video and Snapchat's Spotlight |
 | C10-4 | Point 11. **Landed 2026-12-26** for Instagram's Carousel, and the sheet for the words on a Post's picture too |
-| C10-5 | Films and stories, and the filming page |
+| C10-5 | Point 12. **Landed 2026-12-27** for Instagram's Reel and Stories, TikTok's Video and Snapchat's Spotlight and Stories, their feeds, and the page to film from. A film written since C10-2 opens as its rows |
 | C10-6 | Find in project, Put on hold |
 | C10-7 | The posting sheet, and Published coming back (the pages server is deployed) |
 | C10-8 | The client's answer |

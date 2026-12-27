@@ -257,9 +257,9 @@ const lines = (text: string, dir: 'ltr' | 'rtl', bold = false, look: IParagraphO
 
 /** The writer's own words in a cell (ADR 0258): their marks, the way each paragraph runs, and a line break
  *  wherever they broke the line, which whoever lays the words out keeps. */
-const blockLines = (blocks: readonly ManuscriptBlock[]): Paragraph[] =>
+const blockLines = (blocks: readonly ManuscriptBlock[], size?: number): Paragraph[] =>
   blocks.map(({ runs, rtl, lang }) => {
-    const children = runs.flatMap((run) => run.text.split('\n').map((text, at) => new TextRun({ ...runOptions({ ...run, text }, rtl, lang), ...(at > 0 && { break: 1 }) })))
+    const children = runs.flatMap((run) => run.text.split('\n').map((text, at) => new TextRun({ ...runOptions({ ...run, text }, rtl, lang), ...(size && { size, sizeComplexScript: size }), ...(at > 0 && { break: 1 }) })))
     return new Paragraph({ style: 'Normal', spacing: { after: 0 }, bidirectional: rtl, children })
   })
 
@@ -275,12 +275,26 @@ export interface WordTable<Cell = string> {
   rows: readonly (readonly Cell[])[]
   /** The first columns' widths; the rest share what is left of the page. */
   widths: readonly number[]
+  /** The size of the words in a column, by its place, in half points, where it is not the page's own. */
+  sizes?: readonly (number | undefined)[]
   dir: 'ltr' | 'rtl'
 }
 
 /** A table as a Word file, its page on its side: the heads on every page, and the columns from the
  *  right where the file is in Arabic. */
-export async function tableDocxBytes({ title, name, above, rows, widths, dir }: WordTable<string | readonly ManuscriptBlock[]>): Promise<Uint8Array> {
+export const tableDocxBytes = (table: WordTable<string | readonly ManuscriptBlock[]>): Promise<Uint8Array> => tablesDocxBytes(table.title, [table])
+
+/** Several, each on a page of its own under its own title. */
+export async function tablesDocxBytes(title: string, tables: readonly WordTable<string | readonly ManuscriptBlock[]>[]): Promise<Uint8Array> {
+  const file = new Document({
+    title,
+    styles: DOCUMENT_STYLES,
+    sections: tables.map((table) => ({ properties: { page: { size: { orientation: PageOrientation.LANDSCAPE } } }, children: tableOnAPage(table) })),
+  })
+  return base64Bytes(await Packer.toBase64String(file))
+}
+
+function tableOnAPage({ title, name, above, rows, widths, sizes, dir }: WordTable<string | readonly ManuscriptBlock[]>) {
   const count = rows[0]!.length
   const shared = Math.floor((ROOM - widths.reduce((sum, one) => sum + one, 0)) / (count - widths.length))
   const columnWidths = Array.from({ length: count }, (_, index) => widths[index] ?? shared)
@@ -293,21 +307,11 @@ export async function tableDocxBytes({ title, name, above, rows, widths, dir }: 
         new TableRow({
           tableHeader: at === 0,
           cantSplit: true,
-          children: cells.map((cell, index) => new TableCell({ width: { size: columnWidths[index]!, type: WidthType.DXA }, margins: { top: 60, bottom: 60, left: 90, right: 90 }, children: typeof cell === 'string' ? lines(cell, dir, at === 0) : cell.length > 0 ? blockLines(cell) : lines('', dir) })),
+          children: cells.map((cell, index) => new TableCell({ width: { size: columnWidths[index]!, type: WidthType.DXA }, margins: { top: 60, bottom: 60, left: 90, right: 90 }, children: typeof cell === 'string' ? lines(cell, dir, at === 0) : cell.length > 0 ? blockLines(cell, sizes?.[index]) : lines('', dir) })),
         }),
     ),
   })
-  const file = new Document({
-    title,
-    styles: DOCUMENT_STYLES,
-    sections: [
-      {
-        properties: { page: { size: { orientation: PageOrientation.LANDSCAPE } } },
-        children: [...lines(title, dir, false, { heading: HeadingLevel.TITLE }), ...(name === undefined ? [] : lines(name, dir, true)), ...above.flatMap((line) => lines(line, dir)), ...lines('', dir), table],
-      },
-    ],
-  })
-  return base64Bytes(await Packer.toBase64String(file))
+  return [...lines(title, dir, false, { heading: HeadingLevel.TITLE }), ...(name === undefined ? [] : lines(name, dir, true)), ...above.flatMap((line) => lines(line, dir)), ...lines('', dir), table]
 }
 
 function base64Bytes(base64: string): Uint8Array {

@@ -51,6 +51,10 @@ export const CAMPAIGN_PUBLISH_RECIPE_VOCAB_AR: PublishRecipeVocabOverlay = {
       label: 'الشرائح للمصمّم',
       note: 'الشرائح بترتيبها: نصها، ومعناه، والشريحة بلغاتك الأخرى، وملاحظاتك.',
     },
+    films: {
+      label: 'الأفلام للتصوير',
+      note: 'كل فيلم وكل يوم قصص في صفحة: متى تبدأ كل لقطة، وما يُرى فيها، والنص الظاهر على الشاشة، وما يُقال بخط كبير.',
+    },
     brief: {
       label: 'الموجز',
       // The campaign brief's own six lines, in the same shape the video brief's note takes.
@@ -66,11 +70,13 @@ export const CAMPAIGN_PUBLISH_RECIPE_VOCAB_AR: PublishRecipeVocabOverlay = {
       note: 'ملاحظاتك الهامشية على الملف، المفتوحة منها والمغلقة.',
     },
   },
-  // Only the slides': every other item holds one file, so its own note already describes it and a
+  // Only the slides' and the films': every other item holds one file, so its own note already describes it and a
   // per-file note would repeat the same sentence twice (the duplication ADR 0099 exists to remove).
   fileNotes: {
     'publish.campaign.slides-html': 'صفحة للطباعة.',
     'publish.campaign.slides-docx': 'ملف Word.',
+    'publish.campaign.films-html': 'صفحة تُقرأ من الهاتف.',
+    'publish.campaign.films-docx': 'ملف Word.',
   },
   // Same order and length as the English recipe's own two — applied positionally.
   neverIncluded: [
@@ -110,6 +116,8 @@ export const CAMPAIGN_PUBLISH_RECIPE_VOCAB_AR: PublishRecipeVocabOverlay = {
       'publish.campaign.calendar': 'جدول-المنشورات',
       'publish.campaign.slides-html': 'الشرائح-للمصمم',
       'publish.campaign.slides-docx': 'الشرائح-للمصمم',
+      'publish.campaign.films-html': 'الأفلام-للتصوير',
+      'publish.campaign.films-docx': 'الأفلام-للتصوير',
     },
   },
 }

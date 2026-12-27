@@ -13,7 +13,8 @@ import { CAPTIONS, copied, holdClipboard, pasted, sidesOf, writeCaptions } from 
 const treeRow = (page: Page, label: string) => page.getByRole('treeitem').filter({ has: page.locator('.pt-label', { hasText: new RegExp(`^${label}$`) }) }).first()
 const feed = (page: Page, name: string) => page.getByRole('complementary', { name, exact: true })
 const counts = (page: Page) => page.getByRole('region', { name: 'Counts', exact: true })
-const count = (page: Page, label: string) => counts(page).locator('.ed-insp-row').filter({ has: page.getByText(label, { exact: true }) }).locator('.ed-insp-val')
+/** A film's card goes by its kind, and any other post's is Counts. */
+const count = (page: Page, label: string, card = 'Counts') => page.getByRole('region', { name: card, exact: true }).locator('.ed-insp-row').filter({ has: page.getByText(label, { exact: true }) }).locator('.ed-insp-val')
 const preview = (page: Page) => page.getByRole('button', { name: 'Preview', exact: true })
 
 /** Safari's Tab passes buttons by unless Option is held with it. */
@@ -100,7 +101,7 @@ for (const language of LANGUAGES) {
   test(`${language}: a post opens with the caret in its caption, and the feed follows the typing`, async ({ page }) => {
     await open(page, language, w.spotlight.title)
     await expect(feed(page, 'Snapchat Spotlight')).toBeVisible()
-    await expect(count(page, 'Caption')).toHaveText(w.spotlight.counts)
+    await expect(count(page, 'Caption', 'Spotlight')).toHaveText(w.spotlight.counts)
     await openPost(page, w.x.title)
     await expect(feed(page, 'X post')).toBeVisible()
     await expect(page.locator('.ProseMirror').first()).toBeFocused()
@@ -134,15 +135,16 @@ for (const language of LANGUAGES) {
     }
   })
 
-  test(`${language}: a TikTok caption, and Stories, which have no feed`, async ({ page }) => {
+  test(`${language}: a TikTok caption, and Stories, whose frame has no caption`, async ({ page }) => {
     await open(page, language, w.tiktok.title)
     await expect(feed(page, 'TikTok feed')).toBeVisible()
-    await expect(count(page, 'Caption')).toHaveText(w.tiktok.counts)
+    await expect(count(page, 'Caption', 'Video')).toHaveText(w.tiktok.counts)
     await expect(page.getByRole('button', { name: 'more', exact: true })).toBeVisible()
     await shot(page, `${language}-tiktok`)
     await openPost(page, language === 'ar' ? 'تعرّفوا على سارة' : 'Meet Sara')
-    await expect(page.locator('.feed')).toHaveCount(0)
-    await expect(preview(page)).toHaveAttribute('aria-disabled', 'true')
+    await expect(feed(page, 'Instagram story')).toBeVisible()
+    await expect(words(page)).toHaveCount(0)
+    await expect(preview(page)).toHaveAttribute('aria-pressed', 'true')
   })
 
   test(`${language}: closed it stays closed, and Preview, View and Default layout bring it back`, async ({ page }) => {

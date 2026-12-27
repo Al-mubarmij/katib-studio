@@ -10,6 +10,7 @@
 import { capCount, capSentence, handoffNoteOf, meaningOf, setPartNote, type CapCount, type LengthCap, type Section, type SectionSlot } from '@katib/core'
 import { hashtagsIn, mentionsIn } from '@katib/core/postText'
 import { chromeCount } from '@katib/core'
+import { lengthSaid, tableLength, tableOf, tableRows } from '@katib/core/tableRows'
 import { placeOf } from '@katib/packs/posts'
 import { errorNotice, infoNotice } from '@/features/session/notice'
 import { useStudio } from '@/features/session/StudioProvider'
@@ -19,6 +20,7 @@ import { autoDir } from '@katib/ui'
 import { useWrites } from '@/shared/projectLimit'
 import type { TypeRowProps } from '../typeParts'
 import { Row } from '../typeViews/facts'
+import { secondsShown } from './filmRows'
 import { asItGoesOut, postText, xCount } from './asPasted'
 
 /** "290 of 2,200 characters", or what is over in the words every count over says it in. */
@@ -52,7 +54,7 @@ function CopyButton({ text, what, push }: { text: string; what: 'Caption' | 'Pos
   )
 }
 
-export function PostCounts({ document, format, push }: TypeRowProps) {
+export function PostCounts({ document, format, tempo, push }: TypeRowProps) {
   const { activeProject } = useStudio()
   const counts = placeOf(format.id)?.platform.counts
   const out = asItGoesOut(document, activeProject)
@@ -66,6 +68,17 @@ export function PostCounts({ document, format, push }: TypeRowProps) {
     const used = out.sections.filter((section) => section.role === role).length
     return cap && used > 0 ? [{ label: named.many, value: many(used, cap) }] : []
   })
+  // A film's card is its own, by the name its platform has for it: how long it is, and what is said of it.
+  const timed = tableOf(format)?.rows.across.times
+  const length = timed && tableLength(tableRows(document, format, tempo))
+  if (length)
+    rows.push(
+      ...[
+        { label: 'Length', value: lengthSaid(length) },
+        { label: 'Said aloud', value: length.words > 0 ? secondsShown(length.words, true) : '' },
+      ].filter(({ value }) => value),
+    )
+  const heading = (timed && placeOf(format.id)?.kind) || 'Counts'
   if (parts.length + rows.length === 0) return null
   const words = parts.find(({ role }) => role === 'caption' || role === 'words')
   const tags = words && counts ? ([['Hashtags', hashtagsIn(words.text).length, counts.hashtags], ['Mentions', mentionsIn(words.text).length, counts.mentions]] as const) : []
@@ -76,7 +89,7 @@ export function PostCounts({ document, format, push }: TypeRowProps) {
   const copy = words && <CopyButton text={words.text} what={words.role === 'words' ? 'Post' : 'Caption'} push={push} />
   if (push)
     return (
-      <ListGroup heading="Counts">
+      <ListGroup heading={heading}>
         {rows.map((row) => (
           <FactRow key={row.label} {...row} />
         ))}
@@ -84,8 +97,8 @@ export function PostCounts({ document, format, push }: TypeRowProps) {
       </ListGroup>
     )
   return (
-    <section className="ed-insp-card" aria-label="Counts">
-      <h3 className="w-card-title ed-insp-card-title">Counts</h3>
+    <section className="ed-insp-card" aria-label={heading}>
+      <h3 className="w-card-title ed-insp-card-title">{heading}</h3>
       {rows.map(({ label, value }) => (
         <Row key={label} label={label}>
           <span className="w-value ed-insp-val">{value}</span>

@@ -1,6 +1,6 @@
 /**
- * WHO SPEAKS A SHOT ROW, ON THE DESK (ADR 0257 VD-13): one field in the row, with the names already
- * used under it. A name taken from the list or typed is this row's. Where the row's speaker also
+ * WHO SPEAKS A ROW, ON THE DESK (ADR 0257 VD-13; a film's shot, ADR 0258): one field in the row, with the
+ * names already used under it. A name taken from the list or typed is this row's. Where the row's speaker also
  * stands elsewhere, a new name can mean another person or the name put right, so the list has both
  * acts and the writer picks. What a speaker is, is core's (`speakers.ts`).
  *
@@ -27,6 +27,21 @@ interface Option {
   run: () => void
 }
 
+interface NameFieldProps {
+  /** Who the row has, or an empty name. */
+  kept: string
+  offers: readonly string[]
+  /** The name stands on another row too, so a new one can mean the name put right. */
+  stands: boolean
+  onKeep: (name: string) => void
+  onRename: (name: string) => void
+  /** What the list is called, and the field where the page does not label it by its `id`. */
+  label: string
+  fieldLabel?: string
+  id?: string
+  className: string
+}
+
 export interface SpeakerFieldProps {
   row: ShotRow
   /** The column's word, in the project's language. */
@@ -36,14 +51,29 @@ export interface SpeakerFieldProps {
   onEdit: (change: (deliverables: Deliverables) => Deliverables) => void
 }
 
+export function SpeakerField({ row, label, offers, deliverables, onEdit }: SpeakerFieldProps) {
+  const kept = row.speaker ?? ''
+  return (
+    <NameField
+      kept={kept}
+      offers={offers}
+      stands={kept !== '' && speakerStands(deliverables, kept, row.id) > 0}
+      onKeep={(name) => onEdit((current) => setSpeaker(current, row.id, name))}
+      onRename={(name) => onEdit((current) => renameSpeaker(current, kept, name))}
+      label={label}
+      fieldLabel={`${label} for this shot`}
+      className="ed-input ed-input--well dl-input"
+    />
+  )
+}
+
 const fold = (name: string) => normalizeSearchText(name).text
 
-export function SpeakerField({ row, label, offers, deliverables, onEdit }: SpeakerFieldProps) {
+export function NameField({ kept, offers, stands, onKeep, onRename, label, fieldLabel, id, className }: NameFieldProps) {
   const edits = useWrites()
   const listId = useId()
   const inputRef = useRef<HTMLInputElement>(null)
   const dropRef = useRef<HTMLDivElement>(null)
-  const kept = row.speaker ?? ''
   /** What is in the field while it is being changed; null while it says what the row has. */
   const [typed, setTyped] = useState<string | null>(null)
   const [open, setOpen] = useState(false)
@@ -60,12 +90,12 @@ export function SpeakerField({ row, label, offers, deliverables, onEdit }: Speak
   const putOn = (speaker: string) => {
     setTyped(null)
     close()
-    onEdit((current) => setSpeaker(current, row.id, speaker))
+    onKeep(speaker)
   }
   const rename = () => {
     setTyped(null)
     close()
-    onEdit((current) => renameSpeaker(current, kept, name))
+    onRename(name)
   }
 
   const query = fold(name)
@@ -74,7 +104,7 @@ export function SpeakerField({ row, label, offers, deliverables, onEdit }: Speak
     .map((offer) => ({ id: `name:${offer}`, content: <Bidi>{offer}</Bidi>, run: () => putOn(offer) }))
   if (name && !offers.includes(name))
     options.push({ id: 'new', content: <>New speaker “<Bidi>{name}</Bidi>”</>, run: () => putOn(name) })
-  if (name && kept && name !== kept && speakerStands(deliverables, kept, row.id) > 0)
+  if (name && kept && name !== kept && stands)
     options.push({ id: 'rename', content: <>Rename “<Bidi>{kept}</Bidi>” to “<Bidi>{name}</Bidi>”</>, run: rename })
   const showing = open && options.length > 0
   const at = showing ? options[active] : undefined
@@ -159,9 +189,10 @@ export function SpeakerField({ row, label, offers, deliverables, onEdit }: Speak
     <>
       <input
         ref={inputRef}
-        className="ed-input ed-input--well dl-input"
+        id={id}
+        className={className}
         role="combobox"
-        aria-label={`${label} for this shot`}
+        aria-label={fieldLabel}
         aria-expanded={showing}
         aria-controls={showing ? listId : undefined}
         aria-autocomplete="list"

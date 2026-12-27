@@ -28,7 +28,6 @@ import {
   reanchorPronunciationTerms,
   reanchorScreenNotes,
   reanchorShotRows,
-  remapDeliverables,
   removeDoNotTranslate,
   removeDoNotTranslateForSection,
   removePronunciationTermsForSection,
@@ -52,10 +51,11 @@ import {
   type ShotRowField,
   type ShotRowStamp,
 } from './documentDeliverables'
-import { remapLineage, type Lineage } from './lineage'
+import { type Lineage } from './lineage'
+import { remapDeliverables, remapLineage, remapPackaging } from './newIds'
 // `packaging.ts` imports this module's TYPES only, so that edge disappears at compile
 // time and this value import is not a run-time cycle.
-import { packagingOf, remapPackaging, type Packaging } from './packaging'
+import { packagingOf, type Packaging } from './packaging'
 // TYPE only, in the same shape as the `packaging.ts` edge above: `targets.ts` imports
 // this module's values, this module imports only its type, so the cycle disappears at
 // compile time.
@@ -257,6 +257,8 @@ export interface Section {
   /** What its words say, for a person who does not read their language (ADR 0258). Read it through
    *  `meaningOf`. */
   meaning?: string
+  /** Who says its words (ADR 0258). Read it through `saidBy` (`tableRows.ts`). */
+  speaker?: string
   /** Its place among the parts that go first when an episode is too long (ADR 0238). Read it
    *  through `cutFirst` (`runOfShow.ts`). */
   cutRank?: number

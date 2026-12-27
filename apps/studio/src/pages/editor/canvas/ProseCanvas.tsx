@@ -37,7 +37,7 @@ import {
   linkedMaterialsFor,
   marksOf,
   paragraphDirectionsOf,
-  partTitle,
+  unitTitle,
   rowAs,
   sameTextMarks,
   sourceNeedsOf,
@@ -634,8 +634,8 @@ export function ProseCanvas({
   const type = useType()
   const canChange = roleLimit(liveRole, 'edit') === null
   const own = useMemo(
-    () => (!lensOn && activeDocument && activeFormat && type?.parts.page?.({ document: activeDocument, format: activeFormat, language: contentLanguage ?? null, direction: lineDirection, project: activeProject, tempo, acts: type.acts, canChange })) || null,
-    [lensOn, activeDocument, activeFormat, type, contentLanguage, lineDirection, activeProject, tempo, canChange],
+    () => (!lensOn && activeDocument && activeFormat && type?.parts.page?.({ document: activeDocument, format: activeFormat, language: contentLanguage ?? null, direction: lineDirection, project: activeProject, tempo, acts: type.acts, canChange, phone })) || null,
+    [lensOn, activeDocument, activeFormat, type, contentLanguage, lineDirection, activeProject, tempo, canChange, phone],
   )
 
   // What each section's tool row is showing. Every fact comes from its existing owner:
@@ -652,7 +652,7 @@ export function ProseCanvas({
         ? linkedMaterialsFor(activeDocument, section.id).map((material) => material.title.trim() || 'Untitled material')
         : []
       map.set(section.id, {
-        label: partTitle(section, sections, activeFormat) || 'Untitled section',
+        label: unitTitle(section, sections, activeFormat) || 'Untitled section',
         ...(phone ? { roleWord: rowAs(section, sections, activeFormat)?.name ?? marker(section) } : {}),
         ...(cap && lengthOf(section, cap) ? { capLine: lengthOf(section, cap)! } : {}),
         ...(phone && own?.smallLine?.(section.id) ? { typeLine: own.smallLine(section.id)! } : {}),

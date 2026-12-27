@@ -170,7 +170,10 @@ import {
   reopenPromise as reopenPromisePure,
   reopenRangeComment as reopenRangeCommentPure,
   resolveRangeComment as resolveRangeCommentPure,
-  reorderSections as reorderSectionsPure,
+  moveUnit,
+  outsideRows,
+  unitAt,
+  unitTitle,
   reorderHeldBeat as reorderHeldBeatPure,
   restoreHeldBeats,
   restoreRangeComments,
@@ -258,7 +261,7 @@ import {
 // The functions that do no I/O stay directly imported here, unchanged, exactly as
 // `storageDoor.test.ts` (the door's guard) expects.
 import { cutsOffThePage } from '@/shared/cutsOffThePage'
-import { makeCut, type Cut } from '@/shared/persistence/cutsStore'
+import { cutsByRow, makeCut, type Cut } from '@/shared/persistence/cutsStore'
 import { lostTakesMessage } from '@/shared/persistence/takesStore'
 import type { BackupDirectoryHandle, BackupFolderStatus } from '@/shared/persistence/backupFolderStore'
 import { type StoragePersistedStatus } from '@/shared/persistence/storagePersistence'
@@ -835,14 +838,15 @@ export interface StudioValue {
    * (ADR 0166). The first half keeps the section's identity and everything anchored to
    * it; the second half is a new section immediately after.
    */
-  splitSection: (sectionId: string, at: number, options?: { blankBetween?: boolean }) => string | null
+  splitSection: (sectionId: string, at: number, options?: SplitOptions) => string | null
   /** Put a section back together with the one after it (ADR 0166, ADR 0242 §4) — the
    *  inverse of `splitSection`, and one undo step like every other edit. Hands back the
    *  body offset where the two met, so the screen can put the caret there; null when
    *  there was nothing after it to join. */
-  joinSectionWithNext: (sectionId: string) => number | null
+  joinSectionWithNext: (sectionId: string, arrange?: JoinArranged) => number | null
   /** Remove a section by id. */
-  removeSection: (id: string) => void
+  /** Several go as one: into Cuts together, and back together. */
+  removeSection: (ids: string | readonly string[]) => void
   /** Re-insert a removed section at an index (for undo). */
   restoreSection: (section: Section, atIndex: number) => void
   setStatus: (status: DocStatus) => void
@@ -1512,12 +1516,22 @@ interface CommitOptions {
    * provider-side typing run.
    */
   historyNavigation?: boolean
-  /** The section a shared document's step moved. The document itself is unchanged: the server moves it. */
+  /** What a shared document's step moved. The document itself is unchanged: the server moves it. */
   move?: SectionMoved
 }
 
-/** A section moved in a shared document, and what it stood before and stands before now. */
-type SectionMoved = readonly [id: string, was: string | null, now: string | null]
+/** What moved in a shared document, one part or a row's parts, and what it stood before and stands
+ *  before now. */
+type SectionMoved = readonly [ids: readonly string[], was: string | null, now: string | null]
+
+/** How a part is divided: with an empty section between the halves, or as its row of a table is, whose
+ *  own code arranges the division (`tableRows.ts`). */
+interface SplitOptions {
+  blankBetween?: boolean
+  arrange?: (divided: StudioDocument, newId: string) => StudioDocument
+}
+/** Two rows of a table joined, given how one part is joined with the one after it. */
+type JoinArranged = (doc: StudioDocument, join: (doc: StudioDocument, id: string) => StudioDocument) => StudioDocument
 
 /** What a caller may say about an edit it is making. */
 export interface EditOptions {
@@ -1559,7 +1573,7 @@ export function StudioProvider({
   const door = useMemo(() => ({ ...storage, documents: repository }), [storage, repository])
   const projectsRepo = storage.projects
   const { readTakes, writeTakes } = storage.takes
-  const { appendCutVerified, listCuts, removeCutVerified, replaceCutsVerifiedAtomic } = storage.cuts
+  const { appendCutVerified, listCuts, replaceCutsVerifiedAtomic } = storage.cuts
   const { appendVersion, clearVersions, getVersion, listVersions, updateVersionLabel, updateVersionNote } =
     storage.versions
   const { readSavedLines, writeSavedLines } = storage.savedLines
@@ -4958,6 +4972,15 @@ export function StudioProvider({
     [commitEdit, reportHeldBeatIntegrity, supportsHeldBeats],
   )
 
+  /** Moves these parts, which stand together, to just before another. Each goes before the one that
+   *  follows it, the last of them first, so they stand together whatever somebody else moves or adds
+   *  at the same time. False where the document is not shared. */
+  const moveLive = useCallback(
+    (docId: string, ids: readonly string[], before: string | null) =>
+      ids.reduceRight<{ before: string | null; live: boolean }>((at, id) => ({ before: id, live: live.moveSection(docId, id, at.before) }), { before, live: false }).live,
+    [live],
+  )
+
   const reorderSections = useCallback(
     (fromId: string, toId: string) => {
       // In a shared project a move goes to the server as what the person meant, "this
@@ -4965,15 +4988,18 @@ export function StudioProvider({
       // "Moves"); nothing moves here until it does.
       const cur = activeDocRef.current
       if (!cur) return
-      const next = reorderSectionsPure(cur, fromId, toId)
-      const after = ({ sections }: StudioDocument) => sections[sections.findIndex(({ id }) => id === fromId) + 1]?.id ?? null
-      if (next !== cur && live.moveSection(cur.id, fromId, after(next))) {
-        commitEdit(cur, cur, { move: [fromId, after(cur), after(next)] })
+      // A row of a table goes whole (ADR 0258).
+      const format = formatFor(cur.formatId)
+      const next = moveUnit(cur, format, fromId, toId)
+      const ids = unitAt(cur.sections, format, fromId)?.unit.map(({ id }) => id) ?? []
+      const after = ({ sections }: StudioDocument) => sections[sections.findIndex(({ id }) => id === ids.at(-1)) + 1]?.id ?? null
+      if (next !== cur && moveLive(cur.id, ids, after(next))) {
+        commitEdit(cur, cur, { move: [ids, after(cur), after(next)] })
         return
       }
       applyEdit(() => next)
     },
-    [applyEdit, commitEdit, live],
+    [applyEdit, commitEdit, moveLive],
   )
 
   /**
@@ -4989,9 +5015,8 @@ export function StudioProvider({
       const created = { ...blankSection(), ...(role === undefined ? {} : { role }) }
       let added = false
       applyEdit((cur) => {
-        const at = afterId
-          ? cur.sections.findIndex((s) => s.id === afterId) + 1
-          : cur.sections.length
+        const last = unitAt(cur.sections, formatFor(cur.formatId), afterId ?? null)?.unit.at(-1)
+        const at = afterId ? cur.sections.indexOf(last!) + 1 : cur.sections.length
         added = true
         return insertSectionAt(cur, created, at)
       })
@@ -5020,7 +5045,7 @@ export function StudioProvider({
    *  the part it was cut from. In memory only; `joinSectionWithNext` reads it. */
   const splitPairsRef = useRef(new Map<string, string>())
   const splitSection = useCallback(
-    (sectionId: string, at: number, options?: { blankBetween?: boolean }): string | null => {
+    (sectionId: string, at: number, options?: SplitOptions): string | null => {
       const cur = activeDocRef.current
       if (!cur) return null
       let created: string | null = null
@@ -5038,8 +5063,8 @@ export function StudioProvider({
       if (divided === cur || created === null) return null
       // Remembered, so joining these two again is the split undone, with nothing between.
       splitPairsRef.current.set(created, sectionId)
-      if (!options?.blankBetween) {
-        commitEdit(cur, { ...divided, updatedAt: nowIso() })
+      if (options?.arrange || !options?.blankBetween) {
+        commitEdit(cur, { ...(options?.arrange?.(divided, created) ?? divided), updatedAt: nowIso() })
         return created
       }
       const blank = blankSection()
@@ -5063,23 +5088,26 @@ export function StudioProvider({
    * pairs are forgotten, and a join of two old halves keeps them two paragraphs.
    */
   const joinSectionWithNext = useCallback(
-    (sectionId: string): number | null => {
+    (sectionId: string, arrange?: JoinArranged): number | null => {
       const cur = activeDocRef.current
       if (!cur) return null
-      const index = cur.sections.findIndex((section) => section.id === sectionId)
-      const second = index < 0 ? undefined : cur.sections[index + 1]
-      if (!second) return null
-      const writtenApart = splitPairsRef.current.get(second.id) !== sectionId
-      const next = joinSectionWithNextPure(cur, sectionId, { writtenApart })
-      const joined = next.sections[index]
-      if (next === cur || !joined) return null
-      const filed = takesRef.current
-      commitSnapshot(
-        { doc: cur, takes: filed },
-        { doc: { ...next, updatedAt: nowIso() }, takes: refileJoinedTakes(filed, joined, second.id) },
-      )
-      // Where the second section's words now begin: the place the two met.
-      return joined.body.length - second.body.length
+      let filed = takesRef.current
+      // Where the second section's words begin: the place the two met.
+      let seam: number | null = null
+      const join = (doc: StudioDocument, id: string) => {
+        const index = doc.sections.findIndex((section) => section.id === id)
+        const second = index < 0 ? undefined : doc.sections[index + 1]
+        if (!second) return doc
+        const next = joinSectionWithNextPure(doc, id, { writtenApart: splitPairsRef.current.get(second.id) !== id })
+        const joined = next.sections[index]!
+        filed = refileJoinedTakes(filed, joined, second.id)
+        if (id === sectionId) seam = joined.body.length - second.body.length
+        return next
+      }
+      const next = arrange ? arrange(cur, join) : join(cur, sectionId)
+      if (next === cur) return null
+      commitSnapshot({ doc: cur, takes: takesRef.current }, { doc: { ...next, updatedAt: nowIso() }, takes: filed })
+      return seam ?? next.sections.find(({ id }) => id === sectionId)?.body.length ?? null
     },
     [commitSnapshot],
   )
@@ -5088,53 +5116,53 @@ export function StudioProvider({
   // after `restoreSection` below has been built.
   const restoreSectionRef = useRef<(section: Section, atIndex: number) => void>(() => undefined)
   const removeSection = useCallback(
-    (id: string) => {
+    (ids: string | readonly string[]) => {
       // Capture the whole section BEFORE it leaves the document and keep it in the Cuts
       // tray — a removed section is never truly deleted (Charter "nothing is lost"). Read
       // it from the ref (not inside the updater), so this side effect runs exactly once.
+      // A row of a table goes whole, a Cut to each of its parts, all of one moment, which is
+      // what brings them back together (`cutsByRow`, ADR 0258).
       const doc = activeDocRef.current
-      const removed = doc?.sections.find((s) => s.id === id)
-      if (!doc || !removed || !reportHeldBeatIntegrity(doc)) return
+      const format = doc && formatFor(doc.formatId)
+      const row = doc && [ids].flat().flatMap((id) => unitAt(doc.sections, format, id)?.unit ?? [])
+      if (!doc || !row?.length || !reportHeldBeatIntegrity(doc)) return
       const beforeCuts = listCuts(doc.id)
+      const cutAt = nowIso()
+      const title = unitTitle(row[0]!, doc.sections, format)
       try {
-        appendCutVerified(
-          makeCut(
-            doc.id,
-            removed,
-            nowIso(),
-            // Where it sat, so the tray can put it back where the undo toast would.
-            doc.sections.findIndex((section) => section.id === id),
-            heldBeatsForSection(doc, removed.id),
-            rangeCommentsForSection(doc, removed.id),
-            linksForSection(documentLinks(doc), removed.id),
-            passageLinksForSection(doc, removed.id),
-            deliverablesSliceForSection(doc, removed.id),
-            breathMarksForSection(doc, removed.id),
-          ),
-        )
-        const next = removeSectionPure(
+        let next = doc
+        for (const removed of row) {
+          appendCutVerified({
+            ...makeCut(
+              doc.id,
+              removed,
+              cutAt,
+              // Where it sat, so the tray can put it back where the undo toast would.
+              doc.sections.indexOf(removed),
+              heldBeatsForSection(doc, removed.id),
+              rangeCommentsForSection(doc, removed.id),
+              linksForSection(documentLinks(doc), removed.id),
+              passageLinksForSection(doc, removed.id),
+              deliverablesSliceForSection(doc, removed.id),
+              breathMarksForSection(doc, removed.id),
+            ),
+            title,
+          })
           // The birth record goes with its section (ADR 0149) — residue-free, like every
           // other section-keyed sweep in this chain. Stated limit, recorded in the ADR:
           // the Cuts tray does not carry the link, so a tray restore returns the words
           // without it (a whole-document undo returns everything).
-          removeSectionLink(
-            removeDeliverablesForSection(
-              removePassageLinksForSection(
-                removeLinksForSection(
-                  removeBreathMarksForSection(
-                    removeRangeCommentsForSection(removeHeldBeatsForSection(doc, id), id),
-                    id,
-                  ),
-                  id,
-                ),
-                id,
-              ),
-              id,
-            ),
-            id,
-          ),
-          id,
-        )
+          next = [
+            removeHeldBeatsForSection,
+            removeRangeCommentsForSection,
+            removeBreathMarksForSection,
+            removeLinksForSection,
+            removePassageLinksForSection,
+            removeDeliverablesForSection,
+            removeSectionLink,
+            removeSectionPure,
+          ].reduce((left, sweep) => sweep(left, removed.id), next)
+        }
         const filed = takesRef.current
         commitSnapshot(
           { doc, takes: filed, cuts: beforeCuts },
@@ -5156,13 +5184,12 @@ export function StudioProvider({
       // One removal, one toast (`notices-that-pass.md` steps 2 and 4): its Undo puts the
       // section back where it stood, the way Edit ▸ Undo and the Cuts tray also can, so it
       // passes on the common clock and the next toast replaces it.
-      const atIndex = doc.sections.findIndex((section) => section.id === id)
       setNotice({
         ...infoNotice('Section and its attached records moved to Cuts.'),
         action: {
           label: 'Undo',
           run: () => {
-            if (activeDocRef.current?.id === doc.id) restoreSectionRef.current(removed, atIndex)
+            if (activeDocRef.current?.id === doc.id) restoreSectionRef.current(row[0]!, doc.sections.indexOf(row[0]!))
           },
         },
       })
@@ -5171,28 +5198,35 @@ export function StudioProvider({
   )
 
   /**
-   * Put a cut section back in the document with every record its Cut holds, and take the Cut out
-   * of the tray: one step. Answers with why when it cannot, and then nothing has changed.
+   * Put what one removal took back in the document, with every record its Cuts hold, and take the
+   * Cuts out of the tray: one step. Answers with why when it cannot, and then nothing has changed.
    */
   const putSectionBack = useCallback(
-    (doc: StudioDocument, section: Section, atIndex: number, cut: Cut | undefined): string | null => {
+    (doc: StudioDocument, parts: readonly (Pick<Cut, 'section' | 'atIndex'> & Partial<Cut>)[]): string | null => {
       const beforeCuts = listCuts(doc.id)
-      let back = insertSectionAt(doc, section, atIndex)
-      const bring = (records: string, held: boolean, next: StudioDocument): string | null => {
-        const clash = held && next === back
+      let back = doc
+      let stopped: string | null = null
+      const bring = (records: string, held: boolean, next: StudioDocument) => {
+        if (held && next === back) stopped ??= `This Cut was not restored because its ${records} identities conflict.`
         back = next
-        return clash ? `This Cut was not restored because its ${records} identities conflict.` : null
       }
-      const stopped =
-        bring('Held Beat', !!cut?.heldBeats?.length, restoreHeldBeats(back, section.id, cut?.heldBeats ?? [])) ??
-        bring('comment', !!cut?.comments?.length, restoreRangeComments(back, section.id, cut?.comments ?? [])) ??
-        bring('breath-mark', !!cut?.breathMarks?.length, restoreBreathMarks(back, section.id, cut?.breathMarks ?? [])) ??
-        bring('source-link', !!cut?.links?.length, restoreLinks(back, section.id, cut?.links ?? [])) ??
-        bring('passage-link', !!cut?.passageLinks?.length, restorePassageLinks(back, section.id, cut?.passageLinks ?? [])) ??
-        bring('deliverable', cut?.deliverables !== undefined, restoreDeliverables(back, section.id, cut?.deliverables))
+      // Back where it was, when the Cut recorded a position; at the end when it did not,
+      // which is every Cut taken before this was recorded (N10).
+      let at = outsideRows(doc.sections, formatFor(doc.formatId), parts[0]!.atIndex ?? doc.sections.length)
+      for (const { section, heldBeats = [], comments = [], breathMarks = [], links = [], passageLinks = [], deliverables } of parts) {
+        back = insertSectionAt(back, section, at)
+        at += 1
+        bring('Held Beat', heldBeats.length > 0, restoreHeldBeats(back, section.id, heldBeats))
+        bring('comment', comments.length > 0, restoreRangeComments(back, section.id, comments))
+        bring('breath-mark', breathMarks.length > 0, restoreBreathMarks(back, section.id, breathMarks))
+        bring('source-link', links.length > 0, restoreLinks(back, section.id, links))
+        bring('passage-link', passageLinks.length > 0, restorePassageLinks(back, section.id, passageLinks))
+        bring('deliverable', deliverables !== undefined, restoreDeliverables(back, section.id, deliverables))
+      }
       if (stopped) return stopped
+      const left = beforeCuts.filter(({ id }) => !parts.some((part) => part.id === id))
       try {
-        if (cut) removeCutVerified(cut.id)
+        if (left.length < beforeCuts.length) replaceCutsVerifiedAtomic(doc.id, left)
       } catch {
         return 'This Cut remains in the tray because its restore could not be verified.'
       }
@@ -5201,21 +5235,31 @@ export function StudioProvider({
         { doc, takes: filed, cuts: beforeCuts },
         { doc: { ...back, updatedAt: nowIso() }, takes: filed, cuts: listCuts(doc.id) },
       )
-      if (cut) bumpCuts()
+      bumpCuts()
       setNotice(infoNotice('Section and its attached records restored from Cuts.'))
       return null
     },
-    [commitSnapshot, bumpCuts, listCuts, removeCutVerified],
+    [commitSnapshot, bumpCuts, listCuts, replaceCutsVerifiedAtomic],
+  )
+
+  /** Everything one removal took, in its order, less what is on the page. */
+  const removedWith = useCallback(
+    (doc: StudioDocument, cut: Cut) =>
+      listCuts(doc.id)
+        .filter((one) => one.cutAt === cut.cutAt && !doc.sections.some(({ id }) => id === one.section.id))
+        .reverse(),
+    [listCuts],
   )
 
   const restoreSection = useCallback(
     (section: Section, atIndex: number) => {
       const cur = activeDocRef.current
       if (!cur || cur.sections.some((existing) => existing.id === section.id)) return
-      const stopped = putSectionBack(cur, section, atIndex, listCuts(cur.id).find((cut) => cut.section.id === section.id))
+      const cut = listCuts(cur.id).find((one) => one.section.id === section.id)
+      const stopped = putSectionBack(cur, cut ? removedWith(cur, cut) : [{ section, atIndex }])
       if (stopped) setNotice(errorNotice(stopped))
     },
-    [putSectionBack, listCuts],
+    [putSectionBack, removedWith, listCuts],
   )
   useEffect(() => {
     restoreSectionRef.current = restoreSection
@@ -6066,7 +6110,7 @@ export function StudioProvider({
         filedCuts = rebaseChange(here.cuts, from.cuts, to.cuts)
         filedProject = here.project && from.project && to.project ? rebaseChange(here.project, from.project, to.project) : here.project
         ownChangesRef.current.set(here, { from: to, to: from, move })
-        if (move) live.moveSection(current.id, move[0], move[back ? 1 : 2])
+        if (move) moveLive(current.id, move[0], move[back ? 1 : 2])
       }
       try {
         if (JSON.stringify(here.cuts) !== JSON.stringify(filedCuts)) {
@@ -6114,7 +6158,7 @@ export function StudioProvider({
       bumpCuts()
       syncUndoFlags()
     },
-    [nextStep, syncUndoFlags, bumpCuts, projectOf, writeProject, listCuts, replaceCutsVerifiedAtomic, writeTakes, live, markDirty],
+    [nextStep, syncUndoFlags, bumpCuts, projectOf, writeProject, listCuts, replaceCutsVerifiedAtomic, writeTakes, live, moveLive, markDirty],
   )
   const undo = useCallback(() => travel(true), [travel])
   const redo = useCallback(() => travel(false), [travel])
@@ -6502,7 +6546,7 @@ export function StudioProvider({
   // The Cuts tray reader. Like `versions`, it re-reads the store whenever `cutsRev`
   // changes (a record/restore/clear), so the Cuts tab always shows the current tray.
   const cuts = useCallback(
-    (docId: string): Cut[] => listCuts(docId),
+    (docId: string): Cut[] => cutsByRow(listCuts(docId)),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- cutsRev is a memo-bust key
     [cutsRev],
   )
@@ -6520,11 +6564,9 @@ export function StudioProvider({
       if (doc.sections.some((section) => section.id === cut.section.id)) {
         return 'This Cut was not restored because its Section identity already exists.'
       }
-      // Back where it was, when the Cut recorded a position; at the end when it did not,
-      // which is every Cut taken before this was recorded (N10).
-      return putSectionBack(doc, cut.section, cut.atIndex ?? doc.sections.length, cut)
+      return putSectionBack(doc, removedWith(doc, cut))
     },
-    [putSectionBack, listCuts],
+    [putSectionBack, removedWith, listCuts],
   )
 
   const activeFormat = useMemo(

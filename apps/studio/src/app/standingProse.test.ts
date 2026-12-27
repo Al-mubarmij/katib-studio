@@ -200,14 +200,14 @@ const TABLE: StandingNoteRow[] = [
   },
   {
     file: 'apps/studio/src/pages/editor/InspectorTab.tsx',
-    line: 963,
+    line: 966,
     classes: 'w-note ed-insp-note-blurb',
     reason:
       'The declared note’s own one-sentence description, straight from the pack (`PublishRecipe.sectionNote.blurb`, ADR 0195) — the field-caption shape the Brief’s `field.help` row above already licenses, beside the field it names.',
   },
   {
     file: 'apps/studio/src/pages/editor/InspectorTab.tsx',
-    line: 1573,
+    line: 1576,
     classes: 'w-note ed-insp-note',
     reason:
       'The clock method line — ADR 0034 §5’s own named example of a value qualifier that stays. It states two clocks on a spoken Format and the reading one alone on a written Format (ADR 0169); either way it qualifies the value beside it.',
@@ -274,7 +274,7 @@ const TABLE: StandingNoteRow[] = [
   },
   {
     file: 'apps/studio/src/pages/editor/InspectorTab.tsx',
-    line: 1701,
+    line: 1704,
     classes: 'w-note ed-insp-note',
     reason:
       'Whose limit the Length row above it counts against (ADR 0208) — the same value-qualifier shape as the clock method line, and the fact that makes the number readable as somebody else’s rule rather than the studio’s opinion.',
@@ -358,19 +358,19 @@ const TABLE: StandingNoteRow[] = [
   },
   {
     file: 'apps/studio/src/pages/preferences/PreferencesWindow.tsx',
-    line: 146,
+    line: 142,
     classes: 'w-note pw-choice-blurb',
     reason: 'A radio option’s own one-line caption — Preferences IS destination 2 (ADR 0034), not an instance of the violation.',
   },
   {
     file: 'apps/studio/src/pages/preferences/PreferencesWindow.tsx',
-    line: 226,
+    line: 222,
     classes: 'w-note pw-note',
     reason: 'The pace field’s own hint — Preferences is destination 2 by design.',
   },
   {
     file: 'apps/studio/src/pages/preferences/PreferencesWindow.tsx',
-    line: 227,
+    line: 223,
     classes: 'w-note pw-note',
     reason: 'The pace field’s own citation — Preferences is destination 2 by design.',
   },

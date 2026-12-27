@@ -1,0 +1,76 @@
+/* A film's frame in the preview, and the steps from shot to shot under it (ADR 0258; drawing 04). */
+.feed-film {
+  position: relative;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  inline-size: 100%;
+  max-inline-size: 18rem;
+  margin-inline: auto;
+  aspect-ratio: 9 / 16;
+  padding: var(--w-space-4);
+  border-radius: var(--w-radius-card);
+  background-color: var(--w-surface-sunken);
+}
+.feed-film p {
+  margin: 0;
+  max-inline-size: 100%;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.feed-film__words {
+  overflow: hidden;
+  max-block-size: 70%;
+  font-size: var(--w-text-title);
+  text-align: center;
+}
+.feed-film__foot {
+  position: absolute;
+  inset-inline: var(--w-space-4);
+  inset-block-end: var(--w-space-8);
+  overflow: auto;
+  max-block-size: 60%;
+  text-align: center;
+  background-color: inherit;
+}
+.feed-film .feed-film__tap {
+  inline-size: fit-content;
+  margin-inline: auto;
+  padding: var(--w-space-1) var(--w-space-3);
+  border: 1px solid var(--w-line-strong);
+  border-radius: var(--w-radius-full);
+  color: var(--w-ink-primary);
+}
+.feed-steps {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  inline-size: 100%;
+  max-inline-size: 18rem;
+  margin-inline: auto;
+  color: var(--w-ink-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.feed-step {
+  display: grid;
+  place-items: center;
+  inline-size: 32px;
+  block-size: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--w-radius-control);
+  background: none;
+  color: inherit;
+}
+.feed-step:hover:not([aria-disabled]) {
+  color: var(--w-ink-primary);
+}
+.feed-step[aria-disabled] {
+  opacity: 0.4;
+}
+@media (pointer: coarse) {
+  .feed-step {
+    inline-size: var(--w-touch-target);
+    block-size: var(--w-touch-target);
+  }
+}

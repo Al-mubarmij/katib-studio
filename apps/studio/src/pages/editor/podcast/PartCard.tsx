@@ -5,14 +5,13 @@
  * Precedent: `reference/patterns/a-planned-length.md` (Rundown Creator's Est. Duration beside the
  * time the words take; Rundown Studio's length typed in its place).
  */
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
+import { useId } from 'react'
 import {
   formatLength,
   heldBeatSecondsIn,
   lengthIsApart,
   partLength,
   plansLengths,
-  readLength,
   SAID,
   saidOf,
   setPlannedSeconds,
@@ -24,10 +23,10 @@ import {
   type StudioDocument,
 } from '@katib/core'
 import { ChoiceRow, FactRow, OptionList } from '@/shared/phone/controls'
-import { FailedLine } from '@/shared/NoticeToast'
 import { useWrites } from '@/shared/projectLimit'
 import { useStudio } from '@/features/session/StudioProvider'
 import { speaksTheInterface, toolButton } from '../canvas/sectionTools'
+import { LengthField } from '../typeViews/LengthField'
 import type { TypeOnPage, TypeParts, TypeRowProps } from '../typeParts'
 
 const CHOICES = (Object.keys(SAID) as Said[]).map((id) => ({ id, label: SAID[id] }))
@@ -102,107 +101,6 @@ function SaidPage({ document, format, section, pop }: TypeRowProps & { pop: () =
         if (how === 'tap') pop()
       }}
     />
-  )
-}
-
-interface LengthFieldProps {
-  id: string
-  label: string
-  planned: number | undefined
-  placeholder: string
-  /** A row of the card, a row of a phone's Properties, or a cell of the run of show, which has the
-   *  field only while a length is typed in it. */
-  place: 'card' | 'phone' | 'cell'
-  onKeep: (seconds: number | null) => void
-  /** A cell's: the length is kept or put back, by a key or by leaving it. */
-  onDone?: (byKey: boolean) => void
-}
-
-/** The length typed. Return or leaving the field keeps it, Escape puts it back (Rundown Studio). */
-export function LengthField({ id, label, planned, placeholder, place, onKeep, onDone }: LengthFieldProps) {
-  const edits = useWrites()
-  const phone = place === 'phone'
-  const cell = place === 'cell'
-  const field = useRef<HTMLInputElement>(null)
-  useEffect(() => {
-    if (cell) field.current?.focus()
-  }, [cell])
-  const shown = planned === undefined ? '' : formatLength(planned)
-  const [typed, setTyped] = useState<string | null>(null)
-  const [refused, setRefused] = useState(false)
-  const keep = (byKey: boolean) => {
-    if (typed === null) return onDone?.(byKey)
-    const seconds = typed.trim() === '' ? null : readLength(typed)
-    if (seconds === null && typed.trim() !== '') return setRefused(true)
-    setTyped(null)
-    setRefused(false)
-    if (typed.trim() !== shown) onKeep(seconds)
-    onDone?.(byKey)
-  }
-  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.nativeEvent.isComposing) return
-    if (event.key === 'Enter') {
-      event.preventDefault()
-      keep(true)
-      if (phone) event.currentTarget.blur()
-    } else if (event.key === 'Escape' && (cell || typed !== null)) {
-      // The field's own Escape, before a lens or a sheet takes it.
-      event.preventDefault()
-      event.stopPropagation()
-      setTyped(null)
-      setRefused(false)
-      onDone?.(true)
-    }
-  }
-  const input = (
-    <input
-      ref={field}
-      id={id}
-      aria-label={cell ? label : undefined}
-      className={phone ? 'phone-properties__number-field' : 'w-value ed-insp-number'}
-      type="text"
-      autoComplete="off"
-      enterKeyHint="done"
-      dir="ltr"
-      placeholder={placeholder}
-      value={typed ?? shown}
-      aria-invalid={refused || undefined}
-      aria-describedby={refused ? `${id}-refused` : undefined}
-      onFocus={(event) => event.target.select()}
-      onBlur={() => keep(false)}
-      onKeyDown={onKeyDown}
-      {...edits.type((event) => {
-        setTyped(event.target.value)
-        setRefused(false)
-      })}
-    />
-  )
-  const said = <FailedLine id={`${id}-refused`} className="ed-insp-note" why={refused && 'Type a length like 8 or 8:30.'} />
-  if (cell)
-    return (
-      <>
-        {input}
-        {said}
-      </>
-    )
-  if (phone)
-    return (
-      <li className="phone-item phone-item--1">
-        <label className="phone-item__main phone-properties__number" htmlFor={id}>
-          <span className="phone-item__line1">{label}</span>
-          {input}
-        </label>
-        {said}
-      </li>
-    )
-  return (
-    <>
-      <div className="ed-insp-row">
-        <label className="w-label ed-insp-key" htmlFor={id}>{label}</label>
-        <span className="w-value ed-insp-val">{input}</span>
-      </div>
-      {said}
-    </>
   )
 }
 

@@ -62,12 +62,8 @@ import {
   type TextSizeId,
   type ThemeChoice,
 } from '@/features/preferences/preferences'
-import {
-  formatStorageEstimate,
-  storagePersistedSentence,
-  type StorageEstimateResult,
-} from '@/shared/persistence/storagePersistence'
-import { describeAutomaticBackup } from '@/shared/persistence/backupFolderStore'
+import { type StorageEstimateResult } from '@/shared/persistence/storagePersistence'
+import { describeAutomaticBackup, formatStorageEstimate, storagePersistedSentence } from './backupFacts'
 import { useStudioStorage } from '@/shared/persistence/studioStorage'
 
 /**

@@ -8,13 +8,13 @@ import {
   isPackagingEmpty,
   packagingOf,
   primaryOptionText,
-  remapPackaging,
   setPackagingText,
   setPrimaryPackagingOption,
   updatePackagingOption,
   videoPromise,
   type Packaging,
 } from './packaging'
+import { remapPackaging } from './newIds'
 import {
   appendToDescription,
   chapterFindings,

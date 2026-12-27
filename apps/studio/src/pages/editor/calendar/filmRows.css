@@ -1,0 +1,314 @@
+/*
+ * A film's shots and a day's stories on the page (ADR 0258; drawings 04 and 06). Where there is room the
+ * page is a grid, a cell to a column; where there is not, each row is a block, its cells one under
+ * another. Fetched with a Campaign.
+ */
+
+/* ---- everywhere ---- */
+.pc-editor[contenteditable] > .pc-section.tr-cell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  margin-block: 0;
+  padding: 0;
+}
+.tr-cell.is-untitled .pc-heading {
+  display: none;
+}
+.pc-editor .tr-cell .pc-para {
+  margin: 0;
+  padding: 0;
+  max-inline-size: none;
+  font-size: calc(var(--w-reading-size) * var(--tr-size, 1));
+  line-height: 1.7;
+}
+/* A press anywhere in a cell is a press on its words. */
+.pc-editor .tr-cell .pc-para:last-child {
+  flex: 1;
+}
+.pc-editor .tr-cell--1 .pc-para {
+  --tr-size: 0.88;
+  color: var(--w-ink-secondary);
+}
+.pc-editor .tr-cell--2 .pc-para {
+  font-weight: 650;
+}
+/* A cell with nothing in it says so with a dash, until the caret is there. */
+.tr-cell.is-empty:not(.is-caret) .pc-para:last-child::before {
+  content: '—';
+  content: '—' / '';
+  font-weight: var(--w-weight-regular);
+  color: var(--w-ink-secondary);
+}
+.tr-start {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: var(--w-font-ui);
+  font-variant-numeric: tabular-nums;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.pc-editor:not([contenteditable='true']) .tr-start {
+  cursor: default;
+}
+.tr-start__at {
+  color: var(--w-ink-primary);
+  font-size: var(--w-text-body-sm);
+}
+.tr-start__for {
+  color: var(--w-ink-secondary);
+  font-size: var(--w-text-caption);
+}
+.tr-start:hover .tr-start__at {
+  color: var(--w-accent-nile);
+}
+.tr-heads,
+.tr-totals {
+  margin: 0;
+  font-family: var(--w-font-ui);
+  color: var(--w-ink-secondary);
+  user-select: none;
+}
+:is(.tr-time, .tr-cell)[data-side='rtl'] {
+  direction: rtl;
+}
+:is(.tr-time, .tr-cell)[data-side='ltr'] {
+  direction: ltr;
+}
+
+/* ---- a block to a row ---- */
+.tr-heads {
+  display: none;
+}
+.tr-totals {
+  padding-block-end: var(--w-space-3);
+  font-size: var(--w-text-body-sm);
+}
+.tr-time {
+  display: flex;
+  align-items: center;
+  margin-block-start: var(--w-space-4);
+  padding-block: var(--w-space-3) var(--w-space-1);
+  border-block-start: 1px solid var(--w-line-hairline);
+}
+.tr-head + .tr-time {
+  margin-block-start: 0;
+}
+.tr-name {
+  flex: 1;
+}
+.tr-start {
+  inline-size: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.tr-start :is(.tr-start__at, .tr-start__for) {
+  color: var(--w-ink-secondary);
+  font-size: var(--w-text-body-sm);
+}
+.pc-editor:not(.ProseMirror-focused) .tr-more {
+  display: none;
+}
+.tr-more {
+  flex: none;
+  inline-size: var(--w-touch-target);
+  block-size: var(--w-touch-target);
+  margin-block: calc(-1 * var(--w-space-3));
+  margin-inline-end: calc(-1 * var(--w-space-3));
+  padding: 0;
+  border: 0;
+  border-radius: var(--w-radius-control);
+  background: none;
+  color: var(--w-ink-secondary);
+}
+.pc-editor[contenteditable] > .pc-section.tr-cell {
+  padding-block: var(--w-space-1);
+}
+.pc-editor[contenteditable] > .pc-section.tr-cell:not(.tr-cell--1) {
+  display: grid;
+  grid-template-columns: 6rem minmax(0, 1fr);
+  column-gap: var(--w-space-3);
+}
+.tr-cell:not(.tr-cell--1) > * {
+  grid-column: 2;
+}
+.tr-cell:not(.tr-cell--1)::before {
+  content: attr(data-label);
+  content: attr(data-label) / '';
+  grid-row: 1 / span 40;
+  padding-block-start: 0.3em;
+  font-family: var(--w-font-ui);
+  font-size: var(--w-text-meta);
+  line-height: 1.4;
+  color: var(--w-ink-secondary);
+}
+/* A cell with nothing in it is there to write in while the caret is in its row. */
+.pc-editor:not(.ProseMirror-focused) > .pc-section.tr-cell.is-empty:not(.is-shown),
+.pc-editor > .pc-section.tr-cell.is-empty:not(.is-row, .is-shown) {
+  display: none;
+}
+/* The row's own ⋯ is in the line of its time. */
+.ed-root--compact .tr-cell.is-untitled .pc-heading-line {
+  display: none;
+}
+
+/* The row's two buttons stand past its end, one over the other, while the caret or a pointer is in it. */
+.ed-root:not(.ed-root--compact) {
+  .tr-cell.is-untitled .pc-heading-line {
+    display: contents;
+  }
+  .tr-cell .ed-section-tools {
+    position: absolute;
+    inset-block-start: var(--w-space-1);
+    inset-inline-start: 100%;
+    flex-direction: column;
+    margin: 0;
+  }
+  .tr-cell .ed-section-tools > .ed-chip,
+  .tr-cell:not(.is-last) .ed-section-tools {
+    display: none;
+  }
+  .tr-cell.is-row .ed-section-tools {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+/* ---- columns ---- */
+@container (inline-size >= 36rem) {
+  .ed-root:not(.ed-root--compact) {
+    .ed-column:has(.tr-head) {
+      max-inline-size: 68rem;
+    }
+    .pc-editor:has(> .tr-head) {
+      --tr-size: 0.9;
+      display: grid;
+      grid-template-columns: 4.75rem repeat(2, minmax(0, 1fr)) minmax(0, 1.15fr);
+      align-content: start;
+    }
+    .pc-editor:has(> .tr-cell--4) {
+      grid-template-columns: 4rem repeat(4, minmax(0, 1fr));
+    }
+    .pc-editor:has(> .tr-head[data-side='rtl']) {
+      direction: rtl;
+    }
+    .pc-editor:has(> .tr-head[data-side='ltr']) {
+      direction: ltr;
+    }
+    .pc-editor:has(> .tr-head) > :not(.tr-head, .tr-time, .tr-cell) {
+      grid-column: 1 / -1;
+    }
+    .pc-editor:has(> .tr-head[data-page='rtl']) > :not(.tr-head, .tr-time, .tr-cell) {
+      direction: rtl;
+    }
+    .pc-editor:has(> .tr-head[data-page='ltr']) > :not(.tr-head, .tr-time, .tr-cell) {
+      direction: ltr;
+    }
+    :is(.tr-head, .tr-heads) {
+      display: grid;
+      grid-column: 1 / -1;
+      grid-template-columns: subgrid;
+    }
+    .tr-col {
+      padding: 0 var(--w-space-3) var(--w-space-3);
+      font-size: var(--w-text-caption);
+      text-align: start;
+    }
+    .tr-totals {
+      display: none;
+    }
+    .pc-editor[contenteditable] > :is(.tr-time, .tr-cell.tr-cell, .tr-cell.tr-cell.is-empty) {
+      display: flex;
+      align-items: stretch;
+      margin: 0;
+      padding: 0;
+      border-block-start: 1px solid var(--w-line-hairline);
+    }
+    .tr-time {
+      grid-column: 1;
+    }
+    .tr-cell--1 {
+      grid-column: 2;
+    }
+    .tr-cell--2 {
+      grid-column: 3;
+    }
+    .tr-cell--3 {
+      grid-column: 4;
+    }
+    .tr-cell--4 {
+      grid-column: 5;
+    }
+    .tr-cell::before {
+      content: none;
+    }
+    .tr-cell .pc-para {
+      padding-inline: var(--w-space-3);
+    }
+    .tr-cell .pc-para:nth-child(2) {
+      padding-block-start: var(--w-space-3);
+    }
+    .tr-cell .pc-para:last-child {
+      padding-block-end: var(--w-space-3);
+    }
+    /* A title of the writer's own stands over the words. */
+    .tr-cell:not(.is-untitled) .pc-heading-line {
+      padding: var(--w-space-3) var(--w-space-3) 0;
+    }
+    .tr-name {
+      display: flex;
+    }
+    .tr-start {
+      display: grid;
+      align-content: start;
+      justify-items: start;
+      padding: var(--w-space-3);
+    }
+    .tr-start__at {
+      line-height: calc(var(--w-reading-size) * 0.9 * 1.7);
+      color: var(--w-ink-primary);
+    }
+    .tr-start__for {
+      font-size: var(--w-text-caption);
+    }
+    /* The row the caret is in. */
+    .pc-editor > .is-row {
+      background-color: var(--w-surface-sunken);
+    }
+  }
+}
+
+/* The row's two fields in the Inspector. */
+.ed-insp-number[id='row-seconds'] {
+  border-block-end-color: var(--w-line-strong);
+  border-radius: 0;
+}
+.tr-sayer {
+  text-align: right;
+}
+
+/* A row in the hand. Off the page it has none of the page's own rules. */
+.row-lifted > :is(.tr-time, .tr-cell) {
+  margin: 0;
+  border: 0;
+}
+.row-lifted .ed-section-tools,
+.row-lifted.in-columns > .tr-cell::before {
+  display: none;
+}
+.row-lifted.in-columns .tr-cell .pc-para {
+  --tr-size: 0.9;
+  padding: 0 var(--w-space-3);
+}
+.row-lifted.in-columns .tr-cell .pc-para:nth-child(2) {
+  padding-block-start: var(--w-space-3);
+}
+.row-lifted.in-columns .tr-start {
+  display: grid;
+  justify-items: start;
+  padding: var(--w-space-3);
+}

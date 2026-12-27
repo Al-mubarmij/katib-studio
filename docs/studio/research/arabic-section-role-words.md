@@ -160,6 +160,8 @@ A Campaign's posts brought eleven parts of their own. X's and Path Social's page
 | Seen (a scene) | المشهد | Good | Kapwing's Arabic script page, kapwing.com/ar/ai/video-script-generator ("مشاهد الفيديو") |
 | On screen | النص الظاهر على الشاشة | The studio's own | Already printed by the hand-off, `packages/packs/src/publishChrome.ts` |
 | Said | ما يُقال | The studio's own | Already printed on a guest's sheet, `packages/packs/src/podcast.ts` |
+| Shot | اللقطة | Good | `arabic-video-script-structure.md` F16 («اللقطة الافتتاحية», «لقطة مفاجئة»); the video's shot list prints it already |
+| Story | القصة | Settled | Canva's page above («أو قصة») |
 | To tap | الملصق | Good | Path Social's Arabic page on Instagram's stickers, pathsocial.com/ar (title: "Instagram الملصقات") |
 | On the picture | النص على الصورة | Composition | No Arabic source named it. It follows the hand-off's "الكلمات التي تُكتب على الصورة المصغّرة" |
 | Words | النص | Settled | An ordinary word |

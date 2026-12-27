@@ -154,6 +154,8 @@ export function planCanvasPatch(
   prev: CanvasSnapshot,
   next: PatchSource,
   opts: DocToProseOptions = {},
+  /** Others are writing on this page: what only came or went is never worth taking theirs for. */
+  shared = false,
 ): CanvasPatch {
   const ops: CanvasPatchOp[] = []
   const touched = new Set<string>()
@@ -223,7 +225,7 @@ export function planCanvasPatch(
     }
   })
 
-  if (churn > churnAllowance(next.sections.length)) return rebuild()
+  if (churn > churnAllowance(next.sections.length) && !(shared && ops.every(({ kind }) => kind !== 'move'))) return rebuild()
   return { ops, rebuild: false, touched, next }
 }
 
@@ -458,4 +460,19 @@ export function buildCanvasPatch(
   if (hold && caretSurvives(patch, hold.id)) restoreCaret(tr, hold)
   else if (hold && caretStaysInSection(patch, hold.id)) parkCaretInSection(tr, hold.id)
   return finished()
+}
+
+/**
+ * A plan's moves as a shared project's server makes them, one section at a time: each before the next
+ * section the page has, the last of them first, so that parts moving together (a film's row, ADR 0258)
+ * each go before one already in its place.
+ */
+export function movesOf({ ops, next }: CanvasPatch, page: CanvasSnapshot): { sectionId: string; before: string | null }[] {
+  const moves: { sectionId: string; before: string | null }[] = []
+  let before: string | null = null
+  for (const { id } of [...next.sections].reverse()) {
+    if (ops.some((op) => op.kind === 'move' && op.id === id)) moves.push({ sectionId: id, before })
+    if (page.sections.some((section) => section.id === id)) before = id
+  }
+  return moves
 }

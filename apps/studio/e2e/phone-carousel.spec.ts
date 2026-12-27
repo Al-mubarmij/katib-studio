@@ -38,6 +38,8 @@ async function open(page: Page, language: keyof typeof CAROUSEL) {
   await page.locator('.cal-dot-day[data-day="2027-03-08"]').tap()
   await page.locator('.cal-phone [data-post]').filter({ has: page.getByText(CAROUSEL[language].title, { exact: true }) }).first().tap()
   await expect(rows(page)).toHaveCount(7)
+  // A finger that opened the page is not back on it at once: the two would be one double tap.
+  await page.waitForTimeout(600)
 }
 const more = async (page: Page, row: string) => {
   const menu = await openDocumentMore(page)

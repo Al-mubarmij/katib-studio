@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { reorderSections, type Section, type StudioDocument } from './document'
-import { isOnlyItsKind, partTitle, rowNumber, rowsCounted, withRowsNamed } from './numberedRows'
+import { isOnlyItsKind, partTitle, rowsCounted, withRowsNamed } from './numberedRows'
 import { meaningOf, setPartNote } from './partNotes'
 import { joinSectionWithNext, splitSectionAt } from './sectionSplit'
 import { startRowAt } from './startRow'
@@ -23,9 +23,9 @@ describe('parts written as numbered rows (ADR 0258)', () => {
   const three = doc(slide('a', 'One'), slide('b', 'Two'), CAPTION, slide('d', 'Three'))
 
   it('are counted among their own kind, and every number follows a move', () => {
-    expect(three.sections.map((section) => rowNumber(three.sections, section))).toEqual([1, 2, 1, 3])
-    const moved = reorderSections(three, 'd', 'a')
-    expect(['d', 'a', 'b'].map((id) => rowNumber(moved.sections, { id, role: 'slide' }))).toEqual([1, 2, 3])
+    const named = ({ sections }: StudioDocument) => Object.fromEntries(sections.map((section) => [section.id, partTitle(section, sections, FORMAT)]))
+    expect(named(three)).toEqual({ a: 'Slide 1', b: 'Slide 2', c: 'Caption', d: 'Slide 3' })
+    expect(named(reorderSections(three, 'd', 'a'))).toEqual({ d: 'Slide 1', a: 'Slide 2', b: 'Slide 3', c: 'Caption' })
   })
 
   it('are called by their number in a list, unless they have a title of their own', () => {

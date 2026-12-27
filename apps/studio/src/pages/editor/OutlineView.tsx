@@ -15,7 +15,9 @@ import {
   formatMinutes,
   isSpokenSurface,
   partLength,
-  partTitle,
+  saidOf,
+  unitsOf,
+  unitTitle,
   plansLengths,
   sectionMinutes,
   readTotal,
@@ -23,6 +25,7 @@ import {
   sectionReadOf,
   type Format,
   type PartLength,
+  type Section,
   type SectionRead,
   type StudioDocument,
 } from '@katib/core'
@@ -153,20 +156,26 @@ export function OutlineView({ document: activeDocument, format: activeFormat, ma
 
   const rows = useMemo<Row[]>(() => {
     const linkedBy = new Map(coverage.sections.map((entry) => [entry.sectionId, entry.materialIds]))
-    return sections.map((section, index) => ({
-      section,
-      index,
-      label: partTitle(section, sections, activeFormat) || 'Untitled section',
-      role: marker(section),
-      line: openingLine(section.body),
-      words: countWords(section.body),
-      minutes: sectionMinutes(activeDocument, section, tempo, activeFormat),
-      part: plansLengths(activeFormat) ? partLength(section, activeFormat, tempo) : undefined,
-      read: sectionReadOf(section),
-      sources: (linkedBy.get(section.id) ?? []).map((id) => titles.get(id) ?? 'Untitled material'),
-      needs: needsInWords(section),
-      keywords: section.threads ?? [],
-    }))
+    // A table's row is one line here, with what its parts hold together.
+    return unitsOf(sections, activeFormat).map((unit, index) => {
+      const section = unit[0]!
+      const said = unit.find((part) => saidOf(part, activeFormat) !== null) ?? section
+      const each = <T,>(of: (part: Section) => readonly T[]) => [...new Set(unit.flatMap(of))]
+      return {
+        section,
+        index,
+        label: unitTitle(section, sections, activeFormat) || 'Untitled section',
+        role: unit.length > 1 ? '' : marker(section),
+        line: openingLine(unit.find(({ body }) => body.trim())?.body ?? ''),
+        words: unit.reduce((sum, { body }) => sum + countWords(body), 0),
+        minutes: unit.reduce((sum, part) => sum + sectionMinutes(activeDocument, part, tempo, activeFormat), 0),
+        part: plansLengths(activeFormat) ? partLength(said, activeFormat, tempo) : undefined,
+        read: sectionReadOf(said),
+        sources: each((part) => linkedBy.get(part.id) ?? []).map((id) => titles.get(id) ?? 'Untitled material'),
+        needs: unit.map(needsInWords).find((needs) => needs !== null) ?? null,
+        keywords: each(({ threads }) => threads ?? []),
+      }
+    })
   }, [sections, coverage, titles, marker, activeDocument, activeFormat, tempo])
 
   // A column the open format has nothing for is not drawn, even where the writer ticked it:

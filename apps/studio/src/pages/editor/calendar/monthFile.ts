@@ -1,7 +1,8 @@
 /**
  * WHAT A CAMPAIGN PUTS IN THE FOLDER FOR ITS POSTS (ADR 0258): `calendar.csv`, a row for each in the
  * order they go out, for whoever plans in a sheet. Its days are written as the ISO has them, which a
- * spreadsheet reads as days in every country, and its words as the posts have them.
+ * spreadsheet reads as days in every country, and its words as the posts have them. The designer's sheets
+ * are `slidesFile.ts`'s, and the films to shoot `filmsFile.ts`'s.
  */
 import { projectIdOf, toCsv, type StudioDocument } from '@katib/core'
 import { stageOf } from '@katib/core/episodes'
@@ -54,7 +55,7 @@ export function calendarCsv(posts: readonly StudioDocument[], ideas: readonly st
   ])
 }
 
-export const files: NonNullable<TypeParts['files']> = async ({ language, studio }) => {
+export const files: NonNullable<TypeParts['files']> = async ({ language, studio, pace }) => {
   const { activeDocument, activeProject, documents, readDocument } = studio
   const made: Record<string, string> = {}
   const wanted = documents.filter((doc) => projectIdOf(doc) === activeProject?.id && (placeOf(doc.formatId) || doc.formatId === MESSAGE_PAGE.id))
@@ -62,8 +63,10 @@ export const files: NonNullable<TypeParts['files']> = async ({ language, studio 
   const posts = read.filter(({ formatId }) => placeOf(formatId))
   const { slideSheets } = await import('./slidesFile')
   const of = await slideSheets(activeDocument && !posts.includes(activeDocument) ? [...posts, activeDocument] : posts, activeProject, language)
-  if (posts.length === 0) return { files: made, why: { [CALENDAR_FILE]: 'No posts yet.' }, of }
+  const { filmsToShoot } = await import('./filmsFile')
+  const films = await filmsToShoot(posts, activeProject, language, pace)
+  if (posts.length === 0) return { files: made, why: { ...films.why, [CALENDAR_FILE]: 'No posts yet.' }, of }
   const ideas = read.filter(({ formatId }) => formatId === MESSAGE_PAGE.id).flatMap(ideasIn)
   made[CALENDAR_FILE] = calendarCsv(posts, ideas, language.code.startsWith('ar'))
-  return { files: made, of }
+  return { files: { ...made, ...films.files }, ...(films.why && { why: films.why }), of }
 }

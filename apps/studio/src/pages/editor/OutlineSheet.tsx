@@ -46,7 +46,9 @@ import {
   isSpokenSurface,
   openingLine,
   partLength,
-  partTitle,
+  saidOf,
+  unitsOf,
+  unitTitle,
   plansLengths,
   runtimeMinutesForText,
   runtimeTargetOf,
@@ -181,22 +183,26 @@ export function CanvasOutlineSheet({ sections, threads, info, promises, heldBeat
   const headLine = target ? `${length} · Target ${target.minutes} min` : length
   const entries = useMemo<OutlineEntry[]>(
     () =>
-      sections.map((section) => {
+      // A table's row is one line here, with what its parts hold together.
+      unitsOf(sections, activeFormat).map((unit) => {
+        const section = unit[0]!
+        const said = unit.find((part) => saidOf(part, activeFormat) !== null) ?? section
+        const isIn = ({ sectionId }: { sectionId: string }) => unit.some(({ id }) => id === sectionId)
         const facts = info.get(section.id)
-        const promise = promises.find((entry) => entry.sectionId === section.id)
+        const kept = promises.filter(isIn)
         const marks = {
-          setup: (promise?.setups ?? 0) > 0,
-          payoff: (promise?.payoffs ?? 0) > 0,
-          heldBeats: heldBeats.find((entry) => entry.sectionId === section.id)?.count ?? 0,
+          setup: kept.some(({ setups }) => setups > 0),
+          payoff: kept.some(({ payoffs }) => payoffs > 0),
+          heldBeats: heldBeats.filter(isIn).reduce((sum, { count }) => sum + count, 0),
         }
-        const title = partTitle(section, sections, activeFormat)
+        const title = unitTitle(section, sections, activeFormat)
         return {
           id: section.id,
           // A row called by its kind and number has them for its title, so the line does not say them again.
-          line: lineWithRead(facts ? line.words({ ...facts, typeLine: undefined, roleWord: title === section.title.trim() ? facts.roleWord : '' }, marks) : { role: '', tags: [], facts: [] }, section),
+          line: lineWithRead(facts ? line.words({ ...facts, typeLine: undefined, roleWord: title === section.title.trim() ? facts.roleWord : '' }, marks) : { role: '', tags: [], facts: [] }, said),
           title: facts?.label ?? title,
-          opening: openingLine(section.body),
-          length: activeDocument && plansLengths(activeFormat) ? partTime(activeDocument, section, activeFormat, tempo) : spoken ? formatSeconds(runtimeMinutesForText(section.body, tempo) * 60) : `${chromeCount(countWords(section.body))} words`,
+          opening: openingLine(unit.find(({ body }) => body.trim())?.body ?? ''),
+          length: activeDocument && plansLengths(activeFormat) ? partTime(activeDocument, said, activeFormat, tempo) : spoken ? formatSeconds(runtimeMinutesForText(section.body, tempo) * 60) : `${chromeCount(unit.reduce((sum, { body }) => sum + countWords(body), 0))} words`,
         }
       }),
     [sections, info, promises, heldBeats, line, spoken, activeDocument, activeFormat, tempo],
@@ -204,8 +210,8 @@ export function CanvasOutlineSheet({ sections, threads, info, promises, heldBeat
   const { filter } = sheet
   const shown = useMemo(() => {
     if (filter === null) return null
-    return new Set(sections.filter((section) => line.kept(filter, section, info.get(section.id)?.sources.length ?? 0)).map((section) => section.id))
-  }, [filter, sections, info, line])
+    return new Set(unitsOf(sections, activeFormat).filter((unit) => unit.some((section) => line.kept(filter, section, info.get(section.id)?.sources.length ?? 0))).map(([first]) => first!.id))
+  }, [filter, sections, activeFormat, info, line])
   return (
     <OutlineSheet
       {...sheet}

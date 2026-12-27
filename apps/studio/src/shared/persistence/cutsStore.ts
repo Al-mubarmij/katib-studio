@@ -113,6 +113,19 @@ export function makeCut(
   return cut
 }
 
+/** The Cuts a list shows: those of one moment are a row of a table (`removeSection`), and stand as one,
+ *  with the words of all its parts. Each has its own index, so they come in the order they stood. */
+export function cutsByRow(cuts: readonly Cut[]): Cut[] {
+  const rows = new Map<string, Cut>()
+  for (const cut of cuts) {
+    // The newest is first, so each is a part from before the ones already read.
+    const after = rows.get(cut.cutAt)
+    const body = [cut.section.body, after?.section.body].filter(Boolean).join('\n\n')
+    rows.set(cut.cutAt, after ? { ...cut, section: { ...cut.section, body }, preview: previewOf(body) } : cut)
+  }
+  return [...rows.values()]
+}
+
 function readAll(): Record<string, Cut[]> {
   try {
     const raw = localStorage.getItem(CUTS_KEY)

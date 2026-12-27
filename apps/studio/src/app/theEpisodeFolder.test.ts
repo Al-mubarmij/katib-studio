@@ -60,6 +60,7 @@ const madeFor = (document: StudioDocument, code: string | null, pages: StudioDoc
   return files({
     document,
     language: publishLanguageFor(code),
+    pace: {},
     research: (page) => publishFileContent('publish.internal.research', { document: page } as PublishContext),
     studio: { activeProject: project, activeDocument: document, documents, readDocument: (id: string) => Promise.resolve(pages.find((page) => page.id === id)) } as unknown as Parameters<typeof files>[0]['studio'],
   })

@@ -17,6 +17,7 @@ import { formatFor } from '@katib/packs'
 import { asItGoesOut, countPasted, postText } from './asPasted'
 import { useType } from '../typeParts'
 import { digitsOf, sideOfRows } from './slideRows'
+import { Film } from './Film'
 import { SlidePlate, SlideStrip } from './Slides'
 import './feed.css'
 
@@ -24,7 +25,7 @@ interface PostFeedProps {
   document: StudioDocument
   project?: Pick<Project, 'metadata'> | null
   frame: PreviewFrame & { post: PostFrame }
-  /** The part of the page that is selected: a slide of a carousel is the one that shows. */
+  /** The part of the page that is selected: a carousel's slide or a film's shot is the one that shows. */
   section?: string | null
   /** A slide pressed in the strip, or reached there by a key. */
   onPick?: (sectionId: string, how: 'press' | 'key') => void
@@ -128,6 +129,14 @@ export function PostFeed({ document, project, frame: { post }, section: selected
           </div>
         )}
         {room ? <p className="w-meta feed-room">{room}</p> : null}
+      </div>
+    )
+  }
+  if (post.film) {
+    const words = textOf(posts[0])
+    return (
+      <div className="feed">
+        <Film document={out} project={project} film={post.film} caption={words && <Words text={words} fold={post.fold} />} section={selected ?? acts?.caret()?.sectionId} onPick={onPick} />
       </div>
     )
   }

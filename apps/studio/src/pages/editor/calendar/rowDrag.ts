@@ -14,6 +14,10 @@ import { LONG_PRESS_MS } from '@/shared/phone/useLongPress'
 interface RowDrag {
   /** The rows of its kind, in order, the pressed one among them. */
   rows: () => readonly HTMLElement[]
+  /** What a row is made of where it is more than the one element: a table's row, its cells. */
+  partsOf?: (row: HTMLElement) => readonly HTMLElement[]
+  /** The classes the parts are drawn under while they are in the hand. */
+  look?: string
   axis: 'x' | 'y'
   /** A finger lifts it by holding still, since moving scrolls. */
   held?: boolean
@@ -34,7 +38,7 @@ export function placeOver(at: number, others: readonly (readonly [number, number
 }
 
 /** From a press on a row's handle, or on the row itself. */
-export function startRowDrag(press: PointerEvent, row: HTMLElement, { rows, axis, held = false, scroller, onDrop }: RowDrag): void {
+export function startRowDrag(press: PointerEvent, row: HTMLElement, { rows, partsOf = (one) => [one], look = '', axis, held = false, scroller, onDrop }: RowDrag): void {
   if (press.button !== 0 || !press.isPrimary) return
   const finger = press.pointerType !== 'mouse'
   const from = rows().indexOf(row)
@@ -44,7 +48,14 @@ export function startRowDrag(press: PointerEvent, row: HTMLElement, { rows, axis
   let copy: HTMLElement | null = null
   let line: HTMLElement | null = null
   let frame = 0
-  const box = row.getBoundingClientRect()
+  /** The box around everything a row is made of. */
+  const boxOf = (one: HTMLElement) => {
+    const boxes = partsOf(one).map((part) => part.getBoundingClientRect()).filter(({ width }) => width > 0)
+    const [left, top] = [Math.min(...boxes.map((part) => part.left)), Math.min(...boxes.map((part) => part.top))]
+    const [right, bottom] = [Math.max(...boxes.map((part) => part.right)), Math.max(...boxes.map((part) => part.bottom))]
+    return { left, right, top, bottom, width: right - left, height: bottom - top }
+  }
+  const box = boxOf(row)
   const inside = axis === 'x' ? press.clientX - box.left : press.clientY - box.top
 
   const draw = () => {
@@ -53,21 +64,30 @@ export function startRowDrag(press: PointerEvent, row: HTMLElement, { rows, axis
     const others = rows().filter((other) => other !== row)
     const fromRight = axis === 'x' && getComputedStyle(row.parentElement!).direction === 'rtl'
     const edges = others.map((other) => {
-      const { left, right, top, bottom } = other.getBoundingClientRect()
+      const { left, right, top, bottom } = boxOf(other)
       return axis === 'y' ? ([top, bottom] as const) : fromRight ? ([right, left] as const) : ([left, right] as const)
     })
     to = placeOver(at, edges)
     const last = edges.length - 1
     // Between two rows, half way across the space there.
     const there = to === 0 ? edges[0]![0] : to > last ? edges[last]![1] : (edges[to - 1]![1] + edges[to]![0]) / 2
-    const beside = others[Math.min(to, last)]!.getBoundingClientRect()
+    const beside = boxOf(others[Math.min(to, last)]!)
     Object.assign(line.style, axis === 'x' ? { left: `${there - 1}px`, top: `${beside.top}px`, width: '2px', height: `${beside.height}px` } : { top: `${there - 1}px`, left: `${beside.left}px`, height: '2px', width: `${beside.width}px` })
   }
   const lift = () => {
     if (from < 0 || rows().length < 2) return end()
-    copy = row.cloneNode(true) as HTMLElement
-    copy.className += ' row-lifted'
-    copy.removeAttribute('data-section-id')
+    const parts = partsOf(row)
+    const cloned = parts.map((part) => {
+      const made = part.cloneNode(true) as HTMLElement
+      made.removeAttribute('data-section-id')
+      made.removeAttribute('id')
+      const { left, top, width, height } = part.getBoundingClientRect()
+      if (parts.length > 1) Object.assign(made.style, { boxSizing: 'border-box', padding: getComputedStyle(part).padding, position: 'absolute', left: `${left - box.left}px`, top: `${top - box.top}px`, width: `${width}px`, height: `${height}px` })
+      return made
+    })
+    copy = cloned.length > 1 ? document.createElement('div') : cloned[0]!
+    if (cloned.length > 1) copy.append(...cloned)
+    copy.className += ` ${look} row-lifted`
     copy.inert = true
     Object.assign(copy.style, { left: `${box.left}px`, top: `${box.top}px`, width: `${box.width}px`, height: `${box.height}px` })
     copy.dir = getComputedStyle(row).direction

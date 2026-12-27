@@ -1,8 +1,10 @@
 import type { TypeParts } from '../typeParts'
 import { CalendarView } from './CalendarView'
 import { commands } from './commands'
-import { CopyRow, CountsRow, LayoutRow, pane } from './feed'
+import { CopyRow, CountsRow, LayoutRow, pane, shotPage, ShotRow } from './feed'
+import { filmRows } from './filmRows'
 import { PostFacts, PostRows } from './PostFacts'
+import { readout, row } from './rowActs'
 import { slideRows } from './slideRows'
 import { StartPostRow } from './StartPostRow'
 
@@ -12,6 +14,7 @@ export const PARTS: TypeParts = {
     'type.calendar': { title: 'Calendar', View: CalendarView, Facts: PostFacts },
   },
   rows: [
+    { at: 'section', Row: ShotRow },
     { at: 'section-end', Row: StartPostRow },
     { at: 'section-end', Row: CopyRow },
     { at: 'card', Row: LayoutRow },
@@ -19,7 +22,9 @@ export const PARTS: TypeParts = {
     { at: 'document', Row: PostRows },
   ],
   pane,
-  page: slideRows,
+  page: (read) => filmRows(read, shotPage) ?? slideRows(read),
+  row,
+  readout,
   files: (read) => import('./monthFile').then(({ files }) => files(read)),
   commands,
 }

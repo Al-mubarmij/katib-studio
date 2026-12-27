@@ -202,7 +202,13 @@
       "!dist/assets/PostFeed-*.js",
       "!dist/assets/FeedPane-*.js",
       "!dist/assets/PostCounts-*.js",
-      "!dist/assets/slideRows-*.js",
+      "!dist/assets/filmRows-*.js",
+      "!dist/assets/tableRows-*.js",
+      "!dist/assets/speakers-*.js",
+      "!dist/assets/arabicSpelling-*.js",
+      "!dist/assets/ShotRows-*.js",
+      "!dist/assets/LengthField-*.js",
+      "!dist/assets/filmsFile-*.js",
       "!dist/assets/slidesFile-*.js",
       "!dist/assets/PhoneCalendar-*.js",
       "!dist/assets/PhonePostFacts-*.js",
@@ -302,7 +308,7 @@
   {
     "name": "Read lenses chunk (gzip, on demand)",
     "path": "dist/assets/readLenses-*.js",
-    "limit": "19.85 kB",
+    "limit": "20.3 kB",
     "gzip": true
   },
   {
@@ -652,7 +658,7 @@
   {
     "name": "Document's phone screen chunk (gzip, on demand)",
     "path": "dist/assets/documentScreen-*.js",
-    "limit": "3.92 kB",
+    "limit": "3.95 kB",
     "gzip": true
   },
   {
@@ -850,7 +856,7 @@
   {
     "name": "Packaging on a phone chunk (gzip, on demand)",
     "path": "dist/assets/PhonePackaging-*.js",
-    "limit": "5.77 kB",
+    "limit": "5.8 kB",
     "gzip": true
   },
   {
@@ -862,7 +868,7 @@
   {
     "name": "Properties on a phone chunk (gzip, on demand)",
     "path": "dist/assets/propertiesSheet-*.js",
-    "limit": "9.6 kB",
+    "limit": "9.65 kB",
     "gzip": true
   },
   {
@@ -928,7 +934,7 @@
   {
     "name": "Rehearse timings on a phone chunk (gzip, on demand)",
     "path": "dist/assets/phoneRehearsal-*.js",
-    "limit": "1.67 kB",
+    "limit": "1.7 kB",
     "gzip": true
   },
   {
@@ -1252,13 +1258,13 @@
   {
     "name": "Dubbing script chunk (gzip, on demand)",
     "path": "dist/assets/DubbingScriptView-*.js",
-    "limit": "1.72 kB",
+    "limit": "1.75 kB",
     "gzip": true
   },
   {
     "name": "Dubbing script on a phone chunk (gzip, on demand)",
     "path": "dist/assets/PhoneDubbingScript-*.js",
-    "limit": "2 kB",
+    "limit": "2.05 kB",
     "gzip": true
   },
   {
@@ -1502,7 +1508,7 @@
   {
     "name": "The guest's sheet chunk (gzip, on demand)",
     "path": "dist/assets/GuestSheet-*.js",
-    "limit": "4.52 kB",
+    "limit": "4.6 kB",
     "gzip": true
   },
   {
@@ -1577,7 +1583,7 @@
       "!dist/assets/GuestSheet-*.css",
       "!dist/assets/campaignParts-*.css",
       "!dist/assets/PostFeed-*.css",
-      "!dist/assets/slideRows-*.css",
+      "!dist/assets/filmRows-*.css",
       "!dist/assets/facts-*.css"
     ],
     "limit": "41 kB",
@@ -1586,7 +1592,7 @@
   {
     "name": "The Campaign's posts, Help and Arabic chunk (gzip, on demand)",
     "path": "dist/assets/posts-*.js",
-    "limit": "6.2 kB",
+    "limit": "7 kB",
     "gzip": true
   },
   {
@@ -1604,7 +1610,7 @@
   {
     "name": "A post as its feed draws it chunk (gzip, on demand)",
     "path": "dist/assets/PostFeed-*.js",
-    "limit": "2.6 kB",
+    "limit": "3.1 kB",
     "gzip": true
   },
   {
@@ -1616,31 +1622,67 @@
   {
     "name": "A post's counts and Copy chunk (gzip, on demand)",
     "path": "dist/assets/PostCounts-*.js",
-    "limit": "1.8 kB",
+    "limit": "1.9 kB",
     "gzip": true
   },
   {
     "name": "A post as its feed draws it, styles (gzip, on demand)",
     "path": "dist/assets/PostFeed-*.css",
-    "limit": "1.05 kB",
+    "limit": "1.2 kB",
     "gzip": true
   },
   {
-    "name": "A carousel's slides on the page chunk (gzip, on demand)",
-    "path": "dist/assets/slideRows-*.js",
-    "limit": "3.4 kB",
+    "name": "A post's slides, shots and stories on the page chunk (gzip, on demand)",
+    "path": "dist/assets/filmRows-*.js",
+    "limit": "8.7 kB",
+    "gzip": true
+  },
+  {
+    "name": "A table on the page, its rows chunk (gzip, on demand)",
+    "path": "dist/assets/tableRows-*.js",
+    "limit": "2.3 kB",
+    "gzip": true
+  },
+  {
+    "name": "Who speaks a line chunk (gzip, on demand)",
+    "path": "dist/assets/speakers-*.js",
+    "limit": "1 kB",
+    "gzip": true
+  },
+  {
+    "name": "Arabic words against the stem list chunk (gzip, on demand)",
+    "path": "dist/assets/arabicSpelling-*.js",
+    "limit": "1.3 kB",
+    "gzip": true
+  },
+  {
+    "name": "A shot's rows in the Inspector chunk (gzip, on demand)",
+    "path": "dist/assets/ShotRows-*.js",
+    "limit": "1.8 kB",
+    "gzip": true
+  },
+  {
+    "name": "A length, typed chunk (gzip, on demand)",
+    "path": "dist/assets/LengthField-*.js",
+    "limit": "1 kB",
+    "gzip": true
+  },
+  {
+    "name": "The films to shoot for the folder chunk (gzip, on demand)",
+    "path": "dist/assets/filmsFile-*.js",
+    "limit": "2.6 kB",
     "gzip": true
   },
   {
     "name": "The slide sheet for the folder chunk (gzip, on demand)",
     "path": "dist/assets/slidesFile-*.js",
-    "limit": "3.4 kB",
+    "limit": "3.45 kB",
     "gzip": true
   },
   {
-    "name": "A carousel's slides on the page, styles (gzip, on demand)",
-    "path": "dist/assets/slideRows-*.css",
-    "limit": "1.1 kB",
+    "name": "A post's slides, shots and stories on the page, styles (gzip, on demand)",
+    "path": "dist/assets/filmRows-*.css",
+    "limit": "2.3 kB",
     "gzip": true
   },
   {
@@ -1658,7 +1700,7 @@
   {
     "name": "The Calendar's file for the folder chunk (gzip, on demand)",
     "path": "dist/assets/monthFile-*.js",
-    "limit": "1.7 kB",
+    "limit": "1.75 kB",
     "gzip": true
   },
   {
@@ -1676,7 +1718,7 @@
   {
     "name": "Where each type's parts are chunk (gzip, on demand)",
     "path": "dist/assets/partsOfTypes-*.js",
-    "limit": "720 B",
+    "limit": "750 B",
     "gzip": true
   },
   {

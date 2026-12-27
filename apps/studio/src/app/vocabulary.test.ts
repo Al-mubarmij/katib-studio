@@ -274,6 +274,7 @@ const RESERVED: ReservedWord[] = [
       // pre-existing prose, and this unit's new live facts) are explained here; on a
       // phone, the same pane's facts (ADR 0247 P1E).
       /^apps\/studio\/src\/pages\/preferences\/(Phone)?PreferencesWindow\.tsx$/,
+      /^apps\/studio\/src\/pages\/preferences\/backupFacts\.ts$/,
       // The Saving/history/backups Help page — same dual-sense reason.
       /^apps\/studio\/src\/pages\/help\/helpContent\.ts$/,
     ],
@@ -378,7 +379,7 @@ const RESERVED: ReservedWord[] = [
     // The stored ids outside the packs that carry the word: the artifact ids of the deck's
     // options file (ADR 0194) and of `calendar.csv` (ADR 0258). They name the campaign's own
     // recipe, a rename would have to keep them, and no writer ever reads them.
-    literals: new Set<string>(['publish.campaign.options', 'publish.campaign.calendar', 'publish.campaign.slides-html', 'publish.campaign.slides-docx']),
+    literals: new Set<string>(['publish.campaign.options', 'publish.campaign.calendar', 'publish.campaign.slides-html', 'publish.campaign.slides-docx', 'publish.campaign.films-html', 'publish.campaign.films-docx']),
     classes: new Set<string>(),
     homes: [
       // The type's, the brief's and the recipe's own records — labels, blurbs and hints.

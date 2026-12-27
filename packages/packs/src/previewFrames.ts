@@ -73,6 +73,9 @@ export interface PostFrame {
   account?: true
   /** The plate where the picture will be: the words on it, and at its foot what it shows. */
   plate?: { on: readonly string[]; shows: readonly string[]; /** Only with a picture written. */ ifShown?: true }
+  /** The plate is one row at a time of the page's table: the words that stand on the screen then and
+   *  nothing else, with the post's own words at its foot, or what is tapped there. */
+  film?: { on: string; tap?: string }
   /** The plate is one of several, each a part of this role: the open one, its place among them, and a
    *  strip of them all. */
   slides?: string

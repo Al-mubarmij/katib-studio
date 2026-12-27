@@ -531,8 +531,13 @@ const PH1_CHUNKS: readonly { row: string; glob: string; module: string; importer
   { row: 'A post as its feed draws it chunk (gzip, on demand)', glob: 'dist/assets/PostFeed-*.js', module: 'apps/studio/src/pages/editor/calendar/PostFeed.tsx', importer: 'apps/studio/src/pages/editor/AdCardLens.tsx', reach: "import('./calendar/PostFeed')", phone: false },
   { row: 'The feed beside a post chunk (gzip, on demand)', glob: 'dist/assets/FeedPane-*.js', module: 'apps/studio/src/pages/editor/calendar/FeedPane.tsx', importer: 'apps/studio/src/pages/editor/calendar/feed.tsx', reach: "import('./FeedPane')", phone: false },
   { row: "A post's counts and Copy chunk (gzip, on demand)", glob: 'dist/assets/PostCounts-*.js', module: 'apps/studio/src/pages/editor/calendar/PostCounts.tsx', importer: 'apps/studio/src/pages/editor/calendar/feed.tsx', reach: "import('./PostCounts')", phone: false },
-  // A carousel's slides (C10-4): the lines of the page they are, and the sheet the designer gets.
-  { row: "A carousel's slides on the page chunk (gzip, on demand)", glob: 'dist/assets/slideRows-*.js', module: 'apps/studio/src/pages/editor/calendar/slideRows.ts', importer: 'apps/studio/src/pages/editor/calendar/campaignParts.ts', reach: "from './slideRows'", phone: false },
+  // A carousel's slides (C10-4) and a film's shots and stories (C10-5): the lines of the page they are,
+  // a shot's rows in the Inspector with the field a podcast's lengths are typed in too, and the sheets
+  // the designer and the person who films get.
+  { row: "A post's slides, shots and stories on the page chunk (gzip, on demand)", glob: 'dist/assets/filmRows-*.js', module: 'apps/studio/src/pages/editor/calendar/filmRows.ts', importer: 'apps/studio/src/pages/editor/calendar/campaignParts.ts', reach: "from './filmRows'", phone: false },
+  { row: "A shot's rows in the Inspector chunk (gzip, on demand)", glob: 'dist/assets/ShotRows-*.js', module: 'apps/studio/src/pages/editor/calendar/ShotRows.tsx', importer: 'apps/studio/src/pages/editor/calendar/feed.tsx', reach: "import('./ShotRows')", phone: false },
+  { row: 'A length, typed chunk (gzip, on demand)', glob: 'dist/assets/LengthField-*.js', module: 'apps/studio/src/pages/editor/typeViews/LengthField.tsx', importer: 'apps/studio/src/pages/editor/podcast/PartCard.tsx', reach: "from '../typeViews/LengthField'", phone: false },
+  { row: 'The films to shoot for the folder chunk (gzip, on demand)', glob: 'dist/assets/filmsFile-*.js', module: 'apps/studio/src/pages/editor/calendar/filmsFile.ts', importer: 'apps/studio/src/pages/editor/calendar/monthFile.ts', reach: "import('./filmsFile')", phone: false },
   { row: 'The slide sheet for the folder chunk (gzip, on demand)', glob: 'dist/assets/slidesFile-*.js', module: 'apps/studio/src/pages/editor/calendar/slidesFile.ts', importer: 'apps/studio/src/pages/editor/calendar/monthFile.ts', reach: "import('./slidesFile')", phone: false },
   { row: "The Calendar's file for the folder chunk (gzip, on demand)", glob: 'dist/assets/monthFile-*.js', module: 'apps/studio/src/pages/editor/calendar/monthFile.ts', importer: 'apps/studio/src/pages/editor/calendar/campaignParts.ts', reach: "import('./monthFile')", phone: false },
   { row: "Rows in the Inspector that types share chunk (gzip, on demand)", glob: 'dist/assets/facts-*.js', module: 'apps/studio/src/pages/editor/typeViews/facts.tsx', importer: 'apps/studio/src/pages/editor/calendar/PostFacts.tsx', reach: "from '../typeViews/facts'", phone: false },
@@ -588,6 +593,12 @@ const CORE_CHUNKS: readonly { row: string; module: string; takes: string; home?:
   // over a script that says so of one; and what a file says of it, fetched with the files.
   { row: 'What the checks ask of each passage chunk (gzip, on demand)', module: 'passageChecks', takes: 'asEachPassageAsks' },
   { row: 'Which Arabic a passage is in chunk (gzip, on demand)', module: 'passageVariety', takes: 'inItsVariety' },
+  // A film's table and its rows (C10-5), which the prompter reads for the words to say.
+  { row: 'A table on the page, its rows chunk (gzip, on demand)', module: 'tableRows', takes: 'tableRows' },
+  // Who says a shot's words, on a row of either shot list (VD-13, C10-5).
+  { row: 'Who speaks a line chunk (gzip, on demand)', module: 'speakers', takes: 'speakerName' },
+  // How a word is looked for in the stem list, fetched with it.
+  { row: 'Arabic words against the stem list chunk (gzip, on demand)', module: 'arabicSpelling', takes: 'stemLexicon' },
   // Where a phrase is said (VD-16), which a motif's uses and a prep sheet's search share (VD-20).
   { row: 'Where a phrase is said chunk (gzip, on demand)', module: 'motifs', takes: 'phraseFinder' },
   // How numbers go out (VD-19), fetched with the prompter, Preview and the files.
@@ -835,7 +846,7 @@ describe('the startup path holds only what a writer needs before choosing anythi
     const css = budget.find((entry) => entry.name === 'every CSS file (gzip)')
     const cssPaths = Array.isArray(css?.path) ? css.path : [css?.path]
     expect(cssPaths[0], 'the CSS total must sum every built stylesheet').toBe('dist/assets/*.css')
-    const lateStyles = ["The Calendar's styles (gzip, on demand)", "What types' views share, styles (gzip, on demand)", "The podcast's styles (gzip, on demand)", 'The pane a type shows its own things in, styles (gzip, on demand)', 'A post as its feed draws it, styles (gzip, on demand)', "A carousel's slides on the page, styles (gzip, on demand)", "A guest in an episode's rows, styles (gzip, on demand)", "The guest's sheet, styles (gzip, on demand)", "The run of show's styles (gzip, on demand)"]
+    const lateStyles = ["The Calendar's styles (gzip, on demand)", "What types' views share, styles (gzip, on demand)", "The podcast's styles (gzip, on demand)", 'The pane a type shows its own things in, styles (gzip, on demand)', 'A post as its feed draws it, styles (gzip, on demand)', "A post's slides, shots and stories on the page, styles (gzip, on demand)", "A guest in an episode's rows, styles (gzip, on demand)", "The guest's sheet, styles (gzip, on demand)", "The run of show's styles (gzip, on demand)"]
     const styles = budget.filter(({ name }) => lateStyles.includes(name))
     expect(styles.map(({ limit }) => Boolean(limit))).toEqual(lateStyles.map(() => true))
     const phonePaths = [...(Array.isArray(phone?.path) ? phone.path : [phone?.path]), ...styles.map(({ path }) => path)]

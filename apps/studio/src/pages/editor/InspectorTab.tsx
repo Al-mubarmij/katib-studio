@@ -24,7 +24,9 @@ import {
   formatMinutes,
   formatHeldSeconds,
   handoffNoteOf,
+  partTitle,
   rowAs,
+  rowSlotOf,
   hasHandoffNote,
   heldBeatIntegrity,
   heldBeatsForSection,
@@ -215,10 +217,11 @@ export const roleInLists = (role: string, format: Format | null, language: strin
   (format?.partsInLanguage && roleWordIn(format, role, language)) || roleLabel(role, format)
 
 /** The jobs a section may be given, or null where there is no choice to make: a Format with none,
- *  and the one section whose job is to stay where it is (`SectionSlot.stays`). */
+ *  the one section whose job is to stay where it is (`SectionSlot.stays`), and a cell of a table, whose
+ *  job is its column. */
 export function rolesToChoose(format: Format | null, section: Section): readonly SectionSlot[] | null {
   const slots = format?.structureTemplate ?? []
-  if (slots.find((slot) => slot.role === section.role)?.stays) return null
+  if (slots.find((slot) => slot.role === section.role)?.stays || rowSlotOf(format, section)?.rows.across) return null
   return slots.length > 0 || section.role ? slots.filter((slot) => !slot.stays && (!slot.past || slot.role === section.role)) : null
 }
 
@@ -359,7 +362,7 @@ export function ThreadsGroup({
       sectionsForThread={(thread) =>
         sectionsWithThread(activeDocument, thread).map((s) => ({
           id: s.id,
-          title: s.title || 'Untitled section',
+          title: partTitle(s, activeDocument.sections, activeFormat) || 'Untitled section',
         }))
       }
       onJumpToSection={onJumpToSection}
@@ -909,12 +912,12 @@ export function ReelRow({ section, tempo }: { section: Section; tempo: number })
   )
 }
 
-/** A section's own name as a list row should say it. */
-const sectionName = (doc: StudioDocument | null, id: string | undefined): string => {
+/** A section's own name as a list row should say it, a numbered row's with its number. */
+const sectionName = (doc: StudioDocument | null, id: string | undefined, format: Format | null): string => {
   if (!id) return ''
   const found = doc?.sections.find((s) => s.id === id)
-  if (!found) return 'a section that is gone'
-  return found.title.trim() || 'Untitled section'
+  if (!doc || !found) return 'a section that is gone'
+  return partTitle(found, doc.sections, format) || 'Untitled section'
 }
 
 /**
@@ -1063,7 +1066,7 @@ export function PromisesGroup({ section }: { section: Section | null }) {
                   {promise.setupText || 'Untitled setup'}
                 </span>
                 <span className="w-meta ed-promise-where">
-                  Set up in {sectionName(activeDocument, promise.setupSectionId)}
+                  Set up in {sectionName(activeDocument, promise.setupSectionId, activeFormat)}
                 </span>
                 <span className="ed-promise-actions">
                   <button
@@ -1162,7 +1165,7 @@ export function PromisesGroup({ section }: { section: Section | null }) {
                   {row.setupText || 'Untitled setup'}
                 </span>
                 <span className="w-meta ed-promise-where">
-                  Set up in {row.sourceTitle}, paid off in {sectionName(activeDocument, row.payoffSectionId)}
+                  Set up in {row.sourceTitle}, paid off in {sectionName(activeDocument, row.payoffSectionId, activeFormat)}
                 </span>
                 <span className="ed-promise-actions">
                   <button
@@ -1193,7 +1196,7 @@ export function PromisesGroup({ section }: { section: Section | null }) {
                   {promise.setupText || 'Untitled setup'}
                 </span>
                 <span className="w-meta ed-promise-where">
-                  Paid off in {sectionName(activeDocument, promise.payoffSectionId)}
+                  Paid off in {sectionName(activeDocument, promise.payoffSectionId, activeFormat)}
                 </span>
                 <span className="ed-promise-actions">
                   <button
@@ -2076,6 +2079,8 @@ export function InspectorTab({
   const Facts = useTypeFacts()
   if (Facts) return <div className="ed-insp"><Facts /></div>
   const row = section && activeDocument && rowAs(section, activeDocument.sections, format)
+  // What a control says it acts on: a numbered row by its number, not by the word all of them have.
+  const named = row ? { ...section, title: partTitle(section, activeDocument.sections, format) } : section
   return (
     <div className="ed-insp">
       <section className="ed-insp-card" aria-label="Selected section">
@@ -2111,24 +2116,24 @@ export function InspectorTab({
 
       <TypeRows at="card" section={section} tempo={tempo} />
 
-      <ThreadsGroup key={section?.id ?? 'no-section'} section={section} onJumpToSection={onJumpToSection} />
+      <ThreadsGroup key={section?.id ?? 'no-section'} section={named} onJumpToSection={onJumpToSection} />
 
       {/* Beside Keywords, because it reads the very mark that card writes (ADR 0224). */}
       <PillarCarriersGroup section={section} />
 
-      <SourcesCard section={section} selection={passageSelection} onJump={onJumpPassage} onJumpSource={onJumpSourcePassage} onGoToWords={onGoToWords} onLinkWords={onLinkWords} onRepin={onRepinManuscriptPassage} reveal={revealSourceLink} onRevealed={onSourceLinkRevealed} />
+      <SourcesCard section={named} selection={passageSelection} onJump={onJumpPassage} onJumpSource={onJumpSourcePassage} onGoToWords={onGoToWords} onLinkWords={onLinkWords} onRepin={onRepinManuscriptPassage} reveal={revealSourceLink} onRevealed={onSourceLinkRevealed} />
 
       {/* A part laid out in a picture has its notes in the card for whoever lays it out. */}
-      {format?.structureTemplate.some(({ role, meaning }) => meaning && role === section?.role) ? null : <HandoffNoteGroup section={section} spec={sectionNote} />}
+      {format?.structureTemplate.some(({ role, meaning }) => meaning && role === section?.role) ? null : <HandoffNoteGroup section={named} spec={sectionNote} />}
 
-      {format?.timelineLanes.includes('takes') === false ? null : <TakesGroup section={section} />}
+      {format?.timelineLanes.includes('takes') === false ? null : <TakesGroup section={named} />}
 
-      <PromisesGroup section={section} />
+      <PromisesGroup section={named} />
 
       <MotifsCard onGo={onGoToWords} reveal={revealSourceLink} onRevealed={onSourceLinkRevealed} />
 
       <HeldBeatsGroup
-        section={section}
+        section={named}
         format={format}
         composerOpen={heldBeatComposerOpen}
         onComposerOpenChange={onHeldBeatComposerOpenChange}

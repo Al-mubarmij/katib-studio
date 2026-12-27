@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest'
 import { EditorState } from 'prosemirror-state'
 import type { Project, StudioDocument } from '@katib/core'
 import { canvasSchema } from '@katib/core/canvasSchema'
-import { buildProjectSeed, collectionsView, readProjectContent, type LocalProjectContent } from '@katib/core/sharedProject'
+import { buildProjectSeed, collectionsView, documentChanges, readDocument, readProjectContent, type LocalProjectContent } from '@katib/core/sharedProject'
 import { manuscriptCodec } from './sharedManuscript'
 
 const AT = '2026-09-24T10:00:00.000Z'
@@ -109,5 +109,51 @@ describe('a change made outside the canvas', () => {
     const { tr, moves } = manuscriptCodec.patch(state(), next)
     expect(moves).toEqual([{ sectionId: 'd1-s1', before: null }])
     expect(tr).toBeNull()
+  })
+
+  const cells = (rows: readonly number[]) => rows.flatMap((row) => ['seen', 'on-screen', 'said'].map((role) => ({ id: `${role}${row}`, role, title: '', body: `${role} in ${row}` })))
+
+  it('sends the parts of a row that moved the last of them first, so they stand together at every place (ADR 0258)', () => {
+    const film = document('film', { sections: cells([1, 2, 3, 4]) })
+    for (const rows of [[1, 3, 2, 4], [2, 3, 4, 1], [4, 1, 2, 3], [2, 1, 3, 4]]) {
+      const next = { ...film, sections: cells(rows) }
+      const { tr, moves } = manuscriptCodec.patch(EditorState.create({ doc: manuscriptCodec.toManuscript(film) }), next)
+      expect(tr, rows.join()).toBeNull()
+      expect(moves, rows.join()).toHaveLength(3)
+      // As the server makes each: out of its place, and in before the one named.
+      const order = film.sections.map(({ id }) => id)
+      for (const { sectionId, before } of moves) {
+        order.splice(order.indexOf(sectionId), 1)
+        order.splice(before === null ? order.length : order.indexOf(before), 0, sectionId)
+      }
+      expect(order, rows.join()).toEqual(next.sections.map(({ id }) => id))
+    }
+  })
+
+  it('puts in many rows at once and leaves the page others write on where it stands (ADR 0258)', () => {
+    const film = document('film', { sections: cells([1, 2]) })
+    const next = { ...film, sections: cells([1, 3, 4, 5, 6, 7, 2]) }
+    const { tr } = manuscriptCodec.patch(EditorState.create({ doc: manuscriptCodec.toManuscript(film) }), next)
+    expect(manuscriptCodec.read(tr!.doc).sections.map(({ id }) => id)).toEqual(next.sections.map(({ id }) => id))
+    // A place in the last cell goes with its words, where a page parsed again would lose it.
+    const was = manuscriptCodec.toManuscript(film)
+    const at = was.content.size - 4
+    expect(tr!.doc.textBetween(tr!.mapping.map(at) - 3, tr!.mapping.map(at))).toBe(was.textBetween(at - 3, at))
+  })
+
+  it('a studio that has never heard of a film’s table keeps what it does not know, whatever it writes (ADR 0258)', () => {
+    // A tab of the app from before a part had `speaker` reads it as it reads any field it has no name for.
+    const film = document('film', { formatId: 'format.instagram-reel', sections: cells([1, 2]).map((cell) => (cell.id === 'said1' ? { ...cell, speaker: 'Maha', plannedSeconds: 3, fromLater: { any: 'thing' } } : cell)) })
+    const seed = JSON.parse(JSON.stringify(buildProjectSeed({ ...content(), documents: [film], cuts: {}, takes: {}, savedLines: [] }, (doc) => manuscriptCodec.toManuscript(doc).toJSON()))) as ReturnType<typeof buildProjectSeed>
+    const view = collectionsView(seed.collections)
+    const read = readDocument(view, 'film', manuscriptCodec.read(canvasSchema.nodeFromJSON(seed.documents[0]!.doc)))!
+    expect(read.sections).toEqual(film.sections)
+    // It retitles the cell, gives it a keyword and writes in it, as it does to any part.
+    const written = { ...read, sections: read.sections.map((cell) => (cell.id === 'said1' ? { ...cell, body: 'New words.', threads: ['price'] } : cell)) }
+    const ops = documentChanges(view, written, () => 'new', read)
+    const sent = ops.filter(({ collection, id }) => collection === 'sections' && id === 'film:said1')
+    expect(sent.map((op) => ('properties' in op ? op.properties : null))).toEqual([{ threads: ['price'] }])
+    // And what it does not write is not sent at all, the other cells among them.
+    expect(ops.filter(({ collection }) => collection === 'sections')).toHaveLength(1)
   })
 })

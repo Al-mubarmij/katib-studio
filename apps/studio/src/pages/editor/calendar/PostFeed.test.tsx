@@ -27,13 +27,12 @@ const draw = (formatId: string, parts: readonly (readonly [string, string])[]) =
 const text = () => host.querySelector('.feed-text')!
 
 describe('a post in its feed', () => {
-  it('every kind of post with a caption has a feed, and Stories have none', () => {
-    const drawn = POST_FORMATS.filter((format) => previewFrameFor(format)?.post).map(({ label }) => label)
-    expect(POST_FORMATS.map(({ label }) => label).filter((label) => !drawn.includes(label))).toEqual(['Instagram · Stories', 'Snapchat · Stories'])
+  it('every kind of post has a feed', () => {
+    expect(POST_FORMATS.filter((format) => !previewFrameFor(format)?.post).map(({ label }) => label)).toEqual([])
     // A frame names parts its kinds have.
     for (const { id, post } of CAMPAIGN_FRAMES.filter(({ kind }) => kind === 'post')) {
       const roles = POST_FORMATS.filter(({ previewLenses }) => previewLenses[0] === id).flatMap(({ structureTemplate }) => structureTemplate.map(({ role }) => role))
-      expect(roles, id).toEqual(expect.arrayContaining([...post!.words]))
+      expect(roles, id).toEqual(expect.arrayContaining([...post!.words, ...(post!.film ? [post!.film.on, ...(post!.film.tap ? [post!.film.tap] : [])] : [])]))
     }
   })
 
@@ -55,7 +54,7 @@ describe('a post in its feed', () => {
   })
 
   it('says nothing is written where nothing is', () => {
-    draw('format.tiktok-video', [['caption', '  ']])
+    draw('format.instagram-post', [['caption', '  ']])
     expect(text().textContent).toBe('Nothing written yet')
   })
 })

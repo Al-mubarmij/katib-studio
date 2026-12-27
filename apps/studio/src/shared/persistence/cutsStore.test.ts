@@ -3,6 +3,7 @@ import { type RangeComment, type Section } from '@katib/core'
 import {
   appendCut,
   clearCuts,
+  cutsByRow,
   listCuts,
   makeCut,
   previewOf,
@@ -153,6 +154,16 @@ describe('cutsStore (the "nothing is lost" tray for removed sections)', () => {
 })
 
 /* ---- a Cut remembers WHERE it was (N10) --------------------------------------- */
+
+describe('a row of a table in the Cuts list (ADR 0258)', () => {
+  it('is one line with the words of all its parts, each other Cut a line of its own', () => {
+    const part = (id: string, body: string, cutAt: string, atIndex: number): Cut => ({ ...cut('film', cutAt, id), id, section: section(id, 'Shot 2', body), preview: body, atIndex })
+    // The newest first, as the store keeps them: a row's last part was cut last.
+    const listed = cutsByRow([part('c2', 'Two minutes left.', 'T2', 5), part('b2', '', 'T2', 4), part('a2', 'Hala stands.', 'T2', 3), part('x', 'Alone.', 'T1', 0)])
+    expect(listed.map(({ id, section: { body } }) => [id, body])).toEqual([['a2', 'Hala stands.\n\nTwo minutes left.'], ['x', 'Alone.']])
+    expect(listed[0]!.preview).toContain('Hala stands.')
+  })
+})
 
 describe('a Cut’s recorded position', () => {
   it('records the index it was cut from, so restoring puts it back there', () => {

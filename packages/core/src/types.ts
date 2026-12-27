@@ -216,7 +216,15 @@ export interface SectionSlot {
    * the next (`numberedRows.ts`, ADR 0258): what several are called, over the first of them in the
    * language the page is in, and beside how many there are.
    */
-  rows?: { many: string; manyIn?: Readonly<Record<string, string>>; count: readonly [one: string, many: string] }
+  rows?: {
+    many: string
+    manyIn?: Readonly<Record<string, string>>
+    count: readonly [one: string, many: string]
+    /** The row is a line of a table: this part is its first column and the parts with these roles are
+     *  the others, in order. `one` is what a row is called. With `times` each is given its seconds,
+     *  which the table adds up, and this is what stands over them. */
+    across?: { roles: readonly string[]; one: string; oneIn?: Readonly<Record<string, string>>; times?: { head: string; headIn?: Readonly<Record<string, string>> } }
+  }
   /** Someone who may not read its language works from it: the card that says what its words mean and
    *  its notes, and what the first of them is called (`Section.meaning`, ADR 0258). */
   meaning?: { card: string; label: string }

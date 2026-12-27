@@ -38,10 +38,9 @@
  *    guest's studio on it.
  *
  * Pure helpers that do no I/O (`makeCut`, `previewOf`, `lostTakesMessage`,
- * `suggestedKtbFileName`, `remapImportedDocument`,
- * `describeAutomaticBackup`, `storagePersistedSentence`, `formatStorageEstimate`, the
- * versions store's cap `MAX_VERSIONS_PER_DOC`, the three readings of a failed read's error
- * `isNewerDatabase`, `isBlockedByAnotherTab` and `isStorageRefused`, and the library's row
+ * `suggestedKtbFileName`, `remapImportedDocument`, the versions store's cap
+ * `MAX_VERSIONS_PER_DOC`, the three readings of a failed read's error `isNewerDatabase`,
+ * `isBlockedByAnotherTab` and `isStorageRefused`, and the library's row
  * for a record already read, `readableSummary` with its order `newestFirst`) are
  * NOT members here — they stay directly importable from their own store module
  * everywhere, exactly as today (`storageDoor.test.ts` keeps this list, as data).

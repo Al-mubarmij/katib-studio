@@ -5,7 +5,6 @@ import {
   type StoredBackupHandle,
 } from './db'
 import type { KtbBundle } from '@katib/core'
-import { when } from '@/shared/when'
 
 /**
  * backupFolderStore — the automatic `.ktb` safety copy's OWN state (ADR 0115): the
@@ -199,43 +198,4 @@ export function recordBackupSuccess(
 export function recordBackupFailure(projectId: string, at: string, reason: string): void {
   const existing = getLastBackupRecord(projectId)
   writeLastBackupRecord(projectId, { ...existing, lastFailureAt: at, lastFailureReason: reason })
-}
-
-/* ---- the one sentence the Preferences pane reads ------------------------------ */
-
-/**
- * The Preferences ▸ Backups "Automatic backups" fact, in every reachable state —
- * written ONCE so the pane cannot say something the engine's own state disagrees
- * with. Only ever describes the AUTOMATIC engine (an `origin: 'manual'` success is
- * deliberately excluded here — see `recordBackupSuccess`'s own comment — a manual
- * export must never be reported as an automatic backup, ADR 0004's honesty rule
- * applied to which mechanism gets the credit).
- */
-export function describeAutomaticBackup(status: BackupFolderStatus, record: LastBackupRecord): string {
-  if (status.kind === 'unsupported') {
-    return (
-      'This browser cannot keep a backup folder. File > “Download a copy ' +
-      '(.ktb)…” saves a copy wherever you choose.'
-    )
-  }
-  if (status.kind === 'none') {
-    return 'None yet — choose a backup folder above to turn this on.'
-  }
-  const successAt = record.lastSuccessOrigin === 'automatic' ? record.lastSuccessAt : undefined
-  const failureIsNewer =
-    record.lastFailureAt !== undefined &&
-    (successAt === undefined || Date.parse(record.lastFailureAt) > Date.parse(successAt))
-  if (status.kind === 'paused') {
-    const paused = `Paused — reconnect “${status.name}” to resume automatic backups.`
-    return successAt ? `${paused} Last backup: ${when(successAt)}.` : paused
-  }
-  if (failureIsNewer && record.lastFailureAt) {
-    return `Last backup failed ${when(record.lastFailureAt)} — ${
-      record.lastFailureReason ?? 'unknown reason'
-    }.`
-  }
-  if (successAt) {
-    return `Last backup: ${when(successAt)} to “${status.name}”.`
-  }
-  return `Connected to “${status.name}”. No backup written yet.`
 }

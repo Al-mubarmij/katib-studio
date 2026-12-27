@@ -92,7 +92,7 @@ import {
 } from './frames'
 import { PieceJoiner, readWireText, toWireTexts } from './pieces'
 import { holdsAMove, receiveMove } from './receiveMove'
-import { ClientRecords, type RecordOp, type RecordProperties, type RecordsSnapshot } from './records'
+import { ClientRecords, newRecordId, type RecordOp, type RecordProperties, type RecordsSnapshot } from './records'
 import type { ProjectRole } from './roles'
 
 export type SharedProjectStatus = 'offline' | 'joining' | 'live'
@@ -169,10 +169,7 @@ export const SEND_TYPING_EVERY = { alone: 10_000, together: 1_000 } as const
 
 /** A client id: the signed-in person's id, a colon, and a random part. The server refuses a
  *  client id that does not start with the person's own id. */
-export function newClientId(userId: string): string {
-  const bytes = crypto.getRandomValues(new Uint32Array(2))
-  return `${userId}:${bytes[0]!.toString(36)}${bytes[1]!.toString(36)}`
-}
+export const newClientId = newRecordId
 
 /** One document as a device keeps it: the text the server confirmed, at its version, and this
  *  client's steps over it that the server has not confirmed yet. */

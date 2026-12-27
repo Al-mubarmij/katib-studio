@@ -2,7 +2,6 @@ import 'fake-indexeddb/auto'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   clearBackupHandle,
-  describeAutomaticBackup,
   getLastBackupRecord,
   hasDirectoryPickerSupport,
   loadBackupHandle,
@@ -316,84 +315,5 @@ describe('the small per-project "last backup" record (localStorage)', () => {
     })
     expect(() => recordBackupSuccess('p1', '2026-08-26T10-00-00.000Z', 'automatic')).not.toThrow()
     spy.mockRestore()
-  })
-})
-
-describe('describeAutomaticBackup — every reachable state, one sentence function', () => {
-  it('states plainly that the browser cannot offer a folder at all', () => {
-    expect(describeAutomaticBackup({ kind: 'unsupported' }, {})).toMatch(
-      /cannot keep a backup folder/i,
-    )
-  })
-
-  it('invites choosing a folder when none is connected', () => {
-    expect(describeAutomaticBackup({ kind: 'none' }, {})).toMatch(/none yet — choose a backup folder/i)
-  })
-
-  it('states a connected folder with nothing written yet', () => {
-    expect(describeAutomaticBackup({ kind: 'active', name: 'MyBackups' }, {})).toBe(
-      'Connected to “MyBackups”. No backup written yet.',
-    )
-  })
-
-  it('names the last successful automatic backup and its folder', () => {
-    const record = {
-      lastSuccessAt: '2026-08-26T10:00:00.000Z',
-      lastSuccessOrigin: 'automatic' as const,
-      lastSuccessFolderName: 'MyBackups',
-    }
-    expect(describeAutomaticBackup({ kind: 'active', name: 'MyBackups' }, record)).toMatch(
-      /^Last backup: .+ to “MyBackups”\.$/,
-    )
-  })
-
-  it('never credits a MANUAL export as an automatic backup', () => {
-    const record = {
-      lastSuccessAt: '2026-08-26T10:00:00.000Z',
-      lastSuccessOrigin: 'manual' as const,
-    }
-    expect(describeAutomaticBackup({ kind: 'active', name: 'MyBackups' }, record)).toBe(
-      'Connected to “MyBackups”. No backup written yet.',
-    )
-  })
-
-  it('names a failure that is newer than the last success', () => {
-    const record = {
-      lastSuccessAt: '2026-08-25T10:00:00.000Z',
-      lastSuccessOrigin: 'automatic' as const,
-      lastFailureAt: '2026-08-26T10:00:00.000Z',
-      lastFailureReason: 'disk full',
-    }
-    expect(describeAutomaticBackup({ kind: 'active', name: 'MyBackups' }, record)).toMatch(
-      /^Last backup failed .+ — disk full\.$/,
-    )
-  })
-
-  it('prefers a success that is newer than an old failure', () => {
-    const record = {
-      lastSuccessAt: '2026-08-26T10:00:00.000Z',
-      lastSuccessOrigin: 'automatic' as const,
-      lastFailureAt: '2026-08-20T10:00:00.000Z',
-      lastFailureReason: 'disk full (resolved)',
-    }
-    expect(describeAutomaticBackup({ kind: 'active', name: 'MyBackups' }, record)).toMatch(
-      /^Last backup: .+ to “MyBackups”\.$/,
-    )
-  })
-
-  it('states a paused folder, naming the reconnect action', () => {
-    expect(
-      describeAutomaticBackup({ kind: 'paused', name: 'MyBackups', reason: 'prompt' }, {}),
-    ).toBe('Paused — reconnect “MyBackups” to resume automatic backups.')
-  })
-
-  it('a paused folder still names its last successful backup, if any', () => {
-    const record = {
-      lastSuccessAt: '2026-08-26T10:00:00.000Z',
-      lastSuccessOrigin: 'automatic' as const,
-    }
-    expect(
-      describeAutomaticBackup({ kind: 'paused', name: 'MyBackups', reason: 'denied' }, record),
-    ).toMatch(/^Paused — reconnect “MyBackups” to resume automatic backups\. Last backup: .+\.$/)
   })
 })

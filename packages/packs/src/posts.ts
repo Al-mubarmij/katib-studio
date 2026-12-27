@@ -8,12 +8,14 @@
  * its `counts`, each in the unit it counts in, and what it does not publish has none. X's thread
  * carries its limit on each of its parts, as a video's does.
  *
- * A carousel's slides are numbered rows of its page (`SLIDE.rows`). A film's are sections one after
- * another until they have their own shape on the page (C10-5): what is seen, the words on screen and the
- * words said, three sections in that order.
+ * A carousel's slides are numbered rows of its page (`SLIDE.rows`). A film's shots are the rows of a
+ * table, a part to a column: what is seen, the words on screen and the words said (`SHOT.rows.across`).
+ * Stories are the same table, a story to a row, with what a viewer taps in its last column and no
+ * seconds.
  *
  * THE ARABIC is a first pass (`open-questions/A-waiting-on-the-owner.md`, A12). «الكابشن» and
- * «شريحة» are what Arabic social writers sell their work by, and «النص البديل» is the term of the
+ * «شريحة» are what Arabic social writers sell their work by, «لقطة» is the shot the video's own shot list
+ * has, «قصة» is what Instagram and Snapchat call a story in Arabic, and «النص البديل» is the term of the
  * accessibility trade; the others say plainly what the part is. No name was found for one post of a
  * thread (`research/arabic-section-role-words.md`), so it is «منشور», and its heading starts empty.
  */
@@ -42,10 +44,18 @@ const PICTURE: Part = { role: 'picture', label: 'Picture', ar: 'الصورة', m
 const ALT_TEXT: Part = { role: 'alt-text', label: 'Alt text', ar: 'النص البديل', max: 1 }
 const FIRST_COMMENT: Part = { role: 'first-comment', label: 'First comment', ar: 'التعليق الأول', max: 1 }
 const SLIDE: Part = { role: 'slide', label: 'Slide', ar: 'الشريحة', rows: { many: 'Slides', manyIn: { ar: 'الشرائح' }, count: ['slide', 'slides'] }, ...LAID_OUT }
-const SEEN: Part = { role: 'seen', label: 'Seen', ar: 'المشهد' }
+const SEEN = { role: 'seen', label: 'Seen', ar: 'المشهد' }
 const ON_SCREEN: Part = { role: 'on-screen', label: 'On screen', ar: 'النص الظاهر على الشاشة' }
-const SAID: Part = { role: 'said', label: 'Said', ar: 'ما يُقال' }
+const SAID: Part = { role: 'said', label: 'Said', ar: 'ما يُقال', said: 'read' }
 const TO_TAP: Part = { role: 'to-tap', label: 'To tap', ar: 'الملصق' }
+const SHOT: Part = {
+  ...SEEN,
+  rows: { many: 'Shots', manyIn: { ar: 'اللقطات' }, count: ['shot', 'shots'], across: { roles: [ON_SCREEN.role, SAID.role], one: 'Shot', oneIn: { ar: 'اللقطة' }, times: { head: 'Time', headIn: { ar: 'الوقت' } } } },
+}
+const STORY: Part = {
+  ...SEEN,
+  rows: { many: 'Stories', manyIn: { ar: 'القصص' }, count: ['story', 'stories'], across: { roles: [ON_SCREEN.role, SAID.role, TO_TAP.role], one: 'Story', oneIn: { ar: 'القصة' } } },
+}
 const WORDS: Part = { role: 'words', label: 'Words', ar: 'النص', max: 1 }
 
 /** What Insert adds to a post, in the order its menu lists them. */
@@ -75,21 +85,25 @@ const CHECKS: readonly CheckId[] = [
 /* ---- How each is drawn in its feed ------------------------------------------------------- */
 
 const PICTURE_PLATE = { on: [ON_PICTURE.role, SLIDE.role], shows: [PICTURE.role] }
-const FILM_PLATE = { on: [ON_SCREEN.role], shows: [SEEN.role] }
+const FILM = { on: ON_SCREEN.role }
 
 /** No platform says where it folds a caption: two lines is this studio's own number. */
 const frame = (id: string, label: string, post: PostFrame): PreviewFrame => ({ id: `preview.${id}`, kind: 'post', label, post })
 const INSTAGRAM_FEED = frame('instagram-feed', 'Instagram feed', { words: [CAPTION.role], account: true, plate: PICTURE_PLATE, slides: SLIDE.role, fold: 2 })
-const INSTAGRAM_REEL = frame('instagram-reel', 'Instagram reel', { words: [CAPTION.role], plate: FILM_PLATE, fold: 2 })
+const INSTAGRAM_REEL = frame('instagram-reel', 'Instagram reel', { words: [CAPTION.role], film: FILM, fold: 2 })
 const X_POST = frame('x-post', 'X post', { words: [WORDS.role], account: true, plate: { ...PICTURE_PLATE, ifShown: true } })
 const X_THREAD_FRAME = frame('x-thread', 'X thread', { words: ['hook', 'point', 'cta'], account: true })
-const TIKTOK_FEED = frame('tiktok-feed', 'TikTok feed', { words: [CAPTION.role], plate: FILM_PLATE, fold: 2 })
-const SPOTLIGHT = frame('snapchat-spotlight', 'Snapchat Spotlight', { words: [CAPTION.role], plate: FILM_PLATE, fold: 2 })
+const TIKTOK_FEED = frame('tiktok-feed', 'TikTok feed', { words: [CAPTION.role], film: FILM, fold: 2 })
+const SPOTLIGHT = frame('snapchat-spotlight', 'Snapchat Spotlight', { words: [CAPTION.role], film: FILM, fold: 2 })
+
+const INSTAGRAM_STORY = frame('instagram-story', 'Instagram story', { words: [], film: { ...FILM, tap: TO_TAP.role } })
+const SNAPCHAT_STORY = frame('snapchat-story', 'Snapchat story', { words: [], film: { ...FILM, tap: TO_TAP.role } })
 
 /** Every frame of the Campaign's: its ads' (ADR 0233) and its posts'. */
-export const CAMPAIGN_FRAMES: readonly PreviewFrame[] = [...AD_FRAMES, INSTAGRAM_FEED, INSTAGRAM_REEL, X_POST, X_THREAD_FRAME, TIKTOK_FEED, SPOTLIGHT]
+export const CAMPAIGN_FRAMES: readonly PreviewFrame[] = [...AD_FRAMES, INSTAGRAM_FEED, INSTAGRAM_REEL, INSTAGRAM_STORY, X_POST, X_THREAD_FRAME, TIKTOK_FEED, SPOTLIGHT, SNAPCHAT_STORY]
 
-const drawnIn = ({ id }: PreviewFrame) => ({ previewLenses: [id, 'preview.outline'] })
+/** One that is said aloud can be read from the glass. */
+const drawnIn = ({ id, post }: PreviewFrame) => ({ previewLenses: [id, ...(post?.film ? ['preview.teleprompter'] : []), 'preview.outline'] })
 
 /* ---- How long each part may be ------------------------------------------------------------ */
 
@@ -137,17 +151,18 @@ const POST = {
   partsInLanguage: true,
 } as const satisfies Partial<Format>
 
-/** `drawn` is the feed it is seen in, or null; `starts` are the parts a new one opens with; `offers` are
+/** `drawn` is the feed it is seen in; `starts` are the parts a new one opens with; `offers` are
  *  every part it may have. */
-const kind = (id: string, label: string, drawn: PreviewFrame | null, starts: readonly Part[], offers: readonly Part[] = starts): Format =>
+const kind = (id: string, label: string, drawn: PreviewFrame, starts: readonly Part[], offers: readonly Part[] = starts): Format =>
   ({
     ...POST,
-    ...(drawn && drawnIn(drawn)),
+    ...drawnIn(drawn),
     id: `format.${id}`,
     label,
     lengthUnit: 'words',
     editorSurface: 'prose',
-    structureTemplate: offers.map(({ ar, ...slot }) => ({ ...slot, labels: { ar } })),
+    // Where one part is said, the others say that they are not.
+    structureTemplate: offers.map(({ ar, ...slot }) => ({ ...slot, labels: { ar }, ...(offers.includes(SAID) && !slot.said && { said: 'never' as const }) })),
     starts: starts.map(({ role, label: title }) => ({ role, title })),
     structureIn: {
       ar: [
@@ -161,8 +176,8 @@ const kind = (id: string, label: string, drawn: PreviewFrame | null, starts: rea
   }) as Format
 
 const PICTURED = [CAPTION, ON_PICTURE, PICTURE, ALT_TEXT, FIRST_COMMENT]
-const FILM = [SEEN, ON_SCREEN, SAID, CAPTION]
-const STORIES = [SEEN, ON_SCREEN, SAID, TO_TAP]
+const FILMED = [SHOT, ON_SCREEN, SAID, CAPTION]
+const STORIES = [STORY, ON_SCREEN, SAID, TO_TAP]
 
 /** X's thread as the studio has it for a video too, with a post's stages and Arabic names. */
 const X_THREAD: Format = {
@@ -189,8 +204,8 @@ export const POST_PLATFORMS: readonly { id: string; label: string; counts: PostC
     kinds: [
       { label: 'Post', format: kind('instagram-post', 'Instagram · Post', INSTAGRAM_FEED, [CAPTION], PICTURED) },
       { label: 'Carousel', format: kind('instagram-carousel', 'Instagram · Carousel', INSTAGRAM_FEED, [SLIDE, SLIDE, CAPTION], [SLIDE, CAPTION, PICTURE, ALT_TEXT, FIRST_COMMENT]) },
-      { label: 'Reel', format: kind('instagram-reel', 'Instagram · Reel', INSTAGRAM_REEL, FILM, [...FILM, FIRST_COMMENT]) },
-      { label: 'Stories', format: kind('instagram-stories', 'Instagram · Stories', null, [SEEN, ON_SCREEN], STORIES) },
+      { label: 'Reel', format: kind('instagram-reel', 'Instagram · Reel', INSTAGRAM_REEL, FILMED, [...FILMED, FIRST_COMMENT]) },
+      { label: 'Stories', format: kind('instagram-stories', 'Instagram · Stories', INSTAGRAM_STORY, STORIES) },
     ],
   },
   {
@@ -202,14 +217,14 @@ export const POST_PLATFORMS: readonly { id: string; label: string; counts: PostC
       { label: 'Thread', format: X_THREAD },
     ],
   },
-  { id: 'tiktok', label: 'TikTok', counts: TIKTOK_COUNTS, kinds: [{ label: 'Video', format: kind('tiktok-video', 'TikTok · Video', TIKTOK_FEED, FILM) }] },
+  { id: 'tiktok', label: 'TikTok', counts: TIKTOK_COUNTS, kinds: [{ label: 'Video', format: kind('tiktok-video', 'TikTok · Video', TIKTOK_FEED, FILMED) }] },
   {
     id: 'snapchat',
     label: 'Snapchat',
     counts: SPOTLIGHT_COUNTS,
     kinds: [
-      { label: 'Spotlight', format: kind('snapchat-spotlight', 'Snapchat · Spotlight', SPOTLIGHT, FILM) },
-      { label: 'Stories', format: kind('snapchat-stories', 'Snapchat · Stories', null, [SEEN, ON_SCREEN], STORIES) },
+      { label: 'Spotlight', format: kind('snapchat-spotlight', 'Snapchat · Spotlight', SPOTLIGHT, FILMED) },
+      { label: 'Stories', format: kind('snapchat-stories', 'Snapchat · Stories', SNAPCHAT_STORY, STORIES) },
     ],
   },
 ]
@@ -246,6 +261,21 @@ export const SLIDES_ITEM: PublishItem = {
   files: [
     { artifactId: 'publish.campaign.slides-html', filename: 'slides-for-the-designer.html', note: 'The slides as a page to print.', made: true },
     { artifactId: 'publish.campaign.slides-docx', filename: 'slides-for-the-designer.docx', note: 'The slides in Word.', made: true },
+  ],
+}
+
+/** What whoever films works from: every film and story of the campaign, one to a page, the words to say
+ *  large. */
+export const FILMS_ITEM: PublishItem = {
+  id: 'films',
+  label: 'Films to shoot',
+  note: 'Each film and story on a page of its own: when each shot starts, what is seen, the words on screen, and the words to say in large letters.',
+  folder: '03-social',
+  nature: 'out',
+  scope: 'job',
+  files: [
+    { artifactId: 'publish.campaign.films-html', filename: 'films.html', note: 'The films as a page to read from on a phone.', made: true },
+    { artifactId: 'publish.campaign.films-docx', filename: 'films.docx', note: 'The films in Word.', made: true },
   ],
 }
 

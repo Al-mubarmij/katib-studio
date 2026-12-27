@@ -20,7 +20,7 @@ import {
 import { ARABIC_REGISTERS, CALENDARS, NUMERAL_SYSTEMS, SCRIPT_NUMERALS, WRITTEN_LANGUAGES, type DeliverablesProfile } from './deliverableSpecs'
 import { READER_AWARENESS_LADDER } from './ladders'
 import type { TypeData } from './lateTypes'
-import { CALENDAR_ITEM, CALENDAR_NODE, CAMPAIGN_FRAMES, CAMPAIGN_WORDS, POST_FORMATS, SLIDES_ITEM } from './posts'
+import { CALENDAR_ITEM, CALENDAR_NODE, CAMPAIGN_FRAMES, CAMPAIGN_WORDS, FILMS_ITEM, POST_FORMATS, SLIDES_ITEM } from './posts'
 import type { ProjectType } from './projectTypes'
 
 export * from './campaignFormats'
@@ -611,6 +611,7 @@ export const CAMPAIGN_PUBLISH_RECIPE: PublishRecipe = {
     },
     CALENDAR_ITEM,
     SLIDES_ITEM,
+    FILMS_ITEM,
     // ---- the writer's own material. Declared, named, and OFF. -----------------
     {
       id: 'brief',

@@ -1,6 +1,7 @@
 /** What an open post has beside its page and among its facts (ADR 0258): its feed, its counts and Copy,
  *  each fetched with the first post that opens. */
 import { Suspense, lazy } from 'react'
+import { rowSlotOf } from '@katib/core'
 import { previewFrameFor } from '@katib/packs'
 import { placeOf } from '@katib/packs/posts'
 import type { TypeParts, TypeRowProps } from '../typeParts'
@@ -9,6 +10,8 @@ const FEED = 'feed'
 const FeedPane = lazy(() => import('./FeedPane').then((m) => ({ default: m.FeedPane })))
 const PostCounts = lazy(() => import('./PostCounts').then((m) => ({ default: m.PostCounts })))
 const LayoutCard = lazy(() => import('./PostCounts').then((m) => ({ default: m.LayoutCard })))
+const shotRows = () => import('./ShotRows')
+const ShotRows = lazy(() => shotRows().then((m) => ({ default: m.ShotRows })))
 const CopyPostRow = lazy(() => import('./PostCounts').then((m) => ({ default: m.CopyPostRow })))
 
 type Pane = NonNullable<TypeParts['pane']>
@@ -40,6 +43,16 @@ export const LayoutRow = ({ section, ...props }: TypeRowProps) => {
     </Suspense>
   ) : null
 }
+
+export const shotPage = () => shotRows().then((m) => m.SHOT_PAGE)
+
+/** On a cell of a film's table, or of the stories': its row's own facts. */
+export const ShotRow = (props: TypeRowProps) =>
+  props.section && rowSlotOf(props.format, props.section)?.rows.across ? (
+    <Suspense fallback={null}>
+      <ShotRows {...props} />
+    </Suspense>
+  ) : null
 
 /** On a post whose parts are posts of their own, a thread's. */
 export const CopyRow = ({ section, ...props }: TypeRowProps) =>

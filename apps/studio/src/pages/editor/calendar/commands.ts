@@ -6,10 +6,12 @@
  *
  * Precedent: `reference/patterns/a-month-of-posts.md`.
  */
-import { insertSectionAt } from '@katib/core'
+import { insertSectionAt, rowSlotOf, unitAt } from '@katib/core'
+import { tableOf } from '@katib/core/tableRows'
 import { MESSAGE_PAGE, placeOf, POST_FORMATS, POST_PART_ROLES } from '@katib/packs/posts'
 import { formatFor } from '@katib/packs'
 import type { TypeParts } from '../typeParts'
+import { addTableRow } from './rowActs'
 import { newPost } from './startPost'
 
 /** What these rows read of the registry's context (`app/commands.ts`). */
@@ -49,22 +51,27 @@ export const commands: NonNullable<TypeParts['commands']> = (acts, studio) => {
     })),
     ...POST_PART_ROLES.map((role) => {
       const slot = (c: Context) => (c.formatId !== null && placeOf(c.formatId) ? formatFor(c.formatId).structureTemplate.find((one) => one.role === role) : undefined)
+      /** A table's row is put in whole, by its first column's role; its other columns have no row here. */
+      const table = (c: Context) => slot(c) && tableOf(formatFor(c.formatId!))
       return {
         id: `type.insert.${role}`,
         needs: 'edit',
-        label: (c: Context) => slot(c)?.label ?? role,
+        label: (c: Context) => (slot(c)?.rows?.across?.one ?? slot(c)?.label) || role,
         menu: ['Insert', 'Part of the post'],
         group: 'sections',
-        visible: (c: Context) => slot(c) !== undefined,
+        visible: (c: Context) => slot(c) !== undefined && table(c)?.rows.across.roles.includes(role) !== true,
         enabled: (c: Context) => slot(c)?.max !== 1 || studio().activeDocument?.sections.every((section) => section.role !== role) === true,
         whyDisabled: () => 'This post has one already.',
         // After the part the writer is in, with the part's own name, and the caret under it.
         run: (c: Context) => {
           const { activeDocument, activeFormat, projectLanguage, changeDocument } = studio()
           if (!activeDocument || !activeFormat) return
+          const { sections } = activeDocument
+          const here = unitAt(sections, activeFormat, partIn(c)?.id ?? null)?.unit
+          if (slot(c)?.rows?.across) return acts.landed(addTableRow(studio(), here && rowSlotOf(activeFormat, here[0]!)?.rows.across && here[0]!.id), { start: 0, end: 0 })
           const id = crypto.randomUUID()
           const title = activeFormat.structureIn?.[projectLanguage.language ?? '']?.find((part) => part.role === role)?.title ?? slot(c)?.label ?? ''
-          const at = activeDocument.sections.findIndex((section) => section.id === partIn(c)?.id)
+          const at = here ? sections.indexOf(here.at(-1)!) : -1
           void changeDocument(activeDocument.id, (doc) => insertSectionAt(doc, { id, role, title, body: '' }, at < 0 ? doc.sections.length : at + 1)).then((done) => done && acts.goToSection(activeDocument.id, id, { start: 0, end: 0 }))
         },
       }

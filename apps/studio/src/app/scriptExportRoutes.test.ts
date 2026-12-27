@@ -213,7 +213,7 @@ describe('the Word encoder stays out of the always-loaded budget, and keeps one 
     // only right while that module keeps its name — fail here rather than measure nothing.
     expect(() => readFileSync(join(STUDIO, 'src/shared/arabicStems.data.ts'), 'utf8')).not.toThrow()
     const loader = readFileSync(join(STUDIO, 'src/shared/arabicStems.ts'), 'utf8')
-    expect(loader).toContain("await import('./arabicStems.data')")
+    expect(loader).toContain("import('./arabicStems.data')")
   })
 
   it('measures the file-reading chunk in its own right too (ADR 0179, ADR 0182)', () => {

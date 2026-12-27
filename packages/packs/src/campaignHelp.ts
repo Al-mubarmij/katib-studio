@@ -6,7 +6,7 @@ export const CALENDAR_HELP: HelpPage = {
   title: 'A campaign’s posts',
   summary: 'The posts for Instagram, X, TikTok and Snapchat, each on the day it goes out.',
   section: 'The pipeline',
-  keywords: ['campaign', 'calendar', 'post', 'social', 'month', 'instagram', 'carousel', 'slide', 'designer', 'meaning', 'reel', 'stories', 'tiktok', 'snapchat', 'spotlight', 'thread', 'caption', 'pillar', 'idea', 'schedule', 'csv', 'preview', 'feed', 'copy', 'hashtags', 'characters', 'alt text'],
+  keywords: ['campaign', 'calendar', 'post', 'social', 'month', 'instagram', 'carousel', 'slide', 'designer', 'meaning', 'reel', 'film', 'shot', 'seconds', 'spoken', 'teleprompter', 'story', 'stories', 'tiktok', 'snapchat', 'spotlight', 'thread', 'caption', 'pillar', 'idea', 'schedule', 'csv', 'preview', 'feed', 'copy', 'hashtags', 'characters', 'alt text'],
   blocks: [
     {
       kind: 'para',
@@ -45,6 +45,24 @@ export const CALENDAR_HELP: HelpPage = {
           term: 'For the designer',
           note: 'With a slide selected, the Inspector has Meaning, what the words say for a person who cannot read them, and Notes. Hand off puts both on a sheet with the slides in order, as a page and as a Word file. The caption is not on it.',
           phone: { note: 'With the cursor in a slide, Properties has Meaning, what the words say for a person who cannot read them, and Notes. Hand off puts both on a sheet with the slides in order, as a page and as a Word file. The caption is not on it.' },
+        },
+        {
+          term: 'Films',
+          note: 'A reel, a TikTok or a Spotlight is a table with a shot to a row: when it starts, what is seen, the words on screen, and what is said. Tab goes to the next column and Return to the next shot. Press a shot’s time to type its seconds, and the shots after it start later. To move a shot, drag its time, or choose Move “Shot 2” up in Insert.',
+          phone: { note: 'A reel, a TikTok or a Spotlight is written shot by shot: what is seen, the words on screen, and what is said. Properties has the shot’s seconds, and the shots after it start later. To move a shot, drag it in the Outline.' },
+        },
+        {
+          term: 'Said aloud',
+          note: 'In the Inspector, about how long the words of a shot take to say, at your speaking pace, with Said by for whoever says them. Read › Teleprompter runs the words to say and nothing else.',
+          phone: { note: 'In Properties, about how long the words of a shot take to say, at your speaking pace, with Said by for whoever says them.' },
+        },
+        {
+          term: 'Stories',
+          note: 'The same table with a story to a row. It has no seconds, and To tap is what the person watching presses: the link, the question or the poll.',
+        },
+        {
+          term: 'Films to shoot',
+          note: 'Hand off puts every film and story on a page of its own for the person who films, as films.html and in Word, with the words to say in large letters.',
         },
         {
           term: 'The feed',

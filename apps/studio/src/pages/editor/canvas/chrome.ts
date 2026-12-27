@@ -448,6 +448,7 @@ export function chromePlugin(box: ChromeBox): Plugin {
     onPick: (id) => box.current.handlers.onPick(id),
     onOpenSectionMenu: (id, button) => box.current.handlers.onOpenSectionMenu?.(id, button),
   }
+  const ownInput = (view: EditorView, event: Event) => box.current.own?.input?.(view, event as KeyboardEvent) ?? false
   return new Plugin({
     /**
      * THE CARET AND THE PICKED COMMENT (ADR 0237 C-4). A caret the writer moves into a
@@ -516,6 +517,7 @@ export function chromePlugin(box: ChromeBox): Plugin {
           event.preventDefault()
           return true
         },
+        ...Object.fromEntries((['keypress', 'beforeinput', 'copy', 'cut', 'paste'] as const).map((kind) => [kind, ownInput])),
         // The second of two quick taps, which `handleClick` is not told of.
         click: (view, event) => {
           if (onItsWords(event)) keepTapOnItsLine(view, event.clientX, event.clientY)

@@ -12,7 +12,8 @@ import { ShareStandIn, STAND_IN_BROWSER, type StandInPerson } from './shareStand
 
 test.use({ serviceWorkers: 'block' })
 
-const count = (page: Page) => page.getByRole('region', { name: 'Counts' }).locator('.ed-insp-row').first().locator('.ed-insp-val')
+/** A film's card goes by its kind, and any other post's is Counts. */
+const count = (page: Page) => page.getByRole('region', { name: /^(Counts|Spotlight)$/ }).locator('.ed-insp-row').filter({ hasText: 'Caption' }).locator('.ed-insp-val')
 /** The caption's own section: the last of a film's, and the first of a picture's. */
 const caption = (page: Page, at = 3) => page.locator('.ProseMirror [data-section-id]').nth(at)
 

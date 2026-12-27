@@ -1,8 +1,8 @@
 /** The two files the designer gets, read back as they open (ADR 0258; job 58). */
-import { inflateRawSync } from 'node:zlib'
 import { describe, expect, it } from 'vitest'
 import type { Project, StudioDocument } from '@katib/core'
 import { publishLanguageFor } from '@katib/packs'
+import { unzipEntry, wordRows } from '@/testWord'
 import { slideSheets } from './slidesFile'
 
 const [HTML, WORD] = ['publish.campaign.slides-html', 'publish.campaign.slides-docx'] as const
@@ -21,36 +21,6 @@ const post = (more: object = {}): StudioDocument =>
   }) as unknown as StudioDocument
 const ENGLISH = { translations: [{ id: 't', language: 'English', code: 'en', sections: { a: 'Why does your coffee taste old?', c: 'We roast it after you order.\n89 riyals\na month.', cap: 'CAPTION-WORDS' } }] }
 
-/** As `exportDocx.test.ts` opens the package it reads. */
-function unzipEntry(zip: Uint8Array, path: string): Uint8Array {
-  const view = new DataView(zip.buffer, zip.byteOffset, zip.byteLength)
-  // The end-of-central-directory record, found by scanning back for its signature.
-  let eocd = zip.length - 22
-  while (eocd >= 0 && view.getUint32(eocd, true) !== 0x06054b50) eocd -= 1
-  if (eocd < 0) throw new Error('not a zip file')
-
-  const count = view.getUint16(eocd + 10, true)
-  let cursor = view.getUint32(eocd + 16, true)
-  for (let index = 0; index < count; index += 1) {
-    const method = view.getUint16(cursor + 10, true)
-    const compressed = view.getUint32(cursor + 20, true)
-    const nameLength = view.getUint16(cursor + 28, true)
-    const extraLength = view.getUint16(cursor + 30, true)
-    const commentLength = view.getUint16(cursor + 32, true)
-    const localOffset = view.getUint32(cursor + 42, true)
-    const name = new TextDecoder().decode(zip.subarray(cursor + 46, cursor + 46 + nameLength))
-    if (name === path) {
-      const localName = view.getUint16(localOffset + 26, true)
-      const localExtra = view.getUint16(localOffset + 28, true)
-      const start = localOffset + 30 + localName + localExtra
-      const bytes = zip.subarray(start, start + compressed)
-      return method === 0 ? bytes : new Uint8Array(inflateRawSync(bytes))
-    }
-    cursor += 46 + nameLength + extraLength + commentLength
-  }
-  throw new Error(`${path} is not in the archive`)
-}
-
 async function filesOf(document: StudioDocument, language = 'en', project = PROJECT) {
   const made = (await slideSheets([document], project, publishLanguageFor(language)))[document.id]!
   const page = made.files[HTML] as string | undefined
@@ -58,14 +28,6 @@ async function filesOf(document: StudioDocument, language = 'en', project = PROJ
   return { why: made.why?.[HTML], page: page === undefined ? null : new DOMParser().parseFromString(page, 'text/html'), xml: word ? new DOMParser().parseFromString(new TextDecoder().decode(unzipEntry(word, 'word/document.xml')), 'application/xml') : null }
 }
 const rowsOf = (page: Document | null) => [...page!.querySelectorAll('tr')].map((row) => [...row.children].map((cell) => cell.innerHTML.replace(/<br>/g, '\n').replace(/<\/p><p[^>]*>/g, '\n\n').replace(/<[^>]+>/g, '')))
-/** A Word table's cells, a break and a paragraph as their own lines. */
-const wordRows = (xml: Document | null) =>
-  [...xml!.getElementsByTagName('w:tr')].map((row) =>
-    [...row.getElementsByTagName('w:tc')].map((cell) =>
-      [...cell.getElementsByTagName('w:p')].map((line) => [...line.getElementsByTagName('*')].map((one) => (one.tagName === 'w:t' ? one.textContent : one.tagName === 'w:br' ? '\n' : '')).join('')).join('\n\n'),
-    ),
-  )
-
 describe('the sheet a designer lays the slides out from', () => {
   it('has the slides in order, their words, what they mean, the English and the notes, and no caption', async () => {
     const { page, xml } = await filesOf(post(ENGLISH))

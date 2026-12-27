@@ -134,6 +134,7 @@ const PURE_HELPERS: Record<string, { name: string; reason: string }[]> = {
   [join(DOOR_DIR, 'cutsStore.ts')]: [
     { name: 'makeCut', reason: 'builds a Cut value; mutates nothing, touches no storage' },
     { name: 'previewOf', reason: 'a string transform, no I/O' },
+    { name: 'cutsByRow', reason: 'groups already-read Cuts by the row they left, no I/O (ADR 0258)' },
   ],
   [join(DOOR_DIR, 'takesStore.ts')]: [
     { name: 'lostTakesMessage', reason: 'formats a sentence from a count, no I/O' },
@@ -141,12 +142,7 @@ const PURE_HELPERS: Record<string, { name: string; reason: string }[]> = {
   [join(DOOR_DIR, 'versionsStore.ts')]: [
     { name: 'MAX_VERSIONS_PER_DOC', reason: "the store's own cap per document, a number; no I/O (S-8 keeps a shared document's history within it)" },
   ],
-  [join(DOOR_DIR, 'backupFolderStore.ts')]: [
-    { name: 'describeAutomaticBackup', reason: 'formats a sentence from already-read facts, no I/O' },
-  ],
   [join(DOOR_DIR, 'storagePersistence.ts')]: [
-    { name: 'storagePersistedSentence', reason: 'formats a sentence from an already-read status, no I/O' },
-    { name: 'formatStorageEstimate', reason: 'formats a sentence from an already-read estimate, no I/O' },
     { name: 'approxMB', reason: 'rounds an already-read byte count to MB, no I/O — the phone Backups row\'s own value (P1E)' },
     { name: 'approxGB', reason: 'rounds an already-read byte count to GB (falling back to `approxMB`), no I/O — the phone Backups row\'s own value (P1E)' },
   ],

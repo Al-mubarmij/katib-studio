@@ -53,7 +53,9 @@ import {
   formatLengthFigure,
   rowsCounted,
   rowSlotOf,
-  withRowsNamed,
+  partsListed,
+  unitAt,
+  unitTitle,
   formatPlanned,
   plansLengths,
   briefField,
@@ -3024,12 +3026,14 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   /** Add a section, then reveal it — the one route every "+" in the studio takes. */
   const addSectionAndReveal = useCallback(
     (afterId?: string, role?: string) => {
-      // After a numbered row, another of them.
+      // After a numbered row, another of them; after a row of a table, a whole one.
       const { activeDocument: page, activeFormat: format } = studioRef.current
-      const id = addSection(afterId, role ?? rowSlotOf(format, page?.sections.find((section) => section.id === afterId) ?? {})?.role)
+      const id =
+        (role ? undefined : typeParts?.row?.(studioRef.current, afterId)?.add()) ??
+        addSection(afterId, role ?? rowSlotOf(format, page?.sections.find((section) => section.id === afterId) ?? {})?.role)
       if (id) revealSection(id)
     },
-    [addSection, revealSection],
+    [addSection, revealSection, typeParts],
   )
 
   /**
@@ -3063,9 +3067,8 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   /** ⌃⌘↑ / ⌃⌘↓: the section the writer is in, one place (ADR 0242 §5). */
   const moveSelectedSection = useCallback(
     (direction: 'up' | 'down') => {
-      const sections = activeDocumentRef.current?.sections ?? []
-      const at = sections.findIndex((section) => section.id === selectedSectionId)
-      const target = at < 0 ? undefined : sections[direction === 'up' ? at - 1 : at + 1]
+      const at = unitAt(activeDocumentRef.current?.sections ?? [], studioRef.current.activeFormat, selectedSectionId)
+      const target = at?.[direction === 'up' ? 'before' : 'after']?.[0]
       if (selectedSectionId && target) moveSectionAndShow(selectedSectionId, target.id)
     },
     [moveSectionAndShow, selectedSectionId],
@@ -3146,6 +3149,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     readDocument,
   )
   const [partNotes, setPartNotes] = useState<Readonly<Record<string, string>>>({})
+  const sectionMenuRef = useRef<(sectionId: string, button: HTMLElement) => void>(() => undefined)
   const typeActs = useMemo<TypeActs>(() => ({
     view: projectView,
     showView: setProjectView,
@@ -3181,6 +3185,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
       if (isCompact) revealSection(sectionId, { at: start, to: end, title, pulse: false })
     },
     moveSection: moveSectionAndShow,
+    sectionMenu: (id, button) => sectionMenuRef.current(id, button),
     studio: () => studioRef.current,
     parts: closedParts,
   }), [moveSectionAndShow, projectView, ownLens, showOwnLens, ownPane, standing, locateSectionInDocument, revealInProperties, isCompact, revealSection, closedParts])
@@ -3991,10 +3996,10 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     [oneDocument, publishScopeDocuments, openId],
   )
   const makeFiles = useMemo(
-    () => typeParts?.files && ((read: Omit<Parameters<NonNullable<typeof typeParts.files>>[0], 'studio'>) => typeParts.files!({ ...read, studio })),
+    () => typeParts?.files && ((read: Omit<Parameters<NonNullable<typeof typeParts.files>>[0], 'studio' | 'pace'>) => typeParts.files!({ ...read, studio, pace })),
     // Made again when a page of the show is saved, and not with everything else the studio holds.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [typeParts, documents, activeProject],
+    [typeParts, documents, activeProject, pace],
   )
 
   /**
@@ -4038,8 +4043,11 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   }, [activeProjectType, publishScopeDocuments, liveDocument.id])
   jobPlanRef.current = jobPlan
 
-  // Its parts as a list names them: a slide with no title of its own is "Slide 3".
-  const namedParts = useMemo(() => activeDocument && withRowsNamed(activeDocument, activeFormat).sections, [activeDocument, activeFormat])
+  // Its parts as a list names them: a slide with no title of its own is "Slide 3", and a film's
+  // shot is one of them, "Shot 3", which the first of its parts stands for.
+  const namedParts = useMemo(() => activeDocument && partsListed(activeDocument.sections, activeFormat), [activeDocument, activeFormat])
+  const listedAt = (id: string | null) => (activeDocument && unitAt(activeDocument.sections, activeFormat, id)?.unit[0]!.id) ?? null
+  const visibleListed = listedAt(visibleSectionId)
   // What the tree reads, less what is expanded: the desk's tree and a phone's project screen
   // are built from the one input, so the two never name different things.
   const treeInput = useMemo<Omit<ProjectTreeInput, 'expanded'> | null>(
@@ -4066,7 +4074,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
             // viewport is showing (the Binder had this wire before f477e6f; the split
             // that commit made was right, the re-wire into the unified tree was the
             // part that went missing).
-            visibleSectionId,
+            visibleSectionId: visibleListed,
             deliverableNodes: documentDeliverableNodes,
             activeDeliverableId,
             showsPackaging: packagingProfile !== null,
@@ -4092,7 +4100,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
       historyVersions.length,
       liveRole,
       projectView,
-      visibleSectionId,
+      visibleListed,
       documentDeliverableNodes,
       packagingProfile,
       activeFormat,
@@ -4672,17 +4680,10 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
    * against the LIVE document for the same reason `selectedSection` is, and named once
    * so the command's gate and its label read the same fact.
    */
-  const nextSection = useMemo(() => {
-    if (!selectedSectionId || !activeDocument) return null
-    const at = activeDocument.sections.findIndex((section) => section.id === selectedSectionId)
-    return at >= 0 ? (activeDocument.sections[at + 1] ?? null) : null
-  }, [activeDocument, selectedSectionId])
+  const listed = namedParts?.findIndex(({ id }) => id === listedAt(selectedSectionId)) ?? -1
+  const nextSection = (listed >= 0 && namedParts![listed + 1]) || null
   /** The section BEFORE the selected one — what Move up would pass (ADR 0242 §5). */
-  const previousSection = useMemo(() => {
-    if (!selectedSectionId || !activeDocument) return null
-    const at = activeDocument.sections.findIndex((section) => section.id === selectedSectionId)
-    return at > 0 ? (activeDocument.sections[at - 1] ?? null) : null
-  }, [activeDocument, selectedSectionId])
+  const previousSection = namedParts?.[listed - 1] ?? null
 
   const heldBeatsDeclared = activeFormat?.timelineLanes.includes('held-beats') === true
   // ADR 0149 phase 2b — the Promises and Threads lanes, declared per-Format the same way
@@ -5039,11 +5040,13 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   const startSplitSection = useCallback((blankBetween = false) => {
     const point = rangeActions.current?.readCaret() ?? null
     if (!point) return
-    const created = splitSection(point.sectionId, point.position, { blankBetween })
+    // A row of a table is divided whole, by its type's own code.
+    const divide = typeParts?.row?.(studioRef.current, point.sectionId)?.divide(blankBetween)
+    const created = splitSection(point.sectionId, point.position, { blankBetween, arrange: divide?.arrange })
     // The new part's heading is at the cut, where the writer already is: the page moves
     // only if it is off screen (ADR 0242 §4).
-    if (created) revealSection(created, { least: true })
-  }, [splitSection, revealSection])
+    if (created) revealSection(divide?.land ?? created, { least: true })
+  }, [splitSection, revealSection, typeParts])
 
   /**
    * The same cut, with an EMPTY section standing between the halves — for a writer who
@@ -5066,9 +5069,9 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     // The ref, not the value: a dep on the document would rebuild the command bridge on
     // every keystroke (ADR 0153).
     const from = activeDocumentRef.current
-    const at = joinSectionWithNext(selectedSectionId)
+    const at = joinSectionWithNext(selectedSectionId, typeParts?.row?.(studioRef.current, selectedSectionId)?.join)
     if (at !== null) revealSection(selectedSectionId, { at, pulse: false, from })
-  }, [joinSectionWithNext, revealSection, selectedSectionId])
+  }, [joinSectionWithNext, revealSection, selectedSectionId, typeParts])
 
   /**
    * AN INLINE ENTRY COMMITTED (unit 2, ADR 0145 addendum 3). The plugin has already
@@ -5906,13 +5909,16 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   const openSectionMenu = useCallback(
     (sectionId: string, button: HTMLElement) => {
       if (!contextMenu) return
-      const title = activeDocument?.sections.find((section) => section.id === sectionId)?.title.trim() || 'Untitled section'
+      const { activeDocument: page, activeFormat: format } = studioRef.current
+      const section = page?.sections.find(({ id }) => id === sectionId)
+      const title = (section && unitTitle(section, page!.sections, format)) || 'Untitled section'
       const box = button.getBoundingClientRect()
       setPickedSectionId(sectionId)
       setContextMenuAt({ kind: 'tree-section', x: box.left, y: box.bottom, forSectionId: sectionId, anchor: button, title })
     },
-    [contextMenu, activeDocument],
+    [contextMenu],
   )
+  sectionMenuRef.current = openSectionMenu
 
   const onEditorContextMenu = useCallback(
     (event: ReactMouseEvent<HTMLDivElement>) => {
@@ -6076,7 +6082,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   // Named down to plain values first, so the bridge is only rebuilt when something a
   // command can actually see has changed (not on every keystroke).
   const selectedId = selectedSection?.id ?? null
-  const selectedTitle = namedParts?.find(({ id }) => id === selectedId)?.title ?? ''
+  const selectedTitle = namedParts?.[listed]?.title ?? ''
   // A boolean, recomputed per render (cheap) and compared by VALUE in the deps below —
   // so ordinary typing in a non-empty section no longer rebuilds the bridge (ADR 0153).
   const selectedHasContent = (selectedSection?.body ?? '').trim().length > 0
@@ -6087,7 +6093,8 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   // rebuild the bridge just because `nextSection` is a fresh object every render.
   const nextSectionId = nextSection?.id ?? null
   const nextSectionTitle = nextSection?.title ?? ''
-  const nextStays = staysOf(nextSection)
+  const inTable = (section: Section | null) => !!rowSlotOf(activeFormat, section ?? {})?.rows.across
+  const nextStays = staysOf(nextSection) ?? (nextSection && inTable(nextSection) !== inTable(selectedSection) ? 'A row joins only another row.' : undefined)
   const nextSectionFact = useMemo(
     () => (nextSectionId ? { id: nextSectionId, title: nextSectionTitle, stays: nextStays } : null),
     [nextSectionId, nextSectionTitle, nextStays],
@@ -6578,7 +6585,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     planned || (unit === 'words' && !statesAPace(activeFormat))
       ? formatPlanned(activeDocument, activeFormat, wordCount, runtimeMinutes)
       : formatLengthFigure(wordCount, runtimeMinutes, unit, activeDocument.sections.length, characterCount)
-  const readout = [rowsCounted(activeDocument, activeFormat), figure].filter(Boolean).join(' · ')
+  const readout = (activeFormat && typeParts?.readout?.(activeDocument, activeFormat, spokenTempo)) ?? [rowsCounted(activeDocument, activeFormat), figure].filter(Boolean).join(' · ')
   // The Outline's head line leads with the same numbers, the format's own unit first
   // (ADR 0250; the phone design's Part 2, decision 3), and its header's menu is built here,
   // where the registry's rows are.
@@ -6679,7 +6686,8 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   const onProjectScreen = isCompact && phoneScreen === 'project'
   const buildMore = contextMenu?.buildMore
   const buildProjectMenu = contextMenu?.buildProjectMenu
-  const pageTitle = treeRows.find((row) => row.current)?.label ?? activeDocument.title
+  // A page the tree does not list, a post, is named by itself and not by the row that leads to it.
+  const pageTitle = (projectView === null && activeDocument.title) || (treeRows.find((row) => row.current)?.label ?? activeDocument.title)
   // The seam the phone screens of Names and terms, Keywords, the Sequence, the Brief,
   // Packaging and Hand off read (ADR 0247 P3C to P3F): Back to the project's own screen.
   // Each view's own wrapper draws its phone screen only under 600 (`useCompactShell`).
@@ -7406,7 +7414,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
                   onClose: closeTouchSheet,
                   filter: outlineFilter,
                   onFilter: setOutlineFilter,
-                  currentId: visibleSectionId,
+                  currentId: visibleListed,
                   onPick: scrollToSection,
                   onOpenWordCount: openWordCount,
                   onMove: moveSectionAndShow,

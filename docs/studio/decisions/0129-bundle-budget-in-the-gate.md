@@ -691,3 +691,13 @@ They come with an open post, in chunks with a row each, outside `every JS chunk`
 Two things that loaded at the start and no start used went where they are used: whether a derived document's source has been saved since (`core/derivedSource.ts`) to `A derived document's line chunk`, from **1 kB** to **1.1 kB** (1.06), and what is wrong with a file's marked passages to the code that reads a project file.
 
 No total moves. Everything a writer loads stands at 346.76 of 347 kB, `every JS chunk` at 489.84 of 490, and `every CSS file` at 40.999 of 41: the next styles outside a type's own have no room.
+
+## Addendum, 2026-12-27 (ADR 0258, C10-5) — films and stories
+
+A film's table comes with an open post. `A post's slides, shots and stories on the page chunk` takes the place of the carousel's: **8.7 kB** (8.64 measured), with its styles at **2.3 kB** (2.19), and `A table on the page, its rows chunk` at **2.3 kB** (2.21) holds the acts on a row. Fetched when they are used: `A shot's rows in the Inspector chunk` **1.8 kB** (1.78), `A length, typed chunk` **1 kB** (0.92), which an episode's part has too, and `The films to shoot for the folder chunk` **2.6 kB** (2.50).
+
+On-demand rows that moved: `The Campaign's posts, Help and Arabic chunk` from **6.2 kB** to **7 kB** (6.95), `A post as its feed draws it chunk` from **2.6 kB** to **3.1 kB** (3.09) and its styles from **1.05 kB** to **1.2 kB** (1.18), `A post's counts and Copy chunk` to **1.9 kB**, `The slide sheet for the folder chunk` to **3.45 kB**, `The Calendar's file for the folder chunk` to **1.75 kB**, `Read lenses chunk` from **19.85 kB** to **20.3 kB** (20.23), `Properties on a phone chunk` to **9.65 kB**, what the types' parts share to **750 B**, and six by the names of other chunks alone, by at most 0.08 kB each.
+
+Five things left the start, where nothing used them: Arabic spelling beside the stem list it is read with (`Arabic words against the stem list chunk`, **1.3 kB**), who speaks a line (`Who speaks a line chunk`, **1 kB**), the new ids of a copied project (`core/newIds.ts`), which parts a page has (`core/sectionCoverage.ts`), and what Preferences says of the backup folder (`backupFacts.ts`).
+
+No total and no first-download limit moves. Everything a writer loads stands at 346.11 of 347 kB, `entry JS` at 192.95 of 196, `every JS chunk` at 489.66 of 490, and `every CSS file` at 41.000 of 41. `Shared projects, all on-demand chunks` stands at 50.69 of 50.7 kB: the next change to it has to make its own room.

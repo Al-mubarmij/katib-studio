@@ -7,7 +7,8 @@
  */
 import { documentIsPredominantlyArabic, outgoingOf, rowSlotOf, toNumerals, type ManuscriptBlock, type Project, type PublishLanguage, type PublishMade, type StudioDocument } from '@katib/core'
 import { dayOf, dayWordsIn, hourOf } from '@katib/core/posts'
-import { aboutLine, slideColumns, slideNumber, slideSheetHtml, slidesInto, type SlideSheet } from '@katib/core/slideSheet'
+import { aboutLine } from '@katib/core/sheetPage'
+import { slideColumns, slideNumber, slideSheetHtml, slidesInto, type SlideSheet } from '@katib/core/slideSheet'
 import { formatFor } from '@katib/packs'
 import { LAID_OUT_ROLES, placeOf } from '@katib/packs/posts'
 import type { WordTable } from '@/shared/exportDocx'
@@ -17,7 +18,8 @@ const SHEET = ['publish.campaign.slides-html', 'publish.campaign.slides-docx'] a
 
 /** Three to ten of a thing are its plural in Arabic, one and two have words of their own, and any other
  *  number takes the thing itself. */
-const slidesInArabic = (count: number, shown: string) => (count === 1 ? 'شريحة واحدة' : count === 2 ? 'شريحتان' : count % 100 >= 3 && count % 100 <= 10 ? `${shown} شرائح` : `${shown} شريحة`)
+export const countedInArabic = (count: number, shown: string, [one, two, few, many]: readonly [string, string, string, string]) => (count === 1 ? one : count === 2 ? two : `${shown} ${count % 100 >= 3 && count % 100 <= 10 ? few : many}`)
+const SLIDES_AR = ['شريحة واحدة', 'شريحتان', 'شرائح', 'شريحة'] as const
 
 /** "In English": the name joins the preposition where it has the article, as a language's own does. */
 const inArabic = (language: string) => (language.startsWith('ال') ? `ب${language}` : `بلغة ${language}`)
@@ -36,7 +38,7 @@ const WORDS = {
     head: (language: string) => `الشريحة ${inArabic(language)}`,
     meaning: 'المعنى',
     notes: 'ملاحظات',
-    counts: ([first, ...others]: Count[]) => [`${slidesInArabic(first!.count, first!.shown)} ${inArabic(first!.language)}`, ...others.map(({ shown, language }) => `و${shown} ${inArabic(language)}`)].join(' '),
+    counts: ([first, ...others]: Count[]) => [`${countedInArabic(first!.count, first!.shown, SLIDES_AR)} ${inArabic(first!.language)}`, ...others.map(({ shown, language }) => `و${shown} ${inArabic(language)}`)].join(' '),
     fromTheRight: 'الشريحة الأولى بالعربية على اليمين',
     goesOut: 'تُنشر',
     comma: '، ',
@@ -51,14 +53,19 @@ interface Count {
 /** The parts of a post that go into its pictures. */
 const laidOut = ({ sections }: StudioDocument) => sections.filter(({ role }) => role !== undefined && LAID_OUT_ROLES.includes(role))
 
+/** The digits a sheet's own numbers are in: the project's, or, where those follow the words, the sheet's. */
+export function sheetNumerals(project: Pick<Project, 'metadata'> | null, arabic: boolean) {
+  const chosen = outgoingOf(project).numerals ?? 'latn'
+  return chosen === 'context' ? (arabic ? 'arab' : 'latn') : chosen
+}
+
 function sheetOf(post: StudioDocument, project: Pick<Project, 'title' | 'metadata'> | null, language: PublishLanguage): SlideSheet {
   const slides = laidOut(post)
   const arabic = language.code.startsWith('ar')
   const words = arabic ? WORDS.ar : WORDS.en
   const names = new Intl.DisplayNames([language.code], { type: 'language' })
   const own = documentIsPredominantlyArabic({ ...post, sections: slides }) ? 'ar' : 'en'
-  const chosen = outgoingOf(project).numerals ?? 'latn'
-  const numerals = chosen === 'context' ? (arabic ? 'arab' : 'latn') : chosen
+  const numerals = sheetNumerals(project, arabic)
   const shown = (count: number) => toNumerals(String(count), numerals)
   const into = slidesInto(post, slides).map(({ translation, count }) => {
     // A language the writer named themselves has no code, and goes by the name they gave it.
@@ -96,7 +103,7 @@ const wordTable = (sheet: SlideSheet, post: StudioDocument): WordTable<string | 
   const columns = slideColumns(sheet, post)
   return {
     title: sheet.title,
-    above: [sheet.project, aboutLine(sheet)].filter(Boolean),
+    above: [sheet.project, aboutLine(sheet.about, sheet.language.dir)].filter(Boolean),
     rows: [['', ...columns.map(({ head }) => head)], ...sheet.slides.map((_, at) => [slideNumber(at, sheet), ...columns.map(({ cells }) => cells[at]!)])],
     widths: [NUMBER],
     dir: sheet.language.dir,

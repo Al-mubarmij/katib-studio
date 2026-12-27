@@ -357,58 +357,6 @@ export function setPackagingText(
   return { ...packaging, [field]: text }
 }
 
-/**
- * Re-mint a packaging record's owned ids and re-point its section references — the
- * move a document Duplicate makes.
- *
- * Both halves matter and for different reasons. The option ids are reminted because
- * a copy shares no id with its source, and the PRIMARY marks are re-pointed to the
- * copy's own options so the chosen line stays chosen. The chapter labels are re-keyed
- * through the copy's section map, because a label keyed by a section that is not in
- * this document would silently stop showing.
- */
-export function remapPackaging(
-  packaging: Packaging,
-  mapOptionId: (oldId: string) => string,
-  mapSectionId: (sectionId: string) => string,
-): Packaging {
-  const ids = new Map<string, string>()
-  const remap = (options: readonly PackagingOption[]): PackagingOption[] =>
-    options.map((option) => {
-      const id = mapOptionId(option.id)
-      ids.set(option.id, id)
-      return { ...option, id }
-    })
-  const titles = remap(packaging.titles)
-  const thumbnailTexts = remap(packaging.thumbnailTexts)
-  const next: Packaging = {
-    titles,
-    thumbnailTexts,
-    description: packaging.description,
-    tags: packaging.tags,
-    pinnedComment: packaging.pinnedComment,
-  }
-  const primaryTitleId = packaging.primaryTitleId && ids.get(packaging.primaryTitleId)
-  if (primaryTitleId) next.primaryTitleId = primaryTitleId
-  const primaryThumbnailTextId =
-    packaging.primaryThumbnailTextId && ids.get(packaging.primaryThumbnailTextId)
-  if (primaryThumbnailTextId) next.primaryThumbnailTextId = primaryThumbnailTextId
-  if (packaging.chapterLabels) {
-    const labels: Record<string, string> = {}
-    for (const [sectionId, label] of Object.entries(packaging.chapterLabels)) {
-      labels[mapSectionId(sectionId)] = label
-    }
-    next.chapterLabels = labels
-  }
-  // Sponsor fields (P5, ADR 0080) key by the profile's own static field id, not by a
-  // section or option id that a duplicate remints — carried through unchanged, the same
-  // way `Brief.fields` needs no remap at all.
-  if (packaging.sponsor) next.sponsor = packaging.sponsor
-  // The premiere moment is a plain fact with no id and no section behind it, so a copy
-  // carries it unchanged — named here only because this function builds a fresh record.
-  if (packaging.premiereAt) next.premiereAt = packaging.premiereAt
-  return next
-}
 
 /** `00:00` / `04:31` / `1:02:03` — zero-padded minutes so the first line reads `00:00`. */
 export function formatChapterStamp(totalSeconds: number): string {

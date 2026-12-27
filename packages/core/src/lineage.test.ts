@@ -7,7 +7,6 @@ import {
 } from './document'
 import {
   addLink,
-  coverageForDocument,
   documentLinks,
   hasLink,
   linkedMaterialsFor,
@@ -19,11 +18,12 @@ import {
   materialUsageForDocument,
   matchPastedText,
   PASTE_MIN_CHARS,
-  remapLineage,
   removeLink,
   unlinkFromDocument,
   type Lineage,
 } from './lineage'
+import { remapLineage } from './newIds'
+import { coverageForDocument } from './sectionCoverage'
 
 /** A deterministic id source: L1, L2, L3, … in call order. */
 function counter(prefix = 'L'): () => string {

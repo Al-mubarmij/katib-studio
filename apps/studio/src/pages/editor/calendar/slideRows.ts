@@ -11,9 +11,9 @@
  *
  * Precedent: `reference/patterns/a-carousel-slide-by-slide.md`.
  */
-import { TextSelection, type EditorState } from 'prosemirror-state'
+import { TextSelection, type EditorState, type Transaction } from 'prosemirror-state'
 import { Decoration } from 'prosemirror-view'
-import { countWords, documentIsPredominantlyArabic, isOnlyItsKind, outgoingOf, rowWord, toNumerals, type NumeralSystem, type Project, type RowSlot, type Section, type StudioDocument } from '@katib/core'
+import { countWords, documentIsPredominantlyArabic, isOnlyItsKind, outgoingOf, rowWord, toNumerals, type NumeralSystem, type Project, type RowSlot, type Section, type SectionSlot, type StudioDocument } from '@katib/core'
 import { startRowAt } from '@katib/core/startRow'
 import { attrString } from '../canvas/schema'
 import { speaksTheInterface } from '../canvas/sectionTools'
@@ -33,11 +33,24 @@ export const digitsOf = (project: Pick<Project, 'metadata'> | null | undefined, 
 
 export const wordsCounted = (count: number) => `${count} ${count === 1 ? 'word' : 'words'}`
 
-/** Is the caret in the title of the part at `at`? One being emptied stays until the caret leaves it. */
 const inTitle = ({ selection: { $from } }: EditorState, at: number) => $from.depth === 2 && $from.parent.type.name === 'heading' && $from.before(1) === at
+/** Is the title of the part at `at` being emptied? It stays until the caret leaves it. */
+export const beingEmptied = (state: EditorState, at: number) => inTitle(state, at) && state.selection.$from.parent.content.size === 0
+
+/** The caret in a title that is not drawn goes to the words under it. `was` is the page before the change
+ *  that put it there: a title with nothing in it is drawn only for a caret that was in it already. */
+export function outOfHiddenTitle(state: EditorState, was: EditorState, slotOf: (section: EditorState['doc']) => SectionSlot | undefined): Transaction | null {
+  const { $from, empty } = state.selection
+  if (!empty || $from.depth !== 2 || $from.parent.type.name !== 'heading') return null
+  const at = $from.before(1)
+  const section = $from.node(1)
+  const slot = slotOf(section)
+  if (!slot || !isOnlyItsKind($from.parent.textContent, slot) || (beingEmptied(state, at) && inTitle(was, at))) return null
+  return state.tr.setSelection(TextSelection.create(state.doc, at + 1 + section.firstChild!.nodeSize + 1)).setMeta('addToHistory', false)
+}
 
 export const slideRows: NonNullable<TypeParts['page']> = ({ document: post, format, language, direction, project, acts, canChange }): TypeOnPage | null => {
-  const slot = format.structureTemplate.find((one): one is RowSlot => one.rows !== undefined)
+  const slot = format.structureTemplate.find((one): one is RowSlot => one.rows !== undefined && one.rows.across === undefined)
   if (!slot) return null
   const rows = post.sections.filter(({ role }) => role === slot.role)
   const side = sideOfRows(post, rows, direction)
@@ -52,7 +65,7 @@ export const slideRows: NonNullable<TypeParts['page']> = ({ document: post, form
       const drawn: Decoration[] = []
       state.doc.forEach((section, at, index) => {
         if (!isRow(section)) return
-        const untitled = isOnlyItsKind(section.firstChild!.textContent, slot) && !inTitle(state, at)
+        const untitled = isOnlyItsKind(section.firstChild!.textContent, slot) && !beingEmptied(state, at)
         const first = index === 0 || !isRow(state.doc.child(index - 1))
         drawn.push(
           Decoration.node(at, at + section.nodeSize, {
@@ -111,6 +124,8 @@ export const slideRows: NonNullable<TypeParts['page']> = ({ document: post, form
       return row ? wordsCounted(row.words) : null
     },
     keys: (view, event) => {
+      const out = outOfHiddenTitle(view.state, view.state, (section) => (isRow(section) ? slot : undefined))
+      if (out) view.dispatch(out)
       if (!canChange || (event.key !== 'Enter' && event.key !== 'Backspace') || event.shiftKey || event.altKey || event.ctrlKey || event.metaKey || event.isComposing) return false
       const { doc, selection } = view.state
       const { $from, empty } = selection
@@ -141,14 +156,6 @@ export const slideRows: NonNullable<TypeParts['page']> = ({ document: post, form
       if (at !== null) acts.landed(row, { start: at, end: at })
       return at !== null
     },
-    settle: (was, state) => {
-      const { $from, empty } = state.selection
-      if (!empty || $from.depth !== 2 || $from.parent.type.name !== 'heading') return null
-      const at = $from.before(1)
-      const section = $from.node(1)
-      // A title being emptied is still there for the caret that is in it.
-      if (!isRow(section) || !isOnlyItsKind($from.parent.textContent, slot) || inTitle(was, at)) return null
-      return state.tr.setSelection(TextSelection.create(state.doc, at + 1 + section.firstChild!.nodeSize + 1)).setMeta('addToHistory', false)
-    },
+    settle: (was, state) => outOfHiddenTitle(state, was, (section) => (isRow(section) ? slot : undefined)),
   }
 }

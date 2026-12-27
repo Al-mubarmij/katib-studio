@@ -14,7 +14,7 @@
 import { createContext, useContext, useEffect, useState, type ComponentType, type ReactNode } from 'react'
 import type { EditorState, Transaction } from 'prosemirror-state'
 import type { Decoration, EditorView } from 'prosemirror-view'
-import type { Format, Project, PublishLanguage, PublishMade, Section, StudioDocument } from '@katib/core'
+import type { Format, PaceDefaults, Project, PublishLanguage, PublishMade, Section, StudioDocument } from '@katib/core'
 import type { HeadingNote } from './canvas/headingLine'
 import type { MenuBarItem } from './MenuBar'
 import type { ReadBesidePaneProps } from './materials/ReadBesidePane'
@@ -47,6 +47,8 @@ export interface TypeActs {
   parts: Readonly<Record<string, readonly TreePart[]>>
   /** The part at one place to the place of another, and it shows itself there. */
   moveSection: (fromId: string, toId: string) => void
+  /** The menu a phone hangs from a part's ⋯. */
+  sectionMenu: (sectionId: string, button: HTMLElement) => void
   /** The work as it is when a key or a button is pressed. */
   studio: () => ReturnType<typeof useStudio>
   /** To the Inspector, on a part, with the caret in the control of this id; on a phone, to the
@@ -83,6 +85,18 @@ export interface TypeLensProps {
 }
 
 export interface TypeParts {
+  /** The acts of the page that take a row of a table whole (`SectionSlot.rows.across`), for the row a
+   *  part is in, or null for a part in none. */
+  row?: (studio: ReturnType<typeof useStudio>, sectionId: string | undefined) => {
+    /** An empty row after it; the id is of its first part. */
+    add: () => string
+    /** How a division of the part is made one of the row, and the part the caret goes to, where it is
+     *  not the division's own. */
+    divide: (between: boolean) => { arrange: (divided: StudioDocument, newId: string) => StudioDocument; land: string | null }
+    join: (doc: StudioDocument, join: (doc: StudioDocument, id: string) => StudioDocument) => StudioDocument
+  } | null
+  /** What the status bar says of a document's length, where its type says it its own way. */
+  readout?: (document: StudioDocument, format: Format, tempo: number) => string | null
   /** What fills the middle for a root row or a menu row that opens a view, and what the
    *  Inspector shows while it does, for the row selected in it. */
   views?: Readonly<Record<TypeViewId, {
@@ -98,7 +112,7 @@ export interface TypeParts {
   deliverables?: Readonly<Record<string, ComponentType<{ title: string; phone: { back: { accessibleName: string; onBack: () => void } } }>>>
   /** The files of the hand-off folder the type makes itself (`PublishFile.made`), for the open
    *  document and in the folder's language. `research` is a document's, as the folder has it. */
-  files?: (read: { document: StudioDocument; language: PublishLanguage; research: (of: StudioDocument) => string; studio: ReturnType<typeof useStudio> }) => Promise<PublishMade>
+  files?: (read: { document: StudioDocument; language: PublishLanguage; research: (of: StudioDocument) => string; studio: ReturnType<typeof useStudio>; pace: PaceDefaults }) => Promise<PublishMade>
   /**
    * Rows and cards of the Inspector, in order: under the section's Role (`section`), after its
    * Words (`section-end`), a card of its own under the Section card (`card`), or under the
@@ -130,7 +144,7 @@ export interface TypeParts {
   /** What is drawn on the page itself. `key` says when to draw again; `direction` is the way the
    *  document's lines run. A commenter's page can be written on, so whether the writing itself may
    *  change is said apart (`canChange`). */
-  page?: (read: { document: StudioDocument; format: Format; language: string | null; direction: 'rtl' | 'ltr'; project: Project | null; tempo: number; acts: TypeActs; canChange: boolean }) => TypeOnPage | null
+  page?: (read: { document: StudioDocument; format: Format; language: string | null; direction: 'rtl' | 'ltr'; project: Project | null; tempo: number; acts: TypeActs; canChange: boolean; phone: boolean }) => TypeOnPage | null
   /**
    * Rows for the menus and the palette, in the registry's own shape (`app/commands.ts`'s
    * `Command`). A phone's menus take them by id: `type.document.` and `type.section.` on the
@@ -153,6 +167,8 @@ export interface TypeOnPage {
   smallLine?: (sectionId: string) => string | null
   /** A key the page is about to answer, answered here instead when it says so. */
   keys?: (view: EditorView, event: KeyboardEvent) => boolean
+  /** What is about to be put in, taken out or copied, answered here instead when it says so. */
+  input?: (view: EditorView, event: KeyboardEvent | InputEvent | ClipboardEvent) => boolean
   /** One more step after a change, where the caret stands in what is not drawn. */
   settle?: (was: EditorState, state: EditorState) => Transaction | null
 }

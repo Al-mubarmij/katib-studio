@@ -42,6 +42,7 @@ import {
   formatTwoClocks,
   handoffNoteOf,
   partTitle,
+  rowSlotOf,
   hasHandoffNote,
   heldBeatIntegrity,
   heldBeatsForSection,
@@ -389,6 +390,8 @@ export function PhoneProperties(props: PhonePropertiesProps) {
 function Inspector(props: PhonePropertiesProps & { push: (page: Page) => void; openHeld: (beatId: string | null) => void }) {
   const { section } = props
   const { activeDocument, activeFormat } = useStudio()
+  // What a control says it acts on: a numbered row by its number.
+  const named = section && activeDocument && rowSlotOf(activeFormat, section) ? { ...section, title: partTitle(section, activeDocument.sections, activeFormat) } : section
   const motifs = useFetched(!!activeDocument?.motifs && activeFormat?.timelineLanes.includes('motifs') === true, loadMotifs)
   const Facts = useTypeFacts()
   if (Facts) return <Facts push={(page) => props.push({ kind: 'type', page })} />
@@ -400,14 +403,14 @@ function Inspector(props: PhonePropertiesProps & { push: (page: Page) => void; o
         </ListGroup>
       )}
       <TypeRows at="card" section={section} tempo={props.tempo} push={(page) => props.push({ kind: 'type', page })} />
-      {activeFormat?.timelineLanes.includes('takes') === false ? null : <TakesGroup section={section} push={props.push} />}
-      {section ? <KeywordsGroup section={section} push={props.push} /> : null}
+      {activeFormat?.timelineLanes.includes('takes') === false ? null : <TakesGroup section={named} push={props.push} />}
+      {named ? <KeywordsGroup section={named} push={props.push} /> : null}
       {section ? <CarriedGroup section={section} onClose={props.onClose} /> : null}
-      {section ? <SourcesGroup section={section} selection={props.passageSelection} push={props.push} /> : null}
-      <PromisesGroup section={section} />
+      {named ? <SourcesGroup section={named} selection={props.passageSelection} push={props.push} /> : null}
+      <PromisesGroup section={named} />
       {motifs && <motifs.MotifRows onOpen={(motifId) => props.push({ kind: 'motif', motifId })} />}
-      {section ? <HeldBeatsGroup section={section} openHeld={props.openHeld} /> : null}
-      {section && props.sectionNote && !activeFormat?.structureTemplate.some(({ role, meaning }) => meaning && role === section.role) ? <NoteGroup section={section} spec={props.sectionNote} /> : null}
+      {named ? <HeldBeatsGroup section={named} openHeld={props.openHeld} /> : null}
+      {section && props.sectionNote && !activeFormat?.structureTemplate.some(({ role, meaning }) => meaning && role === section.role) ? <NoteGroup section={{ ...section, title: named!.title }} spec={props.sectionNote} /> : null}
       <DocumentGroup {...props} />
     </>
   )
@@ -602,7 +605,7 @@ function PromisesGroup({ section }: { section: Section | null }) {
   const nameOf = (id: string | undefined): string => {
     if (!id) return ''
     const found = activeDocument.sections.find((candidate) => candidate.id === id)
-    return found ? titleOfSection(found) : 'a section that is gone'
+    return found ? partTitle(found, activeDocument.sections, activeFormat) || 'Untitled section' : 'a section that is gone'
   }
   const payoffHere = (run: () => void): SwipeAct[] => (section ? [{ id: 'payoff', label: 'Payoff here', onAct: run }] : [])
   return (
@@ -1196,12 +1199,12 @@ function WhyPage({ takeId }: { takeId: string }) {
 
 /** The sections a keyword tags; a tap goes to one, the sheet going first. */
 function KeywordPage({ keyword, onGo }: { keyword: string; onGo: (sectionId: string) => void }) {
-  const { activeDocument } = useStudio()
+  const { activeDocument, activeFormat } = useStudio()
   if (!activeDocument) return null
   return (
     <ListGroup>
       {sectionsWithThread(activeDocument, keyword).map((section) => (
-        <ListRow key={section.id} title={titleOfSection(section)} onPress={() => onGo(section.id)} />
+        <ListRow key={section.id} title={partTitle(section, activeDocument.sections, activeFormat) || 'Untitled section'} onPress={() => onGo(section.id)} />
       ))}
     </ListGroup>
   )
