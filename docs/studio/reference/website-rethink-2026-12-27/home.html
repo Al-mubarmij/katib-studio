@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<title>Katib Studio home, rethought</title>
+<meta name="claude:search" content="A working drawing of a new home page for a writing studio. The visitor types on the page, in Arabic or English, and everything below is made from those words: a teleprompter, a Short, a caption, a carousel slide, a newsletter, a post and a folder to hand over. Dark ground with terracotta fields and large type.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400..700&family=Noto+Naskh+Arabic:wght@400..700&display=swap">
+<style>
+/* The identity's own colours and faces (brand/identity/standards, 7 and 8). Dark in both themes on purpose. */
+:root{color-scheme:dark;--ink:#101114;--deep:#08090b;--lift:#1a1c21;--paper:#f6f3ec;--quiet:#a9abb4;--clay:#a23b24;--glow:#e08a72;--line:rgb(255 255 255/.16);
+--sans:"IBM Plex Sans Arabic",system-ui,sans-serif;--read:"Newsreader","Noto Naskh Arabic",Georgia,serif;--g:clamp(18px,4.4vw,72px)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--ink);color:var(--paper);font:17px/1.55 var(--sans);overflow-x:clip}
+h1,h2,p,ul,ol,figure{margin:0;padding:0}ul,ol{list-style:none}
+a{color:inherit}button,textarea{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer;min-height:44px}
+:focus-visible{outline:3px solid var(--glow);outline-offset:3px}
+h1,h2{font-family:var(--read);font-weight:500;letter-spacing:-.03em;line-height:.98;text-wrap:balance}
+:lang(ar) h1,:lang(ar) h2{letter-spacing:0;line-height:1.35;font-weight:600}
+h2{font-size:clamp(52px,9.2vw,148px)}:lang(ar) h2{font-size:clamp(46px,7.6vw,120px)}
+section{padding-inline:var(--g)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;background:var(--paper);color:var(--ink);font-weight:600;text-decoration:none;border-radius:6px;white-space:nowrap}
+.btn:hover{background:var(--glow)}
+
+header{display:flex;align-items:center;gap:28px;padding:16px var(--g)}
+.brand{display:flex;align-items:center;gap:10px;font:600 23px/1 var(--read);letter-spacing:-.022em;text-decoration:none;white-space:nowrap}
+:lang(ar) .brand{font:600 21px/1.3 var(--sans);letter-spacing:0}
+.brand svg{width:28px;height:28px;color:var(--glow)}
+header nav{display:flex;gap:26px;margin-inline-start:auto}
+header nav a{text-decoration:none;color:var(--quiet);padding:10px 0}header nav a:hover{color:var(--paper)}
+.lang{padding:0 6px;font-weight:500}
+
+/* First screen: the claim, and the page you write on beside what it is becoming */
+.first{display:grid;grid-template-columns:minmax(0,1.62fr) minmax(0,1fr);column-gap:clamp(24px,4vw,64px);padding-block:clamp(12px,2.4vh,30px) 0;min-height:calc(100svh - 80px);grid-template-rows:auto 1fr auto}
+h1{font-size:clamp(44px,5.85vw,104px)}:lang(ar) h1{font-size:clamp(42px,6.1vw,98px)}
+h1 span{display:block}@media(min-width:821px){h1 span{white-space:nowrap}}
+.write{display:flex;flex-direction:column;padding-block:clamp(18px,4vh,44px) 10px}
+.sub{font-size:clamp(17px,1.35vw,20px);color:var(--quiet);max-width:46ch;margin-top:14px}
+.write label{font-weight:500;color:var(--glow);margin-bottom:10px}
+textarea:focus{outline:0;border-inline-start-color:var(--glow)}
+textarea{width:100%;flex:1;min-height:190px;resize:none;overflow:auto;background:none;border:0;border-inline-start:3px solid var(--clay);padding:2px 0;padding-inline-start:clamp(16px,1.8vw,30px);font:400 clamp(23px,2.35vw,36px)/1.4 var(--read);caret-color:var(--glow);outline-offset:8px}
+textarea[dir=rtl],[data-t][dir=rtl]{font-family:"Noto Naskh Arabic",var(--read)}
+textarea[dir=rtl]{line-height:1.75}
+.short{grid-column:2;grid-row:1/span 2;align-self:end;justify-self:end;height:min(74svh,720px);aspect-ratio:9/16;max-width:100%}
+.meter{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px 30px;align-items:center;border-top:1px solid var(--line);padding:12px 0;color:var(--quiet)}
+.meter b{color:var(--paper);font-weight:600;font-variant-numeric:tabular-nums}
+.meter .note{margin-inline-start:auto}
+.meter button{text-decoration:underline;text-underline-offset:4px;padding:0}
+
+/* A frame is a flat field holding the writer's words, sized to fit */
+.f{container-type:inline-size;position:relative;display:flex;overflow:hidden}
+.f p{font-size:calc(var(--s,10)*1cqw);line-height:1.12;text-wrap:balance}
+.f p[dir=rtl]{line-height:1.5}
+.f small{position:absolute;inset-block-start:4cqw;inset-inline:5cqw;font-size:max(13px,3.2cqw);line-height:1.3;opacity:.82}
+.clay{background:var(--clay);color:var(--paper)}.pap{background:var(--paper);color:var(--ink)}.lift{background:var(--lift)}
+.short,.v{align-items:flex-end;padding:7cqw}
+.short{padding:26px 24px 15%}.short p{font-weight:700}
+
+/* Spoken */
+.said{background:var(--deep);padding-block:clamp(80px,13vh,150px) 0;margin-top:clamp(50px,9vh,110px)}
+.top{display:grid;grid-template-columns:minmax(0,1.62fr) minmax(0,1fr);gap:20px clamp(24px,4vw,64px);align-items:end;margin-bottom:clamp(30px,6vh,64px)}
+.top p{font-size:clamp(17px,1.4vw,21px);color:var(--quiet);max-width:40ch}
+.glass{position:relative;height:min(64vh,600px);overflow:hidden;border-top:1px solid var(--line);touch-action:pan-y}
+.roll{position:absolute;inset-inline:0;top:0;font-weight:600;font-size:clamp(38px,6.3vw,98px);line-height:1.22;transition:transform .55s cubic-bezier(.3,.6,.3,1);padding-inline-start:clamp(22px,3.4vw,56px)}
+.roll[dir=rtl]{line-height:1.55}
+.roll span{color:#4b4e57;transition:color .2s}.roll span.on{color:var(--paper)}
+.mark{position:absolute;inset-inline-start:0;top:calc(30% - 12px);width:0;height:0;border-block:13px solid transparent;border-inline-start:20px solid var(--glow)}
+.bar{display:flex;align-items:center;gap:22px;border-top:1px solid var(--line);padding:12px 0;font-variant-numeric:tabular-nums;color:var(--quiet)}
+.bar button{font-weight:600;color:var(--paper);padding:0 4px}
+
+/* Shown: one filled block. The frame sizes the words, so padding sits on them and not on the frame */
+.seen{padding-block:clamp(90px,15vh,170px) 0}
+.wall{display:grid;grid-template-columns:3fr 5fr 4.1fr;gap:clamp(10px,1.2vw,18px)}
+.wide{grid-column:span 2;aspect-ratio:16/9;align-items:flex-end;justify-content:center}
+.wide svg{position:absolute;inset:0;width:100%;height:100%}
+.wide p{position:relative;background:rgb(0 0 0/.84);padding:.14em .5em;margin-bottom:6cqw;font-weight:600;font-size:clamp(17px,4.3cqw,46px);line-height:1.4}
+.tall{grid-row:1/span 2;grid-column:3;align-items:flex-end}.tall p{font-weight:700;padding:0 7cqw 26cqw}
+.slide{aspect-ratio:4/5;align-items:center}.slide p{font-weight:700;padding:0 8cqw}
+.card{align-items:center}.card p{font-family:var(--read);font-weight:500;letter-spacing:-.02em;padding:6cqw 7cqw 0}
+.card p[dir=rtl]{letter-spacing:0}
+.dots{position:absolute;inset-block-end:5cqw;inset-inline:0;display:flex;gap:6px;justify-content:center}.dots i{width:7px;height:7px;border-radius:50%;background:currentColor;opacity:.35}.dots i:first-child{opacity:1}
+
+/* Read */
+.read{background:var(--paper);color:var(--ink);margin-top:clamp(90px,15vh,170px);padding-block:clamp(90px,14vh,160px)}
+.read .top p{color:#5c574e}
+.sheets{display:grid;grid-template-columns:minmax(0,1.62fr) minmax(0,1fr);gap:clamp(30px,5vw,90px);align-items:start}
+.mail b{display:block;font:500 clamp(30px,3.7vw,58px)/1.1 var(--read);letter-spacing:-.02em;margin:10px 0 24px;text-wrap:balance}
+.mail b[dir=rtl]{line-height:1.45;letter-spacing:0}
+.mail div{font:400 clamp(19px,1.55vw,23px)/1.6 var(--read);columns:2 300px;column-gap:44px}.mail div[dir=rtl]{line-height:1.95}
+.kind{color:var(--clay);font-weight:600;font-size:15px}
+.posts li{border-top:2px solid var(--ink);padding:14px 0 24px;font-size:18px}.posts small{display:block;color:#5c574e;font-size:14px;margin-top:8px;font-variant-numeric:tabular-nums}
+
+/* Handed over */
+.given{background:var(--clay);padding-block:clamp(90px,14vh,160px) clamp(60px,9vh,110px)}
+.given .top p{color:#f3d9cf}
+.tabs{display:flex;flex-wrap:wrap;gap:6px 34px;border-bottom:1px solid rgb(255 255 255/.4)}
+.tabs button{font:500 clamp(22px,2.4vw,36px)/1.2 var(--read);padding:10px 0 14px;opacity:.72;border-bottom:4px solid transparent}
+:lang(ar) .tabs button{font-weight:600;line-height:1.6}
+.tabs button[aria-selected=true]{opacity:1;border-color:var(--paper)}
+.box{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(20px,4vw,64px);padding-top:26px;min-height:470px}
+.files button{display:block;width:100%;text-align:start;padding:11px 0;border-bottom:1px solid rgb(255 255 255/.28);line-height:1.35}
+.files b{display:block;font-weight:600;font-size:18px;overflow-wrap:anywhere}.files span{font-size:15px;color:#f3d9cf}
+.files button[aria-pressed=true] b{text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:2px}
+.paper{background:var(--paper);color:var(--ink);padding:clamp(20px,2.6vw,40px);white-space:pre-wrap;font-size:17px;line-height:1.65;overflow:auto;max-height:520px;align-self:start}
+
+/* Arabic */
+.arab{padding-block:clamp(90px,15vh,170px)}
+.bayt{font:600 clamp(28px,5.9vw,96px)/2 "Noto Naskh Arabic",serif;margin:clamp(10px,3vh,30px) 0 0}
+.bayt span{display:block}.bayt span+span{text-align:end}
+.who{color:var(--quiet);font-family:"Noto Naskh Arabic",serif;font-size:20px;margin-top:8px}
+.tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 clamp(20px,4vw,64px);margin-top:clamp(30px,6vh,60px)}
+.tools button{text-align:start;border-top:1px solid var(--line);padding:18px 0;line-height:1.5}
+.tools b{display:block;font-weight:600;font-size:clamp(21px,2vw,30px);line-height:1.5}.tools button:hover b{color:var(--glow)}.tools span{color:var(--quiet)}
+
+/* The way in */
+.in{border-top:1px solid var(--line);padding-block:clamp(80px,14vh,150px)}
+.in q{quotes:none;display:block;font:400 clamp(32px,5vw,80px)/1.14 var(--read);letter-spacing:-.02em;text-wrap:balance;max-width:20ch}
+.in q[dir=rtl]{line-height:1.6;letter-spacing:0}
+.in q::after{content:"";display:inline-block;width:3px;height:.92em;background:var(--glow);vertical-align:-.12em;margin-inline-start:.08em;animation:b 1.1s steps(2) infinite}@keyframes b{50%{opacity:0}}
+.go{display:flex;flex-wrap:wrap;gap:16px 30px;align-items:center;margin-top:40px}.go p{color:var(--quiet)}
+.in .btn{background:var(--clay);color:var(--paper);min-height:60px;padding:0 32px;font-size:20px}.in .btn:hover{background:var(--paper);color:var(--ink)}
+footer{display:flex;flex-wrap:wrap;gap:6px 26px;padding:22px var(--g) 34px;border-top:1px solid var(--line);color:var(--quiet);font-size:15px}
+footer a{text-decoration:none;padding:8px 0}footer span{margin-inline-end:auto;padding:8px 0}
+
+@media(max-width:820px){
+ header{gap:12px}header nav{display:none}.lang{margin-inline-start:auto}header .btn{min-height:44px;padding:0 14px}
+ .first,.top,.sheets,.box{grid-template-columns:minmax(0,1fr)}
+ .first{min-height:0;grid-template-rows:none}
+ .short{grid-column:1;grid-row:auto;justify-self:stretch;height:auto;aspect-ratio:1/1;padding-bottom:26px}
+ .meter{grid-row:auto}.meter .note{margin-inline-start:0}
+ textarea{min-height:200px}
+ .wall{grid-template-columns:1fr 1fr}.wide,.card{grid-column:1/-1}.tall,.slide{grid-row:auto;grid-column:auto;aspect-ratio:9/16}.card{min-height:62vw;order:3}
+ .tools{grid-template-columns:minmax(0,1fr)}.box{min-height:0}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header>
+ <a class="brand" href="#top"><svg viewBox="0 0 512 512" aria-hidden="true" fill="currentColor"><path fill-rule="evenodd" transform="matrix(1.6 0 0 1.6 -88.8 -116)" d="M193.5 318.5 C160.0 319.5 128.0 314.0 107.0 301.0 C92.0 291.0 88.0 274.0 92.0 250.5 L89.7 252.2 C81.0 269.0 75.2 288.0 75.6 304.0 C76.0 320.0 86.0 334.0 105.5 344.0 C126.0 352.0 150.0 353.0 187.0 350.5 C225.0 347.0 267.0 338.0 290.5 330.0 C300.0 321.0 308.0 305.0 312.3 296.0 C317.0 278.0 308.0 259.0 295.5 244.0 C279.0 226.0 250.0 207.0 221.5 191.0 L337.5 150.0 L355.5 113.5 L221.5 163.8 L221.5 113.5 L193.5 113.5 Z M221.5 232.3 C230.0 237.0 239.0 241.0 247.4 247.1 C268.0 261.0 287.0 278.0 298.5 294.0 C300.5 298.0 297.5 301.0 293.5 303.0 C270.0 312.0 246.0 316.0 221.5 316.5 Z"/></svg><span data-i="name"></span></a>
+ <nav><a href="#spoken" data-i="n1"></a><a href="#shown" data-i="n2"></a><a href="#read" data-i="n3"></a><a href="#handed" data-i="n4"></a></nav>
+ <button class="lang" id="lang"></button>
+ <a class="btn" href="https://app.katibstudio.com/" data-i="open"></a>
+</header>
+<main id="top">
+<section class="first">
+ <div><h1><span data-i="h1a"></span><span data-i="h1b"></span></h1><p class="sub" data-i="sub"></p></div>
+ <div class="write"><label for="page" data-i="label"></label><textarea id="page" spellcheck="false"></textarea></div>
+ <figure class="f clay short" aria-live="off"><small data-i="kShort"></small><p data-t id="live"></p></figure>
+ <div class="meter"><span><b id="words"></b> <span data-i="words"></span></span><span><b id="time"></b> <span data-i="aloud"></span></span><button id="clear"></button><span class="note" data-i="stays"></span></div>
+</section>
+
+<section class="said" id="spoken">
+ <div class="top"><h2 data-i="n1"></h2><p data-i="p1"></p></div>
+ <div class="glass" id="glass"><div class="roll" id="roll" data-t></div><i class="mark"></i></div>
+ <div class="bar"><button id="play"></button><button id="again" data-i="again"></button><span id="clock"></span></div>
+</section>
+
+<section class="seen" id="shown">
+ <div class="top"><h2 data-i="n2"></h2><p data-i="p2"></p></div>
+ <div class="wall">
+  <figure class="f lift wide"><svg viewBox="0 0 160 90" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path fill="#30343d" d="M0 0h160v62H0z"/><path fill="#262930" d="M0 62h160v28H0z"/><path fill="#454a55" d="M96 14h40v30H96z"/><path fill="#14161a" d="M36 90c0-22 12-27 24-30v-7c-6-4-9-11-9-19 0-11 7-18 16-18s16 7 16 18c0 8-3 15-9 19v7c12 3 24 8 24 30z"/></svg><small data-i="kCap"></small><p data-t id="cap"></p></figure>
+  <figure class="f clay tall"><small data-i="kShort"></small><p data-t id="tall"></p></figure>
+  <figure class="f pap slide"><small data-i="kSlide"></small><p data-t id="slide"></p><div class="dots"><i></i><i></i><i></i><i></i></div></figure>
+  <figure class="f lift card"><small data-i="kQuote"></small><p data-t id="quote"></p></figure>
+ </div>
+</section>
+
+<section class="read" id="read">
+ <div class="top"><h2 data-i="n3"></h2><p data-i="p3"></p></div>
+ <div class="sheets">
+  <article class="mail"><span class="kind" data-i="kMail"></span><b data-t id="subject"></b><div data-t id="mail"></div></article>
+  <div><span class="kind" data-i="kPost"></span><ol class="posts" id="posts" style="margin-top:12px"></ol></div>
+ </div>
+</section>
+
+<section class="given" id="handed">
+ <div class="top"><h2 data-i="n4"></h2><p data-i="p4"></p></div>
+ <div class="tabs" role="tablist" id="tabs"></div>
+ <div class="box"><ul class="files" id="files"></ul><div class="paper" id="paper" tabindex="0"></div></div>
+</section>
+
+<section class="arab" id="arabic">
+ <div class="top"><h2 data-i="n5"></h2><p data-i="p5"></p></div>
+ <div class="bayt" lang="ar" dir="rtl"><span id="v1"></span><span id="v2"></span></div><p class="who" lang="ar" dir="rtl">الأعشى، ودّع هريرة</p>
+ <div class="tools" id="tools"></div>
+</section>
+
+<section class="in"><q data-t id="last"></q><div class="go"><a class="btn" href="https://app.katibstudio.com/" data-i="carry"></a><p data-i="facts"></p></div></section>
+</main>
+<footer><span data-i="name2"></span><a href="#top" data-i="fHelp"></a><a href="#top" data-i="fAbout"></a><a href="#top" data-i="fPriv"></a><a href="#top" data-i="fTerms"></a></footer>
+
+<script>
+{
+const $=i=>document.getElementById(i), still=matchMedia('(prefers-reduced-motion:reduce)').matches
+const S={
+en:{name:'Katib Studio',name2:'Katib Studio · استديو الكاتب',open:'Open Studio',other:'العربية',
+ h1a:'Write once.',h1b:'Hand off everything.',sub:'A writing studio for Arabic and English. Start a video, a campaign or a podcast.',
+ label:'This page is yours. Write on it.',words:'words',aloud:'read aloud',clear:'Clear the page',sample:'Bring the example back',stays:'What you write here stays on this page.',
+ n1:'Spoken',n2:'Shown',n3:'Read',n4:'Handed over',n5:'Arabic, whole',
+ p1:'Your words in the prompter, at the pace you read. The same page serves a camera or a microphone.',
+ p2:'A caption, a Short, a slide and a quote. Change a word above and it changes here.',
+ p3:'The piece goes out again as a newsletter and as a thread, each to its own length.',
+ p4:'Whoever makes it gets one folder. It opens in a browser, and they need no account.',
+ p5:'Quotes checked against their source. Dialects as well as Standard. Diacritics, numerals and dates in the form your reader uses.',
+ kShort:'Short',kCap:'Video, with its caption',kSlide:'Carousel, slide 1',kQuote:'Quote card',kMail:'Newsletter',kPost:'Thread',
+ play:'Play',pause:'Pause',again:'From the top',of:'of',
+ carry:'Go on in the studio',facts:'Free while it is early. No account needed to start.',
+ fHelp:'Help',fAbout:'About',fPriv:'Privacy',fTerms:'Terms',
+ tabs:['Video','Campaign','Podcast'],
+ t1:'Diacritics',on:'Shown',off:'Hidden',t2:'Numerals',t3:'Date',greg:'Gregorian',hij:'Hijri',
+ empty:'Write something above.',
+ text:`Every morning, most of the planet says a word it borrowed. Coffee. Kaffee. Café. Kawa. Same word, several accents, carried a few thousand miles before it landed in your mouth.\n\nI'll show you where it started, how it changed on the way, and why the coffee you ordered this morning is older than the language you ordered it in.`},
+ar:{name:'استديو الكاتب',name2:'استديو الكاتب · Katib Studio',open:'افتح الاستديو',other:'English',
+ h1a:'اكتبها مرة.',h1b:'سلّمها كاملة.',sub:'استديو للكتابة بالعربية والإنجليزية. ابدأ فيديو أو حملة أو بودكاست.',
+ label:'هذه الصفحة لك. اكتب فيها.',words:'كلمة',aloud:'بالقراءة',clear:'أفرغ الصفحة',sample:'أعد المثال',stays:'ما تكتبه هنا يبقى في هذه الصفحة.',
+ n1:'تُقال',n2:'تُرى',n3:'تُقرأ',n4:'تُسلَّم',n5:'العربية كاملة',
+ p1:'كلماتك في شاشة التلقين بسرعة قراءتك، أمام الكاميرا أو الميكروفون.',
+ p2:'ترجمة على الشاشة ومقطع قصير وشريحة واقتباس. غيّر كلمة في الأعلى تتغيّر هنا.',
+ p3:'يخرج النص نفسه نشرة بريدية وسلسلة منشورات، ولكلٍّ طوله.',
+ p4:'يصل إلى من ينفّذ العمل مجلد واحد، يفتحه في المتصفح بلا حساب.',
+ p5:'الاقتباس يُراجع على مصدره. واللهجات إلى جانب الفصحى. والتشكيل والأرقام والتواريخ كما يعرفها قارئك.',
+ kShort:'مقطع قصير',kCap:'فيديو مع نصه على الشاشة',kSlide:'الشريحة الأولى',kQuote:'بطاقة اقتباس',kMail:'نشرة بريدية',kPost:'سلسلة منشورات',
+ play:'شغّل',pause:'أوقف',again:'من البداية',of:'من',
+ carry:'أكمل في الاستديو',facts:'مجاني في بداياته. تبدأ بلا حساب.',
+ fHelp:'المساعدة',fAbout:'عن الاستديو',fPriv:'الخصوصية',fTerms:'الشروط',
+ tabs:['فيديو','حملة','بودكاست'],
+ t1:'التشكيل',on:'ظاهر',off:'مخفي',t2:'الأرقام',t3:'التاريخ',greg:'ميلادي',hij:'هجري',
+ empty:'اكتب شيئًا في الأعلى.',
+ text:`كل صباح ينطق معظم أهل الأرض كلمة استعاروها. قهوة. كاهفه. كوفي. كافيه. كلمة واحدة بلكنات كثيرة، قطعت آلاف الأميال قبل أن تصل إلى فمك.\n\nسأريك من أين بدأت، وكيف تغيّرت في الطريق، وكيف عادت إلينا باسم كافيه.`}}
+let L='en',text=S.en.text,mine={en:null,ar:null},tab=0,file=3,at=0,playing=false,tick=0,marks=true,arabNum=true,hijri=true
+const T=()=>S[L], rtl=s=>{const a=(s.match(/[\u0621-\u064A]/g)||[]).length,b=(s.match(/[A-Za-z]/g)||[]).length;return a>b||(a===b&&L==='ar')}
+const num=n=>L==='ar'?new Intl.NumberFormat('ar-EG',{useGrouping:false}).format(n):String(n)
+const clock=s=>{s=Math.round(s);const m=Math.floor(s/60),r=String(s%60).padStart(2,'0');return L==='ar'?num(m)+':'+r.replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]):m+':'+r}
+const sentences=s=>s.replace(/\s+/g,' ').trim().split(/(?<=[.!?؟…])\s+/).filter(Boolean)
+const wordsOf=s=>s.trim()?s.trim().split(/\s+/):[]
+const pace=2.4
+function captions(s){const out=[];for(const q of sentences(s)){let l='';for(const w of q.split(' ')){if((l+' '+w).trim().length>42){out.push(l);l=w}else l=(l+' '+w).trim()}if(l)out.push(l)}return out}
+function put(id,s,area=100){const e=$(id);e.textContent=s;e.dir=rtl(s)?'rtl':'ltr';const long=Math.max(...s.split(/\s+/).map(w=>w.length),1);e.style.setProperty('--s',Math.min(19,area/Math.sqrt(s.length||1),150/long).toFixed(2))}
+const bare=s=>s.replace(/[.،,]$/,'')
+const slug=s=>wordsOf(s).slice(0,4).join('-').replace(/[^\p{L}\p{N}-]/gu,'').toLowerCase()||'untitled'
+function folder(){const q=sentences(text),caps=captions(text),s=slug(q[0]||''),e=L==='en',body=text.trim()||T().empty
+ const list=n=>n.map(x=>'• '+x).join('\n')
+ const sets=[
+ [[`00-START-HERE.html`,e?'What is in the folder, in the order to use it':'ما في المجلد، بترتيب استعماله',null],
+  [`01-script/${s}-script.md`,e?'The script':'النص',body],
+  [`01-script/${s}-teleprompter.txt`,e?'The script for the prompter':'النص لشاشة التلقين',q.join('\n\n')],
+  [`03-deliverables/${s}-captions-untimed.txt`,e?'Captions, cut to length':'النص على الشاشة، مقسومًا على طوله',caps.join('\n')],
+  [`03-deliverables/${s}-quote-cards.txt`,e?'Quote cards':'بطاقات الاقتباس',q.filter(x=>wordsOf(x).length>5).join('\n\n')]],
+ [[`00-START-HERE.html`,e?'What is in the folder, in the order to use it':'ما في المجلد، بترتيب استعماله',null],
+  [`01-copy-deck/${s}-copy.md`,e?'Every line of the campaign, for the client':'كل نصوص الحملة، للعميل',(e?'HEADLINE\n':'العنوان\n')+bare(q[0]||'')+'\n\n'+(e?'BODY\n':'النص\n')+q.slice(1).join(' ')],
+  [`02-for-the-developer/${s}-copy-strings.csv`,e?'The same words, keyed for the developer':'النصوص نفسها بمفاتيحها، للمطوّر',q.map((x,i)=>'line_'+(i+1)+', "'+x+'"').join('\n')],
+  [`03-social/calendar.csv`,e?'The month of posts, day by day':'منشورات الشهر، يومًا بيوم',q.slice(0,6).map((x,i)=>num(i+1)+(e?', Post, ':'، منشور، ')+bare(x)).join('\n')]],
+ [[`00-START-HERE.html`,e?'What is in the folder, in the order to use it':'ما في المجلد، بترتيب استعماله',null],
+  [`01-script/${s}-script.md`,e?'The episode, part by part':'الحلقة، جزءًا جزءًا',body],
+  [`01-script/${s}-teleprompter.txt`,e?'What the host reads':'ما يقرؤه المضيف',q.join('\n\n')],
+  [`02-run-of-show/${s}-run-of-show.html`,e?'The running order, with times':'تسلسل الحلقة بأوقاته',q.reduce((a,x)=>{a.o.push(clock(a.t)+'  '+x);a.t+=wordsOf(x).length/pace;return a},{o:[],t:0}).o.join('\n')],
+  [`03-for-the-guest/${s}-guests-sheet.docx`,e?'What the guest is sent before the recording':'ما يصل إلى الضيف قبل التسجيل',(e?'What we will talk about\n\n':'محاور الحلقة\n\n')+bare(q[0]||'')]]]
+ const f=sets[tab];f[0][2]=f.slice(1).map(x=>x[1]+'\n\u2066'+x[0]+'\u2069').join('\n\n');return f}
+function files(){const f=folder();file=Math.min(file,f.length-1)
+ $('tabs').replaceChildren(...T().tabs.map((n,i)=>{const b=document.createElement('button');b.role='tab';b.textContent=n;b.ariaSelected=i===tab;b.onclick=()=>{tab=i;file=i?1:0;files();$('tabs').children[i].focus({preventScroll:true})};return b}))
+ $('files').replaceChildren(...f.map((x,i)=>{const li=document.createElement('li'),b=document.createElement('button'),n=document.createElement('b'),d=document.createElement('span');n.textContent=x[0];n.dir='auto';if(L==='ar')n.style.textAlign='start';d.textContent=x[1];b.append(d,n);b.ariaPressed=i===file;b.onclick=()=>{file=i;files();$('files').children[i].firstChild.focus({preventScroll:true})};li.append(b);return li}))
+ $('paper').textContent=f[file][2]||T().empty;$('paper').dir=rtl($('paper').textContent)?'rtl':'ltr'}
+function thread(s){const out=[];let p='';for(const q of sentences(s)){if(p&&(p+' '+q).length>190){out.push(p);p=q}else p=(p+' '+q).trim()}if(p)out.push(p);return out}
+function current(){const p=$('page');const c=p.selectionStart;let n=0;for(const q of sentences(text)){const i=text.indexOf(q.slice(0,12),n);n=i<0?n:i+q.length;if(c<=n)return q}return sentences(text).at(-1)||''}
+// The Short takes the run of one-word sentences when there is one, else the shortest full sentence after the first.
+const punch=()=>{const q=sentences(text);let run=[],best=[];for(const x of q){if(wordsOf(x).length===1){run.push(x);if(run.length>best.length)best=[...run]}else run=[]}
+ if(best.length>1)return best.join(' ');return bare(q.slice(1).filter(x=>wordsOf(x).length>2).sort((a,b)=>a.length-b.length)[0]||q[0]||'')}
+let touched=false
+function draw(){const q=sentences(text),w=wordsOf(text),none=T().empty
+ $('words').textContent=num(w.length);$('time').textContent=clock(w.length/pace)
+ $('clear').textContent=text.trim()&&text!==T().text||text.trim()?T().clear:T().sample
+ put('live',(touched?bare(current()):bare(q[0]||''))||none,104)
+ put('tall',punch()||none,112);put('slide',bare(q[0]||'')||none,92)
+ const long=[...q].sort((a,b)=>b.length-a.length)[0]||none;put('quote',long,74)
+ $('subject').textContent=bare(q[0]||none);$('mail').textContent=q.slice(1).join(' ')||'';for(const i of['subject','mail'])$(i).dir=rtl(text)?'rtl':'ltr'
+ const th=thread(text);$('posts').replaceChildren(...(th.length?th:[none]).map((x,i,a)=>{const li=document.createElement('li'),s=document.createElement('small');li.dir=rtl(x)?'rtl':'ltr';li.append(x);s.textContent=`${num(i+1)}/${num(a.length)} · ${num(x.length)} ${T().of} ${num(280)}`;s.dir=L==='ar'?'rtl':'ltr';li.append(s);return li}))
+ $('last').textContent=bare(q.at(-1)||none);$('last').dir=rtl(text)?'rtl':'ltr'
+ const r=$('roll');r.dir=rtl(text)?'rtl':'ltr';r.replaceChildren(...w.flatMap(x=>{const s=document.createElement('span');s.textContent=x;return[s,' ']}));at=Math.min(at,Math.max(0,w.length-1));roll();cap();files()
+ const p=$('page');p.dir=rtl(text)?'rtl':'ltr'}
+function roll(){const s=$('roll').querySelectorAll('span');s.forEach((e,i)=>e.classList.toggle('on',i<=at));const c=s[at];$('roll').style.transform=`translateY(${$('glass').clientHeight*.3-(c?c.offsetTop+c.offsetHeight/2:0)}px)`
+ $('clock').textContent=`${clock(at/pace)} ${T().of} ${clock(s.length/pace)}`;$('play').textContent=playing?T().pause:T().play}
+function cap(){const c=captions(text);$('cap').textContent=c.length?c[tick%c.length]:T().empty;$('cap').dir=rtl(text)?'rtl':'ltr'}
+function arab(){const strip=s=>marks?s:s.replace(/[\u064B-\u0652\u0670]/g,'');$('v1').textContent=strip('نازَعْتُهُمْ قُضُبَ الرَّيْحانِ مُتَّكِئًا');$('v2').textContent=strip('وَقَهْوَةً مُزَّةً راوُوقُها خَضِلُ')
+ const d=new Date(),loc=(L==='ar'?'ar':'en')+'-u-ca-'+(hijri?'islamic-umalqura':'gregory')+'-nu-'+(arabNum?'arab':'latn')
+ const rows=[[T().t1,marks?T().on:T().off,()=>marks=!marks],[T().t2,arabNum?'٠١٢٣٤٥٦٧٨٩':'0123456789',()=>arabNum=!arabNum],[T().t3+' · '+(hijri?T().hij:T().greg),new Intl.DateTimeFormat(loc.replace(/^en/,'ar'),{dateStyle:'long'}).format(d),()=>hijri=!hijri]]
+ $('tools').replaceChildren(...rows.map(([a,b,f],i)=>{const e=document.createElement('button'),s=document.createElement('span'),t=document.createElement('b');s.textContent=a;t.textContent=b;t.lang=i?'ar':L;e.append(s,t);e.onclick=()=>{f();arab();$('tools').children[i].focus({preventScroll:true})};return e}))}
+function speak(l){L=l;document.documentElement.lang=l;document.documentElement.dir=l==='ar'?'rtl':'ltr';document.querySelectorAll('[data-i]').forEach(e=>e.textContent=T()[e.dataset.i]);$('lang').textContent=T().other;$('lang').lang=l==='ar'?'en':'ar';arab()}
+$('page').addEventListener('input',e=>{touched=true;text=e.target.value;at=0;mine[L]=text
+ const l=/[\u0621-\u064A]/.test(text)||/[A-Za-z]/.test(text)?(rtl(text)?'ar':'en'):L;if(l!==L&&text.trim().length>2){mine[l]=text;speak(l)}draw()})
+for(const n of['click','keyup'])$('page').addEventListener(n,()=>{touched=true;put('live',bare(current())||T().empty,104)})
+$('clear').onclick=()=>{text=text.trim()?'':T().text;mine[L]=text||null;$('page').value=text;at=0;touched=false;draw();$('page').focus()}
+$('lang').onclick=()=>{const l=L==='en'?'ar':'en';text=mine[l]||S[l].text;touched=false;speak(l);$('page').value=text;at=0;draw()}
+$('play').onclick=()=>{playing=!playing;const n=wordsOf(text).length;if(playing&&at>=n-1)at=0;roll()}
+$('again').onclick=()=>{at=0;roll()}
+setInterval(()=>{if(playing){const n=wordsOf(text).length;if(at<n-1)at++;else playing=false;roll()}},1000/pace)
+if(!still)setInterval(()=>{tick++;cap()},2100)
+let began=false;const see=new IntersectionObserver(e=>{for(const x of e){if(x.isIntersecting&&!began&&!still){began=true;playing=true}else if(!x.isIntersecting&&playing)playing=false}roll()},{threshold:.5});see.observe($('glass'))
+addEventListener('resize',roll)
+const start=d=>{if(d&&d.mine){mine=d.mine;L=d.L;text=mine[L]||S[L].text}speak(L);$('page').value=text;draw();document.fonts?.ready.then(roll)}
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({mine,L}));hot?.ready?hot.ready(start):start(hot?.data)
+}
+</script>
+</body>
+</html>

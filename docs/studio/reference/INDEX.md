@@ -306,7 +306,7 @@ _Text that left a live record verbatim when that record passed its byte budget (
 | [roadmap-archive-2026-08.md](roadmap-archive-2026-08.md) | 0109 | 2026-08 |
 | [roadmap-archive-2026-09.md](roadmap-archive-2026-09.md) | 0179 0202 0220 | 2026-09 |
 
-## Other (5)
+## Other (6)
 
 _Catalogs and working notes that belong to no run._
 
@@ -319,3 +319,4 @@ _Catalogs and working notes that belong to no run._
 | [runbook-reader-link-breach-2026-10-16.md](runbook-reader-link-breach-2026-10-16.md) | 0235 L-4 | 2026-10-16 |
 | [social-media-in-the-campaign-2026-12-26.md](social-media-in-the-campaign-2026-12-26.md) | C10 0258 | 2026-12-26 |
 | [what-a-campaign-lacked-2026-12-26.md](what-a-campaign-lacked-2026-12-26.md) | C9 0259 | 2026-12-26 |
+| [website-rethink-2026-12-27.md](website-rethink-2026-12-27.md) | 0151 | 2026-12-27 |
