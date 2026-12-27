@@ -196,9 +196,19 @@ button.fp-row__go {
 .phone-sheet .fp-writings {
   grid-template-columns: minmax(0, 2fr) max-content minmax(0, 3fr);
   padding-inline: var(--w-gutter-phone);
+  margin-block-end: var(--w-space-4);
 }
 .phone-sheet .fp-field {
   block-size: var(--w-touch-target);
+}
+/* The narrowest phones: a number in words needs the whole line. */
+@media (width < 22.5rem) {
+  .phone-sheet .fp-writings {
+    grid-template-columns: minmax(0, 1fr) max-content;
+  }
+  .phone-sheet .fp-writings .fp-field {
+    grid-column: 1 / -1;
+  }
 }
 .fp-phone-go {
   display: grid;

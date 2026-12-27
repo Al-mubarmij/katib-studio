@@ -13,7 +13,6 @@ import { useStudio } from '@/features/session/StudioProvider'
 import { ChevronRightIcon } from '@/shared/icons'
 import { PhoneField } from '@/shared/phone/controls'
 import { DockedToolbar } from '@/shared/phone/DockedToolbar'
-import { CANCEL_LABEL } from '@/shared/phone/phoneWords'
 import { Facts, ListRow, PlainList } from '@/shared/phone/rows'
 import { SearchBand } from '@/shared/phone/SearchBand'
 import { Sheet } from '@/shared/phone/Sheet'
@@ -26,7 +25,7 @@ import { goToPlace } from './goToPlace'
 import { Line } from './Line'
 import type { PlaceRow } from './placeRows'
 import { useCopyAgain, useDrawn, Writings } from './shared'
-import { useFind } from './useFind'
+import { useFind, type Find } from './useFind'
 import './find.css'
 
 const NOTHING = 'Tick a place first.'
@@ -37,13 +36,18 @@ export function PhoneFind({ back }: { back: TopBarBack }) {
   const { dismissNotice } = useStudio()
   const acts = useType()?.acts
   const copy = useCopyAgain(find)
-  const [replacing, setReplacing] = useState(false)
+  /** The new words as they were when the sheet opened, which Cancel goes back to. */
+  const [replacing, setReplacing] = useState<Pick<Find, 'to' | 'said'> | null>(null)
   const [drawn, more] = useDrawn(find.typed)
   const go = ({ place }: PlaceRow) => acts && goToPlace(acts, place, find.pageOf(place.pageId))
   const open = () => {
     // What the last act said stands at the foot, where the new words are typed.
     dismissNotice()
-    setReplacing(true)
+    setReplacing({ to: find.to, said: find.said })
+  }
+  const cancel = () => {
+    if (replacing) find.see(replacing)
+    setReplacing(null)
   }
   const tickable = find.rows.some(({ can }) => can)
 
@@ -119,17 +123,19 @@ export function PhoneFind({ back }: { back: TopBarBack }) {
         />
       ) : null}
       <Sheet
-        open={replacing}
-        onClose={() => setReplacing(false)}
+        open={replacing !== null}
+        onClose={cancel}
         title="Replace"
-        cancel={() => setReplacing(false)}
-        close={{ label: CANCEL_LABEL }}
+        heading={false}
+        close={null}
+        cancel={cancel}
+        holdOnSwipe={find.to.trim() !== ''}
         act={{
           label: 'Replace',
           disabled: find.replacing === 0,
           onAct: () => {
             find.replace()
-            setReplacing(false)
+            setReplacing(null)
           },
         }}
       >
