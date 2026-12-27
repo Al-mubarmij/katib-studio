@@ -280,6 +280,8 @@ for (const language of ['en', 'ar'] as const) {
       await noPicker(page)
       await start(page, language, { named: false })
       const heading = language === 'en' ? 'Speaker' : 'المتحدث'
+      // An Arabic project's files are in Arabic, their column names too (ADR 0243).
+      const around = language === 'en' ? ['"Passage","Start","End",', '"Delivery"'] : ['"المقطع","البداية","النهاية",', '"الإلقاء"']
       const press = (name: string) => () => page.getByRole('button', { name, exact: true }).click()
       const csv = async (name: string) => readFileSync(await saved(page, press('Download CSV'), info.outputPath(name)), 'utf8')
       const handOff = async (name: string) => {
@@ -292,8 +294,8 @@ for (const language of ['en', 'ar'] as const) {
         return (ending: string) => readFileSync(join(into, files.find((file) => file.endsWith(ending))!), 'utf8')
       }
       const before = await csv('before.csv')
-      expect(before).not.toContain('Speaker')
-      expect(before).toContain('"Passage","Start","End","Delivery"')
+      expect(before).not.toContain(heading)
+      expect(before).toContain(around.join(''))
       const packet = await handOff('before')
       for (const file of ['shot-list.csv', 'editor-handoff.html']) expect(packet(file)).not.toContain(heading)
 
@@ -301,9 +303,9 @@ for (const language of ['en', 'ar'] as const) {
       await type(page, 3, first)
       await page.keyboard.press('Enter')
       const after = await csv('after.csv')
-      expect(after).toContain('"Passage","Start","End","Speaker","Delivery"')
+      expect(after).toContain(around.join(`"${heading}",`))
       // Taken out again, it is the file from before, letter for letter.
-      expect(after.replace('"Speaker",', '').replace(`"${first}",`, '').replace(/^("[12]",(?:"[^"]*",){4})"",/gm, '$1')).toBe(before)
+      expect(after.replace(`"${heading}",`, '').replace(`"${first}",`, '').replace(/^("[12١٢]",(?:"[^"]*",){4})"",/gm, '$1')).toBe(before)
       const html = readFileSync(await saved(page, press('Download a readable page'), info.outputPath('after.html')), 'utf8')
       expect(html).toContain(first)
       const named = await handOff('after')
