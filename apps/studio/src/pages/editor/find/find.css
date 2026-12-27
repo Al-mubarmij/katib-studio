@@ -94,7 +94,8 @@
   border: 0;
   background: none;
   color: inherit;
-  font: inherit;
+  font-family: inherit;
+  line-height: inherit;
   text-align: start;
 }
 button.fp-row__go {
