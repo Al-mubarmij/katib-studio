@@ -28,6 +28,17 @@ the app would do the same job.
 | Arabic has a part of its own | Dialects, quotes, diacritics, numerals and dates are the hardest thing here to copy |
 | It ends on the visitor's own last sentence, with the way in | They go on with something already begun, in place of an empty room |
 
+## The second drawing
+
+The owner asked for "a more beautiful version". [`website-rethink-2026-12-27/home-2.html`](website-rethink-2026-12-27/home-2.html)
+keeps the reasons above and changes the form.
+
+- The first screen carries the word كاتب across its whole width. Its kashida, the stroke that Arabic stretches to fill a line, grows as the visitor writes.
+- That stroke is the one line of the page. It is the reading line in the prompter, the ground the frames stand on, the rule under the newsletter's headline, and then it fills out into the folder.
+- Each word the visitor typed is one object that travels from scene to scene with the scroll. Nothing is repeated down the page, so the big heading on every section is gone.
+- Arabic is set in Amiri. The identity names Noto Naskh Arabic, so this is a proposal for the owner to rule on.
+- With reduced motion on, the scenes change without travel. A page of more than 90 words shows its first 90.
+
 ## What it removes
 
 The stations, the feature grids, "Also in the studio", the Handoff page and the word "derived". Help,
