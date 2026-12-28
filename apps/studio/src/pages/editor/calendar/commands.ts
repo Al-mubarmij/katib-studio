@@ -8,7 +8,7 @@
  */
 import { insertSectionAt, rowSlotOf, unitAt } from '@katib/core'
 import { tableOf } from '@katib/core/tableRows'
-import { MESSAGE_PAGE, placeOf, POST_FORMATS, POST_PART_ROLES } from '@katib/packs/posts'
+import { bioOf, MESSAGE_PAGE, placeOf, POST_FORMATS, POST_PART_ROLES, PROFILE_PAGE } from '@katib/packs/posts'
 import { formatFor } from '@katib/packs'
 import type { TypeParts } from '../typeParts'
 import { addTableRow } from './rowActs'
@@ -70,6 +70,22 @@ export const commands: NonNullable<TypeParts['commands']> = (acts, studio) => {
       whyDisabled: (c: Context) => (pillarIn(c) ? NAME_FIRST : 'Put the cursor in a pillar first.'),
       run: (c: Context) => void newPost(studio(), acts.goToSection, id, { idea: pillarIn(c)?.title.trim() }),
     })),
+    // Another wording for an account, after the last one it has.
+    ...PROFILE_PAGE.structureTemplate.map(({ role, label }) => ({
+      id: `type.insert.${role}`,
+      needs: 'edit',
+      label,
+      menu: ['Insert', 'New bio'],
+      group: 'sections',
+      visible: (c: Context) => c.formatId === PROFILE_PAGE.id,
+      run: () => {
+        const { activeDocument, changeDocument } = studio()
+        if (!activeDocument) return
+        const id = crypto.randomUUID()
+        const last = activeDocument.sections.findLastIndex((section) => bioOf(section.role) && section.role === role)
+        void changeDocument(activeDocument.id, (doc) => insertSectionAt(doc, { id, role, title: label, body: '' }, last < 0 ? doc.sections.length : last + 1)).then((done) => done && acts.landed(id, { start: 0, end: 0 }))
+      },
+    })),
     ...POST_PART_ROLES.map((role) => {
       const slot = (c: Context) => (c.formatId !== null && placeOf(c.formatId) ? formatFor(c.formatId).structureTemplate.find((one) => one.role === role) : undefined)
       /** A table's row is put in whole, by its first column's role; its other columns have no row here. */
@@ -93,7 +109,7 @@ export const commands: NonNullable<TypeParts['commands']> = (acts, studio) => {
           const id = crypto.randomUUID()
           const title = activeFormat.structureIn?.[projectLanguage.language ?? '']?.find((part) => part.role === role)?.title ?? slot(c)?.label ?? ''
           const at = here ? sections.indexOf(here.at(-1)!) : -1
-          void changeDocument(activeDocument.id, (doc) => insertSectionAt(doc, { id, role, title, body: '' }, at < 0 ? doc.sections.length : at + 1)).then((done) => done && acts.goToSection(activeDocument.id, id, { start: 0, end: 0 }))
+          void changeDocument(activeDocument.id, (doc) => insertSectionAt(doc, { id, role, title, body: '' }, at < 0 ? doc.sections.length : at + 1)).then((done) => done && acts.landed(id, { start: 0, end: 0 }))
         },
       }
     }),

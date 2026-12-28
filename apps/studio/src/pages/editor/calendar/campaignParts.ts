@@ -1,8 +1,9 @@
 import { lazy } from 'react'
 import type { TypeParts } from '../typeParts'
+import { bioDays } from './bioDays'
 import { CalendarView } from './CalendarView'
 import { commands } from './commands'
-import { CopyRow, CountsRow, LayoutRow, pane, shotPage, ShotRow } from './feed'
+import { BioRow, CopyRow, CountsRow, LayoutRow, pane, PinnedRow, shotPage, ShotRow } from './feed'
 import { filmRows } from './filmRows'
 import { IdeaFacts } from './IdeaFacts'
 import { SAME_IDEA } from './month'
@@ -21,12 +22,14 @@ export const PARTS: TypeParts = {
     { at: 'section', Row: ShotRow },
     { at: 'section-end', Row: StartPostRow },
     { at: 'section-end', Row: CopyRow },
+    { at: 'section-end', Row: BioRow },
+    { at: 'card', Row: PinnedRow },
     { at: 'card', Row: LayoutRow },
     { at: 'card', Row: CountsRow },
     { at: 'document', Row: PostRows },
   ],
   pane,
-  page: (read) => filmRows(read, shotPage) ?? slideRows(read),
+  page: (read) => filmRows(read, shotPage) ?? slideRows(read) ?? bioDays(read),
   row,
   readout,
   files: (read) => import('./monthFile').then(({ files }) => files(read)),

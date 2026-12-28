@@ -24,9 +24,9 @@ import { useType } from '../typeParts'
 import { Picker } from '../typeViews/Picker'
 import { useDayDrag } from './dayDrag'
 import { DayPrompt } from './DayField'
-import { countsOf, inView, useMonth, type Post } from './month'
+import { countsOf, inView, NEW_BIO, useMonth, type NewBio, type Post } from './month'
 import { WEEK_STARTS } from './PostFacts'
-import { postMenu } from './postMenu'
+import { bioMenu, postMenu } from './postMenu'
 import { greyed, kindRows, newPost } from './startPost'
 import './calendar.css'
 
@@ -47,37 +47,43 @@ export function PhoneCalendar({ back }: { back: TopBarBack }) {
   const { look, see, words, ready } = month
   const feed = look.as === 'feed'
   const root = useRef<HTMLDivElement>(null)
-  const [held, setHeld] = useState<{ post: Post; row: HTMLElement | null; x: number; y: number } | null>(null)
-  const [prompt, setPrompt] = useState<{ post: Post; x: number; y: number } | null>(null)
+  const [held, setHeld] = useState<{ post: Post | NewBio; row: HTMLElement | null; x: number; y: number } | null>(null)
+  const [prompt, setPrompt] = useState<{ post: Post | NewBio; x: number; y: number } | null>(null)
   const [noting, setNoting] = useState<string | null>(null)
   const [said, setSaid] = useState('')
 
   const shown = inView(month)
   const on = (day: Day | null) => shown.filter((post) => post.day === day)
+  const bioOn = (day: Day) => month.bios.find((bio) => bio.day === day)
   const weeks = weeksOf(month.month, month.weekStarts)
   const day = look.day !== null && monthOf(look.day) === month.month ? look.day : monthOf(month.today) === month.month ? month.today : `${month.month}-01`
   // The day tapped, whether or not anything is on it, then the days after it that have something.
-  const days = weeks.flat().filter((one) => monthOf(one) === month.month && (one === day || (one > day && (on(one).length > 0 || month.notes[one] !== undefined))))
+  const days = weeks.flat().filter((one) => monthOf(one) === month.month && (one === day || (one > day && (on(one).length > 0 || bioOn(one) || month.notes[one] !== undefined))))
   const undated = on(null)
 
-  const move = (post: Post, to: Day | null, from?: Day | null) => {
-    month.move(post.id, to, { from })
-    setSaid(month.moved(post.title, to))
+  const either = (id: string) => month.posts.find((one) => one.id === id) ?? month.bios.find((one) => one.id === id)
+  const nameOf = (one: Post | NewBio) => ('title' in one ? one.title : NEW_BIO)
+  const move = (one: Post | NewBio, to: Day | null, from?: Day | null) => {
+    if ('title' in one) month.move(one.id, to, { from })
+    // A bio with no day is the one the account has already, so it is put on a day or not moved.
+    else if (to === null) return
+    else month.moveBio(one, to, { from: from ?? undefined })
+    setSaid(month.moved(nameOf(one), to))
   }
   const { drag } = useDayDrag({
     root,
     movable: edits.limit === null && !feed,
     scroller: () => document.scrollingElement,
     onDrop: (id, to) => {
-      const post = month.posts.find((one) => one.id === id)
+      const post = either(id)
       if (post && post.day !== to) move(post, to)
     },
     onHold: (id, at) => {
-      const post = month.posts.find((one) => one.id === id)
+      const post = either(id)
       if (post) setHeld({ post, row: root.current?.querySelector<HTMLElement>(`[data-post="${CSS.escape(id)}"]`) ?? null, ...at })
     },
   })
-  const carried = drag && month.posts.find(({ id }) => id === drag.id)
+  const carried = drag && either(drag.id)
 
   const rows: MenuBarItem[] = [
     edits.row({ kind: 'action', id: 'calendar.note', label: month.notes[day] ? `Edit note on ${words.short(day)}` : `Add note on ${words.short(day)}`, run: () => setNoting(month.notes[day] ?? '') }),
@@ -85,6 +91,11 @@ export function PhoneCalendar({ back }: { back: TopBarBack }) {
     edits.row({ kind: 'action', id: 'calendar.send', label: 'Send a page…', run: () => acts?.showOver('send') }),
   ]
   const turn = (by: number) => see({ month: addMonths(month.month, by), day: null })
+  const bioRow = (bio: NewBio) => (
+    <div key={bio.id} data-post={bio.id} className={cn('cal-row', drag?.id === bio.id && 'is-lifted')} role="presentation">
+      <ListRow glyph={<span className="cal-row__hour" />} title={NEW_BIO} detail={<Facts facts={[bio.place]} />} onPress={() => month.openBio(bio)} />
+    </div>
+  )
   const underTitle = (post: Post) => [post.place, ...(post.pinned ? ['Pinned'] : []), ...(post.unsaved ? ['Unsaved'] : [])]
   const row = (post: Post) => (
     <div key={post.id} data-post={post.id} className={cn('cal-row', drag?.id === post.id && 'is-lifted')} role="presentation">
@@ -132,14 +143,14 @@ export function PhoneCalendar({ back }: { back: TopBarBack }) {
                       type="button"
                       data-day={one}
                       className={cn('cal-dot-day', monthOf(one) !== month.month && 'is-outside', one === month.today && 'is-today', one === day && 'is-shown', drag?.over === one && 'is-over')}
-                      aria-label={[words.day(one), month.notes[one], countsOf(posts)[0]].filter(Boolean).join(', ')}
+                      aria-label={[words.day(one), month.notes[one], bioOn(one) && NEW_BIO, countsOf(posts)[0]].filter(Boolean).join(', ')}
                       aria-pressed={one === day}
                       aria-current={one === month.today ? 'date' : undefined}
                       onClick={() => see({ day: one, month: monthOf(one) })}
                     >
                       {words.number(one)}
                       <span className="cal-dot-day__dots" aria-hidden="true">
-                        {posts.slice(0, DOTS).map(({ id }) => (
+                        {[...(bioOn(one) ? [bioOn(one)!] : []), ...posts].slice(0, DOTS).map(({ id }) => (
                           <span key={id} />
                         ))}
                       </span>
@@ -194,7 +205,12 @@ export function PhoneCalendar({ back }: { back: TopBarBack }) {
                     }}
                   />
                 ) : null}
-                {on(one).length > 0 ? <PlainList label={words.day(one)}>{on(one).map(row)}</PlainList> : <EmptyLine>No posts on this day.</EmptyLine>}
+                {on(one).length > 0 || bioOn(one) ? (
+                  <PlainList label={words.day(one)}>
+                    {[bioOn(one)].map((bio) => bio && bioRow(bio))}
+                    {on(one).map(row)}
+                  </PlainList>
+                ) : <EmptyLine>No posts on this day.</EmptyLine>}
               </section>
             ))}
             {undated.length > 0 || drag ? (
@@ -208,16 +224,16 @@ export function PhoneCalendar({ back }: { back: TopBarBack }) {
       </div>
       {drag && carried ? (
         <div className="cal-card cal-carried" aria-hidden="true" style={{ insetInlineStart: drag.x, insetBlockStart: drag.y }}>
-          <span className="cal-card__title">{carried.title}</span>
+          <span className="cal-card__title">{nameOf(carried)}</span>
           <span className="w-meta cal-card__line">{carried.place}</span>
         </div>
       ) : null}
       <p className="w-visually-hidden" aria-live="polite">
         {said}
       </p>
-      {held ? <ContextMenu label={held.post.title} items={postMenu(month, held.post, edits, () => setPrompt(held))} x={0} y={0} lift={held.row} onClose={() => setHeld(null)} /> : null}
+      {held ? <ContextMenu label={nameOf(held.post)} items={'title' in held.post ? postMenu(month, held.post, edits, () => setPrompt(held)) : bioMenu(month, held.post, edits, () => setPrompt(held))} x={0} y={0} lift={held.row} onClose={() => setHeld(null)} /> : null}
       {prompt ? (
-        <DayPrompt at={prompt} label={`Day of “${prompt.post.title}”`} value={prompt.post.day ?? day} onPick={(to) => move(prompt.post, to, prompt.post.day)} onDone={() => setPrompt(null)} />
+        <DayPrompt at={prompt} label={`Day of “${nameOf(prompt.post)}”`} value={prompt.post.day ?? day} onPick={(to) => move(prompt.post, to, prompt.post.day)} onDone={() => setPrompt(null)} />
       ) : null}
       <CreateButton label="New post" menuTitle={words.day(day)} items={() => greyed(kindRows((formatId) => acts && void newPost(studio, acts.goToSection, formatId, { day, idea: look.idea }), true), edits)} />
     </InstrumentScreen>

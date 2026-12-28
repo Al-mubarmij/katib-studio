@@ -10,10 +10,10 @@
  */
 import type { Project, PublishLanguage, StudioDocument } from '@katib/core'
 import { stageOf } from '@katib/core/episodes'
-import { zoneHere, zoneName, type PostingSheet, type SheetPost } from '@katib/core/postingSheet'
-import { dayOf, dayWordsIn, hourOf, inOrder, isPinned, makesOf, timeZoneOf } from '@katib/core/posts'
-import { isFilmed, POST_STAGES } from '@katib/packs/posts'
-import { MAY_GO_OUT, PASTED, PICTURE_ROLE, STAGES_AR } from '@katib/packs/postingSheet'
+import { toDo, zoneHere, zoneName, type PostingSheet, type SheetPost } from '@katib/core/postingSheet'
+import { dayOf, dayWordsIn, fromOf, hourOf, inOrder, isPinned, makesOf, timeZoneOf } from '@katib/core/posts'
+import { bioOf, isFilmed, POST_STAGES } from '@katib/packs/posts'
+import { BIO_SAID, MAY_GO_OUT, PASTED, PICTURE_ROLE, STAGES_AR } from '@katib/packs/postingSheet'
 import { asItGoesOut, postText } from './asPasted'
 import { postSaid } from './postSaid'
 import { sheetNumerals } from './sheetWords'
@@ -66,11 +66,21 @@ export function postingSheetOf(posts: readonly StudioDocument[], project: Pick<P
     ]
   }
 
+  /** Each bio that begins on a day, first on that day: whoever posts puts it on the account. */
+  const said = arabic ? BIO_SAID.ar : BIO_SAID.en
+  const bios = posts.flatMap((written) =>
+    asItGoesOut(written, project).sections.flatMap((section): SheetPost[] => {
+      const [day, account, text] = [fromOf(section), bioOf(section.role), section.body.trim()]
+      if (!day || !account || !text || (platforms && !platforms.has(account.id))) return []
+      return [{ on: toDo(section.id), day, hour: null, title: said.new, place: account.label, pinned: false, made: '', state: 'ready', stage: '', texts: [{ id: section.id, name: said.one, text: postText(written, section) }] }]
+    }),
+  )
+
   return {
     id: project?.id ?? '',
     project: project?.title.trim() ?? '',
     zone: { id: zone, name: zoneName(zone, arabic) },
-    posts: inOrder(posts).flatMap(sheetPost),
+    posts: [...bios, ...inOrder(posts).flatMap(sheetPost)].sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0)),
     language,
     numerals,
     days: dayWordsIn(language.code, project),

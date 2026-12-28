@@ -45,7 +45,7 @@ export const CAMPAIGN_PUBLISH_RECIPE_VOCAB_AR: PublishRecipeVocabOverlay = {
     },
     calendar: {
       label: 'جدول المنشورات',
-      note: 'كل منشور في يومه، كجدول بيانات: أين يُنشر، ومرحلته، ونصه.',
+      note: 'كل منشور وكل نبذة جديدة في يومها، كجدول بيانات: أين يُنشر، ومرحلته، ونصه.',
     },
     slides: {
       label: 'الشرائح للمصمّم',
@@ -57,7 +57,7 @@ export const CAMPAIGN_PUBLISH_RECIPE_VOCAB_AR: PublishRecipeVocabOverlay = {
     },
     posting: {
       label: 'المنشورات للنشر',
-      note: 'المنشورات بيومها وساعتها، لمن ينشرها من هاتفه: لكل نص زر نسخ.',
+      note: 'المنشورات بيومها وساعتها، والنبذات التي تتغيّر، لمن ينشر من هاتفه: لكل نص زر نسخ.',
     },
     brief: {
       label: 'الموجز',

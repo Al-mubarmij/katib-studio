@@ -3,7 +3,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Project, StudioDocument } from '@katib/core'
 import type { PageAnswer } from '@katib/core/handoffPage'
-import { allOf, sheetNews } from '@katib/core/postingSheet'
+import { allOf, sheetNews, sheetWaits, withDone } from '@katib/core/postingSheet'
 import { publishLanguageFor } from '@katib/packs'
 import type { Studio } from '../answers/answering'
 import type { SentPage } from '../publish/sentPages'
@@ -109,6 +109,27 @@ describe('Published, onto the calendar', () => {
     expect(at.stage('a')).toBe('published')
     expect(home!.said).toBe('“\u2068Post a\u2069” is published. It was on hold. Its words have changed since.')
     expect(home!.row.sheet!.memory.a!.out).toBe(allOf({ w: 'Words.' }))
+  })
+
+  it('says that a new bio is done, once, and keeps it done with the link when the sheet is sent again', async () => {
+    const docs = [{ ...post('p', 'draft'), formatId: 'format.profile', sections: [{ id: 'b', role: 'bio-x', title: 'X', body: 'Riyadh.', from: '2027-03-14' }, { id: 'a', role: 'bio-x', title: 'X', body: 'Soon.' }] } as unknown as StudioDocument]
+    const at = studioWith(docs)
+    const row = rowFor(docs)
+    expect(Object.keys(row.sheet!.memory)).toEqual(['do:b'])
+    answers.list = [press('do:b', 'published')]
+    const home = (await bringSheetHome(row, at.studio))!
+    expect(home.said).toBe('The new \u2068X\u2069 bio is done.')
+    expect(at.held.get('p')).toBe(docs[0])
+    const again = withDone(postingSheetOf(docs, PROJECT, publishLanguageFor('en')), home.row.sheet!.memory)
+    expect(again.posts[0]).toMatchObject({ state: 'published', title: 'New bio', place: 'X' })
+    expect(sheetWaits(again.posts, home.row.sheet!.memory)).toBe(0)
+    expect(sheetNews(again.posts, home.row.sheet!.memory, WRITTEN).memory['do:b']!.out).toBe(allOf({ b: 'Riyadh.' }))
+    expect((await bringSheetHome(home.row, at.studio))!.said).toBeNull()
+    // Taken back, there or here.
+    answers.list = [...answers.list, press('do:b', 'not-published')]
+    const back = (await bringSheetHome(home.row, at.studio))!
+    expect(back.said).toBe('The new \u2068X\u2069 bio is not done.')
+    expect(back.row.sheet!.memory['do:b']!.out).toBeUndefined()
   })
 
   it('knows by the hour which of two wordings went out', async () => {

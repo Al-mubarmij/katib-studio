@@ -778,6 +778,12 @@ The Arabic parts of the Campaign's ten documents took `The Campaign's records` p
 
 ### Addendum, 2026-12-28: Same idea and Feed (C10-9a, ADR 0258 point 16)
 
-No limit of the start or of a total moves: `every JS chunk` stands at 490.73 of 490.9 kB and `every CSS file` at 41 of 41. Each view is fetched when it is first turned to: `Same idea chunk` at **1.5 kB** (1.45 measured), `The month as its feed chunk` at **1.05 kB** (1.03), and what both draw a post with, `A post among others, whole chunk` at **0.5 kB** (487 B) with its styles at **0.8 kB** (740 B).
+No limit of the start or of a total moves. Each view is fetched when it is first turned to: `Same idea chunk` at **1.5 kB** (1.45 measured), `The month as its feed chunk` at **1.05 kB** (1.03), and what both draw a post with, `A post among others, whole chunk` at **0.5 kB** (487 B) with its styles at **0.8 kB** (740 B).
 
 Rows that move: the Campaign's Calendar from **12 kB** to **12.8 kB** (12.64), for the choice of view, the ways to Same idea and what the Inspector shows beside it; the Calendar on a phone from **3.05 kB** to **3.45 kB** (3.39); a post as its feed draws it from **3.1 kB** to **3.15 kB** (3.12); and the Campaign's posts, Help and Arabic from **9.4 kB** to **9.6 kB** (9.44).
+
+### Addendum, 2026-12-28: the accounts' bios (C10-9b, ADR 0258 point 17)
+
+No limit of the start or of a total moves: with Count it yourself in it, `every JS chunk` stands at 490.93 of 491 kB and `every CSS file` at 40.99 of 41. Three rows are new and outside the totals: `The bios of a Campaign's accounts chunk` at **1.55 kB** (1.47 measured) with its styles at **560 B** (532), and `An account as it looks chunk` at **1.15 kB** (1.11). An account and a post share the sheet they are drawn with now, so it left the one for a post alone and has a row, `What a post and an account are drawn with, styles` at **700 B** (593).
+
+Rows that move: the Campaign's Calendar from **12.8 kB** to **14.2 kB** (14.11), for the card of the day bios change, moved, undone and opened as a post is; the Calendar on a phone from **3.45 kB** to **3.6 kB** (3.55); the Campaign's posts, Help and Arabic from **9.6 kB** to **10.1 kB** (10.02); the sheet somebody posts from from **5.85 kB** to **6.1 kB** (6.03); Published coming home from **1.75 kB** to **1.9 kB** (1.84); the Calendar's file from **2 kB** to **2.2 kB** (2.15); and a post as its feed draws it from **3.15 kB** to **3.2 kB** (3.16), where shared code was cut in another place.

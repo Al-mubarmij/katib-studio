@@ -21,6 +21,9 @@ export const MAY_GO_OUT: readonly string[] = ['approved', 'queued']
 /** The stages, in an Arabic file. */
 export const STAGES_AR: Readonly<Record<string, string>> = { draft: 'مسودة', review: 'قيد المراجعة', approved: 'معتمد', queued: 'مجدول', published: 'نُشر', hold: 'موقوف' }
 
+/** An account's bio that begins on a day, and the box its words are in. */
+export const BIO_SAID = { en: { new: 'New bio', one: 'Bio' }, ar: { new: 'نبذة جديدة', one: 'النبذة' } }
+
 /** One, two, a few, many. */
 type Forms = readonly [string, string, string, string]
 export interface KindSaid {

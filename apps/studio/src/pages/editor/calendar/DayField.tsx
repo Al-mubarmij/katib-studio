@@ -60,6 +60,20 @@ export function DayField({ id, value, words, onChange }: { id: string; value: Da
   )
 }
 
+/** A phone's row for either, the device's picker at its end. */
+export function PickerRow({ label, htmlFor, children }: { label: string; htmlFor: string; children: ReactNode }) {
+  return (
+    <li className="phone-item phone-item--1">
+      <div className="phone-item__main cal-picker-row">
+        <label className="phone-item__line1" htmlFor={htmlFor}>
+          {label}
+        </label>
+        {children}
+      </div>
+    </li>
+  )
+}
+
 /** The picker of Move to…, opened at a point. Each day picked is the post's at once; it is done when
  *  the picker is left. */
 export function DayPrompt({ at, value, label, onPick, onDone }: { at: { x: number; y: number }; value: Day; label: string; onPick: (day: Day) => void; onDone: () => void }) {

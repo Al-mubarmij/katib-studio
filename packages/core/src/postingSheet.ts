@@ -25,7 +25,8 @@ import { aboutLine, sheetWords, type SheetLanguage } from './sheetPage'
 export type SheetState = 'ready' | 'held' | 'published'
 
 export interface SheetPost {
-  /** The post's own id, which a press on Published is said on. */
+  /** The post's own id, which a press on Published is said on; of something to do that is not a post
+   *  (`toDo`), a name of its own. */
   on: string
   day: Day
   hour: string | null
@@ -53,6 +54,14 @@ export interface PostingSheet {
   numerals: NumeralSystem
   days: Pick<DayWords, 'day' | 'hour'>
 }
+
+/** Something to do on its day that is not a post, a new bio to paste: Done is said on it, and stays with the
+ *  sheet, since no page has a stage for it. */
+export const toDo = (id: string): string => `do:${id}`
+export const isToDo = (on: string): boolean => on.startsWith('do:')
+
+/** The sheet with what has been done on it as done, which only what was sent knows. */
+export const withDone = (sheet: PostingSheet, memory: SheetMemory): PostingSheet => ({ ...sheet, posts: sheet.posts.map((post) => (isToDo(post.on) && memory[post.on]?.out !== undefined ? { ...post, state: 'published' } : post)) })
 
 /** This device's own, for a project that has not said. */
 export const zoneHere = (): string => Intl.DateTimeFormat().resolvedOptions().timeZone
@@ -93,8 +102,8 @@ export interface SheetNews {
 }
 
 const WORDS = {
-  en: { pinned: 'pinned', of: (at: string, all: string) => `${at} of ${all}`, changed: 'Changed', added: 'Added', late: 'Changed since it was published', published: 'Published', comma: ', ' },
-  ar: { pinned: 'يُثبَّت', of: (at: string, all: string) => `${at} من ${all}`, changed: 'تغيّر', added: 'أُضيف', late: 'تغيّر بعد نشره', published: 'نُشر', comma: '، ' },
+  en: { pinned: 'pinned', of: (at: string, all: string) => `${at} of ${all}`, changed: 'Changed', added: 'Added', late: 'Changed since it was published', published: 'Published', lateDone: 'Changed since it was done', done: 'Done', comma: ', ' },
+  ar: { pinned: 'يُثبَّت', of: (at: string, all: string) => `${at} من ${all}`, changed: 'تغيّر', added: 'أُضيف', late: 'تغيّر بعد نشره', published: 'نُشر', lateDone: 'تغيّر بعد إنجازه', done: 'تم', comma: '، ' },
 }
 const wordsIn = ({ dir }: SheetLanguage) => (dir === 'rtl' ? WORDS.ar : WORDS.en)
 
@@ -190,11 +199,11 @@ export function postingSheetHtml(sheet: PostingSheet, news: Record<string, Sheet
     const last = Object.values(changed).sort().at(-1)
     return last ? when(words.changed, last) : added ? when(words.added, added) : ''
   }
-  const lateLine = (post: SheetPost, tag: 'p' | 'span') => (post.state === 'held' ? '' : `<${tag} class="late"${news[post.on]?.late ? '' : ' hidden'}>${words.late}</${tag}>`)
-  const stateOf = (post: SheetPost) => (post.state === 'published' ? words.published : post.state === 'held' ? post.stage : '')
+  const lateLine = (post: SheetPost, tag: 'p' | 'span') => (post.state === 'held' ? '' : `<${tag} class="late"${news[post.on]?.late ? '' : ' hidden'}>${isToDo(post.on) ? words.lateDone : words.late}</${tag}>`)
+  const stateOf = (post: SheetPost) => (post.state === 'published' ? (isToDo(post.on) ? words.done : words.published) : post.state === 'held' ? post.stage : '')
   const attrs = (post: SheetPost) => {
     const { late, fresh } = news[post.on] ?? {}
-    return ` data-post="${escapeHtml(post.on)}" data-day="${post.day}" data-state="${post.state}"${late ? ' data-late' : ''}${fresh ? ' data-fresh' : ''}`
+    return ` data-post="${escapeHtml(post.on)}" data-day="${post.day}" data-state="${post.state}"${late ? ' data-late' : ''}${isToDo(post.on) ? ' data-do' : ''}${fresh ? ' data-fresh' : ''}`
   }
 
   return linkPage({

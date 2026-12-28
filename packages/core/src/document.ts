@@ -280,6 +280,9 @@ export interface Section {
   meaning?: string
   /** Who says its words (ADR 0258). Read it through `saidBy` (`tableRows.ts`). */
   speaker?: string
+  /** The day its words are used from, a bio's that takes another's place (ADR 0258). Read it through
+   *  `fromOf` (`posts.ts`). */
+  from?: string
   /** Its place among the parts that go first when an episode is too long (ADR 0238). Read it
    *  through `cutFirst` (`runOfShow.ts`). */
   cutRank?: number

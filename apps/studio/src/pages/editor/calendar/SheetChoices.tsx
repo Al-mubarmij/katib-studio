@@ -9,10 +9,10 @@
 import { useCallback, useEffect, useImperativeHandle, useMemo, useState, type Ref } from 'react'
 import { documentIsPredominantlyArabic, type StudioDocument } from '@katib/core'
 import { HANDOFF_PAGE_LIMITS } from '@katib/core/handoffPage'
-import { allOf, postingSheetHtml, sheetNews, sheetWaits, type PostingSheet } from '@katib/core/postingSheet'
-import { dayOf } from '@katib/core/posts'
+import { allOf, postingSheetHtml, sheetNews, sheetWaits, withDone, type PostingSheet } from '@katib/core/postingSheet'
+import { dayOf, fromOf } from '@katib/core/posts'
 import { publishLanguageFor } from '@katib/packs'
-import { placeOf, POST_PLATFORMS } from '@katib/packs/posts'
+import { bioOf, placeOf, POST_PLATFORMS } from '@katib/packs/posts'
 import { useStudio } from '@/features/session/StudioProvider'
 import { updatePage } from '../publish/pagesClient'
 import { NOT_UPDATED } from '../publish/SendPageWindow'
@@ -24,7 +24,8 @@ const NONE = 'No post has a day yet.'
 const TOO_LONG = 'These posts are too long to send together. Send fewer accounts at once.'
 
 /** The sheet as it reads now, with what is new on it since `row` was last sent. */
-function written(sheet: PostingSheet, before: SentPage['sheet'] | undefined) {
+function written(made: PostingSheet, before: SentPage['sheet'] | undefined) {
+  const sheet = withDone(made, before?.memory ?? {})
   const { memory, news } = sheetNews(sheet.posts, before?.memory ?? null, new Date().toISOString())
   const html = postingSheetHtml(sheet, news, { seen: before?.seen })
   return { memory, html, fits: new TextEncoder().encode(html).length <= HANDOFF_PAGE_LIMITS.htmlBytes }
@@ -53,9 +54,11 @@ export function SheetChoices({ ref, onStanding }: { ref: Ref<OwnPage>; onStandin
   )
   const accounts = useMemo(() => {
     const dated = job.filter((doc) => dayOf(doc))
+    const bios = job.flatMap(({ sections }) => sections.flatMap((section) => (fromOf(section) && section.body.trim() ? (bioOf(section.role)?.id ?? []) : [])))
     return POST_PLATFORMS.flatMap(({ id, label }) => {
       const count = dated.filter(({ formatId }) => placeOf(formatId)?.platform.id === id).length
-      return count > 0 ? [{ id, label, count }] : []
+      const facts = [...(count > 0 ? [count === 1 ? '1 post' : `${count} posts`] : []), ...(bios.includes(id) ? ['new bio'] : [])]
+      return facts.length > 0 ? [{ id, label, facts: facts.join(' · ') }] : []
     })
   }, [job])
   const chosen = new Set(accounts.flatMap(({ id }) => (left.has(id) ? [] : [id])))
@@ -85,7 +88,7 @@ export function SheetChoices({ ref, onStanding }: { ref: Ref<OwnPage>; onStandin
 
   const changed = useCallback(
     ({ sheet }: SentPage) => {
-      const count = sheet && job.length > 0 ? sheetWaits(sheetFor(job, new Set(sheet.platforms)).posts, sheet.memory) : 0
+      const count = sheet && job.length > 0 ? sheetWaits(withDone(sheetFor(job, new Set(sheet.platforms)), sheet.memory).posts, sheet.memory) : 0
       return count === 0 ? undefined : count === 1 ? '1 post changed since' : `${count} posts changed since`
     },
     [job, sheetFor],
@@ -96,7 +99,7 @@ export function SheetChoices({ ref, onStanding }: { ref: Ref<OwnPage>; onStandin
     <fieldset className="an-choices">
       <legend className="w-label">Accounts</legend>
       {accounts.length === 0 ? <p className="w-meta an-about">{NONE}</p> : null}
-      {accounts.map(({ id, label, count }) => (
+      {accounts.map(({ id, label, facts }) => (
         <label key={id} className="share-check">
           <input
             type="checkbox"
@@ -110,7 +113,7 @@ export function SheetChoices({ ref, onStanding }: { ref: Ref<OwnPage>; onStandin
             }
           />
           <span className="w-value">{label}</span>
-          <span className="w-meta">{count === 1 ? '1 post' : `${count} posts`}</span>
+          <span className="w-meta">{facts}</span>
         </label>
       ))}
     </fieldset>

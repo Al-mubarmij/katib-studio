@@ -7,7 +7,8 @@
  * keeps once, and it is asked only for what today is.
  *
  * ON A POST: `day`, `hour`, `makes` (who makes its picture or films it), `pinned`, and its stage,
- * which is an episode's own field read by `episodes.ts`. ON THE PROJECT, in its `metadata` beside its
+ * which is an episode's own field read by `episodes.ts`. ON A PART: `from`, the day a new bio takes the
+ * old one's place. ON THE PROJECT, in its `metadata` beside its
  * language: the note a day carries, the day a week starts on and the time zone. Every one is absent
  * until it is used, and putting it back to nothing takes the key away, so a project with no month is
  * byte for byte what it was. A damaged value reads as none.
@@ -15,7 +16,7 @@
  * Gregorian only. Pure: the clock and the zone are handed in. Fetched with a Campaign, never at the
  * start.
  */
-import type { StudioDocument } from './document'
+import type { Section, StudioDocument } from './document'
 import { englishLocale } from './englishLocale'
 import { outgoingOf } from './shownNumerals'
 import { toNumerals } from './numerals'
@@ -166,6 +167,33 @@ export function withIdea(doc: StudioDocument, idea: string | null, ideas: readon
     }),
   }
 }
+
+/* ---- a bio ------------------------------------------------------------------------------------ */
+
+/** The day a part's words are used from; null is from the start. */
+export const fromOf = ({ from }: Pick<Section, 'from'>): Day | null => (isDay(from) ? from : null)
+
+export function setFrom(doc: StudioDocument, sectionId: string, day: Day | null): StudioDocument {
+  const next = isDay(day) ? day : null
+  if (!doc.sections.some((section) => section.id === sectionId && (section.from ?? null) !== next)) return doc
+  return {
+    ...doc,
+    sections: doc.sections.map((section) => {
+      if (section.id !== sectionId) return section
+      const { from: _was, ...rest } = section
+      return next === null ? rest : { ...rest, from: next }
+    }),
+  }
+}
+
+/** Of several wordings of one thing, the one used on a day: the last to have begun, or, before any has,
+ *  the first there is. */
+export const wordingOn = <T extends Pick<Section, 'from'>>(wordings: readonly T[], day: Day): T | undefined =>
+  wordings.reduce<T | undefined>((best, one) => {
+    const from = fromOf(one)
+    if (from === null ? best !== undefined : from > day) return best
+    return best === undefined || (fromOf(best) ?? '') <= (from ?? '') ? one : best
+  }, undefined) ?? wordings[0]
 
 /* ---- the project -------------------------------------------------------------------------- */
 

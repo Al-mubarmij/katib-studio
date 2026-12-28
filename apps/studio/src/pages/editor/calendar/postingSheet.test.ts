@@ -68,6 +68,19 @@ describe('what is on it', () => {
   })
 })
 
+describe('a bio that changes', () => {
+  const PROFILE = doc('profile', 'profile', [{ ...part('now', 'bio-instagram', 'BIO-NOW') }, { ...part('new', 'bio-instagram', 'قهوة محمّصة بعد طلبك.\nالرياض، حي الملقا.'), from: '2027-03-14' }, { ...part('tik', 'bio-tiktok', 'New on TikTok.'), from: '2027-03-15' }, { ...part('snap', 'bio-snapchat', ''), from: '2027-03-15' }], { day: undefined })
+  const rows = (page: Document) => [...page.querySelectorAll('.days section')].map((day) => [...day.querySelectorAll('.name')].map((name) => [...name.querySelectorAll('bdi')].map(({ textContent }) => textContent).join(' | ')))
+
+  it('is first on its day, with its words to copy, and the one the account has already is not there', () => {
+    const page = pageOf(postingSheetHtml(sheetOf([...POSTS, PROFILE])))
+    expect(rows(page)).toEqual([['New bio | Instagram', 'ليش جينا؟ | X, thread of 6 posts', 'We open today | Instagram, post', '11:58, again | TikTok, video'], ['New bio | TikTok', 'The price | X, post']])
+    expect(texts(page, 'do:new')).toEqual(['قهوة محمّصة بعد طلبك.\nالرياض، حي الملقا.'])
+    expect(page.documentElement.outerHTML).not.toContain('BIO-NOW')
+    expect(rows(pageOf(postingSheetHtml(sheetOf([...POSTS, PROFILE], 'ar', ['tiktok'])))).at(-1)).toEqual(['نبذة جديدة | TikTok'])
+  })
+})
+
 describe('what is new on it', () => {
   const at = '2027-03-13T06:00:00.000Z'
   const first = sheetNews(sheetOf().posts, null, at).memory

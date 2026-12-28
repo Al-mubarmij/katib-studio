@@ -33,8 +33,8 @@ import { useType } from '../typeParts'
 import { MenuButton } from '../typeViews/MenuButton'
 import { useDayDrag } from './dayDrag'
 import { DayPrompt } from './DayField'
-import { countsOf, inView, useMonth, type Post } from './month'
-import { postMenu } from './postMenu'
+import { bioId, countsOf, inView, NEW_BIO, useMonth, type NewBio, type Post } from './month'
+import { bioMenu, postMenu } from './postMenu'
 import { greyed, kindRows, newPost } from './startPost'
 import './calendar.css'
 
@@ -78,7 +78,7 @@ function DeskCalendar() {
   const root = useRef<HTMLDivElement>(null)
   const port = useRef<HTMLDivElement>(null)
   const [menu, setMenu] = useState<Menu | null>(null)
-  const [prompt, setPrompt] = useState<{ post: Post; x: number; y: number } | null>(null)
+  const [prompt, setPrompt] = useState<{ name: string; day: Day | null; pick: (day: Day) => void; x: number; y: number } | null>(null)
   const [noting, setNoting] = useState<Day | null>(null)
   const [said, setSaid] = useState('')
   const [stop, setStop] = useState<Stop | null>(null)
@@ -88,8 +88,11 @@ function DeskCalendar() {
   const weeks = weeksOf(month.month, month.weekStarts)
   const shown = inView(month)
   const on = (day: Day | null) => shown.filter((post) => post.day === day)
+  const bioOn = (day: Day | null) => month.bios.find((bio) => bio.day === day)
+  /** What the keyboard stops at on a day: its new bios, then its posts. */
+  const stopsOn = (day: Day) => [bioOn(day), ...on(day)].flatMap((one) => one?.id ?? [])
   const drawn = weeks.flat()
-  const current: Stop = stop && drawn.includes(stop.day) && (stop.post === null || on(stop.day).some(({ id }) => id === stop.post)) ? stop : { day: drawn.includes(month.today) ? month.today : `${month.month}-01`, post: null }
+  const current: Stop = stop && drawn.includes(stop.day) && (stop.post === null || stopsOn(stop.day).includes(stop.post)) ? stop : { day: drawn.includes(month.today) ? month.today : `${month.month}-01`, post: null }
 
   const move = (post: Post, to: Day | null, from?: Day | null) => {
     month.move(post.id, to, { from })
@@ -97,11 +100,18 @@ function DeskCalendar() {
     if (to !== null && on(to).length >= FULL) see({ day: to })
     setSaid(month.moved(post.title, to))
   }
+  const moveBio = (bio: NewBio, to: Day, from?: Day) => {
+    month.moveBio(bio, to, { from })
+    setSaid(month.moved(NEW_BIO, to))
+  }
   const { drag } = useDayDrag({
     root,
     movable: edits.limit === null && !feed,
     scroller: () => port.current,
     onDrop: (id, to) => {
+      const bio = month.bios.find((one) => one.id === id)
+      // A bio with no day is the one the account has already, so it is put on a day or not moved.
+      if (bio && to !== null && to !== bio.day) moveBio(bio, to)
       const post = month.posts.find((one) => one.id === id)
       if (!post) return
       see({ selected: id })
@@ -121,7 +131,7 @@ function DeskCalendar() {
   const go = (to: Stop, turns = false) => {
     goes.current = true
     setStop(to)
-    if (to.post !== null) see({ selected: to.post, ...(on(to.day).findIndex(({ id }) => id === to.post) >= visibleOf(on(to.day).length, look.day === to.day) ? { day: to.day } : {}) })
+    if (to.post !== null) see({ selected: to.post, ...(on(to.day).findIndex(({ id }) => id === to.post) >= visibleOf(on(to.day).length, look.day === to.day, bioOn(to.day)) ? { day: to.day } : {}) })
     if (turns || !drawn.includes(to.day)) see({ month: monthOf(to.day) })
   }
   const start = (day: Day | null) => (formatId: string) => acts && void newPost(studio, acts.goToSection, formatId, { day, idea: look.idea })
@@ -136,10 +146,12 @@ function DeskCalendar() {
     })
   }
   const openMenu = (id: string, at: { x: number; y: number }) => {
+    const bio = month.bios.find((one) => one.id === id)
     const post = month.posts.find((one) => one.id === id)
-    if (!post) return
+    if (!post && !bio) return
     see({ selected: id })
-    setMenu({ label: post.title, items: postMenu(month, post, edits, () => setPrompt({ post, ...at })), ...at, back: root.current?.querySelector(`[data-post="${CSS.escape(id)}"]`) ?? null })
+    const items = bio ? bioMenu(month, bio, edits, () => setPrompt({ name: NEW_BIO, day: bio.day, pick: (day) => moveBio(bio, day, bio.day), ...at })) : postMenu(month, post!, edits, () => setPrompt({ name: post!.title, day: post!.day, pick: (day) => move(post!, day, post!.day), ...at }))
+    setMenu({ label: bio ? NEW_BIO : post!.title, items, ...at, back: root.current?.querySelector(`[data-post="${CSS.escape(id)}"]`) ?? null })
   }
 
   const onKey = (event: KeyboardEvent<HTMLElement>) => {
@@ -154,25 +166,27 @@ function DeskCalendar() {
     }
     if (event.metaKey || event.ctrlKey || event.shiftKey || (feed && event.key !== 'Enter')) return
     const post = shown.find(({ id }) => id === at.dataset.post)
+    const bio = month.bios.find(({ id }) => id === at.dataset.post)
     if (!post || post.day !== null) {
       const { day } = current
       const side = words.rtl ? -1 : 1
       const step = { ArrowLeft: -side, ArrowRight: side, ArrowUp: -7, ArrowDown: 7 }[event.key]
       if (event.altKey) {
-        if (!post || step === undefined) return
+        if ((!post && !bio) || step === undefined) return
         event.preventDefault()
         if (edits.limit !== null) return
         const to = addDays(day, step)
-        move(post, to)
-        go({ day: to, post: post.id })
+        if (bio) moveBio(bio, to)
+        else move(post!, to)
+        go({ day: to, post: bio ? bioId(to) : post!.id })
         return
       }
-      const posts = on(day)
-      const index = post ? posts.indexOf(post) : -1
+      const stops = stopsOn(day)
+      const index = stops.indexOf(at.dataset.post ?? '')
       const week = (weekdayOf(day) - month.weekStarts + 7) % 7
       let to: Stop | undefined
-      if (event.key === 'ArrowDown' && posts[index + 1]) to = { day, post: posts[index + 1]!.id }
-      else if (event.key === 'ArrowUp' && index >= 0) to = { day, post: posts[index - 1]?.id ?? null }
+      if (event.key === 'ArrowDown' && stops[index + 1]) to = { day, post: stops[index + 1]! }
+      else if (event.key === 'ArrowUp' && index >= 0) to = { day, post: stops[index - 1] ?? null }
       else if (step !== undefined) to = { day: addDays(day, step), post: null }
       else if (event.key === 'Home') to = { day: addDays(day, -week), post: null }
       else if (event.key === 'End') to = { day: addDays(day, 6 - week), post: null }
@@ -187,8 +201,9 @@ function DeskCalendar() {
     }
     if (event.key !== 'Enter' && event.key !== ' ') return
     event.preventDefault()
-    if (post && event.key === 'Enter') month.open(post.id)
-    else if (post) see({ selected: post.id })
+    if (bio && event.key === 'Enter') month.openBio(bio)
+    else if (post && event.key === 'Enter') month.open(post.id)
+    else if (post || bio) see({ selected: (post ?? bio)!.id })
     else openDayMenu(current.day, at.getBoundingClientRect())
   }
   const onContextMenu = (event: MouseEvent) => {
@@ -215,7 +230,7 @@ function DeskCalendar() {
       onOpen={() => month.open(post.id)}
     />
   )
-  const carried = drag && month.posts.find(({ id }) => id === drag.id)
+  const carried = drag && [...month.posts, ...month.bios].find(({ id }) => id === drag.id)
 
   return (
     <>
@@ -282,7 +297,8 @@ function DeskCalendar() {
                   {week.map((day, index) => {
                     const posts = on(day)
                     const all = look.day === day
-                    const visible = visibleOf(posts.length, all)
+                    const bio = bioOn(day)
+                    const visible = visibleOf(posts.length, all, bio)
                     const outside = monthOf(day) !== month.month
                     const note = month.notes[day]
                     const here = current.day === day
@@ -293,7 +309,7 @@ function DeskCalendar() {
                         role="gridcell"
                         data-day={day}
                         tabIndex={here && current.post === null ? 0 : -1}
-                        aria-label={[words.day(day), note, countsOf(posts)[0]].filter(Boolean).join(', ')}
+                        aria-label={[words.day(day), note, bio && NEW_BIO, countsOf(posts)[0]].filter(Boolean).join(', ')}
                         aria-current={day === month.today ? 'date' : undefined}
                         className={cn('cal-day', outside && 'is-outside', drag && drag.over === day && 'is-over')}
                         onFocus={({ target }) => target.matches('[data-day], [data-post]') && setStop({ day, post: target.dataset.post ?? null })}
@@ -319,8 +335,13 @@ function DeskCalendar() {
                             <PlusIcon size={14} />
                           </button>
                         </div>
+                        {bio ? (
+                          <button type="button" data-post={bio.id} tabIndex={here && current.post === bio.id ? 0 : -1} aria-pressed={bio.id === look.selected} className={cn('cal-card cal-card--do', bio.id === look.selected && 'is-selected', drag?.id === bio.id && 'is-lifted')} onClick={() => { setStop({ day, post: bio.id }); see({ selected: bio.id }) }} onDoubleClick={() => month.openBio(bio)}>
+                            <CardWords post={bio} />
+                          </button>
+                        ) : null}
                         {ready ? posts.slice(0, visible).map((post) => card(post, here && current.post === post.id)) : null}
-                        {posts.length > FULL ? (
+                        {posts.length > visibleOf(posts.length, false, bio) ? (
                           <button type="button" tabIndex={-1} className="w-meta cal-more" dir="ltr" aria-expanded={all} onClick={() => see({ day: all ? null : day })}>
                             {all ? 'Less' : `${posts.length - visible} more`}
                           </button>
@@ -370,9 +391,9 @@ function DeskCalendar() {
       {prompt ? (
         <DayPrompt
           at={prompt}
-          label={`Day of “${prompt.post.title}”`}
-          value={prompt.post.day ?? month.today}
-          onPick={(day) => move(prompt.post, day, prompt.post.day)}
+          label={`Day of “${prompt.name}”`}
+          value={prompt.day ?? month.today}
+          onPick={prompt.pick}
           onDone={() => setPrompt(null)}
         />
       ) : null}
@@ -380,8 +401,9 @@ function DeskCalendar() {
   )
 }
 
-/** How many of a day's posts are drawn: both of two, and the first of more until the day is opened. */
-const visibleOf = (count: number, all: boolean) => (all || count <= FULL ? count : FULL - 1)
+/** How many of a day's posts are drawn: both of two, and the first of more until the day is opened. A new
+ *  bio has the place of one. */
+const visibleOf = (count: number, all: boolean, bio?: NewBio) => (all || count + (bio ? 1 : 0) <= FULL ? count : FULL - 1)
 
 function Turn({ label, onPress, children }: { label: string; onPress: () => void; children: React.ReactNode }) {
   return (
@@ -393,7 +415,16 @@ function Turn({ label, onPress, children }: { label: string; onPress: () => void
   )
 }
 
-function CardWords({ post }: { post: Post }) {
+function CardWords({ post }: { post: Post | NewBio }) {
+  if (!('stage' in post))
+    return (
+      <>
+        <span className="cal-card__title">{NEW_BIO}</span>
+        <span className="w-meta cal-card__line" dir="ltr">
+          {post.place}
+        </span>
+      </>
+    )
   const approved = post.stage.id === 'approved'
   return (
     <>

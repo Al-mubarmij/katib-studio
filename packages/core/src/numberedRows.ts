@@ -127,8 +127,17 @@ export function rowsCounted({ sections }: Pick<StudioDocument, 'sections'>, form
   return count > 0 ? `${count} ${slot!.rows.count[count === 1 ? 0 : 1]}` : ''
 }
 
-/** The document as a file names its parts: each row with no title of its own by its number. */
+/** "Instagram, from 14 March": which of two bios a file has, in the language they are written in. */
+function dated({ title, body, from }: Section): string {
+  const at = new Date(`${from}T00:00:00Z`)
+  if (Number.isNaN(at.getTime())) return title
+  const arabic = /\p{Script=Arabic}/u.test(body)
+  return `${title}${arabic ? '، من' : ', from'} ${at.toLocaleDateString(arabic ? 'ar' : 'en-GB', { day: 'numeric', month: 'long', calendar: 'gregory', numberingSystem: 'latn', timeZone: 'UTC' })}`
+}
+
+/** The document as a file names its parts: each row with no title of its own by its number, and a bio by
+ *  the day it is used from. */
 export function withRowsNamed(doc: StudioDocument, format: Holder): StudioDocument {
-  if (!format?.structureTemplate.some(({ rows }) => rows)) return doc
-  return { ...doc, sections: doc.sections.map((section) => (rowSlotOf(format, section) ? { ...section, title: partTitle(section, doc.sections, format) } : section)) }
+  if (!format?.structureTemplate.some(({ rows }) => rows) && !doc.sections.some(({ from }) => from)) return doc
+  return { ...doc, sections: doc.sections.map((section) => (section.from ? { ...section, title: dated(section) } : rowSlotOf(format, section) ? { ...section, title: partTitle(section, doc.sections, format) } : section)) }
 }

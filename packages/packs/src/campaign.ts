@@ -20,7 +20,7 @@ import {
 import { ARABIC_REGISTERS, CALENDARS, NUMERAL_SYSTEMS, SCRIPT_NUMERALS, WRITTEN_LANGUAGES, type DeliverablesProfile } from './deliverableSpecs'
 import { READER_AWARENESS_LADDER } from './ladders'
 import type { TypeData } from './lateTypes'
-import { CALENDAR_ITEM, CALENDAR_NODE, CAMPAIGN_FRAMES, CAMPAIGN_WORDS, FILMS_ITEM, POST_FORMATS, POSTING_ITEM, SLIDES_ITEM } from './posts'
+import { CALENDAR_ITEM, CALENDAR_NODE, CAMPAIGN_FRAMES, CAMPAIGN_PAGES, CAMPAIGN_WORDS, FILMS_ITEM, POST_FORMATS, POSTING_ITEM, SLIDES_ITEM } from './posts'
 import type { ProjectType } from './projectTypes'
 
 export * from './campaignFormats'
@@ -77,7 +77,8 @@ export const CAMPAIGN_PROJECT_TYPE: ProjectType = {
   // them because a second Message is a whole alternative written from the same brief, not
   // a document cut from the first — the same "related by production, not derivation" the
   // Short's own declaration rests on. Uncapped, like every other asset.
-  standaloneFormatIds: ['format.message', 'format.naming', 'format.microcopy', 'format.count'],
+  // The pages beside the posts are theirs too (ADR 0258): a bio is written for an account.
+  standaloneFormatIds: ['format.message', 'format.naming', 'format.microcopy', ...CAMPAIGN_PAGES.map(({ id }) => id), 'format.count'],
   // `terms` is declared here for the same reason every other shipped type declares it
   // (ADR 0186): a campaign carries the brand's own names, a coined product name and the
   // spelling this campaign has settled on, and none of those is a word any dictionary
@@ -728,6 +729,7 @@ export const TYPE_DATA: TypeData = {
     WEB_PAGE_FORMAT,
     MICROCOPY_FORMAT,
     SALES_PAGE_FORMAT,
+    ...CAMPAIGN_PAGES,
     ...POST_FORMATS,
   ],
   brief: CAMPAIGN_BRIEF_PROFILE,

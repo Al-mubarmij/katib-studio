@@ -348,6 +348,8 @@ const WITHHELD_BY_SURFACE: Record<string, readonly string[]> = {
   // The long sales page declares the same campaign set (ADR 0216), and for the same
   // reason withholds nothing: nothing in that set depends on words being spoken.
   'format.sales-page': [],
+  // The pages beside a Campaign's posts (ADR 0258), written too.
+  'format.profile': [],
   // A Campaign's posts (ADR 0258) declare the campaign's set, and are written even where the words
   // are said in a film: the page is what the filmer has.
   'format.instagram-post': [],

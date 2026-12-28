@@ -13,7 +13,7 @@
 import { isolateAuto, projectIdOf, type StudioDocument } from '@katib/core'
 import { chosenStage } from '@katib/core/episodes'
 import { isPressed, type PageAnswer } from '@katib/core/handoffPage'
-import { allOf } from '@katib/core/postingSheet'
+import { allOf, isToDo } from '@katib/core/postingSheet'
 import { setPostStage } from '@katib/core/posts'
 import { publishLanguageFor } from '@katib/packs'
 import { POST_STAGES } from '@katib/packs/posts'
@@ -28,7 +28,9 @@ const OUT = POST_STAGES.find(({ out }) => out)!.id
 const given = new Set<string>()
 
 interface Came {
+  /** The post's name, or the account of a new bio (`bio`). */
   title: string
+  bio?: boolean
   out: boolean
   held: boolean
   changed: boolean
@@ -37,7 +39,8 @@ interface Came {
 const named = ({ title }: Came) => `“${isolateAuto(title)}”`
 /** What the notice says: a post by its name, and several by how many. */
 export function sheetSaid(came: readonly Came[]): string | null {
-  const [out, back] = [came.filter((one) => one.out), came.filter((one) => !one.out)]
+  const [posts, bios] = [came.filter((one) => !one.bio), came.filter((one) => one.bio)]
+  const [out, back] = [posts.filter((one) => one.out), posts.filter((one) => !one.out)]
   const held = out.filter((one) => one.held).length
   const changed = out.filter((one) => one.changed).length
   const said = [
@@ -45,6 +48,10 @@ export function sheetSaid(came: readonly Came[]): string | null {
     ...(held > 0 ? [out.length === 1 ? 'It was on hold.' : `${held} ${held === 1 ? 'was' : 'were'} on hold.`] : []),
     ...(changed > 0 ? [out.length === 1 ? 'Its words have changed since.' : `The words of ${changed} have changed since.`] : []),
     ...(back.length === 1 ? [`${named(back[0]!)} is not published.`] : back.length > 1 ? [`${back.length} posts are not published.`] : []),
+    ...[true, false].flatMap((done) => {
+      const its = bios.filter((one) => one.out === done)
+      return its.length === 0 ? [] : [its.length === 1 ? `The new ${isolateAuto(its[0]!.title)} bio is ${done ? '' : 'not '}done.` : `${its.length} new bios are ${done ? '' : 'not '}done.`]
+    }),
   ]
   return said.length > 0 ? said.join(' ') : null
 }
@@ -74,6 +81,15 @@ async function bring(row: SentPage, studio: () => Studio): Promise<Home> {
   let notYet: string | null = null
   for (const [on, answer] of last) {
     if (brought[on] === answer.id) continue
+    // A new bio is on no page as done: that stays with the link.
+    if (isToDo(on)) {
+      const { out: was, ...said } = memory[on]!
+      const done = answer.said === 'published'
+      if (done !== (was !== undefined)) came.push({ title: (JSON.parse(said.named) as string[])[1]!, bio: true, out: done, held: false, changed: false })
+      memory[on] = done ? { ...said, out: answer.createdAt >= sheet.writtenAt ? allOf(said.texts) : (sheet.before[on] ?? allOf(said.texts)) } : said
+      brought[on] = answer.id
+      continue
+    }
     const { changeDocument, keepVersion, readDocument, activeDocument, activeProject, liveRole, unsaved } = studio()
     if (given.has(answer.id)) {
       if (!unsaved.has(on)) brought[on] = answer.id

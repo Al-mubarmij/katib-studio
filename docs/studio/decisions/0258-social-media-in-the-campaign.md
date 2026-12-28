@@ -75,6 +75,12 @@ A Campaign could write a thread and a caption's lines, and nothing knew that a c
     - **Same idea** lays the posts that carry a pillar side by side, whole, in the order they go out, three at a time at the desk and one under another on a phone. Over them stand how many they are and every other page that carries the pillar, each a way to it: that is what goes when the idea is dropped. A page that carries two is under both. It opens from a post's facts and menu, from the pillar in the Message and from View, and closes to where it was opened from.
     - **Feed** is the Calendar's other view: the posts of the month it shows, under their days, whole. Posts with no day are not in it.
 
+17. **Profile is one page for the accounts,** a part to a platform, against the limit that platform publishes (`POST_PLATFORMS`, `packs/posts.ts`): Instagram 150, X 160, TikTok 80, Snapchat none, so there the bio has a length and no limit. The design said that no platform publishes one; its lengths were found since, and each cap names its source.
+    - **A second wording takes a day.** Insert > New bio puts another under the platform, and From is the day its words go on the account. That day stands on the Calendar as one dashed card for every account that changes then. It is moved as a post is, all of its bios together, and never to No day yet, since a bio with no day is the one in use.
+    - **On the sheet to post from** a bio is first on its day, with its Copy, and Done where a post has Published. Done is said once to the writer and stays with the link on the device that made it (`sentPages.ts`): it is a thing somebody did, not something the project says. The same rows are in `posts-to-publish.html`, and `calendar.csv` has the bios before the posts of their day.
+    - **Pinned** names the posts marked Pinned on that platform, in the order they go out, in the Inspector and in the account as it is drawn beside the page.
+    - **Stored:** `Section.from`, a day. Two people's changes to it meet as those to a post's day do: the last one stands, and each Undo takes back its own. A part named in a file or on a page says "X, from 14 March".
+
 ## Units
 
 One commit each, with its log line and its walk in both languages at the desk, on a tablet and on a phone. The design's part f says what each one is checked on.
@@ -90,7 +96,8 @@ One commit each, with its log line and its walk in both languages at the desk, o
 | C10-7 | Point 14. **Landed 2026-12-28.** The pages server is deployed before the app, with no migration |
 | C10-8 | Point 15. **Landed 2026-12-28.** The pages server is deployed before the app, with no migration |
 | C10-9a | Point 16. **Landed 2026-12-28** |
-| C10-9b to C10-9d | Profile, Replies, the creator's page |
+| C10-9b | Point 17. **Landed 2026-12-28.** The pages server is deployed before the app, with no migration |
+| C10-9c to C10-9d | Replies, the creator's page |
 | C10-10 | The real picture |
 
 Find in project comes before the posting sheet, unlike the design's order: it serves every project and depends on nothing after the month.

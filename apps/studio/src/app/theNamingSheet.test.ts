@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { CAMPAIGN_PAGES } from '@katib/packs/posts'
 import {
   createDocument,
   formatTickerReadout,
@@ -130,6 +131,7 @@ describe('availability is declared per project type (ADR 0207)', () => {
       'format.message',
       'format.naming',
       'format.microcopy',
+      ...CAMPAIGN_PAGES.map(({ id }) => id),
       'format.count',
     ])
     expect(standaloneFormatsFor(LONG_VIDEO_PROJECT_TYPE, listFormats())).not.toContain(

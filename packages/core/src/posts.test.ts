@@ -7,6 +7,7 @@ import {
   dayNotesOf,
   dayWordsIn,
   dayOf,
+  fromOf,
   hourOf,
   ideaOf,
   inOrder,
@@ -14,6 +15,7 @@ import {
   isPinned,
   makesOf,
   setDay,
+  setFrom,
   setHour,
   setMakes,
   setPinned,
@@ -26,6 +28,7 @@ import {
   withIdea,
   withTimeZone,
   withWeekStarts,
+  wordingOn,
 } from './posts'
 
 const post = (id: string, over: Partial<StudioDocument> = {}): StudioDocument => ({
@@ -132,6 +135,28 @@ describe('what a post says of its place', () => {
     expect(ideaOf(carried, ideas)).toBe('What it costs')
     expect(withIdea(carried, 'What it costs', ideas)).toBe(carried)
     expect(withIdea(withIdea(carried, 'Roasted to order', ideas), null, ideas)).toEqual(two)
+  })
+})
+
+describe('a bio and the day it is used from', () => {
+  const part = (id: string, from?: string) => ({ id, role: 'bio-x', title: 'X', body: id, ...(from && { from }) })
+  const doc = { ...post('profile'), sections: [part('new', '2027-03-14'), part('now'), part('eid', '2027-03-30')] } as StudioDocument
+
+  it('is the last to have begun, and before any has, the one with no day', () => {
+    const on = (day: string) => wordingOn(doc.sections, day)?.id
+    expect([on('2027-03-01'), on('2027-03-14'), on('2027-03-29'), on('2028-01-01')]).toEqual(['now', 'new', 'new', 'eid'])
+    // Every one with a day: before the first of them, the account has the first there is.
+    expect(wordingOn([part('new', '2027-03-14')], '2027-03-01')?.id).toBe('new')
+    expect(wordingOn([], '2027-03-01')).toBeUndefined()
+  })
+
+  it('takes a day and lets go of it, keeps no key for none, and reads a damaged one as none', () => {
+    const set = setFrom(doc, 'now', '2027-03-20')
+    expect(set.sections.map(fromOf)).toEqual(['2027-03-14', '2027-03-20', '2027-03-30'])
+    expect(setFrom(set, 'now', null)).toEqual(doc)
+    expect(setFrom(doc, 'now', null)).toBe(doc)
+    expect(setFrom(doc, 'now', 'soon')).toBe(doc)
+    expect(fromOf({ from: 'soon' })).toBeNull()
   })
 })
 

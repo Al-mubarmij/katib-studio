@@ -202,6 +202,8 @@
       "!dist/assets/campaignParts-*.js",
       "!dist/assets/asPasted-*.js",
       "!dist/assets/PostFeed-*.js",
+      "!dist/assets/ProfilePane-*.js",
+      "!dist/assets/BioFacts-*.js",
       "!dist/assets/WholePost-*.js",
       "!dist/assets/SameIdea-*.js",
       "!dist/assets/MonthFeed-*.js",
@@ -1631,6 +1633,8 @@
       "!dist/assets/GuestSheet-*.css",
       "!dist/assets/campaignParts-*.css",
       "!dist/assets/PostFeed-*.css",
+      "!dist/assets/feed-*.css",
+      "!dist/assets/BioFacts-*.css",
       "!dist/assets/WholePost-*.css",
       "!dist/assets/filmRows-*.css",
       "!dist/assets/typeViews-*.css",
@@ -1645,7 +1649,7 @@
   {
     "name": "The Campaign's posts, Help and Arabic chunk (gzip, on demand)",
     "path": "dist/assets/posts-*.js",
-    "limit": "9.6 kB",
+    "limit": "10.1 kB",
     "gzip": true
   },
   {
@@ -1657,7 +1661,7 @@
   {
     "name": "The Campaign's Calendar chunk (gzip, on demand)",
     "path": "dist/assets/campaignParts-*.js",
-    "limit": "12.8 kB",
+    "limit": "14.2 kB",
     "gzip": true
   },
   {
@@ -1685,9 +1689,21 @@
     "gzip": true
   },
   {
+    "name": "The bios of a Campaign's accounts chunk (gzip, on demand)",
+    "path": "dist/assets/BioFacts-*.js",
+    "limit": "1.55 kB",
+    "gzip": true
+  },
+  {
+    "name": "An account as it looks chunk (gzip, on demand)",
+    "path": "dist/assets/ProfilePane-*.js",
+    "limit": "1.15 kB",
+    "gzip": true
+  },
+  {
     "name": "A post as its feed draws it chunk (gzip, on demand)",
     "path": "dist/assets/PostFeed-*.js",
-    "limit": "3.15 kB",
+    "limit": "3.2 kB",
     "gzip": true
   },
   {
@@ -1706,6 +1722,18 @@
     "name": "A post among others, styles (gzip, on demand)",
     "path": "dist/assets/WholePost-*.css",
     "limit": "0.8 kB",
+    "gzip": true
+  },
+  {
+    "name": "The bios of a Campaign's accounts, styles (gzip, on demand)",
+    "path": "dist/assets/BioFacts-*.css",
+    "limit": "560 B",
+    "gzip": true
+  },
+  {
+    "name": "What a post and an account are drawn with, styles (gzip, on demand)",
+    "path": "dist/assets/feed-*.css",
+    "limit": "700 B",
     "gzip": true
   },
   {
@@ -1771,7 +1799,7 @@
   {
     "name": "The Calendar on a phone chunk (gzip, on demand)",
     "path": "dist/assets/PhoneCalendar-*.js",
-    "limit": "3.45 kB",
+    "limit": "3.6 kB",
     "gzip": true
   },
   {
@@ -1783,7 +1811,7 @@
   {
     "name": "The Calendar's file for the folder chunk (gzip, on demand)",
     "path": "dist/assets/monthFile-*.js",
-    "limit": "2.05 kB",
+    "limit": "2.2 kB",
     "gzip": true
   },
   {
@@ -1873,7 +1901,7 @@
   {
     "name": "The sheet somebody posts from chunk (gzip, on demand)",
     "path": "dist/assets/postingSheet-*.js",
-    "limit": "5.85 kB",
+    "limit": "6.1 kB",
     "gzip": true
   },
   {
@@ -1891,7 +1919,7 @@
   {
     "name": "Published coming home chunk (gzip, on demand)",
     "path": "dist/assets/sheetHome-*.js",
-    "limit": "1.75 kB",
+    "limit": "1.9 kB",
     "gzip": true
   },
   {

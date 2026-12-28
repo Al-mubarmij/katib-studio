@@ -880,6 +880,8 @@ function parseSection(value: unknown, path: string): Section {
   if (value.meaning !== undefined) section.meaning = value.meaning as string
   // Who says it, the same way (`saidBy`).
   if (value.speaker !== undefined) section.speaker = value.speaker as string
+  // The day its words are used from, the same way (`fromOf`).
+  if (value.from !== undefined) section.from = value.from as string
   // What goes first when it runs long, the same way (`cutFirst`).
   if (value.cutRank !== undefined) section.cutRank = value.cutRank as number
   if (value.offSheet === true) section.offSheet = true

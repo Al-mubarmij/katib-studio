@@ -1,0 +1,72 @@
+/* An account's page as greys and words (ADR 0258 point 17), at a phone's width. */
+.profile {
+  inline-size: 100%;
+  max-inline-size: 22.5rem;
+  margin-inline: auto;
+}
+.profile__account {
+  padding-inline: 0;
+}
+.profile__account > .feed-account__picture {
+  inline-size: 72px;
+  block-size: 72px;
+}
+.profile__bio {
+  margin: 0;
+  color: var(--w-ink-primary);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.profile__pinned {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2px;
+  margin-block: var(--w-space-3) 0;
+  padding: 0;
+  list-style: none;
+}
+.profile__pinned > li {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 5;
+  padding: var(--w-space-2);
+  background-color: var(--w-surface-sunken);
+  color: var(--w-ink-primary);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+/* The posts pinned to an account, in the Inspector. */
+.bio-pinned {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: pinned;
+}
+.bio-pinned > li {
+  display: flex;
+  align-items: baseline;
+  border-block-start: 1px solid var(--w-line-hairline);
+  counter-increment: pinned;
+}
+.bio-pinned > li::before {
+  content: counter(pinned) '.';
+  min-inline-size: 1.25rem;
+}
+.bio-pinned__post {
+  display: flex;
+  flex: 1;
+  justify-content: space-between;
+  gap: var(--w-space-2);
+  min-inline-size: 0;
+  min-block-size: 36px;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.bio-pinned__post:hover {
+  text-decoration: underline;
+}

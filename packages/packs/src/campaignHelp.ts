@@ -92,6 +92,11 @@ export const CALENDAR_HELP: HelpPage = {
           note: 'Draft, In review, Approved, Queued, Published or On hold. Nothing waits for one. Approve on a post, pressed by somebody in the project or by a client on a link, sets it to Approved, and Request a change to In review.',
         },
         {
+          term: 'Profile',
+          note: 'The bios of your accounts, one to a platform, each with what is left of its limit. Insert > New bio adds another for the same account, and From is the day it is used from. That day is in the Calendar, and on the page of whoever posts. The Inspector lists the posts you marked Pinned there.',
+          phone: { note: 'The bios of your accounts, one to a platform, each with what is left of its limit. Insert, then New bio, adds another for the same account, and From in Properties is the day it is used from. That day is in the Calendar, and on the page of whoever posts. Properties lists the posts you marked Pinned there.' },
+        },
+        {
           term: 'Week and time zone',
           note: 'With no post selected, the Inspector has the day the week starts on, and the time zone the days are in.',
           phone: { note: 'More has the day the week starts on.' },

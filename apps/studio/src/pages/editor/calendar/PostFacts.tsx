@@ -21,6 +21,7 @@ import './calendar.css'
 const PostAnswers = lazy(() => import('../answers/AnsweredBy'))
 export const isAnswered = ({ doc }: Post): boolean => doc.comments?.some(({ verdict, material }) => verdict && !material) === true
 
+const NewBioFacts = lazy(() => import('./BioFacts').then((m) => ({ default: m.NewBioFacts })))
 const PhoneRows = lazy(() => import('./PhonePostFacts').then((m) => ({ default: m.PhonePostRows })))
 
 /** Who makes what the post shows: its picture, or its film. */
@@ -119,6 +120,12 @@ export function PostFacts({ push }: { push?: (page: TypePage) => void }) {
   const edits = useWrites()
   const id = useId()
   const post = month.selected
+  if (month.selectedBio && !push)
+    return (
+      <Suspense fallback={null}>
+        <NewBioFacts month={month} bio={month.selectedBio} />
+      </Suspense>
+    )
   if (!post) return <Setting month={month} zones={zonesWith(month.timeZone)} />
   if (push)
     return (

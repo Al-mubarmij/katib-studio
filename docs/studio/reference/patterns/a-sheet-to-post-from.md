@@ -42,6 +42,9 @@ _A pattern record (ADR 0237), written from `TEMPLATE.md` for social media in the
 | Element | Studio's words | Reason | Ruling |
 |---|---|---|---|
 | — | To post from | The sheet, in Send a page…'s choice of what is sent, beside To approve. | ADR 0258 point 14 |
+| 1 | New bio · نبذة جديدة | A bio that begins that day, first on it, with its Copy. | ADR 0258 point 17 |
+| 6 | Done · تم | In Published's place, for a bio. | ADR 0258 point 17 |
+| — | [n] posts · new bio | An account that has a bio to change too. | ADR 0258 point 17 |
 | — | Accounts | Which platforms' posts go in the link, ticked in a list as Frame.io's share has its assets. Whoever has the link sees no post of another. | ADR 0258 point 14 |
 | — | 1 post | How many of the platform's posts have a day. | ADR 0258 point 14 |
 | — | [n] posts | The same, plural. | ADR 0258 point 14 |

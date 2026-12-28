@@ -1525,7 +1525,7 @@ describe('a project file carries every field there is', () => {
     threads: ['price'], reel: true, intention: 'Sell the box', obstacle: 'The price', handoffNote: 'Over the picture. WAITS for the lawyer.', stage: 'aware',
     marks: [{ kind: 'bold', start: 0, end: 7 }], paragraphDirections: [{ start: 0, end: body.length, dir: 'rtl' }],
     read: { seconds: 4, words: 4, on: '2026-12-26', mark: 1 }, spoken: 'free', plannedSeconds: 30, mustSay: 'ships across Jordan', soundCue: 'Theme', cutRank: 2, offSheet: true,
-    meaning: 'We roast after you order.', speaker: 'هالة',
+    meaning: 'We roast after you order.', speaker: 'هالة', from: '2027-03-14',
   }
   const material: Required<MaterialItem> = {
     id: 'm1', title: 'Lina’s email', sources: [{ id: 'x1', text: 'email' }], body: 'By Thursday.', address: 'https://rawa.example', kind: 'interview', proof: 'q',

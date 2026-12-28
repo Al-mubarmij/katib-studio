@@ -16,7 +16,7 @@ export const IDEAS = {
   ar: ['ما نحمّصها إلا إذا طلبتها', 'كيف تعمل', 'كم تكلف'],
 } as const
 
-type Part = readonly [role: string, body: string, title?: string]
+type Part = readonly [role: string, body: string, title?: string, more?: Record<string, unknown>]
 export interface Page_ {
   id: string
   title: string
@@ -46,6 +46,20 @@ export const pagesIn = (language: LaunchLanguage): Page_[] => {
   ]
 }
 
+/** The accounts' bios, with the wording from the opening on X and TikTok; Instagram's is the walk's to write. */
+export const BIOS = { now: 'قهوة محمّصة بعد طلبك.\nنفتح في الرياض 14 مارس.', opened: 'قهوة محمّصة بعد طلبك.\nالرياض، حي الملقا. اطلب من الرابط.' } as const
+export const PROFILE: Page_ = {
+  id: 'profile', title: 'Profile', format: 'profile',
+  parts: [
+    ['bio-instagram', BIOS.now, 'Instagram'],
+    ['bio-x', BIOS.now, 'X'],
+    ['bio-x', 'محمصة قهوة في الرياض، حي الملقا.', 'X', { from: '2027-03-14' }],
+    ['bio-tiktok', 'قهوة محمّصة بعد طلبك. نفتح 14 مارس.', 'TikTok'],
+    ['bio-tiktok', 'قهوة محمّصة بعد طلبك. الرياض، حي الملقا.', 'TikTok', { from: '2027-03-14' }],
+    ['bio-snapchat', 'قهوة من الرياض.', 'Snapchat'],
+  ],
+}
+
 export function launchRecords(language: LaunchLanguage, more: readonly Page_[] = [], metadata: Record<string, unknown> = {}): { project: Project; documents: StudioDocument[] } {
   const ideas = IDEAS[language]
   const message: Page_ = {
@@ -54,7 +68,7 @@ export function launchRecords(language: LaunchLanguage, more: readonly Page_[] =
   }
   const documents = [message, ...pagesIn(language), ...more].map(({ id, title, format, parts, idea, rest }) => ({
     id, projectId: 'rawa', title, formatId: `format.${format}`, status: 'draft', notes: '', createdAt: NOW, updatedAt: NOW,
-    sections: parts.map(([role, body, name = ''], at) => ({ id: `${id}-${at}`, role, title: name, body, ...(idea === undefined ? {} : { threads: [ideas[idea]] }) })),
+    sections: parts.map(([role, body, name = '', more = {}], at) => ({ id: `${id}-${at}`, role, title: name, body, ...more, ...(idea === undefined ? {} : { threads: [ideas[idea]] }) })),
     ...rest,
   })) as unknown as StudioDocument[]
   const project = {

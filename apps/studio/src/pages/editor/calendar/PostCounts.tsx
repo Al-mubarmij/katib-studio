@@ -27,10 +27,11 @@ import { asItGoesOut, postText, xCount } from './asPasted'
 const against = (count: CapCount, unit = ''): string => (count.over ? capSentence(count) : `${chromeCount(count.used)} of ${chromeCount(count.max)}${unit}`)
 const many = (used: number, cap: LengthCap): string => (used > cap.max ? `${chromeCount(used - cap.max)} too many of ${chromeCount(cap.max)}` : `${chromeCount(used)} of ${chromeCount(cap.max)}`)
 
+type Copied = 'Caption' | 'Post' | 'Bio'
 /** Copies a post's words and says how it went, as every Copy does (`notices-that-pass.md`). */
 function useCopy() {
   const { showNotice } = useStudio()
-  return async (text: string, what: 'Caption' | 'Post') => {
+  return async (text: string, what: Copied) => {
     try {
       await navigator.clipboard.writeText(text)
       showNotice(infoNotice(`${what} copied.`))
@@ -41,7 +42,7 @@ function useCopy() {
   }
 }
 
-function CopyButton({ text, what, push }: { text: string; what: 'Caption' | 'Post'; push: TypeRowProps['push'] }) {
+export function CopyButton({ text, what, push }: { text: string; what: Copied; push: TypeRowProps['push'] }) {
   const copy = useCopy()
   const label = `Copy ${what.toLowerCase()}`
   if (!text) return null

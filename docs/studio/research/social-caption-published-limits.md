@@ -580,6 +580,8 @@ verdicts above for Instagram, TikTok and X. "Read" means the page was opened and
 | X post | 280, weighted; every emoji counts 2; every link counts 23; attached pictures count 0; counted after NFC | docs.x.com, Counting Characters | read; agrees with `twitter-text` above |
 | X alt text | the text's schema has `maxLength: 1000` | docs.x.com, Create media metadata | read |
 | X bio | 160 | help.x.com | a search summary of the official page; the page itself answers 403 |
+| Instagram bio | 150 | help.instagram.com/728994388226960 | a search summary of the official page, 2026-12-28; the page could not be read |
+| TikTok bio | 80 | tiktok.com/support, faq 7096681482017692162 | a search summary of the official page, 2026-12-28 |
 | Snapchat Spotlight | a description "can be up to a 160 characters and can include hashtags"; the film 5 to 300 seconds | developers.snap.com, Public Profile API, Asset Management | read |
 | Snapchat Stories | a Story sent to a Public Profile takes no description; a Saved Story's title is "Limited to 45 characters" | same | read |
 
@@ -588,7 +590,8 @@ Instagram does not say how it counts a character; the studio counts the ones a r
 (docs.x.com, read), and `twitter-text`'s published cases, 24 counts and 96 addresses, are the studio's tests of its count.
 
 Still without a source of the platform's own: where Instagram and TikTok cut a caption in the feed (125 is a
-convention, not a published number) and the length of an Instagram or TikTok bio.
+convention, not a published number), and the length of a Snapchat bio. The lengths of an Instagram and a TikTok bio were
+found on 2026-12-28, in the table above; until then this line said that neither had a source.
 Snapchat matters here: Saudi Gazette (August 2026) puts it second in the Kingdom after WhatsApp, used by 80.2% of men and
 88.2% of women.
 

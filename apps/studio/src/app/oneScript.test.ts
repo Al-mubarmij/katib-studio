@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { CAMPAIGN_PAGES } from '@katib/packs/posts'
 import {
   BLANK_PROJECT_TYPE,
   LONG_VIDEO_PROJECT_TYPE,
@@ -38,6 +39,8 @@ const SCRIPT = 'format.long-video'
 const SHORT = 'format.short-video'
 const NAMING = 'format.naming'
 const MICROCOPY = 'format.microcopy'
+/** The Campaign's pages beside its posts (ADR 0258). */
+const PAGES = CAMPAIGN_PAGES.map(({ id }) => id)
 const MESSAGE = 'format.message'
 const COUNT = 'format.count'
 // The Short Format's real label, so these tests mirror production: the collapsed row's
@@ -152,7 +155,7 @@ describe('the from-scratch add is a pack declaration (ADR 0135)', () => {
     // The MESSAGE joined them in ADR 0231: a second Message is a whole alternative
     // written from the same brief, born blank rather than cut from the first.
     // A show's episodes and pages are each begun blank (ADR 0238); a guest has the type's own New guest.
-    expect(canBeBornBlank).toEqual([SHORT, MESSAGE, NAMING, MICROCOPY, ...PODCAST_DATA.formats.map(({ id }) => id).filter((id) => id !== 'format.podcast-guest'), COUNT])
+    expect(canBeBornBlank).toEqual([SHORT, MESSAGE, NAMING, MICROCOPY, ...PAGES, ...PODCAST_DATA.formats.map(({ id }) => id).filter((id) => id !== 'format.podcast-guest'), COUNT])
     // The type's half: which of them THIS job offers. A video project offers the Short
     // and not the campaign's naming sheet; a campaign offers the reverse. Before ADR 0207
     // the generator read the Format's half alone, so a Campaign showed "Add a Short".
@@ -163,6 +166,7 @@ describe('the from-scratch add is a pack declaration (ADR 0135)', () => {
       MESSAGE,
       NAMING,
       MICROCOPY,
+      ...PAGES,
       COUNT,
     ])
     // A type that declares nothing offers nothing, rather than inheriting every Format
@@ -181,11 +185,11 @@ describe('the from-scratch add is a pack declaration (ADR 0135)', () => {
     expect(rows.some((row) => row.id === MESSAGE)).toBe(false)
   })
 
-  it('offers the campaign its two sheets and its second Message, and the video none of them', () => {
+  it('offers the campaign its two sheets, its second Message and its pages, and the video none of them', () => {
     const rows = addDocumentRows(
       ctx({ standaloneFormatIds: standaloneFormatsFor(CAMPAIGN_PROJECT_TYPE, listFormats()) }),
     )
-    expect(rows.map((row) => row.id)).toEqual([MESSAGE, NAMING, MICROCOPY, COUNT])
+    expect(rows.map((row) => row.id)).toEqual([MESSAGE, NAMING, MICROCOPY, ...PAGES, COUNT])
     expect(rows.every((row) => row.enabled)).toBe(true)
   })
 

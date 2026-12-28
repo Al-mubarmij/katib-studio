@@ -50,11 +50,12 @@ export const LATE_TYPES: readonly LateType[] = [
     id: 'project.campaign',
     label: 'Campaign',
     blurb: 'One message, and every asset cut from it, handed over as one deck.',
-    owns: /^format\.(message|google|microsoft|meta|naming|lines|landing|web|microcopy|sales|instagram|x|tiktok|snapchat)\b/,
+    owns: /^format\.(message|google|microsoft|meta|naming|lines|landing|web|microcopy|sales|profile|instagram|x|tiktok|snapchat)\b/,
     startsBlank: [
       { id: 'format.message', label: 'Message' },
       { id: 'format.naming', label: 'Naming sheet' },
       { id: 'format.microcopy', label: 'Strings sheet' },
+      { id: 'format.profile', label: 'Profile' },
     ],
     fetch: () => import('./campaign'),
   },

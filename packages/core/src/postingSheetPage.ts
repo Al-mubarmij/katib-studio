@@ -34,8 +34,8 @@ export function runPostingSheet(moment: typeof momentOnSheet, follow: typeof fol
   const { body } = document
   const language = document.documentElement.lang || 'en'
   const words = language.startsWith('ar')
-    ? { copy: 'نسخ', copied: 'نُسخ', selected: 'حُدِّد النص', published: 'نُشر', undo: 'تراجع', previous: 'السابق', next: 'التالي', waits: 'لم يُرسل بعد', ended: 'انتهى هذا الرابط.', comma: '، ' }
-    : { copy: 'Copy', copied: 'Copied', selected: 'Selected', published: 'Published', undo: 'Undo', previous: 'Previous', next: 'Next', waits: 'Not sent yet', ended: 'This link has ended.', comma: ', ' }
+    ? { copy: 'نسخ', copied: 'نُسخ', selected: 'حُدِّد النص', published: 'نُشر', done: 'تم', undo: 'تراجع', previous: 'السابق', next: 'التالي', waits: 'لم يُرسل بعد', ended: 'انتهى هذا الرابط.', comma: '، ' }
+    : { copy: 'Copy', copied: 'Copied', selected: 'Selected', published: 'Published', done: 'Done', undo: 'Undo', previous: 'Previous', next: 'Next', waits: 'Not sent yet', ended: 'This link has ended.', comma: ', ' }
   const key = `katib.sheet.${host ? location.pathname : body.dataset.sheet}`
   const [SOON, MOMENT] = [10_000, 2_000]
 
@@ -85,6 +85,8 @@ export function runPostingSheet(moment: typeof momentOnSheet, follow: typeof fol
   main().before(over)
   body.append(said)
 
+  /** Something to do that is not a post is done, and not published. */
+  const outWord = (post: HTMLElement) => (post.dataset.do === undefined ? words.published : words.done)
   /** How one post stands: by the sheet, and by what was pressed since the sheet was made. */
   const standing = (post: HTMLElement) => {
     const on = post.dataset.post!
@@ -108,13 +110,13 @@ export function runPostingSheet(moment: typeof momentOnSheet, follow: typeof fol
       for (const place of [post, row]) for (const more of place?.querySelectorAll<HTMLElement>('.late') ?? []) more.hidden = !late
       const state = row?.querySelector<HTMLElement>('.state')
       if (state) {
-        state.textContent = published ? words.published : (state.dataset.said ?? '')
+        state.textContent = published ? outWord(post) : (state.dataset.said ?? '')
         state.classList.toggle('is-out', published)
       }
       const [yes, line, undo] = ['.yes', '.said', '.undo'].map((name) => post.querySelector<HTMLElement>(name)!) as [HTMLElement, HTMLElement, HTMLElement]
       const held = post.dataset.state === 'held'
       yes.hidden = published ? !late : held
-      const told = published ? [words.published, ...(pressed ? [moment(pressed.createdAt, body.dataset.zone ?? '', language, body.dataset.numerals ?? 'latn')] : []), ...(waits ? [words.waits] : [])].join(words.comma) : waits ? words.waits : ''
+      const told = published ? [outWord(post), ...(pressed ? [moment(pressed.createdAt, body.dataset.zone ?? '', language, body.dataset.numerals ?? 'latn')] : []), ...(waits ? [words.waits] : [])].join(words.comma) : waits ? words.waits : ''
       if (line.textContent !== told) line.textContent = told
       line.classList.toggle('is-out', published)
       undo.hidden = !pressed
@@ -212,7 +214,7 @@ export function runPostingSheet(moment: typeof momentOnSheet, follow: typeof fol
       const foot = make('div', 'foot')
       const line = make('p', 'said')
       line.setAttribute('role', 'status')
-      const yes = buttonOf(words.published, `yes ${on}`, 'yes')
+      const yes = buttonOf(outWord(post), `yes ${on}`, 'yes')
       yes.addEventListener('click', () => press(post, 'published'))
       const undo = buttonOf(words.undo, `undo ${on}`, 'undo')
       undo.addEventListener('click', () => press(post, 'not-published'))

@@ -39,6 +39,11 @@ describe('parts written as numbered rows (ADR 0258)', () => {
     expect(['slide', ' Slide ', '', 'الشريحة', 'Slide 1'].map((title) => isOnlyItsKind(title, FORMAT.structureTemplate[0]!))).toEqual([true, true, true, true, false])
   })
 
+  it('go out with the day a bio is used from, in the bio’s own language', () => {
+    const bios = [slide('a', 'Coffee', { role: 'bio-x', title: 'X' }), slide('b', 'Coffee in Riyadh', { role: 'bio-x', title: 'X', from: '2027-03-14' }), slide('c', 'قهوة', { role: 'bio-x', title: 'X', from: '2027-03-14' }), slide('d', '', { title: 'X', from: 'soon' })]
+    expect(withRowsNamed(doc(...bios), { ...FORMAT, structureTemplate: [] }).sections.map(({ title }) => title)).toEqual(['X', 'X, from 14 March', 'X، من 14 مارس', 'X'])
+  })
+
   it('leave a document whose Format has none as it is', () => {
     const plain = { ...FORMAT, structureTemplate: [FORMAT.structureTemplate[1]!] } as Format
     expect(withRowsNamed(three, plain)).toBe(three)

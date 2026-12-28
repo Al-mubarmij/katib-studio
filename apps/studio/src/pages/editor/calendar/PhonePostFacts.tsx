@@ -5,12 +5,12 @@
  * Precedent: `reference/patterns/a-month-of-posts.md`, in the rows of
  * `reference/patterns/rows-and-lists-on-a-phone.md`.
  */
-import { lazy, Suspense, useId, type ReactNode } from 'react'
+import { lazy, Suspense, useId } from 'react'
 import { POST_STAGES } from '@katib/packs/posts'
 import { ChoiceRow, OptionList, PhoneField, SwitchRow } from '@/shared/phone/controls'
 import { ListGroup } from '@/shared/phone/rows'
 import type { TypePage } from '../typeParts'
-import { DayField, HourField } from './DayField'
+import { DayField, HourField, PickerRow } from './DayField'
 import { actsOn, useMonth, type Month, type Post } from './month'
 import { isAnswered, makesLabel } from './PostFacts'
 
@@ -48,17 +48,6 @@ function MakesPage({ id }: { id: string }) {
     <div className="phone-properties__form">
       <PhoneField label={makesLabel(post)} labelHidden enterKeyHint="done" value={acts.typed.makes} onChange={acts.makes} />
     </div>
-  )
-}
-
-function PickerRow({ label, htmlFor, children }: { label: string; htmlFor: string; children: ReactNode }) {
-  return (
-    <li className="phone-item phone-item--1 cal-picker-row">
-      <label className="phone-item__line1" htmlFor={htmlFor}>
-        {label}
-      </label>
-      {children}
-    </li>
   )
 }
 

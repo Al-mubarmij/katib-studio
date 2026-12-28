@@ -195,12 +195,14 @@ const X_THREAD: Format = {
   label: 'X · Thread',
 } as Format
 
-/** The four platforms and their kinds, in the order the menus list them. */
-export const POST_PLATFORMS: readonly { id: string; label: string; counts: PostCounts; kinds: readonly { label: string; format: Format }[] }[] = [
+/** The four platforms and their kinds, in the order the menus list them. `bio` is the length a platform
+ *  gives the few lines on its account's page; none was found for Snapchat's. */
+export const POST_PLATFORMS: readonly { id: string; label: string; counts: PostCounts; bio?: LengthCap; kinds: readonly { label: string; format: Format }[] }[] = [
   {
     id: 'instagram',
     label: 'Instagram',
     counts: INSTAGRAM_COUNTS,
+    bio: { max: 150, limitSource: 'Instagram Help Center: a bio is up to 150 characters (seen in search, 2026-12-28).' },
     kinds: [
       { label: 'Post', format: kind('instagram-post', 'Instagram · Post', INSTAGRAM_FEED, [CAPTION], PICTURED) },
       { label: 'Carousel', format: kind('instagram-carousel', 'Instagram · Carousel', INSTAGRAM_FEED, [SLIDE, SLIDE, CAPTION], [SLIDE, CAPTION, PICTURE, ALT_TEXT, FIRST_COMMENT]) },
@@ -212,12 +214,19 @@ export const POST_PLATFORMS: readonly { id: string; label: string; counts: PostC
     id: 'x',
     label: 'X',
     counts: X_COUNTS,
+    bio: { max: 160, limitSource: 'X Help Center: a bio is up to 160 characters (seen in search, 2026-12-26).' },
     kinds: [
       { label: 'Post', format: kind('x-post', 'X · Post', X_POST, [WORDS], [WORDS, ON_PICTURE, PICTURE, ALT_TEXT]) },
       { label: 'Thread', format: X_THREAD },
     ],
   },
-  { id: 'tiktok', label: 'TikTok', counts: TIKTOK_COUNTS, kinds: [{ label: 'Video', format: kind('tiktok-video', 'TikTok · Video', TIKTOK_FEED, FILMED) }] },
+  {
+    id: 'tiktok',
+    label: 'TikTok',
+    counts: TIKTOK_COUNTS,
+    bio: { max: 80, limitSource: 'TikTok Support: a bio is up to 80 characters (seen in search, 2026-12-28).' },
+    kinds: [{ label: 'Video', format: kind('tiktok-video', 'TikTok · Video', TIKTOK_FEED, FILMED) }],
+  },
   {
     id: 'snapchat',
     label: 'Snapchat',
@@ -234,6 +243,38 @@ export const POST_FORMATS: readonly Format[] = POST_PLATFORMS.flatMap(({ kinds }
 /** Every Format that stands in the Calendar: the kinds above, and a Thread made before they were. */
 export const POST_FORMAT_IDS: readonly string[] = [...POST_FORMATS.map(({ id }) => id), THREAD_FORMAT.id]
 
+/* ---- The pages beside the posts ----------------------------------------------------------- */
+
+/** A page of the Campaign that is not a post: it is started from nothing and has no day or stage. */
+const page = (id: string, label: string, parts: readonly SectionSlot[], more: Partial<Format> = {}): Format =>
+  ({
+    id,
+    family: 'campaign',
+    label,
+    lengthUnit: 'words',
+    editorSurface: 'prose',
+    structureTemplate: parts,
+    timelineLanes: ['threads', 'takes'],
+    previewLenses: ['preview.outline'],
+    shipPresets: ['export.docx', 'export.pdf'],
+    repurposeTargets: [],
+    deliverableSetIds: ['publish.campaign'],
+    standaloneCreation: true,
+    checkIds: CHECKS,
+    methodTags: ['campaign'],
+    ...more,
+  }) as Format
+
+/** The bio of each account, a part to a platform. Another wording of one is another part of its role,
+ *  with the day it is used from (`Section.from`). A platform is called the same in both languages. */
+const BIO = 'bio-'
+export const PROFILE_PAGE = page('format.profile', 'Profile', POST_PLATFORMS.map(({ id, label, bio }) => ({ role: `${BIO}${id}`, label, ...(bio && { cap: bio }) })))
+
+/** The platform a part is the bio of. */
+export const bioOf = (role: string | undefined): { id: string; label: string } | undefined => POST_PLATFORMS.find(({ id }) => role === `${BIO}${id}`)
+
+export const CAMPAIGN_PAGES: readonly Format[] = [PROFILE_PAGE]
+
 /** Their row of the tree, which opens the month. */
 export const CALENDAR_NODE: ProjectDocumentsNode = { id: 'calendar', label: 'Calendar', formatIds: POST_FORMAT_IDS, empty: 'No posts yet.', view: { id: 'type.calendar', all: 'Calendar' }, shut: true }
 
@@ -241,7 +282,7 @@ export const CALENDAR_NODE: ProjectDocumentsNode = { id: 'calendar', label: 'Cal
 export const CALENDAR_ITEM: PublishItem = {
   id: 'calendar',
   label: 'Calendar',
-  note: 'Every post of the campaign on its day, as a spreadsheet: where it goes, its stage and its words.',
+  note: 'Every post and new bio of the campaign on its day, as a spreadsheet: where it goes, its stage and its words.',
   folder: '03-social',
   nature: 'out',
   scope: 'job',
@@ -283,7 +324,7 @@ export const FILMS_ITEM: PublishItem = {
 export const POSTING_ITEM: PublishItem = {
   id: 'posting',
   label: 'Posts to publish',
-  note: 'The posts by day and hour, for the person who posts them from a phone: each text with its own Copy.',
+  note: 'The posts by day and hour, and the bios that change, for the person who posts from a phone: each text with its own Copy.',
   folder: '03-social',
   nature: 'out',
   scope: 'job',

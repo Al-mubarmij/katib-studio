@@ -3,11 +3,16 @@
 import { Suspense, lazy } from 'react'
 import { rowSlotOf } from '@katib/core'
 import { previewFrameFor } from '@katib/packs'
-import { placeOf } from '@katib/packs/posts'
+import { bioOf, placeOf } from '@katib/packs/posts'
+import type { ReadBesidePaneProps } from '../materials/ReadBesidePane'
 import type { TypeParts, TypeRowProps } from '../typeParts'
 
 const FEED = 'feed'
 const FeedPane = lazy(() => import('./FeedPane').then((m) => ({ default: m.FeedPane })))
+const PROFILE = 'profile'
+const ProfilePane = lazy(() => import('./ProfilePane').then((m) => ({ default: m.ProfilePane })))
+const BioRows = lazy(() => import('./BioFacts').then((m) => ({ default: m.BioRows })))
+const PinnedCard = lazy(() => import('./BioFacts').then((m) => ({ default: m.PinnedCard })))
 const PostCounts = lazy(() => import('./PostCounts').then((m) => ({ default: m.PostCounts })))
 const LayoutCard = lazy(() => import('./PostCounts').then((m) => ({ default: m.LayoutCard })))
 const shotRows = () => import('./ShotRows')
@@ -15,16 +20,22 @@ const ShotRows = lazy(() => shotRows().then((m) => ({ default: m.ShotRows })))
 const CopyPostRow = lazy(() => import('./PostCounts').then((m) => ({ default: m.CopyPostRow })))
 
 type Pane = NonNullable<TypeParts['pane']>
-const has: Pane['has'] = (id, format) => id === FEED && previewFrameFor(format)?.post !== undefined
+type OfAFormat = Parameters<Pane['has']>[1]
+/** What a page is drawn as beside itself: a post in its feed, the bios on their accounts. */
+const drawnAs = (format: OfAFormat): { id: string; label: string } | null => {
+  const frame = previewFrameFor(format)
+  if (frame?.post) return { id: FEED, label: frame.label }
+  return format?.structureTemplate.some(({ role }) => bioOf(role)) ? { id: PROFILE, label: format.label } : null
+}
 
 export const pane: Pane = {
   rows: (acts, format) => {
-    const frame = previewFrameFor(format)
-    return frame?.post ? [{ kind: 'action', id: `type.pane.${FEED}`, label: frame.label, checked: acts.pane === FEED, run: () => acts.showPane(FEED) }] : []
+    const drawn = drawnAs(format)
+    return drawn ? [{ kind: 'action', id: `type.pane.${drawn.id}`, label: drawn.label, checked: acts.pane === drawn.id, run: () => acts.showPane(drawn.id) }] : []
   },
-  has,
-  standing: (format) => (previewFrameFor(format)?.post ? FEED : null),
-  Pane: FeedPane,
+  has: (id, format) => drawnAs(format)?.id === id,
+  standing: (format) => drawnAs(format)?.id ?? null,
+  Pane: ({ shown, ...props }: ReadBesidePaneProps & { shown: string }) => (shown === PROFILE ? <ProfilePane {...props} /> : <FeedPane {...props} />),
 }
 
 export const CountsRow = (props: TypeRowProps) =>
@@ -51,6 +62,20 @@ export const ShotRow = (props: TypeRowProps) =>
   props.section && rowSlotOf(props.format, props.section)?.rows.across ? (
     <Suspense fallback={null}>
       <ShotRows {...props} />
+    </Suspense>
+  ) : null
+
+/** On a bio: the day it is used from, and Copy; and the posts pinned over its account's others. */
+export const BioRow = ({ section, ...props }: TypeRowProps) =>
+  section && bioOf(section.role) ? (
+    <Suspense fallback={null}>
+      <BioRows {...props} section={section} />
+    </Suspense>
+  ) : null
+export const PinnedRow = ({ section, ...props }: TypeRowProps) =>
+  section && bioOf(section.role) ? (
+    <Suspense fallback={null}>
+      <PinnedCard {...props} section={section} />
     </Suspense>
   ) : null
 

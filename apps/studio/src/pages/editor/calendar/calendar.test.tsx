@@ -7,9 +7,10 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { DocumentRepository, DocumentSummary, Project, ProjectRepository, StudioDocument } from '@katib/core'
+import { setFrom } from '@katib/core/posts'
 import { listFormats, listProjectTypes } from '@katib/packs'
 import { CAMPAIGN_PROJECT_TYPE, MESSAGE_FORMAT } from '@katib/packs/campaign'
-import { POST_FORMATS, POST_PLATFORMS, placeOf } from '@katib/packs/posts'
+import { bioOf, POST_FORMATS, POST_PLATFORMS, placeOf, PROFILE_PAGE } from '@katib/packs/posts'
 import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
 import { createBrowserStorage } from '@/shared/persistence/studioStorage'
 import { rolesToChoose } from '../InspectorTab'
@@ -42,7 +43,8 @@ interface Row {
 }
 
 const goTo = vi.fn()
-const acts = { goToSection: goTo } as unknown as TypeActs
+const landed = vi.fn()
+const acts = { goToSection: goTo, landed } as unknown as TypeActs
 let root: Root
 let documents: Documents
 let latest: StudioValue
@@ -81,6 +83,41 @@ beforeEach(async () => {
 afterEach(() => {
   act(() => root.unmount())
   vi.unstubAllGlobals()
+})
+
+describe('the Profile', () => {
+  const bios = () => month.bios.map(({ day, place }) => [day, place])
+  const profile = () => [...documents.docs.values()].find(({ formatId }) => formatId === PROFILE_PAGE.id)!
+
+  it('has a part to an account, each against the length its platform publishes', () => {
+    expect(PROFILE_PAGE.structureTemplate.map(({ role, label, cap }) => [bioOf(role)?.label, label, cap?.max])).toEqual([['Instagram', 'Instagram', 150], ['X', 'X', 160], ['TikTok', 'TikTok', 80], ['Snapchat', 'Snapchat', undefined]])
+  })
+
+  it('gives an account another bio after the one it has, whose day stands in the Calendar and moves there', async () => {
+    await does(() => studio().createDocument(PROFILE_PAGE.id, studio().activeProject!.id).then(() => undefined))
+    const rows = commands(acts, studio) as unknown as Row[]
+    for (const role of ['bio-instagram', 'bio-x']) await does(() => rows.find(({ id }) => id === `type.insert.${role}`)!.run({ formatId: PROFILE_PAGE.id, editor: null } as never))
+    const { id, sections } = studio().activeDocument!
+    expect(sections.map(({ title }) => title)).toEqual(['Instagram', 'Instagram', 'X', 'X', 'TikTok', 'Snapchat'])
+    expect(landed).toHaveBeenLastCalledWith(sections[3]!.id, { start: 0, end: 0 })
+    expect(bios()).toEqual([])
+    await does(() => studio().changeDocument(id, (doc) => setFrom(setFrom(doc, sections[1]!.id, '2027-03-14'), sections[3]!.id, '2027-03-14')).then(() => undefined))
+    expect(bios()).toEqual([['2027-03-14', 'Instagram · X']])
+    await does(() => month.moveBio(month.bios[0]!, '2027-03-15'))
+    expect(bios()).toEqual([['2027-03-15', 'Instagram · X']])
+    expect(month.selectedBio?.day).toBe('2027-03-15')
+    await does(() => void month.undoMove())
+    expect(bios()).toEqual([['2027-03-14', 'Instagram · X']])
+    // One platform's, and none under an idea, which is a post's.
+    await does(() => month.see({ platform: 'x' }))
+    expect(bios()).toEqual([['2027-03-14', 'X']])
+    await does(() => month.see({ platform: null, idea: 'Freshness' }))
+    expect(bios()).toEqual([])
+    await does(() => month.see({ idea: null }))
+    expect(profile().sections[1]!.from).toBeUndefined()
+    await does(() => studio().save())
+    expect(profile().sections[1]!.from).toBe('2027-03-14')
+  })
 })
 
 describe('the kinds of post', () => {
