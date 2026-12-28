@@ -345,6 +345,8 @@ export interface ProjectTreeInput {
    * phase 2b had already hidden there.
    */
   showsReels: boolean
+  /** The document's page is its Format's own and holds no list of parts (`Format.ownPage`). */
+  ownPage?: boolean
   /**
    * Which document the showing per-document view belongs to, or null when the view is
    * the project's own (ADR 0037 §2). Exactly one row may read as current, so a
@@ -769,15 +771,17 @@ function pushDocumentGroups(
   // Sections — the outline. These were the Navigator's "Sections" tab (the binder);
   // consolidating them here keeps the capability rather than dropping it (ADR 0008).
   const sectionsId = groupId(docId, 'sections')
-  push({
-    id: sectionsId,
-    label: GROUP_LABELS.sections,
-    depth: 2,
-    action: { kind: 'branch' },
-    expandable: true,
-    count: countOf(input.sections.length),
-  })
-  if (isOpen(sectionsId)) {
+  if (!input.ownPage) {
+    push({
+      id: sectionsId,
+      label: GROUP_LABELS.sections,
+      depth: 2,
+      action: { kind: 'branch' },
+      expandable: true,
+      count: countOf(input.sections.length),
+    })
+  }
+  if (!input.ownPage && isOpen(sectionsId)) {
     if (input.sections.length === 0) push(emptyRow(sectionsId, 3, EMPTY_NOTES.sections))
     for (const section of input.sections) {
       // What the beat IS, beside what it is called — the Outliner's own "one small
@@ -858,13 +862,14 @@ function pushDocumentGroups(
 
   // Cuts keep their own panel: the tray also holds removed TAKES, which are not
   // sections and have no row shape here. The tree navigates to that panel.
-  push({
-    id: groupId(docId, 'cuts'),
-    label: GROUP_LABELS.cuts,
-    depth: 2,
-    action: { kind: 'open-panel', panel: 'cuts' },
-    count: countOf(input.cuts.length),
-  })
+  if (!input.ownPage)
+    push({
+      id: groupId(docId, 'cuts'),
+      label: GROUP_LABELS.cuts,
+      depth: 2,
+      action: { kind: 'open-panel', panel: 'cuts' },
+      count: countOf(input.cuts.length),
+    })
 
   // Versions live in Version history (S-7, S-14). The tree reveals that
   // home; it does not grow a second copy of the list.
@@ -1071,7 +1076,7 @@ export function buildPhoneProjectScreen(input: Omit<ProjectTreeInput, 'expanded'
     // A page that is a row of the show itself has Cuts while it holds any, as on the desk
     // (`pushPage`), and no group when it has nothing.
     const isPage = others.some((node) => pageOf(node, heldBy(node, input.documents))?.id === docId)
-    if (!isPage || input.cuts.length > 0) {
+    if ((!isPage && !input.ownPage) || input.cuts.length > 0) {
       const cutsId = groupId(docId, 'cuts')
       rows.push({
         id: cutsId,

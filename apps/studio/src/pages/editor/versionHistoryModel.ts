@@ -14,8 +14,9 @@
  * rows 7 to 11; the audit's finding 10): one list by time, newest first, a name above its
  * version's time, and "Only show named versions".
  */
-import { isNamedVersion, type DocumentVersion } from '@katib/core'
+import { chromeCount, isNamedVersion, type DocumentVersion } from '@katib/core'
 import type { HistoryPerson, HistoryVersion } from '@katib/core/sharedProject'
+import { formatFor } from '@katib/packs'
 import { DAY_AND_TIME, when } from '@/shared/when'
 
 export interface SavedEntry {
@@ -96,3 +97,7 @@ export function savedBefore(entry: SavedEntry, entries: readonly HistoryEntry[])
   const index = saved.findIndex((other) => other.key === entry.key)
   return index === -1 ? null : (saved[index + 1] ?? null)
 }
+
+/** How long a saved version's writing is, or nothing where its Format's page is its own and has none. */
+export const lengthOf = (version: DocumentVersion): string =>
+  formatFor(version.snapshot.formatId).ownPage ? '' : `${chromeCount(version.wordCount)} words`

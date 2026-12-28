@@ -322,3 +322,5 @@ _Catalogs and working notes that belong to no run._
 | [website-rethink-2026-12-27.md](website-rethink-2026-12-27.md) | 0151 | 2026-12-27 |
 | [people-with-no-fixed-way-2026-12-27.md](people-with-no-fixed-way-2026-12-27.md) | L7 | 2026-12-27 |
 | [bold-ideas-2026-12-27.md](bold-ideas-2026-12-27.md) | Atlas DEC | 2026-12-27 |
+| [pains-and-ideas-2026-12-27.md](pains-and-ideas-2026-12-27.md) | CY | 2026-12-27 |
+| [two-instruments-design-2026-12-27.md](two-instruments-design-2026-12-27.md) | CY | 2026-12-27 |

@@ -102,6 +102,7 @@ import {
   readCuts,
   linksHeldInPlace,
   readDocument,
+  type RecordsView,
   readProject,
   readProjectContent,
   readSavedLines,
@@ -477,6 +478,8 @@ export function createSharedProjectsDoor(
   options: SharedProjectsEngineOptions,
 ): SharedProjectsDoor {
   const { codec } = options
+  /** A document whole, from its writing and its records. */
+  const documentIn = (view: RecordsView, id: string, doc: PMNode) => readDocument(view, id, codec.read(doc))
   const helds = new Map<string, Held>()
   /** Where this person's access to a project ended while this studio ran (S-8), by `fenceKey`:
    *  when. The store keeps the same fence across reloads and tabs (`sharedCopies.end`). */
@@ -609,7 +612,7 @@ export function createSharedProjectsDoor(
     if (!state || !inProject(held, documentId)) return null
     const written = held.lastWritten.get(documentId)
     if (written && held.fresh.has(documentId)) return written
-    const arrived = readDocument(held.client, documentId, codec.read(state.doc))
+    const arrived = documentIn(held.client, documentId, state.doc)
     const document = arrived && linksHeldInPlace(written, arrived)
     if (document) {
       held.lastWritten.set(documentId, document)
@@ -1062,7 +1065,7 @@ export function createSharedProjectsDoor(
     for (const id of held.client.documentIds()) {
       if (listed.has(id) || held.pendingAdds.has(id)) continue
       const state = held.client.documentState(id)
-      const document = state ? readDocument(held.client, id, codec.read(state.doc)) : null
+      const document = state ? documentIn(held.client, id, state.doc) : null
       const deletedAt = held.client.record(DOCUMENT_COLLECTION, id)?.deletedAt
       if (document) out.push({ id, title: document.title, deletedAt: typeof deletedAt === 'string' ? deletedAt : '', document })
     }
@@ -1108,7 +1111,7 @@ export function createSharedProjectsDoor(
       return
     }
     if (!mayWriteCollection(held.client.role(), 'versions')) return
-    const document = readDocument(held.client, documentId, codec.read(before))
+    const document = documentIn(held.client, documentId, before)
     if (!document) return
     const at = new Date()
     const name = me(held).name.trim()
@@ -1894,7 +1897,7 @@ export function createSharedProjectsDoor(
         [...record.documentIds, ...record.keptInTrashIds].every((id) => {
           const sentHere = trashed.get(id)
           const state = held.client.documentState(id)
-          const there = state ? readDocument(held.client, id, codec.read(state.doc)) : null
+          const there = state ? documentIn(held.client, id, state.doc) : null
           return sentHere === undefined || (there !== null && writingOf(there) === writingOf(sentHere))
         })
     }
@@ -2475,7 +2478,7 @@ export function createSharedProjectsDoor(
             const entry = copy.snapshot.documents.find((candidate) => candidate.documentId === id)
             if (!entry) continue
             try {
-              const document = readDocument(view, id, codec.read(canvasSchema.nodeFromJSON(entry.doc)))
+              const document = documentIn(view, id, canvasSchema.nodeFromJSON(entry.doc))
               if (document) out.push({ sharedId: copy.sharedId, document })
             } catch {
               // A document this schema cannot read is left out of the search, not the project.

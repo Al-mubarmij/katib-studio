@@ -43,6 +43,13 @@ import './newProjectWindow.css'
 
 /** The window's name, at every width. */
 export const NEW_PROJECT_TITLE = 'New project'
+/** Over the kinds that start from something the writer already has (ADR 0261). */
+export const FROM_MATERIAL = 'Start from material'
+/** The kinds of piece, and under them the ones that start from material (`ProjectType.fromMaterial`). */
+export const inGroups = <T extends { fromMaterial?: true }>(types: readonly T[]) => ({
+  pieces: types.filter((type) => !type.fromMaterial),
+  fromMaterial: types.filter((type) => type.fromMaterial),
+})
 /** The phone's form of the window, its own chunk, fetched only on a phone. */
 const PhoneNewProjectWindow = lazy(() => import('./PhoneNewProjectWindow'))
 /** Where this device keeps the language a project was last made in (`viewState`). */
@@ -140,27 +147,32 @@ function DeskNewProjectWindow() {
     </label>
   )
 
+  const choice = (type: (typeof types)[number]) => (
+    <label key={type.id} className="np-choice" onDoubleClick={() => create(type.id)}>
+      <input
+        type="radio"
+        name="np-type"
+        value={type.id}
+        checked={typeId === type.id}
+        onChange={() => setTypeId(type.id)}
+        onKeyDown={(event) => onTypeKeyDown(event, type.id)}
+      />
+      <span className="w-value np-choice__name">{type.label}</span>
+    </label>
+  )
+  const { pieces, fromMaterial } = inGroups(types)
+
   return (
     // No Close: the window ends in its act, Cancel and Create at its foot (`StudioWindow`).
     <StudioWindow open={open} title={NEW_PROJECT_TITLE} onClose={close} variant="new-project" headerEnd={null} returnsFocus={!creating}>
       <div className="np">
-        <div className="np-main">
+        <div>
           {/* The types: one choice, a real radio each (the studio's choice list). A
               double-click on one creates it, as in Pages' and Xcode's choosers. */}
           <div className="np-choices" role="radiogroup" aria-label="Project type">
-            {types.map((type) => (
-              <label key={type.id} className="np-choice" onDoubleClick={() => create(type.id)}>
-                <input
-                  type="radio"
-                  name="np-type"
-                  value={type.id}
-                  checked={typeId === type.id}
-                  onChange={() => setTypeId(type.id)}
-                  onKeyDown={(event) => onTypeKeyDown(event, type.id)}
-                />
-                <span className="w-value np-choice__name">{type.label}</span>
-              </label>
-            ))}
+            {pieces.map(choice)}
+            <p className="w-label np-group">{FROM_MATERIAL}</p>
+            {fromMaterial.map(choice)}
           </div>
         </div>
         <div className="np-footer">

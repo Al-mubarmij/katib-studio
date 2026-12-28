@@ -337,6 +337,11 @@ const FROM_PATTERN: readonly string[] = [
   // library's banner for them, outside the suffix net.
   'pages/share/OfflineChangesWindow.tsx',
   'pages/library/OfflineChangesBanner.tsx',
+  // A count's page (ADR 0261), from `a-list-brought-in.md`, `one-example-at-a-time.md` and `a-number-and-its-pile.md`.
+  'pages/editor/count/CountView.tsx',
+  'pages/editor/count/ListPage.tsx',
+  'pages/editor/count/AskPage.tsx',
+  'pages/editor/count/EndPage.tsx',
   // The studio's one passing message, outside the suffix net, rebuilt by ADR 0237 C-4 from
   // `notices-that-pass.md`.
   'shared/NoticeToast.tsx',

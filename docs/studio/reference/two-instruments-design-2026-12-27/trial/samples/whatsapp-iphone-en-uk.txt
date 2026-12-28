@@ -1,0 +1,19 @@
+[04/01/2026, 10:00:12] Jo: Hi, my chain keeps slipping, is it the gears?
+[04/01/2026, 10:03:12] Sam: Hi Jo, it is usually the chain and not the gears.
+[04/01/2026, 10:03:12] Sam: Chains stretch. After about 2,000 miles a chain is worn and starts to skip.
+[20/01/2026, 17:00:12] Priya: How do I know if my chain is worn
+[20/01/2026, 17:05:12] Sam: Buy a chain checker, it costs about five pounds. If it drops in at 0.75 the chain is finished.
+Do not leave it, a worn chain eats the cassette and that costs four times as much.
+[02/02/2026, 09:00:12] +44 7700 900123: new chain still slips
+[02/02/2026, 09:30:12] Sam: If a new chain slips on old cogs, the cogs are gone too. That is why I say change the chain early.
+[14/02/2026, 12:00:12] Jo: ‎image omitted
+[14/02/2026, 12:01:12] Sam: ‎image omitted
+[14/02/2026, 12:02:12] Sam: That is rust. Wipe the chain, one drop of oil on each link, wipe again.
+[09/03/2026, 08:00:12] Leo: what oil
+[09/03/2026, 08:01:12] Sam: Wet oil in winter, dry oil in summer. Never WD-40 on a chain, it washes the grease out.
+[01/04/2026, 19:00:12] Priya: Do I need a new one every year
+[01/04/2026, 19:04:12] Sam: Depends on miles, not years. Check the chain every couple of months. Mine goes about 2,000 miles.
+[03/05/2026, 10:00:12] Leo: are you open today
+[03/05/2026, 10:01:12] Sam: Open till 5
+[20/05/2026, 10:01:12] Sam: You can reach me on sam@example.com or 07700 900456
+[01/06/2026, 09:00:12] Sam: You deleted this message

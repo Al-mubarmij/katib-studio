@@ -85,9 +85,9 @@ const PROJECT_TYPES: Record<string, ProjectType> = {
   // (roadmap row 0, ADR 0158). Until then each is its name and its line, and no more
   // (`lateTypes.ts`); `resolve` below puts the whole record in its place.
   ...Object.fromEntries(
-    LATE_TYPES.map(({ id, label, blurb, hidden }) => [
+    LATE_TYPES.map(({ id, label, blurb, hidden, fromMaterial }) => [
       id,
-      { id, label, blurb, hidden, documents: [], rootNodes: [], deliverableSetIds: [] } satisfies ProjectType,
+      { id, label, blurb, hidden, fromMaterial, documents: [], rootNodes: [], deliverableSetIds: [] } satisfies ProjectType,
     ]),
   ),
   // Registered and resolvable like any other, but `hidden`: it is the FALLBACK every

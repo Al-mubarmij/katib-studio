@@ -15,6 +15,7 @@ import {
   formatsAtDocumentLimit,
   fetchOfferedTypeData,
   listFormats,
+  findFormat,
   listStandaloneFormats,
   standaloneFormatsFor,
   PROJECT_LANGUAGE_CHOICES,
@@ -222,18 +223,22 @@ function AppShellInner() {
   // `standaloneCreation` rides along because it is the pack's own declaration of which
   // Formats can be created from scratch (ADR 0135) — the registry filters on it. Read again
   // for each project, since a type's own Formats arrive with it (`lateTypes.ts`); with none
-  // open the rows are greyed, and the ones that can start blank are all there is to name.
+  // open the rows are greyed, and the ones that can start blank are all there is to name. One whose
+  // records have not come (a count, in a video's project) is named by the start's own record of it.
   const formats = useMemo(
     () =>
       studio.activeProject === null
         ? listStandaloneFormats()
-        : listFormats().map((f) => ({
-            id: f.id,
-            label: f.label,
-            word: f.word,
-            ...(f.standaloneCreation === true ? { standaloneCreation: true } : {}),
-            ...(f.stages ? { stages: f.stages } : {}),
-          })),
+        : [
+            ...listFormats().map((f) => ({
+              id: f.id,
+              label: f.label,
+              word: f.word,
+              ...(f.standaloneCreation === true ? { standaloneCreation: true } : {}),
+              ...(f.stages ? { stages: f.stages } : {}),
+            })),
+            ...listStandaloneFormats().filter(({ id }) => !findFormat(id)),
+          ],
     [studio.activeProject],
   )
   const exportEntries = useMemo(() => exportMenuEntries(studio.activeFormat), [studio.activeFormat])
@@ -262,7 +267,7 @@ function AppShellInner() {
     // (ADR 0013; the standing "Open a project first." of ADR 0047). So with nothing open
     // every Format that declares the capability is listed, and every row greys itself.
     if (!project) return listStandaloneFormats().map((format) => format.id)
-    return standaloneFormatsFor(projectTypeFor(projectTypeIdOf(project)), listFormats())
+    return standaloneFormatsFor(projectTypeFor(projectTypeIdOf(project)), [...listFormats(), ...listStandaloneFormats()])
   }, [studio.activeProject])
 
   /**

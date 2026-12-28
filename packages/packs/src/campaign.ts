@@ -77,7 +77,7 @@ export const CAMPAIGN_PROJECT_TYPE: ProjectType = {
   // them because a second Message is a whole alternative written from the same brief, not
   // a document cut from the first — the same "related by production, not derivation" the
   // Short's own declaration rests on. Uncapped, like every other asset.
-  standaloneFormatIds: ['format.message', 'format.naming', 'format.microcopy'],
+  standaloneFormatIds: ['format.message', 'format.naming', 'format.microcopy', 'format.count'],
   // `terms` is declared here for the same reason every other shipped type declares it
   // (ADR 0186): a campaign carries the brand's own names, a coined product name and the
   // spelling this campaign has settled on, and none of those is a word any dictionary

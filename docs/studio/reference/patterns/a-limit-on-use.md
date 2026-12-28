@@ -41,6 +41,7 @@ _A pattern record (ADR 0237), written on 2026-09-26 for unit G-2 of ADR 0240 (po
 | 3 | You can share a project with up to [number] people. | The studio's noun ("project", ADR 0039) and its number, Obsidian's 20 collaborators on a shared vault, from the one module of limits (`@katib/core/sharedProject/limits`) | ADR 0240 point 4; ADR 0249 point 1 |
 | 4 | Your projects are over the [number] GB limit. | The studio's noun and number, Obsidian's and Craft's 1 GB, from the one module of limits: the limit covers every project the person owns, and the studio has no plans to name | ADR 0240 point 4; ADR 0248 point 9; ADR 0249 point 1 |
 | 4 | This file is over the [number] MB limit. | Notion's own sentence for a file, with the studio's number, Craft's 25 MB, from the one module of limits, and no plan to name. Said where a material's file goes to the server (MB-3) | ADR 0249 point 1 |
+| 4 | A pile holds up to [number] examples, so [number] were not added. | A count's own limit, 300 in a pile, said when a longer list comes in, with what was left | ADR 0261 |
 
 ## The studio's messages
 

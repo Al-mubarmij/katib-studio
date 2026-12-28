@@ -142,7 +142,11 @@ export interface TypeParts {
    *  Inspector shows while it does, for the row selected in it. */
   views?: Readonly<Record<TypeViewId, {
     title: string
-    View: ComponentType<{ phone: { back: { accessibleName: string; onBack: () => void } } }>
+    /** `more` is the document's own More, and `titleField` its name while Rename… is under way, given
+     *  to the page of a Format that has its own. */
+    View: ComponentType<{ phone: { back: { accessibleName: string; onBack: () => void }; more?: () => MenuBarItem[]; titleField?: ReactNode } }>
+    /** A version of the document of a Format that has a page of its own, to read. */
+    Version?: ComponentType<{ document: StudioDocument }>
     Facts?: ComponentType<{ push?: (page: TypePage) => void }>
     /** The few of the view's documents a phone's project screen lists over the row that opens
      *  the view, each drawn by the screen with the facts given. */
@@ -245,25 +249,28 @@ export interface TypeOnPage {
 }
 
 /** Which type has which parts is a chunk of its own, so that the start holds nothing of them. */
-const fetchParts = (partsId: string) => import('./partsOfTypes').then((types) => types.partsOf(partsId))
+const fetchParts = (partsId?: string, page?: string) => import('./partsOfTypes').then((types) => types.partsOf(partsId, page))
 
-/** The type's parts: undefined while they are on their way, null for a type with none and where
- *  they could not be fetched (`EditorPage` says so). */
-export function useTypeParts(partsId: string | undefined): TypeParts | null | undefined {
-  const [held, setHeld] = useState<{ partsId: string; parts: TypeParts | null } | null>(null)
+/** The type's parts, and with them those of the open document's Format where it has a page of its own
+ *  (`Format.ownPage`): undefined while they are on their way, null where there are none and where they
+ *  could not be fetched (`EditorPage` says so). */
+export function useTypeParts(partsId: string | undefined, page: string | undefined): TypeParts | null | undefined {
+  const [held, setHeld] = useState<{ of: string; parts: TypeParts | null } | null>(null)
+  const of = partsId ?? page
+  const asked = `${partsId} ${page}`
   useEffect(() => {
     let live = true
-    if (partsId === undefined) return
-    void fetchParts(partsId).then(
-      ({ PARTS: parts }) => live && setHeld({ partsId, parts }),
-      () => live && setHeld({ partsId, parts: null }),
+    if (of === undefined) return
+    void fetchParts(partsId, page).then(
+      (parts) => live && setHeld({ of: asked, parts }),
+      () => live && setHeld({ of: asked, parts: null }),
     )
     return () => {
       live = false
     }
-  }, [partsId])
-  if (partsId === undefined) return null
-  return held?.partsId === partsId ? held.parts : undefined
+  }, [of, asked, partsId, page])
+  if (of === undefined) return null
+  return held?.of === asked ? held.parts : undefined
 }
 
 export const TypeContext = createContext<{ parts: TypeParts; acts: TypeActs } | null>(null)

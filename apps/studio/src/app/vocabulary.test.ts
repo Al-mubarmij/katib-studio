@@ -161,6 +161,14 @@ const RESERVED: ReservedWord[] = [
     ],
   },
   {
+    word: 'pile',
+    means: 'the examples a count asks its question of (ADR 0261)',
+    banned: /\bpiles?\b/i,
+    literals: new Set(['piles']),
+    classes: new Set(['count-pile', 'count-side__pile']),
+    homes: [/^packages\/packs\/src\/count\.ts$/, /^apps\/studio\/src\/pages\/editor\/count\//],
+  },
+  {
     word: 'youtube',
     means:
       'the PLATFORM — bare "YouTube" is the publishing DESTINATION the Packaging node ' +

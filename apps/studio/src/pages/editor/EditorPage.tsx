@@ -168,6 +168,7 @@ import {
   NO_LIVE_DOCUMENT_WHY,
   NO_PACKAGING_WHY,
   NO_PREVIEW_FRAME_WHY,
+  NO_WRITING_PAGE_WHY,
 } from '@/shared/commandFacts'
 import {
   useKebabMenu,
@@ -222,6 +223,7 @@ import {
   type NavigatorSectionId,
   type ProjectTreeInput,
   type ProjectViewId,
+  type TypeViewId,
   type TreeRow,
 } from './projectTreeModel'
 import { spyTopmost, spyUpdate } from './scrollSpy'
@@ -854,6 +856,8 @@ export interface EditorCommandBridge {
    * "showing" when the manuscript it draws is.
    */
   manuscriptOnScreen: boolean
+  /** The open document's page is its Format's own (`Format.ownPage`), so no reading of the writing applies. */
+  ownPage?: boolean
   /**
    * Which project views this project's TYPE declares (ADR 0137) — the SAME pack data
    * the Navigator tree reads to decide whether each row exists at all (`rootNodes`,
@@ -1430,7 +1434,8 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     () => projectTypeFor(activeProject ? projectTypeIdOf(activeProject) : null),
     [activeProject],
   )
-  const ownParts = useTypeParts(activeProjectType.partsId)
+  // A Format whose page is its own brings its parts too (`Format.ownPage`), whatever the project.
+  const ownParts = useTypeParts(activeProjectType.partsId, activeFormat?.ownPage)
   const [over, showOver] = useState<string | null>(null)
   const [joined, setJoined] = useState<readonly ((parts: TypeParts | null) => TypeParts)[]>([])
   const typeParts = useMemo(() => ownParts === undefined ? ownParts : joined.reduce<TypeParts | null>((parts, join) => join(parts), ownParts), [joined, ownParts])
@@ -2018,7 +2023,13 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   // Which project view fills the middle. Null = the manuscript, the default and the
   // place you land. Brief/Packaging/Deliverables are labelled destinations whose
   // contents later phases build.
-  const [projectView, setProjectView] = useState<ProjectViewId | null>(null)
+  const [chosenView, setProjectView] = useState<ProjectViewId | null>(null)
+  /** The version whose page is showing (S-7, Version history): a past page, never the live draft. */
+  const [versionView, setVersionView] = useState<VersionView | null>(null)
+  /** The open document's own page, where its Format has one in place of the writing: a count's. It
+   *  stands wherever the writing would, so it is the document that shows and no view over it. A phone's version is a screen over it. */
+  const ownPage: TypeViewId | null = activeFormat?.ownPage && (isCompact || !versionView) ? `type.${activeFormat.ownPage}` : null
+  const projectView = chosenView ?? ownPage
   /** The open document is the one a type's own view was opened over (`ProjectType.opensOn`), and
    *  the writer has not been to it: no Back leads to it, and nothing marks it or states its length. */
   const [landed, setLanded] = useState(false)
@@ -2049,8 +2060,8 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   // shows it (ADR 0247 point 1). It fires only when `projectView` itself changes, so going
   // Back to the list while a project view stays open does not push it again.
   useEffect(() => {
-    if (isCompact && projectView !== null) setPhoneScreen('document')
-  }, [isCompact, projectView])
+    if (isCompact && chosenView !== null) setPhoneScreen('document')
+  }, [isCompact, chosenView])
   // Which deliverable's own view is showing. Null while the Deliverables OVERVIEW is
   // showing, so exactly one tree row can read as current (ADR 0023).
   const [activeDeliverableId, setActiveDeliverableId] = useState<string | null>(null)
@@ -2268,8 +2279,8 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   // disorienting ("I've lost all context of the parent items"); Scrivener refuses it
   // outright. This is the damped version: reveal, do not chase.
   useEffect(() => {
-    if (isCompact ? phonePage : projectView === null) setLanded(false)
-  }, [isCompact, phonePage, projectView])
+    if (isCompact ? phonePage : chosenView === null) setLanded(false)
+  }, [isCompact, phonePage, chosenView])
   useEffect(() => {
     if (!activeDocId) return
     setProjectView(null)
@@ -2286,6 +2297,8 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     const lands = activeProjectType.opensOn !== undefined && openedAsProject()
     setLanded(lands)
     if (lands && !isCompactRef.current) setProjectView(activeProjectType.opensOn!)
+    // A project that opens on a count is that count, on a phone too.
+    if (activeFormat?.ownPage && openedAsProject()) setPhoneScreen('document')
     // The type and the Format are the document's, read as it opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeDocId])
@@ -2347,8 +2360,6 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
       setOutlineMenu({ column, ...at, moves }),
     [],
   )
-  // The version whose page is showing (S-7, Version history): a past page, never the live draft.
-  const [versionView, setVersionView] = useState<VersionView | null>(null)
 
   // THE one transition seam for centre read lenses. A past version's page is a lens just
   // like the Outline and Reels, so no route can leave an older lens behind to reappear
@@ -2826,13 +2837,13 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   const startRename = useCallback(() => {
     // On a phone's project screen the open document's row is where its name shows.
     const onPhoneList = isCompactRef.current && phoneScreenRef.current === 'project'
-    const inRow = onPhoneList || (!isCompactRef.current && (openContextMenuKind.current === 'tree-document' || projectView !== null))
+    const inRow = onPhoneList || (!isCompactRef.current && (openContextMenuKind.current === 'tree-document' || chosenView !== null))
     if (inRow && !onPhoneList) {
       setShowNavigator(true)
       setExpandedNodes((current) => new Set(current).add(documentListId(activeProjectType, activeDocFormatId)))
     }
     setRenamingDocument(inRow ? 'row' : 'bar')
-  }, [projectView, setShowNavigator, activeProjectType, activeDocFormatId])
+  }, [chosenView, setShowNavigator, activeProjectType, activeDocFormatId])
   const justMade = useRef<string | null>(null)
   const endRename = useCallback(
     (name: string | null) => {
@@ -2845,15 +2856,15 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     },
     [activeDocId, renameDocument, save],
   )
-  useEffect(() => setRenamingDocument(null), [activeDocId, projectView])
+  useEffect(() => setRenamingDocument(null), [activeDocId, chosenView])
   // A document the type has just made opens with its name being typed, once it is the open one.
   const [naming, setNaming] = useState<string | null>(null)
   useEffect(() => {
-    if (naming === null || naming !== activeDocId || projectView !== null) return
+    if (naming === null || naming !== activeDocId || chosenView !== null) return
     setNaming(null)
     justMade.current = activeDocId
     setRenamingDocument('bar')
-  }, [naming, activeDocId, projectView])
+  }, [naming, activeDocId, chosenView])
   // The lists a phone's project screen pushes are the open document's, but Materials: another
   // document opens with none pushed.
   useEffect(() => setPhoneList(null), [activeDocId])
@@ -3244,7 +3255,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   const OwnView = showsTypeView ? typeParts?.views?.[projectView]?.View : undefined
   // The type's parts could not be fetched: said as any part that was not is, with the writing
   // (on a phone the project's screen) in the place of a view of theirs.
-  const typePartsLost = ownParts === null && activeProjectType.partsId !== undefined
+  const typePartsLost = ownParts === null && (activeProjectType.partsId ?? activeFormat?.ownPage) !== undefined
   useEffect(() => {
     if (typePartsLost) showNotice(partNotLoaded())
   }, [typePartsLost, showNotice])
@@ -4105,7 +4116,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
             materials: activeDocument.materials ?? [],
             activeMaterialId,
             materialUsage,
-            activeView: projectView,
+            activeView: chosenView,
             // The scroll-spy's answer, so the outline can light the section the
             // viewport is showing (the Binder had this wire before f477e6f; the split
             // that commit made was right, the re-wire into the unified tree was the
@@ -4115,11 +4126,12 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
             activeDeliverableId,
             showsPackaging: packagingProfile !== null,
             showsReels: activeFormat?.reelCapable === true,
+            ownPage: activeFormat?.ownPage !== undefined,
             // Packaging and Deliverables act on the OPEN document, which is the only
             // one whose rows the tree draws — so the node they light is that document's
             // (ADR 0037 §2), and exactly one row can read as current.
             activeDocumentNodeId:
-              projectView === 'packaging' || projectView === 'deliverables'
+              chosenView === 'packaging' || chosenView === 'deliverables'
                 ? activeDocument.id
                 : null,
           }
@@ -4135,7 +4147,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
       documentCuts,
       historyVersions.length,
       liveRole,
-      projectView,
+      chosenView,
       visibleListed,
       documentDeliverableNodes,
       packagingProfile,
@@ -5500,7 +5512,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     setHeld: setPrepHeld,
     documentId: activeDocument?.id,
     sharedId: activeProject?.sharedId,
-    now: placeOf(activeDocId ?? '', projectView, projectView === 'material' ? activeMaterialId : projectView === 'terms' ? openTerm?.id : null),
+    now: placeOf(activeDocId ?? '', chosenView, chosenView === 'material' ? activeMaterialId : projectView === 'terms' ? openTerm?.id : null),
     away: isCompact && phoneScreen === 'project',
     showBrief: () => {
       setProjectView('brief')
@@ -5787,7 +5799,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
       return { label: title, accessibleName: `Back to ${title}`, onBack: () => setPrepHeld(null) }
     }
     // The view a type opens on (a show's Episodes) is that project's own top.
-    if (projectView === null || projectView === activeProjectType.opensOn) {
+    if (chosenView === null || projectView === activeProjectType.opensOn) {
       return { label: 'Library', accessibleName: 'Back to the Library', onBack: closeDocument }
     }
     if (projectView === 'deliverables' && activeDeliverableId !== null) {
@@ -5814,7 +5826,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
         setActiveDeliverableId(null)
       },
     }
-  }, [projectView, activeDeliverableId, openTermEntry, activeDocument?.title, activeProjectType, landed, closeDocument, backToPrep, prepShows, briefProfile])
+  }, [chosenView, projectView, activeDeliverableId, openTermEntry, activeDocument?.title, activeProjectType, landed, closeDocument, backToPrep, prepShows, briefProfile])
 
   /**
    * THE WAY IN TO THE EXPORT STEP (F6, C-044) — the same seam, the opposite direction.
@@ -6160,6 +6172,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
       toggleProperties: () => setShowProperties(!propertiesShown),
       toggleShelf: () => setShowShelf((v) => !v),
       manuscriptOnScreen,
+      ownPage: activeFormat?.ownPage !== undefined,
       // The view rail's three facts (ADR 0137): what this project type declares, what
       // is showing, and the one go-there action — read by `view.brief`/`view.packaging`/
       // `view.deliverables` and rendered by the status bar's own buttons.
@@ -6475,8 +6488,8 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   // toggle (the bar's leading corner, outside this cluster) and the readouts never
   // collapse — they are structurally different citizens (ADR 0137).
   const statusClusterEntries: StatusClusterEntry[] = [
-    { kind: 'toggle', label: 'Focus', Icon: FocusIcon, pressed: focusLens, press: pressFocusLens },
-    { kind: 'toggle', label: 'Outline', Icon: OutlineIcon, pressed: manuscriptOnScreen && outlineLens, press: () => pressReadLens('outline', outlineLens) },
+    { kind: 'toggle', label: 'Focus', Icon: FocusIcon, pressed: focusLens, disabled: activeFormat?.ownPage !== undefined, disabledReason: NO_WRITING_PAGE_WHY, press: pressFocusLens },
+    { kind: 'toggle', label: 'Outline', Icon: OutlineIcon, disabled: activeFormat?.ownPage !== undefined, disabledReason: NO_WRITING_PAGE_WHY, pressed: manuscriptOnScreen && outlineLens, press: () => pressReadLens('outline', outlineLens) },
     // The type's own ways to read the page.
     ...Object.entries(typeParts?.lenses ?? {}).map(([id, { label, Icon, why }]): StatusToggleEntry => {
       const pressed = manuscriptOnScreen && ownLens === id
@@ -6704,7 +6717,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   const buildMore = contextMenu?.buildMore
   const buildProjectMenu = contextMenu?.buildProjectMenu
   // A page the tree does not list, a post, is named by itself and not by the row that leads to it.
-  const pageTitle = (projectView === null && activeDocument.title) || (treeRows.find((row) => row.current)?.label ?? activeDocument.title)
+  const pageTitle = (chosenView === null && activeDocument.title) || (treeRows.find((row) => row.current)?.label ?? activeDocument.title)
   // The seam the phone screens of Names and terms, Keywords, the Sequence, the Brief,
   // Packaging and Hand off read (ADR 0247 P3C to P3F): Back to the project's own screen.
   // Each view's own wrapper draws its phone screen only under 600 (`useCompactShell`).
@@ -6722,6 +6735,11 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
    * is in, over a page that scrolls the window.
    */
   const documentTitle = activeDocument.title.trim() || 'Untitled'
+  const phoneNameField =
+    renamingDocument === 'bar' ? (
+      <DocumentNameField className="phone-bar__title phone-bar__name-input" name={activeDocument.title} onDone={endRename} />
+    ) : undefined
+  const phoneVersions = isCompact && propertiesShown && propertiesTab === 'history'
   const openThreads = (activeDocument.comments ?? []).filter((comment) => comment.state === 'open').length
   const openComments = () => {
     setTouchSheet(null)
@@ -6848,15 +6866,11 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
               : undefined
           }
         />
-      ) : phoneInstrumentBar ? null : isCompact ? (
+      ) : phoneInstrumentBar && !phoneVersions ? null : isCompact ? (
         <DocumentTopBar
           title={documentTitle}
           back={backToPrep ?? backToTerm ?? { ...phoneBackToProject.back, label: activeProjectTitle }}
-          titleField={
-            renamingDocument === 'bar' ? (
-              <DocumentNameField className="phone-bar__title phone-bar__name-input" name={activeDocument.title} onDone={endRename} />
-            ) : undefined
-          }
+          titleField={phoneNameField}
           readingView={phoneReadingView}
           role={editLimit === null ? null : liveRole === 'viewer' ? 'viewer' : 'commenter'}
           offline={liveSaveState === 'offline'}
@@ -6897,7 +6911,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
           }
           // Version history (§6.20): More's row opens the list; a version picked shows its page.
           history={
-            propertiesShown && propertiesTab === 'history'
+            phoneVersions
               ? {
                   view: versionView,
                   show: transitionReadLens,
@@ -7120,7 +7134,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
         // The open document's name after the project's, while the writing fills the middle;
         // a click renames it there, as File ▸ Rename… does (`ProjectBarDocument`).
         openDocument={
-          projectView === null
+          chosenView === null
             ? {
                 name: renamingDocument === 'bar' ? activeDocument.title : activeDocument.title.trim() || 'Untitled',
                 renaming: renamingDocument === 'bar',
@@ -7885,7 +7899,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
             phone={phoneBackToProject}
           />
         ) : isTypeView(projectView) ? (
-          OwnView ? <OwnView phone={phoneBackToProject} /> : <p className="app-shell__view-loading">Opening…</p>
+          OwnView ? <OwnView phone={projectView === ownPage ? { ...phoneBackToProject, titleField: phoneNameField, more: () => buildMore?.('document') ?? [] } : phoneBackToProject} /> : <p className="app-shell__view-loading">Opening…</p>
         ) : (
           <ProjectNodeView view={projectView} />
         )}
@@ -8320,7 +8334,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
               : undefined
           }
         >
-          {landed ? null : readout}
+          {landed || activeFormat?.ownPage ? null : readout}
         </span>
         {/* NO CLOCK WHERE THE FORMAT STATES NO PACE (ADR 0215), the same rule the
             Inspector's own Time row follows one pane over. A naming sheet is a shortlist

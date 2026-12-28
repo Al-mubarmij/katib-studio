@@ -27,12 +27,12 @@ import { canvasSnapshotsMatch, docToProse, snapshotProse } from '@/pages/editor/
 export const manuscriptCodec: ManuscriptCodec = {
   toManuscript: (document) => docToProse(document),
   read(doc) {
-    const snapshot = snapshotProse(doc)
+    const { title, sections } = snapshotProse(doc)
     return {
-      title: snapshot.title,
-      sections: snapshot.sections.map(({ id, role, title, body, marks, paragraphDirections }) => ({
+      title,
+      sections: sections.map(({ id, role, title, body, marks, paragraphDirections }) => ({
         id,
-        ...(role ? { role } : {}),
+        ...(role && { role }),
         title,
         body,
         marks,
@@ -56,3 +56,7 @@ export function createDoor(
 ): SharedProjectsDoor {
   return createSharedProjectsDoor(own, emit, { ...options, codec: manuscriptCodec })
 }
+
+/** What reads a version the server holds as the document it was (`VersionLens.tsx`): here already
+ *  whenever a shared project is open. */
+export { collectionsView, readDocument } from '@katib/core/sharedProject'

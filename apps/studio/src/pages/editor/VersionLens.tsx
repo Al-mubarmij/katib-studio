@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { languageOfText, type StudioDocument } from '@katib/core'
-import type { HistoryPerson } from '@katib/core/sharedProject'
+import type { HistoryPerson, HistoryVersionContent } from '@katib/core/sharedProject'
+import { formatFor } from '@katib/packs'
 import type { Node as PMNode } from 'prosemirror-model'
 import { EditorState } from 'prosemirror-state'
 import { Decoration, DecorationSet, EditorView } from 'prosemirror-view'
@@ -13,6 +14,7 @@ import { lineDirectionPlugin } from './canvas/headingLine'
 import { passageLanguagePlugin } from './canvas/passageLanguage'
 import { titleOffPagePlugin } from './canvas/titleOffPage'
 import { docToProse } from './canvas/sync'
+import { useType } from './typeParts'
 import { NO_CHANGES, versionChanges, type VersionChanges } from './versionChanges'
 import { RestoreConfirm } from './RestoreConfirm'
 import { useShowChanges, useVersionActs } from './versionHistoryActs'
@@ -80,9 +82,19 @@ interface Loaded {
   changes: VersionChanges
   people: ReadonlyMap<string, HistoryPerson>
   since: Since
+  /** The whole document, where its Format's page is its own (`Format.ownPage`) and draws it. */
+  own?: StudioDocument | null
 }
 
 type Loading = { state: 'loading' } | { state: 'failed' } | ({ state: 'ready' } & Loaded)
+
+const hasOwnPage = (document: StudioDocument | null) => document !== null && formatFor(document.formatId).ownPage !== undefined
+
+/** A server version of a document whose page is its own, whole. */
+async function ownDocument(records: HistoryVersionContent['records'], documentId: string, doc: PMNode) {
+  const { collectionsView, manuscriptCodec, readDocument } = await import('@/pages/share/sharedManuscript')
+  return readDocument(collectionsView(records), documentId, manuscriptCodec.read(doc))
+}
 
 function manuscriptOf(document: StudioDocument): PMNode {
   return docToProse(document)
@@ -95,6 +107,7 @@ export function labelOf(entry: HistoryEntry): string {
 /** A saved version's page, compared with its base: worked out at once, from what is held. */
 function savedPage(entry: SavedEntry, base: VersionBase, page: StudioDocument | null): Loaded {
   const doc = manuscriptOf(entry.version.snapshot)
+  if (hasOwnPage(page)) return { doc, changes: NO_CHANGES, people: new Map(), since: null, own: entry.version.snapshot }
   const baseDocument = base === 'page' ? page : base === null ? null : base.version.snapshot
   return {
     doc,
@@ -105,12 +118,14 @@ function savedPage(entry: SavedEntry, base: VersionBase, page: StudioDocument | 
 }
 
 /** A version's page alone, from what is held or from the server; `null` where it is not there. */
-async function pageOf(entry: HistoryEntry, documentId: string, sharedId: string | null): Promise<PMNode | null> {
-  if (entry.kind === 'saved') return manuscriptOf(entry.version.snapshot)
+async function pageOf(entry: HistoryEntry, documentId: string, sharedId: string | null, own: boolean): Promise<{ doc: PMNode; own: StudioDocument | null } | null> {
+  if (entry.kind === 'saved') return { doc: manuscriptOf(entry.version.snapshot), own: own ? entry.version.snapshot : null }
   if (sharedId === null) return null
   const client = await import('@/features/sharing/sharingClient')
   const content = await client.fetchVersion(sharedId, documentId, entry.id)
-  return content ? canvasSchema.nodeFromJSON(content.doc) : null
+  if (!content) return null
+  const doc = canvasSchema.nodeFromJSON(content.doc)
+  return { doc, own: own ? await ownDocument(content.records, documentId, doc) : null }
 }
 
 export function useVersionPage(view: VersionView, documentId: string, sharedId: string | null, page: StudioDocument | null): Loading {
@@ -123,16 +138,16 @@ export function useVersionPage(view: VersionView, documentId: string, sharedId: 
     if (beside) {
       let current = true
       setLoading({ state: 'loading' })
-      void Promise.all([pageOf(entry, documentId, sharedId), pageOf(beside, documentId, sharedId)])
-        .then(([doc, other]) => {
+      void Promise.all([entry, beside].map((side) => pageOf(side, documentId, sharedId, hasOwnPage(pageRef.current))))
+        .then(([one, other]) => {
           if (!current) return
-          if (!doc || !other) {
+          if (!one || !other) {
             setLoading({ state: 'failed' })
             return
           }
           // What the other has and this one does not is highlighted on the other.
-          const changes = { ...versionChanges(other, doc, null), removed: [] }
-          setLoading({ state: 'ready', doc, changes, people: new Map(), since: { kind: 'beside', label: labelOf(beside) } })
+          const changes = { ...versionChanges(other.doc, one.doc, null), removed: [] }
+          setLoading({ state: 'ready', ...one, changes, people: new Map(), since: { kind: 'beside', label: labelOf(beside) } })
         })
         .catch(() => {
           if (current) setLoading({ state: 'failed' })
@@ -153,13 +168,15 @@ export function useVersionPage(view: VersionView, documentId: string, sharedId: 
     setLoading({ state: 'loading' })
     void import('@/features/sharing/sharingClient')
       .then((client) => client.fetchVersion(sharedId, documentId, entry.id))
-      .then((content) => {
+      .then(async (content) => {
+        const doc = content && canvasSchema.nodeFromJSON(content.doc)
+        const own = doc && hasOwnPage(pageRef.current) ? await ownDocument(content.records, documentId, doc) : null
         if (!current) return
-        if (!content) {
+        if (!doc) {
           setLoading({ state: 'failed' })
           return
         }
-        const doc = canvasSchema.nodeFromJSON(content.doc)
+        if (own) return setLoading({ state: 'ready', doc, changes: NO_CHANGES, people: new Map(), since: null, own })
         const previous = content.previous ? canvasSchema.nodeFromJSON(content.previous.doc) : null
         setLoading({
           state: 'ready',
@@ -179,9 +196,16 @@ export function useVersionPage(view: VersionView, documentId: string, sharedId: 
   return loading
 }
 
-/** The version's page: the canvas's own schema and look, read-only, with the changes drawn on
+/** The version's page, drawn by the Format's own where it has one. */
+export function PageView(loaded: Loaded & { plain?: boolean }) {
+  const page = loaded.own ? formatFor(loaded.own.formatId).ownPage : undefined
+  const Version = useType()?.parts.views?.[`type.${page}`]?.Version
+  return loaded.own ? Version ? <Version document={loaded.own} /> : null : <WrittenPage {...loaded} />
+}
+
+/** The version's writing: the canvas's own schema and look, read-only, with the changes drawn on
  *  unless `plain` ("Show changes" off). */
-export function PageView({ doc, changes, people, plain = false }: Loaded & { plain?: boolean }) {
+function WrittenPage({ doc, changes, people, plain = false }: Loaded & { plain?: boolean }) {
   const mountRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const mount = mountRef.current
@@ -303,7 +327,7 @@ function PickedVersion({ view, documentId, sharedId, page, back, onRestored }: O
             <p className="w-meta vh-lens-note">Who made each change is no longer kept for this version.</p>
           )}
           <div className="vh-lens-page">
-            <PageView doc={loading.doc} changes={loading.changes} people={loading.people} since={loading.since} plain={!changesShown} />
+            <PageView {...loading} plain={!changesShown} />
           </div>
         </>
       )}

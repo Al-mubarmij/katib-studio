@@ -30,6 +30,7 @@ import {
 
 /** A type that declares no live document writes its reason here. */
 const NO_LIVE_DOCUMENT: readonly { id: string; because: string }[] = [
+  { id: 'project.count', because: 'Its documents are counts (ADR 0261). Nothing is cut from one, and each is its own.' },
   {
     id: 'project.long-video',
     because:

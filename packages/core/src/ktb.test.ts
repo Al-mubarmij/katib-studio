@@ -47,6 +47,7 @@ import { marksOf } from './textMarks'
 import { translationsOf } from './translations'
 import { translatorNotesOf } from './translatorNotes'
 import { runtimeTargetOf } from './targets'
+import { duplicateDocument } from './document'
 import {
   constraintsOf,
   obviousTakesOf,
@@ -300,6 +301,29 @@ describe('serializeKtb → parseKtb round-trip', () => {
     expect(worriesOf(parsed.documents[0]!)[0]!.text).toBe('This is derivative.')
     expect(obviousTakesOf(parsed.documents[0]!)).toEqual(['It is about the money.'])
     expect(constraintsOf(parsed.documents[0]!)).toEqual([{ id: 'avoid', words: ['رحلة'] }])
+  })
+
+  it('carries a count whole, its versions too, and writes no key for a document that counts nothing (ADR 0261)', () => {
+    const bundle = makeBundle()
+    expect('piles' in parseKtb(serializeKtb(bundle)).documents[0]!).toBe(false)
+    const piles = [{ id: 'p', name: 'شقق', day: '2026-12-27' }, { id: 'q', name: '', follows: 'p' }]
+    const counted = [
+      { id: 'a', pile: 'p', text: 'شقة غرفتين', from: 'خالد', address: 'https://example.org/1', answer: 'yes' as const },
+      { id: 'b', pile: 'p', text: 'Two rooms', answer: 'out' as const, sameAs: 'a' },
+      { id: 'c', pile: 'q', text: 'More', aside: true as const },
+    ]
+    const doc = { ...bundle.documents[0]!, piles, counted }
+    bundle.documents[0] = doc
+    bundle.versions[doc.id]![0]!.snapshot = structuredClone(doc)
+    const parsed = parseKtb(serializeKtb(bundle))
+    for (const read of [parsed.documents[0]!, parsed.versions[doc.id]![0]!.snapshot]) expect(read).toMatchObject({ piles, counted })
+
+    const copy = duplicateDocument(parsed.documents[0]!, { now: NOW, id: 'copy', sectionId: () => crypto.randomUUID() })
+    expect(copy.counted!.map(({ text, answer }) => [text, answer])).toEqual(counted.map(({ text, answer }) => [text, answer]))
+    expect(copy.counted![0]!.pile).toBe(copy.piles![0]!.id)
+    expect(copy.piles![1]!.follows).toBe(copy.piles![0]!.id)
+    expect(copy.counted![1]!.sameAs).toBe(copy.counted![0]!.id)
+    expect([...copy.piles!, ...copy.counted!].some(({ id }) => ['p', 'q', 'a', 'b', 'c'].includes(id))).toBe(false)
   })
 })
 

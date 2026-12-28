@@ -295,6 +295,7 @@ export const PODCAST_PROJECT_TYPE: ProjectType = {
     PODCAST_IDEAS_FORMAT.id,
     PODCAST_QUESTIONS_FORMAT.id,
     PODCAST_TEMPLATE_FORMAT.id,
+    'format.count',
   ],
   opensOn: 'type.episodes',
   rootNodes: [

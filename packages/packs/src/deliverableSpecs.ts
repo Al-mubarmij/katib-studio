@@ -938,7 +938,8 @@ export function deliverableNodesFor(
   profile: DeliverablesProfile,
   format: Format | null | undefined,
 ): readonly DeliverableNodeSpec[] {
-  return profile.nodes.filter((node) => formatMeets(format, node.requires))
+  // A page of the Format's own, a count's, is no piece of writing to translate or hand to an editor (ADR 0261).
+  return format?.ownPage ? [] : profile.nodes.filter((node) => formatMeets(format, node.requires))
 }
 
 /** The nodes the Deliverables list shows: every offered node but the one that stands with

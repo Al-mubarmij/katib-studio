@@ -37,7 +37,7 @@ export interface TypeData {
 }
 
 /** What the start holds of a type whose records arrive later. */
-export interface LateType extends Pick<ProjectType, 'id' | 'label' | 'blurb' | 'hidden'> {
+export interface LateType extends Pick<ProjectType, 'id' | 'label' | 'blurb' | 'hidden' | 'fromMaterial'> {
   /** Which Formats its data holds, by how their ids begin: the start carries no list of them (ADR 0129). */
   owns: RegExp
   /** Those `File > Add document` offers from scratch, for its greyed rows with nothing open. */
@@ -69,6 +69,15 @@ export const LATE_TYPES: readonly LateType[] = [
       { id: 'format.podcast-solo', label: 'Solo' },
     ],
     fetch: () => import('./podcast'),
+  },
+  {
+    id: 'project.count',
+    label: 'Count it yourself',
+    blurb: 'One question, asked of every example in a list.',
+    fromMaterial: true,
+    owns: /^format\.count\b/,
+    startsBlank: [{ id: 'format.count', label: 'Count' }],
+    fetch: () => import('./count'),
   },
 ]
 

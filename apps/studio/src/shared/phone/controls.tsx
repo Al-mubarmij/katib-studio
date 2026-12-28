@@ -434,6 +434,8 @@ export interface OptionListOption {
 export interface OptionListProps {
   /** The choice's name, for the group (the pushed page's title already shows it). */
   legend: string
+  /** The name stands over the rows, where they are one group of several. */
+  headed?: boolean
   options: readonly OptionListOption[]
   value: string | null
   /**
@@ -445,7 +447,7 @@ export interface OptionListProps {
 }
 
 /** The answers of a choice: rows of the browser's own radios, a checkmark on the chosen one. */
-export function OptionList({ legend, options, value, onChoose, className }: OptionListProps) {
+export function OptionList({ legend, headed = false, options, value, onChoose, className }: OptionListProps) {
   const name = useId()
   const { limit, tick, around } = useWrites()
   const listRef = useRef<HTMLFieldSetElement>(null)
@@ -474,7 +476,7 @@ export function OptionList({ legend, options, value, onChoose, className }: Opti
   }, [options])
   return (
     <fieldset ref={listRef} className={cn('phone-options', className)}>
-      <legend className="w-visually-hidden">{legend}</legend>
+      <legend className={headed ? 'phone-group__heading' : 'w-visually-hidden'}>{legend}</legend>
       <ul className="phone-items phone-items--grouped">
         {options.map((option) => {
           const chosen = option.id === value

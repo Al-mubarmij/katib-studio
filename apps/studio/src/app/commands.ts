@@ -61,6 +61,7 @@ import {
   NO_LIVE_DOCUMENT_WHY,
   NO_PACKAGING_WHY,
   NO_PREVIEW_FRAME_WHY,
+  NO_WRITING_PAGE_WHY,
   SAVE_LINE_WHY,
   SINGLE_SECTION_SELECTION_WHY,
 } from '@/shared/commandFacts'
@@ -3175,9 +3176,14 @@ function menuBarShortcutText(command: Command): string | undefined {
   return spec ? formatShortcut(spec) : undefined
 }
 
-/** Why the person's role in a shared project keeps this command from them, or null. */
+/** The acts on a page of writing. A Format whose page is its own, a count's, has none (ADR 0261). */
+const ON_WRITING = /^(edit\.(paste|select|findR|\w+S)|tools\.r|view\.(lens\.(focus|outline)$|outline)|file\.(export\.|sendP))/
+
+/** Why the person's role in a shared project keeps this command from them, or their document has
+ *  nothing for it to act on; or null. */
 function roleWithholds(command: Command, ctx: CommandContext): string | null {
-  return command.needs ? roleLimit(ctx.projectRole ?? null, command.needs) : null
+  const limit = command.needs ? roleLimit(ctx.projectRole ?? null, command.needs) : null
+  return limit ?? (ctx.editor?.ownPage && ON_WRITING.test(command.id) ? NO_WRITING_PAGE_WHY : null)
 }
 
 export function commandEnabled(command: Command, ctx: CommandContext): boolean {

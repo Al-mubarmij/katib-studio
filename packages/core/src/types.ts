@@ -361,6 +361,13 @@ export interface Format {
    * omits it. Never interpreted by core; the lens resolves its label through the pack.
    */
   defaultFrameKind?: string
+  /**
+   * THE PAGE A DOCUMENT OF THIS FORMAT IS WORKED ON, where it is not the writing's (ADR 0261): a count
+   * is answered, not typed. The id names the studio's parts that draw it (`partsOfTypes.ts`), which
+   * come with the document whatever its project is. Such a document starts with no title, since its
+   * page asks for one. Pack data (ADR 0002).
+   */
+  ownPage?: string
   /** Which core editor surface a new document of this Format mounts. */
   editorSurface: EditorSurface
   /** The empty structure a new document of this Format starts from. */

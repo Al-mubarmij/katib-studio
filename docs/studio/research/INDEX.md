@@ -227,3 +227,4 @@ _Three discovery passes for ADR 0110, 2026-08-25. The phone's shape is now ADR 0
 - [What REA can do for the studio](../reference/rea-for-the-studio-2026-10-16.md) — three pilots (our live app, Excalidraw's pen, GrapesJS's frames), the legal line, Ghidra's cost; 2026-10-16
 - [People who write, post and perform with no fixed way of working](people-with-no-fixed-way.md) — how loose writers, camera talkers and comedians work, in both languages, and their tools; 2026-12-27
 - [Bold ideas for the studio](bold-ideas.md) — spoken Arabic and machines, timing words by hand, words changed after recording, speaking live, old posts, WhatsApp; fifty raw ideas; 2026-12-27
+- [What makes posting hard, before the writing](what-makes-posting-hard.md) — the pains of people who write easily and post seldom, in both languages, and the page they put up with; 2026-12-27

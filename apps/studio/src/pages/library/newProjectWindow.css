@@ -15,16 +15,15 @@
   min-block-size: 0;
 }
 
-.np > [hidden],
-.np-main[hidden] {
-  display: none;
-}
-
 .np-choices {
   display: flex;
   flex-direction: column;
   gap: var(--w-space-1);
   padding: var(--w-space-3);
+}
+
+.np-group {
+  margin: var(--w-space-3) var(--w-space-2) 0;
 }
 
 .np-choice {

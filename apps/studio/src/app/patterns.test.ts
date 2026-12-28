@@ -343,6 +343,10 @@ const PATTERNS: SharedPattern[] = [
         why: "which shot the frame shows, between the two buttons that step through them, as the teleprompter's own count of sections is said. It is read where it stands and changes in place.",
       },
       {
+        path: /^apps\/studio\/src\/pages\/editor\/count\/AskPage\.tsx$/,
+        why: "the example being asked about, which changes in place after each answer and is read where it stands (ADR 0261).",
+      },
+      {
         path: /^apps\/studio\/src\/pages\/library\/PhoneLibrary\.tsx$/,
         why: "a search's results, its nothing-found line and the line that says it could not search, on a phone. It is read where it stands and changes in place; a notice would say it somewhere else and take it away.",
       },

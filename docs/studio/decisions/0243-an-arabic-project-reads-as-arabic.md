@@ -29,7 +29,7 @@ The first word pass translated the studio's English role names. The owner turned
 ## Decision
 
 1. **A project has a language, read and remembered.**
-   - It is chosen when the project is made (the owner, 2026-09-26): New project opens a window with the project types and a Language dropdown, then Create (Pages' New Document window, Xcode, Android Studio, Final Cut's New Project). On a phone the window is a full-height sheet, Cancel and Create in its top bar, Language one row that opens its list. The dropdown starts on the last language chosen, or before any on the device's own language (Arabic when the device's first language is Arabic, else English). Automatic stays one of its rows.
+   - It is chosen when the project is made (the owner, 2026-09-26): New project opens a window with the project types, those that begin with the writer's own material in a group under Start from material (ADR 0261), and a Language dropdown, then Create (Pages' New Document window, Xcode, Android Studio, Final Cut's New Project). On a phone the window is a full-height sheet, Cancel and Create in its top bar, Language one row that opens its list. The dropdown starts on the last language chosen, or before any on the device's own language (Arabic when the device's first language is Arabic, else English). Automatic stays one of its rows.
    - The writer can set it once to Arabic (optionally with its variety, the four the register entry settles), English, or both.
    - The setting is remembered with the project and sent with it in a `.ktb` and a shared project.
    - After that it changes in one place, File ▸ Language (Docs' home). The status bar shows it, and pressing it opens the same choice (Obsidian's indicator that is the control).

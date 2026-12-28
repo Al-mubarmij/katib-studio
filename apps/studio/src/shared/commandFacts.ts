@@ -69,6 +69,8 @@ export const NO_LIVE_DOCUMENT_WHY = 'This kind of project hands off every docume
  * the Format declares any frame at all. It was also spelled twice, once in the registry
  * and once on the status bar's chip, which is the drift this file exists to stop.
  */
+/** Why a reading of the writing is greyed on a page that is a Format's own, a count's (ADR 0261). */
+export const NO_WRITING_PAGE_WHY = 'This format has no page of writing.'
 export const NO_PREVIEW_FRAME_WHY = 'This format has no frame to preview.'
 
 /**

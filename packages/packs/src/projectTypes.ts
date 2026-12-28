@@ -308,6 +308,9 @@ export interface ProjectType {
    * so a list can never offer a row the Format refuses.
    */
   standaloneFormatIds?: readonly string[]
+  /** It starts from what somebody already has, a list to count, so the New project window sets it
+   *  under the kinds of piece, by itself (ADR 0261). */
+  fromMaterial?: true
   /** The view a project of this type opens on, by the view's id. Absent is the writing. */
   opensOn?: `type.${string}`
   /** The tree's root nodes for this type, in display order. */
@@ -457,7 +460,8 @@ export const LONG_VIDEO_PROJECT_TYPE: ProjectType = {
   // and shot with it, so it is born blank rather than cut (ADR 0135). Naming this here
   // is what keeps a campaign's own from-scratch document out of a video's File menu
   // (ADR 0207) — before this line the row was every Format that declared the capability.
-  standaloneFormatIds: ['format.short-video'],
+  // A count is in every kind of project (ADR 0261).
+  standaloneFormatIds: ['format.short-video', 'format.count'],
   // Packaging and Deliverables left this list in N8: they are per-DOCUMENT and now sit
   // under each document, so the target is never ambiguous (ADR 0029 → ADR 0037).
   rootNodes: ['brief', 'documents', 'materials', 'terms', 'keywords'],

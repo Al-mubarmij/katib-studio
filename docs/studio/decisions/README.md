@@ -266,8 +266,9 @@ One line per decision: the number, the file, and the first sentence of its Decis
 - [0252](0252-pencil-and-gestures.md) — Apple Pencil and hardware gestures: handwriting to text is the iPad's Scribble, in English and Arabic, and the studio keeps the page clear for it; the page takes writing anywhere on it, a held Pencil is a hover, and the double tap and squeeze never reach a web page
 - [0253](0253-jev-for-the-harness.md) — Jev answers the harness's small questions, where it measured well, and never blocks: one client and one hook for building the studio only, each question graded from a labelled set of this repo (the signs of AI writing, jargon, a claim against its proof, a screen read as text), and a rule in code wherever a rule did as well
 - [0254](0254-serving-a-members-file-and-the-headers-every-surface-carries.md) — A member's file is served under Google's set for user data on the application's origin (safe types shown, the rest saved, all sandboxed); purge takes its files; one allowed origin; the reader's page as text; the site's headers on every host.
-- [0255](0255-arabic-caption-norms.md) — Arabic caption norms: Netflix's Arabic Timed Text Style Guide as data in core (42 characters a line, two lines, four reading speeds, the longer line at the bottom), handed to the splitter by the packs and read for a caption that is mostly Arabic; the eight grammatical no-split pairs stay unbuilt
+- [0255](0255-arabic-caption-norms.md) — Arabic caption norms are data in core, each with its section of Netflix's guide
 - [0256](0256-the-same-project-open-twice.md) — One project in two tabs: the second is told; a Save over newer work asks
 - [0257](0257-video-depth-phase.md) — The phase is built as 21 units, in the grounding's order, one unit per commit on `main`
 - [0258](0258-social-media-in-the-campaign.md) — Social media in the Campaign: a post is a page with a day, and the Calendar holds the month
 - [0259](0259-what-a-campaign-lacked.md) — What a real campaign lacked: a yes covers its words, facts, Catch up
+- [0261](0261-count-it-yourself.md) — Count it yourself: a count is a document whose page asks one question of every example in a list

@@ -396,6 +396,7 @@ function Inspector(props: PhonePropertiesProps & { push: (page: Page) => void; o
   const motifs = useFetched(!!activeDocument?.motifs && activeFormat?.timelineLanes.includes('motifs') === true, loadMotifs)
   const Facts = useTypeFacts()
   if (Facts) return <Facts push={(page) => props.push({ kind: 'type', page })} />
+  if (activeFormat?.ownPage) return <DocumentGroup {...props} />
   return (
     <>
       {section ? <SectionGroup {...props} section={section} /> : (
@@ -904,7 +905,7 @@ function DocumentGroup({ readout, promise, promiseLabel = 'Promise', push, secti
       <FactRow label="Format" value={activeFormat?.label ?? 'Document'} />
       {activeFormat?.stages ? null : <ChoiceRow label="Status" answer={capitalize(statusOf(activeDocument))} onPress={() => push({ kind: 'status' })} />}
       <TypeRows at="document" section={section} tempo={tempo} push={(page) => push({ kind: 'type', page })} />
-      <FactRow label="Length" value={readout} />
+      {activeFormat?.ownPage ? null : <FactRow label="Length" value={readout} />}
       {record ? (
         <FactRow
           label="Imported"

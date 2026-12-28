@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
-import { chromeCount, type DocumentVersion } from '@katib/core'
+import type { DocumentVersion } from '@katib/core'
+import { formatFor } from '@katib/packs'
 import { cn, autoDir } from '@katib/ui'
+import { useStudio } from '@/features/session/StudioProvider'
 import { FailedLine } from '@/shared/NoticeToast'
 import { useInlineConfirm } from '@/shared/useInlineConfirm'
 import { useInlineRename } from '@/shared/useInlineRename'
@@ -9,7 +11,7 @@ import type { MenuBarItem } from './MenuBar'
 import type { VersionView } from './VersionLens'
 import { RestoreConfirm } from './RestoreConfirm'
 import { useShowChanges, useVersionHistory } from './versionHistoryActs'
-import { colorIndex, historyList, personName, savedBefore, whenLabel, type HistoryEntry } from './versionHistoryModel'
+import { colorIndex, historyList, lengthOf, personName, savedBefore, whenLabel, type HistoryEntry } from './versionHistoryModel'
 import './versionHistory.css'
 
 /**
@@ -157,7 +159,7 @@ function EntryRow({ entry, picked, shared, limit, onPick, onName, onRestore, onD
           ))}
         </ul>
       )}
-      {own && <div className="w-meta ed-versions-meta">{chromeCount(own.wordCount)} words</div>}
+      {own && lengthOf(own) && <div className="w-meta ed-versions-meta">{lengthOf(own)}</div>}
       {note && (
         <p className="w-prose ed-versions-note-text" {...autoDir(note)}>
           {note}
@@ -173,6 +175,9 @@ export function VersionHistoryPanel({ picked, beside, onPick, onRestored }: Vers
   const { entries, shared, limit, problem, loading, failed, retry, older, nameEntry, restoreEntry, describe } = useVersionHistory()
   const [namedOnly, setNamedOnly] = useState(false)
   const [changes, showChanges] = useShowChanges()
+  // The changes shown are changes of the writing, and a Format whose page is its own has none.
+  const { activeDocument } = useStudio()
+  const written = !activeDocument || !formatFor(activeDocument.formatId).ownPage
   const list = historyList(entries, namedOnly)
   const pick = (entry: HistoryEntry) => onPick({ entry, base: entry.kind === 'saved' ? savedBefore(entry, entries) : null })
 
@@ -233,12 +238,14 @@ export function VersionHistoryPanel({ picked, beside, onPick, onRestored }: Vers
           )}
         </div>
       </div>
-      <footer className="vh-foot">
-        <label className="w-label vh-filter">
-          <input type="checkbox" checked={changes} onChange={(event) => showChanges(event.target.checked)} />
-          Show changes
-        </label>
-      </footer>
+      {written && (
+        <footer className="vh-foot">
+          <label className="w-label vh-filter">
+            <input type="checkbox" checked={changes} onChange={(event) => showChanges(event.target.checked)} />
+            Show changes
+          </label>
+        </footer>
+      )}
     </>
   )
 }

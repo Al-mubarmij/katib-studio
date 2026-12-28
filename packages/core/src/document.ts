@@ -112,6 +112,7 @@ import { isSpokenSurface, type Format, type Said } from './types'
 import { partLength, plansLengths } from './plannedLength'
 import { type SectionRead } from './sectionRead'
 import type { AskedQuestion } from './askedQuestions'
+import type { Counted, Pile } from './count'
 import { pinAfterEdit, placePins } from './pins'
 import { withoutSourceNeeds, type SourceNeed } from './sourceNeeds'
 import { seedStructure } from './structureInLanguage'
@@ -911,6 +912,13 @@ export interface StudioDocument {
   obviousTakes?: string[]
   constraints?: ActiveConstraint[]
   /**
+   * THE PILES OF A COUNT AND THE EXAMPLES IN THEM (`count.ts`, ADR 0261). Each example is a record of
+   * its own, so its answer is one small value: two people answering two examples both keep theirs.
+   * Read them through `pilesOf` and `countedOf`. Absent on every document that counts nothing.
+   */
+  piles?: Pile[]
+  counted?: Counted[]
+  /**
    * The words this piece is met by before anyone reads or watches it: title and
    * thumbnail-text candidates, the description, chapter labels, tags and the pinned
    * comment (`packaging.ts`, ADR 0024).
@@ -1082,7 +1090,7 @@ export function createDocument(format: Format, opts: CreateDocumentOptions = {})
   const brief = opts.content?.brief
   return {
     id: opts.id ?? newId(),
-    title: opts.title ?? `Untitled ${format.label}`,
+    title: opts.title ?? (format.ownPage ? '' : `Untitled ${format.label}`),
     formatId: format.id,
     status: 'draft',
     sections,
@@ -1297,6 +1305,13 @@ export function duplicateDocument(doc: StudioDocument, opts: DuplicateDocumentOp
   }
   if (doc.obviousTakes !== undefined) copy.obviousTakes = [...doc.obviousTakes]
   if (doc.constraints !== undefined) copy.constraints = structuredClone(doc.constraints)
+  // A count's piles and examples travel whole, answers and all, pointing at the copy's own.
+  if (doc.piles !== undefined || doc.counted !== undefined) {
+    const ids = new Map<string, string>()
+    const fresh = (old: string) => ids.get(old) ?? ids.set(old, mintOwnedId()).get(old)!
+    copy.piles = (doc.piles ?? []).map((pile) => ({ ...pile, id: fresh(pile.id), ...(pile.follows === undefined ? {} : { follows: fresh(pile.follows) }) }))
+    copy.counted = (doc.counted ?? []).map((one) => ({ ...one, id: fresh(one.id), pile: fresh(one.pile), ...(one.sameAs === undefined ? {} : { sameAs: fresh(one.sameAs) }) }))
+  }
   // The goal travels with the copy: a duplicate of an eight-minute script is still
   // aiming at eight minutes. It owns no ids, so there is nothing to remint.
   if (doc.target !== undefined) copy.target = { ...doc.target }

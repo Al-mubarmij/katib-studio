@@ -330,6 +330,8 @@ export interface LibrarySearch {
   failure: string | null
 }
 
+/** The longest unsaved work waits for its safety copy while the writer does not stop, in ms. */
+const BACKUP_AT_MOST = 3000
 /** The search results' status line when the documents could not be read. */
 const SEARCH_FAILED = 'Sorry, your documents could not be searched.'
 
@@ -2950,14 +2952,22 @@ export function StudioProvider({
   const compareWithPageRef = useRef<(review: OfflineReview) => Promise<void>>(() => Promise.resolve())
 
   // Debounced crash-backup: whenever the active doc changes while dirty, back it up.
-  // Cleanup cancels a pending write when dirty flips false (e.g. after save).
+  // Cleanup cancels a pending write when dirty flips false (e.g. after save). Somebody who never
+  // stops, a press or a letter sooner than each pause ends, is backed up every BACKUP_AT_MOST all the
+  // same (ADR 0261).
+  const backedUpAt = useRef(0)
   useEffect(() => {
-    if (!activeDocument || !dirty) return
+    if (!activeDocument || !dirty) {
+      backedUpAt.current = 0
+      return
+    }
     const doc = activeDocument
+    backedUpAt.current ||= Date.now()
     const timer = setTimeout(() => {
+      backedUpAt.current = Date.now()
       // A safety copy that lands again ends "could not be protected" (record step 6).
       if (writeBackup(doc, doc.updatedAt)) clearBanner('protect')
-    }, 400)
+    }, Math.min(400, Math.max(0, backedUpAt.current + BACKUP_AT_MOST - Date.now())))
     return () => clearTimeout(timer)
   }, [activeDocument, dirty, writeBackup, clearBanner])
 
@@ -3009,7 +3019,7 @@ export function StudioProvider({
       const siblingTitles = documentsInProjectOrder(projectId).map((sibling) => sibling.title)
       const deduped = {
         ...named,
-        title: disambiguateDocumentTitle(named.title, format.label, siblingTitles),
+        title: named.title && disambiguateDocumentTitle(named.title, format.label, siblingTitles),
       }
       const filed = fileDocumentInProject(deduped, projectId)
       const doc = shape ? await shape(filed) : filed

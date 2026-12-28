@@ -1,0 +1,76 @@
+/**
+ * A COUNT'S RECORDS (ADR 0261): a question, a pile of examples, and one answer to each. The Format is a
+ * document like any other and is offered in every kind of project; the type is the project the Library
+ * makes for one, so somebody can count before they know what they are writing.
+ *
+ * WHAT IT DOES NOT DECLARE, each for a reason: no brief, since the question is the brief; no
+ * deliverables and no hand-off of its own, since a count is not a piece; no lens but the outline, since
+ * its page is its own.
+ *
+ * Fetched with a count and never at the start (`lateTypes.ts`).
+ */
+import type { Format } from '@katib/core'
+import { ON_EVERY_FORMAT } from './formats'
+import type { HelpPage } from './helpPage'
+import type { TypeData } from './lateTypes'
+import type { ProjectType } from './projectTypes'
+
+/** The title is the question, and the one part is the writer's sentence about the answer. */
+export const COUNT_FORMAT: Format = {
+  id: 'format.count',
+  label: 'Count',
+  word: 'count',
+  family: 'count',
+  ownPage: 'count',
+  lengthUnit: 'words',
+  editorSurface: 'prose',
+  structureTemplate: [],
+  starts: [{ title: '' }],
+  timelineLanes: [],
+  previewLenses: [],
+  shipPresets: ['export.docx', 'export.pdf', 'export.plaintext'],
+  repurposeTargets: [],
+  standaloneCreation: true,
+  checkIds: ON_EVERY_FORMAT,
+  methodTags: [],
+}
+
+export const COUNT_PROJECT_TYPE: ProjectType = {
+  id: 'project.count',
+  label: 'Count it yourself',
+  blurb: 'One question, asked of every example in a list.',
+  fromMaterial: true,
+  documents: [{ title: '', formatId: COUNT_FORMAT.id, landing: true }],
+  standaloneFormatIds: [COUNT_FORMAT.id],
+  rootNodes: ['documents', 'materials'],
+  deliverableSetIds: [],
+}
+
+export const COUNT_HELP: HelpPage = {
+  id: 'count',
+  title: 'Count it yourself',
+  summary: 'One question, asked of every example in a list.',
+  section: 'The pipeline',
+  keywords: ['count', 'pile', 'list', 'example', 'question', 'yes', 'no', 'paste', 'csv', 'spreadsheet', 'survey', 'number', 'search results', 'reviews', 'comments'],
+  blocks: [
+    { kind: 'para', text: 'Choose Count it yourself in New project, or Add a Count in File › Add document. Write a question with a yes or a no for its answer, then paste the list to ask it of.', phone: 'Choose Count it yourself in New project, or Add a Count when you add a document. Write a question with a yes or a no for its answer, then paste the list to ask it of.' },
+    {
+      kind: 'facts',
+      items: [
+        { term: 'What to paste', note: 'A list with one on each line, a page you copied, part of a spreadsheet, or the results of a search. A text or CSV file can be chosen or dropped on the page. A pile holds up to 300.', phone: { note: 'A list with one on each line, a page you copied, part of a spreadsheet, or the results of a search. A text or CSV file can be chosen. A pile holds up to 300.' } },
+        { term: 'Left out', note: 'Lines that belong to the page you copied, such as its menu, are left out. Press left out to see them, and Put back on any that belong.', phone: { note: 'Lines that belong to the page you copied, such as its menu, are left out. Tap left out to see them, and Put back on any that belong.' } },
+        { term: 'Take out…', note: 'Finds every line with a word in it and leaves them all out.' },
+        { term: 'No, Yes and Out', note: 'Out is for an example that should not be counted. The left and right arrows answer No and Yes, and so do N and Y. The down arrow is Out, and the up arrow goes back.', phone: { note: 'Out is for an example that should not be counted. Pushing the example to the side of a button answers with it.' } },
+        { term: 'The pile', note: 'One mark for each example, and the ones answered Yes stand out. Press a mark to go back to its example and answer again.', phone: { note: 'One mark for each example, and the ones answered Yes stand out. Tap a mark to go back to its example and answer again.' } },
+        { term: 'Leaving in the middle', note: 'The count opens at the first example with no answer.' },
+        { term: 'With other people', note: 'In a shared project two people can count one pile at once. If both answer the same example, the later answer is kept.' },
+      ],
+    },
+  ],
+}
+
+export const TYPE_DATA: TypeData = {
+  type: COUNT_PROJECT_TYPE,
+  formats: [COUNT_FORMAT],
+  help: [COUNT_HELP],
+}

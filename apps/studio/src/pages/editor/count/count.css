@@ -1,0 +1,603 @@
+/*
+ * A COUNT'S PAGE (ADR 0261), as the drawings have it
+ * (`docs/studio/reference/two-instruments-design-2026-12-27/`). Warraq tokens and logical properties
+ * only, so the whole page turns round in Arabic with nothing said twice.
+ */
+.count {
+  grid-area: stage;
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  min-block-size: 0;
+  background-color: var(--w-surface-page);
+  color: var(--w-ink-primary);
+}
+.count,
+.count-version {
+  /* An example nobody has asked yet, and one answered No. */
+  --count-open: color-mix(in oklab, var(--w-ink-primary) 27%, var(--w-surface-page));
+  --count-no: color-mix(in oklab, var(--w-ink-primary) 52%, var(--w-surface-page));
+}
+.count-quiet {
+  font-size: var(--w-text-meta);
+  color: var(--w-ink-secondary);
+}
+.count-button {
+  white-space: nowrap;
+}
+.count-button[aria-pressed='true'] {
+  background-color: var(--w-surface-sunken);
+}
+
+/* ---- The question and the list ------------------------------------------------------------- */
+.count-list {
+  flex: 1;
+  min-block-size: 0;
+  overflow: auto;
+}
+.count-list__column {
+  max-inline-size: 40rem;
+  margin-inline: auto;
+  padding-block: var(--w-space-12) var(--w-space-8);
+  padding-inline: var(--w-space-6);
+}
+.count-question {
+  display: block;
+  inline-size: 100%;
+  resize: none;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-family: var(--w-font-reading);
+  font-size: 2rem;
+  line-height: 1.3;
+}
+.count-question::placeholder,
+.count-field::placeholder,
+.count-name::placeholder {
+  color: var(--w-ink-faint);
+  opacity: 1;
+}
+.count-question:focus-visible,
+.count-name:focus-visible {
+  outline: none;
+  box-shadow: 0 2px 0 var(--w-focus-ring);
+}
+.count-list__head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--w-space-3);
+  margin-block-start: var(--w-space-8);
+}
+.count-name {
+  flex: 1;
+  min-inline-size: 0;
+  min-block-size: var(--w-touch-min);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-family: inherit;
+  font-size: var(--w-text-body);
+  font-weight: var(--w-weight-semibold);
+}
+.count-lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.count-line {
+  display: flex;
+  align-items: center;
+  gap: var(--w-space-3);
+  border-block-end: 1px solid var(--w-line-hairline);
+  font-family: var(--w-font-reading);
+  font-size: 1.0625rem;
+  line-height: 1.35;
+}
+.count-line__words {
+  flex: 1;
+  min-inline-size: 0;
+  padding-block: 0.625rem;
+  overflow-wrap: anywhere;
+}
+.count-line.is-out .count-line__words {
+  color: var(--w-ink-secondary);
+}
+.count-line [lang='ar'].count-line__words {
+  line-height: 1.6;
+}
+.count-field {
+  box-sizing: border-box;
+  min-inline-size: 0;
+  padding: var(--w-space-3);
+  border: 1px solid var(--w-line-control);
+  border-radius: 10px;
+  background-color: var(--w-surface-card);
+  color: inherit;
+  font-family: var(--w-font-reading);
+  font-size: 1.0625rem;
+}
+.count-field:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 1px;
+}
+.count-paste {
+  margin-block-start: var(--w-space-6);
+}
+.count-paste__field {
+  display: block;
+  inline-size: 100%;
+  min-block-size: 9.5rem;
+  margin-block-end: var(--w-space-3);
+  resize: none;
+  overflow: hidden;
+}
+/* Under a list already here it is the place for more of it. */
+.count-lines + .count-paste .count-paste__field {
+  min-block-size: 3.5rem;
+}
+.count-find {
+  position: sticky;
+  z-index: 1;
+  inset-block-start: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--w-space-2);
+  padding-block: var(--w-space-2);
+  background-color: var(--w-surface-page);
+}
+.count-find__field {
+  flex: 1 1 12rem;
+  padding-block: var(--w-space-1);
+}
+.count-foot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--w-space-3);
+  padding: var(--w-space-3) var(--w-space-6);
+  border-block-start: 1px solid var(--w-line-hairline);
+  background-color: var(--w-surface-page);
+}
+.count-foot__start {
+  margin-inline-start: auto;
+}
+
+/* ---- One example at a time ----------------------------------------------------------------- */
+.count-ask {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-block-size: 0;
+}
+.count-ask:focus {
+  outline: none;
+}
+.count-ask__body {
+  flex: 1;
+  display: flex;
+  min-block-size: 0;
+}
+.count-ask__main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  padding: var(--w-space-6) var(--w-space-8) 0;
+}
+.count-ask .count-question,
+.count-end .count-question {
+  flex: none;
+  font-size: 1.5625rem;
+}
+.count-example {
+  flex: 1;
+  display: flex;
+  min-block-size: 0;
+  overflow: hidden auto;
+  /* A push to the side is an answer; up and down is a long example's own scroll. */
+  touch-action: pan-y;
+}
+.count-example__card {
+  inline-size: 100%;
+  max-inline-size: 46rem;
+  margin: auto;
+  padding-block: var(--w-space-4);
+}
+.count-example__words {
+  margin: 0;
+  font-family: var(--w-font-reading);
+  font-size: clamp(1.75rem, 3.4vw, 2.875rem);
+  line-height: 1.28;
+  overflow-wrap: anywhere;
+}
+.count-example__words[lang='ar'] {
+  line-height: 1.6;
+}
+.count-example__words.is-long {
+  font-size: 1.5rem;
+  line-height: 1.4;
+}
+.count-example__words.is-longest {
+  font-size: 1.125rem;
+  line-height: 1.5;
+}
+.count-example__words:is(.is-long, .is-longest)[lang='ar'] {
+  line-height: 1.7;
+}
+.count-example__from {
+  margin: var(--w-space-4) 0 0;
+  font-size: var(--w-text-body-sm);
+  color: var(--w-ink-secondary);
+}
+.count-example__from a {
+  color: inherit;
+}
+.count-side {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--w-space-2);
+  inline-size: 11.875rem;
+  padding-block: var(--w-space-6) var(--w-space-3);
+}
+.count-side__name {
+  max-inline-size: 100%;
+  overflow-x: clip;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--w-text-meta);
+  color: var(--w-ink-secondary);
+}
+/* As tall as its marks, and shorter where the page is: the number stands under it. */
+.count-side__pile {
+  --count-mark-at: 5.1px;
+  flex: 0 1 calc(var(--count-marks) * var(--count-mark-at));
+  display: flex;
+  min-block-size: 0;
+}
+.count-side__pile .count-pile {
+  block-size: 100%;
+}
+.count-figure {
+  margin: 0;
+  padding: var(--w-space-1) var(--w-space-2);
+  border: 0;
+  background: none;
+  font-family: inherit;
+  font-size: var(--w-text-body-sm);
+  white-space: nowrap;
+  color: var(--w-ink-secondary);
+}
+button.count-figure {
+  min-block-size: var(--w-touch-min);
+  border-radius: var(--w-radius-control);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.count-figure__yes {
+  font-family: var(--w-font-reading);
+  font-size: 1.375rem;
+  color: var(--w-ink-primary);
+}
+.count-foot--answers {
+  justify-content: center;
+}
+.count-foot--answers .ed-control {
+  block-size: 3.625rem;
+  border-radius: 10px;
+  /* A quick second press is a second press, and never a zoom. */
+  touch-action: manipulation;
+  user-select: none;
+}
+.count-answer {
+  flex: 0 1 9.375rem;
+  min-inline-size: 5.5rem;
+  font-size: 1.25rem;
+  font-weight: var(--w-weight-semibold);
+}
+.count-back {
+  display: grid;
+  place-items: center;
+  inline-size: 3.625rem;
+}
+[dir='rtl'] .count-back svg {
+  transform: scaleX(-1);
+}
+.count-out {
+  min-inline-size: 4.25rem;
+  font-size: var(--w-text-body-sm);
+  color: var(--w-ink-secondary);
+}
+.count-foot--answers .is-given {
+  border-color: var(--w-accent-nile);
+  box-shadow: inset 0 0 0 1px var(--w-accent-nile);
+}
+
+/* ---- The pile ------------------------------------------------------------------------------- */
+.count-pile {
+  display: flex;
+  flex-direction: column;
+  inline-size: 3.875rem;
+  cursor: pointer;
+}
+.count-pile:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 6px;
+}
+.count-pile i {
+  flex: 1 1 0;
+  min-block-size: 0;
+  /* Three parts mark and one part space, at whatever height the pile has room for. */
+  border-block-end: 0 solid transparent;
+  background: linear-gradient(var(--count-mark, var(--count-open)) 76%, transparent 76%);
+}
+.count-pile i[data-is='no'] {
+  --count-mark: var(--count-no);
+}
+.count-pile i[data-is='yes'] {
+  --count-mark: var(--w-accent-nile);
+  margin-inline-start: -14px;
+}
+.count-pile i[data-is='out'] {
+  --count-mark: var(--w-line-hairline);
+}
+.count-pile i[data-now] {
+  --count-mark: var(--w-ink-primary);
+  flex-grow: 1.4;
+  margin-inline: -7px;
+}
+
+/* ---- What it came to ------------------------------------------------------------------------ */
+.count-end {
+  flex: 1;
+  display: flex;
+  gap: var(--w-space-12);
+  min-block-size: 0;
+  overflow: auto;
+  padding: var(--w-space-6) var(--w-space-8) var(--w-space-8);
+}
+.count-end__words {
+  flex: 1;
+  min-inline-size: 0;
+  max-inline-size: 40rem;
+}
+.count-end__words p {
+  margin: 0;
+}
+.count-end__name {
+  font-size: var(--w-text-body-sm);
+  font-weight: var(--w-weight-semibold);
+  color: var(--w-ink-secondary);
+}
+.count-question + .count-end__name {
+  margin-block-start: var(--w-space-6);
+}
+.count-end__number:focus {
+  outline: none;
+}
+.count-end__yes {
+  font-family: var(--w-font-reading);
+  font-size: 4rem;
+  line-height: 1.15;
+}
+.count-end__of {
+  font-size: 1.0625rem;
+  color: var(--w-ink-secondary);
+}
+.count-end .count-lines {
+  margin-block-start: var(--w-space-4);
+}
+.count-line__go {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  min-block-size: var(--w-touch-min);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-family: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.count-line__go .count-quiet {
+  padding-block-end: 0.625rem;
+  margin-block-start: -0.375rem;
+  font-family: var(--w-font-ui);
+}
+.count-line__go:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
+}
+.count-end__pile {
+  position: sticky;
+  inset-block-start: 0;
+  flex: none;
+  align-self: flex-start;
+  margin-inline-start: auto;
+  padding-inline-start: var(--w-space-4);
+}
+.count-end__pile .count-pile {
+  block-size: calc(var(--count-marks) * 5.1px);
+  max-block-size: 32rem;
+}
+
+/* ---- A finger ------------------------------------------------------------------------------- */
+@media (pointer: coarse) {
+  .count-button,
+  .count-back,
+  .count-out,
+  .count-find__field {
+    min-inline-size: var(--w-touch-min);
+    min-block-size: var(--w-touch-min);
+  }
+}
+
+/* A finger leaves its hover behind on the button it pressed, which reads as an answer given. */
+@media (hover: none) {
+  .count .ed-control:hover:not([aria-pressed='true']) {
+    border-color: var(--w-line-control);
+    background-color: transparent;
+  }
+}
+
+/* ---- On a phone: the bar, the window's scroll under it, and a foot that stays ---------------- */
+.count--phone {
+  min-block-size: 100dvh;
+}
+[dir='rtl'] .phone-bar__back svg {
+  transform: scaleX(-1);
+}
+.count-bar__space {
+  flex: 1;
+}
+.count--phone .count-list {
+  overflow: visible;
+}
+.count--phone .count-list__column {
+  max-inline-size: none;
+  padding-block: var(--w-space-4) var(--w-space-6);
+  padding-inline: var(--w-gutter-phone);
+}
+.count--phone .count-question {
+  font-size: 1.5625rem;
+}
+.count--phone .count-quiet {
+  font-size: var(--w-text-body-sm);
+}
+.count--phone .count-list__head {
+  margin-block-start: var(--w-space-4);
+}
+.count--phone .count-name {
+  min-block-size: 44px;
+  font-size: 1.0625rem;
+}
+.count--phone .count-button {
+  min-block-size: 3.125rem;
+  border-radius: 10px;
+  font-size: 1.0625rem;
+  font-weight: var(--w-weight-semibold);
+}
+.count--phone .count-button--wide {
+  inline-size: 100%;
+}
+.count--phone .count-find {
+  inset-block-start: calc(var(--w-space-12) + env(safe-area-inset-top));
+}
+.count--phone .count-find__field {
+  flex-basis: 100%;
+}
+.count--phone .count-find .count-button {
+  flex: 1;
+}
+.count--phone .count-line .count-button {
+  min-block-size: 44px;
+  font-size: var(--w-text-body-sm);
+}
+.count--phone .count-foot {
+  position: sticky;
+  inset-block-end: 0;
+  gap: 10px;
+  padding: var(--w-space-3);
+  padding-block-end: max(var(--w-space-3), env(safe-area-inset-bottom));
+}
+.count--phone .count-foot > .count-button {
+  flex: 1;
+  min-inline-size: 0;
+  padding-inline: var(--w-space-1);
+}
+/* The counting is one screen that never scrolls under the thumb. */
+.count--phone.count--asks {
+  block-size: 100dvh;
+  min-block-size: 0;
+}
+.count-bar .phone-bar__title-line {
+  font-family: var(--w-font-reading);
+  font-weight: var(--w-weight-regular);
+}
+.count--asks .count-bar .phone-bar__title-line {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  padding-block: var(--w-space-1);
+  overflow: hidden;
+  white-space: normal;
+  font-size: 1.25rem;
+  line-height: 1.25;
+}
+.count--phone .count-ask__main {
+  padding: 0 var(--w-gutter-phone);
+}
+.count--phone .count-example__words {
+  font-size: 1.875rem;
+}
+.count--phone .count-example__words[lang='ar'] {
+  font-size: 1.75rem;
+}
+.count--phone .count-example__words.is-long {
+  font-size: 1.375rem;
+}
+.count--phone .count-example__words.is-longest {
+  font-size: 1.0625rem;
+}
+.count--phone .count-side {
+  inline-size: 5.75rem;
+  padding-block: var(--w-space-3) var(--w-space-2);
+  padding-inline-end: var(--w-space-3);
+}
+.count--phone .count-pile {
+  inline-size: 2.625rem;
+}
+.count--phone .count-side__pile {
+  --count-mark-at: 4.3px;
+}
+.count--phone .count-foot--answers .ed-control {
+  flex: none;
+  inline-size: 3.75rem;
+  min-inline-size: 0;
+  padding-inline: 0;
+}
+.count--phone .count-foot--answers .count-answer {
+  flex: 1;
+  block-size: 4rem;
+}
+.count--phone .count-end {
+  gap: var(--w-space-4);
+  overflow: visible;
+  padding: var(--w-space-4) var(--w-gutter-phone) var(--w-space-8);
+}
+.count--phone .count-end__pile {
+  inset-block-start: calc(var(--w-space-12) + var(--w-space-4) + env(safe-area-inset-top));
+}
+.count--phone .count-end__pile .count-pile,
+.phone-version .count-pile {
+  inline-size: 2.5rem;
+  block-size: calc(var(--count-marks) * 4.3px);
+  max-block-size: calc(100dvh - 6rem);
+}
+
+/* A notice stands over the answers and never covers one: over the desk's status bar and them. */
+:root:has(.ed-statusbar):has(.count-foot) .toast-region[style*='--toast-foot'] {
+  inset-block-end: calc(24px + 2 * var(--w-space-1) + 1px + var(--toast-foot) + var(--w-space-2));
+}
+
+/* ---- A version of it, in Version history ----------------------------------------------------- */
+.count-version .count-question {
+  margin: 0;
+  font-size: 1.5625rem;
+  font-weight: inherit;
+}
+.count-version .count-end {
+  overflow: visible;
+  padding: var(--w-space-6) 0 0;
+}
+.phone-version .count-end {
+  gap: var(--w-space-4);
+}

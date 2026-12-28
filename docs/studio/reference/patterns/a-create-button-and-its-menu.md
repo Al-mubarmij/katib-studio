@@ -59,6 +59,7 @@ _A pattern record (ADR 0237), for a surface the phone's path needs and no record
 | 4 | New project… (the File menu's row; one row, no submenu of kinds) | the ellipsis says the row asks for more before it acts, as Xcode's, Android Studio's and Final Cut's File ▸ New ▸ Project open a window | ADR 0039; the owner's ruling of 2026-09-26 |
 | 5 | Project type | the choice's accessible name: the studio's word for a kind of project | ADR 0023, ADR 0039 |
 | 5 | [each project type's label] (the offered types, `listOfferedProjectTypes`; today "YouTube video" and "Campaign") | the kinds are pack data | ADR 0002 |
+| 5 | Start from material | the name over the kinds that begin with something the writer brings, a list to count, and not with a kind of piece | ADR 0261 |
 | 6 | [each row of File ▸ Language] (`PROJECT_LANGUAGE_CHOICES`) | Pages lists languages and regions; the studio's choices are File ▸ Language's rows, so the language is chosen and changed in the same words | ADR 0243 §1 |
 | 6 | on a phone: Language [the choice], one row that opens the languages in place, with Back | a phone has no pop-up menu in a form; iOS Settings shows a choice as a row with its value (`a-window-on-a-phone.md`) | the owner's ruling of 2026-09-26 |
 | 5 | on a phone: the kinds as rows, each its name and under it the pack's one line about it, with a tick on the picked one, the radio kept for the keyboard and the screen reader | iOS marks the chosen row of a list with a tick | the owner's ruling of 2026-09-26 |

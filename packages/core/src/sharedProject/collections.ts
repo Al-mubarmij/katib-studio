@@ -80,6 +80,8 @@ export const DOCUMENT_FIELD_HOMES = {
   worries: 'collection',
   obviousTakes: 'record',
   constraints: 'collection',
+  piles: 'collection',
+  counted: 'collection',
   packaging: 'record',
   deliverables: 'record',
   target: 'record',

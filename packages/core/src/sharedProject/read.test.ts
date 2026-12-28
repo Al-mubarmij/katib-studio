@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { answerExample, countedOf } from '../count'
 import type { StudioDocument } from '../document'
 import { projectLexiconOf, withProjectLexicon, type LexiconEntry } from '../lexicon'
 import { mergeLexiconEntries, splitLexiconSpelling } from '../lexiconMerge'
@@ -60,6 +61,8 @@ function document(id: string, extra: Partial<StudioDocument> = {}): StudioDocume
     dismissedFindings: [{ grain: 'passage', check: 'long-sentence', text: 'x' } as never, { grain: 'section', check: 'x', text: 'y' } as never],
     worries: [{ id: 'w1', text: 'Too long?' } as never],
     constraints: [{ id: 'no-adverbs' } as never],
+    piles: [{ id: 'pi1', name: 'Flats', day: '2026-12-27' }],
+    counted: [{ id: 'ex1', pile: 'pi1', text: 'Two rooms', answer: 'yes' }, { id: 'ex2', pile: 'pi1', text: 'One room' }],
     translations: [{ id: 't-ar', lang: 'ar' } as never],
     createdAt: AT,
     updatedAt: AT,
@@ -281,6 +284,30 @@ describe('writing the studio\'s changes as record changes', () => {
     apply(projectChanges(view, { ...theirs, title: 'Renamed' }, newKey, theirs))
     expect(dayNotesOf(readProject(view))).toEqual({ '2027-03-12': 'Left open', '2027-03-07': 'Lawyer reads' })
     expect(readProject(view)!.metadata?.projectTypeId).toEqual(start.project.metadata?.projectTypeId)
+  })
+
+  it('keeps an answer to an example, so two people counting one pile both keep theirs (ADR 0261)', () => {
+    const start = content()
+    const ask = ['ex1', 'ex2', 'ex3'].map((id) => ({ id, pile: 'pi1', text: id }))
+    const pile = document('d1', { counted: ask })
+    const { view, apply } = server({ ...start, documents: [pile, ...start.documents.slice(1)] })
+    const read = () => readDocument(view, 'd1', manuscriptOf(pile))!
+    // Neither has heard of the other: Ana answered the first two, Ben the last two, the middle one differently.
+    const ana = documentChanges(view, answerExample(answerExample(pile, 'ex1', 'yes'), 'ex2', 'yes'), newKey)
+    const ben = documentChanges(view, answerExample(answerExample(pile, 'ex2', 'no'), 'ex3', 'no'), newKey)
+    // An answer is one value of one record, and nothing else of the example goes with it.
+    expect(ana.filter(({ collection }) => collection === 'counted')).toMatchObject([
+      { op: 'set', id: 'd1:ex1', properties: { answer: 'yes' } },
+      { op: 'set', id: 'd1:ex2', properties: { answer: 'yes' } },
+    ])
+    expect(Object.keys((ana[0] as Extract<RecordOp, { op: 'set' }>).properties)).toEqual(['answer'])
+    apply(ana)
+    apply(ben)
+    // Both kept; where both answered one, the last to reach the server.
+    expect(countedOf(read()).map(({ answer }) => answer)).toEqual(['yes', 'no', 'no'])
+    // Ana takes her first back, from the page as it now is, and Ben's stay.
+    apply(documentChanges(view, answerExample(read(), 'ex1', undefined), newKey))
+    expect(countedOf(read()).map(({ answer }) => answer)).toEqual([undefined, 'no', 'no'])
   })
 
   it('leaves what somebody else changed in the project\'s own facts when this person only wrote a day\'s note', () => {

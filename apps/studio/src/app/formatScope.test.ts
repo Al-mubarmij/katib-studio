@@ -80,6 +80,8 @@ const DELIVERABLES_BY_FORMAT: Record<string, readonly string[]> = {
   'format.newsletter': ['deliverable.translations', 'deliverable.handoff'],
   'format.thread': ['deliverable.translations', 'deliverable.handoff'],
   'format.article': ['deliverable.translations', 'deliverable.handoff'],
+  // A count is an answer and no piece of writing (ADR 0261): nothing of it is translated or handed to an editor.
+  'format.count': [],
   // The Message is written, not shot or spoken (ADR 0158), so inside a video project's
   // deliverables profile it carries what the other written Formats carry and nothing else.
   'format.message': ['deliverable.translations', 'deliverable.handoff'],

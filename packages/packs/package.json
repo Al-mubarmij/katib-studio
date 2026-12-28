@@ -7,6 +7,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./campaign": "./src/campaign.ts",
+    "./count": "./src/count.ts",
     "./podcast": "./src/podcast.ts",
     "./posts": "./src/posts.ts",
     "./postingSheet": "./src/postingSheet.ts",

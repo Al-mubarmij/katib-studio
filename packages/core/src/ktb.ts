@@ -50,6 +50,7 @@ import { sequenceStepOf } from './sequence'
 import { runtimeTargetOf } from './targets'
 import { briefOf, isBriefEmpty } from './brief'
 import { type SavedLine } from './craft'
+import { countedOf, pilesOf } from './count'
 import { constraintsOf, obviousTakesOf, sparkOf, worriesOf } from './craftInstruments'
 import { type Project } from './project'
 import { type DocTakes } from './takes'
@@ -1233,6 +1234,11 @@ function parseVersionSnapshot(value: unknown, path: string, expectedDocumentId: 
   if (obviousTakes.length > 0) snapshot.obviousTakes = obviousTakes
   const constraints = constraintsOf(value)
   if (constraints.length > 0) snapshot.constraints = constraints
+  // A count's piles and examples, a damaged one dropped and the rest kept, as above.
+  const piles = pilesOf(value)
+  if (piles.length > 0) snapshot.piles = piles
+  const counted = countedOf(value)
+  if (counted.length > 0) snapshot.counted = counted
   // Where it stands in a sequence or a season: how long after the one before, and why it is there.
   const sequenceStep = sequenceStepOf(value as unknown as StudioDocument)
   if (sequenceStep) snapshot.sequenceStep = sequenceStep

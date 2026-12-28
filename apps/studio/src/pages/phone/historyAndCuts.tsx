@@ -31,7 +31,7 @@
  * `reference/patterns/version-history-in-a-document.md` and `reference/patterns/the-cuts-tray.md`.
  */
 import { useState } from 'react'
-import { chromeCount, type StudioDocument } from '@katib/core'
+import type { StudioDocument } from '@katib/core'
 import { Bidi, autoDir } from '@katib/ui'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import { useStudio } from '@/features/session/StudioProvider'
@@ -46,6 +46,7 @@ import { PageView, labelOf, useVersionPage, type VersionView } from '@/pages/edi
 import {
   colorIndex,
   historyList,
+  lengthOf,
   personName,
   savedBefore,
   whenLabel,
@@ -194,7 +195,7 @@ function VersionRow({ entry, shared, onPick }: { entry: HistoryEntry; shared: bo
           shared ? (
             when || undefined
           ) : (
-            [when, `${chromeCount(entry.version.wordCount)} words`].filter(Boolean).join(' · ')
+            [when, lengthOf(entry.version)].filter(Boolean).join(' · ')
           )
         ) : (
           <>
@@ -330,7 +331,7 @@ function VersionScreen({
               <p className="phone-version__facts">Who made each change is no longer kept for this version.</p>
             ) : null}
             <div className="vh-lens-page phone-version__page">
-              <PageView doc={loading.doc} changes={loading.changes} people={loading.people} since={loading.since} />
+              <PageView {...loading} />
             </div>
           </>
         ) : null}

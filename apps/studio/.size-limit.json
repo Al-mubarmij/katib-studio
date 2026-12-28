@@ -216,6 +216,8 @@
       "!dist/assets/typeViews-*.js",
       "!dist/assets/Picker-*.js",
       "!dist/assets/partsOfTypes-*.js",
+      "!dist/assets/countParts-*.js",
+      "!dist/assets/count-*.js",
       "!dist/assets/csv-*.js",
       "!dist/assets/answerParts-*.js",
       "!dist/assets/findParts-*.js",
@@ -245,7 +247,7 @@
       "!dist/assets/answeredAt-*.js",
       "!dist/assets/handoffPage-*.js"
     ],
-    "limit": "490.9 kB",
+    "limit": "491.2 kB",
     "gzip": true
   },
   {
@@ -371,7 +373,7 @@
   {
     "name": "Version history page chunk (gzip, on demand)",
     "path": "dist/assets/VersionLens-*.js",
-    "limit": "7 kB",
+    "limit": "7.15 kB",
     "gzip": true
   },
   {
@@ -637,7 +639,7 @@
   {
     "name": "New project window chunk (gzip, on demand)",
     "path": "dist/assets/NewProjectWindow-*.js",
-    "limit": "1.45 kB",
+    "limit": "1.47 kB",
     "gzip": true
   },
   {
@@ -751,7 +753,7 @@
   {
     "name": "New project window on a phone chunk (gzip, on demand)",
     "path": "dist/assets/PhoneNewProjectWindow-*.js",
-    "limit": "770 B",
+    "limit": "820 B",
     "gzip": true
   },
   {
@@ -895,7 +897,7 @@
   {
     "name": "Properties on a phone chunk (gzip, on demand)",
     "path": "dist/assets/propertiesSheet-*.js",
-    "limit": "9.65 kB",
+    "limit": "9.7 kB",
     "gzip": true
   },
   {
@@ -1609,6 +1611,7 @@
       "!dist/assets/GuestRow-*.css",
       "!dist/assets/GuestSheet-*.css",
       "!dist/assets/campaignParts-*.css",
+      "!dist/assets/countParts-*.css",
       "!dist/assets/PostFeed-*.css",
       "!dist/assets/filmRows-*.css",
       "!dist/assets/typeViews-*.css",
@@ -1747,7 +1750,7 @@
   {
     "name": "Where each type's parts are chunk (gzip, on demand)",
     "path": "dist/assets/partsOfTypes-*.js",
-    "limit": "830 B",
+    "limit": "1.1 kB",
     "gzip": true
   },
   {
@@ -1940,6 +1943,24 @@
     "name": "Find in project's styles (gzip, on demand)",
     "path": "dist/assets/findParts-*.css",
     "limit": "1.2 kB",
+      "gzip": true
+    },
+    {
+    "name": "A count's page chunk (gzip, on demand)",
+    "path": "dist/assets/countParts-*.js",
+    "limit": "8.7 kB",
+    "gzip": true
+  },
+  {
+    "name": "A count's records and its Help chunk (gzip, on demand)",
+    "path": "dist/assets/count-*.js",
+    "limit": "2.6 kB",
+    "gzip": true
+  },
+  {
+    "name": "A count's styles (gzip, on demand)",
+    "path": "dist/assets/countParts-*.css",
+    "limit": "2.5 kB",
     "gzip": true
   }
 ]

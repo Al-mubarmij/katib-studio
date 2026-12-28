@@ -50,6 +50,8 @@ const ON_DEMAND: readonly { surface: string; module: string; row: string | null 
   { surface: 'the Campaign’s records', module: 'packages/packs/src/campaign.ts', row: "The Campaign's records chunk (gzip, on demand)" },
   { surface: 'the Campaign’s Calendar', module: 'apps/studio/src/pages/editor/calendar/campaignParts.ts', row: "The Campaign's Calendar chunk (gzip, on demand)" },
   { surface: 'the podcast’s records', module: 'packages/packs/src/podcast.ts', row: "The podcast's records chunk (gzip, on demand)" },
+  { surface: 'a count’s records', module: 'packages/packs/src/count.ts', row: "A count's records and its Help chunk (gzip, on demand)" },
+  { surface: 'a count’s page', module: 'apps/studio/src/pages/editor/count/countParts.ts', row: "A count's page chunk (gzip, on demand)" },
   { surface: 'the podcast’s parts', module: 'apps/studio/src/pages/editor/podcast/podcastParts.ts', row: "The podcast's parts chunk (gzip, on demand)" },
   // Answers to a page, for every type (ADR 0259 point 3), and joining two sections.
   { surface: 'answers to a page', module: 'apps/studio/src/pages/editor/answers/answerParts.ts', row: 'Answers to a page chunk (gzip, on demand)' },
@@ -889,7 +891,7 @@ describe('the startup path holds only what a writer needs before choosing anythi
     const css = budget.find((entry) => entry.name === 'every CSS file (gzip)')
     const cssPaths = Array.isArray(css?.path) ? css.path : [css?.path]
     expect(cssPaths[0], 'the CSS total must sum every built stylesheet').toBe('dist/assets/*.css')
-    const lateStyles = ["Find in project's styles (gzip, on demand)", "Answers' styles (gzip, on demand)", "The Calendar's styles (gzip, on demand)", "What types' views share, styles (gzip, on demand)", "The podcast's styles (gzip, on demand)", 'The pane a type shows its own things in, styles (gzip, on demand)', 'A post as its feed draws it, styles (gzip, on demand)', "A post's slides, shots and stories on the page, styles (gzip, on demand)", "A guest in an episode's rows, styles (gzip, on demand)", "The guest's sheet, styles (gzip, on demand)", "The run of show's styles (gzip, on demand)"]
+    const lateStyles = ["Find in project's styles (gzip, on demand)", "Answers' styles (gzip, on demand)", "The Calendar's styles (gzip, on demand)", "What types' views share, styles (gzip, on demand)", "The podcast's styles (gzip, on demand)", 'The pane a type shows its own things in, styles (gzip, on demand)', 'A post as its feed draws it, styles (gzip, on demand)', "A post's slides, shots and stories on the page, styles (gzip, on demand)", "A guest in an episode's rows, styles (gzip, on demand)", "The guest's sheet, styles (gzip, on demand)", "The run of show's styles (gzip, on demand)", "A count's styles (gzip, on demand)"]
     const styles = budget.filter(({ name }) => lateStyles.includes(name))
     expect(styles.map(({ limit }) => Boolean(limit))).toEqual(lateStyles.map(() => true))
     const phonePaths = [...(Array.isArray(phone?.path) ? phone.path : [phone?.path]), ...styles.map(({ path }) => path)]

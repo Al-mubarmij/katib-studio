@@ -20,8 +20,9 @@ import { buildMenus, type CommandContext } from './commands'
  *    stored type, and every project whose stored id belongs to a pack that is not
  *    installed, resolves to it. Deleting it would orphan them.
  *
- * Which leaves three rows: **YouTube video**, **Campaign** (ADR 0158, roadmap row 0 —
- * the first production kind that is not a video) and **Podcast** (ADR 0238). That is a real state of the product,
+ * Which leaves four rows: **YouTube video**, **Campaign** (ADR 0158, roadmap row 0 —
+ * the first production kind that is not a video), **Podcast** (ADR 0238) and **Count it yourself**
+ * (ADR 0261, under Start from material). That is a real state of the product,
  * not a placeholder, and it is pinned here in both directions — a type quietly un-hidden
  * turns up in the offer and fails, and a type quietly hidden disappears from it and fails.
  * The list grows when the next production kind ships; growing it means changing this one
@@ -37,6 +38,7 @@ const OFFERED = [
   { id: 'project.long-video', label: 'YouTube video' },
   { id: 'project.campaign', label: 'Campaign' },
   { id: 'project.podcast', label: 'Podcast' },
+  { id: 'project.count', label: 'Count it yourself' },
 ]
 
 function ctx(overrides: Partial<CommandContext> = {}): CommandContext {
@@ -105,7 +107,7 @@ function fileMenu(context: CommandContext) {
 }
 
 describe('New project offers exactly the non-hidden types', () => {
-  it('offers three production kinds today, and names them', () => {
+  it('offers four kinds today, and names them', () => {
     expect(listOfferedProjectTypes().map((type) => ({ id: type.id, label: type.label }))).toEqual(
       OFFERED,
     )

@@ -10,6 +10,8 @@
     "./pagesTogether": "./src/pagesTogether.ts",
     "./deleteForGood": "./src/deleteForGood.ts",
     "./materialWordsOnPages": "./src/materialWordsOnPages.ts",
+    "./count": "./src/count.ts",
+    "./broughtList": "./src/broughtList.ts",
     "./copyScaffolds": "./src/copyScaffolds.ts",
     "./askedQuestions": "./src/askedQuestions.ts",
     "./episodes": "./src/episodes.ts",

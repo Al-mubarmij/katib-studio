@@ -2078,6 +2078,35 @@ export function InspectorTab({
   const { activeDocument } = useStudio()
   const Facts = useTypeFacts()
   if (Facts) return <div className="ed-insp"><Facts /></div>
+  const documentCard = (
+    <section className="ed-insp-card" aria-label="Document">
+      <h3 className="w-card-title ed-insp-card-title">Document</h3>
+      <Row label="Format">{format?.label ?? 'Document'}</Row>
+      {/* A Format with stages of its own says where a piece stands by them (ADR 0238). */}
+      {format?.stages ? null : (
+        <div className="ed-insp-row">
+          <span className="w-label ed-insp-key">Status</span>
+          <ChipRadioGroup
+            legend="Status"
+            name="doc-status"
+            options={statuses.map((s) => ({ id: s, label: capitalize(s) }))}
+            value={status}
+            onChange={onSetStatus}
+            writes
+          />
+        </div>
+      )}
+      <TypeRows at="document" section={section} tempo={tempo} />
+      {format?.ownPage ? null : <Row label="Length">{readout}</Row>}
+      <ImportFactRow />
+      <TwoClocksRow />
+      <TargetGroup />
+      <Row label="Created">{when(createdAt, DAY_AND_TIME, '—')}</Row>
+      <Row label="Updated">{when(updatedAt, DAY_AND_TIME, '—')}</Row>
+    </section>
+  )
+  // A page of the Format's own has no part to say anything of (ADR 0261).
+  if (format?.ownPage) return <div className="ed-insp">{documentCard}</div>
   const row = section && activeDocument && rowAs(section, activeDocument.sections, format)
   // What a control says it acts on: a numbered row by its number, not by the word all of them have.
   const named = row ? { ...section, title: partTitle(section, activeDocument.sections, format) } : section
@@ -2142,31 +2171,7 @@ export function InspectorTab({
         onRevealed={onHeldBeatsRevealed}
       />
 
-      <section className="ed-insp-card" aria-label="Document">
-        <h3 className="w-card-title ed-insp-card-title">Document</h3>
-        <Row label="Format">{format?.label ?? 'Document'}</Row>
-        {/* A Format with stages of its own says where a piece stands by them (ADR 0238). */}
-        {format?.stages ? null : (
-          <div className="ed-insp-row">
-            <span className="w-label ed-insp-key">Status</span>
-            <ChipRadioGroup
-              legend="Status"
-              name="doc-status"
-              options={statuses.map((s) => ({ id: s, label: capitalize(s) }))}
-              value={status}
-              onChange={onSetStatus}
-              writes
-            />
-          </div>
-        )}
-        <TypeRows at="document" section={section} tempo={tempo} />
-        <Row label="Length">{readout}</Row>
-        <ImportFactRow />
-        <TwoClocksRow />
-        <TargetGroup />
-        <Row label="Created">{when(createdAt, DAY_AND_TIME, '—')}</Row>
-        <Row label="Updated">{when(updatedAt, DAY_AND_TIME, '—')}</Row>
-      </section>
+      {documentCard}
     </div>
   )
 }

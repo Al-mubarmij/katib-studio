@@ -7,6 +7,7 @@
  *  · A card of the project types, 16px under the bar and with no heading over it (the rows say
  *    what they are), one row each: the type's name, and under it its one line from the pack; the
  *    chosen one ticked. The first is chosen as the window opens, as on the desk.
+ *  · A second card, headed, of the kinds that start from something the writer has (ADR 0261).
  *  · A card with one row, "Language", its value trailing (the writer's last choice on this
  *    device, or "Automatic" before any); a tap pushes File ▸ Language's rows as an option list
  *    inside the window, with Back, and a tap on one chooses it and comes back.
@@ -23,11 +24,13 @@ import { Sheet } from '@/shared/phone/Sheet'
 import { ChoiceRow, OptionList } from '@/shared/phone/controls'
 import { backTo } from '@/shared/phone/phoneWords'
 import { ListGroup } from '@/shared/phone/rows'
-import { NEW_PROJECT_TITLE, useNewProject } from './NewProjectWindow'
+import { FROM_MATERIAL, inGroups, NEW_PROJECT_TITLE, useNewProject } from './NewProjectWindow'
 
 export default function PhoneNewProjectWindow() {
   const { open, close, types, typeId, setTypeId, language, choose, create } = useNewProject()
   const [choosingLanguage, setChoosingLanguage] = useState(false)
+  const { pieces, fromMaterial } = inGroups(types)
+  const option = ({ id, label, blurb }: (typeof types)[number]) => ({ id, label, help: blurb })
   return (
     <Sheet
       open={open}
@@ -52,12 +55,8 @@ export default function PhoneNewProjectWindow() {
         />
       ) : (
         <>
-          <OptionList
-            legend="Project type"
-            options={types.map((type) => ({ id: type.id, label: type.label, help: type.blurb }))}
-            value={typeId}
-            onChoose={(id) => setTypeId(id)}
-          />
+          <OptionList legend="Project type" options={pieces.map(option)} value={typeId} onChoose={(id) => setTypeId(id)} />
+          <OptionList legend={FROM_MATERIAL} headed options={fromMaterial.map(option)} value={typeId} onChoose={(id) => setTypeId(id)} />
           <ListGroup>
             <ChoiceRow label="Language" answer={language.label} onPress={() => setChoosingLanguage(true)} />
           </ListGroup>
