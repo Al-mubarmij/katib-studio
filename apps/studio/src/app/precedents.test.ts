@@ -480,6 +480,12 @@ const FROM_PATTERN: readonly string[] = [
   'pages/editor/calendar/DayField.tsx',
   'pages/editor/calendar/dayDrag.ts',
   'pages/editor/calendar/StartPostRow.tsx',
+  // The month one post under another, and one idea on several platforms (C10-9, ADR 0258), from
+  // `a-month-in-its-feed.md` and `one-idea-on-several-platforms.md`.
+  'pages/editor/calendar/MonthFeed.tsx',
+  'pages/editor/calendar/SameIdea.tsx',
+  'pages/editor/calendar/IdeaFacts.tsx',
+  'pages/editor/calendar/WholePost.tsx',
   // What goes on a sheet to post from (C10-7, ADR 0258), from `a-sheet-to-post-from.md`.
   'pages/editor/calendar/SheetChoices.tsx',
   // The studio's windows on a phone (ADR 0247 P1E; the phone design's Part 8), each its own

@@ -71,6 +71,10 @@ A Campaign could write a thread and a caption's lines, and nothing knew that a c
     - **An answer given in the studio moves the stage the same way,** when it is to the whole post. An editor's own moves it in the same act and the same Undo. A commenter may not write a stage, so theirs is moved by the studio of an editor: at once where one has the project open, or when one opens it next, by the same rules, once, with one version however many studios are there. It is no step of that editor's Undo. Deleting an answer moves nothing. An answer to one part of a post moves nothing, and neither does one given before 2026-12-28.
     - **Stored:** nothing for a link, and no table. A page of posts takes 500 answers. In a shared project a commenter's answer carries `RangeComment.awaitsStage` until an editor's studio has moved the stage by it, and that change takes it away.
 
+16. **One idea is read across its posts, and the month as its feed.** Both are ways to read; nothing is written, moved or stored in either.
+    - **Same idea** lays the posts that carry a pillar side by side, whole, in the order they go out, three at a time at the desk and one under another on a phone. Over them stand how many they are and every other page that carries the pillar, each a way to it: that is what goes when the idea is dropped. A page that carries two is under both. It opens from a post's facts and menu, from the pillar in the Message and from View, and closes to where it was opened from.
+    - **Feed** is the Calendar's other view: the posts of the month it shows, under their days, whole. Posts with no day are not in it.
+
 ## Units
 
 One commit each, with its log line and its walk in both languages at the desk, on a tablet and on a phone. The design's part f says what each one is checked on.
@@ -85,7 +89,8 @@ One commit each, with its log line and its walk in both languages at the desk, o
 | C10-6 | Point 13. **Landed 2026-12-27** |
 | C10-7 | Point 14. **Landed 2026-12-28.** The pages server is deployed before the app, with no migration |
 | C10-8 | Point 15. **Landed 2026-12-28.** The pages server is deployed before the app, with no migration |
-| C10-9 | Profile, Replies, the creator's page, Same idea, Feed |
+| C10-9a | Point 16. **Landed 2026-12-28** |
+| C10-9b to C10-9d | Profile, Replies, the creator's page |
 | C10-10 | The real picture |
 
 Find in project comes before the posting sheet, unlike the design's order: it serves every project and depends on nothing after the month.

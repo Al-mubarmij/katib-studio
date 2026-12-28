@@ -27,6 +27,8 @@ interface PostFeedProps {
   frame: PreviewFrame & { post: PostFrame }
   /** The part of the page that is selected: a carousel's slide or a film's shot is the one that shows. */
   section?: string | null
+  /** Read as a follower reads it, all of it: nothing folded, no count of the room left, and nothing moved. */
+  whole?: boolean
   /** A slide pressed in the strip, or reached there by a key. */
   onPick?: (sectionId: string, how: 'press' | 'key') => void
 }
@@ -90,7 +92,7 @@ function useOpenSlide(slides: readonly Section[], section: string | null | undef
   }
 }
 
-export function PostFeed({ document, project, frame: { post }, section: selected, onPick }: PostFeedProps) {
+export function PostFeed({ document, project, frame: { post }, section: selected, onPick, whole = false }: PostFeedProps) {
   const out = asItGoesOut(document, project)
   const written = (roles: readonly string[]) => out.sections.filter(({ role, body }) => role !== undefined && roles.includes(role) && body.trim())
   const textOf = (section: Section | undefined) => section && postText(out, section)
@@ -101,9 +103,10 @@ export function PostFeed({ document, project, frame: { post }, section: selected
   const slot = formatFor(document.formatId)?.structureTemplate.find((one): one is RowSlot => one.rows !== undefined && one.role === post.slides)
   const slides = slot ? out.sections.filter(({ role }) => role === slot.role) : []
   const acts = useType()?.acts
-  const { open, onOpen } = useOpenSlide(slides, selected, () => acts?.caret()?.sectionId, onPick)
+  const fold = whole ? undefined : post.fold
+  const { open, onOpen } = useOpenSlide(slides, selected, () => (whole ? undefined : acts?.caret()?.sectionId), onPick)
   const side = sideOfRows(out, slides, 'ltr')
-  const caps = thread ? formatFor(document.formatId)?.structureTemplate : undefined
+  const caps = thread && !whole ? formatFor(document.formatId)?.structureTemplate : undefined
   const roomIn = (section: Section, cap: LengthCap | undefined) => cap && capSentence(countPasted(document, project, section, cap), cap.unit)
 
   const card = (section: Section | undefined, plate: boolean) => {
@@ -125,7 +128,7 @@ export function PostFeed({ document, project, frame: { post }, section: selected
         ) : (
           // `more` stands on the side the words begin; each line below has a direction of its own.
           <div className="feed-text" dir={sideOf(words)}>
-            <Words text={words} fold={post.fold} />
+            <Words text={words} fold={fold} />
           </div>
         )}
         {room ? <p className="w-meta feed-room">{room}</p> : null}
@@ -136,7 +139,7 @@ export function PostFeed({ document, project, frame: { post }, section: selected
     const words = textOf(posts[0])
     return (
       <div className="feed">
-        <Film document={out} project={project} film={post.film} caption={words && <Words text={words} fold={post.fold} />} section={selected ?? acts?.caret()?.sectionId} onPick={onPick} />
+        <Film document={out} project={project} film={post.film} caption={words && <Words text={words} fold={fold} />} section={selected ?? (whole ? undefined : acts?.caret()?.sectionId)} onPick={onPick} />
       </div>
     )
   }
@@ -145,7 +148,7 @@ export function PostFeed({ document, project, frame: { post }, section: selected
     <div className="feed">
       {thread && posts.length > 0 ? posts.map((section) => card(section, false)) : card(posts[0], plate)}
       {slot && slides.length > 1 ? (
-        <SlideStrip slides={slides} open={open} side={side} word={slot.label} many={slot.rows.many} onOpen={onOpen} onMove={(from, to) => acts?.moveSection(slides[from]!.id, slides[to]!.id)} />
+        <SlideStrip slides={slides} open={open} side={side} word={slot.label} many={slot.rows.many} onOpen={onOpen} onMove={whole ? undefined : (from, to) => acts?.moveSection(slides[from]!.id, slides[to]!.id)} />
       ) : null}
     </div>
   )

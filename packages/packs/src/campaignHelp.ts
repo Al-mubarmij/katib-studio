@@ -27,6 +27,15 @@ export const CALENDAR_HELP: HelpPage = {
           phone: { note: 'In the Message, open a pillar’s own menu and tap Start post. The post opens empty, with the pillar as its idea.' },
         },
         {
+          term: 'Same idea',
+          note: 'Every post that carries a pillar, side by side, each as its platform shows it, and the other pages that carry it by name. Press it in the Inspector of a post or of the pillar.',
+          phone: { note: 'Every post that carries a pillar, each as its platform shows it, and the other pages that carry it by name. Tap it in the post’s More or the pillar’s own menu.' },
+        },
+        {
+          term: 'Feed',
+          note: 'At the top of the Calendar, Month turns to Feed: the posts of the month one under another, whole, in the order they go out.',
+        },
+        {
           term: 'Move',
           note: 'Drag a post to another day, or down to No day yet. With the keyboard, the arrow keys go from day to day and post to post, Alt and an arrow moves the post, and Return opens it. Undo puts it back.',
           phone: { note: 'Hold a post and carry it to a day, or let go and tap Move to….' },

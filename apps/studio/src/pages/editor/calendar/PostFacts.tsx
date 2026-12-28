@@ -54,6 +54,13 @@ function DeskRows({ month, post }: { month: Month; post: Post }) {
           ))}
         </select>
       </Row>
+      {post.idea !== null ? (
+        <Row label="">
+          <button type="button" className="ed-control" onClick={() => month.sameIdea(post.idea!)}>
+            Same idea
+          </button>
+        </Row>
+      ) : null}
       <Row label="Stage" htmlFor={`${id}-stage`}>
         <StageSelect id={`${id}-stage`} stages={POST_STAGES} value={post.stage.id} onChoose={acts.stage} />
       </Row>

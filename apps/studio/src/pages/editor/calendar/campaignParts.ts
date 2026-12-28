@@ -4,6 +4,8 @@ import { CalendarView } from './CalendarView'
 import { commands } from './commands'
 import { CopyRow, CountsRow, LayoutRow, pane, shotPage, ShotRow } from './feed'
 import { filmRows } from './filmRows'
+import { IdeaFacts } from './IdeaFacts'
+import { SAME_IDEA } from './month'
 import { PostFacts, PostRows } from './PostFacts'
 import { readout, row } from './rowActs'
 import { slideRows } from './slideRows'
@@ -13,6 +15,7 @@ import { StartPostRow } from './StartPostRow'
 export const PARTS: TypeParts = {
   views: {
     'type.calendar': { title: 'Calendar', View: CalendarView, Facts: PostFacts },
+    [SAME_IDEA]: { title: 'Same idea', View: lazy(() => import('./SameIdea').then((m) => ({ default: m.SameIdea }))), Facts: IdeaFacts },
   },
   rows: [
     { at: 'section', Row: ShotRow },

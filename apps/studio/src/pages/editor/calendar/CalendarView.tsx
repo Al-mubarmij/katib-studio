@@ -38,6 +38,8 @@ import { postMenu } from './postMenu'
 import { greyed, kindRows, newPost } from './startPost'
 import './calendar.css'
 
+/** The month as its feed, fetched when it is first turned to. */
+const MonthFeed = lazy(() => import('./MonthFeed').then((m) => ({ default: m.MonthFeed })))
 const PhoneCalendar = lazy(() => import('./PhoneCalendar').then((m) => ({ default: m.PhoneCalendar })))
 
 /** How many posts a day shows before the rest are a count, which takes the place of one. */
@@ -72,6 +74,7 @@ function DeskCalendar() {
   const month = useMonth()
   const edits = useWrites()
   const { look, see, words, ready } = month
+  const feed = look.as === 'feed'
   const root = useRef<HTMLDivElement>(null)
   const port = useRef<HTMLDivElement>(null)
   const [menu, setMenu] = useState<Menu | null>(null)
@@ -96,7 +99,7 @@ function DeskCalendar() {
   }
   const { drag } = useDayDrag({
     root,
-    movable: edits.limit === null,
+    movable: edits.limit === null && !feed,
     scroller: () => port.current,
     onDrop: (id, to) => {
       const post = month.posts.find((one) => one.id === id)
@@ -149,7 +152,7 @@ function DeskCalendar() {
       }
       return
     }
-    if (event.metaKey || event.ctrlKey || event.shiftKey) return
+    if (event.metaKey || event.ctrlKey || event.shiftKey || (feed && event.key !== 'Enter')) return
     const post = shown.find(({ id }) => id === at.dataset.post)
     if (!post || post.day !== null) {
       const { day } = current
@@ -196,7 +199,7 @@ function DeskCalendar() {
     openMenu(card.dataset.post!, event.clientX === 0 && event.clientY === 0 ? { x: box.left, y: box.bottom } : { x: event.clientX, y: event.clientY })
   }
 
-  const counts = countsOf(shown)
+  const counts = countsOf(feed ? shown.filter(({ day }) => day !== null && monthOf(day) === month.month) : shown)
   const undated = on(null)
   const card = (post: Post, tabbed: boolean) => (
     <Card
@@ -230,6 +233,10 @@ function DeskCalendar() {
                 </Turn>
               </span>
             </h1>
+            <select className="ed-control" aria-label="Month or Feed" value={look.as} onChange={(event) => see({ as: event.target.value as typeof look.as })}>
+              <option value="month">Month</option>
+              <option value="feed">Feed</option>
+            </select>
             <select className="ed-control" aria-label="Platform" value={look.platform ?? ''} onChange={(event) => see({ platform: event.target.value || null })}>
               <option value="">All platforms</option>
               {POST_PLATFORMS.map(({ id, label }) => (
@@ -259,77 +266,83 @@ function DeskCalendar() {
               {counts.slice(1).map((count) => ` · ${count}`)}
             </p>
           ) : null}
-          <div className="cal-grid" role="grid" aria-label={words.month(month.month)} dir={words.rtl ? 'rtl' : 'ltr'}>
-            <div className="cal-week cal-week--names" role="row">
-              {weeks[0]!.map((day) => (
-                <span key={day} role="columnheader" className="w-label cal-name">
-                  {words.weekday(day)}
-                </span>
-              ))}
-            </div>
-            {weeks.map((week) => (
-              <div key={week[0]} className="cal-week" role="row">
-                {week.map((day, index) => {
-                  const posts = on(day)
-                  const all = look.day === day
-                  const visible = visibleOf(posts.length, all)
-                  const outside = monthOf(day) !== month.month
-                  const note = month.notes[day]
-                  const here = current.day === day
-                  const named = day.endsWith('-01') || (outside && index === 0 && day < month.month)
-                  return (
-                    <div
-                      key={day}
-                      role="gridcell"
-                      data-day={day}
-                      tabIndex={here && current.post === null ? 0 : -1}
-                      aria-label={[words.day(day), note, countsOf(posts)[0]].filter(Boolean).join(', ')}
-                      aria-current={day === month.today ? 'date' : undefined}
-                      className={cn('cal-day', outside && 'is-outside', drag && drag.over === day && 'is-over')}
-                      onFocus={({ target }) => target.matches('[data-day], [data-post]') && setStop({ day, post: target.dataset.post ?? null })}
-                    >
-                      <div className="cal-day__head">
-                        <span className={cn('w-meta cal-number', named && 'is-named', day === month.today && 'is-today')}>{named ? words.short(day) : words.number(day)}</span>
-                        {noting === day ? (
-                          <NoteField
-                            note={note ?? ''}
-                            label={`Note on ${words.day(day)}`}
-                            onDone={(typed) => {
-                              setNoting(null)
-                              if (typed !== null) month.note(day, typed)
-                              go({ day, post: null })
-                            }}
-                          />
-                        ) : note ? (
-                          <button type="button" tabIndex={-1} className="w-meta cal-note" {...autoDir(note)} {...edits.press(() => setNoting(day))}>
-                            {note}
+          {feed ? (
+            <Suspense fallback={null}>{ready ? <MonthFeed key={month.month} month={month} onPress={(id) => see({ selected: id })} /> : null}</Suspense>
+          ) : (
+            <div className="cal-grid" role="grid" aria-label={words.month(month.month)} dir={words.rtl ? 'rtl' : 'ltr'}>
+              <div className="cal-week cal-week--names" role="row">
+                {weeks[0]!.map((day) => (
+                  <span key={day} role="columnheader" className="w-label cal-name">
+                    {words.weekday(day)}
+                  </span>
+                ))}
+              </div>
+              {weeks.map((week) => (
+                <div key={week[0]} className="cal-week" role="row">
+                  {week.map((day, index) => {
+                    const posts = on(day)
+                    const all = look.day === day
+                    const visible = visibleOf(posts.length, all)
+                    const outside = monthOf(day) !== month.month
+                    const note = month.notes[day]
+                    const here = current.day === day
+                    const named = day.endsWith('-01') || (outside && index === 0 && day < month.month)
+                    return (
+                      <div
+                        key={day}
+                        role="gridcell"
+                        data-day={day}
+                        tabIndex={here && current.post === null ? 0 : -1}
+                        aria-label={[words.day(day), note, countsOf(posts)[0]].filter(Boolean).join(', ')}
+                        aria-current={day === month.today ? 'date' : undefined}
+                        className={cn('cal-day', outside && 'is-outside', drag && drag.over === day && 'is-over')}
+                        onFocus={({ target }) => target.matches('[data-day], [data-post]') && setStop({ day, post: target.dataset.post ?? null })}
+                      >
+                        <div className="cal-day__head">
+                          <span className={cn('w-meta cal-number', named && 'is-named', day === month.today && 'is-today')}>{named ? words.short(day) : words.number(day)}</span>
+                          {noting === day ? (
+                            <NoteField
+                              note={note ?? ''}
+                              label={`Note on ${words.day(day)}`}
+                              onDone={(typed) => {
+                                setNoting(null)
+                                if (typed !== null) month.note(day, typed)
+                                go({ day, post: null })
+                              }}
+                            />
+                          ) : note ? (
+                            <button type="button" tabIndex={-1} className="w-meta cal-note" {...autoDir(note)} {...edits.press(() => setNoting(day))}>
+                              {note}
+                            </button>
+                          ) : null}
+                          <button type="button" tabIndex={-1} className="cal-add" aria-label={`New post on ${words.day(day)}`} aria-haspopup="menu" {...edits.press((event) => openDayMenu(day, event.currentTarget.getBoundingClientRect()))}>
+                            <PlusIcon size={14} />
+                          </button>
+                        </div>
+                        {ready ? posts.slice(0, visible).map((post) => card(post, here && current.post === post.id)) : null}
+                        {posts.length > FULL ? (
+                          <button type="button" tabIndex={-1} className="w-meta cal-more" dir="ltr" aria-expanded={all} onClick={() => see({ day: all ? null : day })}>
+                            {all ? 'Less' : `${posts.length - visible} more`}
                           </button>
                         ) : null}
-                        <button type="button" tabIndex={-1} className="cal-add" aria-label={`New post on ${words.day(day)}`} aria-haspopup="menu" {...edits.press((event) => openDayMenu(day, event.currentTarget.getBoundingClientRect()))}>
-                          <PlusIcon size={14} />
-                        </button>
                       </div>
-                      {ready ? posts.slice(0, visible).map((post) => card(post, here && current.post === post.id)) : null}
-                      {posts.length > FULL ? (
-                        <button type="button" tabIndex={-1} className="w-meta cal-more" dir="ltr" aria-expanded={all} onClick={() => see({ day: all ? null : day })}>
-                          {all ? 'Less' : `${posts.length - visible} more`}
-                        </button>
-                      ) : null}
-                    </div>
-                  )
-                })}
-              </div>
-            ))}
-          </div>
+                    )
+                  })}
+                </div>
+              ))}
+            </div>
+          )}
         </div>
-        <section className={cn('cal-tray', drag && drag.over === null && 'is-over')} data-day="none" aria-label="No day yet">
-          <button type="button" className="cal-tray__head" aria-expanded={look.tray} onClick={() => see({ tray: !look.tray })}>
-            {look.tray ? <ChevronDownIcon size={14} /> : <ChevronRightIcon size={14} />}
-            No day yet
-            <span className="w-meta">{undated.length}</span>
-          </button>
-          {look.tray && undated.length > 0 ? <div className="cal-tray__posts" dir={words.rtl ? 'rtl' : 'ltr'}>{undated.map((post) => card(post, true))}</div> : null}
-        </section>
+        {feed ? null : (
+          <section className={cn('cal-tray', drag && drag.over === null && 'is-over')} data-day="none" aria-label="No day yet">
+            <button type="button" className="cal-tray__head" aria-expanded={look.tray} onClick={() => see({ tray: !look.tray })}>
+              {look.tray ? <ChevronDownIcon size={14} /> : <ChevronRightIcon size={14} />}
+              No day yet
+              <span className="w-meta">{undated.length}</span>
+            </button>
+            {look.tray && undated.length > 0 ? <div className="cal-tray__posts" dir={words.rtl ? 'rtl' : 'ltr'}>{undated.map((post) => card(post, true))}</div> : null}
+          </section>
+        )}
       </div>
       {drag && carried ? (
         <div className="cal-card cal-carried" aria-hidden="true" style={{ insetInlineStart: drag.x, insetBlockStart: drag.y }}>

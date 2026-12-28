@@ -27,12 +27,24 @@ _A pattern record (ADR 0237), written from `TEMPLATE.md` for social media in the
 ## Sizes, states and gestures
 
 - Three columns at a time on a desk, the rest by scrolling across. On a phone one under another.
-- Read only. A press on a post opens it.
+- Read only. A press on a post opens it. A film is stepped through and a carousel's slides turned in their place.
+- Every page of the project that carries the idea is named but the Message, which is where it is written. That is what goes when the idea is dropped.
 - A new post never copies the Message's words, proofs or notes.
 
 ## Differences
 
 | Element | Studio's words | Reason | Ruling |
 |---|---|---|---|
-| 1 | Start post | The object is a post. | C9, waits on the ADR this design proposes |
-| 2 | Same idea | The name of the view, on the post's Inspector and in View. | C9, waits on the ADR this design proposes |
+| 1 | Start post | The object is a post. | ADR 0258 |
+| 2 | Same idea | The name of the view: on a post's facts and in its menu, on a pillar of the Message, and in View. | ADR 0258 |
+| 2 | Same idea: | Before the idea's name, for a screen reader: the page is called that. | ADR 0046 |
+| 2 | Idea | The menu of the others, for a screen reader and on hover. | ADR 0046 |
+| 2 | Close | Back to where it was opened from. | ADR 0046 |
+| 2 | Open | Beside the idea's own words in the Inspector: to the pillar in the Message. | ADR 0258 |
+| 2 | Back | The same way back on a phone. | ADR 0247 |
+| 3 | [n] posts | How many carry it, before the pages that do. | ADR 0258 |
+| 3 | No day yet | A post with no day stands last, as on the Calendar. | ADR 0258 |
+| 3 | No posts carry this idea yet. | An idea nothing was made from. | ADR 0258 |
+| 3 | Untitled | A page with no title yet. | ADR 0039 |
+| 4 | · | Between them, in one line with the count, as the drawing has it. | ADR 0258 |
+| 4 | Pages | The name of their list on a phone, for a screen reader. | ADR 0046 |

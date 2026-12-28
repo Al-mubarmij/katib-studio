@@ -12,6 +12,7 @@ import { MESSAGE_PAGE, placeOf, POST_FORMATS, POST_PART_ROLES } from '@katib/pac
 import { formatFor } from '@katib/packs'
 import type { TypeParts } from '../typeParts'
 import { addTableRow } from './rowActs'
+import { toSameIdea } from './month'
 import { newPost } from './startPost'
 
 /** What these rows read of the registry's context (`app/commands.ts`). */
@@ -29,7 +30,27 @@ export const commands: NonNullable<TypeParts['commands']> = (acts, studio) => {
     const part = partIn(c)
     return part?.role === MESSAGE_PAGE.laneRole ? part : undefined
   }
+  /** The names a post carries, of which one is its pillar. */
+  const carried = () => studio().activeDocument?.sections.flatMap(({ threads }) => threads ?? []) ?? []
+  const same = { needs: 'view', label: 'Same idea', menu: ['View'], group: 'lenses' }
+  const on = (names: readonly string[]) => toSameIdea(acts, studio().activeProject?.id ?? null, names)
   return [
+    {
+      ...same,
+      id: 'type.document.idea',
+      visible: (c: Context) => acts.view === null && c.formatId !== null && placeOf(c.formatId) !== null,
+      enabled: () => carried().length > 0,
+      whyDisabled: () => 'This post has no idea yet.',
+      run: () => on(carried()),
+    },
+    {
+      ...same,
+      id: 'type.section.idea',
+      visible: (c: Context) => acts.view === null && c.formatId === MESSAGE_PAGE.id,
+      enabled: (c: Context) => Boolean(pillarIn(c)?.title.trim()),
+      whyDisabled: (c: Context) => (pillarIn(c) ? NAME_FIRST : 'Put the cursor in a pillar first.'),
+      run: (c: Context) => on([pillarIn(c)!.title.trim()]),
+    },
     ...POST_FORMATS.map(({ id, label }) => ({
       id: `type.new.${id}`,
       needs: 'edit',

@@ -45,7 +45,8 @@ import { MESSAGE_PAGE, placeOf, POST_FORMAT_IDS, POST_STAGES } from '@katib/pack
 import { infoNotice } from '@/features/session/notice'
 import { useStudio } from '@/features/session/StudioProvider'
 import { currentWindowClass } from '@/shared/useCompactShell'
-import { useType } from '../typeParts'
+import type { ProjectViewId } from '../projectTreeModel'
+import { useType, type TypeActs } from '../typeParts'
 import { changed, useHeldPages } from '../typeViews/heldPages'
 
 export interface Post {
@@ -90,9 +91,26 @@ export interface Look {
   day: Day | null
   /** The posts with no day are shown. */
   tray: boolean
+  /** The month as its days, or its posts one under another. */
+  as: 'month' | 'feed'
+  /** The idea Same idea is about, by the names one post carries, and what it was opened from. */
+  same: { names: readonly string[]; from: ProjectViewId | null }
 }
-const FRESH: Look = { month: null, platform: null, idea: null, selected: null, day: null, tray: false }
+const FRESH: Look = { month: null, platform: null, idea: null, selected: null, day: null, tray: false, as: 'month', same: { names: [], from: null } }
 let look: { projectId: string | null; now: Look } = { projectId: null, now: FRESH }
+const seenIn = (projectId: string | null): Look => (look.projectId === projectId ? look.now : FRESH)
+const seeIn = (projectId: string | null, next: Partial<Look>) => {
+  look = { projectId, now: { ...seenIn(projectId), ...next } }
+  changed()
+}
+
+/** The view that lays out what carries an idea. */
+export const SAME_IDEA = 'type.idea'
+/** To what carries the first of these names that is a pillar, and back from there to what is open now. */
+export function toSameIdea(acts: Pick<TypeActs, 'view' | 'showView'>, projectId: string | null, names: readonly string[]) {
+  seeIn(projectId, { same: { names, from: acts.view === SAME_IDEA ? seenIn(projectId).same.from : acts.view } })
+  acts.showView(SAME_IDEA)
+}
 
 /** Where the last post moved from. */
 let lastMove: { projectId: string | null; id: string; from: Day | null; to: Day | null } | null = null
@@ -108,11 +126,8 @@ export function useMonth() {
   const { activeProject, changeProject, projectLanguage, openDocument, showNotice, unsaved } = useStudio()
   const acts = useType()?.acts
   const { projectId, openId, pages, ready, change } = useHeldPages(isHeld)
-  const seen = look.projectId === projectId ? look.now : FRESH
-  const see = (next: Partial<Look>) => {
-    look = { projectId, now: { ...(look.projectId === projectId ? look.now : FRESH), ...next } }
-    changed()
-  }
+  const seen = seenIn(projectId)
+  const see = (next: Partial<Look>) => seeIn(projectId, next)
 
   const ideas = useMemo(() => [...new Set(pages.filter(({ formatId }) => formatId === MESSAGE_PAGE.id).flatMap(ideasIn))], [pages])
   const posts = useMemo<Post[]>(
@@ -160,6 +175,8 @@ export function useMonth() {
   return {
     /** Every post has been read. */
     ready,
+    /** The project as it goes out with a post: its numerals. */
+    project: activeProject,
     posts,
     ideas,
     words,
@@ -182,6 +199,8 @@ export function useMonth() {
       else if (id === openId) acts?.showView(null)
       else void openDocument(id)
     },
+    /** What else carries a post's idea. */
+    sameIdea: (idea: string) => acts && toSameIdea(acts, projectId, [idea]),
     note: (day: Day, note: string) => changeProject((project) => withDayNote(project, day, note)),
     setWeekStarts: (starts: WeekStart | null) => changeProject((project) => withWeekStarts(project, starts)),
     setTimeZone: (zone: string | null) => changeProject((project) => withTimeZone(project, zone)),

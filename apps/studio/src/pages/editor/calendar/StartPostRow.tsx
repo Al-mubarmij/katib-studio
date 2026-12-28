@@ -9,6 +9,7 @@ import { useType, type TypeRowProps } from '../typeParts'
 import { Row } from '../typeViews/facts'
 import { MenuButton } from '../typeViews/MenuButton'
 import { NAME_FIRST } from './commands'
+import { toSameIdea } from './month'
 import { kindRows, newPost } from './startPost'
 
 export function StartPostRow({ format, section, push }: TypeRowProps) {
@@ -17,15 +18,24 @@ export function StartPostRow({ format, section, push }: TypeRowProps) {
   if (push || !section || format.id !== MESSAGE_PAGE.id || section.role !== format.laneRole) return null
   const idea = section.title.trim()
   return (
-    <Row label="Post">
+    <>
+      <Row label="Post">
+        {idea ? (
+          <MenuButton name="Start post" items={() => kindRows((formatId) => acts && void newPost(studio, acts.goToSection, formatId, { idea }))}>
+            Start post
+            <ChevronDownIcon size={14} />
+          </MenuButton>
+        ) : (
+          <span className="w-meta ed-insp-val">{NAME_FIRST}</span>
+        )}
+      </Row>
       {idea ? (
-        <MenuButton name="Start post" items={() => kindRows((formatId) => acts && void newPost(studio, acts.goToSection, formatId, { idea }))}>
-          Start post
-          <ChevronDownIcon size={14} />
-        </MenuButton>
-      ) : (
-        <span className="w-meta ed-insp-val">{NAME_FIRST}</span>
-      )}
-    </Row>
+        <Row label="">
+          <button type="button" className="ed-control" onClick={() => acts && toSameIdea(acts, studio.activeProject?.id ?? null, [idea])}>
+            Same idea
+          </button>
+        </Row>
+      ) : null}
+    </>
   )
 }

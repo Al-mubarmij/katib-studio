@@ -6,7 +6,7 @@
  *
  * Precedent: `reference/patterns/a-month-of-posts.md` (step 5: a phone's day, tapped, and its list).
  */
-import { useRef, useState } from 'react'
+import { Suspense, lazy, useRef, useState } from 'react'
 import { addMonths, monthOf, weeksOf, type Day, type WeekStart } from '@katib/core/posts'
 import { POST_PLATFORMS } from '@katib/packs/posts'
 import { cn } from '@katib/ui'
@@ -30,6 +30,12 @@ import { postMenu } from './postMenu'
 import { greyed, kindRows, newPost } from './startPost'
 import './calendar.css'
 
+const MonthFeed = lazy(() => import('./MonthFeed').then((m) => ({ default: m.MonthFeed })))
+const AS = [
+  { id: 'month', label: 'Month' },
+  { id: 'feed', label: 'Feed' },
+] as const
+
 /** A day shows a dot for each of its posts, three at most. */
 const DOTS = 3
 
@@ -39,6 +45,7 @@ export function PhoneCalendar({ back }: { back: TopBarBack }) {
   const month = useMonth()
   const edits = useWrites()
   const { look, see, words, ready } = month
+  const feed = look.as === 'feed'
   const root = useRef<HTMLDivElement>(null)
   const [held, setHeld] = useState<{ post: Post; row: HTMLElement | null; x: number; y: number } | null>(null)
   const [prompt, setPrompt] = useState<{ post: Post; x: number; y: number } | null>(null)
@@ -59,7 +66,7 @@ export function PhoneCalendar({ back }: { back: TopBarBack }) {
   }
   const { drag } = useDayDrag({
     root,
-    movable: edits.limit === null,
+    movable: edits.limit === null && !feed,
     scroller: () => document.scrollingElement,
     onDrop: (id, to) => {
       const post = month.posts.find((one) => one.id === id)
@@ -106,46 +113,53 @@ export function PhoneCalendar({ back }: { back: TopBarBack }) {
       helpTopic="calendar"
     >
       <div ref={root} className="cal-phone">
-        <div className="cal-dots" dir={words.rtl ? 'rtl' : 'ltr'}>
-          <div className="cal-dots__week" aria-hidden="true">
-            {weeks[0]!.map((one) => (
-              <span key={one} className="w-meta cal-dots__name">
-                {words.weekday(one, true)}
-              </span>
+        {feed ? null : (
+          <div className="cal-dots" dir={words.rtl ? 'rtl' : 'ltr'}>
+            <div className="cal-dots__week" aria-hidden="true">
+              {weeks[0]!.map((one) => (
+                <span key={one} className="w-meta cal-dots__name">
+                  {words.weekday(one, true)}
+                </span>
+              ))}
+            </div>
+            {weeks.map((week) => (
+              <div key={week[0]} className="cal-dots__week">
+                {week.map((one) => {
+                  const posts = on(one)
+                  return (
+                    <button
+                      key={one}
+                      type="button"
+                      data-day={one}
+                      className={cn('cal-dot-day', monthOf(one) !== month.month && 'is-outside', one === month.today && 'is-today', one === day && 'is-shown', drag?.over === one && 'is-over')}
+                      aria-label={[words.day(one), month.notes[one], countsOf(posts)[0]].filter(Boolean).join(', ')}
+                      aria-pressed={one === day}
+                      aria-current={one === month.today ? 'date' : undefined}
+                      onClick={() => see({ day: one, month: monthOf(one) })}
+                    >
+                      {words.number(one)}
+                      <span className="cal-dot-day__dots" aria-hidden="true">
+                        {posts.slice(0, DOTS).map(({ id }) => (
+                          <span key={id} />
+                        ))}
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
             ))}
           </div>
-          {weeks.map((week) => (
-            <div key={week[0]} className="cal-dots__week">
-              {week.map((one) => {
-                const posts = on(one)
-                return (
-                  <button
-                    key={one}
-                    type="button"
-                    data-day={one}
-                    className={cn('cal-dot-day', monthOf(one) !== month.month && 'is-outside', one === month.today && 'is-today', one === day && 'is-shown', drag?.over === one && 'is-over')}
-                    aria-label={[words.day(one), month.notes[one], countsOf(posts)[0]].filter(Boolean).join(', ')}
-                    aria-pressed={one === day}
-                    aria-current={one === month.today ? 'date' : undefined}
-                    onClick={() => see({ day: one, month: monthOf(one) })}
-                  >
-                    {words.number(one)}
-                    <span className="cal-dot-day__dots" aria-hidden="true">
-                      {posts.slice(0, DOTS).map(({ id }) => (
-                        <span key={id} />
-                      ))}
-                    </span>
-                  </button>
-                )
-              })}
-            </div>
-          ))}
-        </div>
+        )}
         <div className="tv-phone__pickers">
+          <Picker label="Month or Feed" value={AS.find(({ id }) => id === look.as)!.label} rows={AS} onChoose={(id) => see({ as: id as typeof look.as })} />
           <Picker label="Platform" value={POST_PLATFORMS.find(({ id }) => id === look.platform)?.label ?? 'All platforms'} rows={[{ id: '', label: 'All platforms' }, ...POST_PLATFORMS]} onChoose={(id) => see({ platform: id || null })} />
           {month.ideas.length > 0 ? <Picker label="Idea" value={look.idea ?? 'All ideas'} rows={[{ id: '', label: 'All ideas' }, ...month.ideas.map((idea) => ({ id: idea, label: idea }))]} onChoose={(id) => see({ idea: id || null })} /> : null}
         </div>
-        {ready ? (
+        {ready && feed ? (
+          <Suspense fallback={null}>
+            <MonthFeed key={month.month} month={month} onPress={month.open} />
+          </Suspense>
+        ) : ready ? (
           <>
             {month.posts.length > 0 ? (
               <p className="w-meta tv-phone__counts">

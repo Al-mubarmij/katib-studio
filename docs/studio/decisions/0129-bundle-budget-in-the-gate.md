@@ -775,3 +775,9 @@ New row: `Command palette chunk` at **1.9 kB** (1.8 measured), outside `every JS
 ### Addendum, 2026-12-28: a Campaign's documents in Arabic get a file of their own (C9-13)
 
 The Arabic parts of the Campaign's ten documents took `The Campaign's records` past its 7.7 kB. They are in `campaignInArabic.ts` now, fetched with the records. New row: `A Campaign's documents in Arabic chunk` at **1.2 kB** (1,067 B measured), outside `every JS chunk`. The records are 7.17 kB. With the Message's own name in Arabic `every JS chunk` goes from **491** to **491.1 kB** (491.02), and `Dubbing script chunk`, whose file names one part more, from **1.8** to **1.85 kB** (1.81).
+
+### Addendum, 2026-12-28: Same idea and Feed (C10-9a, ADR 0258 point 16)
+
+No limit of the start or of a total moves: `every JS chunk` stands at 490.73 of 490.9 kB and `every CSS file` at 41 of 41. Each view is fetched when it is first turned to: `Same idea chunk` at **1.5 kB** (1.45 measured), `The month as its feed chunk` at **1.05 kB** (1.03), and what both draw a post with, `A post among others, whole chunk` at **0.5 kB** (487 B) with its styles at **0.8 kB** (740 B).
+
+Rows that move: the Campaign's Calendar from **12 kB** to **12.8 kB** (12.64), for the choice of view, the ways to Same idea and what the Inspector shows beside it; the Calendar on a phone from **3.05 kB** to **3.45 kB** (3.39); a post as its feed draws it from **3.1 kB** to **3.15 kB** (3.12); and the Campaign's posts, Help and Arabic from **9.4 kB** to **9.6 kB** (9.44).

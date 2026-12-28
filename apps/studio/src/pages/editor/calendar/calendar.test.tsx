@@ -16,8 +16,9 @@ import { rolesToChoose } from '../InspectorTab'
 import type { TypeActs } from '../typeParts'
 import { commands, NAME_FIRST } from './commands'
 import { calendarCsv, files, CALENDAR_FILE } from './monthFile'
-import { useMonth, type Month } from './month'
+import { toSameIdea, useMonth, type Month } from './month'
 import { kindRows, newPost } from './startPost'
+import { useIdea, type Idea } from './useIdea'
 
 class Documents implements DocumentRepository {
   readonly docs = new Map<string, StudioDocument>()
@@ -46,6 +47,7 @@ let root: Root
 let documents: Documents
 let latest: StudioValue
 let month: Month
+let idea: Idea
 const studio = () => latest
 const does = (act_: () => Promise<unknown> | void) =>
   act(async () => {
@@ -63,6 +65,7 @@ beforeEach(async () => {
   function Probe() {
     latest = useStudio()
     month = useMonth()
+    idea = useIdea()
     return null
   }
   root = createRoot(document.createElement('div'))
@@ -134,6 +137,33 @@ describe('a post started', () => {
     const [made] = posts()
     expect(made!.sections[0]).toMatchObject({ body: '', threads: ['Baked here'] })
     expect(month.posts).toMatchObject([{ idea: 'Baked here', place: 'X · Post', title: 'Untitled' }])
+  })
+})
+
+describe('same idea', () => {
+  it('has every post and page that carries it, in the order they go out, and not the Message it is written in', async () => {
+    const pillar = studio().activeDocument!.sections.find(({ role }) => role === MESSAGE_FORMAT.laneRole)!
+    const project = studio().activeProject!.id
+    await does(() => studio().editSection(pillar.id, { title: 'Baked here' }))
+    await does(() => void studio().changeDocument(studio().activeDocument!.id, (doc) => ({ ...doc, sections: [...doc.sections, { ...pillar, id: 'second', title: 'Two farms' }] })))
+    await does(() => studio().save())
+    await does(() => newPost(studio(), goTo, 'format.x-post', { day: '2027-03-14', idea: 'Two farms' }))
+    await does(() => newPost(studio(), goTo, 'format.instagram-post', { day: '2027-03-02', idea: 'Two farms' }))
+    await does(() => newPost(studio(), goTo, 'format.x-thread', { idea: 'Baked here' }))
+    // A page that is no post, and carries both: it is named under either.
+    await does(() => studio().createDocument('format.lines', project, undefined, (doc) => ({ ...doc, title: 'Lines', sections: doc.sections.map((one) => ({ ...one, threads: ['Baked here', 'Two farms'] })) })))
+    const showView = vi.fn()
+    await does(() => toSameIdea({ view: 'type.calendar', showView }, project, ['a keyword', 'Two farms']))
+    expect(showView).toHaveBeenCalledWith('type.idea')
+    expect(idea.idea).toBe('Two farms')
+    expect(idea.posts.map(({ day }) => day)).toEqual(['2027-03-02', '2027-03-14'])
+    expect(idea.others.map(({ title }) => title)).toEqual(['Lines'])
+    expect(idea.pillar?.section.title).toBe('Two farms')
+    await does(() => idea.choose('Baked here'))
+    expect(idea.posts.map(({ place }) => place)).toEqual(['X · Thread'])
+    expect(idea.others).toHaveLength(1)
+    // Where it was opened from is kept while the idea changes.
+    expect(month.look.same.from).toBe('type.calendar')
   })
 })
 

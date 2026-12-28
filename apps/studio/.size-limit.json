@@ -202,6 +202,9 @@
       "!dist/assets/campaignParts-*.js",
       "!dist/assets/asPasted-*.js",
       "!dist/assets/PostFeed-*.js",
+      "!dist/assets/WholePost-*.js",
+      "!dist/assets/SameIdea-*.js",
+      "!dist/assets/MonthFeed-*.js",
       "!dist/assets/FeedPane-*.js",
       "!dist/assets/PostCounts-*.js",
       "!dist/assets/filmRows-*.js",
@@ -1628,6 +1631,7 @@
       "!dist/assets/GuestSheet-*.css",
       "!dist/assets/campaignParts-*.css",
       "!dist/assets/PostFeed-*.css",
+      "!dist/assets/WholePost-*.css",
       "!dist/assets/filmRows-*.css",
       "!dist/assets/typeViews-*.css",
       "!dist/assets/AnsweredBy-*.css",
@@ -1641,7 +1645,7 @@
   {
     "name": "The Campaign's posts, Help and Arabic chunk (gzip, on demand)",
     "path": "dist/assets/posts-*.js",
-    "limit": "9.4 kB",
+    "limit": "9.6 kB",
     "gzip": true
   },
   {
@@ -1653,13 +1657,31 @@
   {
     "name": "The Campaign's Calendar chunk (gzip, on demand)",
     "path": "dist/assets/campaignParts-*.js",
-    "limit": "12 kB",
+    "limit": "12.8 kB",
     "gzip": true
   },
   {
     "name": "A post's words as they are pasted, and X's count chunk (gzip, on demand)",
     "path": "dist/assets/asPasted-*.js",
     "limit": "8.9 kB",
+    "gzip": true
+  },
+  {
+    "name": "The month as its feed chunk (gzip, on demand)",
+    "path": "dist/assets/MonthFeed-*.js",
+    "limit": "1.05 kB",
+    "gzip": true
+  },
+  {
+    "name": "Same idea chunk (gzip, on demand)",
+    "path": "dist/assets/SameIdea-*.js",
+    "limit": "1.5 kB",
+    "gzip": true
+  },
+  {
+    "name": "A post among others, whole chunk (gzip, on demand)",
+    "path": "dist/assets/WholePost-*.js",
+    "limit": "0.5 kB",
     "gzip": true
   },
   {
@@ -1678,6 +1700,12 @@
     "name": "A post's counts and Copy chunk (gzip, on demand)",
     "path": "dist/assets/PostCounts-*.js",
     "limit": "1.95 kB",
+    "gzip": true
+  },
+  {
+    "name": "A post among others, styles (gzip, on demand)",
+    "path": "dist/assets/WholePost-*.css",
+    "limit": "0.8 kB",
     "gzip": true
   },
   {
@@ -1743,7 +1771,7 @@
   {
     "name": "The Calendar on a phone chunk (gzip, on demand)",
     "path": "dist/assets/PhoneCalendar-*.js",
-    "limit": "3.05 kB",
+    "limit": "3.45 kB",
     "gzip": true
   },
   {
