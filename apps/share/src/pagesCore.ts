@@ -94,8 +94,8 @@ export interface ObjectStore {
   get(key: string): Promise<string | null>
   /** When it was last put, or null where there is none. */
   writtenAt(key: string): Promise<number | null>
-  /** Deleting a key that is already gone is a no-op, never an error (R2's own contract). */
-  delete(key: string): Promise<void>
+  /** All at once, at most a thousand. Deleting a key that is already gone is a no-op, never an error (R2's own contract). */
+  delete(keys: readonly string[]): Promise<void>
   /** A page's pictures (ADR 0258 point 4), each an object of its own. */
   putPicture(key: string, bytes: ArrayBuffer): Promise<void>
   getPicture(key: string): Promise<ArrayBuffer | null>
@@ -252,7 +252,7 @@ export class PagesCore {
     await this.store.recordCreation(from, hour)
     await this.objects.put(page.objectKey, html)
     const unnamed = (await this.objects.listUnder(picturesOf(page.id))).filter(({ key, putAt }) => now - putAt > PICTURE_UNNAMED_MS && !html.includes(key.slice(picturesOf(page.id).length)))
-    for (const { key } of unnamed) await this.objects.delete(key)
+    if (unnamed.length > 0) await this.objects.delete(unnamed.map(({ key }) => key))
     return { ok: true, writtenAt: toIso((await this.objects.writtenAt(page.objectKey)) ?? now) }
   }
 
@@ -283,10 +283,10 @@ export class PagesCore {
     return { ok: true }
   }
 
-  /** The page and its pictures. */
+  /** The page and its pictures, in one request: a request for each picture would end the night's purge at the number a Worker may make. */
   private async deleteObjects(page: PageRecord): Promise<void> {
-    await this.objects.delete(page.objectKey)
-    for (const { key } of await this.objects.listUnder(picturesOf(page.id))) await this.objects.delete(key)
+    const pictures = await this.objects.listUnder(picturesOf(page.id))
+    await this.objects.delete([page.objectKey, ...pictures.map(({ key }) => key)])
   }
 
   async takeBack(id: string, ownerKey: string): Promise<{ ok: true } | OwnerLookupFailure> {

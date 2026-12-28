@@ -245,8 +245,8 @@ export class R2ObjectStore implements ObjectStore {
     return (await this.bucket.head(key))?.uploaded.getTime() ?? null
   }
 
-  async delete(key: string): Promise<void> {
-    await this.bucket.delete(key)
+  async delete(keys: readonly string[]): Promise<void> {
+    await this.bucket.delete([...keys])
   }
 
   async putPicture(key: string, bytes: ArrayBuffer): Promise<void> {

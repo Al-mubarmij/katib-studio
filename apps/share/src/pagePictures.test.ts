@@ -95,4 +95,15 @@ describe('a page’s pictures (ADR 0258 point 4)', () => {
     await again.core.updatePage(again.id, again.ownerKey, `<img data-picture="${nameOf(two)}">`, 'ip')
     expect([...again.objects.pictures.keys()].map((key) => key.split('/').at(-1))).toEqual([nameOf(two)])
   })
+
+  it('go in one request with their page, however many there are', async () => {
+    const { core, id, ownerKey, objects, put, clock } = await page()
+    for (let at = 0; at < 12; at += 1) await put(jpeg(2_000, at))
+    expect(objects.pictures.size).toBe(12)
+    clock.advanceDays(8)
+    await core.runScheduledPurge()
+    expect([objects.pictures.size, objects.deletes]).toEqual([0, 1])
+    await core.takeBack(id, ownerKey)
+    expect(objects.deletes).toBe(2)
+  })
 })
