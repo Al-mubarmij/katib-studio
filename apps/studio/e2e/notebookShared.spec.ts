@@ -149,3 +149,46 @@ test('a note turned into a thread on one device is one on the other, and so is w
     server.close()
   }
 })
+
+/** A dead wifi: the browser says it is connected, and nothing it asks the server ever ends. */
+const noAnswers = (page: Page) => page.route(/share\.katibstudio\.com/, () => new Promise(() => {}))
+
+test('on a connection that never answers, the Notebook opens, signed out', async ({ page }) => {
+  await noAnswers(page)
+  await page.goto('/')
+  await page.getByRole('button', { name: /^Notebook/ }).click()
+  await expect(pageOf(page)).toBeFocused()
+  await typeLines(page, [NOTE.en.first])
+  await expect.poll(async () => (await notesKept(page)).map(({ title }) => title)).toEqual([NOTE.en.first])
+  await page.reload()
+  await expect(pageOf(page)).toContainText(NOTE.en.first)
+})
+
+test("on a connection that never answers, the account's Notebook opens from this device", async ({ browser, baseURL }) => {
+  const server = new ShareStandIn(baseURL)
+  server.person('ana')
+  const { context, page } = await deviceWith(browser, server, NOTE.ar.first)
+  try {
+    await signInWithCode(page, 'ana@example.com')
+    await expect.poll(() => notesKept(page), { timeout: 30_000 }).toEqual([])
+    await reloadInLibrary(page)
+    await page.getByRole('button', { name: 'Notebook, 1 note' }).click()
+    await expect(pageOf(page)).toContainText(NOTE.ar.first)
+    // Its copy on this device is written a moment after it opens.
+    await page.waitForTimeout(2000)
+
+    await noAnswers(page)
+    server.cut(context)
+    await page.reload()
+    await expect(pageOf(page)).toContainText(NOTE.ar.first, { timeout: 8000 })
+    await pageOf(page).locator('p').last().click()
+    await page.waitForTimeout(100)
+    await page.keyboard.type('!')
+    await expect(pageOf(page)).toContainText('!')
+    // Nothing of theirs was begun again as this device's own.
+    expect(await notesKept(page)).toEqual([])
+  } finally {
+    await context.close()
+    server.close()
+  }
+})

@@ -485,7 +485,7 @@
       "dist/assets/CommentCard-*.js",
       "dist/assets/SuggestionCard-*.js"
     ],
-    "limit": "7.6 kB",
+    "limit": "7.65 kB",
     "gzip": true
   },
   {
@@ -2031,7 +2031,7 @@
   {
     "name": "A creator's page for the folder chunk (gzip, on demand)",
     "path": "dist/assets/creatorFile-*.js",
-    "limit": "1.8 kB",
+    "limit": "1.85 kB",
     "gzip": true
   },
   {

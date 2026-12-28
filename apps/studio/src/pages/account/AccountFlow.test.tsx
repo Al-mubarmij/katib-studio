@@ -28,6 +28,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { StudioProvider, useStudio } from '@/features/session/StudioProvider'
 import { createMemoryStorage, type StudioStorage } from '@/shared/persistence/studioStorage'
 import { AccountProvider, useAccountContext } from '@/features/account/react/AccountContext'
+import { NO_ANSWER_MS } from '@/features/account/react/useAccountState'
 import { AccountCorner } from '@/features/account/react/AccountCorner'
 import { SignInWindow } from './SignInWindow'
 import { AccountWindow } from './AccountWindow'
@@ -1218,6 +1219,65 @@ describe('with no connection (S-12)', () => {
     })
     await until(() => document.querySelector('.acct-menu-name')?.textContent === 'Amina K.', "the server's answer")
     expect(await storage.sharedCopies.lastPerson()).toEqual({ ...AMINA, name: 'Amina K.' })
+  })
+
+  /** A dead wifi: the browser says it is connected and a request never ends. */
+  async function mountWithNoAnswer(server: FakeServer, storage: ReturnType<typeof createMemoryStorage>, silent: (path: string) => boolean) {
+    const answered = fakeFetch(server)
+    const held: { path: string; answer: () => void; fail: () => void }[] = []
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'], shouldAdvanceTime: true })
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: string, init?: RequestInit) => {
+        const path = new URL(input).pathname
+        if (!silent(path)) return answered(input, init)
+        return new Promise<Response>((resolve, reject) => held.push({ path, answer: () => void answered(input, init).then(resolve), fail: () => reject(new TypeError('Failed to fetch')) }))
+      }),
+    )
+    root = createRoot(container)
+    act(() => {
+      root!.render(
+        <StudioProvider storage={storage}>
+          <AccountProvider>
+            <Harness />
+          </AccountProvider>
+        </StudioProvider>,
+      )
+    })
+    await until(() => held.length > 0, 'the server asked')
+    return held
+  }
+
+  it('waits only so long for a server that does not answer, and takes its answer when it comes', async () => {
+    const storage = createMemoryStorage()
+    await storage.sharedCopies.rememberPerson({ ...AMINA })
+    const held = await mountWithNoAnswer({ ...OPEN, person: { ...AMINA, name: 'Amina K.' } }, storage, (path) => path === '/api/switch')
+    expect(latestAccount!.known).toBe(false)
+    await act(() => vi.advanceTimersByTimeAsync(NO_ANSWER_MS))
+    await until(() => latestAccount!.known, 'who is signed in')
+    expect(latestAccount!.status).toEqual({ kind: 'signed-in', person: AMINA })
+    expect(latestAccount!.offline).toBe(true)
+
+    held[0]!.answer()
+    await until(() => latestAccount!.status.kind === 'signed-in' && !latestAccount!.offline, "the server's answer")
+    expect(latestAccount!.status).toEqual({ kind: 'signed-in', person: { ...AMINA, name: 'Amina K.' } })
+  })
+
+  it('opens signed out after the same wait on a device nobody signed in on', async () => {
+    await mountWithNoAnswer({ ...OPEN }, createMemoryStorage(), (path) => path === '/api/switch')
+    await act(() => vi.advanceTimersByTimeAsync(NO_ANSWER_MS))
+    await until(() => latestAccount!.known, 'who is signed in')
+    expect(latestAccount!.status.kind).not.toBe('signed-in')
+  })
+
+  it('signs nobody out when the connection is lost between the two questions', async () => {
+    const storage = createMemoryStorage()
+    await storage.sharedCopies.rememberPerson({ ...AMINA })
+    const held = await mountWithNoAnswer({ ...OPEN, person: { ...AMINA } }, storage, (path) => path === '/api/auth/get-session')
+    held[0]!.fail()
+    await until(() => latestAccount!.known, 'who is signed in')
+    expect(latestAccount!.status).toEqual({ kind: 'signed-in', person: AMINA })
+    expect(latestAccount!.offline).toBe(true)
   })
 
   it('shows what it always has when no one was signed in here', async () => {

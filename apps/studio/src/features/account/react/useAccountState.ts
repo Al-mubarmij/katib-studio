@@ -29,6 +29,9 @@
  * person last signed in on this device (`device`, this device's record of them, kept beside
  * their copies of shared projects), so their copies open; `offline` says so, and the server is
  * asked again the moment the browser says the connection is back. Signing out forgets them.
+ * A server that does not answer at all, as on a dead wifi, is the same after `NO_ANSWER_MS`: a
+ * request like that ends by itself only after minutes, and the Notebook and the place the writer
+ * left wait to know who is signed in. Its answer still counts when it comes.
  *
  * AN INVITATION'S OPEN (PH-0, ADR 0247 point 10; `journeys/the-phone-wall.md`, step 2): the Open
  * lands on the project's link carrying its link, `&token=`, and spends nothing on the way, so a
@@ -119,6 +122,10 @@ export interface AccountState {
  *  the id of the person who signed out. */
 const SIGN_OUT_CHANNEL = 'katib-signed-out'
 
+/** How long the studio waits for the server to say who is signed in, before it opens as it does
+ *  with no connection. */
+export const NO_ANSWER_MS = 3000
+
 /** Tells this browser's other tabs that `userId` signed out. */
 function tellOtherTabs(userId: string): void {
   try {
@@ -208,50 +215,59 @@ export function useAccountState({
     }
   }, [notificationsLink, status.kind])
 
+  /** Opens as the person last signed in here, if any: no answer came (see the file head). */
+  const asLastHere = useCallback(async (isOver: () => boolean): Promise<boolean> => {
+    const person: DevicePerson | null = (await deviceRef.current?.lastPerson().catch(() => null)) ?? null
+    if (isOver() || !person) return false
+    setStatus({ kind: 'signed-in', person })
+    setOffline(true)
+    return true
+  }, [])
+
   const loadSession = useCallback(async () => {
     const { fetchSession } = await import('../accountClient')
     const person = await fetchSession(landing.current)
     landing.current = ''
+    if (person === undefined && (await asLastHere(() => false))) return
     setStatus(person ? { kind: 'signed-in', person } : { kind: 'signed-out' })
     setOffline(false)
     if (person) setLeftBy(null)
     if (person) void deviceRef.current?.rememberPerson(person).catch(() => {})
-  }, [])
+  }, [asLastHere])
 
-  /** Asks the server whether accounts are on, and who is signed in; with no answer at all, opens
-   *  as the person last signed in here, if any (see the file head). */
+  /** Asks the server whether accounts are on, and who is signed in. */
   const start = useCallback(async (isCancelled: () => boolean) => {
     const { fetchSwitch } = await import('../accountClient')
     const switchState = await fetchSwitch()
     if (isCancelled()) return
     setGoogle(switchState.google)
-    if (switchState.signIn === 'unreachable') {
-      const person: DevicePerson | null = (await deviceRef.current?.lastPerson().catch(() => null)) ?? null
-      if (isCancelled()) return
-      if (person) {
-        setStatus({ kind: 'signed-in', person })
-        setOffline(true)
-        return
-      }
-    }
+    if (switchState.signIn === 'unreachable' && ((await asLastHere(isCancelled)) || isCancelled())) return
     if (!preview && switchState.signIn !== 'open') {
       setStatus({ kind: 'hidden' })
       return
     }
-    setStatus({ kind: 'loading' })
+    // Whoever is signed in here stays so until the server says otherwise.
+    setStatus((now) => (now.kind === 'signed-in' ? now : { kind: 'loading' }))
     await loadSession()
-  }, [preview, loadSession])
+  }, [preview, asLastHere, loadSession])
 
   const startedRef = useRef(false)
   useEffect(() => {
     if (startedRef.current) return
     startedRef.current = true
     let cancelled = false
-    void start(() => cancelled).finally(() => setKnown(true))
+    let answered = false
+    const late = setTimeout(() => void asLastHere(() => cancelled || answered).then(() => setKnown(true)), NO_ANSWER_MS)
+    void start(() => cancelled).finally(() => {
+      answered = true
+      clearTimeout(late)
+      setKnown(true)
+    })
     return () => {
       cancelled = true
+      clearTimeout(late)
     }
-  }, [start])
+  }, [start, asLastHere])
 
   // The connection is back: the server is asked again, and the person is who it says.
   useEffect(() => {

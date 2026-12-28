@@ -76,13 +76,13 @@ describe('fetchSession', () => {
     expect(lastCall().url).toBe('https://share.katibstudio.com/api/auth/get-session')
   })
 
-  it('reads null for signed out, a bad answer or a network failure', async () => {
+  it('reads null for signed out or a bad answer, and undefined when no answer came', async () => {
     fetchMock.mockResolvedValue(jsonResponse(null))
     expect(await fetchSession()).toBeNull()
     fetchMock.mockResolvedValue(jsonResponse({}, 401))
     expect(await fetchSession()).toBeNull()
     fetchMock.mockRejectedValue(new Error('offline'))
-    expect(await fetchSession()).toBeNull()
+    expect(await fetchSession()).toBeUndefined()
   })
 })
 
