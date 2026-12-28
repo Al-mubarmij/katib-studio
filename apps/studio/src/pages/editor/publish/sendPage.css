@@ -1,7 +1,7 @@
 /*
- * Send a page (ADR 0235 L-2): its button on Hand off and its window, fetched with Hand off's
- * own chunk rather than with the editor's sheets (`EditorPage.tsx`), so the studio's start
- * carries none of it. The window's form and list are the Share window's
+ * Send a page (ADR 0235 L-2): its button on Hand off and its window. Both bring this file in
+ * themselves, so the window looks the same from a post, a guest or an answer as from Hand off,
+ * and the studio's start carries none of it. The window's form and list are the Share window's
  * (`features/sharing/sharing.css`); every rule here is scoped to this window's own classes, so
  * the Share window looks the same before and after this file has loaded.
  */

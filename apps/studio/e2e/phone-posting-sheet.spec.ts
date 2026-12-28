@@ -245,6 +245,8 @@ for (const language of LANGUAGES) {
     expect(await sideways(hala)).toBeLessThanOrEqual(0)
     await shot(hala, `${language}-window-phone`)
     await window.getByRole('button', { name: 'Create link' }).filter({ visible: true }).tap()
+    // Its own styles, though Hand off was never opened.
+    await expect(window.getByRole('button', { name: 'Copy link' }).first()).toHaveCSS('white-space', 'nowrap')
     const link = window.locator('.share-section .acct-value')
     await expect(link).toBeVisible()
     await expect(window.getByRole('button', { name: 'Update', exact: true })).toBeVisible()

@@ -32,6 +32,7 @@
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { HANDOFF_PAGE_LIMITS } from '@katib/core/handoffPage'
 import { autoDir } from '@katib/ui'
+import './sendPage.css'
 import { infoNotice } from '@/features/session/notice'
 import { useStudio } from '@/features/session/StudioProvider'
 import { useStudioStorage } from '@/shared/persistence/studioStorage'

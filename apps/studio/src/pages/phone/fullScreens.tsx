@@ -480,7 +480,7 @@ function VideoPreview({
     languageId,
     setLanguageId,
   } = preview
-  if (!(totalSeconds > 0)) return <p className="pv-none">{NOTHING_TO_PREVIEW}</p>
+  if (!(totalSeconds > 0)) return <p className="phone-window__empty">{NOTHING_TO_PREVIEW}</p>
 
   // The section the playhead is in: its row is marked, as the scrubber's played part ends in it.
   const lastIndex = chapters.length - 1

@@ -187,6 +187,8 @@ for (const language of LANGUAGES) {
       await window.getByLabel('For').fill(w.boss)
       await shot(noura, `${language}-send`)
       await window.getByRole('button', { name: 'Create link' }).click()
+      // Its own styles, though Hand off was never opened.
+      await expect(window.getByRole('button', { name: 'Copy link' }).first()).toHaveCSS('white-space', 'nowrap')
       const link = window.locator('.share-section .acct-value')
       await expect(link).toHaveText(new RegExp(`^${SERVER}/p/`))
       const url = (await link.textContent())!

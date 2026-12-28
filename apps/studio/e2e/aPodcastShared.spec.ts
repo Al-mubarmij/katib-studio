@@ -175,7 +175,8 @@ for (const language of LANGUAGES)
       // A commenter answers on the words, and the owner has it on their page.
       await episode.click()
       await expect(titles).toHaveCount(r.parts.length)
-      await words(1).selectText()
+      // A real press: words selected without one lose their selection when the page takes the focus.
+      await words(1).dblclick()
       await page.waitForTimeout(150)
       await page.keyboard.press('ControlOrMeta+Alt+m')
       const box = page.getByRole('textbox', { name: 'Comment' })

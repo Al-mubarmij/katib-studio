@@ -121,6 +121,8 @@ export async function makeLink(page: Page, language: Language): Promise<string> 
   await expect(window.getByLabel('Page', { exact: true })).toHaveValue('own')
   await window.getByLabel('For', { exact: true }).fill(DAY[language].reem)
   await window.getByRole('button', { name: 'Create link' }).click()
+  // Its own styles, though Hand off was never opened.
+  await expect(window.getByRole('button', { name: 'Copy link' }).first()).toHaveCSS('white-space', 'nowrap')
   const link = window.locator('.share-section .acct-value')
   await expect(link).toHaveText(new RegExp(`^${SERVER}/p/`))
   return (await link.textContent())!
