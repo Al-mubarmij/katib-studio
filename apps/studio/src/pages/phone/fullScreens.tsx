@@ -74,6 +74,8 @@ export interface LensScreenProps {
    *  (VD-9), and where that goes next. */
   rehearsing: boolean | RehearsalKind
   onRehearsal: (to: RehearsalMove) => void
+  /** Several pages read one after another, in the page's place. */
+  several?: ReadLenses.SeveralRead
   /** Back to the page, at the section handed where there is one (the one the read reached,
    *  or the ad's line tapped). */
   onDone: (sectionId: string | null) => void
@@ -180,9 +182,9 @@ function FootAct({
   )
 }
 
-function PrompterScreen({ from, rehearsing: asked, onRehearsal, onDone }: LensScreenProps) {
+function PrompterScreen({ from, several, rehearsing: asked, onRehearsal, onDone }: LensScreenProps) {
   const lenses = useLenses()
-  const prompter = lenses.usePrompter(true)
+  const prompter = lenses.usePrompter(true, several)
   const {
     blocks,
     currentSection,
@@ -196,6 +198,9 @@ function PrompterScreen({ from, rehearsing: asked, onRehearsal, onDone }: LensSc
     togglePlay,
     backToTop,
     jumpSection,
+    stop,
+    stops,
+    of,
     playAvailability,
     elapsed,
     remaining,
@@ -220,7 +225,7 @@ function PrompterScreen({ from, rehearsing: asked, onRehearsal, onDone }: LensSc
   // Playing, no bar (HIG: "Prioritize content by temporarily hiding toolbars"); a tap on the
   // text pauses and brings them back.
   const bars = !playing && countdown === null
-  const title = blocks[currentSection]?.header || (blocks.length > 0 ? 'Untitled section' : 'Teleprompter')
+  const title = blocks[several ? stops[stop]! : currentSection]?.header || (blocks.length > 0 ? 'Untitled section' : 'Teleprompter')
   const running = playing || countdown !== null
   return (
     <FullScreen label="Teleprompter" onLeave={leave} onEscape={rehearsing ? () => rehearsal.current?.close() : undefined} theme={readingTheme} className="phone-prompter">
@@ -234,7 +239,7 @@ function PrompterScreen({ from, rehearsing: asked, onRehearsal, onDone }: LensSc
           <div className="phone-prompter__top" hidden={!bars}>
             <TopBar
               title={title}
-              subtitle={blocks.length > 0 ? `Section ${Math.min(currentSection + 1, blocks.length)} of ${blocks.length}` : undefined}
+              subtitle={blocks.length > 0 ? `${several ? '' : 'Section '}${Math.min(stop + 1, stops.length)} of ${stops.length}` : undefined}
               lead={
                 <BarIconButton
                   label="Teleprompter settings"
@@ -256,7 +261,7 @@ function PrompterScreen({ from, rehearsing: asked, onRehearsal, onDone }: LensSc
                 <RestartIcon size={24} />
               </FootAct>
               <div className="phone-prompter__transport">
-                <FootAct label="Previous section" onPress={() => jumpSection(-1)} disabled={currentSection <= 0}>
+                <FootAct label={`Previous ${of}`} onPress={() => jumpSection(-1)} disabled={stop <= 0}>
                   <ChevronUpIcon size={24} />
                 </FootAct>
                 <Tooltip label={playAvailability.enabled ? (running ? 'Pause' : 'Play') : playAvailability.whyDisabled}>
@@ -272,9 +277,9 @@ function PrompterScreen({ from, rehearsing: asked, onRehearsal, onDone }: LensSc
                   </button>
                 </Tooltip>
                 <FootAct
-                  label="Next section"
+                  label={`Next ${of}`}
                   onPress={() => jumpSection(1)}
-                  disabled={nothingToRead || currentSection >= blocks.length - 1}
+                  disabled={nothingToRead || stop >= stops.length - 1}
                 >
                   <ChevronDownIcon size={24} />
                 </FootAct>
@@ -283,7 +288,7 @@ function PrompterScreen({ from, rehearsing: asked, onRehearsal, onDone }: LensSc
           </div>
         </>
       )}
-      <PrompterSettings prompter={prompter} rehearsing={!!rehearsing} onRehearse={onRehearsal} />
+      <PrompterSettings prompter={prompter} several={several !== undefined} rehearsing={!!rehearsing} onRehearse={onRehearsal} />
     </FullScreen>
   )
 }
@@ -291,7 +296,7 @@ function PrompterScreen({ from, rehearsing: asked, onRehearsal, onDone }: LensSc
 type PrompterChoice = 'ar' | 'en' | ViewChoiceId
 
 /** The settings sheet (mock 32): the desk's rows in the desk's order and words. */
-function PrompterSettings({ prompter, rehearsing, onRehearse }: { prompter: Prompter; rehearsing: boolean; onRehearse: (kind: RehearsalKind) => void }) {
+function PrompterSettings({ prompter, several, rehearsing, onRehearse }: { prompter: Prompter; several: boolean; rehearsing: boolean; onRehearse: (kind: RehearsalKind) => void }) {
   const [page, setPage] = useState<PrompterChoice | null>(null)
   const { PROMPTER_TYPE, SIZE_MAX_PT, SIZE_MIN_PT, VIEW_CHOICES, stepSizePt } = useLenses()
   const p = prompter
@@ -347,7 +352,7 @@ function PrompterSettings({ prompter, rehearsing, onRehearse }: { prompter: Prom
           />
         ) : (
           <>
-            {rehearsing ? null : (
+            {rehearsing || several ? null : (
               <ListGroup>
                 {(['rehearse', 'record'] as const).map((kind) => (
                   <ListRow

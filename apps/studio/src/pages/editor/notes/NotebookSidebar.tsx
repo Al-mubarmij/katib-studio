@@ -50,7 +50,7 @@ export function NotebookSidebar() {
   const showsOut = out && published.length > 0
   const listed = showsOut ? published : notes
   const choosing = useChoosing(listed, openId)
-  const { acts, asking } = useSeveral(choosing, showsOut)
+  const { acts, asking } = useSeveral(choosing, showsOut, page?.showView)
   const more = useKebabMenu(true)
   const { changeDocument, showNotice, deleteDocument } = studio
   const changes = useMemo(() => ({ changeDocument, showNotice }), [changeDocument, showNotice])

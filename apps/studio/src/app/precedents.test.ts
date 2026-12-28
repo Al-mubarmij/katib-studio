@@ -403,6 +403,8 @@ const FROM_PATTERN: readonly string[] = [
   'pages/editor/notes/SeveralBar.tsx',
   'pages/editor/oldLines/Lines.tsx',
   'pages/editor/notes/MoveWindow.tsx',
+  'pages/editor/notes/ReadSeveral.tsx',
+  'pages/editor/typeViews/LineByLine.tsx',
   'pages/library/PhoneProjectRow.tsx',
   'pages/phone/CreateButton.tsx',
   'pages/phone/MoreButton.tsx',

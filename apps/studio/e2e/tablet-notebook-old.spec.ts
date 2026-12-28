@@ -10,6 +10,8 @@ for (const [name, viewport] of [['upright', { width: 768, height: 1024 }], ['on 
     await page.setViewportSize(viewport)
     await openLibrary(page)
     await seedFour(page, 'ar')
+    // WebKit calls a stylesheet cut off by a reload an error, so the first page arrives whole.
+    await page.waitForLoadState('networkidle')
     await reloadInLibrary(page)
     await page.getByRole('button', { name: /^Notebook/ }).tap()
     const lines = FOUR.ar

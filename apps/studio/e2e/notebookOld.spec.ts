@@ -214,7 +214,7 @@ test('Shift takes what is between, Select notes gives each a mark, and several g
   await shot(page, 'list-menu')
   await page.getByRole('menuitem', { name: 'Select notes' }).click()
   await expect(side(page).getByText('0 notes')).toBeVisible()
-  for (const name of ['Merge', 'Move', 'Trash']) await expect(side(page).getByRole('button', { name })).toHaveAttribute('aria-disabled', 'true')
+  for (const name of ['Teleprompter', 'Merge', 'Move', 'Trash']) await expect(side(page).getByRole('button', { name })).toHaveAttribute('aria-disabled', 'true')
   await rowOf(page, lines[1]).click()
   await expect(side(page).getByRole('button', { name: 'Merge' })).toHaveAccessibleDescription('Select two notes or more.')
   await rowOf(page, lines[2]).click()
@@ -235,7 +235,7 @@ test('Shift takes what is between, Select notes gives each a mark, and several g
   await rowOf(page, lines[1]).click({ modifiers: ['ControlOrMeta'] })
   // The menu of a row that is one of them is about all of them.
   await rowOf(page, lines[1]).click({ button: 'right' })
-  await expect(page.getByRole('menu', { name: '3 notes' }).getByRole('menuitem')).toHaveText(['Merge', 'Move', 'Trash'])
+  await expect(page.getByRole('menu', { name: '3 notes' }).getByRole('menuitem')).toHaveText(['Teleprompter', 'Merge', 'Move', 'Trash'])
   await page.getByRole('menuitem', { name: 'Move' }).click()
   await page.getByRole('radio', { name: 'The move' }).check()
   await shot(page, 'move-several')

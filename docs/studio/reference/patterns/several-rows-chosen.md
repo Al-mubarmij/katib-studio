@@ -47,6 +47,7 @@ _A pattern record (ADR 0237), written from `TEMPLATE.md` for the Notebook (ADR 0
 | 4 | 1 note | How many. | Drawing 10 |
 | 4 | [n] notes | The same, for more than one. | Drawing 10 |
 | 6 | All | One word fits beside the title on a phone. | Drawing 10 |
+| 7 | Teleprompter | First in the same row of acts: it reads them one after another, in the order they were chosen. | Drawing 10 |
 | 9 | Trash | The place they go, as the drawing has it. | Drawing 10 |
 | 7 | Selected notes | What the acts are read out as together. | WCAG 2.4.6 |
 | 7 | Select two notes or more. | Why Merge is greyed. | ADR 0237 |

@@ -166,3 +166,25 @@
   min-block-size: 60px;
   justify-content: center;
 }
+
+/* Several notes read, in the page's place: the Teleprompter fills it. */
+.nb-read {
+  grid-area: stage;
+  display: flex;
+  min-inline-size: 0;
+  min-block-size: 0;
+  padding: var(--w-space-4);
+}
+.nb-read > .tp-lens {
+  flex: 1;
+  min-inline-size: 0;
+}
+.nb-read .tp-stage {
+  flex: 1;
+  inline-size: 100%;
+  min-block-size: 0;
+  container-type: size;
+}
+.nb-read .tp-scroll {
+  --tp-box: 100cqb;
+}

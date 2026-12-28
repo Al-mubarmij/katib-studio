@@ -6,7 +6,7 @@ export const NOTEBOOK_HELP: HelpPage = {
   title: 'The Notebook',
   summary: 'A page to write on with nothing chosen first.',
   section: 'Writing',
-  keywords: ['note', 'notes', 'notebook', 'idea', 'draft', 'quick', 'tweet', 'new', 'search', 'find', 'old', 'loose', 'inbox', 'thread', 'post', 'X', 'Instagram', 'TikTok', 'Snapchat', 'turn into', 'copy', 'publish', 'published', 'move', 'old line', 'put here', 'random', 'merge', 'select', 'several', 'day', 'date', 'calendar', 'plan', 'schedule'],
+  keywords: ['note', 'notes', 'notebook', 'idea', 'draft', 'quick', 'tweet', 'new', 'search', 'find', 'old', 'loose', 'inbox', 'thread', 'post', 'X', 'Instagram', 'TikTok', 'Snapchat', 'turn into', 'copy', 'publish', 'published', 'move', 'old line', 'put here', 'random', 'merge', 'select', 'several', 'day', 'date', 'calendar', 'plan', 'schedule', 'points', 'talk', 'camera', 'teleprompter', 'film'],
   blocks: [
     {
       kind: 'para',
@@ -43,7 +43,7 @@ export const NOTEBOOK_HELP: HelpPage = {
       items: [
         { term: 'Search all your writing', note: 'In Edit at a desk and in More on a phone, on any page. It finds each line with your words, in every project and in what is published. Put here brings the line in under the one you are on. The page it came from stays as it is.' },
         { term: 'Open an old note', note: 'It opens one from another day, picked at random. It is in the menu over the list.' },
-        { term: 'Select notes', note: 'In the same menu. Mark the notes, then merge them, move them or put them in the Trash together. At a desk you can hold Command, Ctrl or Shift and press them.' },
+        { term: 'Select notes', note: 'In the same menu. Mark the notes, then read them in the teleprompter, merge them, move them or put them in the Trash together. At a desk you can hold Command, Ctrl or Shift and press them.' },
         { term: 'Merge', note: 'One new note, in the order you marked them. The ones it was made from go to the Trash, and Undo brings them back.' },
       ],
     },
@@ -53,6 +53,13 @@ export const NOTEBOOK_HELP: HelpPage = {
         { term: 'Choose a day', note: 'In More on the page, and in the menu of its row. Take off this day is beside it.' },
         { term: 'Calendar', note: 'It is under the list once a note has a day, and goes with the last one. What you published stands on the day it went out, and No day holds the rest.' },
         { term: 'Another day', note: 'At a desk, drag a note to it. On a phone, hold the note and choose the day.' },
+      ],
+    },
+    {
+      kind: 'facts',
+      items: [
+        { term: 'Points', note: 'In View at a desk and in More on a phone. It shows a note one line at a time, large, with the next line under it. Tap, or press the space bar or an arrow, to go on.' },
+        { term: 'Several in the teleprompter', note: 'Select the notes, then press Teleprompter. They run one after another in the order you marked them, each with its name before it.' },
       ],
     },
   ],

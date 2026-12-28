@@ -271,6 +271,13 @@ describe('toAutocue', () => {
     expect(toAutocue(doc)).toBe('[Beat]\nFirst thought.\nSecond thought?\nThird.\n')
   })
 
+  it('ends a line at a paragraph that has no full stop, and not at a soft break', () => {
+    const doc = makeDoc({
+      sections: [{ id: 's1', title: 'Points', body: 'Three years of\ncooking\n\nالطبخة الأولى\n \nOne pot' }],
+    })
+    expect(toAutocue(doc)).toBe('[Points]\nThree years of cooking\nالطبخة الأولى\nOne pot\n')
+  })
+
   it('keeps a domain, a decimal and an abbreviation on the line they belong to', () => {
     // The presenter reads this file out loud on the day. The old private splitter broke
     // on every full stop, so a sponsor read reached them as "…free at curiomaps." /

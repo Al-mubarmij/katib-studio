@@ -1,0 +1,115 @@
+/* One line at a time (ADR 0262, drawing 10): black in either theme, as the Teleprompter's dark. Warraq tokens
+   and logical properties only. Nothing here moves by itself. */
+.phone-full-screen.line-by-line {
+  --w-surface-page: var(--w-tp-dark-surface);
+  --w-ink-primary: var(--w-tp-dark-ink);
+  --w-ink-secondary: var(--w-tp-dark-ink-quiet);
+  --w-accent-nile: var(--w-tp-dark-accent);
+  --w-focus-ring: var(--w-tp-dark-accent);
+
+  color-scheme: dark;
+  outline: none;
+  overflow: hidden;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+.line-by-line__top {
+  flex: none;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  min-block-size: 56px;
+  padding-inline: var(--w-space-1) var(--w-gutter-phone);
+}
+.line-by-line__top > .phone-bar__icon {
+  justify-self: start;
+  color: var(--w-ink-secondary);
+}
+.line-by-line__clock,
+.line-by-line__at {
+  font-variant-numeric: tabular-nums;
+  color: var(--w-ink-secondary);
+}
+.line-by-line__clock {
+  font-size: var(--w-text-subtitle);
+}
+.line-by-line__at {
+  justify-self: end;
+}
+.line-by-line__stage {
+  --line-by: 1;
+
+  flex: 1;
+  min-block-size: 0;
+  inline-size: 100%;
+  max-inline-size: 68rem;
+  margin-inline: auto;
+  padding: var(--w-space-4) var(--w-gutter-phone) var(--w-space-6);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  cursor: pointer;
+  font-size: calc(clamp(2.375rem, 1.25rem + 4.8vmin, 4.75rem) * var(--line-by));
+  -webkit-tap-highlight-color: transparent;
+}
+.line-by-line__now,
+.line-by-line__next {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.line-by-line__now {
+  font-weight: var(--w-weight-semibold);
+  line-height: 1.5;
+}
+.line-by-line__next {
+  margin-block-start: 1.1em;
+  font-size: 0.62em;
+  line-height: 1.5;
+  color: var(--w-ink-secondary);
+}
+.line-by-line__foot {
+  flex: none;
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: var(--w-space-2);
+  inline-size: 100%;
+  max-inline-size: 68rem;
+  margin-inline: auto;
+  padding: var(--w-space-3) var(--w-space-4) var(--w-space-4);
+}
+.line-by-line__act {
+  min-block-size: 56px;
+  border: 0;
+  border-radius: var(--w-radius-card);
+  background-color: var(--w-tp-dark-line);
+  font-family: var(--w-font-ui);
+  font-size: var(--w-text-subtitle);
+  color: var(--w-tp-dark-ink);
+  cursor: pointer;
+}
+.line-by-line__act--next {
+  background-color: var(--w-tp-dark-accent);
+  font-weight: var(--w-weight-semibold);
+  color: var(--w-tp-dark-surface);
+}
+.line-by-line__act:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.line-by-line__act:focus-visible {
+  outline: 2px solid var(--w-tp-dark-ink);
+  outline-offset: 2px;
+}
+/* A phone on its side is short: the acts give their height to the line. */
+@media (max-height: 480px) {
+  .line-by-line__top {
+    min-block-size: 44px;
+  }
+  .line-by-line__act {
+    min-block-size: 44px;
+  }
+  .line-by-line__foot {
+    padding-block: var(--w-space-2);
+  }
+  .line-by-line__stage {
+    padding-block: var(--w-space-1);
+  }
+}

@@ -9,6 +9,9 @@ export const PUBLISHED = 'Published'
 /** Those with a day, once one has it. */
 export const CALENDAR = 'Calendar'
 export const CALENDAR_VIEW = 'type.calendar'
+/** The Teleprompter with several, at the desk. */
+export const READ_VIEW = 'type.teleprompter'
+export const POINTS = 'Points'
 export const CHOOSE_DAY = 'Choose a day…'
 export const TAKE_OFF = 'Take off this day'
 export const NO_DAY = 'No day'

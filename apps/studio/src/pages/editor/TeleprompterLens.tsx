@@ -29,6 +29,9 @@ import {
   type RangeAnchor,
   type ReadingAid,
   type AutocueBlock,
+  type Format,
+  type Project,
+  type StudioDocument,
   type AutocueBreath,
   type AutocueGuide,
   type AutocueLine,
@@ -142,7 +145,16 @@ export const RehearsalBar = lazy(() => import('./rehearsal/RehearsalBar'))
  * accessibility reading font (OpenDyslexic / Lexend) is a tracked follow-up (ADR 0083).
  */
 
+/** Several pages read one after another, each with its name before it (ADR 0262 point 8). */
+export interface SeveralRead {
+  project: Project | null
+  pages: readonly { document: StudioDocument; format: Format | null }[]
+}
+
 interface TeleprompterLensProps {
+  several?: SeveralRead
+  /** Where the lens is a view of its own, and not a way to read the page. */
+  onClose?: () => void
   /** Leave the lens and put the caret in this section — the same as every read lens. */
   onPick: (id: string) => void
   /** The writer is rehearsing its timings, or recording the read, and where that takes the page. */
@@ -377,11 +389,16 @@ function GuideMark({ guide, language, type }: { guide: AutocueGuide; language: P
  * the bars over a phone's stage leave it in view; Escape is the full screen's; and the desk's
  * pointer reveal and outside click stay the desk's.
  */
-export function usePrompter(phone = false) {
-  const { activeDocument: typed, activeProject, activeFormat } = useStudio()
-  const { numerals } = outgoingOf(activeProject)
+export function usePrompter(phone = false, several?: SeveralRead) {
+  const { activeDocument: typed, activeProject, activeFormat: typedFormat } = useStudio()
+  const { numerals } = outgoingOf(several ? several.project : activeProject)
   // The script as it goes out, a film's said column alone (ADR 0258): its numbers as the writer chose (ADR 0257 VD-19).
-  const activeDocument = useMemo(() => typed && inShownNumerals(asSaid(typed, activeFormat), numerals), [typed, activeFormat, numerals])
+  const pages = useMemo(
+    () => (several?.pages ?? (typed ? [{ document: typed, format: typedFormat }] : [])).map(({ document, format }) => ({ format, document: inShownNumerals(asSaid(document, format), numerals) })),
+    [several, typed, typedFormat, numerals],
+  )
+  // The pace is the first one's, where there are several.
+  const { document: activeDocument, format: activeFormat } = pages[0] ?? { document: null, format: null }
   const { pace, requestPaceFocus, preferences, setPreferences } = usePreferences()
   // The type each language is read in (ADR 0257 VD-10), kept for this reader on this device; the
   // view options below are the session's.
@@ -427,10 +444,23 @@ export function usePrompter(phone = false) {
   const [currentSection, setCurrentSection] = useState(0)
   const [readFraction, setReadFraction] = useState(0)
 
-  const blocks = useMemo(
-    () => (activeDocument ? autocueBlocks(activeDocument) : []),
-    [activeDocument],
-  )
+  // Where a jump goes: each section of a script, and each page of several, whose first block has its name.
+  const [blocks, stops] = useMemo(() => {
+    const read = pages.map(({ document }) => ({ document, blocks: autocueBlocks(document) }))
+    if (!several) {
+      const own = read[0]?.blocks ?? []
+      return [own, own.map((_, at) => at)]
+    }
+    const all: AutocueBlock[] = []
+    const starts: number[] = []
+    for (const { document, blocks } of read) {
+      const said = blocks.filter(({ lines }) => lines.length > 0)
+      if (said.length > 0) starts.push(all.length)
+      const titles = new Map(document.sections.map(({ id, title }) => [id, title.trim()]))
+      all.push(...said.map((block, at) => ({ ...block, header: at === 0 ? document.title.trim() : (titles.get(block.sectionId) ?? '') })))
+    }
+    return [all, starts]
+  }, [pages, several])
 
   const hasDiacritics = useMemo(() => blocksCarryDiacritics(blocks), [blocks])
   const languages = useMemo(() => blockLanguages(blocks), [blocks])
@@ -444,7 +474,13 @@ export function usePrompter(phone = false) {
       return aids
     }
   }, [guide, view.diacritics])
-  const quotesIn = useCallback((sectionId: string) => (activeDocument ? exactQuotesIn(activeDocument, sectionId) : []), [activeDocument])
+  const quotesIn = useCallback(
+    (sectionId: string) => {
+      const from = pages.find(({ document }) => document.sections.some(({ id }) => id === sectionId))
+      return from ? exactQuotesIn(from.document, sectionId) : []
+    },
+    [pages],
+  )
   const hasReadingAids = useMemo(
     () =>
       blocks.some(
@@ -502,7 +538,7 @@ export function usePrompter(phone = false) {
   const stretchesRef = useRef<ReadStretch[]>([])
   const sectionRef = useRef(0)
   sectionRef.current = currentSection
-  const latest = { playing, countdown, countdownEnabled, settingsOpen, nothingToRead, timed, sections: blocks.length }
+  const latest = { playing, countdown, countdownEnabled, settingsOpen, nothingToRead, timed, stops }
   const latestRef = useRef(latest)
   latestRef.current = latest
 
@@ -804,9 +840,10 @@ export function usePrompter(phone = false) {
   // The adjacent section, clamped to the script.
   const jumpSection = useCallback(
     (direction: 1 | -1) => {
-      const total = latestRef.current.sections
-      if (total <= 0) return
-      goToSection(Math.min(total - 1, Math.max(0, sectionRef.current + direction)))
+      const { stops } = latestRef.current
+      if (stops.length === 0) return
+      const at = stops.findLastIndex((from) => from <= sectionRef.current)
+      goToSection(stops[Math.min(stops.length - 1, Math.max(0, at + direction))]!)
     },
     [goToSection],
   )
@@ -945,6 +982,10 @@ export function usePrompter(phone = false) {
     goToSection,
     pause,
     currentSection,
+    stop: stops.findLastIndex((from) => from <= currentSection),
+    stops,
+    /** What a jump goes to, in its button's name. */
+    of: several ? 'note' : 'section',
     elapsed,
     remaining,
     type,
@@ -1048,6 +1089,8 @@ export function PrompterStage({ prompter, onPick, phone = false }: PrompterStage
       <div
         className={cn('tp-scroll', mirrored && 'tp-scroll--mirrored', (focusMode || timed !== null) && 'tp-focus-on')}
         ref={scrollRef}
+        // On a phone nothing in it takes the focus, and a keyboard scrolls only what has it.
+        tabIndex={onPick ? undefined : 0}
         style={
           {
             fontSize: `${px}px`,
@@ -1126,8 +1169,8 @@ export function PrompterStage({ prompter, onPick, phone = false }: PrompterStage
   )
 }
 
-export function TeleprompterLens({ onPick, rehearsing: asked, onMove }: TeleprompterLensProps) {
-  const prompter = usePrompter()
+export function TeleprompterLens({ several, onClose, onPick, rehearsing: asked, onMove }: TeleprompterLensProps) {
+  const prompter = usePrompter(false, several)
   const rehearsing = typeof asked === 'string' && !prompter.nothingToRead && asked
   const rehearsal = useRef<RehearsalActs | null>(null)
   const gearRef = useSettingsCard(prompter.settingsOpen, prompter.setSettingsOpen)
@@ -1140,8 +1183,9 @@ export function TeleprompterLens({ onPick, rehearsing: asked, onMove }: Teleprom
     togglePlay,
     backToTop,
     jumpSection,
-    currentSection,
-    blocks,
+    stop,
+    stops,
+    of,
     nothingToRead,
     elapsed,
     remaining,
@@ -1246,14 +1290,14 @@ export function TeleprompterLens({ onPick, rehearsing: asked, onMove }: Teleprom
         )}
         {rehearsing ? null : (
           <>
-            <span className="tp-sections" role="group" aria-label="Jump to section">
-              <Tooltip label="Previous section">
+            <span className="tp-sections" role="group" aria-label={`Jump to ${of}`}>
+              <Tooltip label={`Previous ${of}`}>
                 <button
                   type="button"
                   className="ed-control"
-                  aria-label="Previous section"
+                  aria-label={`Previous ${of}`}
                   onClick={() => jumpSection(-1)}
-                  disabled={currentSection <= 0}
+                  disabled={stop <= 0}
                 >
                   <ChevronUpIcon />
                 </button>
@@ -1266,17 +1310,18 @@ export function TeleprompterLens({ onPick, rehearsing: asked, onMove }: Teleprom
                   greys on zero words (corrected by the 2026-08-27 audit: this comment used to
                   claim the clamp covered the fresh-project case too, which it never did). */}
               <span className="w-meta tp-section-count" aria-live="polite">
-                Section {Math.min(currentSection + 1, blocks.length)} of {blocks.length}
+                {several ? '' : 'Section '}
+                {Math.min(stop + 1, stops.length)} of {stops.length}
               </span>
-              <Tooltip label="Next section">
+              <Tooltip label={`Next ${of}`}>
                 <button
                   type="button"
                   className="ed-control"
-                  aria-label="Next section"
+                  aria-label={`Next ${of}`}
                   onClick={() => jumpSection(1)}
                   // With nothing to read there is no page of sections to jump through —
                   // without this, a cues-only script would show an armed but dead control.
-                  disabled={nothingToRead || currentSection >= blocks.length - 1}
+                  disabled={nothingToRead || stop >= stops.length - 1}
                 >
                   <ChevronDownIcon />
                 </button>
@@ -1287,7 +1332,7 @@ export function TeleprompterLens({ onPick, rehearsing: asked, onMove }: Teleprom
             <span className="w-stamp tp-clock">
               {formatFrontTime(elapsed)} elapsed · {formatFrontTime(remaining)} left
             </span>
-            {REHEARSALS.map(({ kind, name, Icon }) => (
+            {(several ? [] : REHEARSALS).map(({ kind, name, Icon }) => (
               <Tooltip key={kind} label={playAvailability.enabled ? name : playAvailability.whyDisabled}>
                 <button
                   type="button"
@@ -1375,13 +1420,14 @@ export function TeleprompterLens({ onPick, rehearsing: asked, onMove }: Teleprom
             </div>
           ) : null}
         </span>
-        {rehearsing ? (
+        {rehearsing || onClose ? (
           <Tooltip label="Close">
-            <button type="button" className="ed-control" aria-label="Close" onClick={() => rehearsal.current?.close()}>
+            <button type="button" className="ed-control tp-close" aria-label="Close" onClick={() => (rehearsing ? rehearsal.current?.close() : onClose?.())}>
               <CloseSmallIcon />
             </button>
           </Tooltip>
-        ) : (
+        ) : null}
+        {rehearsing ? null : (
           <>
             {/* Every figure is labelled and every one is what it says. The pace is the
                 studio's one speaking clock (ADR 0015). The two derived figures — words a LINE

@@ -317,6 +317,11 @@
       "!dist/assets/NoteDayRows-*.js",
       "!dist/assets/dayRow-*.js",
       "!dist/assets/PhoneNoteDays-*.js",
+      "!dist/assets/Points-*.js",
+      "!dist/assets/ReadSeveral-*.js",
+      "!dist/assets/PhoneReadSeveral-*.js",
+      "!dist/assets/toRead-*.js",
+      "!dist/assets/sameProjectTwice-*.js",
       "!dist/assets/startPost-*.js"
     ],
     "limit": "490 kB",
@@ -409,7 +414,7 @@
   {
     "name": "Read lenses chunk (gzip, on demand)",
     "path": "dist/assets/readLenses-*.js",
-    "limit": "20.6 kB",
+    "limit": "21 kB",
     "gzip": true
   },
   {
@@ -445,13 +450,13 @@
   {
     "name": "Version history page chunk (gzip, on demand)",
     "path": "dist/assets/VersionLens-*.js",
-    "limit": "7.3 kB",
+    "limit": "7.35 kB",
     "gzip": true
   },
   {
     "name": "Name current version window chunk (gzip, on demand)",
     "path": "dist/assets/NameCurrentVersionWindow-*.js",
-    "limit": "0.9 kB",
+    "limit": "920 B",
     "gzip": true
   },
   {
@@ -467,7 +472,7 @@
       "dist/assets/CommentCard-*.js",
       "dist/assets/SuggestionCard-*.js"
     ],
-    "limit": "7.55 kB",
+    "limit": "7.6 kB",
     "gzip": true
   },
   {
@@ -503,7 +508,7 @@
   {
     "name": "Material reader chunk (gzip, on demand)",
     "path": "dist/assets/MaterialReader-*.js",
-    "limit": "7.9 kB",
+    "limit": "7.95 kB",
     "gzip": true
   },
   {
@@ -539,7 +544,7 @@
   {
     "name": "Delete for good window chunk (gzip, on demand)",
     "path": "dist/assets/ForGoodWindow-*.js",
-    "limit": "3.5 kB",
+    "limit": "3.55 kB",
     "gzip": true
   },
   {
@@ -605,7 +610,7 @@
   {
     "name": "Account window chunk (gzip, on demand)",
     "path": "dist/assets/AccountWindow-*.js",
-    "limit": "4.99 kB",
+    "limit": "5.05 kB",
     "gzip": true
   },
   {
@@ -759,7 +764,7 @@
   {
     "name": "Document's phone screen chunk (gzip, on demand)",
     "path": "dist/assets/documentScreen-*.js",
-    "limit": "4.15 kB",
+    "limit": "4.2 kB",
     "gzip": true
   },
   {
@@ -1041,7 +1046,7 @@
   {
     "name": "Rehearse timings on a phone chunk (gzip, on demand)",
     "path": "dist/assets/phoneRehearsal-*.js",
-    "limit": "1.85 kB",
+    "limit": "1.9 kB",
     "gzip": true
   },
   {
@@ -1197,7 +1202,7 @@
   {
     "name": "Prep sheet chunk (gzip, on demand)",
     "path": "dist/assets/PrepSheetView-*.js",
-    "limit": "2.2 kB",
+    "limit": "2.25 kB",
     "gzip": true
   },
   {
@@ -1257,7 +1262,7 @@
   {
     "name": "Exact quotes, fetched for a link, chunk (gzip, on demand)",
     "path": "dist/assets/useExactQuotes-*.js",
-    "limit": "450 B",
+    "limit": "460 B",
     "gzip": true
   },
   {
@@ -1401,7 +1406,7 @@
   {
     "name": "A name's places on a phone chunk (gzip, on demand)",
     "path": "dist/assets/PhoneTermPlaces-*.js",
-    "limit": "1.45 kB",
+    "limit": "1.5 kB",
     "gzip": true
   },
   {
@@ -1510,7 +1515,7 @@
       "dist/assets/historyAndCuts-*.css",
       "dist/assets/phoneReadAloud-*.css"
     ],
-    "limit": "160.6 kB",
+    "limit": "161 kB",
     "gzip": true
   },
   {
@@ -1710,7 +1715,8 @@
       "!dist/assets/searchField-*.css",
       "!dist/assets/choosing-*.css",
       "!dist/assets/DeskCalendar-*.css",
-      "!dist/assets/PhoneNoteDays-*.css"
+      "!dist/assets/PhoneNoteDays-*.css",
+      "!dist/assets/Points-*.css"
     ],
     "limit": "41 kB",
     "gzip": true
@@ -1736,7 +1742,7 @@
   {
     "name": "The Notebook's records and its Help chunk (gzip, on demand)",
     "path": "dist/assets/notebook-*.js",
-    "limit": "1.85 kB",
+    "limit": "1.95 kB",
     "gzip": true
   },
   {
@@ -1760,7 +1766,7 @@
       "dist/assets/noteWords-*.js",
       "dist/assets/choosing-*.js"
     ],
-    "limit": "5.95 kB",
+    "limit": "6.2 kB",
     "gzip": true
   },
   {
@@ -1877,6 +1883,34 @@
     "gzip": true
   },
   {
+    "name": "Points, one line at a time chunk (gzip, on demand)",
+    "path": "dist/assets/Points-*.js",
+    "limit": "1.6 kB",
+    "gzip": true
+  },
+  {
+    "name": "Points, one line at a time, styles (gzip, on demand)",
+    "path": "dist/assets/Points-*.css",
+    "limit": "850 B",
+    "gzip": true
+  },
+  {
+    "name": "Several notes in the Teleprompter chunks (gzip, on demand)",
+    "path": [
+      "dist/assets/ReadSeveral-*.js",
+      "dist/assets/PhoneReadSeveral-*.js",
+      "dist/assets/toRead-*.js"
+    ],
+    "limit": "3.35 kB",
+    "gzip": true
+  },
+  {
+    "name": "The same project, opened twice chunk (gzip, on demand)",
+    "path": "dist/assets/sameProjectTwice-*.js",
+    "limit": "1.4 kB",
+    "gzip": true
+  },
+  {
     "name": "The Notebook's bar, styles (gzip, on demand)",
     "path": "dist/assets/notebookParts-*.css",
     "limit": "340 B",
@@ -1963,7 +1997,7 @@
   {
     "name": "A creator's page chosen for one link chunk (gzip, on demand)",
     "path": "dist/assets/CreatorChoices-*.js",
-    "limit": "1.85 kB",
+    "limit": "1.9 kB",
     "gzip": true
   },
   {
@@ -1981,7 +2015,7 @@
   {
     "name": "The feed beside a post chunk (gzip, on demand)",
     "path": "dist/assets/FeedPane-*.js",
-    "limit": "940 B",
+    "limit": "960 B",
     "gzip": true
   },
   {
@@ -2083,7 +2117,7 @@
   {
     "name": "A post's facts on a phone chunk (gzip, on demand)",
     "path": "dist/assets/PhonePostFacts-*.js",
-    "limit": "1.95 kB",
+    "limit": "2 kB",
     "gzip": true
   },
   {
@@ -2155,7 +2189,7 @@
   {
     "name": "A post's picture among its facts chunk (gzip, on demand)",
     "path": "dist/assets/PostPictureRow-*.js",
-    "limit": "1.8 kB",
+    "limit": "1.85 kB",
     "gzip": true
   },
   {
@@ -2332,7 +2366,7 @@
   {
     "name": "Published coming home chunk (gzip, on demand)",
     "path": "dist/assets/sheetHome-*.js",
-    "limit": "2.15 kB",
+    "limit": "2.2 kB",
     "gzip": true
   },
   {

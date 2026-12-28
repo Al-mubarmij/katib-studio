@@ -64,5 +64,5 @@ _A new record gets a row in its commit. A replaced one carries a banner naming i
 | C9-5 0259 | 2026-12-26 | [an-approval](an-approval.md) |
 | CY 0261 | 2026-12-27 | [one-example-at-a-time](one-example-at-a-time.md) · [a-list-brought-in](a-list-brought-in.md) · [a-number-and-its-pile](a-number-and-its-pile.md) · [a-piece-started-from-something-found](a-piece-started-from-something-found.md) |
 | C9-7 0259 | 2026-12-28 | [ask-and-catch-up](ask-and-catch-up.md) |
-| NB 0262 | 2026-12-28 | [a-notebook-and-its-notes](a-notebook-and-its-notes.md) · [an-old-line-beside-the-page](an-old-line-beside-the-page.md) · [several-rows-chosen](several-rows-chosen.md) · [a-day-on-a-note](a-day-on-a-note.md) |
+| NB 0262 | 2026-12-28 | [a-notebook-and-its-notes](a-notebook-and-its-notes.md) · [an-old-line-beside-the-page](an-old-line-beside-the-page.md) · [several-rows-chosen](several-rows-chosen.md) · [a-day-on-a-note](a-day-on-a-note.md) · [points-one-at-a-time](points-one-at-a-time.md) |
 | NB 0262 | 2026-12-28 | [turning-a-note-into-something](turning-a-note-into-something.md) |

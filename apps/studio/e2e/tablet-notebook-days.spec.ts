@@ -15,7 +15,7 @@ for (const viewport of [{ width: 768, height: 1024 }, { width: 1024, height: 768
     await expect(pageOf(page)).toContainText(DAYS.ar.sunday)
     const errors = errorsOf(page)
     const side = page.getByRole('region', { name: 'Notebook' })
-    if (!(await side.isVisible())) await page.getByRole('button', { name: 'Sidebar' }).tap()
+    await expect(side).toBeVisible()
     await side.getByRole('button', { name: /^Calendar/ }).tap()
     await expect(page.locator('.cal-grid [data-day="2026-12-29"]')).toContainText(DAYS.ar.sunday)
     await shot(page, `${viewport.width}-calendar`)

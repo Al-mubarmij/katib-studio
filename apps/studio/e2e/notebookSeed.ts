@@ -229,3 +229,34 @@ export async function seedDays(page: Page, language: NoteLanguage, planned = tru
     { id: 'd6', body: 'Tomatoes, lemons, the good bread', ago: 40 },
   ])
 }
+
+/** Five points under a name (drawing 10), three more notes for the same morning, and one that mixes the two
+ *  languages, with a line longer than a screen (jobs 13 and 14). */
+export const TALK = {
+  en: {
+    name: 'Cooking for one',
+    points: ['Three years of cooking for myself', 'The first dish: burnt rice and a neighbour asking', 'What I buy once a month', 'One pot for three days', 'Ask me about the garlic'],
+    others: [['The market on Friday', 'Go before eight, or go for the noise.'], ['Tools I regret', 'The garlic press. The second garlic press.'], ['What the freezer is for', 'Bread, mostly. And hope.']],
+  },
+  ar: {
+    name: 'الطبخ لشخص واحد',
+    points: ['ثلاث سنين وأنا أطبخ لنفسي', 'أول طبخة: رز محروق وجار يسأل', 'ما أشتريه مرة في الشهر', 'طبخة واحدة لثلاثة أيام', 'اسألوني عن الثوم'],
+    others: [['السوق يوم الجمعة', 'اذهب قبل الثامنة، أو اذهب من أجل الضجة.'], ['أدوات المطبخ التي ندمت عليها', 'عصّارة الثوم. ثم عصّارة الثوم الثانية.'], ['فائدة المجمّد', 'الخبز غالبًا. والأمل.']],
+  },
+} as const
+export const MIXED = ['Two cities', 'أول يوم في Khartoum كان حارًا', 'He said “مع السلامة” and left the door open.', 'The whole story of the flat, which I have to tell in one breath or lose it: '.repeat(24).trim(), 'النهاية']
+export async function seedTalk(page: Page, language: NoteLanguage): Promise<void> {
+  const { name, points, others } = TALK[language]
+  await seedPages(page, [
+    { id: 'talk', body: [name, ...points].join('\n\n'), ago: 0.02 },
+    ...others.map(([title, line], at) => ({ id: `take-${at}`, body: `${title}\n\n${line}`, ago: 0.1 * (at + 1) })),
+    { id: 'mixed', body: MIXED.join('\n\n'), ago: 3 },
+  ])
+}
+/** Points: the line large on the screen, the one under it, and which it is. */
+export async function expectPoint(page: Page, now: string, next: string | null, of: string): Promise<void> {
+  const points = page.getByRole('dialog', { name: 'Points' })
+  await expect(points.locator('.line-by-line__now')).toHaveText(now)
+  await expect(points.locator('.line-by-line__next')).toHaveText(next === null ? [] : [next])
+  await expect(points.locator('.line-by-line__at')).toHaveText(of)
+}

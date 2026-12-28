@@ -15,7 +15,7 @@ import type { MenuBarItem, MenuBarMenu } from '../MenuBar'
 import type { TypeActs, TypeParts } from '../typeParts'
 import { alsoFor, copy, copyLabel, forX, KINDS, newProjects, NOTHING, openInX, otherAs, outOf, publish, turn, whyNotX } from './noteActs'
 import { takeOffDay } from './noteDay'
-import { CHOOSE_DAY, NOTE, OPEN_OLD, NO_OTHER, TAKE_OFF } from './noteWords'
+import { CHOOSE_DAY, NOTE, OPEN_OLD, NO_OTHER, POINTS, TAKE_OFF } from './noteWords'
 import { hasOld, oldNote } from './openOld'
 
 type Studio = ReturnType<typeof useStudio>
@@ -75,6 +75,7 @@ export const noteCommands = (at: (studio: Studio) => number): NonNullable<TypePa
       run: () => void alsoFor(acts, id),
     })),
     { ...on, id: 'type.document.move', label: MOVE_TO, visible: () => acts.view === null && studio().activeDocument !== null, run: () => acts.showOver(MOVE) },
+    { ...on, ...written, id: 'type.lens.points', needs: 'view', label: POINTS, menu: ['View'], group: 'lenses', run: () => acts.showOver(POINTS) },
     {
       id: 'type.view.old',
       needs: 'view',

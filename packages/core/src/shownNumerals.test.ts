@@ -163,7 +163,7 @@ describe('the document', () => {
   })
   it('reaches the prompter, the captions, the manuscript and the files', () => {
     const out = inShownNumerals(doc, 'context')
-    expect(autocueBlocks(out)[0]!.lines.map(({ text }) => text).join('|')).toBe('في ٢٠٢٠ كان **٣** أيام In 2020-2024 there were 3')
+    expect(autocueBlocks(out)[0]!.lines.map(({ text }) => text).join('|')).toBe('في ٢٠٢٠ كان **٣** أيام|In 2020-2024 there were 3')
     expect(derivedCaptions(out, { charactersPerLine: 42, linesPerCaption: 2 }).flatMap(({ lines }) => lines).join('|')).toContain('٢٠٢٠')
     expect(JSON.stringify(manuscriptBlocks(out))).toContain('٢٠٢٠')
     expect(exportDocument(out, 'export.plaintext').content).toContain('في ٢٠٢٠')

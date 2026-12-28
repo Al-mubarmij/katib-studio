@@ -20,7 +20,7 @@ import { useChoosing } from '@/pages/editor/notes/useChoosing'
 import { useNotes } from '@/pages/editor/notes/useNotes'
 import { CreateButton } from '@/pages/phone/CreateButton'
 import { MoreButton } from '@/pages/phone/MoreButton'
-import { TrashIcon } from '@/shared/icons'
+import { PrompterIcon, TrashIcon } from '@/shared/icons'
 import { FolderIcon, MergeIcon } from '@/shared/phone/icons'
 import { ListRow, PlainList } from '@/shared/phone/rows'
 import { TopBar } from '@/shared/phone/TopBar'
@@ -106,4 +106,4 @@ export function PhoneNotebook({ search, results, searching, onBack, onNew }: { s
   )
 }
 
-const ICONS = { merge: <MergeIcon size={24} />, move: <FolderIcon size={24} />, trash: <TrashIcon size={24} /> }
+const ICONS = { teleprompter: <PrompterIcon size={24} />, merge: <MergeIcon size={24} />, move: <FolderIcon size={24} />, trash: <TrashIcon size={24} /> }

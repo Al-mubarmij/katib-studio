@@ -194,7 +194,9 @@ export function autocueBlocks(doc: StudioDocument): AutocueBlock[] {
  * One thought per line. Internal whitespace and newlines are collapsed to single spaces
  * FIRST — on a teleprompter the line is the unit of reading, so a break the writer
  * happened to type inside a sentence must not become a second cue line — and then the
- * shared splitter cuts it into sentences.
+ * shared splitter cuts it into sentences. A PARAGRAPH always ends a line, with a full stop
+ * or without one: points are written as paragraphs of a few words, and two of them read as
+ * one sentence are neither (ADR 0262 point 8).
  *
  * That collapse is also what makes ⇧⏎'s SOFT LINE BREAK safe here (ADR 0036 §4): a lone
  * `\n` inside a paragraph becomes a space, so a soft break cannot fabricate a sentence
@@ -219,7 +221,7 @@ function autocueLines(
   if (!collapsed) return []
   const lines: AutocueLine[] = []
   let cursor = 0
-  for (const sentence of splitSentences(collapsed)) {
+  for (const sentence of paragraphsOf(text, collapsed, map).flatMap((paragraph) => splitSentences(paragraph))) {
     const at = collapsed.indexOf(sentence, cursor)
     if (at < 0) {
       // Defensive: a splitter that returned something not present verbatim would have
@@ -359,6 +361,18 @@ export function collapseWhitespace(text: string): { text: string; map: number[] 
     i += 1
   }
   return { text: out, map }
+}
+
+/** The collapsed text, cut where the original has a blank line. */
+function paragraphsOf(text: string, collapsed: string, map: readonly number[]): string[] {
+  const paragraphs: string[] = []
+  let from = 0
+  for (let at = 0; at < collapsed.length; at += 1) {
+    if (collapsed[at] !== ' ' || !/\n\s*\n/.test(text.slice(map[at], map[at + 1]))) continue
+    paragraphs.push(collapsed.slice(from, at))
+    from = at + 1
+  }
+  return [...paragraphs, collapsed.slice(from)]
 }
 
 /** Cut a collapsed line into runs by looking each character back up in the original. */
