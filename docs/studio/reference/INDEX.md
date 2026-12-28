@@ -324,3 +324,4 @@ _Catalogs and working notes that belong to no run._
 | [bold-ideas-2026-12-27.md](bold-ideas-2026-12-27.md) | Atlas DEC | 2026-12-27 |
 | [pains-and-ideas-2026-12-27.md](pains-and-ideas-2026-12-27.md) | CY | 2026-12-27 |
 | [two-instruments-design-2026-12-27.md](two-instruments-design-2026-12-27.md) | CY | 2026-12-27 |
+| [ideas-not-built-2026-12-28.md](ideas-not-built-2026-12-28.md) | Atlas DEC | 2026-12-28 |

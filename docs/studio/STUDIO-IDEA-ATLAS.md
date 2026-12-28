@@ -2688,6 +2688,8 @@ This is the guarantee against burial: every named candidate has a stable address
 
 # XXXVII. The ideas of December 2026
 
+What of this whole file and of every other record is good, not built and not planned was gathered on 2026-12-28, numbered for the owner to choose from: [`reference/ideas-not-built-2026-12-28.md`](reference/ideas-not-built-2026-12-28.md).
+
 Added 2026-12-27 on the owner’s ask that no suggestion be lost. DEC-001 to DEC-007 come from the study the owner asked for, in the main session’s order, which differs from the study’s own; DEC-008 to DEC-024 were offered in chat between 2026-12-26 and 2026-12-27. All are `UNDECIDED`. The study’s fifty ideas, those it dropped and why, are in “Every other idea” of [bold ideas](reference/bold-ideas-2026-12-27.md), and their numbers there are their addresses.
 
 **The direction behind them.** The studio stays with the words until they have been said, and then keeps them. Today every type ends at its hand-off (ADR 0222 §3), so this would change a written decision.
