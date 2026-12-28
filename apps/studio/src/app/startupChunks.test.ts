@@ -577,8 +577,11 @@ const PH1_CHUNKS: readonly { row: string; glob: string; module: string; importer
   { row: 'Record the read chunk (gzip, on demand)', glob: 'dist/assets/Recording-*.js', module: 'apps/studio/src/pages/editor/rehearsal/Recording.tsx', importer: 'apps/studio/src/pages/editor/rehearsal/RehearsalBar.tsx', reach: "import('./Recording')", phone: false },
   { row: 'Hearing the read back chunk (gzip, on demand)', glob: 'dist/assets/KeptRecording-*.js', module: 'apps/studio/src/pages/editor/rehearsal/KeptRecording.tsx', importer: 'apps/studio/src/pages/editor/rehearsal/YourRead.tsx', reach: "import('./KeptRecording')", phone: false },
   { row: 'Hearing the read back on a phone chunk (gzip, on demand)', glob: 'dist/assets/phoneKeptRecording-*.js', module: 'apps/studio/src/pages/phone/phoneKeptRecording.tsx', importer: 'apps/studio/src/pages/phone/phoneYourRead.tsx', reach: "import('./phoneKeptRecording')", phone: true },
-  // The links this device sent, held by the window that sends one and by the answers coming home (C9-5).
-  { row: 'Who answers a page chunk (gzip, on demand)', glob: 'dist/assets/answering-*.js', module: 'apps/studio/src/pages/editor/answers/answering.ts', importer: 'apps/studio/src/pages/editor/answers/SendPages.tsx', reach: "from './answering'", phone: false },
+  // An answer that moves a stage (ADR 0258 point 15): by link, by an editor, and by a commenter, whose
+  // is moved by an editor's studio.
+  { row: 'The stage an answer moves chunk (gzip, on demand)', glob: 'dist/assets/stageOfAnswer-*.js', module: 'apps/studio/src/pages/editor/answers/stageOfAnswer.ts', importer: 'apps/studio/src/pages/editor/answers/bringHome.ts', reach: "from './stageOfAnswer'", phone: false },
+  { row: 'Answers given in the project chunk (gzip, on demand)', glob: 'dist/assets/givenHere-*.js', module: 'apps/studio/src/pages/editor/answers/givenHere.ts', importer: 'apps/studio/src/pages/editor/answers/AnswersOver.tsx', reach: "import('./givenHere')", phone: false },
+  { row: 'When a page was answered chunk (gzip, on demand)', glob: 'dist/assets/answeredAt-*.js', module: 'apps/studio/src/pages/editor/answers/answeredAt.ts', importer: 'apps/studio/src/pages/editor/answers/stageOfAnswer.ts', reach: "from './answeredAt'", phone: false },
   // The sheet somebody posts from (C10-7, ADR 0258 point 14): what goes on it, chosen in Send a page…,
   // Published coming home from it, and how it writes its numbers, as the films' and the slides' sheets do.
   { row: 'What goes on a sheet to post from chunk (gzip, on demand)', glob: 'dist/assets/SheetChoices-*.js', module: 'apps/studio/src/pages/editor/calendar/SheetChoices.tsx', importer: 'apps/studio/src/pages/editor/calendar/campaignParts.ts', reach: "import('./SheetChoices')", phone: false },
@@ -589,6 +592,7 @@ const PH1_CHUNKS: readonly { row: string; glob: string; module: string; importer
   { row: 'What a post is called and says chunk (gzip, on demand)', glob: 'dist/assets/postSaid-*.js', module: 'apps/studio/src/pages/editor/calendar/postSaid.ts', importer: 'apps/studio/src/pages/editor/calendar/postsToApprove.ts', reach: "from './postSaid'", phone: false },
   { row: 'Who answered a page chunk (gzip, on demand)', glob: 'dist/assets/AnsweredBy-*.js', module: 'apps/studio/src/pages/editor/answers/AnsweredBy.tsx', importer: 'apps/studio/src/pages/editor/calendar/PostFacts.tsx', reach: "import('../answers/AnsweredBy')", phone: false },
   { row: "A sheet's numbers chunk (gzip, on demand)", glob: 'dist/assets/sheetWords-*.js', module: 'apps/studio/src/pages/editor/calendar/sheetWords.ts', importer: 'apps/studio/src/pages/editor/calendar/slidesFile.ts', reach: "from './sheetWords'", phone: false },
+  // The links this device sent, held by the window that sends one and by the answers coming home (C9-5).
   { row: 'The links this device sent chunk (gzip, on demand)', glob: 'dist/assets/sentPages-*.js', module: 'apps/studio/src/pages/editor/publish/sentPages.ts', importer: 'apps/studio/src/pages/editor/answers/bringHome.ts', reach: "from '../publish/sentPages'", phone: false },
 ]
 

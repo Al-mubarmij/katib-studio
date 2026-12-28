@@ -6,6 +6,7 @@
 import { answerers, goneSince, partAsKept, writtenUnits, alreadyApproved } from '@katib/core/answers'
 import { formatFor } from '@katib/packs'
 import { Bidi } from '@katib/ui'
+import { infoNotice } from '@/features/session/notice'
 import { useStudio } from '@/features/session/StudioProvider'
 import { roleLimit } from '@/features/sharing/roleLimits'
 import { ListGroup, ListRow } from '@/shared/phone/rows'
@@ -14,6 +15,7 @@ import { useType, type TypeRowProps } from '../typeParts'
 import { AnswerActs } from './AnswerActs'
 import { AnsweredBy } from './AnsweredBy'
 import { answerLimit, giveAnswer } from './answering'
+import { movedSaid } from './stageOfAnswer'
 import './answers.css'
 
 export function AnswersCard({ document: page, push }: TypeRowProps) {
@@ -29,7 +31,11 @@ export function AnswersCard({ document: page, push }: TypeRowProps) {
   const editLimit = roleLimit(liveRole, 'edit')
   const may = writesUnder(editLimit)
   const mine = liveMe !== null && alreadyApproved(page, { page: true }, liveMe.id)
-  const approve = () => giveAnswer(studio, { said: 'approved', on: { page: true } })
+  const approve = () => {
+    const moved = giveAnswer(studio, { said: 'approved', on: { page: true } })
+    // The stage beside it says the rest.
+    if (moved?.stays) studio.showNotice(infoNotice(movedSaid([moved]).join(' ')))
+  }
   const ask = () => acts.showOver('change')
   const send = () => acts.showOver('send')
 

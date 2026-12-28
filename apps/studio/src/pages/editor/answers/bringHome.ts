@@ -18,8 +18,8 @@ import type { KeyValueStore } from '@/shared/persistence/studioStorage'
 import { readPageAnswers, readPageComments } from '../publish/pagesClient'
 import { allSentPages, replaceSentPage, type SentPage } from '../publish/sentPages'
 import type { TypeParts } from '../typeParts'
-import { answeredAt, type Studio } from './answering'
-import { asAnswered, movedSaid, withStageOfAnswer, type Moved } from './stageOfAnswer'
+import type { Studio } from './answering'
+import { keepAnswered, movedSaid, withStageOfAnswer, type Moved } from './stageOfAnswer'
 
 export interface BroughtHome {
   row: SentPage
@@ -75,8 +75,7 @@ export async function bringHome(row: SentPage, studio: Pick<Studio, 'changeDocum
       const last = answered.at(-1)
       if (made.now && last && !own) {
         const doc = studio.activeDocument?.id === documentId ? made.now : ((await studio.readDocument(documentId).catch(() => undefined)) ?? made.now)
-        const verdict = made.now.comments?.find(({ id }) => id === pageCommentId(row.id, last.id))?.verdict
-        if (verdict) studio.keepVersion(asAnswered(doc, verdict), `${last.said === 'approved' ? 'Approved' : 'Change requested'} by ${last.authorName}, ${answeredAt(last.createdAt)}`)
+        keepAnswered(studio.keepVersion, doc, made.now.comments?.find(({ id }) => id === pageCommentId(row.id, last.id)))
       }
       count.comments += newComments.filter(({ id }) => came.includes(id)).length
     }

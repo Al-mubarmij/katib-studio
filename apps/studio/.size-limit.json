@@ -240,10 +240,12 @@
       "!dist/assets/episodes-*.js",
       "!dist/assets/sheetPage-*.js",
       "!dist/assets/sheetWords-*.js",
-      "!dist/assets/answering-*.js",
+      "!dist/assets/stageOfAnswer-*.js",
+      "!dist/assets/givenHere-*.js",
+      "!dist/assets/answeredAt-*.js",
       "!dist/assets/handoffPage-*.js"
     ],
-    "limit": "490.8 kB",
+    "limit": "490.9 kB",
     "gzip": true
   },
   {
@@ -1295,7 +1297,7 @@
   {
     "name": "Dubbing script's files chunk (gzip, on demand)",
     "path": "dist/assets/dubbingFiles-*.js",
-    "limit": "1.05 kB",
+    "limit": "1.06 kB",
     "gzip": true
   },
   {
@@ -1619,7 +1621,7 @@
   {
     "name": "The Campaign's posts, Help and Arabic chunk (gzip, on demand)",
     "path": "dist/assets/posts-*.js",
-    "limit": "9.3 kB",
+    "limit": "9.4 kB",
     "gzip": true
   },
   {
@@ -1769,7 +1771,7 @@
   {
     "name": "Answers to a page chunk (gzip, on demand)",
     "path": "dist/assets/answerParts-*.js",
-    "limit": "6.4 kB",
+    "limit": "6.5 kB",
     "gzip": true
   },
   {
@@ -1787,7 +1789,7 @@
   {
     "name": "Answers coming home from a link chunk (gzip, on demand)",
     "path": "dist/assets/bringHome-*.js",
-    "limit": "2.4 kB",
+    "limit": "1.6 kB",
     "gzip": true
   },
   {
@@ -1859,7 +1861,7 @@
   {
     "name": "Who answered a page chunk (gzip, on demand)",
     "path": "dist/assets/AnsweredBy-*.js",
-    "limit": "780 B",
+    "limit": "1.3 kB",
     "gzip": true
   },
   {
@@ -1881,9 +1883,21 @@
     "gzip": true
   },
   {
-    "name": "Who answers a page chunk (gzip, on demand)",
-    "path": "dist/assets/answering-*.js",
-    "limit": "560 B",
+    "name": "The stage an answer moves chunk (gzip, on demand)",
+    "path": "dist/assets/stageOfAnswer-*.js",
+    "limit": "1.2 kB",
+    "gzip": true
+  },
+  {
+    "name": "Answers given in the project chunk (gzip, on demand)",
+    "path": "dist/assets/givenHere-*.js",
+    "limit": "1 kB",
+    "gzip": true
+  },
+  {
+    "name": "When a page was answered chunk (gzip, on demand)",
+    "path": "dist/assets/answeredAt-*.js",
+    "limit": "220 B",
     "gzip": true
   },
   {

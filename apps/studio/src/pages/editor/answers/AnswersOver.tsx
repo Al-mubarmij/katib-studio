@@ -2,7 +2,7 @@
  * OVER THE PAGE, wherever answers are: the window a change is asked for in, the one that sends pages
  * as a link, the two acts at the foot of a phone's page for somebody who is here to answer, and the
  * answers given on links this device sent, brought home when the project opens and when the writer
- * comes back to the window.
+ * comes back to the window. An answer a commenter gave in the project moves its page's stage as it comes.
  *
  * Precedent: `reference/patterns/an-approval.md`, a review's acts at the foot of a phone's page.
  */
@@ -23,10 +23,13 @@ import './answers.css'
 const SendPages = lazy(() => import('./SendPages'))
 /** How long the studio waits before it asks the server again. */
 const AGAIN_AFTER = 60_000
+/** Several changes of one moment are read together. */
+const AFTER_A_CHANGE = 300
 
 export function AnswersOver({ page: onPhone }: { page: boolean }) {
   const acts = useType()?.acts
   useAnswersComeHome()
+  useAnswersGivenHere()
   if (!acts) return null
   const { over, showOver } = acts
   const close = () => showOver(null)
@@ -73,6 +76,47 @@ function Foot({ onAsk }: { onAsk: () => void }) {
       </button>
     </DockedToolbar>
   )
+}
+
+/** The stage of a page a commenter answered, moved by a studio that may (`givenHere.ts`). */
+function useAnswersGivenHere(): void {
+  const studio = useStudio()
+  const { live } = useStudioStorage()
+  const latest = useRef<Studio>(studio)
+  useEffect(() => {
+    latest.current = studio
+  })
+  const projectId = studio.activeProject?.id
+  const mayWrite = studio.liveRole === 'editor' || studio.liveRole === 'owner'
+  // Again when a page joins them: a shared project's are listed a moment after it opens.
+  const listed = studio.documents.length
+  useEffect(() => {
+    if (projectId === undefined || !mayWrite) return
+    let on = true
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const waiting = new Set<string>()
+    const run = async (ids?: ReadonlySet<string>) => {
+      const { takeAnswersGivenHere } = await import('./givenHere')
+      const said = on ? await takeAnswersGivenHere(() => latest.current, ids) : null
+      if (said && on) latest.current.showNotice(infoNotice(said))
+    }
+    void run().catch(() => {})
+    const stop = live.subscribe((change) => {
+      if (change.kind !== 'document') return
+      waiting.add(change.documentId)
+      clearTimeout(timer)
+      timer = setTimeout(() => {
+        const ids = new Set(waiting)
+        waiting.clear()
+        void run(ids).catch(() => {})
+      }, AFTER_A_CHANGE)
+    })
+    return () => {
+      on = false
+      clearTimeout(timer)
+      stop()
+    }
+  }, [projectId, mayWrite, live, listed])
 }
 
 /** What readers of this device's links have answered since it last asked. */

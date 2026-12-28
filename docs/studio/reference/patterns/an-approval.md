@@ -34,7 +34,8 @@ _A pattern record (ADR 0237), written from `TEMPLATE.md` for unit C9-5 (ADR 0259
 2. Or they press the second button, write what to change and send it. It is a comment on the page, on the section or on the words they had selected.
 3. The writer edits a section that was approved. That section says so, with the name and the time of the yes. The other sections do not change.
 4. Compare opens the approved wording under the section, with the words that differ marked in both. Put back returns the approved wording.
-5. A person with no account opens a link to a few pages, reads them one under another and answers under each. The studio shows their answer with the name they typed.
+5. On a page whose Format says which stage a yes gives it, such as a campaign's post, the answer to the whole page moves the stage, whoever gives it and wherever: an editor's own at once, a commenter's by the studio of an editor.
+6. A person with no account opens a link to a few pages, reads them one under another and answers under each. The studio shows their answer with the name they typed.
 
 ## Sizes, states and gestures
 
@@ -96,6 +97,7 @@ _A pattern record (ADR 0237), written from `TEMPLATE.md` for unit C9-5 (ADR 0259
 | Page approved. | toast | Approve page, from a menu | `answers/commands.ts` |
 | Section approved. | toast | Approve section, from a menu | `answers/commands.ts` |
 | Change requested. | toast | Request a change, sent | `RequestChangeWindow.tsx` |
+| “[post]” is approved. · A change is requested on “[post]”. | toast | The same, on a page whose stage the answer moves, and to an editor when a commenter gave it; the words are in `an-answer-on-each-post.md` | `answers/stageOfAnswer.ts` |
 | [number] new answers. | toast | Answers came home from a link | `answers/bringHome.ts` |
 | [number] new answers and [number] new comments. | toast | Answers and comments came home from a link | `answers/bringHome.ts` |
 | These are too long to send together. Send fewer at once. | in the window | Create link, when the pages are over what the server keeps | `SendPages.tsx` |

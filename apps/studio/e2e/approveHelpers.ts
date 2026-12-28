@@ -147,8 +147,8 @@ export async function addTo(page: Page, at: number, words: string): Promise<void
   await expect.poll(async () => (await line.textContent())!.trimEnd().endsWith(` ${words}`)).toBe(true)
 }
 
-const SHOTS = new URL('../e2e-shots/C9-5/', import.meta.url)
-export async function shot(page: Page, name: string, themes: readonly string[] = ['ink', 'paper']): Promise<void> {
+export async function shot(page: Page, name: string, themes: readonly string[] = ['ink', 'paper'], unit = 'C9-5'): Promise<void> {
+  const SHOTS = new URL(`../e2e-shots/${unit}/`, import.meta.url)
   mkdirSync(SHOTS, { recursive: true })
   const root = page.locator('html')
   const kept = await root.getAttribute('data-theme')

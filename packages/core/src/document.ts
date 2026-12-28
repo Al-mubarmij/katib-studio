@@ -562,6 +562,10 @@ export interface RangeComment {
   suggestion?: string
   /** The answer this comment is, and the words it was given for (ADR 0259 point 3). */
   verdict?: Verdict
+  /** An answer to the page whole by somebody who may not change its stage, a commenter's: it waits for
+   *  the studio of somebody who may, which moves the stage and takes this away in one change (ADR 0258
+   *  point 15). Absent on every answer given before a stage moved by one, so none of those moves it. */
+  awaitsStage?: true
   /** The picture the answer is on, by its material. The answer goes with a material deleted for
    *  good (`deleteForGood.ts`). */
   material?: { materialId: string }

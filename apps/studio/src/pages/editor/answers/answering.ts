@@ -4,8 +4,10 @@ import { withAnswer, type AnswerOn, type Said } from '@katib/core/answers'
 import { formatFor } from '@katib/packs'
 import type { useStudio } from '@/features/session/StudioProvider'
 import { roleLimit } from '@/features/sharing/roleLimits'
-import { DAY_AND_TIME, DAY_AND_YEAR, when } from '@/shared/when'
+import { answeredAt } from './answeredAt'
+import { keepAnswered, stagesMoved, withStageOfAnswer, type Moved } from './stageOfAnswer'
 
+export { answeredAt }
 export type Studio = ReturnType<typeof useStudio>
 
 /** Why this person may not answer here, or null. */
@@ -20,14 +22,23 @@ export interface Answer {
   words?: { sectionId: string; start: number; end: number } | null
 }
 
-export const giveAnswer = ({ applyDocumentOperation, liveMe }: Studio, { words, ...answer }: Answer): void =>
-  applyDocumentOperation((doc) =>
-    withAnswer(doc, { ...answer, ...(words ? { words } : {}), format: formatFor(doc.formatId) }, { commentId: crypto.randomUUID(), anchorId: crypto.randomUUID(), now: new Date().toISOString(), ...(liveMe ? { author: liveMe } : {}) }),
-  )
-
-/** "4 Mar, 10:00", with its year once that is not this one. */
-export const answeredAt = (iso: string): string =>
-  when(iso, new Date(iso).getFullYear() === new Date().getFullYear() ? DAY_AND_TIME : { ...DAY_AND_YEAR, hour: 'numeric', minute: '2-digit' })
+/** One act and one Undo. An answer to the page whole moves its stage with it (ADR 0258 point 15), and what
+ *  came of it is the answer here; one by somebody who may not change the stage waits for a studio that may. */
+export function giveAnswer({ applyDocumentOperation, keepVersion, liveMe, liveRole }: Pick<Studio, 'applyDocumentOperation' | 'keepVersion' | 'liveMe' | 'liveRole'>, { words, ...answer }: Answer): Moved | null {
+  const stamp = { commentId: crypto.randomUUID(), anchorId: crypto.randomUUID(), now: new Date().toISOString(), ...(liveMe ? { author: liveMe } : {}) }
+  const its = ({ id }: RangeComment) => id === stamp.commentId
+  const made: { moved?: Moved; now?: StudioDocument } = {}
+  applyDocumentOperation((doc) => {
+    const next = withAnswer(doc, { ...answer, ...(words ? { words } : {}), format: formatFor(doc.formatId) }, stamp)
+    if (next === doc || !('page' in answer.on) || !stagesMoved(doc)) return next
+    if (roleLimit(liveRole, 'edit')) return { ...next, comments: next.comments!.map((one) => (its(one) ? { ...one, awaitsStage: true as const } : one)) }
+    const staged = withStageOfAnswer(next, new Set([stamp.commentId]))!
+    made.moved = staged.moved
+    return (made.now = staged.doc)
+  })
+  if (made.now) keepAnswered(keepVersion, made.now, made.now.comments?.find(its))
+  return made.moved ?? null
+}
 
 /** When, and that it was by link: the name there is one somebody typed, never an account's. */
 export const answeredWhen = ({ createdAt, fromSentPage }: RangeComment): string => `${answeredAt(createdAt)}${fromSentPage ? ', by link' : ''}`

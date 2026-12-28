@@ -6,12 +6,17 @@
  * as an open comment, and the notice says that it is published. One that waits (On hold) goes on waiting,
  * since a yes to its words is no answer to why it was held, and a yes would put it on the sheet somebody
  * posts from. One further along than Approved is approved already.
+ *
+ * WHO MOVES IT. Whoever may change the stage moves it with their own answer, in one act and one Undo
+ * (`answering.ts`). A commenter may not, so theirs waits (`RangeComment.awaitsStage`) for the studio of
+ * somebody who may (`givenHere.ts`), and a link's for the studio that sent it (`bringHome.ts`).
  */
-import { isolateAuto, updateSection, writtenSections, isUnasked, type Format, type StudioDocument } from '@katib/core'
+import { isolateAuto, updateSection, writtenSections, isUnasked, type Format, type RangeComment, type StudioDocument } from '@katib/core'
 import { sameWords, type Verdict } from '@katib/core/answers'
 import { chosenStage, stageOf } from '@katib/core/episodes'
 import { setPostStage } from '@katib/core/posts'
 import { formatFor } from '@katib/packs'
+import { answeredAt } from './answeredAt'
 
 /** What came of one answer, for the notice. */
 export interface Moved {
@@ -25,15 +30,16 @@ export interface Moved {
 }
 
 type Stages = NonNullable<Format['stages']>
-const stagesOf = (doc: StudioDocument): Stages | null => {
-  const stages = formatFor(doc.formatId)?.stages
+/** The stages of a document an answer moves; null where it has none. */
+export const stagesMoved = ({ formatId }: Pick<StudioDocument, 'formatId'>): Stages | null => {
+  const stages = formatFor(formatId)?.stages
   return stages?.some(({ answer }) => answer) ? stages : null
 }
 
 /** The document at the stage its last answer on the page whole gives it, when that answer is one of
  *  `came`; and what to say of it. Null for one whose stages no answer moves. */
 export function withStageOfAnswer(doc: StudioDocument, came: ReadonlySet<string>): { doc: StudioDocument; moved: Moved } | null {
-  const stages = stagesOf(doc)
+  const stages = stagesMoved(doc)
   const last = (doc.comments ?? []).filter(({ verdict, material }) => verdict?.whole && !material).sort((a, b) => a.createdAt.localeCompare(b.createdAt)).at(-1)
   if (!stages || !last || !came.has(last.id)) return null
   const { said } = last.verdict!
@@ -62,6 +68,12 @@ export function asAnswered(doc: StudioDocument, { covers }: Verdict): StudioDocu
     const was = covers.find(({ id }) => id === part.id)
     return was && sameWords(was, part) ? held : updateSection(held, part.id, { body: was?.body ?? '' })
   }, doc)
+}
+
+/** That version, by who gave the answer and when. Its id is the answer's, so it is one version however many
+ *  studios keep it. */
+export function keepAnswered(keepVersion: (doc: StudioDocument, label: string, id: string) => void, doc: StudioDocument, answer: RangeComment | undefined): void {
+  if (answer?.verdict) keepVersion(asAnswered(doc, answer.verdict), `${answer.verdict.said === 'approved' ? 'Approved' : 'Change requested'} by ${answer.author?.name ?? ''}, ${answeredAt(answer.createdAt)}`, `answer-${answer.id}`)
 }
 
 const several = (count: number, word: string) => `${count} ${word}s`

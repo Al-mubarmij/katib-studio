@@ -80,7 +80,7 @@ export const CALENDAR_HELP: HelpPage = {
         },
         {
           term: 'Stage',
-          note: 'Draft, In review, Approved, Queued, Published or On hold. Nothing waits for one.',
+          note: 'Draft, In review, Approved, Queued, Published or On hold. Nothing waits for one. Approve on a post, pressed by somebody in the project or by a client on a link, sets it to Approved, and Request a change to In review.',
         },
         {
           term: 'Week and time zone',

@@ -15,6 +15,7 @@ import { useStudio } from '@/features/session/StudioProvider'
 import { StudioWindow } from '@/shared/StudioWindow'
 import { useType } from '../typeParts'
 import { giveAnswer, pictureOf } from './answering'
+import { movedSaid } from './stageOfAnswer'
 
 /** `on` is a section's id, a picture's after `@`, or nothing for the page. The first part of a table's row
  *  stands for the row, as in every list of them. */
@@ -41,9 +42,9 @@ export function RequestChangeWindow({ on, onClose }: { on?: string; onClose: () 
     event.preventDefault()
     if (note.trim() === '') return
     const where: AnswerOn = picture ? { materialId: picture.id } : section ? { sectionIds: (row ?? [section]).map(({ id }) => id) } : { page: true }
-    giveAnswer(studio, { said: 'change', on: where, note, words })
+    const moved = giveAnswer(studio, { said: 'change', on: where, note, words })
     onClose()
-    studio.showNotice(infoNotice('Change requested.'))
+    studio.showNotice(infoNotice(moved ? movedSaid([moved]).join(' ') : 'Change requested.'))
   }
   return (
     <StudioWindow

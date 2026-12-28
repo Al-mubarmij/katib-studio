@@ -8,6 +8,7 @@ import { alreadyApproved, type AnswerOn } from '@katib/core/answers'
 import { infoNotice } from '@/features/session/notice'
 import type { TypeParts } from '../typeParts'
 import { answerLimit, giveAnswer } from './answering'
+import { movedSaid } from './stageOfAnswer'
 
 interface Context {
   editor: { selectedSection: { id: string } | null } | null
@@ -43,8 +44,8 @@ export const commands: NonNullable<TypeParts['commands']> = (acts, studio) => {
     enabled: (c: Context) => why(on(c), of(c)) === null,
     whyDisabled: (c: Context) => why(on(c), of(c)) ?? '',
     run: (c: Context) => {
-      giveAnswer(studio(), { said: 'approved', on: on(c) })
-      studio().showNotice(infoNotice(done))
+      const moved = giveAnswer(studio(), { said: 'approved', on: on(c) })
+      studio().showNotice(infoNotice(moved ? movedSaid([moved]).join(' ') : done))
     },
   })
   const ask = (id: string, label: string, over: (c: Context) => string, of: (c: Context) => string | undefined) => ({

@@ -224,6 +224,8 @@ describe('serializeKtb → parseKtb round-trip', () => {
       { said: 'change', on: { materialId: 'box' }, note: 'Bigger' },
       { ...stamp, commentId: 'ask', anchorId: 'ask-anchor' },
     )
+    // A commenter's, that waits for a studio that may change the stage (ADR 0258 point 15).
+    picture.comments = picture.comments!.map((one) => (one.id === 'yes' ? { ...one, awaitsStage: true as const } : one))
     bundle.documents[0] = picture
     bundle.versions[picture.id]![0]!.snapshot = structuredClone(picture)
     const parsed = validateKtbAggregate(parseKtb(serializeKtb(bundle)))

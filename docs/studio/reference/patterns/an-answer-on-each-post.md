@@ -73,7 +73,7 @@ _A pattern record (ADR 0237), written from `TEMPLATE.md` for social media in the
 
 | Words | Form | Act | Where |
 |---|---|---|---|
-| “[post]” is approved. · [number] posts are approved. | toast | A yes came back from a link | `answers/stageOfAnswer.ts` |
+| “[post]” is approved. · [number] posts are approved. | toast | A yes came back from a link, or was given in the project | `answers/stageOfAnswer.ts` |
 | A change is requested on “[post]”. · Changes are requested on [number] posts. | toast | The same, for a change | `answers/stageOfAnswer.ts` |
 | It is on hold still. · [number] are on hold still. | toast | After it, where the writer had put it On hold | `answers/stageOfAnswer.ts` |
 | It is published already. · [number] are published already. | toast | After it, where the post is out | `answers/stageOfAnswer.ts` |

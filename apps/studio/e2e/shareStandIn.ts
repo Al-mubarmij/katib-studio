@@ -253,6 +253,15 @@ export class ShareStandIn {
     })
   }
 
+  /** The names of one page's versions, oldest first. */
+  versionsOf(projectId: string, documentId: string): string[] {
+    const { collections } = this.room(projectId).core.exportContent()!
+    return Object.values(collections.versions ?? {})
+      .filter((version) => version.docId === documentId)
+      .sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)))
+      .map(({ label }) => String(label))
+  }
+
   /** Whether anything the server keeps of the project says `words`: any row of its database, any
    *  version or file in its buckets (C9-4). */
   holds(projectId: string, words: string): boolean {

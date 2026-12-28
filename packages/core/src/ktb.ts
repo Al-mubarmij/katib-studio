@@ -645,7 +645,7 @@ function parseRangeComments(value: unknown, path: string, sections: readonly Sec
       ...(mentions ? { mentions } : {}),
       ...(replies && replies.length > 0 ? { replies } : {}),
       ...fromSentPage,
-      ...(verdict ? { verdict, ...picture } : {}),
+      ...(verdict ? { verdict, ...picture, ...(record.awaitsStage === true && { awaitsStage: true as const }) } : {}),
     }
   })
   const validationDoc: StudioDocument = {
