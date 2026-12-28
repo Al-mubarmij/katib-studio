@@ -1,0 +1,46 @@
+# ADR 0262 — The Notebook, for writing with nothing chosen, and Stand-up
+
+- **Status:** Accepted (2026-12-28). The owner was asked "Shall I build the Notebook next, as drawn?" and answered "yes finish social media as well".
+- **Date:** 2026-12-28
+- **Numbering:** 0262, claimed on the `adr-numbers` ledger before this ADR was written (ADR 0185), so no other branch can hold it.
+- **Builds on:** ADR 0002 and ADR 0222 §7 (what a type offers is data), ADR 0003 and ADR 0014 (one page), ADR 0004 (no scores), ADR 0247 (the phone), ADR 0248 (a writer's work on their account), ADR 0258 (posts, their counts, feeds and Calendar).
+- **Amends:** ADR 0011 (the Notebook saves as it changes, everywhere) · ADR 0247 (the phone's round button starts a note) · ADR 0023 (the hidden project Writing becomes the Notebook) · ADR 0008 and ADR 0140, with step SU-1 (a take on a line).
+- **Evidence:** the design and its ten drawings, `reference/people-with-no-fixed-way-2026-12-27.md`; what it rests on, `research/people-with-no-fixed-way.md`.
+
+## Context
+
+The owner, 2026-12-26: "i like for example, write tweets and make sm without a fixed way of typical cc some influencer don't do this fixed setup also what did you do regarding comedians". The studio asks for a project and its type before the first word. Posts exist in a Campaign, which is a client's work. Of twenty-three jobs of people who write, post and perform with no fixed way, three could be done in the studio, eleven in part and nine not at all.
+
+## Decision
+
+1. **The Notebook is a place above the projects, not a type.** It is the first thing in the Library, on the desk and on a phone. In the code it is the project that was kept hidden as Writing, so search, Trash, the account and versions hold it with no second path. It cannot be deleted or shared; a note is shared by moving it to a project.
+2. **A note opens empty with the caret in it, and nothing is asked.** Its first line is its name. Somebody new sees the Library with the Notebook first; after that the studio opens where they left it. On a phone the round button starts a note, and New project stands in the Library's More and on the Projects heading.
+3. **The Notebook saves as it changes, everywhere,** signed in or not, at the desk as on a phone. A writer's own project at the desk without an account keeps its Save (ADR 0011).
+4. **Turn into changes the note in place,** and back: a post or a thread for a platform, a film, a joke, or a project. A thread's posts are the note's paragraphs, joined and parted on the page and counted by the platform's rules. Another platform's version is Also for, beside the first.
+5. **The studio does not post.** Copy, Open in X, Mark as published and Choose a day. What is published leaves the list and stands under Published. There is no row of stages.
+6. **Everything written is found by a word,** published or not, with Arabic folded as Find does. Put here brings a line into the open page. Open an old note opens one at random, and Merge makes one page of several.
+7. **A day only when the writer gives one.** The Calendar's row comes with the first day and goes with the last. No streak, target or gap is shown.
+8. **Talking from points:** one line at a time on the screen, and several notes one after another.
+9. **Stand-up is a project type:** Jokes, Sets and Gigs. A joke is written as it is said, with other endings as takes on a line. A set orders the jokes themselves against its minutes. On stage shows their names. After the gig each joke takes the comic's own mark, Laugh, No laugh or Not told, and what was said new goes back into the joke. The marks are listed by night and never added up.
+10. **Not taken,** with the reasons in the design's section 5: a Creator type with a series and a plan, social media as a type, the hidden Blank project shown, recording a gig in the studio, a shared Notebook.
+
+## Units
+
+| Unit | What a writer has when it lands | State |
+|---|---|---|
+| NB-1 | The Notebook: opens, writes, finds, on a phone and at the desk | planned |
+| NB-2 | Turn into, and Published | planned |
+| NB-3 | Put here, Open an old note, Merge | planned |
+| NB-4 | Days and the Calendar | planned |
+| NB-5 | Points, and a batch on the teleprompter | planned |
+| SU-1 | Jokes, with takes on a line | planned |
+| SU-2 | Sets and On stage | planned |
+| SU-3 | Gigs | planned |
+| SU-4 | A joke in two languages | planned |
+
+NB-1 and NB-2 reach writers together: a note that can become nothing is a notes app.
+
+## Consequences
+
+- Rows 40 (Social thread) and 41 (Short as its own type) of the roadmap are looked at again when NB-2 lands.
+- FR-U011, the idea inbox, is NB-1. FR-U100, comedy structure as music, stays open: a curve of a set's energy is a score.

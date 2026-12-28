@@ -272,3 +272,4 @@ One line per decision: the number, the file, and the first sentence of its Decis
 - [0258](0258-social-media-in-the-campaign.md) — Social media in the Campaign: a post is a page with a day, and the Calendar holds the month
 - [0259](0259-what-a-campaign-lacked.md) — What a real campaign lacked: a yes covers its words, facts, Catch up
 - [0261](0261-count-it-yourself.md) — Count it yourself: a count is a document whose page asks one question of every example in a list
+- [0262](0262-the-notebook-and-stand-up.md) — The Notebook, for writing with nothing chosen, and Stand-up
