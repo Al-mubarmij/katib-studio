@@ -363,13 +363,15 @@ const WITHHELD_BY_SURFACE: Record<string, readonly string[]> = {
 
 /**
  * A show's own pages are never handed off as an episode (ADR 0238): its ideas, its questions, its
- * guests and its template declare no set, and Hand off waits for an episode to be open.
+ * guests and its template declare no set, and Hand off waits for an episode to be open. A count is
+ * handed off with the piece written from it (ADR 0261).
  */
 const NO_SET = [
   'format.podcast-template',
   'format.podcast-ideas',
   'format.podcast-questions',
   'format.podcast-guest',
+  'format.count',
 ]
 const HANDED_OFF = listFormats().filter((format) => !NO_SET.includes(format.id))
 

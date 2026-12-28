@@ -35,18 +35,25 @@ export async function paste(field: Locator, text: string, html = ''): Promise<vo
     const data = new DataTransfer()
     data.setData('text/plain', words!)
     if (code) data.setData('text/html', code)
-    el.dispatchEvent(new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData: data }))
+    // Firefox makes the event without the words it is given; a paste from the keyboard has them.
+    const event = new ClipboardEvent('paste', { bubbles: true, cancelable: true })
+    Object.defineProperty(event, 'clipboardData', { value: data })
+    el.dispatchEvent(event)
   }, [text, html])
 }
 
 export interface Kept {
   id: string
   title: string
+  formatId?: string
+  sections?: { id: string; title: string; body: string }[]
+  materials?: { title: string; body: string; proof?: string }[]
+  passageLinks?: { material: { quote: string }; manuscript: { quote: string; sectionId: string } }[]
   piles?: { id: string; name: string; day?: string }[]
   counted?: { id: string; text: string; from?: string; answer?: string; aside?: true }[]
 }
-/** The count as this device has saved it. */
-export const storedCount = (page: Page): Promise<Kept | undefined> =>
+/** The documents as this device has saved them. */
+export const storedDocuments = (page: Page): Promise<Kept[]> =>
   page.evaluate(async () => {
     const db = await new Promise<IDBDatabase>((resolve, reject) => {
       const request = indexedDB.open('katib-studio')
@@ -59,8 +66,9 @@ export const storedCount = (page: Page): Promise<Kept | undefined> =>
       request.onerror = () => reject(request.error ?? new Error('IndexedDB request failed'))
     })
     db.close()
-    return all.find(({ formatId }) => formatId === 'format.count') as never
+    return all as never
   })
+export const storedCount = async (page: Page): Promise<Kept | undefined> => (await storedDocuments(page)).find(({ formatId }) => formatId === 'format.count')
 
 export const example = (page: Page) => page.locator('.count-example__words')
 export const answer = (page: Page, name: string) => page.locator('.count-foot--answers').getByRole('button', { name, exact: true })
@@ -124,3 +132,21 @@ export const SHORT = {
     lines: ['شقق للإيجار: 4 من 5، عُدّت في ', 'سيارات للبيع: 3 من 4، عُدّت في '],
   },
 } as const
+
+/** The button that starts a piece from the count, and what the first pile comes to there. */
+export const WRITE = { en: 'Write from it', ar: 'ابدأ الكتابة' } as const
+export const CAME = { en: '4 of 5', ar: '4 من 5' } as const
+
+/** The short pile, from the first page to its end: Yes to all but the third. */
+export async function countedShort(page: Page, language: CountLanguage): Promise<void> {
+  const w = COUNT[language]
+  const { flats } = SHORT[language]
+  await bringIn(page, language, flats.join('\n'))
+  await page.locator('.count').getByRole('button', { name: w.start, exact: true }).click()
+  for (const [n, text] of flats.entries()) {
+    await expect(example(page)).toHaveText(text)
+    await answer(page, n === 2 ? w.no : w.yes).click()
+  }
+  await expect(page.locator('.count-end__yes')).toHaveText('4')
+}
+export const writeFromIt = (page: Page, language: CountLanguage) => page.locator('.count-foot').getByRole('button', { name: WRITE[language], exact: true })

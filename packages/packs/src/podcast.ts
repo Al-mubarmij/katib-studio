@@ -289,6 +289,8 @@ export const PODCAST_PROJECT_TYPE: ProjectType = {
     { title: 'Questions', formatId: PODCAST_QUESTIONS_FORMAT.id },
     { title: 'Episode template', formatId: PODCAST_TEMPLATE_FORMAT.id, landing: true },
   ],
+  // An episode one person writes and says; the landing is the template every episode has.
+  pieceFormatId: PODCAST_SOLO_FORMAT.id,
   singleDocumentFormatIds: [PODCAST_IDEAS_FORMAT.id, PODCAST_QUESTIONS_FORMAT.id, PODCAST_TEMPLATE_FORMAT.id],
   standaloneFormatIds: [
     ...EPISODE_FORMAT_IDS,

@@ -383,6 +383,9 @@ export interface MaterialItem {
   /** What kind of source it is, where the writer says (ADR 0257 VD-15): an id of the pack's list
    *  (`materialKinds.ts`), never a judgment of it. */
   kind?: string
+  /** A count written out, on the day it went into the piece (ADR 0261): what each line of its `body`
+   *  is, one letter a line (`countProof.ts`). Its text is not edited. */
+  proof?: string
 }
 
 /**

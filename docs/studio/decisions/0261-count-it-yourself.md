@@ -4,8 +4,8 @@
 - **Date:** 2026-12-27
 - **Numbering:** 0261, claimed on the `adr-numbers` ledger before this ADR was written (ADR 0185), so no other branch can hold it.
 - **Builds on:** ADR 0002 and ADR 0222 §7 (a Format and its instruments are data), ADR 0014 and ADR 0003 (one page, nothing over it), ADR 0011 (nothing saves itself in a writer's own project), ADR 0004 (no scores), ADR 0236 (shared projects), ADR 0237 (every surface copies a pattern record), ADR 0238 (a type whose records arrive late).
-- **Amends:** ADR 0243 (New project has a second group, Start from material) · ADR 0129 (what a count weighs) · ADR 0011 (how long a crash backup may wait).
-- **Evidence:** `reference/two-instruments-design-2026-12-27.md`, Part one and "Both", with its drawings and its trial on three real lists; the pattern records `one-example-at-a-time.md`, `a-list-brought-in.md` and `a-number-and-its-pile.md`.
+- **Amends:** ADR 0243 (New project has a second group, Start from material) · ADR 0023 (a project can be given its type after it is made) · ADR 0244 (a material the studio wrote is read and not changed) · ADR 0037 (a folder can hold a page no type's recipe names) · ADR 0129 (what a count weighs) · ADR 0011 (how long a crash backup may wait).
+- **Evidence:** `reference/two-instruments-design-2026-12-27.md`, Part one and "Both", with its drawings and its trial on three real lists; the pattern records `one-example-at-a-time.md`, `a-list-brought-in.md`, `a-number-and-its-pile.md` and `a-piece-started-from-something-found.md`.
 
 ## Context
 
@@ -26,6 +26,11 @@ A writer who wants to say how often something happens has two choices: look for 
 11. **A press is never waited for.** The answer is written at once and the page drawn behind it. In a writer's own project the presses wait for Save like any other work; the crash backup holds them no later than three seconds after a press, even while they keep pressing.
 12. **A viewer and a commenter read it.** They see what it has come to and the examples, and can copy the sentence; their answers are greyed.
 13. **No line of the Promise stands above a count.** In a project that pins one it is the piece's, and a count opens with its question.
+14. **Write from it** turns the count into a piece. While the count is all its project holds, the project itself becomes a video, a podcast or a campaign: it takes that type's documents and, unless somebody named it, its name, and the count stays in it as a document. No second project is made. A type says where its words are written if it opens elsewhere (`ProjectType.pieceFormatId`), so a podcast opens on an episode. In a project that holds writing already, the writer picks one of its documents. Add to a project… puts a copy of the question, the sentence, the piles and every answer in another of their projects.
+15. **The writer's sentence goes in the first part that is the piece's own,** after what is there. With no sentence, the plain line Copy gives stands in its place. It is linked to what it rests on, as any words are linked to a source.
+16. **What it rests on is frozen, and is a material.** `MaterialItem.proof` says what each line of the material's text is: the question, the number, the pile, its day, and each example under its answer. The text is ordinary text, so links, search, keywords and an older copy of the studio read it as they read any material; the field only draws it. It is read and not typed in. Counting on, or changing an answer, changes the count and not the proof. The same proof put in twice is one material.
+17. **Hand off carries it.** Where a document that goes holds a proof, the script's folder has one more page, `count.html`, whatever the project's type is. Hand off on a count is the Hand off of the piece written from it.
+18. **How two people's changes meet here:** the project's type, its name and its order of documents are values of the project, and the last to reach the server stands. The piece's documents are new ones, so nothing of anybody's is written over. A proof is one record of its document, made whole and never changed. Somebody else on the count when it becomes a piece stays on it.
 
 ## Not built, and why
 

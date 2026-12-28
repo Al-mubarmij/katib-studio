@@ -212,6 +212,17 @@ describe("a phone's versions keep the shared project's rule (ADR 0247 point 7)",
     expect(studio().versions(docId)).toHaveLength(before + 1)
   })
 
+  it('a document made from the page saves the last words of the one it leaves (ADR 0261)', async () => {
+    windowIs('phone')
+    await mount()
+    const { docId, sectionId } = await openADocument()
+    act(() => studio().editSection(sectionId, { body: 'Written, and left at once.' }))
+    await act(() => studio().createDocument(listFormats()[0]!.id, DEFAULT_PROJECT_ID))
+    await wait(0)
+    expect(studio().activeDocument?.id).not.toBe(docId)
+    expect(repository.docs.get(docId)?.sections[0]?.body).toBe('Written, and left at once.')
+  })
+
   it('the page going out of sight keeps one version, and a second time only if something changed', async () => {
     windowIs('phone')
     await mount()

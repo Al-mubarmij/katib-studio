@@ -1528,7 +1528,7 @@ describe('a project file carries every field there is', () => {
     meaning: 'We roast after you order.', speaker: 'هالة',
   }
   const material: Required<MaterialItem> = {
-    id: 'm1', title: 'Lina’s email', sources: [{ id: 'x1', text: 'email' }], body: 'By Thursday.', address: 'https://rawa.example', kind: 'interview',
+    id: 'm1', title: 'Lina’s email', sources: [{ id: 'x1', text: 'email' }], body: 'By Thursday.', address: 'https://rawa.example', kind: 'interview', proof: 'q',
     file: { key: 'f1', name: 'email.txt', type: 'text/plain', size: 12 },
   }
 

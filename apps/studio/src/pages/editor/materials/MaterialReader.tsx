@@ -94,6 +94,7 @@ import { fileFacts } from './fileFacts'
 import { InsertPassageButton } from './InsertPassageButton'
 import { materialName } from './materialName'
 import { plainTextOf, selectInPage, selectionIn } from './pageText'
+import type ProofTextPart from './ProofText'
 import { webAddressHref } from './webAddress'
 import './materials.css'
 
@@ -216,9 +217,10 @@ function graphemeSafe(body: string, selection: PageSelection | null): PageSelect
  * Whether the writer can change a material's text. A material that keeps the file it was
  * made from is kept as received: its text is what the studio read from the file, and
  * changing it would part the two (ADR 0244 §1 and §3). Every other material's text is the
- * writer's own.
+ * writer's own, but for a count written out: it is the proof of a sentence, as it stood on
+ * its day (ADR 0261).
  */
-export const materialEditable = (material: MaterialItem): boolean => !material.file
+export const materialEditable = (material: MaterialItem): boolean => !material.file && !material.proof
 
 /* ---- the body: a page read, or edited as an act ------------------------------- */
 
@@ -253,6 +255,27 @@ function withLinks(body: string, from: number, to: number, links: readonly Mater
   }
   if (at < to) parts.push(body.slice(at, to))
   return parts.length === 1 && typeof parts[0] === 'string' ? parts[0] : parts
+}
+
+let drawnProof: typeof ProofTextPart | null = null
+/** How a count is drawn, once it is here; a page of any other text never asks for it. */
+function useProofText(proof: string | undefined): typeof ProofTextPart | null {
+  const [Proof, setProof] = useState(() => drawnProof)
+  useEffect(() => {
+    if (!proof || drawnProof) return
+    let here = true
+    void import('./ProofText').then(
+      (part) => {
+        drawnProof = part.default
+        if (here) setProof(() => part.default)
+      },
+      () => {},
+    )
+    return () => {
+      here = false
+    }
+  }, [proof])
+  return proof ? Proof : null
 }
 
 export function MaterialPage({
@@ -304,6 +327,7 @@ export function MaterialPage({
   onEndEditing: () => void
 }) {
   const Own = useType()?.parts.Material
+  const Proof = useProofText(material.proof)
   const readRef = useRef<HTMLDivElement>(null)
   const editRef = useRef<HTMLDivElement>(null)
   /** The text this page last saved, so an undo from outside is told from the writer's own typing. */
@@ -403,7 +427,7 @@ export function MaterialPage({
     onSelectionChange(graphemeSafe(body, reveal))
     root.querySelector('.mr-page__found')?.scrollIntoView({ block: 'center' })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [reveal])
+  }, [reveal, Proof])
 
   if (editing)
     return (
@@ -456,15 +480,20 @@ export function MaterialPage({
   if (body === '') return <p className="w-empty mr-page__empty">Paste the research document here.</p>
 
   const found = reveal && reveal.end <= body.length && reveal.end > reveal.start ? reveal : null
-  const words = found ? (
-    <>
-      {withLinks(body, 0, found.start, drawnLinks)}
-      <mark className="mr-page__found">{withLinks(body, found.start, found.end, drawnLinks)}</mark>
-      {withLinks(body, found.end, body.length, drawnLinks)}
-    </>
-  ) : (
-    withLinks(body, 0, body.length, drawnLinks)
-  )
+  const between = (from: number, to: number) => {
+    const start = Math.max(from, found?.start ?? to)
+    const end = Math.min(to, found?.end ?? from)
+    return start < end ? (
+      <>
+        {withLinks(body, from, start, drawnLinks)}
+        <mark className="mr-page__found">{withLinks(body, start, end, drawnLinks)}</mark>
+        {withLinks(body, end, to, drawnLinks)}
+      </>
+    ) : (
+      withLinks(body, from, to, drawnLinks)
+    )
+  }
+  const words = Proof ? <Proof material={material} words={between} /> : between(0, body.length)
   if (phone)
     return (
       <div key="read" ref={readRef} id={`${idPrefix}-body`} className="w-prose mr-page" {...autoDir(body)}>

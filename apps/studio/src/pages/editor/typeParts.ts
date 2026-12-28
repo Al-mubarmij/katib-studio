@@ -47,6 +47,8 @@ export interface TypeActs {
   /** Words just put into the open document, a part's own or its title: they come into view, and the
    *  caret stands after them. */
   landed: (sectionId: string, words: { start: number; end: number; title?: boolean }) => void
+  /** One of the open document's materials, beside the writing. */
+  showBeside: (materialId: string) => void
   /** A document just made and open: its page, with its name being typed. */
   nameDocument: (documentId: string) => void
   /** Where the caret is in the writing, its position null in a part's title or in a part picked
@@ -158,6 +160,8 @@ export interface TypeParts {
   /** The files of the hand-off folder the type makes itself (`PublishFile.made`), for the open
    *  document and in the folder's language. `research` is a document's, as the folder has it. */
   files?: (read: { document: StudioDocument; language: PublishLanguage; research: (of: StudioDocument) => string; studio: ReturnType<typeof useStudio>; pace: PaceDefaults }) => Promise<PublishMade>
+  /** A document of the type's made with a project of it, as it begins beside the others just made. */
+  born?: (made: StudioDocument, others: readonly StudioDocument[]) => StudioDocument | Promise<StudioDocument>
   /**
    * Rows and cards of the Inspector, in order: under the section's Role (`section`), after its
    * Words (`section-end`), a card of its own under the Section card (`card`), or under the

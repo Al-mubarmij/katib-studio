@@ -6,7 +6,7 @@
 import { expect, test, type Browser, type Locator, type Page } from '@playwright/test'
 import { buildProjectSeed } from '@katib/core/sharedProject'
 import type { Project, StudioDocument } from '@katib/core'
-import { answer, COUNT, example, LANGUAGES, paste, shot, SHORT, type CountLanguage } from './countSeed'
+import { answer, COUNT, example, LANGUAGES, paste, shot, SHORT, writeFromIt, type CountLanguage } from './countSeed'
 import { manuscript } from './rolesSeed'
 import { ShareStandIn, STAND_IN_BROWSER, type StandInPerson } from './shareStandIn'
 
@@ -175,6 +175,34 @@ for (const language of LANGUAGES) {
     }
   })
 
+  test(`${language}: one starts a video from it, and the other has it`, async ({ browser, baseURL }) => {
+    test.setTimeout(150_000)
+    const s = SHORT[language]
+    const server = new ShareStandIn(baseURL)
+    const { ana, basma, id } = await shared(server, language, 'editor', 12)
+    const [one, two] = [await opened(browser, server, ana, id), await opened(browser, server, basma, id)]
+    await one.getByRole('textbox', { name: s.write }).fill(s.sentence)
+    await expect(two.getByRole('textbox', { name: s.write })).toHaveValue(s.sentence, { timeout: 30_000 })
+    await writeFromIt(one, language).click()
+    await one.getByRole('dialog', { name: 'Write from it' }).getByRole('button', { name: 'Create' }).click()
+    await expect(one.locator('.ProseMirror .pc-source-passage')).toHaveText(s.sentence)
+    await expect(one.locator('.mr-pane .proof__came')).toHaveText('4')
+
+    // The other stays on the count, in what is a video's project now, with the script beside it.
+    await expect(two.locator('.count-end__yes')).toHaveText('4')
+    const tree = two.getByRole('tree', { name: 'Project' })
+    await expect(tree.getByRole('treeitem', { name: 'Brief' })).toBeVisible({ timeout: 30_000 })
+    await tree.getByRole('treeitem', { name: language === 'ar' ? /^النص/ : /^Script/ }).click()
+    const sentence = two.locator('.ProseMirror .pc-source-passage')
+    await expect(sentence).toHaveText(s.sentence)
+    await sentence.click({ modifiers: ['ControlOrMeta'] })
+    await expect(two.locator('.mr-pane .proof__came')).toHaveText('4')
+    await expect(two.locator('.mr-pane .proof--example')).toHaveCount(12)
+    await shot(two, `shared-a-video-${language}`, ['paper'])
+    await two.getByRole('button', { name: 'Hand off', exact: true }).click()
+    await expect(two.locator('.pb-item').filter({ hasText: 'What was counted and when' })).toBeVisible()
+  })
+
   for (const role of ['commenter', 'viewer'] as const)
     test(`${language}: a count as a ${role} reads it`, async ({ browser, baseURL }) => {
       test.setTimeout(120_000)
@@ -184,6 +212,7 @@ for (const language of LANGUAGES) {
       await expect(page.locator('.count-end__yes')).toHaveText('3')
       await expect(page.locator('.count-line')).toHaveCount(3)
       await shot(page, `${role}-${language}`, ['paper'])
+      await expect(writeFromIt(page, language)).toHaveAttribute('aria-disabled', 'true')
       const was = await marks(page)
       await page.locator('.count-line').first().getByRole('button').click()
       await expect(answer(page, w.no)).toHaveAttribute('aria-disabled', 'true')

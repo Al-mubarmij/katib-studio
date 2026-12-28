@@ -1284,6 +1284,8 @@ function parseVersionSnapshot(value: unknown, path: string, expectedDocumentId: 
       if (address !== undefined) legacy.address = address
       const kind = optionalString(material.kind, `${materialPath}.kind`)
       if (kind !== undefined) legacy.kind = kind
+      const proof = optionalString(material.proof, `${materialPath}.proof`)
+      if (proof !== undefined) legacy.proof = proof
       for (const key of LEGACY_MATERIAL_KEYS) {
         const value = optionalString(material[key], `${materialPath}.${key}`)
         if (value !== undefined) legacy[key] = value

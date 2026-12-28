@@ -49,8 +49,10 @@ const treeInput: ProjectTreeInput = {
  *    English nothing is ever flagged and the finding row is a route they never see.
  */
 
-/** A type that declines the node writes its reason here. Empty is the honest state today. */
-const DECLINES_NAMES_AND_TERMS: readonly { id: string; because: string }[] = []
+/** A type that declines the node writes its reason here. */
+const DECLINES_NAMES_AND_TERMS: readonly { id: string; because: string }[] = [
+  { id: 'project.count', because: 'its words are other people’s, and it has the node once it becomes a piece (ADR 0261)' },
+]
 
 describe('the Names and terms node is declared per project type', () => {
   it('every registered type either declares it or says here why it does not', () => {

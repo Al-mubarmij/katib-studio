@@ -245,11 +245,16 @@
       "!dist/assets/answeredAt-*.js",
       "!dist/assets/handoffPage-*.js",
       "!dist/assets/countParts-*.js",
+      "!dist/assets/startProject-*.js",
+      "!dist/assets/WriteFromIt-*.js",
+      "!dist/assets/countProof-*.js",
+      "!dist/assets/countFile-*.js",
+      "!dist/assets/ProofText-*.js",
       "!dist/assets/count-*.js",
       "!dist/assets/placeFound-*.js",
       "!dist/assets/HeldBeatForm-*.js"
     ],
-    "limit": "491.6 kB",
+    "limit": "492.9 kB",
     "gzip": true
   },
   {
@@ -433,7 +438,7 @@
   {
     "name": "Material reader chunk (gzip, on demand)",
     "path": "dist/assets/MaterialReader-*.js",
-    "limit": "7.6 kB",
+    "limit": "7.8 kB",
     "gzip": true
   },
   {
@@ -641,7 +646,7 @@
   {
     "name": "New project window chunk (gzip, on demand)",
     "path": "dist/assets/NewProjectWindow-*.js",
-    "limit": "1.47 kB",
+    "limit": "1.5 kB",
     "gzip": true
   },
   {
@@ -1618,7 +1623,8 @@
       "!dist/assets/typeViews-*.css",
       "!dist/assets/AnsweredBy-*.css",
       "!dist/assets/findParts-*.css",
-      "!dist/assets/countParts-*.css"
+      "!dist/assets/countParts-*.css",
+      "!dist/assets/ProofText-*.css"
     ],
     "limit": "41 kB",
     "gzip": true
@@ -1950,7 +1956,7 @@
   {
     "name": "A count's page chunk (gzip, on demand)",
     "path": "dist/assets/countParts-*.js",
-    "limit": "11.7 kB",
+    "limit": "12.2 kB",
     "gzip": true
   },
   {
@@ -1968,13 +1974,49 @@
   {
     "name": "A count's records and its Help chunk (gzip, on demand)",
     "path": "dist/assets/count-*.js",
-    "limit": "2.85 kB",
+    "limit": "3.3 kB",
     "gzip": true
   },
   {
     "name": "A count's styles (gzip, on demand)",
     "path": "dist/assets/countParts-*.css",
     "limit": "2.85 kB",
+    "gzip": true
+  },
+  {
+    "name": "What a new project starts with chunk (gzip, on demand)",
+    "path": "dist/assets/startProject-*.js",
+    "limit": "1.1 kB",
+    "gzip": true
+  },
+  {
+    "name": "Write from it chunk (gzip, on demand)",
+    "path": "dist/assets/WriteFromIt-*.js",
+    "limit": "3.2 kB",
+    "gzip": true
+  },
+  {
+    "name": "A count written out chunk (gzip, on demand)",
+    "path": "dist/assets/countProof-*.js",
+    "limit": "1.7 kB",
+    "gzip": true
+  },
+  {
+    "name": "A count in a piece's folder chunk (gzip, on demand)",
+    "path": "dist/assets/countFile-*.js",
+    "limit": "550 B",
+    "gzip": true
+  },
+  {
+    "name": "A count beside the writing chunk (gzip, on demand)",
+    "path": "dist/assets/ProofText-*.js",
+    "limit": "550 B",
+    "gzip": true
+  },
+  {
+    "name": "A count beside the writing, styles (gzip, on demand)",
+    "path": "dist/assets/ProofText-*.css",
+    "limit": "350 B",
     "gzip": true
   }
 ]

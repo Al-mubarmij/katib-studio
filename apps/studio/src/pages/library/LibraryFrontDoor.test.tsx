@@ -262,7 +262,8 @@ describe('the front door offers exactly the three things a chooser offers', () =
     await expectAxeClean(host!)
     await click(windowButton('Create'))
     expect(newProjectWindow()).toBeNull()
-    expect(projects.saved[0]?.metadata?.[PROJECT_TYPE_KEY]).toBe(listOfferedProjectTypes()[0]!.id)
+    // What a project starts with is fetched by the press (ADR 0261).
+    await act(() => vi.waitFor(() => expect(projects.saved[0]?.metadata?.[PROJECT_TYPE_KEY]).toBe(listOfferedProjectTypes()[0]!.id)))
   })
 
   it('Cancel and Escape close the window and make nothing', async () => {

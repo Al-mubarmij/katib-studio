@@ -665,6 +665,12 @@ span.count-times {
 .count--phone .count-foot--sentence {
   flex-wrap: wrap;
 }
+/* The one filled button, as a phone's windows have theirs (`phone.css`). */
+.count--phone .count-foot--sentence .ed-control--primary:not([aria-disabled]) {
+  border-color: var(--w-accent-nile);
+  background-color: var(--w-accent-nile);
+  color: var(--w-ink-on-accent);
+}
 .count--phone .count-sentence {
   flex-basis: 100%;
 }

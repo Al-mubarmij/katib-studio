@@ -546,6 +546,13 @@ const PH1_CHUNKS: readonly { row: string; glob: string; module: string; importer
   // (CY-2, ADR 0261); and the form a held beat is written in, opened by a press.
   { row: 'A place found on a page of its own chunk (gzip, on demand)', glob: 'dist/assets/placeFound-*.js', module: 'apps/studio/src/pages/editor/find/placeFound.ts', importer: 'apps/studio/src/pages/editor/find/goToPlace.ts', reach: "from './placeFound'", phone: false },
   { row: "A held beat's form chunk (gzip, on demand)", glob: 'dist/assets/HeldBeatForm-*.js', module: 'apps/studio/src/pages/editor/HeldBeatForm.tsx', importer: 'apps/studio/src/pages/editor/InspectorTab.tsx', reach: "import('./HeldBeatForm')", phone: false },
+  // CY-3 (ADR 0261): what a press on Create makes; the window that starts a piece from a count; the
+  // count written out, drawn beside the writing and put in the piece's folder.
+  { row: 'What a new project starts with chunk (gzip, on demand)', glob: 'dist/assets/startProject-*.js', module: 'apps/studio/src/features/session/startProject.ts', importer: 'apps/studio/src/features/session/StudioProvider.tsx', reach: "import('./startProject')", phone: false },
+  { row: 'Write from it chunk (gzip, on demand)', glob: 'dist/assets/WriteFromIt-*.js', module: 'apps/studio/src/pages/editor/writeFromIt/WriteFromIt.tsx', importer: 'apps/studio/src/pages/editor/count/SentenceFoot.tsx', reach: "import('../writeFromIt/WriteFromIt')", phone: false },
+  { row: 'A count written out chunk (gzip, on demand)', glob: 'dist/assets/countProof-*.js', module: 'packages/core/src/countProof.ts', importer: 'apps/studio/src/pages/editor/count/SentenceFoot.tsx', reach: "import('@katib/core/countProof')", phone: false },
+  { row: "A count in a piece's folder chunk (gzip, on demand)", glob: 'dist/assets/countFile-*.js', module: 'apps/studio/src/pages/editor/publish/countFile.ts', importer: 'apps/studio/src/pages/editor/publish/outgoing.tsx', reach: "import('./countFile')", phone: false },
+  { row: 'A count beside the writing chunk (gzip, on demand)', glob: 'dist/assets/ProofText-*.js', module: 'apps/studio/src/pages/editor/materials/ProofText.tsx', importer: 'apps/studio/src/pages/editor/materials/MaterialReader.tsx', reach: "import('./ProofText')", phone: false },
   // A carousel's slides (C10-4) and a film's shots and stories (C10-5): the lines of the page they are,
   // a shot's rows in the Inspector with the field a podcast's lengths are typed in too, and the sheets
   // the designer and the person who films get.
@@ -895,7 +902,7 @@ describe('the startup path holds only what a writer needs before choosing anythi
     const css = budget.find((entry) => entry.name === 'every CSS file (gzip)')
     const cssPaths = Array.isArray(css?.path) ? css.path : [css?.path]
     expect(cssPaths[0], 'the CSS total must sum every built stylesheet').toBe('dist/assets/*.css')
-    const lateStyles = ["Find in project's styles (gzip, on demand)", "Answers' styles (gzip, on demand)", "The Calendar's styles (gzip, on demand)", "What types' views share, styles (gzip, on demand)", "The podcast's styles (gzip, on demand)", 'The pane a type shows its own things in, styles (gzip, on demand)', 'A post as its feed draws it, styles (gzip, on demand)', "A post's slides, shots and stories on the page, styles (gzip, on demand)", "A guest in an episode's rows, styles (gzip, on demand)", "The guest's sheet, styles (gzip, on demand)", "The run of show's styles (gzip, on demand)", "A count's styles (gzip, on demand)"]
+    const lateStyles = ["Find in project's styles (gzip, on demand)", "Answers' styles (gzip, on demand)", "The Calendar's styles (gzip, on demand)", "What types' views share, styles (gzip, on demand)", "The podcast's styles (gzip, on demand)", 'The pane a type shows its own things in, styles (gzip, on demand)', 'A post as its feed draws it, styles (gzip, on demand)', "A post's slides, shots and stories on the page, styles (gzip, on demand)", "A guest in an episode's rows, styles (gzip, on demand)", "The guest's sheet, styles (gzip, on demand)", "The run of show's styles (gzip, on demand)", "A count's styles (gzip, on demand)", 'A count beside the writing, styles (gzip, on demand)']
     const styles = budget.filter(({ name }) => lateStyles.includes(name))
     expect(styles.map(({ limit }) => Boolean(limit))).toEqual(lateStyles.map(() => true))
     const phonePaths = [...(Array.isArray(phone?.path) ? phone.path : [phone?.path]), ...styles.map(({ path }) => path)]

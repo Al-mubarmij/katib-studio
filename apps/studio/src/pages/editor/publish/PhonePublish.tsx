@@ -39,7 +39,7 @@ import {
   type PublishPart,
   type StudioDocument,
 } from '@katib/core'
-import { briefFieldsIn, isPublishLanguageCatalogued, publishChromeFor, publishRecipeFor } from '@katib/packs'
+import { briefFieldsIn, isPublishLanguageCatalogued, publishChromeFor } from '@katib/packs'
 import { downloadBytes, handoffMessage, humanBytes, type Handoff } from '@/shared/download'
 import { sha256 } from '@/shared/sha256'
 import { useStudioStorage } from '@/shared/persistence/studioStorage'
@@ -81,7 +81,7 @@ export function PhonePublish(props: PhonePublishProps) {
     project,
     projectDocuments,
     formatOf,
-    recipe,
+    recipe: ofType,
     deliverablesProfile,
     briefProfile,
     brief,
@@ -96,7 +96,7 @@ export function PhonePublish(props: PhonePublishProps) {
     now: nowFn,
     phone,
   } = props
-  const projectTitle = handedTitle(recipe, project?.title ?? doc.title, doc.title)
+  const projectTitle = handedTitle(ofType, project?.title ?? doc.title, doc.title)
   const { takes: takesStore, versions: versionsStore } = useStudioStorage()
   const keptAs = project?.id ?? doc.id
 
@@ -113,7 +113,6 @@ export function PhonePublish(props: PhonePublishProps) {
   )
   const { language, written, shownTitle, settings } = useOutgoing(props, languageCode)
   const chrome = useMemo(() => publishChromeFor(languageCode), [languageCode])
-  const deliveryRecipe = useMemo(() => publishRecipeFor(recipe, languageCode), [recipe, languageCode])
 
   // The whole job, or one document out of it — the same scope-loading the desk keeps
   // (`DeskPublishView`'s `loaded`/`resolveDocument`): the OPEN document is never loaded,
@@ -121,7 +120,7 @@ export function PhonePublish(props: PhonePublishProps) {
   const [leftOut, setLeftOut] = useKeptChoice<ReadonlySet<string>>(`${keptAs}:documents`, () => new Set())
   const [answers, setAnswers] = useKeptChoice<ReadonlyMap<string, boolean>>(`${keptAs}:items`, () => new Map())
 
-  const { resolveDocument, prepSheet, made, ready } = useHanded(props, languageCode, language)
+  const { resolveDocument, prepSheet, made, recipe, deliveryRecipe, ready } = useHanded(props, languageCode, language)
   const contextFor = useCallback(
     (target: StudioDocument): PublishContext => ({
       ...written(target),

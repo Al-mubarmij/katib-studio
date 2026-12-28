@@ -1488,20 +1488,23 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
    * roads" before this existed is therefore never asked, and neither is one whose
    * answer was to keep the name.
    */
+  // Asked of this project as this type: another opened in its place, or this one become another
+  // type (Write from it, ADR 0261), is not asked with the old name in the field.
+  const projectAsked = `${activeProject?.id} ${activeProjectType.id}`
   const projectNeedsName =
     activeProject != null &&
     !projectIsNamed(activeProject) &&
     activeProject.title === activeProjectType.label
-  const [askForProjectName, setAskForProjectName] = useState(false)
+  const [askForProjectName, setAskForProjectName] = useState<string | null>(null)
   const lastAskedTick = useRef(0)
   useEffect(() => {
     if (savedTick === 0 || savedTick === lastAskedTick.current) return
     lastAskedTick.current = savedTick
-    if (projectNeedsName) setAskForProjectName(true)
-  }, [savedTick, projectNeedsName])
+    if (projectNeedsName) setAskForProjectName(projectAsked)
+  }, [savedTick, projectNeedsName, projectAsked])
   const chooseProjectName = useCallback(
     (title: string) => {
-      setAskForProjectName(false)
+      setAskForProjectName(null)
       if (activeProject) void nameProject(activeProject.id, title)
     },
     [activeProject, nameProject],
@@ -3215,6 +3218,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     },
     goToSection: locateSectionInDocument,
     goToView: showViewOf,
+    showBeside,
     nameDocument: (id) => {
       setProjectView(null)
       setPhoneScreen('document')
@@ -3241,7 +3245,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     sectionMenu: (id, button) => sectionMenuRef.current(id, button),
     studio: () => studioRef.current,
     parts: closedParts,
-  }), [moveSectionAndShow, projectView, ownLens, showOwnLens, ownPane, over, standing, locateSectionInDocument, revealInProperties, isCompact, revealSection, closedParts, showViewOf])
+  }), [moveSectionAndShow, projectView, ownLens, showOwnLens, ownPane, over, standing, locateSectionInDocument, revealInProperties, isCompact, revealSection, closedParts, showViewOf, showBeside])
   const type = useMemo(() => (typeParts ? { parts: typeParts, acts: typeActs } : null), [typeParts, typeActs])
   const previewing = standing === null ? previewLens : projectView === null && ownPane === standing
   const pressPreview = useCallback(
@@ -4007,6 +4011,8 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
       .filter(
         (doc) =>
           !aside.has(doc.id) &&
+          // A page of a Format's own is not a piece: what a piece took from it is among its materials (ADR 0261).
+          !formatFor(doc.formatId).ownPage &&
           (doc.formatId !== liveDocument.formatId || doc.id === liveDocument.id),
       )
       .sort((left, right) => {
@@ -5845,10 +5851,14 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
    * off is available or about what pressing it does, because there is only one of each.
    * The design and its sources are in `ProjectBar`'s own `ProjectBarHandoff` comment.
    */
+  // From a page that is no piece (ADR 0261), the folder is still the project's. An id and not the
+  // documents, which are new ones on every key (ADR 0153).
+  const pieceHanded = activeFormat?.ownPage ? (publishScopeDocuments.find(({ id }) => id === liveDocument.id) ?? publishScopeDocuments[0])?.id : undefined
   const openHandoff = useCallback(() => {
+    if (pieceHanded) return showViewOf(pieceHanded, 'publish')
     setProjectView('publish')
     setActiveDeliverableId(null)
-  }, [])
+  }, [pieceHanded, showViewOf])
 
   const handoff = useMemo<ProjectBarHandoff>(
     () => ({
@@ -7129,6 +7139,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
       >
       {touchShell ? touchBar : (
       <ProjectBar
+        key={projectAsked}
         projectTitle={activeProjectTitle}
         typeLabel={activeProjectType.documents.length > 0 ? activeProjectType.label : null}
         back={backTarget}
@@ -7145,7 +7156,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
               }
             : undefined
         }
-        askForName={askForProjectName}
+        askForName={askForProjectName === projectAsked}
         onNameChosen={chooseProjectName}
         // The pinned promise (ADR 0024): the CHOSEN title, and the script's own first
         // line. Both are read live, so rewriting either updates the strip — which is

@@ -93,6 +93,10 @@ export async function newEpisode(work: Work, goTo: GoTo, formatId: string, ideaI
   if (started && first) goTo(started.id, first.id)
 }
 
+/** The first episode of a show, made with the show itself: with what its template says, as every one after it. */
+export const bornWith = (made: StudioDocument, others: readonly StudioDocument[]): StudioDocument =>
+  startEpisode({ made, format: formatFor(made.formatId), template: others.find(({ formatId }) => isTemplate(formatId)), templateVersion: undefined, idea: undefined, episodes: [], now: made.createdAt, mintId: () => crypto.randomUUID() })
+
 /** An idea to write: the empty one Ideas ends with, or a new one after the last. */
 export async function newIdea(work: Work, goTo: GoTo): Promise<void> {
   const { activeProject: project, changeDocument, createDocument } = work

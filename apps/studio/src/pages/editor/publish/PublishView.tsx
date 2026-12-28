@@ -44,7 +44,6 @@ import {
   isPublishLanguageCatalogued,
   briefFieldsIn,
   publishChromeFor,
-  publishRecipeFor,
   type BriefProfile,
   type DeliverablesProfile,
   type PackagingProfile,
@@ -337,7 +336,7 @@ function DeskPublishView(props: PublishViewProps) {
     document: doc,
     format,
     project,
-    recipe,
+    recipe: ofType,
     deliverablesProfile,
     briefProfile,
     brief,
@@ -352,7 +351,7 @@ function DeskPublishView(props: PublishViewProps) {
     unsaved,
     now: nowFn,
   } = props
-  const projectTitle = handedTitle(recipe, project?.title ?? doc.title, doc.title)
+  const projectTitle = handedTitle(ofType, project?.title ?? doc.title, doc.title)
   // The one storage door (T1-8, ADR 0235 §4) — another document's takes are read
   // through it instead of `@/shared/persistence/takesStore` directly.
   const { takes: takesStore, versions: versionsStore } = useStudioStorage()
@@ -397,8 +396,8 @@ function DeskPublishView(props: PublishViewProps) {
   })
   const { language, written, shownTitle, settings } = useOutgoing(props, languageCode)
   const chrome = useMemo(() => publishChromeFor(languageCode), [languageCode])
-  /**
-   * The RECIPE's own words (folder labels, item labels/notes, per-file notes, the
+  /*
+   * `deliveryRecipe` is the RECIPE's own words (folder labels, item labels/notes, per-file notes, the
    * recipe's `blurb`, `neverIncluded`), translated for the chosen language (ADR 0102) —
    * `publishRecipeVocab.ts`'s overlay, applied only to what feeds the ASSEMBLED packet
    * (`00-START-HERE.html`'s manifest table reads these verbatim). The checklist THIS
@@ -408,8 +407,6 @@ function DeskPublishView(props: PublishViewProps) {
    * `.tsx` chrome), the same way an export dialog's own controls stay in the app's
    * language while the exported material carries the language actually chosen.
    */
-  const deliveryRecipe = useMemo(() => publishRecipeFor(recipe, languageCode), [recipe, languageCode])
-
   /* ---- THE SCOPE: the whole job, or one document (ADR 0037 §3) ------------------
    *
    * Scrivener's compile group, applied here: what you hand over is a chosen SUBTREE of
@@ -429,7 +426,7 @@ function DeskPublishView(props: PublishViewProps) {
    */
   const [leftOut, setLeftOut] = useKeptChoice<ReadonlySet<string>>(`${keptAs}:documents`, () => new Set())
   const { projectDocuments } = props
-  const { resolveDocument, prepSheet, made, ready } = useHanded(props, languageCode, language)
+  const { resolveDocument, prepSheet, made, recipe, deliveryRecipe, ready } = useHanded(props, languageCode, language)
   const contextFor = useCallback(
     (target: StudioDocument): PublishContext => ({
       ...written(target),

@@ -345,6 +345,8 @@ const FROM_PATTERN: readonly string[] = [
   'pages/editor/count/Column.tsx',
   'pages/editor/count/SentenceFoot.tsx',
   'pages/editor/count/AddButton.tsx',
+  'pages/editor/writeFromIt/WriteFromIt.tsx',
+  'pages/editor/materials/ProofText.tsx',
   // The studio's one passing message, outside the suffix net, rebuilt by ADR 0237 C-4 from
   // `notices-that-pass.md`.
   'shared/NoticeToast.tsx',

@@ -311,6 +311,9 @@ export interface ProjectType {
   /** It starts from what somebody already has, a list to count, so the New project window sets it
    *  under the kinds of piece, by itself (ADR 0261). */
   fromMaterial?: true
+  /** The Format a piece of this type is written in when it starts from something already found (Write
+   *  from it, ADR 0261), where that is not the document the type lands in. */
+  pieceFormatId?: string
   /** The view a project of this type opens on, by the view's id. Absent is the writing. */
   opensOn?: `type.${string}`
   /** The tree's root nodes for this type, in display order. */

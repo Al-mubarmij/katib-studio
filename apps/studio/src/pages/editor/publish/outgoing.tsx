@@ -7,11 +7,12 @@
  * dates, in the select this view's Delivery language already is.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { DEFAULT_PUBLISH_LANGUAGE, inShownNumerals, inItsVariety, outgoingOf, publishFileContent, publishItemHasContent, resolveJobConstraints, withOutgoing, withRowsNamed, type Outgoing, type PublishArchiveOptions, type PublishContext, type PublishedArchive, type PublishLanguage, type PublishMade, type PublishRecipe, type StudioDocument } from '@katib/core'
-import { formatFor, publishLanguageFor, type OutgoingOption } from '@katib/packs'
+import { DEFAULT_PUBLISH_LANGUAGE, inShownNumerals, handedTitle, inItsVariety, outgoingOf, publishFileContent, publishItemHasContent, resolveJobConstraints, withOutgoing, withRowsNamed, type Outgoing, type PublishArchiveOptions, type PublishContext, type PublishedArchive, type PublishLanguage, type PublishMade, type PublishRecipe, type StudioDocument } from '@katib/core'
+import { formatFor, publishLanguageFor, publishRecipeFor, type OutgoingOption } from '@katib/packs'
 import { Bidi } from '@katib/ui'
 import { writesUnder } from '@/shared/projectLimit'
 import type { prepPageOf } from '../brief/prepFile'
+import type * as CountFile from './countFile'
 import type { PublishViewProps } from './PublishView'
 
 export interface OutgoingSetting {
@@ -64,14 +65,15 @@ export function ArchiveName({ name }: { name: string }) {
 
 const research = (document: StudioDocument) => publishFileContent('publish.internal.research', { document } as PublishContext)
 
-type Handed = Pick<PublishViewProps, 'document' | 'projectDocuments' | 'loadDocument' | 'briefProfile' | 'brief' | 'ownWords' | 'project' | 'makeFiles'>
+type Handed = Pick<PublishViewProps, 'document' | 'projectDocuments' | 'loadDocument' | 'briefProfile' | 'brief' | 'ownWords' | 'project' | 'makeFiles' | 'recipe'>
 
 /** What the folder is made from and is read after the page opens: the job's other documents, the
  *  project's prep sheet (VD-20), and the files the project type's own parts make
  *  (`PublishFile.made`). `ready` once all of it is here for this language, since a folder missing a
- *  file without saying so is worse than no folder (ADR 0037 §3). */
+ *  file without saying so is worse than no folder (ADR 0037 §3). A count that a document rests on
+ *  adds its page (ADR 0261), and its row to the recipe, whatever the type. */
 export function useHanded(
-  { document: doc, projectDocuments, loadDocument, briefProfile, brief, ownWords, project, makeFiles }: Handed,
+  { document: doc, projectDocuments, loadDocument, briefProfile, brief, ownWords, project, makeFiles, recipe: ofType }: Handed,
   languageCode: string,
   language: PublishLanguage = DEFAULT_PUBLISH_LANGUAGE,
 ) {
@@ -118,12 +120,29 @@ export function useHanded(
     }
   }, [makeFiles, doc, language])
 
+  const proofs = useMemo(() => projectDocuments.flatMap(({ id }) => resolveDocument(id)?.materials?.filter(({ proof }) => proof) ?? []), [projectDocuments, resolveDocument])
+  const [count, setCount] = useState<typeof CountFile | null>()
+  const counted = proofs.length > 0
+  useEffect(() => {
+    if (counted)
+      void import('./countFile').then(setCount, () => setCount(null))
+  }, [counted])
+  const name = handedTitle(ofType, project?.title ?? doc.title, doc.title)
+  const typed = makeFiles && own?.made
+  const made = useMemo(() => (counted && count ? count.withCountFile(typed, proofs, name, language) : typed), [counted, count, typed, proofs, name, language])
+  const recipe = useMemo(() => (counted && count ? count.withCount(ofType, false) : ofType), [counted, count, ofType])
+  const deliveryRecipe = useMemo(() => {
+    const said = publishRecipeFor(ofType, languageCode)
+    return counted && count ? count.withCount(said, languageCode.startsWith('ar')) : said
+  }, [counted, count, ofType, languageCode])
+
   const ready =
     loaded?.of === projectDocuments &&
     loaded.besides === doc.id &&
     (!wanted || prep !== undefined) &&
+    (!counted || count !== undefined) &&
     (!makeFiles || (own?.of === doc && own.by === makeFiles && own.in === language))
-  return { resolveDocument, prepSheet, made: makeFiles && own?.made, ready }
+  return { resolveDocument, prepSheet, made, recipe, deliveryRecipe, ready }
 }
 
 /** Which items have something to put in the folder: read off the open document, and for what the type

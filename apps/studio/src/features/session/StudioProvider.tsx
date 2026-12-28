@@ -23,6 +23,7 @@ import {
 } from 'react'
 import type { PhoneVersions } from './phoneSaving'
 import type { JobWideChange } from './jobWideActs'
+import type { PieceFrom } from './startProject'
 import {
   addHeldBeat as addHeldBeatPure,
   addRangeComment as addRangeCommentPure,
@@ -101,7 +102,6 @@ import {
   withLiveDocument,
   withProjectBrief,
   withProjectLanguages,
-  wordInLanguage,
   withProjectLexicon,
   withReadBackConfirmation,
   packagingOf,
@@ -244,16 +244,12 @@ import {
 import {
   fetchTypeData,
   formatFor,
-  landingSeed,
   listFormats,
   liveDocumentFormatFor,
   projectLanguageChoiceById,
   projectLanguageChoiceFor,
   projectTypeFor,
-  TUTORIAL_PROJECT_TYPE,
   type ProjectLanguageChoice,
-  type ProjectType,
-  type ProjectTypeDocumentSeed,
 } from '@katib/packs'
 // T1-8 (ADR 0235 §4/§5): every store below is now reached through the one storage
 // door (`storage.<member>.<fn>`, destructured once near the top of `StudioProvider`
@@ -619,8 +615,9 @@ export interface StudioValue {
    * declares, and land in the one you write first (ADR 0023). `languageId` is the window's
    * Language (a `PROJECT_LANGUAGE_CHOICES` id): the project is made in it, its documents
    * seeded in that language's own parts. Omitted, it is Automatic, as the tutorial is made.
+   * `from` makes one the writer already has into that type (Write from it, `startProject.ts`).
    */
-  createProjectOfType: (typeId: string, languageId?: string) => Promise<void>
+  createProjectOfType: (typeId: string, languageId?: string, from?: PieceFrom) => Promise<void>
   /**
    * The New project window (the owner's ruling of 2026-09-26: Pages' template chooser):
    * the library's New project button, the phone's create button and File ▸ New project…
@@ -3033,6 +3030,7 @@ export function StudioProvider({
   /** A document just made, put on the page: nothing to undo, and its first save is a root. */
   const showNewDocument = useCallback(
     (doc: StudioDocument) => {
+      saveOnTheWayOut()
       leavePage()
       currentVersionIdRef.current = null
       resetHistory()
@@ -3045,7 +3043,7 @@ export function StudioProvider({
       setBackup(null)
       setView('editor')
     },
-    [resetHistory, leavePage, markDirty],
+    [resetHistory, leavePage, markDirty, saveOnTheWayOut],
   )
   /** What the project of `doc` says of a document made from it (`madeFromDocument.ts`). */
   const madeIn = useCallback(
@@ -3879,119 +3877,46 @@ export function StudioProvider({
    * (ADR 0023). The type is DATA (a pack): it says which documents the project starts
    * with and which one you land in, so nothing here is hardcoded per production kind.
    *
-   * Seeding reuses `createDocumentAction` unchanged, so a seeded document is created,
-   * filed, persisted and opened by exactly the same route as the File menu's
-   * from-scratch add (`Add a Short`, ADR 0135) — one path, one set of guarantees. A
-   * type that seeds nothing simply drops a project into the library, which is what
-   * New project has always done.
-   *
-   * The TUTORIAL alone then performs every feature on its one seeded Script (ADR 0034
-   * addendum 4, owner ruling) — the worked-example half a `ProjectTypeSeedContent` cannot
-   * carry — by running the studio's own action closures over it (`tutorialSeed.ts`). It
-   * is opened clean afterwards: history reset and saved, so the writer's first ⌘Z does
-   * nothing, exactly as a fresh document is left.
+   * What it starts with is made by `startProject.ts`, fetched with the press: by the same
+   * route as the File menu's from-scratch add (`Add a Short`, ADR 0135), and for the tutorial
+   * with every feature performed on its Script. A type that seeds nothing simply drops a
+   * project into the library, which is what New project has always done.
    */
-  /** A new project's documents, from its type (`createProjectOfType`). */
-  const seedProjectOfType = useCallback(
-    async (type: ProjectType, projectId: string, languageId: string | undefined): Promise<void> => {
-      const seeds = type.documents
-      if (seeds.length === 0) return
-      const landing = landingSeed(type)
-      // Each seed is named in the project's language where the pack gives the word («النص»
-      // for "Script", ADR 0243 §2); its parts follow the same language in `createDocument`.
-      const language = (languageId ? projectLanguageChoiceById(languageId) : undefined)?.language ?? null
-      const seedTitle = (seed: ProjectTypeDocumentSeed) =>
-        wordInLanguage({ label: seed.title, labels: seed.titleLabels }, language)
-      // A seed either carries its content or fetches it (ADR 0196). The tutorial's is the
-      // only one large enough to be worth fetching, and nobody who never opens Help pays
-      // for it.
-      const seedContent = async (seed: ProjectTypeDocumentSeed) =>
-        seed.content ?? (await seed.loadContent?.())
-      for (const seed of seeds) {
-        // The landing document is created LAST so it is the one left open — the writer
-        // ends up in it, writing immediately, with no extra click.
-        // The others are made without being opened, so none of them passes over the screen.
-        if (seed === landing) continue
-        await makeDocument(seed.formatId, projectId, seedTitle(seed), await seedContent(seed))
-      }
-      if (landing) {
-        openedAsProjectRef.current = 'new'
-        await createDocumentAction(
-          landing.formatId,
-          projectId,
-          seedTitle(landing),
-          undefined,
-          await seedContent(landing),
-        )
-      }
-      // The worked example, performed at birth on the now-open Script — then its
-      // multi-format siblings (a promoted Short, a derived Newsletter), so Deliverables
-      // and Packaging show real per-format differences (ADR 0034 addendum 4).
-      if (type.id === TUTORIAL_PROJECT_TYPE.id && tutorialActionsRef.current) {
-        // The routine that performs every mark on the seeded Script — the tutorial's
-        // other half, and only ever run here (ADR 0196).
-        const { performTutorial } = await import('./tutorialSeed')
-        await performTutorial(tutorialActionsRef.current, () => activeDocRef.current, {
-          // Save the fully-acted Script before deriving anything from it.
-          saved: async (script) => {
-            resetHistory()
-            markDirty(false)
-            await repository.save(script)
-            setLastSavedAt(script.updatedAt)
-            // `promoteShort` resolves the Short-document spec from the project's TYPE via
-            // `projectOf` → `projectsRef`, and that ref only follows a render effect — so
-            // it is still stale in this synchronous flow right after the project was
-            // created. Sync it from the repo so the Short knows its project.
-            projectsRef.current = await projectsRepo.list()
-          },
-          promoteShort: promoteShortAction,
-          newFromScript: newFromScriptAction,
-          clearBackup,
-          openDocument,
-        })
-        setNotice(null)
-      }
-    },
-    [
-      markDirty,
-      createDocumentAction,
-      makeDocument,
-      resetHistory,
-      repository,
-      clearBackup,
-      projectsRepo,
-      promoteShortAction,
-      newFromScriptAction,
-      openDocument,
-    ],
-  )
-
   const createProjectOfType = useCallback(
-    async (typeId: string, languageId?: string): Promise<void> => {
-      try {
-        await fetchTypeData([typeId])
-      } catch {
-        setNotice(partNotLoaded())
-        return
-      }
-      const type = projectTypeFor(typeId)
-      // A type that seeds documents names the project after the production ("Long
-      // video"); a type that seeds nothing keeps the plain "Untitled project" the
-      // library's own + affordance uses, so both routes read the same in the list.
-      const projectId = await createProjectAction(
-        type.documents.length > 0 ? type.label : undefined,
-        type.id,
-        languageId,
+    async (typeId: string, languageId?: string, from?: PieceFrom): Promise<void> => {
+      const start = await Promise.all([import('./startProject'), fetchTypeData([typeId])]).then(
+        ([module]) => module,
+        () => setNotice(partNotLoaded()),
       )
-      if (!projectId) return
-      try {
-        await seedProjectOfType(type, projectId, languageId)
-      } finally {
+      await start?.startProjectOfType({
+        typeId,
+        languageId,
+        from,
+        createProject: createProjectAction,
         // Signed in, the project goes to the account once it holds what it starts with (ACCT-2).
-        accountMoverRef.current?.made(projectId)
-      }
+        started: (projectId) => accountMoverRef.current?.made(projectId),
+        projects: () => projectsRef.current,
+        writeProject,
+        makeDocument,
+        repository,
+        createDocument: createDocumentAction,
+        opensProject: () => void (openedAsProjectRef.current = 'new'),
+        tutorial: () => tutorialActionsRef.current,
+        active: () => activeDocRef.current,
+        resetHistory,
+        markDirty,
+        setLastSavedAt,
+        setNotice,
+        // The ref follows a render, so an act that reads the project just after it was made or
+        // changed (the tutorial's Short reads its type) reads it from the store.
+        projectsAgain: async () => void (projectsRef.current = await projectsRepo.list()),
+        promoteShort: promoteShortAction,
+        newFromScript: newFromScriptAction,
+        clearBackup,
+        openDocument,
+      })
     },
-    [createProjectAction, seedProjectOfType],
+    [createProjectAction, writeProject, makeDocument, repository, createDocumentAction, resetHistory, markDirty, projectsRepo, promoteShortAction, newFromScriptAction, clearBackup, openDocument],
   )
 
   /**

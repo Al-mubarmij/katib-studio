@@ -214,14 +214,14 @@ export function SourcesGroup({
               <p>
                 {material ? (
                   <button type="button" className="ed-link ed-insp-source-title" onClick={() => onJumpSource?.(link)}>
-                    {material.title.trim() || 'Untitled material'}
+                    <Bidi>{material.title.trim() || 'Untitled material'}</Bidi>
                   </button>
                 ) : (
                   <span className="ed-insp-source-title">Untitled material</span>
                 )}{' '}
                 · {link.material.state === 'attached' ? 'Source attached' : 'Source detached'} · {link.manuscript.state === 'attached' ? 'Manuscript attached' : 'Manuscript detached'}
               </p>
-              <Bidi className="w-prose ed-comment-quote">Source: “{link.material.quote}”</Bidi>
+              <Bidi className="w-prose ed-comment-quote">Source: “<Bidi>{link.material.quote}</Bidi>”</Bidi>
               <Bidi className="w-prose ed-comment-quote" text={link.manuscript.quote}>Manuscript: “{quotes ? <quotes.LinkWords link={link} /> : link.manuscript.quote}”</Bidi>
               <div className="ed-comment-actions">
                 <button type="button" aria-label={`Go to ${subject}`} onClick={() => onJump?.(link)}>Go to passage</button>

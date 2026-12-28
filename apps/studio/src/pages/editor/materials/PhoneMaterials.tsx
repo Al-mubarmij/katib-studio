@@ -67,6 +67,7 @@ import { useLongPress } from '@/shared/phone/useLongPress'
 import { DocumentNameField } from '../DocumentNameField'
 import { KeywordField } from '../KeywordField'
 import {
+  materialEditable,
   MaterialPage,
   useReaderState,
   useTakeFocus,
@@ -588,7 +589,7 @@ function pageMenu({
     : []
   return [
     { kind: 'action', id: 'material.rename', label: 'Rename…', run: rename, ...limited(limit) },
-    ...(!material.file && !editing ? [{ kind: 'action' as const, id: 'material.edit', label: 'Edit', run: edit, ...limited(limit) }] : []),
+    ...(materialEditable(material) && !editing ? [{ kind: 'action' as const, id: 'material.edit', label: 'Edit', run: edit, ...limited(limit) }] : []),
     ...fileRows,
     { kind: 'action', id: 'material.read-beside', label: `Read beside the ${documentWord}`, run: readBeside },
     { kind: 'separator', id: 'material.help-separator' },

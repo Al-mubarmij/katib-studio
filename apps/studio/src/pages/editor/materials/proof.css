@@ -1,0 +1,51 @@
+/* A count in the page beside the writing (`ProofText.tsx`, ADR 0261): the number large in the reading
+   face, what it is out of beside it, the small lines in the chrome's, and a hairline between examples. */
+.proof {
+  display: block;
+}
+.proof--question,
+.proof--answer {
+  font-family: var(--w-font-ui);
+  font-size: var(--w-text-body);
+  font-weight: var(--w-weight-semibold);
+}
+.proof--number,
+.proof--pile,
+.proof--day,
+.proof--once,
+.proof--from,
+.proof--address {
+  font-family: var(--w-font-ui);
+  font-size: var(--w-text-body-sm);
+  color: var(--w-ink-secondary);
+}
+.proof--number {
+  font-size: var(--w-text-body);
+}
+.proof__came {
+  font-family: var(--w-font-reading);
+  font-size: 3rem;
+  line-height: 1.2;
+  color: var(--w-ink-primary);
+}
+.proof--empty {
+  block-size: var(--w-space-6);
+}
+.proof--example {
+  padding-block-start: var(--w-space-2);
+}
+.proof--example ~ .proof--example {
+  margin-block-start: var(--w-space-2);
+  border-block-start: 1px solid var(--w-line-hairline);
+}
+.proof--answer + .proof--example {
+  margin-block-start: 0;
+  border-block-start: 0;
+}
+.proof a {
+  color: inherit;
+}
+/* One line under the number, large and small. */
+.proof--number .pc-source-passage {
+  text-underline-offset: var(--w-space-1);
+}

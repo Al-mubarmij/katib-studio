@@ -9,7 +9,7 @@
  *
  * Fetched with a count and never at the start (`lateTypes.ts`).
  */
-import type { Format } from '@katib/core'
+import type { Format, PublishItem } from '@katib/core'
 import { ON_EVERY_FORMAT } from './formats'
 import type { HelpPage } from './helpPage'
 import type { TypeData } from './lateTypes'
@@ -46,6 +46,20 @@ export const COUNT_PROJECT_TYPE: ProjectType = {
   deliverableSetIds: [],
 }
 
+/** The count a piece rests on, in that piece's folder. Its place there is `publish/countFile.ts`'s. */
+export const COUNT_ITEM: Omit<PublishItem, 'folder'> = {
+  id: 'count',
+  label: 'Count',
+  note: 'What was counted and when, with every example and its answer.',
+  nature: 'out',
+  scope: 'job',
+  files: [{ artifactId: 'publish.count', filename: 'count.html', arabicName: 'العدّ' }],
+}
+export const COUNT_ITEM_ARABIC: Pick<PublishItem, 'label' | 'note'> = {
+  label: 'العدّ',
+  note: 'ما الذي عُدّ ومتى، وكل مثال وجوابه.',
+}
+
 export const COUNT_HELP: HelpPage = {
   id: 'count',
   title: 'Count it yourself',
@@ -65,6 +79,8 @@ export const COUNT_HELP: HelpPage = {
         { term: 'Two that look alike', note: 'At the end, two examples answered Yes that may be the same thing stand together. Same one makes them one line. The number stays, and how many it is without the repeats is under it. Press ×2 to see them together again.', phone: { note: 'At the end, two examples answered Yes that may be the same thing stand together. Same one makes them one line. The number stays, and how many it is without the repeats is under it. Tap ×2 to see them together again.' } },
         { term: 'Your sentence', note: 'What the count says, in your words. Copy takes it with a line under it that says what was counted, what it came to and when.' },
         { term: 'A second pile', note: 'The + at the end takes another list and asks it the same question. The piles stand side by side, and a count holds up to three.', phone: { note: 'The + at the end takes another list and asks it the same question. The piles stand one under the other, and a count holds up to three.' } },
+        { term: 'Write from it', note: 'Starts a video, a podcast or a campaign from the count. The project becomes one of that kind, with your sentence in its first part. The count as it stood that day is in Materials, and ⌘-click on the sentence opens it. If you wrote no sentence, the line that Copy adds is there. In a project that has writing already, the sentence goes into the document you choose. Add to a project… puts a copy of the count in another project.', phone: { note: 'Starts a video, a podcast or a campaign from the count. The project becomes one of that kind, with your sentence in its first part. The count as it stood that day is in Materials. To open it from the sentence, tap the sentence, then Insert. If you wrote no sentence, the line that Copy adds is there. In a project that has writing already, the sentence goes into the document you choose. Add to a project… puts a copy of the count in another project.' } },
+        { term: 'Hand off', note: 'The folder has a page with the count in it, every example and its answer.' },
         { term: 'Leaving in the middle', note: 'The count opens at the first example with no answer.' },
         { term: 'With other people', note: 'In a shared project two people can count one pile at once. If both answer the same example, the later answer is kept. If each brings a list at the same moment, the count has both.' },
       ],

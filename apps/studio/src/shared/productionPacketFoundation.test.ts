@@ -71,6 +71,8 @@ const SETS_BY_FORMAT: Record<string, string[]> = {
   'format.podcast-ideas': [],
   'format.podcast-questions': [],
   'format.podcast-guest': [],
+  // A count goes with the piece written from it (ADR 0261).
+  'format.count': [],
 }
 
 describe('recipient-neutral pack seams', () => {

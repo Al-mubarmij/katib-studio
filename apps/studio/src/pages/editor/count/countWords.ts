@@ -40,6 +40,7 @@ const ENGLISH = {
   goOn: 'Continue',
   sentence: 'Your sentence',
   copy: 'Copy',
+  write: 'Write from it',
   /** One pile in a line of its own: "Flats to rent: 31 of 100, counted 26 December 2026". */
   line: (name: string, came: string, day: string) => `${name && `${name}: `}${came}, counted ${day}`,
 }
@@ -72,6 +73,7 @@ const ARABIC: PageWords = {
   goOn: 'متابعة',
   sentence: 'جملتك',
   copy: 'نسخ',
+  write: 'ابدأ الكتابة',
   line: (name, came, day) => `${name && `${name}: `}${came}، عُدّت في ${day}`,
 }
 
