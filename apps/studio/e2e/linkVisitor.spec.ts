@@ -56,7 +56,8 @@ async function typeAtEnd(page: Page, text: string, language: Language): Promise<
 /** Selects the section's words and asks for a comment: the toolbar's Add comment where the page
  *  has one (an editor's), else its shortcut (a commenter's page has no toolbar). */
 async function askToComment(page: Page): Promise<void> {
-  await page.locator('.ProseMirror .pc-para').first().selectText()
+  // By the mouse, as a person does: words selected by script are lost when the page takes the focus back.
+  await page.locator('.ProseMirror .pc-para').first().click({ clickCount: 3 })
   await page.waitForFunction(() => (window.getSelection()?.toString() ?? '').trim().length > 0)
   const button = page.getByRole('toolbar', { name: 'Formatting' }).getByRole('button', { name: 'Add comment' })
   if ((await button.count()) > 0) {
@@ -111,7 +112,7 @@ for (const language of ['en', 'ar'] as const) {
       await visitor.page.keyboard.press('Escape')
       await expect(visitor.page.getByRole('menu')).toHaveCount(0)
       await askToComment(visitor.page)
-      const signInToComment = visitor.page.getByRole('button', { name: 'Sign in to comment' })
+      const signInToComment = visitor.page.locator('.ed-comment-compose').getByRole('button', { name: 'Sign in to comment' })
       await expect(signInToComment).toBeVisible()
       await shot(visitor.page, `${language}-editor-link-comment`, browserName)
       await signInToComment.click()
@@ -155,7 +156,7 @@ for (const language of ['en', 'ar'] as const) {
       await expect(visitor.page.getByRole('tooltip')).toHaveText('Sign in to suggest.')
       await visitor.page.keyboard.press('Escape')
       await askToComment(visitor.page)
-      await expect(visitor.page.getByRole('button', { name: 'Sign in to comment' })).toBeVisible()
+      await expect(visitor.page.locator('.ed-comment-compose').getByRole('button', { name: 'Sign in to comment' })).toBeVisible()
       await expect(visitor.page.getByRole('textbox', { name: 'Comment' })).toHaveCount(0)
       await shot(visitor.page, `${language}-commenter-link`, browserName)
       // "Request edit access" asks them to sign in too: a request is made by name.
