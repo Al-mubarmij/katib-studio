@@ -14,6 +14,7 @@ const PAGES: typeof PARTS = {
 
 const DRAWN: typeof PARTS = {
   note: () => import('./notes/noteParts'),
+  post: () => import('./notes/postParts'),
 }
 
 /** The type's parts, with the page's views and menu rows among them, and the Format's drawing of it. */

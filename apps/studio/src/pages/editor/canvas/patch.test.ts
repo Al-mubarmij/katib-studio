@@ -22,11 +22,11 @@ import {
   caretStaysInSection,
   caretSurvives,
   planCanvasPatch,
-  SYNC_META,
   stableRun,
   type CanvasPatchOp,
   type PatchSource,
 } from './patch'
+import { SYNC_META } from './syncMeta'
 import { attrString } from './schema'
 import { docToProse, proseToSections, snapshotProse, type CanvasSectionInput } from './sync'
 

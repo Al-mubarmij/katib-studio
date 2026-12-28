@@ -1,6 +1,7 @@
 /**
  * THE NOTEBOOK'S LIST BY DAY (ADR 0262): today, yesterday, then a month at a time, as Apple Notes groups
- * a list by date. A row says the time while it is one of the first two and the day after that.
+ * a list by date. A row says the time while it is one of the first two and the day after that. What went
+ * out is by month alone, as in Typefully's Published, and its row says the day.
  */
 import { DAY, DAY_AND_YEAR, TIME, when } from '@/shared/when'
 
@@ -13,17 +14,42 @@ export const midnight = (at: Date) => new Date(at.getFullYear(), at.getMonth(), 
 /** How many days before `now` a moment was, by the calendar and not by the hour. */
 const daysBefore = (at: Date, now: Date) => Math.round((midnight(now) - midnight(at)) / 86_400_000)
 
+const monthOf = (at: Date, now: Date) => when(at, at.getFullYear() === now.getFullYear() ? { month: 'long' } : { month: 'long', year: 'numeric' })
+
 export function dayOf(iso: string, now: Date): string {
   const at = new Date(iso)
   const ago = daysBefore(at, now)
-  if (ago <= 0) return 'Today'
-  if (ago === 1) return 'Yesterday'
-  return when(at, at.getFullYear() === now.getFullYear() ? { month: 'long' } : { month: 'long', year: 'numeric' })
+  return ago <= 0 ? 'Today' : ago === 1 ? 'Yesterday' : monthOf(at, now)
 }
 
 export function timeOf(iso: string, now: Date): string {
   const at = new Date(iso)
   return when(at, daysBefore(at, now) <= 1 ? TIME : at.getFullYear() === now.getFullYear() ? DAY : DAY_AND_YEAR)
+}
+
+interface Noted {
+  updatedAt: string
+  kind: string | null
+  publishedAt?: string
+}
+
+/** What a row says under its name: "9:20 AM · X · Thread", and of one that is out "X · Thread · 26 Dec". */
+export function factsOf({ updatedAt, kind, publishedAt }: Noted, now: Date): string[] {
+  if (publishedAt === undefined) return [timeOf(updatedAt, now), ...(kind ? [kind] : [])]
+  const ago = daysBefore(new Date(publishedAt), now)
+  return [...(kind ? [kind] : []), ago <= 0 ? 'today' : ago === 1 ? 'yesterday' : timeOf(publishedAt, now)]
+}
+
+/** What went out, the last out first, under its month. */
+export function byMonth<N extends Noted>(notes: readonly N[], now: Date): NoteDay<N>[] {
+  const months: NoteDay<N>[] = []
+  for (const note of notes) {
+    const label = monthOf(new Date(note.publishedAt!), now)
+    const last = months.at(-1)
+    if (last?.label === label) last.notes.push(note)
+    else months.push({ label, notes: [note] })
+  }
+  return months
 }
 
 /** The notes as they come, the last written in first, under the day each was. */

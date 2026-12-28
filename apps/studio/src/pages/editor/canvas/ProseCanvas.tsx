@@ -36,6 +36,7 @@ import {
   documentIsPredominantlyArabic,
   linkedMaterialsFor,
   marksOf,
+  namedByFirstLine,
   paragraphDirectionsOf,
   unitTitle,
   rowAs,
@@ -1407,7 +1408,7 @@ export function ProseCanvas({
             </Suspense>
           ) : null}
 
-          {!lensOn && activeFormat?.drawnBy === undefined && (
+          {!lensOn && activeFormat?.drawnBy === undefined && !namedByFirstLine(activeFormat, activeProject) && (
             <button type="button" className="ed-add-section" dir={lineDirection} {...edits.press(() => addSectionHere())}>
               <span className="ed-add-section-icon" aria-hidden="true">
                 <PlusIcon />

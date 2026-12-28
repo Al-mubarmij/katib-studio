@@ -2255,7 +2255,7 @@ export function StudioProvider({
     (before: SnapshotInput, given: SnapshotInput, options: CommitOptions = {}) => {
       const { coalesceKey, record = true, historyNavigation = false, move, also } = options
       // A note's name is its first line, whatever changed it; the page writes it for what is typed there.
-      const next = record && given.doc !== before.doc && namedByFirstLine(formatFor(given.doc.formatId), projectOf(given.doc)) ? { ...given, doc: named(given.doc) } : given
+      const next = record && given.doc !== before.doc && namedByFirstLine(formatFor(given.doc.formatId), projectOf(given.doc)) ? { ...given, doc: named(given.doc, formatFor(given.doc.formatId)) } : given
       const earlier = undoRef.current.past.at(-1)
       let top: EditSnapshot | undefined
       if (record) {
@@ -3502,7 +3502,7 @@ export function StudioProvider({
         if (wasOpen) {
           // The Notebook's stand by day: the last written in is next, and a phone goes back to the list.
           const home = projectsRef.current.some((project) => project.id === from && isHomeProject(project))
-          const next = home ? (phoneRef.current ? undefined : documentsRef.current.find((one) => one.id !== id && projectIdOf(one) === from)) : documentsInProjectOrder(from, id)[0]
+          const next = home ? (phoneRef.current ? undefined : documentsRef.current.find((one) => one.id !== id && !one.publishedAt && projectIdOf(one) === from)) : documentsInProjectOrder(from, id)[0]
           if (!next) closeActive()
           else {
             activeDocRef.current = null
@@ -6583,6 +6583,11 @@ export function StudioProvider({
     () => (activeDocument ? formatFor(activeDocument.formatId) : null),
     [activeDocument],
   )
+  // It can become another kind on the page: by Undo, by a version, on another device (`turnInto.ts`).
+  const formatId = activeDocument?.formatId
+  useEffect(() => {
+    void fetchTypeData([formatId])?.then(() => setActiveDocument((doc) => doc && (activeDocRef.current = { ...doc })), () => setNotice(partNotLoaded()))
+  }, [formatId])
   // What this document turns into — its own Format's declaration, resolved against the
   // registry so a target id no Format answers to is dropped rather than offered
   // (ADR 0038). A Format that declares none yields an empty list, and the menu greys.

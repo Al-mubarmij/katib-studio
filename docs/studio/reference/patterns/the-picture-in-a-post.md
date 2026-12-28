@@ -34,6 +34,7 @@ _A pattern record (ADR 0237), written from `TEMPLATE.md` for social media in the
 - A slide, a story and a post of a thread each have their own. A film has a cover, seen before its first shot.
 - While a file is not on this device, the frame has its words, and the picture comes when the file does.
 - On a phone it is a row of Properties, with the library behind it.
+- A post written in the Notebook has its picture the same way, for the part the caret is in. A page that becomes another kind keeps its picture, in the first place that kind has for one.
 - On a page that is sent, the words are there first and the picture comes into a place kept for it. If it cannot come, Show picture asks for it again. Approve waits for the pictures of its post.
 - On the sheet to post from, Save picture gives it to the phone's own sheet, or to the computer's downloads.
 

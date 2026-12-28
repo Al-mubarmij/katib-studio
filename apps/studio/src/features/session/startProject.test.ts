@@ -35,6 +35,37 @@ async function start(typeId: string, named?: string) {
   return { project, opened, shape, type, seams }
 }
 
+/** A page of the Notebook asks for a project of its own (ADR 0262). */
+it('a page that is one more than its type starts with is first in a new project, before the type’s own', async () => {
+  await fetchTypeData(['project.long-video', 'format.note'])
+  const type = projectTypeFor('project.long-video')
+  let project: Project = withProjectType(createProject({ id: 'p', now: '2026-12-28T00:00:00.000Z', title: type.label }), type.id)
+  const add = (formatId: string, id?: string) => {
+    const doc = { ...createDocument(formatFor(formatId)), ...(id && { id }), projectId: 'p' }
+    project = { ...project, documentIds: [...(project.documentIds ?? []), doc.id] }
+    return doc
+  }
+  const started = vi.fn()
+  await startProjectOfType({
+    typeId: type.id, languageId: undefined,
+    from: { formatId: 'format.note', shape: (made: StudioDocument) => ({ ...made, id: 'the-note' }) },
+    projects: () => [project],
+    createProject: () => Promise.resolve('p'),
+    started,
+    writeProject: (next: Project) => void (project = next),
+    makeDocument: (formatId: string) => Promise.resolve(add(formatId)),
+    createDocument: async (formatId: string, _in: string, _title: undefined, by: (doc: StudioDocument) => Promise<StudioDocument>) => {
+      expect(formatId).toBe('format.note')
+      add(formatId, (await by(createDocument(formatFor(formatId)))).id)
+    },
+    opensProject: vi.fn(),
+    projectsAgain: () => Promise.resolve(),
+  } as unknown as StartProject)
+  expect(project.documentIds[0]).toBe('the-note')
+  expect(project.documentIds).toHaveLength(type.documents.length + 1)
+  expect(started).toHaveBeenCalledWith('p')
+})
+
 describe('a count’s project becomes a piece', () => {
   it('is of the new type, and the count stays, after the piece’s own documents', async () => {
     const { project, opened, shape, type, seams } = await start('project.long-video')

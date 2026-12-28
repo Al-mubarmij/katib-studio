@@ -29,7 +29,7 @@ The owner, 2026-12-26: "i like for example, write tweets and make sm without a f
 | Unit | What a writer has when it lands | State |
 |---|---|---|
 | NB-1 | The Notebook: opens, writes, finds, on a phone and at the desk | landed 2026-12-28 |
-| NB-2 | Turn into, and Published | planned |
+| NB-2 | Turn into, and Published | landed 2026-12-28 |
 | NB-3 | Put here, Open an old note, Merge | planned |
 | NB-4 | Days and the Calendar | planned |
 | NB-5 | Points, and a batch on the teleprompter | planned |
@@ -42,5 +42,7 @@ NB-1 and NB-2 reach writers together: a note that can become nothing is a notes 
 
 ## Consequences
 
-- Rows 40 (Social thread) and 41 (Short as its own type) of the roadmap are looked at again when NB-2 lands.
+- Row 40 of the roadmap (Social thread) is absorbed: a thread is counted, copied a post at a time and opened in X here, and planned, pictured and handed over in a Campaign. Row 41 (Short as its own type) stays: a film for Instagram, TikTok or Snapchat begins as a note, and a YouTube Short still begins in a video project.
+- A post here has its picture as a Campaign's has (ADR 0258 point 4), and keeps it when it becomes another kind.
+- On an account a page belongs to one project for good. A note moved from there goes as a copy, and the first, with its versions, is in the Trash.
 - FR-U011, the idea inbox, is NB-1. FR-U100, comedy structure as music, stays open: a curve of a set's energy is a score.

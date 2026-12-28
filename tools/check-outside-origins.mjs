@@ -64,7 +64,7 @@ const NOT_FETCHED = [
   { host: 'mths.be', why: 'a licence banner of a library inside docx' },
   { host: 'www.sitemaps.org', why: 'the XML namespace of the site’s sitemap', only: /sitemap-[a-z0-9]+\.xml$/ },
   { host: 'www.google.com', why: 'XML namespaces the sitemap generator writes', only: /sitemap-[a-z0-9]+\.xml$/ },
-  { host: 'x.com', why: 'the studio’s own account: a footer link a visitor follows, and structured data', only: /\.html$/ },
+  { host: 'x.com', why: 'the studio’s own account: a footer link a visitor follows, and structured data; in the app, the box Open in X opens in a tab of its own', only: /\.(html|js)$/ },
   { host: 'www.instagram.com', why: 'the studio’s own account: a footer link, and structured data', only: /\.html$/ },
   { host: 'www.linkedin.com', why: 'the studio’s own account: a footer link, and structured data', only: /\.html$/ },
   { host: 'www.facebook.com', why: 'the studio’s own account: a footer link, and structured data', only: /\.html$/ },

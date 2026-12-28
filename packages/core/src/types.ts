@@ -371,6 +371,9 @@ export interface Format {
   /** Its own drawing of the page, wherever such a document is opened (`apps/studio`'s
    *  `partsOfTypes.ts`): a note has no headings. Pack data (ADR 0002). */
   drawnBy?: string
+  /** Where words written with nothing chosen go when a page becomes one of these (`turnInto.ts`): the
+   *  part that takes them; `each`, a part to a paragraph, of which the `first` may have a role of its own. */
+  plainWords?: { role: string; first?: string; each?: true }
   /** Which core editor surface a new document of this Format mounts. */
   editorSurface: EditorSurface
   /** The empty structure a new document of this Format starts from. */

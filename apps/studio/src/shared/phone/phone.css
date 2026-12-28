@@ -154,6 +154,14 @@
   padding-inline: 3px;
   margin-inline: -3px;
 }
+/* A title is cut at its own end, an Arabic one on the left. */
+.phone-sheet__title > bdi {
+  display: block;
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  overflow-x: clip;
+  text-overflow: ellipsis;
+}
 .phone-sheet__spacer {
   flex: 1;
 }

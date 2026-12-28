@@ -89,7 +89,7 @@ export interface PhoneSearch {
 export interface PhoneLibraryProps {
   /** The Library's menus from the registry (the shell's); none until the shell hands them in. */
   menus?: LibraryMenus
-  /** "14 notes", or null while the Notebook holds none. */
+  /** "14 notes · 212 published", or null while the Notebook holds none. */
   home: string | null
   /** The search, once the Library holds writing: its words and what changes them. */
   search: { value: string; onChange: (value: string) => void } | null

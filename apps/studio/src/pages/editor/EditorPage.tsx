@@ -1439,7 +1439,9 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     [activeProject],
   )
   // A Format whose page is its own brings its parts too (`Format.ownPage`), whatever the project.
-  const ownParts = useTypeParts(activeProjectType.partsId, activeFormat?.ownPage, activeFormat?.drawnBy)
+  const asNote = namedByFirstLine(activeFormat, activeProject)
+  const drawnBy = activeFormat?.drawnBy ?? (asNote ? activeProjectType.draws : undefined)
+  const ownParts = useTypeParts(activeProjectType.partsId, activeFormat?.ownPage, drawnBy)
   const [over, showOver] = useState<string | null>(null)
   const [joined, setJoined] = useState<readonly ((parts: TypeParts | null) => TypeParts)[]>([])
   const typeParts = useMemo(() => ownParts === undefined ? ownParts : joined.reduce<TypeParts | null>((parts, join) => join(parts), ownParts), [joined, ownParts])
@@ -1460,7 +1462,6 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   const activeProjectTitle = activeProject?.title ?? DEFAULT_PROJECT_TITLE
   /** THE NOTEBOOK (ADR 0262): a page in it stands by itself, and a note's name is its first line. */
   const inHome = activeProject !== null && isHomeProject(activeProject)
-  const asNote = namedByFirstLine(activeFormat, activeProject)
   // Where this project publishes, as DATA declared by its type (ADR 0024) AND by the open
   // document's own Format (ADR 0169). Null for a project type with no declared
   // destination — such a project shows no Packaging node, because there would be no
@@ -3284,7 +3285,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   const OwnView = showsTypeView ? typeParts?.views?.[projectView]?.View : undefined
   // The type's parts could not be fetched: said as any part that was not is, with the writing
   // (on a phone the project's screen) in the place of a view of theirs.
-  const typePartsLost = ownParts === null && (activeProjectType.partsId ?? activeFormat?.ownPage ?? activeFormat?.drawnBy) !== undefined
+  const typePartsLost = ownParts === null && (activeProjectType.partsId ?? activeFormat?.ownPage ?? drawnBy) !== undefined
   useEffect(() => {
     if (typePartsLost) showNotice(partNotLoaded())
   }, [typePartsLost, showNotice])
@@ -7175,6 +7176,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
         typeLabel={inHome ? (activeFormat?.label ?? null) : activeProjectType.documents.length > 0 ? activeProjectType.label : null}
         back={backTarget}
         handoff={inHome ? undefined : handoff}
+        own={typeParts?.Bar && chosenView === null ? <typeParts.Bar /> : null}
         // The open document's name after the project's, while the writing fills the middle;
         // a click renames it there, as File ▸ Rename… does (`ProjectBarDocument`).
         openDocument={
@@ -7520,7 +7522,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
           // Only a derived document has one (ADR 0038). An episode takes the show's standing parts
           // and is not one more form of its template, which each part says for itself (ADR 0238).
           lineage={
-            activeDocument && !activeFormat?.stages && derivedStampOf(activeDocument) ? (
+            activeDocument && !activeFormat?.stages && !asNote && derivedStampOf(activeDocument) ? (
               <Suspense fallback={null}>
                 <LineageLine />
               </Suspense>

@@ -38,7 +38,7 @@ and says exactly this. Real creators using it is the destination.
 | Long video | yes | yes, "YouTube video" | yes |
 | Short | yes | no; a document inside a video project (ADR 0135) | the video's, less Shorts to cut |
 | Newsletter | yes | no; the email surface of the Campaign (ADR 0202, ADR 0205) | Translations and Hand off (ADR 0169) |
-| Social thread | yes | no; derived from a script or a Message | Translations and Hand off (ADR 0169) |
+| Social thread | yes | no; a note turned into one (ADR 0262), or derived from a script or a Message | Translations and Hand off (ADR 0169) |
 | Article | yes | no; derived from a script or a Message | Translations and Hand off (ADR 0169) |
 | Campaign (Message) | yes | yes, "Campaign" (ADR 0158) | yes, the copy deck |
 | Podcast | yes | yes, "Podcast" (ADR 0238) | yes, the episode's folder |

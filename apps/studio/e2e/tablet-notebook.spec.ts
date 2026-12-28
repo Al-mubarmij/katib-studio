@@ -1,7 +1,7 @@
 /** THE NOTEBOOK ON A TABLET (ADR 0262 NB-1): the desk's list beside the page, by touch. */
 import { expect, test } from '@playwright/test'
 import { openLibrary, reloadInLibrary } from './library'
-import { expectKept, NOTE, pageOf, seedNotes, shot, typeLines } from './notebookSeed'
+import { expectKept, NOTE, pageOf, seedNotes, shot, THREAD, typeLines, watchOut, wentOut } from './notebookSeed'
 
 test.use({ viewport: { width: 1024, height: 768 }, serviceWorkers: 'block' })
 
@@ -17,4 +17,34 @@ test('a note is started, written and found by touch', async ({ page }) => {
   await page.getByRole('button', { name: 'Notebook, 13 notes' }).tap()
   await expect(pageOf(page)).toContainText(NOTE.ar.first)
   await shot(page, 'notes')
+})
+
+test('a note is a thread, copied, opened in X and marked as published by touch', async ({ page }) => {
+  await watchOut(page)
+  await openLibrary(page)
+  await page.getByRole('button', { name: /^Notebook/ }).tap()
+  await expect(pageOf(page)).toBeFocused()
+  await typeLines(page, THREAD.ar)
+  await expect(pageOf(page).locator('p')).toHaveText([...THREAD.ar])
+  const more = () => page.getByRole('button', { name: 'More', exact: true }).tap()
+  const row = (name: string | RegExp) => page.getByRole('menuitem', { name }).or(page.getByRole('menuitemcheckbox', { name })).first()
+  await more()
+  await row(/^Turn into/).tap()
+  await page.waitForTimeout(400)
+  await shot(page, 'turn-into')
+  await row('X · Thread').tap()
+  await expect(pageOf(page).locator('.nt-count__of')).toHaveText(THREAD.ar.map((line) => `${[...line].length} / 280`))
+  await more()
+  await row('Copy post 1').tap()
+  await expect.poll(async () => (await wentOut(page)).copied.length).toBe(1)
+  await more()
+  await row('Open in X').tap()
+  expect((await wentOut(page)).opened).toHaveLength(1)
+  await page.waitForTimeout(400)
+  await shot(page, 'thread')
+  await more()
+  await row('Mark as published').tap()
+  await page.getByRole('button', { name: /^Published/ }).tap()
+  await expect(page.locator('.nb-side__list')).toContainText('today')
+  await shot(page, 'published')
 })

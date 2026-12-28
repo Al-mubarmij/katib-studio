@@ -138,6 +138,8 @@ export function joinSectionWithNext(
   )
   if (mergedMarks.length > 0) merged.marks = mergedMarks
   else delete merged.marks
+  const picture = first.picture ?? secondSection.picture
+  if (picture !== undefined) merged.picture = picture
   const read = joinedRead(first, secondSection)
   if (read) merged.read = read
   const planned = joinedLength(first, secondSection)

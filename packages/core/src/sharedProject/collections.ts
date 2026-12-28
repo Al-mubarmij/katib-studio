@@ -76,6 +76,8 @@ export const DOCUMENT_FIELD_HOMES = {
   pinned: 'record',
   creator: 'record',
   picture: 'record',
+
+  publishedAt: 'record',
   fromIdea: 'record',
   guestIds: 'record',
   spark: 'record',

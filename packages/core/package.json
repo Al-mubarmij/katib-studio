@@ -31,6 +31,7 @@
     "./slideSheet": "./src/slideSheet.ts",
     "./sheetPage": "./src/sheetPage.ts",
     "./startRow": "./src/startRow.ts",
+    "./turnInto": "./src/turnInto.ts",
     "./tableRows": "./src/tableRows.ts",
     "./filmSheet": "./src/filmSheet.ts",
     "./arabicSpelling": "./src/arabicSpelling.ts",

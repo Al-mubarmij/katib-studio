@@ -37,6 +37,7 @@ export const HOME_TYPE: ProjectType = {
   label: 'Notebook',
   blurb: 'Everything you write with nothing chosen.',
   partsId: 'notebook',
+  draws: 'post',
   hidden: true,
   documents: [{ title: '', formatId: NOTE_FORMAT.id, landing: true }],
   rootNodes: ['documents', 'materials', 'terms', 'keywords'],

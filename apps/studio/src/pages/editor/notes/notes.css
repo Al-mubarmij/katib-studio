@@ -106,6 +106,29 @@
   font-size: var(--w-text-body-sm);
   color: var(--w-ink-secondary);
 }
+/* What went out, at the foot of the list. */
+.nb-side__out {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--w-space-2);
+  padding: var(--w-space-3);
+  border: 0;
+  border-block-start: 1px solid var(--w-line-hairline);
+  background: none;
+  font-family: var(--w-font-ui);
+  font-size: var(--w-text-body-sm);
+  color: var(--w-ink-primary);
+  cursor: pointer;
+}
+.nb-side__out:hover {
+  background-color: var(--w-surface-sunken);
+}
+.nb-side__out:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: -2px;
+}
 
 .nb-day__name {
   margin: 0;
@@ -187,12 +210,16 @@
   font-size: var(--w-text-body);
 }
 .ed-root--touch .nb-side__new,
+.ed-root--touch .nb-side__back,
 .ed-root--touch .nb-side__clear {
   inline-size: var(--w-touch-target);
   block-size: var(--w-touch-target);
 }
 .ed-root--touch .nb-side > .ed-dock-head {
   block-size: 48px;
+}
+.ed-root--touch .nb-side__out {
+  min-block-size: var(--w-touch-target);
 }
 .ed-root--touch .nb-row__open {
   min-block-size: 60px;

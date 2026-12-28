@@ -38,6 +38,8 @@ export interface DocumentSummary {
   sequenceStep?: SequenceStep
   /** The idea an episode was started from (ADR 0238), carried so the idea can name its episode. */
   fromIdea?: string
+  /** When a page of the Notebook went out, carried so its list can be drawn without the pages. */
+  publishedAt?: string
   /** Which of its parts are approved (`partsApproved`), carried for the project tree to count. */
   approved?: PartApproval[]
   /** It holds a question, or a request for a change (`asksSomething`), so Catch up reads it. */

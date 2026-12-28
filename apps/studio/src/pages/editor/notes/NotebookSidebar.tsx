@@ -3,25 +3,27 @@
  * everything the writer has written, and the notes by day. It stands where a project's name and tree
  * stand (`NavigatorDock`), on the desk and in a tablet's sidebar.
  *
+ * What went out is a list of its own, from the row at the foot, and the arrow over it goes back.
+ *
  * One tab stop: the arrows move through the rows and Return opens one, as in any list.
  *
  * Precedent: `reference/patterns/a-notebook-and-its-notes.md`.
  */
-import { memo, useCallback, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
+import { Fragment, memo, useCallback, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
 import { Bidi, autoDir, cn } from '@katib/ui'
-import { isHomeProject, projectIdOf } from '@katib/core'
+import { chromeCount, isHomeProject, projectIdOf } from '@katib/core'
 import { useAccountContext } from '@/features/account/react/AccountContext'
 import { useStudio } from '@/features/session/StudioProvider'
 import { useOpenSharedProject } from '@/features/sharing/react/useOpenSharedProject'
 import { useWritingSearch } from '@/pages/library/useWritingSearch'
 import { FactsDot } from '@/shared/FactsDot'
-import { CloseIcon, PlusIcon, SearchIcon } from '@/shared/icons'
+import { ChevronLeftIcon, CloseIcon, PlusIcon, SearchIcon } from '@/shared/icons'
 import { FailedLine } from '@/shared/NoticeToast'
 import { dropKeyboard, holdKeyboard } from '@/shared/phone/heldKeyboard'
 import { Tooltip } from '@/shared/Tooltip'
 import { ContextMenu } from '../ContextMenu'
-import { byDay, midnight, timeOf } from './noteDays'
-import { NEW_NOTE, useNotes, type NoteRow } from './useNotes'
+import { byDay, byMonth, factsOf, midnight, type NoteDay } from './noteDays'
+import { NEW_NOTE, PUBLISHED, useNotes, type NoteRow } from './useNotes'
 import './notes.css'
 
 export function NotebookSidebar() {
@@ -30,11 +32,14 @@ export function NotebookSidebar() {
   const account = useAccountContext()
   const openShared = useOpenSharedProject(account)
   const search = useWritingSearch()
-  const { notes, openId } = useNotes()
+  const { notes, published, openId } = useNotes()
+  const [out, setOut] = useState(false)
+  const showsOut = out && published.length > 0
 
   const newNote = () => {
     // An iPad's keyboard comes up in the press.
     holdKeyboard()
+    setOut(false)
     void startNote().catch(dropKeyboard)
   }
   const open = useCallback((id: string) => void openDocument(id), [openDocument])
@@ -53,7 +58,14 @@ export function NotebookSidebar() {
   return (
     <section className="nb-side" aria-label="Notebook">
       <header className="ed-dock-head">
-        <span className="w-card-title ed-dock-title">Notebook</span>
+        {showsOut ? (
+          <Tooltip label="Back to the notes">
+            <button type="button" className="ed-dock-collapse nb-side__back" aria-label="Back to the notes" onClick={() => setOut(false)}>
+              <ChevronLeftIcon size={16} />
+            </button>
+          </Tooltip>
+        ) : null}
+        <span className="w-card-title ed-dock-title">{showsOut ? PUBLISHED : 'Notebook'}</span>
         <Tooltip label="New note">
           <button type="button" className="ed-dock-collapse nb-side__new" aria-label="New note" onClick={newNote}>
             <PlusIcon size={16} />
@@ -109,27 +121,34 @@ export function NotebookSidebar() {
             )}
           </div>
         ) : (
-          <NoteDays notes={notes} openId={openId} onOpen={open} onTrash={studio.deleteDocument} />
+          <NoteDays key={String(showsOut)} notes={showsOut ? published : notes} by={showsOut ? byMonth : byDay} openId={openId} onOpen={open} onTrash={studio.deleteDocument} />
         )}
       </div>
+      {published.length > 0 && !showsOut && !search.active ? (
+        <button type="button" className="nb-side__out" onClick={() => setOut(true)}>
+          <span>{PUBLISHED}</span>
+          <span className="w-meta">{chromeCount(published.length)}</span>
+        </button>
+      ) : null}
     </section>
   )
 }
 
 interface NoteDaysProps {
   notes: readonly NoteRow[]
+  by: (notes: readonly NoteRow[], now: Date) => NoteDay<NoteRow>[]
   openId: string | null
   onOpen: (id: string) => void
   onTrash: (id: string) => Promise<void>
 }
 
 /** The notes under their days. Drawn again only when a row of them changes. */
-const NoteDays = memo(function NoteDays({ notes, openId, onOpen, onTrash }: NoteDaysProps) {
+const NoteDays = memo(function NoteDays({ notes, by, openId, onOpen, onTrash }: NoteDaysProps) {
   const list = useRef<HTMLDivElement>(null)
   const [at, setAt] = useState<string | null>(null)
   const [menu, setMenu] = useState<{ id: string; x: number; y: number } | null>(null)
   const today = midnight(new Date())
-  const days = useMemo(() => byDay(notes, new Date()), [notes])
+  const days = useMemo(() => by(notes, new Date()), [notes, by])
   const stop = [at, openId, notes[0]?.id].find((id) => id !== null && notes.some((note) => note.id === id))
 
   const step = useCallback((event: KeyboardEvent) => {
@@ -186,7 +205,7 @@ interface RowProps extends NoteRow {
 }
 
 /** One note's row, drawn again when something of it changes and not when another's does. */
-const Row = memo(function Row({ id, title, updatedAt, kind, open, stop, today, onStep, onAt, onOpen, onMenu }: RowProps) {
+const Row = memo(function Row({ id, title, updatedAt, kind, publishedAt, open, stop, today, onStep, onAt, onOpen, onMenu }: RowProps) {
   return (
     <li className={cn('nb-row', open && 'is-open')}>
       <button
@@ -201,8 +220,12 @@ const Row = memo(function Row({ id, title, updatedAt, kind, open, stop, today, o
       >
         <Bidi className="nb-row__name">{title || NEW_NOTE}</Bidi>
         <span className="nb-row__fact">
-          {timeOf(updatedAt, new Date(today))}
-          {kind ? <><FactsDot />{kind}</> : null}
+          {factsOf({ updatedAt, kind, publishedAt }, new Date(today)).map((fact, index) => (
+            <Fragment key={fact}>
+              {index > 0 ? <FactsDot /> : null}
+              {fact}
+            </Fragment>
+          ))}
         </span>
       </button>
     </li>

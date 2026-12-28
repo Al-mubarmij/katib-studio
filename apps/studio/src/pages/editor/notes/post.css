@@ -1,0 +1,57 @@
+/*
+ * A POST'S ROOM, AND THE LINES BETWEEN A THREAD'S POSTS (ADR 0262; drawings 03 and 05). Fetched with the
+ * first post written in the Notebook.
+ */
+.pc-editor[contenteditable] > .pc-section.nt-post:has(+ .nt-count) {
+  margin-block-end: 0;
+}
+.nt-count {
+  display: flex;
+  align-items: center;
+  /* Across a film's columns. */
+  grid-column: 1 / -1;
+  gap: var(--w-space-3);
+  margin-block: var(--w-space-2);
+  font-family: var(--w-font-ui);
+  user-select: none;
+}
+.pc-editor[contenteditable] > .nt-count + .pc-section.nt-post {
+  margin-block-start: 0;
+}
+.nt-count__of {
+  flex: none;
+  color: var(--w-ink-secondary);
+}
+.nt-count.is-over .nt-count__of {
+  color: var(--w-status-block);
+  font-weight: var(--w-weight-semibold);
+}
+.nt-count__line {
+  flex: 1;
+  border-block-start: 1px dashed var(--w-line-control);
+}
+.nt-count__join {
+  flex: none;
+  padding-block: var(--w-space-1);
+  padding-inline: var(--w-space-2);
+  margin-inline-end: calc(-1 * var(--w-space-2));
+  border: 0;
+  border-radius: var(--w-radius-control);
+  background: none;
+  font-family: inherit;
+  line-height: inherit;
+  font-size: var(--w-text-caption);
+  color: var(--w-ink-secondary);
+  cursor: pointer;
+}
+.nt-count__join:hover {
+  color: var(--w-ink-primary);
+  background-color: var(--w-surface-sunken);
+}
+@media (pointer: coarse) {
+  .nt-count__join {
+    min-block-size: var(--w-touch-target);
+    min-inline-size: var(--w-touch-target);
+    font-size: var(--w-text-body-sm);
+  }
+}

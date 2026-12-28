@@ -234,6 +234,8 @@ export interface TypeParts {
   /** What stands in the sidebar in place of the project's own name and tree (`NavigatorDock`), for a
    *  type whose pages are too many and too small for a tree. */
   Sidebar?: ComponentType
+  /** At the end of the project bar, at the desk: the acts on the open page that are the type's own. */
+  Bar?: ComponentType
   /** What the project tree says beside a part of the show's pages, by the part's id. Drawn nowhere. */
   TreeNotes?: ComponentType<{ onNotes: (notes: Readonly<Record<string, string>>) => void }>
   /** Over the lists of a phone's project screen (`catchUp/CatchUpTop.tsx`); `onOpen` is a press on a
@@ -282,22 +284,24 @@ const fetchParts = (partsId?: string, page?: string, drawnBy?: string) => import
  *  (`Format.ownPage`) or a drawing of its own (`Format.drawnBy`): undefined while they are on their way, null where there are none and where they
  *  could not be fetched (`EditorPage` says so). */
 export function useTypeParts(partsId: string | undefined, page: string | undefined, drawnBy: string | undefined): TypeParts | null | undefined {
-  const [held, setHeld] = useState<{ of: string; parts: TypeParts | null } | null>(null)
+  const [held, setHeld] = useState<{ of: string; type: string; parts: TypeParts | null } | null>(null)
   const of = partsId ?? page ?? drawnBy
-  const asked = `${partsId} ${page} ${drawnBy}`
+  const type = `${partsId} ${page}`
+  const asked = `${type} ${drawnBy}`
   useEffect(() => {
     let live = true
     if (of === undefined) return
     void fetchParts(partsId, page, drawnBy).then(
-      (parts) => live && setHeld({ of: asked, parts }),
-      () => live && setHeld({ of: asked, parts: null }),
+      (parts) => live && setHeld({ of: asked, type, parts }),
+      () => live && setHeld({ of: asked, type, parts: null }),
     )
     return () => {
       live = false
     }
-  }, [of, asked, partsId, page, drawnBy])
+  }, [of, asked, type, partsId, page, drawnBy])
   if (of === undefined) return null
-  return held?.of === asked ? held.parts : undefined
+  // The type's own stay while another drawing of the page is on its way: its list keeps its place.
+  return held?.of === asked || (partsId !== undefined && held?.type === type && held.parts) ? held.parts : undefined
 }
 
 export const TypeContext = createContext<{ parts: TypeParts; acts: TypeActs } | null>(null)

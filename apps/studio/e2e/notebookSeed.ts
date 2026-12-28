@@ -1,6 +1,6 @@
 /** THE NOTEBOOK'S CHECKS (ADR 0262): what a person writes in it, and what this device has kept. */
 import { mkdirSync } from 'node:fs'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import { storedDocuments, type Kept } from './countSeed'
 
 export const NOTE = {
@@ -16,6 +16,20 @@ export const wordsOf = (note: Kept | undefined) => (note?.sections ?? []).map(({
 
 /** The editor's page, and the first line of the note on it. */
 export const pageOf = (page: Page) => page.locator('.ProseMirror')
+
+/** The caret after the last letter of a paragraph: End goes to the end of the line it is on, and a line wraps
+ *  where the browser wraps it. */
+export async function caretAfter(paragraph: Locator): Promise<void> {
+  await paragraph.click()
+  await paragraph.evaluate((element) => {
+    const range = document.createRange()
+    range.selectNodeContents(element)
+    range.collapse(false)
+    getSelection()!.removeAllRanges()
+    getSelection()!.addRange(range)
+  })
+  await paragraph.page().waitForTimeout(150)
+}
 
 /** The page's picture in both themes, where pictures are asked for (`NOTEBOOK_SHOTS`, a folder). */
 export async function shot(page: Page, name: string, themes: readonly string[] = ['ink', 'paper']): Promise<void> {
@@ -36,10 +50,11 @@ export async function shot(page: Page, name: string, themes: readonly string[] =
   await page.waitForTimeout(300)
 }
 
-/** What the page threw, but for WebKit's word that a server this build cannot reach did not answer. */
+/** What the page threw, but for WebKit's word that a server this build cannot reach did not answer, and that
+ *  a size was read again in the next frame. */
 export function errorsOf(page: Page): string[] {
   const errors: string[] = []
-  page.on('pageerror', ({ message }) => !message.includes('access control checks') && errors.push(message))
+  page.on('pageerror', ({ message }) => !/access control checks|ResizeObserver loop/.test(message) && errors.push(message))
   return errors
 }
 
@@ -103,3 +118,38 @@ export async function seedNotes(page: Page, count: number): Promise<void> {
     db.close()
   }, count)
 }
+
+/** A thread's worth of lines (drawing 03, and the note of drawing 02). */
+export const THREAD = {
+  en: [
+    'Every flat I have rented had one drawer nobody could explain.',
+    'The first had eleven keys in it. The landlord tried all of them on the front door while I stood there with my boxes, and none of them opened it.',
+    'The second had a tape measure, a birthday candle in the shape of a 4, and a key.',
+    'I am in my fifth flat now. Last week I needed somewhere to put a spare key.',
+  ],
+  ar: [
+    'تعلّمت القيادة وعمري أربع وثلاثون سنة. المدرّب أصغر مني بعشر سنين، ويناديني «يا خالة».',
+    'الدرس الأول نصف ساعة ونحن واقفون. قال: عدّلي المرآة. عدّلتها. قال: الآن ترين الناس الذين ينتظرونك.',
+    'في الدرس الخامس دخلت الدوّار ولم أعرف كيف أخرج. درنا أربع مرات. في الثالثة فتح الشباك وسلّم على واحد يعرفه.',
+    'نجحت من المرة الثانية. أول مشوار وحدي كان إلى بيت أمي. وقفت في البلكونة تصفّق، والشارع كله عرف.',
+  ],
+} as const
+
+/** What was copied and what was opened, in place of the machine's own clipboard and of X. */
+export async function watchOut(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const at = window as unknown as { copied: string[]; opened: string[] }
+    at.copied = []
+    at.opened = []
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: (text: string) => (at.copied.push(text), Promise.resolve()) } })
+    window.open = ((url: string) => (at.opened.push(url), null)) as unknown as typeof window.open
+  })
+}
+export const wentOut = (page: Page) => page.evaluate(() => ({ copied: (window as unknown as { copied: string[] }).copied, opened: (window as unknown as { opened: string[] }).opened }))
+/** The words in X's box, from the address it was opened at, and that nothing else is in it. */
+export function inXsBox(url: string | undefined): string | null {
+  const at = new URL(url ?? 'about:blank')
+  return at.origin === 'https://x.com' && at.pathname === '/intent/tweet' && [...at.searchParams.keys()].join() === 'text' ? at.searchParams.get('text') : null
+}
+/** The one page kept, as its kind and its parts. */
+export const partsKept = async (page: Page, formatId: string) => (await storedDocuments(page)).filter((one) => one.formatId === formatId).map(({ sections }) => (sections ?? []).map(({ body }) => body))

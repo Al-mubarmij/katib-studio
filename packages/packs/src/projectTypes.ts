@@ -188,6 +188,9 @@ export interface ProjectType {
   /** The set of screens and rows the studio has for this type alone, fetched with a project of it
    *  (ADR 0238; the app's `typeParts.ts`). Absent, it has none. */
   partsId?: string
+  /** How a page of another type's kind is drawn in it, where its pages have no names of their own
+   *  (`partsOfTypes.ts`): a post in the Notebook is drawn as its note was. */
+  draws?: string
   /**
    * Kept out of `File ▸ New project` (N6). Two types use it, for the same reason from
    * opposite ends: neither is a PRODUCTION a writer chooses between.

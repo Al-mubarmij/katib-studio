@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { Bidi, autoDir } from '@katib/ui'
 import { type VideoPromise } from '@katib/core'
 import { BackControl } from '@/shared/BackControl'
@@ -146,6 +146,8 @@ export interface ProjectBarDocument {
 }
 
 interface ProjectBarProps {
+  /** The type's own acts on the open page (`TypeParts.Bar`), at the trailing end. */
+  own?: ReactNode
   /** The project's name, or null where the page stands by itself (the Notebook's, ADR 0262). */
   projectTitle: string | null
   /** The project type's plain label ("YouTube video"), or null for a plain project. */
@@ -196,6 +198,7 @@ export function ProjectBar({
   promisePlaceholder = true,
   askForName = false,
   onNameChosen,
+  own,
 }: ProjectBarProps) {
   const handoffGreyed = !handoff?.available.enabled
   /**
@@ -327,6 +330,7 @@ export function ProjectBar({
           {HANDOFF_LABEL}
         </button>
       </Tooltip> : null}
+      {own}
     </header>
   )
 }

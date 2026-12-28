@@ -99,6 +99,11 @@ Every message the studio shows, as ADR 0237 C-4 left it: its words, with each va
 | [n] posts put on hold. | toast with Undo | Put [n] on hold, there | `find/useFind.ts` |
 | [n] places changed since and were left, in [titles]. | stays, after either line above, with Undo where anything was done | A place somebody wrote in after the list was made | `find/useFind.ts` |
 | [titles] could not be saved. | stays, the same | A page that could not be written | `find/useFind.ts` |
+| [Note / Words / Caption / Post / Post 2] copied. | toast | Copy, on a page of the Notebook (ADR 0262) | `notes/noteActs.ts` |
+| The [note / words / caption / post / post 2] could not be copied. | stays | The same, when the browser refuses the clipboard | `notes/noteActs.ts` |
+| Moved to Published | toast with Undo | Mark as published, there | `notes/noteActs.ts` |
+| Moved to the Notebook | toast with Undo | Mark as not published, there | `notes/noteActs.ts` |
+| Moved to [project] | toast | Move to a project, there | `notes/moveNote.ts` |
 | List copied. | toast | Copy on To make again, there | `find/shared.tsx` |
 | The list could not be copied. | stays | The same, when the browser refuses the clipboard | `find/shared.tsx` |
 | View document | the action on the line above (row 5) | Goes to the new document | `StudioProvider.tsx`, `promoteShort` |
@@ -133,7 +138,7 @@ Every message the studio shows, as ADR 0237 C-4 left it: its words, with each va
 | Imported [n] document[s][ into n new project(s)]. | toast | Add a Project copy | `StudioProvider.tsx`, `importProject` |
 | That file had no documents to import. | toast | The same, with an empty file | `StudioProvider.tsx`, `importProject` |
 | Sorry, that file could not be imported. | stays | The same, when it fails; the importer's own message instead when the file is not a valid copy | `StudioProvider.tsx`, `importProject` |
-| Sorry, that could not be changed. | stays | Changing a step of the sequence | `StudioProvider.tsx`, `setSequenceStep` |
+| Sorry, that could not be changed. | stays | Changing a step of the sequence; Mark as published, in the Notebook | `StudioProvider.tsx`, `setSequenceStep`; `notes/noteActs.ts` |
 | Sorry, that [word or keyword] could not be changed. | inline, under the row it was run from (on a phone, on its own page) | Change a name, a term or a keyword everywhere | `StudioProvider.tsx`, `renameTermEverywhere`, `renameKeywordEverywhere`; `TermsView.tsx`, `PhoneTerms.tsx`, `KeywordBoardView.tsx`, `PhoneKeywords.tsx` |
 | [One document, or n documents] could not be saved with the new [word or keyword]. | inline, under the row it was run from (on a phone, on its own page), above what did change | The same, when one document or several do not save | the same |
 | That line is already saved. | toast | Edit > Save this line, for a line already kept | `StudioProvider.tsx`, `saveLine` |

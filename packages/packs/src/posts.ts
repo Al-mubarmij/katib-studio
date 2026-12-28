@@ -24,6 +24,7 @@ import { AD_FRAMES } from './adFrames'
 import { CALENDAR_HELP } from './campaignHelp'
 import { CAMPAIGN_PUBLISH_RECIPE_VOCAB_AR } from './campaignRecipeArabic'
 import { ON_EVERY_FORMAT, THREAD_FORMAT, X_POST_CAP } from './formats'
+export { X_POST_CAP }
 import type { PostFrame, PreviewFrame } from './previewFrames'
 import type { ProjectDocumentsNode } from './projectTypes'
 
@@ -167,11 +168,18 @@ const POST = {
   partsInLanguage: true,
 } as const satisfies Partial<Format>
 
+/** Where words with nothing chosen go: a slide or a film's said words to a paragraph, else the one text. */
+const plainWordsOf = (offers: readonly Part[]): Format['plainWords'] => {
+  const each = [SLIDE, SAID].find((part) => offers.includes(part))
+  return each ? { role: each.role, each: true } : { role: (offers.includes(WORDS) ? WORDS : CAPTION).role }
+}
+
 /** `drawn` is the feed it is seen in; `starts` are the parts a new one opens with; `offers` are
  *  every part it may have. */
 const kind = (id: string, label: string, drawn: PreviewFrame, starts: readonly Part[], offers: readonly Part[] = starts): Format =>
   ({
     ...POST,
+    plainWords: plainWordsOf(offers),
     ...drawnIn(drawn),
     id: `format.${id}`,
     label,
@@ -201,6 +209,7 @@ const X_THREAD: Format = {
   ...POST,
   ...drawnIn(X_THREAD_FRAME),
   id: 'format.x-thread',
+  plainWords: { role: 'point', first: 'hook', each: true },
   label: 'X · Thread',
 } as Format
 

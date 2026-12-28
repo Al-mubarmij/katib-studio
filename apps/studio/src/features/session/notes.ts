@@ -8,13 +8,13 @@ import { isHomeProject, NOTE_FORMAT_ID, projectIdOf, type DocumentSummary, type 
 export const homeOf = (projects: readonly Project[]): Project | undefined =>
   projects.find((project) => isHomeProject(project) && project.sharedId !== undefined) ?? projects.find(isHomeProject)
 
-/** Its notes, the last written in first. */
-export function notesOf(documents: readonly DocumentSummary[], projects: readonly Project[]): DocumentSummary[] {
+/** Its notes, the last written in first; or what went out from it, the last out first. */
+export function notesOf(documents: readonly DocumentSummary[], projects: readonly Project[], published = false): DocumentSummary[] {
   const known = new Map(projects.map((project) => [project.id, project]))
   // Writing whose project is gone is found here, as it always was (`groupDocumentsByProject`).
   return documents
-    .filter((document) => isHomeProject(known.get(projectIdOf(document)) ?? { metadata: undefined }) || !known.has(projectIdOf(document)))
-    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt) || a.id.localeCompare(b.id))
+    .filter((document) => (document.publishedAt !== undefined) === published && (isHomeProject(known.get(projectIdOf(document)) ?? { metadata: undefined }) || !known.has(projectIdOf(document))))
+    .sort((a, b) => (b.publishedAt ?? b.updatedAt).localeCompare(a.publishedAt ?? a.updatedAt) || a.id.localeCompare(b.id))
 }
 
 export const newestNote = (documents: readonly DocumentSummary[], projects: readonly Project[]): DocumentSummary | undefined => notesOf(documents, projects)[0]

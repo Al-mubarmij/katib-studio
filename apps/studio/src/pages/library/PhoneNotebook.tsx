@@ -2,33 +2,50 @@
  * THE NOTEBOOK ON A PHONE (ADR 0262, drawing 01): a screen pushed from the Library's first row. The
  * Library's own search over it, then the notes by day as the phone's plain rows, and the round button,
  * which starts a note. A row's acts are a project row's: a held finger opens its menu, a swipe moves the
- * note to the Trash, and the notice offers Undo.
+ * note to the Trash, and the notice offers Undo. What went out is a screen of its own under it (drawing 05).
  *
  * Precedent: `reference/patterns/a-notebook-and-its-notes.md`, with
  * `reference/patterns/rows-and-lists-on-a-phone.md` for the rows.
  */
-import { memo, useMemo, useState, type ReactNode } from 'react'
+import { Fragment, memo, useMemo, useState, type ReactNode } from 'react'
 import { Bidi } from '@katib/ui'
+import { chromeCount } from '@katib/core'
 import { useStudio } from '@/features/session/StudioProvider'
 import { ContextMenu } from '@/pages/editor/ContextMenu'
 import type { MenuBarItem } from '@/pages/editor/MenuBar'
-import { byDay, timeOf } from '@/pages/editor/notes/noteDays'
-import { NEW_NOTE, useNotes, type NoteRow } from '@/pages/editor/notes/useNotes'
+import { byDay, byMonth, factsOf } from '@/pages/editor/notes/noteDays'
+import { NEW_NOTE, PUBLISHED, useNotes, type NoteRow } from '@/pages/editor/notes/useNotes'
 import { CreateButton } from '@/pages/phone/CreateButton'
-import { FactsDot, PlainList } from '@/shared/phone/rows'
+import { FactsDot, ListRow, PlainList } from '@/shared/phone/rows'
 import { SwipeRow } from '@/shared/phone/SwipeRow'
 import { TopBar } from '@/shared/phone/TopBar'
+import { useHistoryLayer } from '@/shared/phone/historyStack'
 import { useLongPress } from '@/shared/phone/useLongPress'
 import './phoneLibrary.css'
 
+/** Which of the two was up, for a page opened from it to go back to. */
+let wasOut = false
+
 export function PhoneNotebook({ search, results, searching, onBack, onNew }: { search: ReactNode; results: ReactNode; searching: boolean; onBack: () => void; onNew: () => void }) {
   const { openDocument, deleteDocument } = useStudio()
-  const { notes } = useNotes()
-  const days = useMemo(() => byDay(notes, new Date()), [notes])
+  const { notes, published } = useNotes()
+  const [asked, setAsked] = useState(wasOut)
+  const out = asked && published.length > 0
+  const show = (next: boolean) => {
+    wasOut = next
+    setAsked(next)
+  }
+  useHistoryLayer(out, () => show(false))
+  const days = useMemo(() => (out ? byMonth(published, new Date()) : byDay(notes, new Date())), [notes, published, out])
   return (
     <main className="library library--phone">
-      <TopBar title="Notebook" back={{ accessibleName: 'Back to the Library', onBack }} />
+      <TopBar title={out ? PUBLISHED : 'Notebook'} back={out ? { accessibleName: 'Back to the Notebook', onBack: () => show(false) } : { accessibleName: 'Back to the Library', onBack }} />
       {search}
+      {results === null && !out && published.length > 0 ? (
+        <PlainList className="phone-library__list">
+          <ListRow title={PUBLISHED} count={chromeCount(published.length)} chevron onPress={() => show(true)} />
+        </PlainList>
+      ) : null}
       {results ??
         days.map((day) => (
           <section key={day.label} aria-label={day.label}>
@@ -42,7 +59,7 @@ export function PhoneNotebook({ search, results, searching, onBack, onNew }: { s
             </PlainList>
           </section>
         ))}
-      {searching ? null : <CreateButton label="New note" onPress={onNew} />}
+      {searching || out ? null : <CreateButton label="New note" onPress={onNew} />}
     </main>
   )
 }
@@ -61,8 +78,12 @@ const PhoneNoteRow = memo(function PhoneNoteRow({ note, onOpen, onTrash }: { not
         <span className="phone-item__text">
           <Bidi className="phone-item__line1 phone-note__name">{note.title || NEW_NOTE}</Bidi>
           <span className="phone-item__line2">
-            {timeOf(note.updatedAt, new Date())}
-            {note.kind ? <><FactsDot />{note.kind}</> : null}
+            {factsOf(note, new Date()).map((fact, index) => (
+              <Fragment key={fact}>
+                {index > 0 ? <FactsDot /> : null}
+                {fact}
+              </Fragment>
+            ))}
           </span>
         </span>
       </button>

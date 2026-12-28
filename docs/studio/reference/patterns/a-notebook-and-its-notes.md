@@ -47,5 +47,7 @@ _A pattern record (ADR 0237), written from `TEMPLATE.md` for the Notebook (ADR 0
 | 3 | No matches for [the words] | The Library's words where nothing was found. | ADR 0237 |
 | 3 | Search results for [the words] | What the list of matches is read out as. | WCAG 2.4.6 |
 | 9 | New note | The studio's capitals. | ADR 0237 |
+| 1 | Published | The list of what went out, at the foot of this one (`turning-a-note-into-something.md`). | ADR 0262 |
+| 1 | Back to the notes | The arrow over that list, read out. | WCAG 2.4.6 |
 | 10 | Move to trash | The studio's word for this act. | ADR 0237 |
 | 10 | Note | The menu's name, read out. | WCAG 2.4.6 |

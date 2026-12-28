@@ -7,7 +7,9 @@
  */
 import { TextSelection, type EditorState, type Transaction } from 'prosemirror-state'
 import { Decoration } from 'prosemirror-view'
-import { firstLineAsName, namedByFirstLine } from '@katib/core'
+import { firstLineAsName, linesToNameBy, namedByFirstLine, type Format } from '@katib/core'
+import { SYNC_META } from '../canvas/syncMeta'
+import { attrString } from '../canvas/schema'
 import type { TypeOnPage, TypeParts } from '../typeParts'
 import './notes.css'
 
@@ -16,16 +18,20 @@ type Node = EditorState['doc']
 /** A part whose title is not drawn: the first, while it has none. One added under it is a part like any. */
 const headless = (section: Node, index: number) => index === 0 && section.type.name === 'section' && section.firstChild?.content.size === 0
 
-function* linesOf(doc: Node): Generator<string> {
-  for (let at = 1; at < doc.childCount; at += 1) for (let line = 0; line < doc.child(at).childCount; line += 1) yield doc.child(at).child(line).textContent
+function* linesIn(section: Node): Generator<string> {
+  for (let line = 1; line < section.childCount; line += 1) yield section.child(line).textContent
+}
+function* linesOf(doc: Node, format: Format): Generator<string> {
+  const parts = Array.from({ length: doc.childCount - 1 }, (_none, at) => doc.child(at + 1)).filter(({ type }) => type.name === 'section')
+  yield* linesToNameBy(parts.map((part) => ({ role: attrString(part, 'role'), title: part.firstChild!.textContent, lines: () => linesIn(part) })), format)
 }
 
 /** The name as its first line now has it, changed by no more than what differs. */
-export function nameFollows(state: EditorState): Transaction | null {
+export function nameFollows(state: EditorState, format: Format): Transaction | null {
   const title = state.doc.firstChild
   if (title?.type.name !== 'title') return null
   const was = title.textContent
-  const is = firstLineAsName(linesOf(state.doc))
+  const is = firstLineAsName(linesOf(state.doc, format))
   if (was === is) return null
   let from = 0
   while (from < was.length && was[from] === is[from]) from += 1
@@ -37,8 +43,9 @@ export function nameFollows(state: EditorState): Transaction | null {
 
 const theirs = (step: Transaction) => step.docChanged && step.getMeta('rebased') !== undefined
 /** Does the name follow now? With what is written here, and with what was typed before this drawing was
- *  fetched. What another device wrote brought its name with it. */
-const named = (state: EditorState, steps: readonly Transaction[]) => !steps.some(theirs) && (steps.some(({ docChanged }) => docChanged) || !state.doc.firstChild?.content.size)
+ *  fetched. What another device wrote, and what an act or an Undo put on the page, brought its name with
+ *  it, and may be of a kind this drawing is not of. */
+export const nameIsHere = (state: EditorState, steps: readonly Transaction[]) => !steps.some(theirs) && (steps.some((step) => step.docChanged && step.getMeta(SYNC_META) !== true) || !state.doc.firstChild?.content.size)
 
 /** The caret in the title that is not drawn goes to the words under it. */
 export function outOfTheTitle(state: EditorState): Transaction | null {
@@ -56,6 +63,6 @@ export const notePage: NonNullable<TypeParts['page']> = ({ format, project }): T
       const at = doc.firstChild!.nodeSize
       return first && headless(first, 0) ? [Decoration.node(at, at + first.nodeSize, { class: 'nt-note' })] : []
     },
-    settle: (_was, state, steps) => (follows && named(state, steps) ? nameFollows(state) : null) ?? outOfTheTitle(state),
+    settle: (_was, state, steps) => (follows && nameIsHere(state, steps) ? nameFollows(state, format) : null) ?? outOfTheTitle(state),
   }
 }

@@ -157,6 +157,10 @@ interface MenuBarProps {
    * the same reason the menus themselves are: this file renders, it does not decide.
    */
   corner?: ReactNode
+  /** What it is called, and its own class, where it is one button's menus on another bar (the
+   *  Notebook's Turn into, ADR 0262). */
+  name?: string
+  className?: string
 }
 
 /**
@@ -185,8 +189,9 @@ const FLOAT_DROP_CLASS = 'ed-menu-drop--float'
  *  window's bound and the drop scrolls inside itself (ADR 0096). */
 const DROP_BELOW: Placement = { side: 'below', align: 'start', gap: 4, fit: true }
 /** A flyout: beside its row and 4px above it. Near the foot of the window it slides up,
- *  as a submenu does on every platform, rather than shrink to a scrolling sliver. */
-const FLYOUT_BESIDE: Placement = { side: 'beside', align: 'start', gap: 4, inset: -4, slide: true }
+ *  as a submenu does on every platform, rather than shrink to a scrolling sliver, and near its
+ *  side it opens to the other. */
+const FLYOUT_BESIDE: Placement = { side: 'beside', align: 'start', gap: 4, inset: -4, slide: true, flip: true }
 
 type FloatMode = 'below' | 'beside'
 
@@ -249,7 +254,7 @@ function focusMenuItem(el: HTMLButtonElement): void {
   el.scrollIntoView({ block: 'nearest' })
 }
 
-export function MenuBar({ menus, onOpenChange, inert, corner }: MenuBarProps) {
+export function MenuBar({ menus, onOpenChange, inert, corner, name = 'Main menu', className = 'ed-menubar' }: MenuBarProps) {
   const [openTop, setOpenTop] = useState<string | null>(null)
   // The chain of open submenu ids below the top level, outermost first. `[]` means
   // none open; `['add-document']` means one flyout open; `['add-document',
@@ -684,7 +689,7 @@ export function MenuBar({ menus, onOpenChange, inert, corner }: MenuBarProps) {
   return (
     <div
       ref={rootRef}
-      className="ed-menubar"
+      className={className}
       inert={inert}
       onPointerDownCapture={() => comesFrom(document.activeElement)}
       onFocus={(e) => comesFrom(e.relatedTarget)}
@@ -692,7 +697,7 @@ export function MenuBar({ menus, onOpenChange, inert, corner }: MenuBarProps) {
     >
       {/* The menus alone: the corner's buttons are no part of the menu bar, and a menu bar holds
           only menus. The bar lays both out. */}
-      <div role="menubar" aria-label="Main menu" style={{ display: 'contents' }}>
+      <div role="menubar" aria-label={name} style={{ display: 'contents' }}>
         {menus.map((menu) => {
           const isOpen = openTop === menu.id
           return (

@@ -6,7 +6,8 @@
  * A PROJECT THAT WAS NOT A PIECE YET BECOMES ONE (ADR 0261, `PieceFrom`): Write from it gives the count's
  * own project a type, and the type's documents come to stand beside the count. No second project is made.
  * The project takes the new kind's name only while it still has its old kind's: a name somebody chose
- * stays.
+ * stays. A page of the Notebook that asks for a project of its own is the first page of a new one
+ * (ADR 0262): the type's documents are all made, and stand after it.
  *
  * THE TUTORIAL alone then performs every feature on its one seeded Script (ADR 0034 addendum 4, owner
  * ruling), the worked-example half a `ProjectTypeSeedContent` cannot carry, by running the studio's own
@@ -30,9 +31,11 @@ import { landingSeed, projectLanguageChoiceById, projectTypeFor, TUTORIAL_PROJEC
 import type { DocumentShape, StudioValue } from './StudioProvider'
 import type { performTutorial } from './tutorialSeed'
 
-/** A project the writer already has, and what the piece in it opens with. */
+/** What the piece in it opens with, in a project the writer already has or in the new one. */
 export interface PieceFrom {
-  projectId: string
+  projectId?: string
+  /** What the page is, where it is one more than its type starts with. */
+  formatId?: string
   /** The document it opens in, as it is born, beside the others of its type that were just made. */
   shape: (made: StudioDocument, others: readonly StudioDocument[]) => StudioDocument | Promise<StudioDocument>
 }
@@ -86,14 +89,14 @@ export async function startProjectOfType({ typeId, createProject, started, ...se
   try {
     await seed(seams, type, projectId)
   } finally {
-    if (!seams.from) started(projectId)
+    if (!seams.from?.projectId) started(projectId)
   }
 }
 
 async function seed(seams: StartSeams, type: ProjectType, projectId: string): Promise<void> {
   const { languageId, from, makeDocument, createDocument } = seams
   const held = () => seams.projects().find(({ id }) => id === projectId)
-  const project = from && held()
+  const project = from?.projectId && held()
   if (project) seams.writeProject(asType(project, type, languageId))
   const seeds = type.documents
   const landing = landingSeed(type)
@@ -108,7 +111,7 @@ async function seed(seams: StartSeams, type: ProjectType, projectId: string): Pr
   const seedContent = async (seed: ProjectTypeDocumentSeed) => seed.content ?? (await seed.loadContent?.())
   // A piece that starts from something found opens where its words are written, which for some
   // types is a document of its own beside the ones every project of the type starts with.
-  const piece = from && type.pieceFormatId
+  const piece = from && (from.formatId ?? type.pieceFormatId)
   const others: StudioDocument[] = []
   for (const seed of seeds) {
     if (seed === landing && !piece) continue
@@ -116,14 +119,16 @@ async function seed(seams: StartSeams, type: ProjectType, projectId: string): Pr
   }
   if (from) {
     const made = others.map(({ id }) => id)
-    await createDocument(piece ?? landing.formatId, projectId, piece ? undefined : seedTitle(landing), (page) => {
-      made.push(page.id)
-      return from.shape(page, others)
+    await createDocument(piece ?? landing.formatId, projectId, piece ? undefined : seedTitle(landing), async (page) => {
+      const shaped = await from.shape(page, others)
+      if (from.formatId) made.unshift(shaped.id)
+      else made.push(shaped.id)
+      return shaped
     })
     // The piece's own documents stand before what it was made from.
     await seams.projectsAgain()
     const now = held()
-    if (now?.documentIds) seams.writeProject({ ...now, documentIds: [...now.documentIds.filter((id) => made.includes(id)), ...now.documentIds.filter((id) => !made.includes(id))] })
+    if (now?.documentIds) seams.writeProject({ ...now, documentIds: [...made.filter((id) => now.documentIds.includes(id)), ...now.documentIds.filter((id) => !made.includes(id))] })
     return
   }
   seams.opensProject()

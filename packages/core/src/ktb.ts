@@ -1296,6 +1296,7 @@ function parseVersionSnapshot(value: unknown, path: string, expectedDocumentId: 
     if (['string', 'number', 'boolean'].includes(typeof value[field])) Object.assign(snapshot, { [field]: value[field] })
   }
   if (typeof value.fromIdea === 'string') snapshot.fromIdea = value.fromIdea
+  if (typeof value.publishedAt === 'string') snapshot.publishedAt = value.publishedAt
   // Who is on it, the same way (`guestIdsOf`).
   if (Array.isArray(value.guestIds)) snapshot.guestIds = value.guestIds as string[]
   if (value.materials !== undefined) {

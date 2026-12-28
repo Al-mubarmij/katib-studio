@@ -52,7 +52,7 @@
  */
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { StudioWindow } from '@/shared/StudioWindow'
-import { GoogleGIcon } from '@/shared/icons'
+import { GoogleGIcon } from './icons'
 import { useAccountContext } from '@/features/account/react/AccountContext'
 import { shareReturnAddress, type SignInReason } from '@/features/account/react/useAccountState'
 import type { ActionOutcome } from '@/features/account/accountClient'

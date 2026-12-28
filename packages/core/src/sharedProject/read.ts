@@ -160,17 +160,22 @@ export interface ProjectContents {
   /** The newest of its documents' own change times, when it was last worked on; `null` with no
    *  documents, since there is nothing to read it from (the library's own rule for its cards). */
   readonly lastWorkedAt: string | null
+  /** How many of them went out from the Notebook, where any did (`StudioDocument.publishedAt`). */
+  readonly publishedCount?: number
 }
 
 /** What the project holds: its documents, and when one of them last changed (ACCT-3). */
 export function projectContents(view: RecordsView): ProjectContents {
   const ids = projectDocumentIds(view)
   let lastWorkedAt: string | null = null
+  let publishedCount = 0
   for (const id of ids) {
-    const at = view.record(DOCUMENT_COLLECTION, id)?.updatedAt
+    const record = view.record(DOCUMENT_COLLECTION, id)
+    const at = record?.updatedAt
+    if (record?.publishedAt !== undefined) publishedCount += 1
     if (typeof at === 'string' && (lastWorkedAt === null || at > lastWorkedAt)) lastWorkedAt = at
   }
-  return { documentCount: ids.length, lastWorkedAt }
+  return { documentCount: ids.length, lastWorkedAt, ...(publishedCount > 0 && { publishedCount }) }
 }
 
 /** The materials deleted for good, the first one first. */

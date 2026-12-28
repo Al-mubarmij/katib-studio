@@ -6,7 +6,7 @@ export const NOTEBOOK_HELP: HelpPage = {
   title: 'The Notebook',
   summary: 'A page to write on with nothing chosen first.',
   section: 'Writing',
-  keywords: ['note', 'notes', 'notebook', 'idea', 'draft', 'quick', 'tweet', 'new', 'search', 'find', 'old', 'loose', 'inbox'],
+  keywords: ['note', 'notes', 'notebook', 'idea', 'draft', 'quick', 'tweet', 'new', 'search', 'find', 'old', 'loose', 'inbox', 'thread', 'post', 'X', 'Instagram', 'TikTok', 'Snapchat', 'turn into', 'copy', 'publish', 'published', 'move'],
   blocks: [
     {
       kind: 'para',
@@ -21,6 +21,21 @@ export const NOTEBOOK_HELP: HelpPage = {
         { term: 'Search', note: 'The field over the list looks through every note you have written. An Arabic word is found with or without its marks, and however its alif or hamza is written.' },
         { term: 'Two languages', note: 'Each line stands on the side its own words are read from.' },
         { term: 'Where you left it', note: 'The studio opens on the page you were writing.' },
+      ],
+    },
+    {
+      kind: 'para',
+      text: 'Turn into, over the page at a desk and in More on a tablet or a phone, makes a note a post, a thread, a carousel or a film for the platform you pick. The words stay the same, and one Undo takes it back.',
+    },
+    {
+      kind: 'facts',
+      items: [
+        { term: 'A thread', note: 'Each paragraph is a post, with its length under it. Return starts the next post, Shift and Return a new line in the same one, and Join puts two together.' },
+        { term: 'Also for', note: 'The same words for another platform, on a page of their own with the first one beside it.' },
+        { term: 'Copy', note: 'It copies a thread one post at a time and goes on to the next.' },
+        { term: 'Open in X', note: 'It opens X’s own box with the words in it. You post them there.' },
+        { term: 'Mark as published', note: 'The page leaves your notes and is kept under Published.' },
+        { term: 'Move to a project', note: 'The page goes into a project you have, or starts a new one.' },
       ],
     },
   ],

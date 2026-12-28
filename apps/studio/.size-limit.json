@@ -226,7 +226,6 @@
       "!dist/assets/PhoneCalendar-*.js",
       "!dist/assets/PhonePostFacts-*.js",
       "!dist/assets/monthFile-*.js",
-      "!dist/assets/typeViews-*.js",
       "!dist/assets/Picker-*.js",
       "!dist/assets/partsOfTypes-*.js",
       "!dist/assets/csv-*.js",
@@ -288,9 +287,23 @@
       "!dist/assets/noteParts-*.js",
       "!dist/assets/useNotes-*.js",
       "!dist/assets/heldKeyboard-*.js",
-      "!dist/assets/notes-*.js"
+      "!dist/assets/notes-*.js",
+      "!dist/assets/facts-*.js",
+      "!dist/assets/noteActs-*.js",
+      "!dist/assets/partRows-*.js",
+      "!dist/assets/notePage-*.js",
+      "!dist/assets/postParts-*.js",
+      "!dist/assets/MoveWindow-*.js",
+      "!dist/assets/moveNote-*.js",
+      "!dist/assets/newIds-*.js",
+      "!dist/assets/OtherPane-*.js",
+      "!dist/assets/sectionJoin-*.js",
+      "!dist/assets/heldPages-*.js",
+      "!dist/assets/month-*.js",
+      "!dist/assets/feed-*.js",
+      "!dist/assets/rowActs-*.js"
     ],
-    "limit": "494.5 kB",
+    "limit": "492 kB",
     "gzip": true
   },
   {
@@ -380,7 +393,7 @@
   {
     "name": "Read lenses chunk (gzip, on demand)",
     "path": "dist/assets/readLenses-*.js",
-    "limit": "20.4 kB",
+    "limit": "20.5 kB",
     "gzip": true
   },
   {
@@ -516,7 +529,7 @@
   {
     "name": "What was deleted for good leaves this device chunk (gzip, on demand)",
     "path": "dist/assets/deletedMaterials-*.js",
-    "limit": "1.54 kB",
+    "limit": "1.6 kB",
     "gzip": true
   },
   {
@@ -636,7 +649,7 @@
   {
     "name": "Shared project chunk (gzip, on demand)",
     "path": "dist/assets/sharedManuscript-*.js",
-    "limit": "26.5 kB",
+    "limit": "26.6 kB",
     "gzip": true
   },
   {
@@ -654,7 +667,7 @@
   {
     "name": "The account's export chunk (gzip, on demand)",
     "path": "dist/assets/accountExport-*.js",
-    "limit": "1.29 kB",
+    "limit": "1.35 kB",
     "gzip": true
   },
   {
@@ -676,7 +689,7 @@
       "dist/assets/projectFiles-*.js",
       "dist/assets/accountExport-*.js"
     ],
-    "limit": "52.3 kB",
+    "limit": "52.8 kB",
     "gzip": true
   },
   {
@@ -730,7 +743,7 @@
   {
     "name": "Document's phone screen chunk (gzip, on demand)",
     "path": "dist/assets/documentScreen-*.js",
-    "limit": "4060 B",
+    "limit": "4.1 kB",
     "gzip": true
   },
   {
@@ -886,7 +899,7 @@
   {
     "name": "Duplicate chunk (gzip, on demand)",
     "path": "dist/assets/duplicateProject-*.js",
-    "limit": "640 B",
+    "limit": "650 B",
     "gzip": true
   },
   {
@@ -1342,7 +1355,7 @@
   {
     "name": "Dubbing script on a phone chunk (gzip, on demand)",
     "path": "dist/assets/PhoneDubbingScript-*.js",
-    "limit": "2120 B",
+    "limit": "2.15 kB",
     "gzip": true
   },
   {
@@ -1481,7 +1494,7 @@
       "dist/assets/historyAndCuts-*.css",
       "dist/assets/phoneReadAloud-*.css"
     ],
-    "limit": "157.8 kB",
+    "limit": "158 kB",
     "gzip": true
   },
   {
@@ -1675,7 +1688,9 @@
       "!dist/assets/catchUpList-*.css",
       "!dist/assets/DayField-*.css",
       "!dist/assets/answerParts-*.css",
-      "!dist/assets/notes-*.css"
+      "!dist/assets/notes-*.css",
+      "!dist/assets/notebookParts-*.css",
+      "!dist/assets/postParts-*.css"
     ],
     "limit": "41 kB",
     "gzip": true
@@ -1701,24 +1716,29 @@
   {
     "name": "The Notebook's records and its Help chunk (gzip, on demand)",
     "path": "dist/assets/notebook-*.js",
-    "limit": "1 kB",
+    "limit": "1.35 kB",
     "gzip": true
   },
   {
     "name": "The Notebook's parts chunk (gzip, on demand)",
-    "path": "dist/assets/notebookParts-*.js",
-    "limit": "2 kB",
+    "path": [
+      "dist/assets/notebookParts-*.js",
+      "dist/assets/noteActs-*.js",
+      "dist/assets/partRows-*.js"
+    ],
+    "limit": "9.8 kB",
     "gzip": true
   },
   {
     "name": "A note's page, and what its lists share chunks (gzip, on demand)",
     "path": [
       "dist/assets/noteParts-*.js",
+      "dist/assets/notePage-*.js",
       "dist/assets/useNotes-*.js",
       "dist/assets/heldKeyboard-*.js",
       "dist/assets/notes-*.js"
     ],
-    "limit": "2.2 kB",
+    "limit": "2.95 kB",
     "gzip": true
   },
   {
@@ -1728,9 +1748,43 @@
     "gzip": true
   },
   {
+    "name": "A post written in the Notebook chunk (gzip, on demand)",
+    "path": "dist/assets/postParts-*.js",
+    "limit": "3.7 kB",
+    "gzip": true
+  },
+  {
+    "name": "Moving a note to a project chunks (gzip, on demand)",
+    "path": [
+      "dist/assets/MoveWindow-*.js",
+      "dist/assets/moveNote-*.js",
+      "dist/assets/newIds-*.js"
+    ],
+    "limit": "2.9 kB",
+    "gzip": true
+  },
+  {
+    "name": "Another platform's version beside a post chunk (gzip, on demand)",
+    "path": "dist/assets/OtherPane-*.js",
+    "limit": "1.05 kB",
+    "gzip": true
+  },
+  {
+    "name": "The Notebook's bar, styles (gzip, on demand)",
+    "path": "dist/assets/notebookParts-*.css",
+    "limit": "340 B",
+    "gzip": true
+  },
+  {
+    "name": "A post written in the Notebook, styles (gzip, on demand)",
+    "path": "dist/assets/postParts-*.css",
+    "limit": "480 B",
+    "gzip": true
+  },
+  {
     "name": "The Campaign's Calendar chunk (gzip, on demand)",
     "path": "dist/assets/campaignParts-*.js",
-    "limit": "15.2 kB",
+    "limit": "11.5 kB",
     "gzip": true
   },
   {
@@ -1748,7 +1802,7 @@
   {
     "name": "Same idea chunk (gzip, on demand)",
     "path": "dist/assets/SameIdea-*.js",
-    "limit": "1.55 kB",
+    "limit": "1.65 kB",
     "gzip": true
   },
   {
@@ -1820,13 +1874,13 @@
   {
     "name": "The feed beside a post chunk (gzip, on demand)",
     "path": "dist/assets/FeedPane-*.js",
-    "limit": "860 B",
+    "limit": "890 B",
     "gzip": true
   },
   {
     "name": "A post's counts and Copy chunk (gzip, on demand)",
     "path": "dist/assets/PostCounts-*.js",
-    "limit": "2 kB",
+    "limit": "2.05 kB",
     "gzip": true
   },
   {
@@ -1922,7 +1976,7 @@
   {
     "name": "A post's facts on a phone chunk (gzip, on demand)",
     "path": "dist/assets/PhonePostFacts-*.js",
-    "limit": "1.77 kB",
+    "limit": "1.85 kB",
     "gzip": true
   },
   {
@@ -1933,8 +1987,32 @@
   },
   {
     "name": "Rows in the Inspector that types share chunk (gzip, on demand)",
-    "path": "dist/assets/typeViews-*.js",
-    "limit": "2.15 kB",
+    "path": "dist/assets/facts-*.js",
+    "limit": "360 B",
+    "gzip": true
+  },
+  {
+    "name": "The pages of a project held together chunk (gzip, on demand)",
+    "path": "dist/assets/heldPages-*.js",
+    "limit": "920 B",
+    "gzip": true
+  },
+  {
+    "name": "What reads a Campaign's posts chunk (gzip, on demand)",
+    "path": "dist/assets/month-*.js",
+    "limit": "3.05 kB",
+    "gzip": true
+  },
+  {
+    "name": "The pane and the Inspector's rows of a post chunk (gzip, on demand)",
+    "path": "dist/assets/feed-*.js",
+    "limit": "2.4 kB",
+    "gzip": true
+  },
+  {
+    "name": "What a table's rows are written with chunk (gzip, on demand)",
+    "path": "dist/assets/rowActs-*.js",
+    "limit": "1.05 kB",
     "gzip": true
   },
   {
@@ -1946,7 +2024,7 @@
   {
     "name": "Where each type's parts are chunk (gzip, on demand)",
     "path": "dist/assets/partsOfTypes-*.js",
-    "limit": "1.45 kB",
+    "limit": "1.65 kB",
     "gzip": true
   },
   {
@@ -2030,7 +2108,7 @@
   {
     "name": "Answers to a page chunk (gzip, on demand)",
     "path": "dist/assets/answerParts-*.js",
-    "limit": "11.75 kB",
+    "limit": "11.85 kB",
     "gzip": true
   },
   {
@@ -2101,8 +2179,11 @@
   },
   {
     "name": "Joining two sections chunk (gzip, on demand)",
-    "path": "dist/assets/joinSections-*.js",
-    "limit": "2.1 kB",
+    "path": [
+      "dist/assets/joinSections-*.js",
+      "dist/assets/sectionJoin-*.js"
+    ],
+    "limit": "2.2 kB",
     "gzip": true
   },
   {
@@ -2228,7 +2309,7 @@
   {
     "name": "Find in project on a phone chunk (gzip, on demand)",
     "path": "dist/assets/PhoneFind-*.js",
-    "limit": "2.02 kB",
+    "limit": "2.05 kB",
     "gzip": true
   },
   {

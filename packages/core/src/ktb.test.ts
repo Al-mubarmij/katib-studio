@@ -1498,7 +1498,7 @@ describe("a material's kept file survives a .ktb round-trip (ADR 0244 §1)", () 
 
 describe("a post's place in its month survives a .ktb round-trip (ADR 0258)", () => {
   it('carries its day, hour, stage, maker, pin and creator, its Arabic words, and what the project says of its days', () => {
-    const place = { day: '2027-03-14', hour: '20:00', episodeStage: 'approved', makes: 'عمر', pinned: true as const, creator: 'dana-page', picture: 'cover-1' }
+    const place = { day: '2027-03-14', hour: '20:00', episodeStage: 'approved', makes: 'عمر', pinned: true as const, creator: 'dana-page', picture: 'cover-1', publishedAt: '2027-03-14T18:00:00.000Z' }
     const bundle = makeBundle()
     bundle.documents[0] = { ...bundle.documents[0]!, ...place }
     bundle.versions = { [bundle.documents[0].id]: [makeVersion(bundle.documents[0], NOW, 'first save')] }

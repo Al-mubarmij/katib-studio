@@ -437,7 +437,7 @@ describe('Sign in — the email step (sign-in-with-an-emailed-code.md rows 1 to 
     expect(svg).not.toBeNull()
     expect(svg!.getAttribute('aria-hidden')).toBe('true')
     const fills = [...svg!.querySelectorAll('path')].map((p) => p.getAttribute('fill')).filter((fill) => fill && fill !== 'none')
-    // Google's own four, fetched verbatim (`shared/icons.tsx`'s own `GoogleGIcon` comment) —
+    // Google's own four, fetched verbatim (`pages/account/icons.tsx`'s own `GoogleGIcon` comment) —
     // the same exception `webManifest.test.ts` already carries for its one resolved token.
     // eslint-disable-next-line no-restricted-syntax -- see comment above
     const GOOGLE_COLOURS = ['#4285F4', '#34A853', '#FBBC05', '#EA4335']
