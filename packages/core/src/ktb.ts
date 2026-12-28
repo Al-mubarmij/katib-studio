@@ -57,7 +57,7 @@ import { type Project } from './project'
 import { type DocTakes } from './takes'
 import { type DocumentVersion } from './version'
 import { type Lineage } from './lineage'
-import { isPinKey } from './pins'
+import { isPinKey, isTakeKey } from './pins'
 import { type FindingDismissal } from './findingDismissals'
 import { durableTextRangeIntegrity } from './textRange'
 import { readTextMarks } from './textMarks'
@@ -891,8 +891,9 @@ function parseSection(value: unknown, path: string): Section {
   if (value.cutRank !== undefined) section.cutRank = value.cutRank as number
   if (value.offSheet === true) section.offSheet = true
   // What it keeps on its words (`pins.ts`): the ones that still need a source (VD-15) and the show's
-  // questions (ADR 0238), the same way (`sourceNeedsOf`, `usesIn`).
-  for (const [key, pin] of Object.entries(value)) if (isPinKey(key)) Object.assign(section, { [key]: pin })
+  // questions (ADR 0238), the same way (`sourceNeedsOf`, `usesIn`), and its lines with their takes
+  // (ADR 0262, `linesIn`).
+  for (const [key, pin] of Object.entries(value)) if (isPinKey(key) || isTakeKey(key)) Object.assign(section, { [key]: pin })
   return section
 }
 

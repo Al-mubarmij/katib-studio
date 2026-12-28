@@ -34,6 +34,7 @@ describe('every structure a Format declares in a language of its own', () => {
     const without = listFormats().filter((format) => !format.structureIn?.ar)
     expect(without.map((format) => format.id).sort()).toEqual([
       'format.count', // one sentence, on a page of its own
+      'format.jokes', // a joke to a part, each by its own name
       'format.note', // words, with nothing asked for
       'format.podcast-ideas', // a list of ideas
       'format.podcast-questions', // a list of questions

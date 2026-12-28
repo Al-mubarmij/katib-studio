@@ -115,7 +115,8 @@ export interface ProjectTopBarProps {
   titleField?: ReactNode
   /** Hand off: why it cannot run (the type has no hand-off), or null; and its act, which
    *  opens the hand-off's page. */
-  handOff: { reason: string | null; run: () => void }
+  /** None where the project ends with its writer. */
+  handOff?: { reason: string | null; run: () => void }
   /** Rename…: why it cannot run (a role's limit), or null; and its start. */
   rename: { reason: string | null; start: () => void }
   /** A writer's own project's Move to trash. Absent for a shared project, whose owner has
@@ -188,7 +189,7 @@ export function ProjectTopBar({ title, subtitle, back, titleField, handOff, rena
       back={back}
       titleField={titleField}
       more={more ? () => more(locals()) : undefined}
-      primary={{ label: HANDOFF_LABEL, onPress: handOff.run, disabled: handOff.reason !== null, reason: handOff.reason ?? undefined }}
+      primary={handOff && { label: HANDOFF_LABEL, onPress: handOff.run, disabled: handOff.reason !== null, reason: handOff.reason ?? undefined }}
     />
   )
 }
@@ -446,9 +447,9 @@ export function ProjectScreen({
   hidden = false,
   onLand,
 }: ProjectScreenProps) {
-  const { documents, typeRows, lists } = screen
+  const { documents, leadRows, typeRows, lists } = screen
   // Wherever its row stands: a show's guest is in a list a row pushes.
-  const opened = [...documents, ...typeRows, ...Object.values(lists).flatMap((pushedList) => pushedList.rows)].find((row) => row.current)?.action
+  const opened = [...documents, ...leadRows, ...typeRows, ...Object.values(lists).flatMap((pushedList) => pushedList.rows)].find((row) => row.current)?.action
   const openedId = opened?.kind === 'open-document' ? opened.documentId : null
   // Before the first paint of the document just opened: a result lands on its page.
   useLayoutEffect(() => {
@@ -480,7 +481,8 @@ export function ProjectScreen({
           <parts.Top onOpen={onOpen} />
         </Suspense>
       ) : null}
-      <ListGroup heading={screen.head?.label ?? 'Documents'}>
+      {leadRows.length > 0 ? <ListGroup>{leadRows.map((row) => documentRow(row))}</ListGroup> : null}
+      {screen.head || documents.length > 0 || leadRows.length === 0 ? <ListGroup heading={screen.head?.label ?? 'Documents'}>
         {!all ? (
           documents.map((row) => documentRow(row))
         ) : FirstRows ? (
@@ -495,7 +497,7 @@ export function ProjectScreen({
         ) : null}
         {documents.length === 0 && screen.head?.empty ? <ListRow title={screen.head.empty} disabled /> : null}
         {all ? <ProjectRow row={all} onPress={() => onOpen(all)} /> : null}
-      </ListGroup>
+      </ListGroup> : null}
       {typeRows.length > 0 ? (
         <ListGroup>
           {typeRows.map((row) =>

@@ -1,6 +1,6 @@
 # 0008 — Capabilities ship as complementary pairs; a capability leaves the plan only by ADR
 
-**Status:** Accepted (2026-08-12, owner)
+**Status:** Accepted (2026-08-12, owner). Amended by ADR 0262 SU-1 (2026-12-28): takes are kept on a line as well as on a whole section, and a line that is cut keeps its takes and says so once.
 
 ## Context
 The owner flagged the core failure mode of this project: capability-adding features get dropped by **omission** — most often by keeping one half of a complementary pair and silently dropping the other, with no reason recorded. A completeness sweep confirmed ~16 real cases (e.g. stable anchor IDs kept but the re-anchoring matcher dropped; Takes kept but comping dropped; Cuts kept but restore dropped; the reel markers kept but reel preview dropped; the lineage connector kept but paste-with-provenance dropped).

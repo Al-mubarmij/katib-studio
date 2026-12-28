@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect } from 'react'
+import { NOTE_PARTS } from '@katib/packs'
 import { useStudio } from '@/features/session/StudioProvider'
 import { useStudioStorage } from '@/shared/persistence/studioStorage'
 import { useType, type TypeParts } from '../typeParts'
@@ -7,7 +8,7 @@ import { NotebookSidebar } from './NotebookSidebar'
 import { DAY_ROW } from './dayRow'
 import { nextOf, outOf } from './noteActs'
 import { CALENDAR, CALENDAR_VIEW, POINTS, READ_VIEW } from './noteWords'
-import { DAY, MOVE, noteCommands } from './noteRows'
+import { DAY, MOVE, noteCommands, PART, putIn } from './noteRows'
 import { OpenDay, preloadPicker } from './noteDay'
 import { hadOpen } from './openOld'
 
@@ -29,6 +30,13 @@ function Over() {
     return (
       <Suspense fallback={null}>
         <Points acts={acts} />
+      </Suspense>
+    )
+  const part = NOTE_PARTS.find(({ typeId }) => acts?.over === `${PART}${typeId}`)
+  if (acts && part)
+    return (
+      <Suspense fallback={null}>
+        <MoveWindow to={{ title: part.label, typeId: part.typeId }} onClose={() => acts.showOver(null)} onMove={(to) => putIn(acts, part, 'projectId' in to ? to.projectId : null)} />
       </Suspense>
     )
   return acts?.over === MOVE && openId !== undefined ? (

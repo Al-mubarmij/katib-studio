@@ -714,6 +714,7 @@ function AppShellInner() {
       // from the provider: the list is the open Format's own pack declaration, and the
       // action files the seeded copy in the same project and opens it.
       repurposeTargets: studio.repurposeTargets,
+      neverDerives: studio.activeProject !== null && projectTypeFor(projectTypeIdOf(studio.activeProject)).handsOff === false,
       newFromScript: (formatId) => void studio.newFromScript(formatId, editorBridge?.selectedSection?.id),
       save: () => void studio.save(),
       deleteDocument: () => {

@@ -38,6 +38,7 @@ const OFFERED = [
   { id: 'project.long-video', label: 'YouTube video' },
   { id: 'project.campaign', label: 'Campaign' },
   { id: 'project.podcast', label: 'Podcast' },
+  { id: 'project.stand-up', label: 'Stand-up' },
   { id: 'project.count', label: 'Count it yourself' },
 ]
 

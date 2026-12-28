@@ -193,7 +193,7 @@ function graphemes(text: string): string[] {
   return [...segmenter.segment(text)].map((item) => item.segment)
 }
 
-function rangePrefix(text: string, at: number): string {
+export function rangePrefix(text: string, at: number): string {
   const boundaries = graphemeBoundaries(text)
   const floor = Math.max(0, at - TEXT_RANGE_CONTEXT)
   const candidate = nearestBoundaryAtOrAfter(boundaries, floor)
@@ -201,7 +201,7 @@ function rangePrefix(text: string, at: number): string {
   return text.slice(start, at)
 }
 
-function rangeSuffix(text: string, at: number): string {
+export function rangeSuffix(text: string, at: number): string {
   const boundaries = graphemeBoundaries(text)
   const ceiling = Math.min(text.length, at + TEXT_RANGE_CONTEXT)
   const candidate = nearestBoundaryAtOrBefore(boundaries, ceiling)
@@ -307,6 +307,14 @@ export function oneEdit(previousText: string, nextText: string): { from: number;
   return { from: p, toOld: previousText.length - s, toNew: nextText.length - s }
 }
 
+/** The first and the last place a pure insertion could have gone in, or a pure deletion have begun. */
+export function placesOfEdit(previousText: string, nextText: string): [first: number, last: number] {
+  const shorter = Math.min(previousText.length, nextText.length)
+  let s = 0
+  while (s < shorter && previousText[previousText.length - 1 - s] === nextText[nextText.length - 1 - s]) s += 1
+  return [shorter - s, oneEdit(previousText, nextText).from]
+}
+
 /**
  * Every place one pure insertion could have gone, as `[leftmost, rightmost]`. A string diff
  * cannot see the caret: typing "t" into "sat" gives the same new text whether it went before
@@ -320,14 +328,10 @@ function insertionReadings(
   nextText: string,
 ): { leftmost: number; rightmost: number } | null {
   if (nextText.length <= previousText.length) return null
-  const edit = oneEdit(previousText, nextText)
-  if (edit.toOld !== edit.from) return null
-  let s = 0
-  while (
-    s < previousText.length &&
-    previousText[previousText.length - 1 - s] === nextText[nextText.length - 1 - s]
-  ) s += 1
-  return { leftmost: previousText.length - s, rightmost: edit.from }
+  const { from, toOld } = oneEdit(previousText, nextText)
+  if (toOld !== from) return null
+  const [leftmost, rightmost] = placesOfEdit(previousText, nextText)
+  return { leftmost, rightmost }
 }
 
 /**

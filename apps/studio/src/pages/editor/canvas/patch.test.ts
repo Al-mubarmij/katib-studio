@@ -510,6 +510,20 @@ describe('an act the writer can take back', () => {
     expect(read(start.apply(tr)).sections[0]!.body).toBe(next.sections[0]!.body)
   })
 
+  it('replaces a line whole when another take of it is told (ADR 0262)', () => {
+    const of = (told: string) => withSections([{ id: 'a', title: '', body: `So I called him.\n\n${told}\n\nThe end.`, 'line:l': { start: 18, end: 18 + told.length } } as CanvasSectionInput])
+    const [one, two, empty] = [of('He said my mother is the wifi.'), of('He said\n\nyour mother is the password.'), of('')]
+    const start = stateOf(one)
+    const swap = buildCanvasPatch(start, planCanvasPatch(pageOf(one), two))!
+    expect(swap.steps).toHaveLength(1)
+    expect(swap.doc).toEqual(docToProse(two))
+    for (const [from, to] of [[two, one], [one, empty], [empty, two]] as const) expect(land(stateOf(from), to).doc).toEqual(docToProse(to))
+    // Two people each choose one at once: the later is told, whole.
+    const [mine, theirs] = [of('He said my son is the wifi.'), of('She said my mother is the router.')].map((next) => buildCanvasPatch(start, planCanvasPatch(pageOf(one), next))!)
+    const after = theirs!.steps[0]!.map(mine!.mapping)!.apply(mine!.doc).doc!
+    expect(proseToSections(after).sections[0]!.body).toBe('So I called him.\n\nShe said my mother is the router.\n\nThe end.')
+  })
+
   it('brings a direction set on a paragraph, and keeps one through another change of the body', () => {
     const start = stateOf(PAGE)
     const at = (body: string) => [{ start: body.indexOf('second'), end: body.length, dir: 'rtl' as const }]

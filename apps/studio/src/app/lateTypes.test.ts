@@ -78,7 +78,7 @@ describe('fetching a type', () => {
 
   it('lists every type it offers, and of their pages none a type has one of', async () => {
     await packs.fetchOfferedTypeData()
-    expect(packs.arrivedTypes().map(({ type }) => type.id)).toEqual(['project.campaign', 'project.podcast', 'project.count', 'project.home'])
+    expect(packs.arrivedTypes().map(({ type }) => type.id)).toEqual(['project.campaign', 'project.podcast', 'project.stand-up', 'project.count', 'project.home'])
     const formats = packs.listOfferedFormats().map(({ label }) => label)
     expect(formats).toEqual(expect.arrayContaining(['Message', 'Interview', 'Conversation', 'Solo', 'Guest']))
     for (const once of ['Ideas', 'Questions', 'Episode template']) expect(formats).not.toContain(once)

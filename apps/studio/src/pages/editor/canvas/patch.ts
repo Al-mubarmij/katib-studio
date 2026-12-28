@@ -15,6 +15,9 @@
  *                                              the words around them holds comes through: what
  *                                              someone else is typing there, a composition, the
  *                                              editor's own history
+ *   · another take told of a line (ADR 0262) → its words are replaced whole, whatever they have in
+ *                                              common: where two people each choose one, the later is
+ *                                              told, and never half of each
  *   · a section that is gone                 → only it is deleted
  *   · a section that is new                  → only it is inserted, in its place
  *   · sections that merely moved             → only the ones that actually moved are moved
@@ -58,6 +61,7 @@
  */
 import type { Node as PMNode } from 'prosemirror-model'
 import { TextSelection, type EditorState, type Transaction } from 'prosemirror-state'
+import { bodyPointPosition } from './find'
 import { attrString, canvasSchema } from './schema'
 import {
   bodyParagraphs,
@@ -81,7 +85,7 @@ export interface PatchSource {
 export type CanvasPatchOp =
   | { kind: 'title'; text: string }
   | { kind: 'heading'; id: string; text: string; marker: string; role: string }
-  | { kind: 'body'; section: CanvasSectionInput }
+  | { kind: 'body'; section: CanvasSectionInput; line?: { start: number; end: number; was: number } }
   | { kind: 'remove'; id: string }
   /** `after` is the id this section must follow, or null for "first, under the title". */
   | { kind: 'insert'; section: CanvasSectionInput; marker: string; after: string | null }
@@ -140,6 +144,18 @@ export function stableRun(before: readonly string[], after: readonly string[]): 
   return keep
 }
 
+/** The line whose words are all that differs, where one is: its place now, and where it ended (`was`). */
+function lineSwapped(was: string, section: CanvasSectionInput): { start: number; end: number; was: number } | undefined {
+  const { body } = section
+  if (was === body) return undefined
+  for (const [key, pin] of Object.entries(section) as [string, { start: number; end: number }][]) {
+    if (!key.startsWith('line:')) continue
+    const end = was.length - body.length + pin.end
+    if (end >= pin.start && was.slice(0, pin.start) === body.slice(0, pin.start) && was.slice(end) === body.slice(pin.end)) return { start: pin.start, end: pin.end, was: end }
+  }
+  return undefined
+}
+
 /**
  * Work out the smallest set of moves that turns `prev` (the page as it stands) into
  * `next` (the document that arrived).
@@ -187,7 +203,8 @@ export function planCanvasPatch(
     // The FORMATTING and each paragraph's DIRECTION are part of what a paragraph renders
     // (ADR 0035, ADR 0175), so a change of either with no text change is still a body op.
     if (!sameBody(before, section)) {
-      ops.push({ kind: 'body', section })
+      const line = lineSwapped(before.body, section)
+      ops.push({ kind: 'body', section, ...(line && { line }) })
       touched.add(section.id)
     }
   }
@@ -434,7 +451,12 @@ export function buildCanvasPatch(
       }
       case 'body': {
         const { body, marks, paragraphDirections } = op.section
-        const [heading, ...paragraphs] = found.node.children
+        if (op.line) {
+          const page = docToProse({ title: '', sections: [op.section] })
+          const at = (doc: PMNode, position: number) => bodyPointPosition(doc, op.section.id, position)!
+          tr.replace(at(tr.doc, op.line.start), at(tr.doc, op.line.was), page.slice(at(page, op.line.start), at(page, op.line.end)))
+        }
+        const [heading, ...paragraphs] = findSection(tr.doc, op.section.id)!.node.children
         replaceChanged(tr, found.pos + 1 + heading!.nodeSize, paragraphs, bodyParagraphs(body, marks, paragraphDirections))
         break
       }

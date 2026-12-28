@@ -18,6 +18,7 @@
     "./countProof": "./src/countProof.ts",
     "./copyScaffolds": "./src/copyScaffolds.ts",
     "./askedQuestions": "./src/askedQuestions.ts",
+    "./lineTakes": "./src/lineTakes.ts",
     "./episodes": "./src/episodes.ts",
     "./posts": "./src/posts.ts",
     "./pictures": "./src/pictures.ts",

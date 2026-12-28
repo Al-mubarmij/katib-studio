@@ -45,6 +45,28 @@ export interface MergeStamp extends TurnStamp {
   formatOf: (id: string) => Format
 }
 
+/** What two pages hold of their own beside their words, as one page's. */
+function heldTogether(into: Record<string, unknown>, page: StudioDocument, not: ReadonlySet<string>): void {
+  for (const [key, value] of Object.entries(page)) if (!not.has(key) && value !== undefined) into[key] = key === 'notes' ? [into.notes, value].filter(Boolean).join('\n\n') : together(into[key], value)
+}
+
+/** A post's day and its stage say when it goes out, and a part of a page does not. */
+const NOT_A_PARTS: ReadonlySet<string> = new Set([...OWN, 'day', 'hour', 'target'])
+
+/**
+ * One page as a part of another, after its last: all of its words in one part, which has no title, since a
+ * note has none but its first line. The part is empty where the page was. The page it came from is not
+ * touched. Answers the part's id with the page.
+ */
+export function pageAsPart(into: StudioDocument, page: StudioDocument, to: Format, { formatOf, ...stamp }: MergeStamp): { doc: StudioDocument; part: string } {
+  const copy = duplicateDocument(turnInto(page, formatOf(page.formatId), to, stamp), { id: into.id, now: into.updatedAt, sectionId: stamp.mintId })
+  const kept: Record<string, unknown> = { ...into }
+  heldTogether(kept, copy, NOT_A_PARTS)
+  if (kept.translations) kept.translations = inEachLanguage(kept.translations as Translation[])
+  const written = into.sections.filter(({ title, body }, at) => title.trim() || body.trim() || at < into.sections.length - 1)
+  return { doc: { ...(kept as unknown as StudioDocument), sections: [...written, ...copy.sections] }, part: copy.sections[0]!.id }
+}
+
 /** `made` is the new page, empty; the Format is what it is. */
 export function mergePages(made: StudioDocument, pages: readonly StudioDocument[], to: Format, { formatOf, ...stamp }: MergeStamp): StudioDocument {
   const copies = pages.map((page) => duplicateDocument(turnInto(page, formatOf(page.formatId), to, stamp), { id: made.id, now: made.createdAt, sectionId: stamp.mintId }))
@@ -53,7 +75,7 @@ export function mergePages(made: StudioDocument, pages: readonly StudioDocument[
   const dated = pages.find(({ day }) => day !== undefined)
   for (const copy of copies) {
     parts.push(...copy.sections)
-    for (const [key, value] of Object.entries(copy)) if (!OWN.has(key) && value !== undefined) kept[key] = key === 'notes' ? [kept.notes, value].filter(Boolean).join('\n\n') : together(kept[key], value)
+    heldTogether(kept, copy, OWN)
   }
   if (kept.translations) kept.translations = inEachLanguage(kept.translations as Translation[])
   if (parts.length === 0) return made

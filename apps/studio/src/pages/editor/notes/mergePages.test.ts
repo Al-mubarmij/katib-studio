@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { addRangeComment, type StudioDocument } from '@katib/core'
-import { mergePages } from '@katib/core/mergePages'
+import { mergePages, pageAsPart } from '@katib/core/mergePages'
 import { formatFor } from '@katib/packs'
 import { POST_FORMATS } from '@katib/packs/posts'
 import { NOTE_FORMAT } from '@katib/packs/notebook'
+import { JOKES_FORMAT } from '@katib/packs/standUp'
 
 const X_THREAD_FORMAT = POST_FORMATS.find(({ plainWords }) => plainWords?.first)!
 const now = '2026-12-28T10:00:00.000Z'
@@ -43,5 +44,27 @@ describe('several pages made one', () => {
     expect(made.sections).toHaveLength(1)
     expect(made.sections[0]!.body).toBe('The key')
     expect(['a-0', 'b-0']).not.toContain(made.sections[0]!.id)
+  })
+})
+
+describe('a page as a part of another', () => {
+  const jokes = (sections: { id: string; title: string; body: string }[]) => page('jokes', [''], { formatId: JOKES_FORMAT.id, title: 'Jokes', sections })
+  const put = (into: StudioDocument, from: StudioDocument) => pageAsPart(into, from, JOKES_FORMAT, { mintId, formatOf })
+
+  it('is one more part after the last, with its comments and pictures, and no day', () => {
+    const said = addRangeComment(page('b', ['Keep the door shut', 'And the window'], { day: '2026-12-30', materials: [{ id: 'p1', kind: 'image', title: 'Door' }] as never }), 'b-0', 9, 13, 'Which door?', { commentId: 'c1', anchorId: 'r1', now })
+    const { doc, part } = put(jokes([{ id: 'one', title: 'The key', body: 'It fits.' }]), said)
+    expect(doc.sections.map(({ title, body }) => [title, body])).toEqual([['The key', 'It fits.'], ['', 'Keep the door shut\n\nAnd the window']])
+    expect(doc.sections[1]!.id).toBe(part)
+    expect(doc.comments!.map(({ anchor }) => [anchor.sectionId, anchor.state])).toEqual([[part, 'attached']])
+    expect(doc.materials!.map(({ title }) => title)).toEqual(['Door'])
+    expect(doc).toMatchObject({ id: 'jokes', title: 'Jokes', formatId: JOKES_FORMAT.id })
+    expect(doc.day).toBeUndefined()
+  })
+
+  it('takes the place of the empty part the page ends with, and is the only one of a page with nothing in it', () => {
+    const empty = { id: 'empty', title: '', body: '' }
+    expect(put(jokes([{ id: 'one', title: '', body: 'It fits.' }, empty]), page('b', ['The door'])).doc.sections.map(({ body }) => body)).toEqual(['It fits.', 'The door'])
+    expect(put(jokes([empty]), page('b', ['The door'])).doc.sections.map(({ body }) => body)).toEqual(['The door'])
   })
 })

@@ -7,6 +7,7 @@ const PARTS: Readonly<Record<string, () => Promise<{ PARTS: TypeParts }>>> = {
   notebook: () => import('./notes/notebookParts'),
   campaign: () => import('./calendar/campaignParts'),
   podcast: () => import('./podcast/podcastParts'),
+  jokes: () => import('./jokes/jokesParts'),
 }
 const PAGES: typeof PARTS = {
   count: () => import('./count/countParts'),

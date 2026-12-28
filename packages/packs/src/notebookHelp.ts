@@ -25,7 +25,7 @@ export const NOTEBOOK_HELP: HelpPage = {
     },
     {
       kind: 'para',
-      text: 'Turn into, over the page at a desk and in More on a tablet or a phone, makes a note a post, a thread, a carousel or a film for the platform you pick. The words stay the same, and one Undo takes it back.',
+      text: 'Turn into, over the page at a desk and in More on a tablet or a phone, makes a note a post, a thread, a carousel or a film for the platform you pick. The words stay the same, and one Undo takes it back. Joke puts it in the Jokes of a Stand-up project.',
     },
     {
       kind: 'facts',

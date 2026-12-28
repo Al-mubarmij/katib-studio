@@ -767,6 +767,8 @@ export interface EditorCommandBridge {
    */
   /** `stays` says why the one with this job cannot be removed or joined (`SectionSlot.stays`). */
   selectedSection: { id: string; title: string; hasContent: boolean; reel: boolean; stays?: string } | null
+  /** What a part of the open document is called where that is not a section (`Format.part`). */
+  partWord?: string
   /** Is the left Navigator dock open (Sections · Materials · Cuts)? */
   showSections: boolean
   showProperties: boolean
@@ -3091,7 +3093,8 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
       const id =
         (role ? undefined : typeParts?.row?.(studioRef.current, afterId)?.add()) ??
         addSection(afterId, role ?? rowSlotOf(format, page?.sections.find((section) => section.id === afterId) ?? {})?.role)
-      if (id) revealSection(id)
+      // What has no name to give first is begun at its words (`Format.part`).
+      if (id) revealSection(id, format?.part && { at: 0 })
     },
     [addSection, revealSection, typeParts],
   )
@@ -3147,7 +3150,10 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
    */
   const locateSectionInDocument = useCallback(
     (documentId: string, sectionId: string, words?: { start: number; end: number }) => {
-      const reveal = () => revealSection(sectionId, words && { at: words.start, to: words.end, pulse: false })
+      const reveal = () => {
+        if (isCompactRef.current) setPhoneScreen('document')
+        revealSection(sectionId, words && { at: words.start, ...(words.end > words.start && { to: words.end }), pulse: false })
+      }
       if (!words && documentId === activeDocId && projectView === null && activeDocumentRef.current?.sections.some(({ id }) => id === sectionId)) {
         locateSection(sectionId)
         return
@@ -6228,6 +6234,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
       selectedSection: selectedId
         ? { id: selectedId, title: selectedTitle, hasContent: selectedHasContent, reel: selectedReel, stays: selectedStays }
         : null,
+      partWord: activeFormat?.part?.one,
       showSections: navigatorShown,
       showProperties: propertiesShown,
       showShelf: shelfShown,
@@ -6943,7 +6950,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
           subtitle={projectState}
           back={{ label: 'Library', accessibleName: 'Back to the Library', onBack: closeDocument }}
           // Hand off: the desk bar's act (`handoff`, the File menu row's own source).
-          handOff={{
+          handOff={activeProjectType.handsOff === false ? undefined : {
             reason: handoff.available.enabled ? null : handoff.available.whyDisabled,
             run: () => {
               handoff.onOpen()
@@ -7038,7 +7045,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
           {...(isCompact
             ? {}
             : {
-                primary: inHome ? undefined : {
+                primary: inHome || activeProjectType.handsOff === false ? undefined : {
                   label: HANDOFF_LABEL,
                   onPress: handoff.onOpen,
                   disabled: !handoff.available.enabled,
@@ -7227,7 +7234,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
         projectTitle={inHome ? null : activeProjectTitle}
         typeLabel={inHome ? (activeFormat?.label ?? null) : activeProjectType.documents.length > 0 ? activeProjectType.label : null}
         back={backTarget}
-        handoff={inHome ? undefined : handoff}
+        handoff={inHome || activeProjectType.handsOff === false ? undefined : handoff}
         own={typeParts?.Bar && chosenView === null ? <typeParts.Bar /> : null}
         // The open document's name after the project's, while the writing fills the middle;
         // a click renames it there, as File ▸ Rename… does (`ProjectBarDocument`).

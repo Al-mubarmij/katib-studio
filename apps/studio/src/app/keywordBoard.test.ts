@@ -50,6 +50,7 @@ const treeInput: ProjectTreeInput = {
 /** A type that declines the node writes its reason here. Empty is the honest state today. */
 const DECLINES_KEYWORDS: readonly { id: string; because: string }[] = [
   { id: 'project.count', because: 'Its page is a question and a pile of examples (ADR 0261), so there is no section to carry a keyword.' },
+  { id: 'project.stand-up', because: 'A comic looks for a joke by a word in it, and orders jokes in a set (ADR 0262).' },
 ]
 
 describe('the Keywords node is declared per project type', () => {

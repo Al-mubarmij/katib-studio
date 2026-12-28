@@ -24,6 +24,41 @@ The owner, 2026-12-26: "i like for example, write tweets and make sm without a f
 9. **Stand-up is a project type:** Jokes, Sets and Gigs. A joke is written as it is said, with other endings as takes on a line. A set orders the jokes themselves against its minutes. On stage shows their names. After the gig each joke takes the comic's own mark, Laugh, No laugh or Not told, and what was said new goes back into the joke. The marks are listed by night and never added up.
 10. **Not taken,** with the reasons in the design's section 5: a Creator type with a series and a plan, social media as a type, the hidden Blank project shown, recording a gig in the studio, a shared Notebook.
 
+### A take on a line (SU-1)
+
+The line is a place in the section's words, kept on the section as a source mark is (`line:<id>`, `packages/core/src/pins.ts`), with the id of the take that is told. Each take of it is a property of its own (`take:<id>`, `lineTakes.ts`): which line it is of, its words and their formatting, and when it was kept. So both go wherever the section goes: a file, a version, a cut, a copy, a shared project. The words told are the page's own, and the told take follows them as they are typed. A step is one Undo, and it replaces the line's words and nothing round them.
+
+| What happens | What the takes do |
+|---|---|
+| Words change before or after the line | The line moves with its words. |
+| Words change inside it, or are typed over it, or on at its end in the same paragraph | They are the told take's. Typed before it, or in a new paragraph after it, they are not. |
+| All of its words are deleted and nothing else | The place stays, empty, with the takes under it. Deleted in one go they are the told take's still, so nothing is lost without a word and a paste is known by them; what is typed there next is the take's instead. |
+| It is cut with words round it | The line is off the page. Its takes stay with the joke, the writer is told once, and the joke's card lists it with Put back. Undo puts it back by itself. |
+| Part of it is cut with words beside it | The line is what is left of it. |
+| It is cut and pasted, in the same joke or another | The line and its takes go to where the words are now. A copy pasted elsewhere is only words. |
+| The joke is parted through the line | It goes with the half that has more of it. |
+| Two jokes are joined, or notes merged | Each keeps its lines. |
+| Another take of the whole joke is chosen | A line whose words are not in it is off the page until that take is back. |
+| The joke is cut or deleted, and restored | Its lines and takes were with it all the time. |
+| A selection inside a line, or over all of it and more | It is the same line, and it grows to the selection; the words added stand in every take of it. Over parts of two lines, no take is kept. |
+| A take is left as it began, a copy of another, or with no words | It is not kept. A line with one take left is ordinary words again. |
+| Two people each keep a take of one line | Both are kept, in the order they were made. |
+| Two people step the same line at once | The one that reaches the project last is told by both, and every take keeps its words. |
+| One types in the line as the other steps | What was typed stays in the take it was typed in. |
+| An older copy of the studio is open on the project | It keeps the takes and does not show them. A line it moved is found again by its words. |
+
+### A set (SU-2)
+
+A set is a page of its own whose rows are sections, each standing for a joke by its id (`Section.standsFor`) and holding no words. So order, Undo, a file, a version and a shared project are a section's own, with nothing new for the server, and there is no copy of a joke to go stale: its words, takes, name for the stage and length are read from the joke and changed on it. A row could have been a list on the document; that is a new collection in the shared project's protocol, for nothing a writer would see.
+
+- One joke may be in any number of sets, once in each.
+- A joke deleted while it is in a set leaves its row, greyed, with no length, until it is removed. Restored, it is back in its place.
+- A length is the comic's own read of the joke, or its words at her pace, marked as about; another take told changes the words, so the length follows.
+- A joke with no name is called by its first words.
+- A callback is one of the document's promises (ADR 0174): the joke called and the joke that calls it. A row whose joke calls one that is later in the set, or not in it, says so. Nothing is moved or stopped.
+- Time on stage is the page's own target length. The set says when it ends, and the time left or over.
+- On stage keeps its place and when it began on the device, so a phone that was locked or left opens it where it was.
+
 ## Units
 
 | Unit | What a writer has when it lands | State |
@@ -33,7 +68,7 @@ The owner, 2026-12-26: "i like for example, write tweets and make sm without a f
 | NB-3 | Put here, Open an old note, Merge | landed 2026-12-28 |
 | NB-4 | Days and the Calendar | landed 2026-12-28 |
 | NB-5 | Points, and a batch on the teleprompter | landed 2026-12-28 |
-| SU-1 | Jokes, with takes on a line | planned |
+| SU-1 | Jokes, with takes on a line | built 2026-12-28 |
 | SU-2 | Sets and On stage | planned |
 | SU-3 | Gigs | planned |
 | SU-4 | A joke in two languages | planned |

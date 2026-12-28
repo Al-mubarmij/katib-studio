@@ -188,6 +188,8 @@ export interface CommandContext {
    * the library and for a Format that declares none.
    */
   repurposeTargets: readonly { id: string; label: string }[]
+  /** The project's type ends with nobody else and nothing else made of it (`handsOff`), so the group is not there. */
+  neverDerives?: boolean
   /**
    * Start a new document of that Format, seeded from the open document's own words and
    * stamped with where they came from (ADR 0038).
@@ -883,6 +885,7 @@ const REGISTRY: CommandEntry[] = [
    * Short document" takes one row up.
    */
   (ctx): Command[] => {
+    if (ctx.neverDerives) return []
     if (ctx.repurposeTargets.length === 0) {
       const from = ctx.formatLabel && addedAs({ label: ctx.formatLabel, word: ctx.formats.find(({ id }) => id === ctx.formatId)?.word })
       return [
@@ -3174,7 +3177,14 @@ export function buildShortcutRows(
 }
 
 export function commandLabel(command: Command, ctx: CommandContext): string {
-  return typeof command.label === 'function' ? command.label(ctx) : command.label
+  return forPart(typeof command.label === 'function' ? command.label(ctx) : command.label, ctx)
+}
+
+/** A row's words in a Format whose parts have a name (`Format.part`): "Add joke at end". What is in
+ *  quotes is the writer's. */
+export function forPart(label: string, { editor }: CommandContext): string {
+  const word = editor?.partWord?.toLowerCase()
+  return word ? label.replace(/^([^"“]*?)\b([Ss])ection\b/, (_all, before: string, s: string) => before + (s === 'S' ? editor!.partWord! : word)) : label
 }
 
 /**

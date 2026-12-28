@@ -1,0 +1,161 @@
+/*
+ * A line's takes (ADR 0262 SU-1), on the page and in the Inspector. Warraq tokens and logical
+ * properties only.
+ */
+
+/* ---- On the page ---------------------------------------------------------------------------- */
+.lt-line {
+  background-color: var(--w-accent-nile-tint);
+  text-decoration: underline;
+  text-decoration-color: var(--w-accent-nile);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+}
+/* A take with no words yet keeps its place. */
+.lt-empty {
+  display: inline-block;
+  inline-size: 3ch;
+  block-size: 1em;
+  vertical-align: text-bottom;
+  border-block-end: 1px solid var(--w-accent-nile);
+}
+.lt-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--w-space-1) var(--w-space-4);
+  margin-block: var(--w-space-1) var(--w-space-3);
+  user-select: none;
+}
+.lt-steps {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--w-space-1);
+  direction: ltr;
+  font-family: var(--w-font-ui);
+  font-size: var(--w-text-meta);
+  line-height: var(--w-leading-caption);
+  font-variant-numeric: tabular-nums;
+  color: var(--w-ink-secondary);
+}
+.lt-step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--w-space-6);
+  block-size: var(--w-space-6);
+  padding: 0;
+  border: 0;
+  border-radius: var(--w-radius-control);
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+.lt-step > svg {
+  inline-size: 14px;
+  block-size: 14px;
+}
+.lt-step:hover {
+  color: var(--w-ink-primary);
+  background-color: var(--w-surface-sunken);
+}
+.lt-step:disabled {
+  color: var(--w-ink-faint);
+  background: none;
+  cursor: default;
+}
+.lt-step:focus-visible,
+.lt-tell:focus-visible,
+.lt-delete:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 1px;
+}
+@media (pointer: coarse) {
+  .lt-row {
+    margin-block: 0;
+  }
+  .lt-step {
+    inline-size: 44px;
+    block-size: 44px;
+  }
+}
+
+/* ---- In the Inspector ------------------------------------------------------------------------ */
+.lt-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--w-space-3);
+}
+.lt-head > .ed-insp-card-title {
+  margin: 0;
+}
+.lt-group {
+  margin-block-start: var(--w-space-2);
+}
+.lt-off {
+  margin: 0;
+}
+.lt-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.lt-take {
+  display: flex;
+  align-items: flex-start;
+  border-block-start: 1px solid var(--w-line-hairline);
+}
+.lt-tell {
+  flex: 1;
+  display: flex;
+  gap: var(--w-space-2);
+  min-inline-size: 0;
+  min-block-size: var(--w-space-6);
+  padding-block: var(--w-space-2);
+  padding-inline: 0;
+  border: 0;
+  border-radius: var(--w-radius-control);
+  background: none;
+  font-family: var(--w-font-reading);
+  font-size: var(--w-text-body-sm);
+  line-height: var(--w-leading-body-sm);
+  text-align: start;
+  overflow-wrap: anywhere;
+  color: var(--w-ink-primary);
+  cursor: pointer;
+}
+.lt-tell:disabled {
+  cursor: default;
+}
+.lt-tick {
+  flex: none;
+  inline-size: 14px;
+  padding-block-start: var(--w-space-1);
+  color: var(--w-accent-nile);
+}
+.lt-none {
+  color: var(--w-ink-secondary);
+}
+.lt-delete {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--w-space-6);
+  block-size: var(--w-space-6);
+  margin-block-start: var(--w-space-2);
+  padding: 0;
+  border: 0;
+  border-radius: var(--w-radius-control);
+  background: none;
+  color: var(--w-ink-secondary);
+  cursor: pointer;
+}
+.lt-delete:hover {
+  color: var(--w-ink-primary);
+}
+.phone-group .lt-delete {
+  inline-size: 44px;
+  block-size: 44px;
+  margin: 0;
+}

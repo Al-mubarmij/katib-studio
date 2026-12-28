@@ -325,7 +325,10 @@
       "!dist/assets/PhoneReadSeveral-*.js",
       "!dist/assets/toRead-*.js",
       "!dist/assets/sameProjectTwice-*.js",
-      "!dist/assets/startPost-*.js"
+      "!dist/assets/startPost-*.js",
+      "!dist/assets/jokesParts-*.js",
+      "!dist/assets/noteToPart-*.js",
+      "!dist/assets/standUp-*.js"
     ],
     "limit": "490 kB",
     "gzip": true
@@ -779,7 +782,7 @@
   {
     "name": "Editor's phone screens chunk (gzip, on demand)",
     "path": "dist/assets/editorScreens-*.js",
-    "limit": "5.05 kB",
+    "limit": "5.2 kB",
     "gzip": true
   },
   {
@@ -1001,7 +1004,7 @@
   {
     "name": "Properties on a phone chunk (gzip, on demand)",
     "path": "dist/assets/propertiesSheet-*.js",
-    "limit": "9.85 kB",
+    "limit": "10 kB",
     "gzip": true
   },
   {
@@ -1737,7 +1740,8 @@
       "!dist/assets/choosing-*.css",
       "!dist/assets/DeskCalendar-*.css",
       "!dist/assets/PhoneNoteDays-*.css",
-      "!dist/assets/Points-*.css"
+      "!dist/assets/Points-*.css",
+      "!dist/assets/jokesParts-*.css"
     ],
     "limit": "41 kB",
     "gzip": true
@@ -1840,7 +1844,7 @@
   {
     "name": "Several notes merged chunk (gzip, on demand)",
     "path": "dist/assets/several-*.js",
-    "limit": "1.45 kB",
+    "limit": "1.6 kB",
     "gzip": true
   },
   {
@@ -2186,7 +2190,7 @@
   {
     "name": "Where each type's parts are chunk (gzip, on demand)",
     "path": "dist/assets/partsOfTypes-*.js",
-    "limit": "1.9 kB",
+    "limit": "2 kB",
     "gzip": true
   },
   {
@@ -2556,6 +2560,30 @@
     "name": "A count beside the writing, styles (gzip, on demand)",
     "path": "dist/assets/ProofText-*.css",
     "limit": "350 B",
+    "gzip": true
+  },
+  {
+    "name": "The parts of a page of jokes chunk (gzip, on demand)",
+    "path": "dist/assets/jokesParts-*.js",
+    "limit": "5.75 kB",
+    "gzip": true
+  },
+  {
+    "name": "The parts of a page of jokes, styles (gzip, on demand)",
+    "path": "dist/assets/jokesParts-*.css",
+    "limit": "900 B",
+    "gzip": true
+  },
+  {
+    "name": "A note put into a project as a part of a page chunk (gzip, on demand)",
+    "path": "dist/assets/noteToPart-*.js",
+    "limit": "900 B",
+    "gzip": true
+  },
+  {
+    "name": "Stand-up's records and its Help chunk (gzip, on demand)",
+    "path": "dist/assets/standUp-*.js",
+    "limit": "1.3 kB",
     "gzip": true
   }
 ]

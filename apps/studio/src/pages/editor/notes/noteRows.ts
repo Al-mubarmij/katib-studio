@@ -7,8 +7,10 @@
  *
  * Precedent: `reference/patterns/turning-a-note-into-something.md`.
  */
-import { namedByFirstLine, NOTE_FORMAT_ID } from '@katib/core'
+import { namedByFirstLine, NOTE_FORMAT_ID, projectTypeIdOf } from '@katib/core'
+import { NOTE_PARTS, type NotePart } from '@katib/packs'
 import { placeOf } from '@katib/packs/posts'
+import { partNotLoaded } from '@/features/session/notice'
 import type { useStudio } from '@/features/session/StudioProvider'
 import { partRows } from '../calendar/partRows'
 import type { MenuBarItem, MenuBarMenu } from '../MenuBar'
@@ -29,6 +31,16 @@ export const OPEN_IN_X = 'Open in X'
 export const published = (studio: Pick<Studio, 'activeDocument'>) => (studio.activeDocument?.publishedAt === undefined ? 'Mark as published' : 'Mark as not published')
 
 export const isPost = ({ activeFormat }: Pick<Studio, 'activeFormat'>) => !!activeFormat && placeOf(activeFormat.id) !== null
+/** A joke goes to the page of jokes there is, or a new one. Where there are more, they are asked about. */
+export const PART = 'part:'
+function toPart(acts: TypeActs, part: NotePart): void {
+  const [one, ...more] = acts.studio().projects.filter((project) => projectTypeIdOf(project) === part.typeId)
+  if (more.length > 0) acts.showOver(`${PART}${part.typeId}`)
+  else putIn(acts, part, one?.id ?? null)
+}
+/** Into one of those projects, or a new one. */
+export const putIn = (acts: TypeActs, part: NotePart, to: string | null) =>
+  void import('./noteToPart').then(({ noteToPart }) => noteToPart(acts, part, to), () => acts.studio().showNotice(partNotLoaded()))
 const turns = ({ activeFormat, activeProject }: Studio) => namedByFirstLine(activeFormat, activeProject)
 const turned = (studio: Studio) => outOf(studio).posts.length > 0
 
@@ -65,6 +77,7 @@ export const noteCommands = (at: (studio: Studio) => number): NonNullable<TypePa
       checked: () => studio().activeDocument?.formatId === id,
       run: () => void turn(acts, id),
     })),
+    ...NOTE_PARTS.map((part) => ({ ...on, ...written, id: `type.document.into.${part.formatId}`, label: part.label, menu: ['File', TURN_INTO], run: () => toPart(acts, part) })),
     ...kinds.map(({ id, label }) => ({
       ...on,
       id: `type.document.also.${id}`,
@@ -116,6 +129,9 @@ export function turnMenu(acts: TypeActs, studio: Studio, start: (typeId: string)
               .map(({ id, label }): MenuBarItem => ({ kind: 'action', id, label, checked: otherAs(studio, id) !== undefined, run: () => void alsoFor(acts, id) })),
           } as const, line('also-line')]
         : []),
+      ...NOTE_PARTS.map(
+        (part): MenuBarItem => ({ kind: 'action', id: part.formatId, label: part.label, ...(!turned(studio) && { disabled: true, disabledReason: NOTHING }), run: () => toPart(acts, part) }),
+      ),
       {
         kind: 'submenu',
         id: 'project',

@@ -108,7 +108,7 @@ import { partLength, plansLengths } from './plannedLength'
 import { type SectionRead } from './sectionRead'
 import type { AskedQuestion } from './askedQuestions'
 import type { Counted, Pile } from './count'
-import { pinAfterEdit, placePins } from './pins'
+import { linesFollow, pinAfterEdit, placePins, takesFollow, type KeptLine, type LineTake } from './pins'
 import { type SourceNeed } from './sourceNeeds'
 import { seedStructure } from './structureInLanguage'
 
@@ -298,6 +298,9 @@ export interface Section {
   [need: `need:${string}`]: SourceNeed
   /** Its questions that came from the show's (ADR 0238), the same way (`askedQuestions.ts`). */
   [asked: `asked:${string}`]: AskedQuestion
+  /** Its lines that have other takes (ADR 0262), and each of the takes (`lineTakes.ts`). */
+  [line: `line:${string}`]: KeptLine
+  [take: `take:${string}`]: LineTake
 }
 
 /**
@@ -1816,11 +1819,11 @@ export function updateSection(
       if (directions.length > 0) next.paragraphDirections = directions
       else delete next.paragraphDirections
     }
-    return body === s.body ? next : placePins(next, (pin) => pinAfterEdit(pin, s.body, body))
+    return body === s.body ? next : takesFollow(placePins(next, (pin) => pinAfterEdit(pin, s.body, body)), s)
   })
   if (!changed) return doc
-  let next = { ...doc, sections }
-  if (patch.body === undefined) return next
+  if (patch.body === undefined) return { ...doc, sections }
+  let next = { ...doc, sections: patch.body === previousBody ? sections : linesFollow(sections, sectionId, previousBody!) }
   // Every RANGE family gets `previousBody` too: this funnel is the one place holding both
   // bodies, so it is the one place that can see text typed exactly at an anchor's edge and
   // keep it outside (ADR 0245 §2: a record about words never takes it, where formatting

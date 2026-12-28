@@ -52,6 +52,7 @@ const treeInput: ProjectTreeInput = {
 /** A type that declines the node writes its reason here. */
 const DECLINES_NAMES_AND_TERMS: readonly { id: string; because: string }[] = [
   { id: 'project.count', because: 'its words are other people’s, and it has the node once it becomes a piece (ADR 0261)' },
+  { id: 'project.stand-up', because: 'a joke is said and never handed to somebody who must spell it (ADR 0262)' },
 ]
 
 describe('the Names and terms node is declared per project type', () => {

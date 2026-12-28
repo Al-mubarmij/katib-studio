@@ -20,9 +20,11 @@ import {
   formatChapterStamp,
   formatFrontTime,
   formatMinutes,
+  formatSeconds,
   formatHeldSeconds,
   handoffNoteOf,
   partTitle,
+  partWord,
   rowAs,
   rowSlotOf,
   hasHandoffNote,
@@ -405,11 +407,13 @@ const loadSources = () => import('./sourcesGroup')
 /** The Sources card, which arrives with the section's first linked words or mark (ADR 0129). */
 function SourcesCard(props: SourcesGroupProps) {
   const { section } = props
-  const { activeDocument } = useStudio()
+  const { activeDocument, activeFormat } = useStudio()
   const any = section !== null && (sourceNeedsOf(section).length > 0 || (activeDocument?.passageLinks ?? []).some((link) => link.manuscript.sectionId === section.id))
   const sources = useFetched(any, loadSources)
   if (!section) return null
   if (sources) return <sources.SourcesGroup {...props} />
+  // A joke rests on nothing until its writer links it (ADR 0262).
+  if (!any && activeFormat?.part) return null
   return (
     <section className="ed-insp-card" aria-label="Sources">
       <h3 className="w-card-title ed-insp-card-title">Sources</h3>
@@ -518,7 +522,7 @@ function OptionField({
  */
 export function TakesGroup({ section }: { section: Section | null }) {
   const edits = useWrites()
-  const { takes, takesForSection, addTake, chooseTake, removeTake, restoreTake, labelTake } =
+  const { takes, takesForSection, addTake, chooseTake, removeTake, restoreTake, labelTake, activeFormat } =
     useStudio()
   const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null)
   // Which version the writer is saying something about, if any (ADR 0194). Exactly one
@@ -618,7 +622,7 @@ export function TakesGroup({ section }: { section: Section | null }) {
 
   return (
     <section className="ed-insp-card" aria-label="Takes">
-      <h3 className="w-card-title ed-insp-card-title">Takes</h3>
+      <h3 className="w-card-title ed-insp-card-title">{activeFormat?.part ? `Takes of the whole ${partWord(activeFormat).toLowerCase()}` : 'Takes'}</h3>
 
       {section ? (
         <>
@@ -2020,7 +2024,7 @@ export function InspectorTab({
       <h3 className="w-card-title ed-insp-card-title">Document</h3>
       <Row label="Format">{format?.label ?? 'Document'}</Row>
       {/* A Format with stages of its own says where a piece stands by them (ADR 0238). */}
-      {format?.stages ? null : (
+      {format?.stages || format?.part ? null : (
         <div className="ed-insp-row">
           <span className="w-label ed-insp-key">Status</span>
           <ChipRadioGroup
@@ -2037,7 +2041,7 @@ export function InspectorTab({
       {format?.ownPage ? null : <Row label="Length">{readout}</Row>}
       <ImportFactRow />
       <TwoClocksRow />
-      <TargetGroup />
+      {format?.part ? null : <TargetGroup />}
       <Row label="Created">{when(createdAt, DAY_AND_TIME, '—')}</Row>
       <Row label="Updated">{when(updatedAt, DAY_AND_TIME, '—')}</Row>
     </section>
@@ -2045,16 +2049,17 @@ export function InspectorTab({
   // A page of the Format's own has no part to say anything of (ADR 0261).
   if (format?.ownPage) return <div className="ed-insp">{documentCard}</div>
   const row = section && activeDocument && rowAs(section, activeDocument.sections, format)
+  const shortParts = format?.part !== undefined
   // What a control says it acts on: a numbered row by its number, not by the word all of them have.
   const named = row ? { ...section, title: partTitle(section, activeDocument.sections, format) } : section
   return (
     <div className="ed-insp">
       <section className="ed-insp-card" aria-label="Selected section">
-        <h3 className="w-card-title ed-insp-card-title">{row?.name ?? 'Section'}</h3>
+        <h3 className="w-card-title ed-insp-card-title">{row?.name ?? partWord(format)}</h3>
         {section ? (
           <>
             <div className="w-subject ed-insp-section-name">
-              <Bidi>{row ? row.words : partTitle(section, activeDocument?.sections ?? [], format) || 'Untitled section'}</Bidi>
+              <Bidi>{row ? row.words : partTitle(section, activeDocument?.sections ?? [], format) || `Untitled ${partWord(format).toLowerCase()}`}</Bidi>
             </div>
             <SectionRoleRow section={section} format={format} />
             <SectionStageRow section={section} format={format} />
@@ -2069,7 +2074,7 @@ export function InspectorTab({
                 above is the count those Formats are actually measured in, and the Document
                 card's Time row gives the whole piece's reading estimate. */}
             {isSpokenSurface(format) && !plansLengths(format) ? (
-              <Row label="Runtime">≈ {formatMinutes(runtimeMinutesForText(section.body, tempo))}</Row>
+              <Row label="Runtime">≈ {shortParts ? formatSeconds(runtimeMinutesForText(section.body, tempo) * 60) : formatMinutes(runtimeMinutesForText(section.body, tempo))}</Row>
             ) : null}
             {activeDocument ? <Read of={activeDocument} section={section} /> : null}
             <ReelRow section={section} tempo={tempo} />

@@ -339,6 +339,8 @@ export interface ProjectType {
    * places to keep in step (ADR 0013 — one fact, one home).
    */
   deliverableSetIds: readonly string[]
+  /** It ends with its writer: nobody is handed a folder, so nothing on the page offers to make one (ADR 0262). */
+  handsOff?: false
   /**
    * What the edit needs from this kind of production, by deliverables-profile id
    * (ADR 0025). It is what the Deliverables node reads its child nodes, its shot-list

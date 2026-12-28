@@ -94,8 +94,9 @@ describe('the craft catalogue, declared per project type', () => {
   it('gives every project type a profile that exists', () => {
     for (const type of listProjectTypes()) {
       // A show names none: the story structures measure a drama (ADR 0238). Its Method list
-      // still offers the writer's own constraints. A count has no story to measure (ADR 0261).
-      if (type.id === 'project.podcast' || type.id === 'project.count') {
+      // still offers the writer's own constraints. A count has no story to measure (ADR 0261), and
+      // nobody tells a comic the shape of a joke (ADR 0262).
+      if (['project.podcast', 'project.count', 'project.stand-up'].includes(type.id)) {
         expect(type.craftProfileId).toBeUndefined()
         continue
       }

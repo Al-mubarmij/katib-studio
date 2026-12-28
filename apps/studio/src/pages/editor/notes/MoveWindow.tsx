@@ -5,6 +5,7 @@
  * Precedent: `reference/patterns/turning-a-note-into-something.md`.
  */
 import { useState, type KeyboardEvent } from 'react'
+import { projectTypeIdOf } from '@katib/core'
 import { Bidi } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { OptionList } from '@/shared/phone/controls'
@@ -14,17 +15,25 @@ import { projectsFor } from './moveNote'
 import { newProjects } from './noteActs'
 import '../../library/newProjectWindow.css'
 
-const TITLE = 'Move to a project'
 /** Before the id of a kind of project, which is not one there is. */
 const NEW = 'new:'
 
-export default function MoveWindow({ onClose: close, onMove }: { onClose: () => void; onMove: (to: { projectId: string } | { typeId: string }) => void }) {
+interface MoveWindowProps {
+  onClose: () => void
+  onMove: (to: { projectId: string } | { typeId: string }) => void
+  /** Where it can go, when that is one kind of project. */
+  to?: { title: string; typeId: string }
+}
+
+export default function MoveWindow({ onClose: close, onMove, to }: MoveWindowProps) {
+  const title = to?.title ?? 'Move to a project'
+  const ofKind = (typeId: string | null) => to === undefined || to.typeId === typeId
   const phone = useCompactShell()
   const studio = useStudio()
   const [groups] = useState(() =>
     [
-      { legend: 'Projects', choices: projectsFor(studio).map(({ id, title }) => ({ id, label: title })) },
-      { legend: 'New project', choices: newProjects().map(({ id, label }) => ({ id: `${NEW}${id}`, label })) },
+      { legend: 'Projects', choices: projectsFor(studio).filter((project) => ofKind(projectTypeIdOf(project))).map(({ id, title: name }) => ({ id, label: name })) },
+      { legend: 'New project', choices: newProjects().filter(({ id }) => ofKind(id)).map(({ id, label }) => ({ id: `${NEW}${id}`, label })) },
     ].filter(({ choices }) => choices.length > 0),
   )
   const [chosen, setChosen] = useState(groups[0]?.choices[0]?.id ?? '')
@@ -42,12 +51,12 @@ export default function MoveWindow({ onClose: close, onMove }: { onClose: () => 
   return (
     <StudioWindow
       open
-      title={TITLE}
+      title={title}
       onClose={close}
       variant="new-project"
       headerEnd={null}
       returnsFocus={!moving}
-      phone={{ title: TITLE, close: null, cancel: close, act: { label: 'Move', onAct: () => move(), disabled: chosen === '' } }}
+      phone={{ title, close: null, cancel: close, act: { label: 'Move', onAct: () => move(), disabled: chosen === '' } }}
     >
       {phone ? (
         <div className="phone-new-project">
@@ -57,7 +66,7 @@ export default function MoveWindow({ onClose: close, onMove }: { onClose: () => 
         </div>
       ) : (
         <div className="np">
-          <div className="np-choices" role="radiogroup" aria-label={TITLE}>
+          <div className="np-choices" role="radiogroup" aria-label={title}>
             {groups.map(({ legend, choices }) => (
               <div key={legend} role="group" aria-label={legend} style={{ display: 'contents' }}>
                 <p className="w-label np-group" aria-hidden="true">

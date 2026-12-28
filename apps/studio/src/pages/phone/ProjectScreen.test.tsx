@@ -52,6 +52,7 @@ afterEach(() => {
 const tree = (id: string, label: string, action: TreeRow['action'], over: Partial<TreeRow> = {}): TreeRow => ({ id, label, depth: 0, action, ...over })
 
 const SCREEN: PhoneProjectScreen = {
+  leadRows: [],
   typeRows: [],
   documents: [
     tree('doc:1', 'The word for coffee', { kind: 'open-document', documentId: '1' }, { current: true }),

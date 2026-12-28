@@ -463,6 +463,8 @@ export interface Format {
    * above in lower case will not do: a label with a company's name in it. Pack data (ADR 0002).
    */
   word?: string
+  /** What one part of it is called where its parts are all of one kind and have no role: a joke. */
+  part?: { one: string; count: readonly [one: string, several: string] }
   /**
    * How far along a document of this Format is, in the order it goes (ADR 0238): an episode is
    * a draft, then ready to record, recorded, edited and published. A document of the Format

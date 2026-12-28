@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import type { DocumentSummary, StudioDocument } from '@katib/core'
-import type { ProjectType } from '@katib/packs'
+import { partsListed, type DocumentSummary, type StudioDocument } from '@katib/core'
+import { findFormat, type ProjectType } from '@katib/packs'
 import type { TreePart } from './projectTreeModel'
 
 const NONE: Readonly<Record<string, readonly TreePart[]>> = {}
@@ -30,7 +30,7 @@ export function useClosedParts(
         Object.fromEntries(
           found.flatMap((doc) =>
             doc
-              ? [[doc.id, doc.sections.map(({ id, title, body }) => ({ id, title, empty: title.trim() === '' && body.trim() === '' }))]]
+              ? [[doc.id, partsListed(doc.sections, findFormat(doc.formatId)).map(({ id, title, body }) => ({ id, title, empty: title.trim() === '' && body.trim() === '' }))]]
               : [],
           ),
         ),

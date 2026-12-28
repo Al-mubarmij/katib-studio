@@ -39,9 +39,11 @@ import {
   formatFrontTime,
   formatHeldSeconds,
   formatMinutes,
+  formatSeconds,
   formatTwoClocks,
   handoffNoteOf,
   partTitle,
+  partWord,
   rowSlotOf,
   hasHandoffNote,
   heldBeatIntegrity,
@@ -429,6 +431,7 @@ function SectionGroup({ section, tempo, push }: PhonePropertiesProps & { section
   const lengthOf = useCapSentence(cap)
   const marked = section.reel === true
   const reelable = activeFormat?.reelCapable === true
+  const shortParts = format?.part !== undefined
   return (
     <ListGroup heading={(activeDocument && partTitle(section, activeDocument.sections, format)) || titleOfSection(section)} typedHeading footer={cap ? cap.limitSource : undefined}>
       {roles ? (
@@ -444,7 +447,7 @@ function SectionGroup({ section, tempo, push }: PhonePropertiesProps & { section
       <TypeRows at="section" section={section} tempo={tempo} push={(page) => push({ kind: 'type', page })} />
       <FactRow label="Words" value={chromeCount(countWords(section.body))} />
       {cap ? <FactRow label="Length" value={lengthOf(section, cap) ?? ''} /> : null}
-      {isSpokenSurface(format) && !plansLengths(format) ? <FactRow label="Runtime" value={`≈ ${formatMinutes(runtimeMinutesForText(section.body, tempo))}`} /> : null}
+      {isSpokenSurface(format) && !plansLengths(format) ? <FactRow label="Runtime" value={`≈ ${shortParts ? formatSeconds(runtimeMinutesForText(section.body, tempo) * 60) : formatMinutes(runtimeMinutesForText(section.body, tempo))}`} /> : null}
       {activeDocument ? <Read of={activeDocument} section={section} /> : null}
       <TypeRows at="section-end" section={section} tempo={tempo} push={(page) => push({ kind: 'type', page })} />
     </ListGroup>
@@ -453,7 +456,7 @@ function SectionGroup({ section, tempo, push }: PhonePropertiesProps & { section
 
 /** TAKES: which version is in the section, and Add take (§6.12). */
 function TakesGroup({ section, push }: { section: Section | null; push: (page: Page) => void }) {
-  const { takes, takesForSection, addTake } = useStudio()
+  const { takes, takesForSection, addTake, activeFormat } = useStudio()
   const anchor = section ? anchorForSection(takes, section.id) : undefined
   const alternates = section ? takesForSection(section.id) : []
   const removed = anchor ? cutTakesFor(takes, anchor.id) : []
@@ -465,7 +468,7 @@ function TakesGroup({ section, push }: { section: Section | null; push: (page: P
   const position = currentIdx === -1 ? 1 : currentIdx + 1
   const listed = alternates.length > 0 || removed.length > 0 || orphaned.length > 0
   return (
-    <ListGroup heading="Takes">
+    <ListGroup heading={activeFormat?.part ? `Takes of the whole ${partWord(activeFormat).toLowerCase()}` : 'Takes'}>
       {listed ? (
         <ListRow
           title="Take"
@@ -539,10 +542,11 @@ const loadMotifs = () => import('./phoneMotifs')
 
 /** SOURCES: a row a link, the material, its quote and where each end stands (mock 23b). */
 function SourcesGroup({ section, selection, push }: { section: Section; selection: CanvasBodySelection | null; push: (page: Page) => void }) {
-  const { activeDocument } = useStudio()
+  const { activeDocument, activeFormat } = useStudio()
   const links = (activeDocument?.passageLinks ?? []).filter((link) => link.manuscript.sectionId === section.id)
   const marked = sourceNeedsOf(section).length > 0
   const needs = useFetched(marked || links.length > 0, loadNeeds)
+  if (activeFormat?.part && links.length === 0 && !marked) return null
   return (
     <ListGroup heading="Sources">
       {needs && <needs.NeedRows section={section} selection={selection} onOpen={(needId) => push({ kind: 'need', needId, focus: false })} />}
@@ -903,7 +907,7 @@ function DocumentGroup({ readout, promise, promiseLabel = 'Promise', push, secti
     <ListGroup heading="Document">
       {promise ? <ListRow title={promiseLabel} detail={promise} className="phone-properties__promise" /> : null}
       <FactRow label="Format" value={activeFormat?.label ?? 'Document'} />
-      {activeFormat?.stages ? null : <ChoiceRow label="Status" answer={capitalize(statusOf(activeDocument))} onPress={() => push({ kind: 'status' })} />}
+      {activeFormat?.stages || activeFormat?.part ? null : <ChoiceRow label="Status" answer={capitalize(statusOf(activeDocument))} onPress={() => push({ kind: 'status' })} />}
       <TypeRows at="document" section={section} tempo={tempo} push={(page) => push({ kind: 'type', page })} />
       {activeFormat?.ownPage ? null : <FactRow label="Length" value={readout} />}
       {record ? (
@@ -920,7 +924,7 @@ function DocumentGroup({ readout, promise, promiseLabel = 'Promise', push, secti
         <FactRow label="Time" value={spoken ? formatTwoClocks(twoClocks) : `Reading ≈ ${formatMinutes(twoClocks.readingMinutes)}`} />
       ) : null}
       <Read of={activeDocument} />
-      {spoken ? (
+      {spoken && !activeFormat?.part ? (
         <>
           <NumberRow
             id="ed-insp-target-minutes"

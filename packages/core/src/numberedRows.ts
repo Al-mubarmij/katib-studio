@@ -16,7 +16,7 @@ import type { PartApproval, Section, StudioDocument } from './document'
 import type { Format, SectionSlot } from './types'
 
 export type RowSlot = SectionSlot & Required<Pick<SectionSlot, 'rows'>>
-type Holder = (Pick<Format, 'structureTemplate'> & Partial<Pick<Format, 'drawnBy' | 'label'>>) | null | undefined
+type Holder = (Pick<Format, 'structureTemplate'> & Partial<Pick<Format, 'drawnBy' | 'label' | 'part'>>) | null | undefined
 type Role = Pick<Section, 'role'>
 
 /** Every part a row is made of, by its role: one, or one to a column of a table. */
@@ -91,6 +91,9 @@ export function rowWord(sections: readonly Section[], slot: RowSlot): string {
   return across ? (across.oneIn?.[Object.keys(slot.labels ?? {}).find((language) => slot.labels![language] === word) ?? ''] ?? across.one) : (word ?? slot.label)
 }
 
+/** What one part is called: a joke, and in every other Format a section. */
+export const partWord = (format: Holder): string => format?.part?.one ?? 'Section'
+
 /** What a list calls a part: its title, or its kind and its number where it has none of its own. */
 export function partTitle(section: Section, sections: readonly Section[], format: Holder): string {
   const slot = rowSlotOf(format, section)
@@ -98,6 +101,8 @@ export function partTitle(section: Section, sections: readonly Section[], format
   const own = format?.structureTemplate.find(({ role }) => role === section.role)
   // The words of a page that draws no heading over them are the page's own.
   if (title === '' && format?.drawnBy && sections[0]?.id === section.id) return format.label ?? ''
+  // Parts of one kind are written straight down, with no name asked for (`Format.part`).
+  if (title === '' && format?.part) return section.body.trim().split('\n', 1)[0]!.split(/\s+/, 8).join(' ')
   if (!slot || !isOnlyItsKind(title, own!)) return title
   const word = rowWord(sections, slot)
   const row = `${slot.rows.across ? word : title || word} ${rowNumber(sections, section, format, slot)}`

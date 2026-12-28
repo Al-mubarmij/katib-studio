@@ -38,6 +38,7 @@ import {
   marksOf,
   namedByFirstLine,
   paragraphDirectionsOf,
+  partWord,
   unitTitle,
   rowAs,
   sameTextMarks,
@@ -1413,7 +1414,7 @@ export function ProseCanvas({
               <span className="ed-add-section-icon" aria-hidden="true">
                 <PlusIcon />
               </span>
-              Add section
+              Add {partWord(activeFormat).toLowerCase()}
             </button>
           )}
         </div>

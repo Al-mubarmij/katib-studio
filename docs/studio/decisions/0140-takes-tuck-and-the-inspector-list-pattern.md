@@ -1,6 +1,6 @@
 # ADR 0140 — Takes tuck into "1 of N", and an Inspector list stops growing forever
 
-- **Status:** Accepted
+- **Status:** Accepted. Amended by ADR 0262 SU-1 (2026-12-28): the arrows this ADR left out of the card stand on the page, under a line that has other takes. The card of a section's takes is unchanged.
 - **Date:** 2026-08-27
 - **Authority:** owner live review 2026-08-27
   ([`reference/owner-feedback-2026-08-27.md`](../reference/owner-feedback-2026-08-27.md),

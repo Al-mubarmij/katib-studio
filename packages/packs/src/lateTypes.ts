@@ -42,6 +42,8 @@ export interface LateType extends Pick<ProjectType, 'id' | 'label' | 'blurb' | '
   owns: RegExp
   /** Those `File > Add document` offers from scratch, for its greyed rows with nothing open. */
   startsBlank: readonly { id: string; label: string }[]
+  /** What a note of the Notebook's can be there: a part of the page that has them all (`notes/noteToPart.ts`). */
+  fromNote?: { label: string; formatId: string }
   fetch: () => Promise<{ TYPE_DATA: TypeData }>
 }
 
@@ -74,6 +76,15 @@ export const LATE_TYPES: readonly LateType[] = [
     fetch: () => import('./podcast'),
   },
   {
+    id: 'project.stand-up',
+    label: 'Stand-up',
+    blurb: 'Your jokes, with every way you have told them.',
+    owns: /^format\.jokes\b/,
+    fromNote: { label: 'Joke', formatId: 'format.jokes' },
+    startsBlank: [],
+    fetch: () => import('./standUp'),
+  },
+  {
     id: 'project.count',
     label: 'Count it yourself',
     blurb: 'One question, asked of every example in a list.',
@@ -93,6 +104,10 @@ export const LATE_TYPES: readonly LateType[] = [
     fetch: () => import('./notebook'),
   },
 ]
+
+/** What a note can be a part of a project as, by its type. */
+export type NotePart = { typeId: string; label: string; formatId: string }
+export const NOTE_PARTS: readonly NotePart[] = LATE_TYPES.flatMap(({ id, fromNote }) => (fromNote ? [{ typeId: id, ...fromNote }] : []))
 
 let arrived: readonly TypeData[] = []
 

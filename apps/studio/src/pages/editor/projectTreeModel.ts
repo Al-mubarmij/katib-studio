@@ -969,6 +969,8 @@ export interface PhoneProjectScreen {
   /** The type's other rows of documents (a show's Ideas, Guests, Questions and Episode
    *  template), in its order; a list pushes, a page opens. */
   typeRows: TreeRow[]
+  /** The type's own pages that stand over the list: a comic's jokes over her sets. */
+  leadRows: TreeRow[]
   /** The open document's rows under its title; null while no document is open. */
   documentRows: { title: string; rows: TreeRow[] } | null
   projectRows: TreeRow[]
@@ -1007,14 +1009,17 @@ export function buildPhoneProjectScreen(input: Omit<ProjectTreeInput, 'expanded'
     current: doc.id === input.activeDocumentId,
   })
   const lists: Record<string, PhoneProjectList> = {}
-  // The first of the type's lists heads the screen, its Documents or its own, and the rest are rows.
-  const first = input.projectType.rootNodes.find((node) => typeof node !== 'string' || node === 'documents')
+  // The first of the type's lists heads the screen, its Documents or its own, and the rest are rows:
+  // a row that is one page stands over the list where the type has it first.
+  const first = input.projectType.rootNodes.find((node) => (typeof node === 'string' ? node === 'documents' : !node.page))
   const head = typeof first === 'string' ? undefined : first
   const others = documentsNodes(input.projectType).filter((node) => node !== head)
   const strays = unheld(input)
   const headed = head ? heldBy(head, input.documents) : strays
   const documents: TreeRow[] = headed.map(rowOf)
+  const leadRows: TreeRow[] = []
   const typeRows: TreeRow[] = []
+  const { rootNodes } = input.projectType
   const pushList = (id: string, label: string, held: readonly TreeDocument[], empty?: string) => {
     typeRows.push({ id, label, depth: 0, action: { kind: 'branch' }, count: countOf(held.length) })
     lists[id] = { title: label, rows: held.map(rowOf), ...(empty ? { empty } : {}) }
@@ -1024,7 +1029,7 @@ export function buildPhoneProjectScreen(input: Omit<ProjectTreeInput, 'expanded'
   for (const node of others) {
     const held = heldBy(node, input.documents)
     const page = pageOf(node, held)
-    if (page) typeRows.push({ ...rowOf(page), label: page.title || node.label, count: node.page === 'parts' ? countOf(partsOf(page, input).length) : undefined })
+    if (page) (rootNodes.indexOf(node) < rootNodes.indexOf(first!) ? leadRows : typeRows).push({ ...rowOf(page), label: page.title || node.label, count: node.page === 'parts' ? countOf(partsOf(page, input).length) : undefined })
     else if (node.view) typeRows.push({ ...allOf(node, held)!, label: node.label })
     else if (!node.page || held.length > 0) pushList(rootNodeId(node.id), node.label, held, node.empty)
   }
@@ -1129,6 +1134,7 @@ export function buildPhoneProjectScreen(input: Omit<ProjectTreeInput, 'expanded'
   return {
     head,
     documentsAll: head && allOf(head, headed),
+    leadRows,
     typeRows,
     documents,
     documentRows,

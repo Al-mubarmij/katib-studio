@@ -8,10 +8,11 @@
  *
  * So a link that does not stand in the body as it is now is moved from the last document read, in
  * which it did, by the change between the two. One that stands is left alone: its record is right.
- * What a section keeps on its own words (`pins.ts`) is held in place the same way.
+ * What a section keeps on its own words (`pins.ts`) is held in place the same way, and the take of a
+ * line that is told is the one whose words are there.
  */
 import type { StudioDocument } from '../document'
-import { isPin, pinAfterEdit, placePins } from '../pins'
+import { isLine, isPin, pinAfterEdit, placePins, toldBy } from '../pins'
 import { reanchorDurableTextRangeAfterEdit } from '../textRange'
 
 export function linksHeldInPlace(previous: StudioDocument | undefined, next: StudioDocument): StudioDocument {
@@ -26,7 +27,7 @@ export function linksHeldInPlace(previous: StudioDocument | undefined, next: Stu
       const held = pinAfterEdit(before, was?.body, section.body)
       if (held.state !== 'attached') return pin
       moved = true
-      return { ...pin, ...held }
+      return { ...pin, ...held, ...(isLine(pin) && { told: toldBy(section, pin, held.quote) }) }
     }),
   )
   const passageLinks = next.passageLinks?.map((link) => {

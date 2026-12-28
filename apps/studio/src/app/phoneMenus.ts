@@ -49,6 +49,7 @@ import { NO_LIVE_DOCUMENT_WHY, NO_PREVIEW_FRAME_WHY } from '@/shared/commandFact
 import {
   commandEnabled,
   commandLabel,
+  forPart,
   commandUnavailableReason,
   resolveCommands,
   type Command,
@@ -413,7 +414,7 @@ function build(entries: readonly Entry[], input: BuildInput, prefix: string): Me
     if ('as' in entry) {
       const command = commands.find((candidate) => candidate.id === entry.id)
       if (command && !deskOnly(command.id, screen) && belongsHere(command, ctx)) {
-        push({ ...rowFor(command, ctx), label: entry.as, checked: undefined })
+        push({ ...rowFor(command, ctx), label: forPart(entry.as, ctx), checked: undefined })
       }
       continue
     }

@@ -159,6 +159,18 @@ const EXPECTED: Record<string, TypeRow> = {
     placeholder: false,
     word: 'note',
   },
+  // Jokes are said aloud and timed on the prompter (ADR 0262), and nothing else of a script's is a comic's.
+  'project.stand-up': {
+    speaks: true,
+    reel: false,
+    prompter: true,
+    frame: false,
+    heldBeats: false,
+    nodes: [],
+    pinsPromise: false,
+    placeholder: false,
+    word: 'page',
+  },
   // A count is asked and answered (ADR 0261): nothing is spoken or shot, and its question is its brief.
   'project.count': {
     speaks: false,
