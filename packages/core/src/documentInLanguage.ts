@@ -4,9 +4,10 @@
  * A document still exactly as the studio seeded it takes the new language's own structure
  * whole (`Format.structureIn`, read through `structureInLanguage.ts`), each part keeping
  * the id of the section that did the same job. In any other document, a section still
- * titled with the studio's name for its role takes that role's name in the new language,
- * or waits, empty, for the writer's title where the language names no part for it. The
- * writer's own titles, an empty title, and any section holding anything, are never touched.
+ * titled with the studio's name for its role, its word or a heading a part of it starts
+ * with, takes that role's word in the new language, or waits, empty, for the writer's title
+ * where the language has no word for it. The writer's own titles, an empty title, and any
+ * section holding anything, are never touched.
  *
  * Its own file, apart from the readings every new document needs, because only the act of
  * setting a language uses it: the studio loads it then, and the start does not carry it
@@ -32,6 +33,12 @@ function sameParts(sections: readonly Section[], parts: readonly StructurePart[]
     })
   )
 }
+
+/** Every name the studio gives a role in one language: its word, and what its parts start titled. */
+const namesOf = (format: FormatStructure, role: string, language: string | null | undefined): (string | null)[] => [
+  roleWordIn(format, role, language),
+  ...(format.structureIn?.[language!] ?? []).filter((part) => part.role === role).map((part) => part.title),
+]
 
 const SEEDED_KEYS = new Set(['id', 'role', 'title', 'body'])
 
@@ -80,13 +87,11 @@ export function withStructureIn<D extends { sections: Section[] }>(
   let changed = false
   const sections = doc.sections.map((section) => {
     const role = section.role
-    if (role === undefined) return section
     const title = section.title.trim()
     // An empty title is the writer's to fill, and a language change never fills it.
-    if (title === '') return section
-    if (!languages.some((from) => roleWordIn(format, role, from) === title)) return section
+    if (role === undefined || title === '' || namesOf(format, role, language).includes(title)) return section
     const next = roleWordIn(format, role, language)
-    if (next === null || next === section.title) return section
+    if (next === null || !languages.some((from) => namesOf(format, role, from).includes(title))) return section
     changed = true
     return { ...section, title: next }
   })

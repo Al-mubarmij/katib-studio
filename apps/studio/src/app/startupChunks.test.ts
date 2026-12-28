@@ -536,6 +536,7 @@ const PH1_CHUNKS: readonly { row: string; glob: string; module: string; importer
   // (C10-2, ADR 0258): its phone's month and facts, and its file; then what its
   // views and the podcast's share, and the list of which type has which parts.
   { row: "The Campaign's posts, Help and Arabic chunk (gzip, on demand)", glob: 'dist/assets/posts-*.js', module: 'packages/packs/src/posts.ts', importer: 'packages/packs/src/campaign.ts', reach: "from './posts'", phone: false },
+  { row: "A Campaign's documents in Arabic chunk (gzip, on demand)", glob: 'dist/assets/campaignInArabic-*.js', module: 'packages/packs/src/campaignInArabic.ts', importer: 'packages/packs/src/campaignFormats.ts', reach: "from './campaignInArabic'", phone: false },
   { row: "The Calendar on a phone chunk (gzip, on demand)", glob: 'dist/assets/PhoneCalendar-*.js', module: 'apps/studio/src/pages/editor/calendar/PhoneCalendar.tsx', importer: 'apps/studio/src/pages/editor/calendar/CalendarView.tsx', reach: "import('./PhoneCalendar')", phone: false },
   { row: "A post's facts on a phone chunk (gzip, on demand)", glob: 'dist/assets/PhonePostFacts-*.js', module: 'apps/studio/src/pages/editor/calendar/PhonePostFacts.tsx', importer: 'apps/studio/src/pages/editor/calendar/PostFacts.tsx', reach: "import('./PhonePostFacts')", phone: false },
   // What an open post has beside it (C10-3): its feed, its counts and Copy, and the words of both.

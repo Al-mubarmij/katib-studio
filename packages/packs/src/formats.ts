@@ -8,21 +8,19 @@
  *
  * `SectionSlot.labels` (ADR 0219) is the slot's own label in a delivery's language. A
  * section still carrying the seeded English label below is delivered under the form
- * declared here; a title the writer typed is never touched. Every form is transcribed
- * from `research/arabic-section-role-words.md` and `arabicSectionRoleWords.test.ts`
- * fails the build if one is not in that entry. Most slots declare NONE, which is the
- * honest answer rather than an omission: that pass found no attested Arabic for Cold
- * open, Point, Proof or an article's Dek, and only a mixed or composed one for Context,
- * Payoff beat, Sponsor read, P.S., Closing post and Closing ask — those ship under their
- * English label, and ADR 0219 §4 says what closing each would take.
+ * declared here; a title the writer typed is never touched. Every form is transcribed from
+ * `research/arabic-section-role-words.md` or `arabic-campaign-document-parts.md`, and
+ * `arabicSectionRoleWords.test.ts` fails the build if one is in neither. A slot that declares none has no
+ * attested Arabic (Cold open, Context, Payoff beat, Sponsor read, an article's Dek) and
+ * ships under its English label, which ADR 0219 §4 lists.
  *
  * `labels` never seeds a document. A project in another language starts from that
  * language's own structure, `Format.structureIn` (ADR 0243 §2): its own parts and names,
  * each carrying the role its features read, never this list with its words swapped
- * (the owner's ruling, 2026-09-26). The Video script and the Short declare Arabic's, as
- * the owner chose it on 2026-09-26 from the Arabic script-structure pass
- * (`arabic-script-structure.md`, 2026-09-26); each is cited where it is declared. Every
- * other Format declares none yet and starts an Arabic document from the list below.
+ * (the owner's ruling, 2026-09-26). Every Format here declares Arabic's. The Video
+ * script's and the Short's are the owner's choice of 2026-09-26, from the Arabic
+ * script-structure pass (`arabic-script-structure.md`); the written ones' are from
+ * `research/arabic-campaign-document-parts.md`.
  *
  * Roadmap row 0 adds the sixth, and the first that belongs to no video's job at all: the
  * Message, the source document of the Campaign project type (ADR 0158). It is where this
@@ -344,10 +342,24 @@ export const NEWSLETTER_FORMAT: Format = {
   // field beside the subject rather than as the body's first line.
   structureTemplate: [
     { role: 'subject', label: 'Subject', labels: { ar: 'سطر الموضوع' }, max: 1, hint: 'A phone shows about 30–40 characters.' },
-    { role: 'dek', label: 'Dek', max: 1, hint: 'The preheader. It sits beside the subject, not inside the body.' },
+    { role: 'dek', label: 'Dek', labels: { ar: 'نص المعاينة' }, max: 1, hint: 'The preheader. It sits beside the subject, not inside the body.' },
     { role: 'section', label: 'Section', labels: { ar: 'القسم' }, hint: 'Short paragraphs read better here than dense blocks.' },
-    { role: 'ps', label: 'P.S.', max: 1 },
+    { role: 'ps', label: 'P.S.', labels: { ar: 'الملاحظة الختامية' }, max: 1 },
   ],
+  /** An Arabic newsletter's own parts: the two lines the inbox shows, an opening, sections
+   *  titled by what they say, and a close. The opening and the close do no job of the
+   *  Format's, so they carry no role. No Arabic template has a P.S., so none starts with one. */
+  structureIn: {
+    ar: [
+      { role: 'subject', title: 'سطر الموضوع' },
+      { role: 'dek', title: 'نص المعاينة' },
+      { title: 'الافتتاحية' },
+      { role: 'section', title: '', word: 'القسم' },
+      { title: 'الخاتمة' },
+      { role: 'ps', title: 'الملاحظة الختامية', seed: false },
+    ],
+  },
+  partsInLanguage: true,
   // The same de-duplication as the two video Formats (DA-C): the tree and the Outline
   // already carry `sections`. `reels` goes too — a newsletter is not cut into Shorts,
   // so the lane was declaring a mark this Format's writer never makes. `takes` joins
@@ -461,6 +473,7 @@ export const THREAD_FORMAT: Format = {
     {
       role: 'hook',
       label: 'Hook',
+      labels: { ar: 'الخطاف' },
       max: 1,
       hint: 'The first post. It is the whole thread’s advert.',
       cap: X_POST_CAP,
@@ -468,17 +481,29 @@ export const THREAD_FORMAT: Format = {
     {
       role: 'point',
       label: 'Point',
+      labels: { ar: 'منشور' },
       hint: 'One clear point per post. Threads read best at 5–10 posts.',
       cap: X_POST_CAP,
     },
     {
       role: 'cta',
       label: 'Closing post',
+      labels: { ar: 'الخاتمة' },
       max: 1,
       hint: 'What you want read, watched or subscribed to next.',
       cap: X_POST_CAP,
     },
   ],
+  /** An Arabic thread's own parts, a Campaign's as well as a video's (ADR 0258). A post in the
+   *  middle is the writer's to name, and is a «منشور» once they have. */
+  structureIn: {
+    ar: [
+      { role: 'hook', title: 'الخطاف' },
+      { role: 'point', title: '', word: 'منشور' },
+      { role: 'cta', title: 'الخاتمة' },
+    ],
+  },
+  partsInLanguage: true,
   // A thread has no spoken clock and no shorts cut from it, so the two lanes it keeps are
   // the ones with no other home: named lanes across the posts, and the alternates.
   timelineLanes: ['threads', 'takes'],
@@ -554,8 +579,20 @@ export const ARTICLE_FORMAT: Format = {
       labels: { ar: 'القسم' },
       hint: 'One idea under its own heading. Current guidance runs 1,500–2,500 words in all.',
     },
-    { role: 'cta', label: 'Closing ask', max: 1, hint: 'What the reader should do next.' },
+    { role: 'cta', label: 'Closing ask', labels: { ar: 'الخاتمة' }, max: 1, hint: 'What the reader should do next.' },
   ],
+  /** An Arabic article's own parts: its title, an introduction in the piece itself, sections
+   *  under their own headings, and a close, which is where the ask goes. The introduction is
+   *  not the line under a headline that the dek is, so it carries no role. */
+  structureIn: {
+    ar: [
+      { role: 'headline', title: 'عنوان المقال' },
+      { title: 'المقدمة' },
+      { role: 'section', title: '', word: 'القسم' },
+      { role: 'cta', title: 'الخاتمة' },
+    ],
+  },
+  partsInLanguage: true,
   timelineLanes: ['threads', 'promises', 'takes'],
   previewLenses: ['preview.paginated', 'preview.outline'],
   shipPresets: ['export.plaintext', 'export.email-html'],

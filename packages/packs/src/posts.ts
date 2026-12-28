@@ -193,13 +193,6 @@ const X_THREAD: Format = {
   ...drawnIn(X_THREAD_FRAME),
   id: 'format.x-thread',
   label: 'X · Thread',
-  structureIn: {
-    ar: [
-      { role: 'hook', title: 'الخطاف' },
-      { role: 'point', title: '', word: 'منشور' },
-      { role: 'cta', title: 'الخاتمة' },
-    ],
-  },
 } as Format
 
 /** The four platforms and their kinds, in the order the menus list them. */

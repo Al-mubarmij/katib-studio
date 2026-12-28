@@ -7,6 +7,7 @@ import {
   publishFiles,
   publishPreflight,
   setHandoffNote,
+  type Format,
   type ProductionPacket,
   type PublishContext,
   type Sha256Digest,
@@ -15,6 +16,7 @@ import {
 import {
   LONG_VIDEO_PUBLISH_RECIPE,
   defaultPublishSelection,
+  findFormat,
   formatFor,
   landingSeed,
   publishChromeFor,
@@ -290,6 +292,25 @@ describe('the copy as keyed strings — what makes a developer’s pack real', (
     const csv = arabic.get('copy-strings.csv')!
     expect(csv).toContain('المفتاح')
     expect(csv).toContain('message.baked-the-same-morning')
+  })
+
+  /** A document an Arabic project starts, with something written in every part (C9-13). */
+  const startedInArabic = (format: Format): StudioDocument => {
+    const document = createDocument(format, { id: 'msg-1', title: 'Message', now: NOW, language: 'ar' })
+    return { ...document, sections: document.sections.map((section) => ({ ...section, body: 'نص' })) }
+  }
+  const keysOf = async (format: Format) =>
+    Object.keys(JSON.parse((await packetFiles(startedInArabic(format), CAMPAIGN_PUBLISH_RECIPE, 'ar')).get('copy-strings.json')!) as object)
+
+  it('keys a part an Arabic page started as the English page’s same part', async () => {
+    expect(await keysOf(MESSAGE_FORMAT)).toEqual(['message.proposition', 'message.pillar'])
+    expect(await keysOf(findFormat('format.newsletter')!)).toEqual(['message.subject', 'message.dek', 'message.section', 'message.untitled', 'message.section-2'])
+  })
+
+  it('names the kind of each string in an Arabic sheet’s own words', async () => {
+    const csv = (await packetFiles(startedInArabic(findFormat('format.microcopy')!), CAMPAIGN_PUBLISH_RECIPE, 'ar')).get('copy-strings.csv')!
+    expect(csv).toContain('"رسالة الخطأ","رسالة الخطأ","نص"')
+    expect(csv).not.toContain('Error message')
   })
 })
 

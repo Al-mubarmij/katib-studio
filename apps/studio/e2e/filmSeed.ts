@@ -84,7 +84,7 @@ export function filmRecords(language: CalendarLanguage, { empty = false, metadat
     { id: `sd${at + 1}`, role: 'to-tap', title: w.tap, body: d },
   ])
   const documents = [
-    document('message', CAFE[language].message, 'format.message', [{ id: 'm0', role: 'proposition', title: language === 'ar' ? 'عرض البيع الفريد' : 'Proposition', body: CAFE[language].words }]),
+    document('message', CAFE[language].message, 'format.message', [{ id: 'm0', role: 'proposition', title: language === 'ar' ? 'الرسالة الرئيسية' : 'Proposition', body: CAFE[language].words }]),
     document('film', w.title, 'format.instagram-reel', [...shots, { id: 'cap', role: 'caption', title: CAFE[language].caption, body: empty ? '' : w.caption }], { day: '2027-03-09', hour: '11:00' }),
     document('stories', w.storiesTitle, 'format.instagram-stories', stories, { day: '2027-03-08', hour: '20:00' }),
   ]

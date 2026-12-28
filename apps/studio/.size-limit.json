@@ -198,6 +198,7 @@
       "!dist/assets/publishArchive-*.js",
       "!dist/assets/termPlaces-*.js",
       "!dist/assets/posts-*.js",
+      "!dist/assets/campaignInArabic-*.js",
       "!dist/assets/campaignParts-*.js",
       "!dist/assets/asPasted-*.js",
       "!dist/assets/PostFeed-*.js",
@@ -1641,6 +1642,12 @@
     "name": "The Campaign's posts, Help and Arabic chunk (gzip, on demand)",
     "path": "dist/assets/posts-*.js",
     "limit": "9.4 kB",
+    "gzip": true
+  },
+  {
+    "name": "A Campaign's documents in Arabic chunk (gzip, on demand)",
+    "path": "dist/assets/campaignInArabic-*.js",
+    "limit": "1.2 kB",
     "gzip": true
   },
   {

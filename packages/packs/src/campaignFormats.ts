@@ -5,6 +5,7 @@
  * video's job holds them too.
  */
 import { READING_PACE_SOURCE, type Format, type LengthCap } from '@katib/core'
+import { inArabic } from './campaignInArabic'
 import { ON_EVERY_FORMAT } from './formats'
 import { MESSAGE_PAGE } from './posts'
 
@@ -42,7 +43,7 @@ import { MESSAGE_PAGE } from './posts'
  * document and paid off in another (§2), and `takes` because every line of it was chosen
  * over others (§6). No held beats, no curves, no exposure: those are a script's.
  */
-export const MESSAGE_FORMAT: Format = {
+export const MESSAGE_FORMAT: Format = inArabic({
   ...MESSAGE_PAGE,
   family: 'campaign',
   label: 'Message',
@@ -54,14 +55,12 @@ export const MESSAGE_FORMAT: Format = {
     {
       role: 'proposition',
       label: 'Proposition',
-      labels: { ar: 'عرض البيع الفريد' },
       max: 1,
       hint: 'The one thing this campaign promises. Every asset is cut from it.',
     },
     {
       role: 'pillar',
       label: 'Pillar',
-      labels: { ar: 'ركيزة' },
       hint: 'One of the three to five ideas the campaign carries.',
     },
     {
@@ -73,7 +72,6 @@ export const MESSAGE_FORMAT: Format = {
     {
       role: 'boilerplate',
       label: 'Boilerplate',
-      labels: { ar: 'نبذة عن الشركة' },
       max: 1,
       seed: false,
       hint: 'The standing paragraph about the client. Written once here, not in every asset.',
@@ -185,7 +183,7 @@ export const MESSAGE_FORMAT: Format = {
     ...ON_EVERY_FORMAT,
   ],
   methodTags: ['campaign', 'message'],
-}
+})
 
 /* ---- the ad set: a campaign's assets, on the destination's own slots (ADR 0206) ----
  *
@@ -273,7 +271,7 @@ const GOOGLE_PATH_CAP: LengthCap = {
     'Google Ads Help: a responsive search ad has two display paths, each up to 15 characters (“About responsive search ads”, read 2026-09-12). Google’s own ad definitions add that the second path can only be set when the first one is. The path is not part of the address; it is the words shown after the domain.',
 }
 
-export const GOOGLE_SEARCH_AD_FORMAT: Format = {
+export const GOOGLE_SEARCH_AD_FORMAT: Format = inArabic({
   id: 'format.google-search-ad',
   family: 'advertising',
   label: 'Google search ad',
@@ -352,7 +350,7 @@ export const GOOGLE_SEARCH_AD_FORMAT: Format = {
   // and `sourceRoleLabel` is omitted with it (`deriveMenuSourceRole.test.ts`'s rule).
   repurposeTargets: [],
   methodTags: ['campaign', 'advertising'],
-}
+})
 
 /**
  * Microsoft's responsive search ad. The same four numbers as Google's, from a different
@@ -398,7 +396,7 @@ const MICROSOFT_PATH_CAP: LengthCap = {
     'Microsoft Advertising: “No more than 15 final (not dynamic text) characters can be input”; the path “cannot contain the forward slash (/) or newline (\\n) characters”, a space “will be replaced with an underscore (_) when the ad is shown”, and “You can only specify Path2 if Path1 is also set” (Microsoft’s own documentation source, read 2026-09-05). For double-width characters the allowance is 7, not 15.',
 }
 
-export const MICROSOFT_SEARCH_AD_FORMAT: Format = {
+export const MICROSOFT_SEARCH_AD_FORMAT: Format = inArabic({
   id: 'format.microsoft-search-ad',
   family: 'advertising',
   label: 'Microsoft search ad',
@@ -448,7 +446,7 @@ export const MICROSOFT_SEARCH_AD_FORMAT: Format = {
     ...ON_EVERY_FORMAT,
   ],
   methodTags: ['campaign', 'advertising'],
-}
+})
 
 /**
  * Meta's ad copy — and the reason it carries NO cap at all.
@@ -475,7 +473,7 @@ export const MICROSOFT_SEARCH_AD_FORMAT: Format = {
  * sentence naming the one place the real limit is settled, which is Ads Manager. When a
  * first-party page becomes reachable the caps go in as data and nothing here changes.
  */
-export const META_AD_FORMAT: Format = {
+export const META_AD_FORMAT: Format = inArabic({
   id: 'format.meta-ad',
   family: 'advertising',
   label: 'Meta ad',
@@ -535,7 +533,7 @@ export const META_AD_FORMAT: Format = {
     ...ON_EVERY_FORMAT,
   ],
   methodTags: ['campaign', 'advertising'],
-}
+})
 
 /**
  * NAMING SHEET (roadmap M14, ADR 0207) — the campaign's names and taglines, one
@@ -586,7 +584,7 @@ export const META_AD_FORMAT: Format = {
  * same project: the proposition is pinned above the work by the promise strip, the
  * pillars are on the same `threads` lane, and the clearance notes are Materials.
  */
-export const NAMING_FORMAT: Format = {
+export const NAMING_FORMAT: Format = inArabic({
   id: 'format.naming',
   family: 'campaign',
   label: 'Naming sheet',
@@ -662,7 +660,7 @@ export const NAMING_FORMAT: Format = {
     ...ON_EVERY_FORMAT,
   ],
   methodTags: ['campaign', 'naming'],
-}
+})
 
 /**
  * THE LINE SHEET (roadmap C6, ADR 0214) — where a campaign's load-bearing lines are
@@ -710,7 +708,7 @@ export const NAMING_FORMAT: Format = {
  * would be a hand-rolled copy of a shipped pattern (ADR 0046) and would take the
  * Findings, the craft instruments and the Arabic checks off the writing with it.
  */
-export const LINE_SHEET_FORMAT: Format = {
+export const LINE_SHEET_FORMAT: Format = inArabic({
   id: 'format.lines',
   family: 'campaign',
   label: 'Line sheet',
@@ -793,7 +791,7 @@ export const LINE_SHEET_FORMAT: Format = {
     ...ON_EVERY_FORMAT,
   ],
   methodTags: ['campaign', 'line'],
-}
+})
 
 /* ---- the landing page: the other half of a campaign's first two assets (ADR 0211) ----
  *
@@ -838,7 +836,7 @@ export const LINE_SHEET_FORMAT: Format = {
  * the writer's page that it has no business deciding, which is the same reason a search
  * ad's display path is not seeded and a script's sponsor read is not.
  */
-export const LANDING_PAGE_FORMAT: Format = {
+export const LANDING_PAGE_FORMAT: Format = inArabic({
   id: 'format.landing-page',
   // The first member of the WEB PAGE family the feature map names (§4). A campaign's
   // landing page is one web page written for one campaign; the about, feature and pricing
@@ -963,7 +961,7 @@ export const LANDING_PAGE_FORMAT: Format = {
   // is omitted with it (`deriveMenuSourceRole.test.ts`'s rule).
   repurposeTargets: [],
   methodTags: ['campaign', 'web'],
-}
+})
 
 /* ---- the web page: the campaign's section stack (ADR 0210) ---------------------------
  *
@@ -1014,7 +1012,7 @@ export const LANDING_PAGE_FORMAT: Format = {
  * section role. A heading LEVEL on a section is the feature map's own named new seam and
  * is not invented here either.
  */
-export const WEB_PAGE_FORMAT: Format = {
+export const WEB_PAGE_FORMAT: Format = inArabic({
   id: 'format.web-page',
   family: 'web',
   label: 'Web page',
@@ -1122,7 +1120,7 @@ export const WEB_PAGE_FORMAT: Format = {
     ...ON_EVERY_FORMAT,
   ],
   methodTags: ['campaign', 'web-page'],
-}
+})
 
 /**
  * THE STRINGS SHEET (roadmap C4, ADR 0212) — the campaign's product copy, one string a
@@ -1205,7 +1203,7 @@ export const WEB_PAGE_FORMAT: Format = {
  * alternate wordings is what Takes already are (ADR 0194), and a second mechanism for the
  * same thing is the duplication the pattern table exists to stop.
  */
-export const MICROCOPY_FORMAT: Format = {
+export const MICROCOPY_FORMAT: Format = inArabic({
   id: 'format.microcopy',
   family: 'campaign',
   label: 'Strings sheet',
@@ -1315,7 +1313,7 @@ export const MICROCOPY_FORMAT: Format = {
     ...ON_EVERY_FORMAT,
   ],
   methodTags: ['campaign', 'microcopy'],
-}
+})
 
 /* ---- the long sales page: the campaign's stage-sequenced argument (ADR 0216) ---------
  *
@@ -1369,7 +1367,7 @@ export const MICROCOPY_FORMAT: Format = {
  * structural verdict over a writer's page is exactly what ADR 0004 forbids. The marks are
  * a reading, never a readout.
  */
-export const SALES_PAGE_FORMAT: Format = {
+export const SALES_PAGE_FORMAT: Format = inArabic({
   id: 'format.sales-page',
   // The archive's own tier for this kind of writing (§1D, "Long-form & sequenced"), which
   // is also where the spot and the VSL land when they arrive as timed variants of this
@@ -1571,4 +1569,4 @@ export const SALES_PAGE_FORMAT: Format = {
     ...ON_EVERY_FORMAT,
   ],
   methodTags: ['campaign', 'sales-page'],
-}
+})

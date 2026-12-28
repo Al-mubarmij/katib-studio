@@ -16,6 +16,10 @@ composition. Scope boundary: this is about the CONVENTIONAL NAME for the role/sl
 (what a script line-producer, an email marketer, a copywriter or a journalist would call
 that part of the document), never about translating a writer's own section content.
 
+> **Later, 2026-12-28:** `arabic-campaign-document-parts.md` read the pages this pass could
+> not, and settles Proposition («الرسالة الرئيسية», not «عرض البيع الفريد»), Proof, a
+> newsletter's Dek («نص المعاينة»), P.S. and Closing ask. Where the two differ, it is right.
+
 ## Method
 
 Corpus first, per the standing rule. Read `docs/studio/research/INDEX.md` in full, then:

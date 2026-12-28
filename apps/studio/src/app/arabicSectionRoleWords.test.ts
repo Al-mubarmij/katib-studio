@@ -9,8 +9,8 @@
  * more force than usual: if a string is not transcribed from a checked source, it does not
  * ship (ADR 0046 addendum, CLAUDE.md's research-first rule).
  *
- * So the test is the citation. Every Arabic label declared in `packs/formats.ts` must
- * appear, character for character, in the corpus entry that recorded where it came from.
+ * So the test is the citation. Every Arabic label a Format's part declares must
+ * appear, character for character, in a corpus entry that recorded where it came from.
  * A word somebody adds without going back to a source fails here; a word whose source was
  * found and written down passes. A role the pass found no attested Arabic for declares
  * nothing and is delivered under its English label, which is what ADR 0219 §4 lists — this
@@ -29,7 +29,9 @@ import { describe, expect, it } from 'vitest'
 import { isPublishLanguageCatalogued, listFormats } from '@katib/packs'
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../../..')
-const ENTRY = join(REPO_ROOT, 'docs/studio/research/arabic-section-role-words.md')
+const ENTRIES = ['arabic-section-role-words.md', 'arabic-campaign-document-parts.md'].map((name) =>
+  join(REPO_ROOT, 'docs/studio/research', name),
+)
 
 interface DeclaredLabel {
   formatId: string
@@ -56,12 +58,12 @@ describe('the Arabic section-role labels are transcribed, not composed (ADR 0219
     expect(declaredLabels().length).toBeGreaterThan(0)
   })
 
-  it('every declared label appears verbatim in the corpus entry that sourced it', () => {
-    const entry = readFileSync(ENTRY, 'utf8')
+  it('every declared label appears verbatim in a corpus entry that sourced it', () => {
+    const entries = ENTRIES.map((path) => readFileSync(path, 'utf8')).join('\n')
     for (const row of declaredLabels()) {
       expect(
-        entry.includes(row.translated),
-        `${row.formatId}'s "${row.english}" declares ${row.code} = "${row.translated}", which does not appear in docs/studio/research/arabic-section-role-words.md. A label ships from a source or it does not ship (ADR 0219).`,
+        entries.includes(row.translated),
+        `${row.formatId}'s "${row.english}" declares ${row.code} = "${row.translated}", which is in neither docs/studio/research/arabic-section-role-words.md nor arabic-campaign-document-parts.md. A label ships from a source or it does not ship (ADR 0219).`,
       ).toBe(true)
     }
   })

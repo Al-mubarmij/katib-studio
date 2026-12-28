@@ -456,7 +456,7 @@ function dubbingFor({ document, format, pace, language, labels }: PublishContext
  * `sectionTitle` is the delivery's own reading of a section's title (ADR 0219): a title
  * still carrying the studio's seeded English label comes back in the packet's language,
  * and a title the writer typed comes back untouched. The KEY is built from the ENGLISH
- * title regardless — a key is an identifier somebody types into their own code, and the
+ * title regardless, for a part an Arabic page started too (`Format.structureIn`, C9-13) — a key is an identifier somebody types into their own code, and the
  * chrome catalog already says the key is never translated, so an Arabic delivery and an
  * English one of the same document carry the same keys and differ only in the column a
  * person reads.
@@ -480,6 +480,9 @@ function copyStringRows(
     const copy = section.body.trim()
     if (!copy) continue
     const title = (typed.sections[index] ?? section).title.trim()
+    const slot = format?.structureTemplate.find((entry) => entry.role === section.role)
+    // A part the studio started in another language, by its heading or its job's word.
+    const started = title && Object.values(format?.structureIn ?? {}).flat().some((part) => part.role === section.role && [part.title, part.word].includes(title))
     // Where the writer minted the key, the stem IS what they typed — not slugified and
     // not prefixed with the document, because both rewrite a name the developer is
     // already using. Everything after this line is the same for both kinds, the clash
@@ -488,7 +491,7 @@ function copyStringRows(
     // than a suffixed key the CSV shows the writer beside its twin.
     const stem = keyed
       ? title || slugify(section.role ?? '') || 'section'
-      : slugify(title) || slugify(section.role ?? '') || 'section'
+      : slugify(started ? (slot?.label ?? 'section') : title)
     const seen = used.get(stem) ?? 0
     used.set(stem, seen + 1)
     const suffix = seen > 0 ? `-${seen + 1}` : ''
@@ -498,7 +501,7 @@ function copyStringRows(
       // For a keyed Format this column is the SLOT — the kind of control the string
       // lives in — because the title is the key and repeating it here says nothing.
       section: keyed
-        ? (format?.structureTemplate.find((entry) => entry.role === section.role)?.label ?? '')
+        ? sectionTitle({ ...section, title: slot?.label ?? '' })
         : sectionTitle(section).trim(),
       copy,
       note: handoffNoteOf(section),

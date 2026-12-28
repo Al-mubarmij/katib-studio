@@ -1,6 +1,6 @@
 # ADR 0219 — A delivery's section headings are in the delivery's language
 
-- **Status:** Accepted; landed whole (2026-09-05)
+- **Status:** Accepted; landed whole (2026-09-05). §4 is as of that day. C9-13 (2026-12-28) mends its Proposition, which is «الرسالة الرئيسية», and gives Proof, a newsletter's Dek, P.S., Closing ask and a thread's three posts their words, and so every part of a Campaign's documents, from `research/arabic-campaign-document-parts.md` (ADR 0243 §2). In the keyed strings, a part an Arabic page started has the English part's key, and a strings sheet's «القسم» column is in Arabic; a heading the writer typed in Arabic still gives `untitled` (§6)
 - **Date:** 2026-09-05
 - **Extends:** ADR 0101 (the hand-off packet has its own delivery language, and the studio's
   own words in it are catalogued per language), ADR 0102 (the delivery-language control),

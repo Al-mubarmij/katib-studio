@@ -108,6 +108,8 @@ export default defineConfig({
         manualChunks(id) {
           if (/[\\/]node_modules[\\/]prosemirror-changeset[\\/]/.test(id)) return undefined
           if (/[\\/]node_modules[\\/]prosemirror-[a-z-]+[\\/]/.test(id)) return 'prosemirror'
+          // A Campaign's documents in Arabic, beside its records and fetched with them (C9-13).
+          if (id.endsWith('/packages/packs/src/campaignInArabic.ts')) return 'campaignInArabic'
           return undefined
         },
       },

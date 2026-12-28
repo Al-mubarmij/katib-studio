@@ -1,6 +1,6 @@
 # ADR 0243 — An Arabic project reads as Arabic: its language is known, remembered and shown, and its page starts from Arabic's own structure
 
-- **Status:** Accepted (2026-09-25); point 2 rewritten 2026-09-26 to the structure the owner chose; point 1 rewritten the same day, the language chosen when the project is made (the owner: "language should be chosen when the project is created"). The chrome stays English (ruling D11, CHARTER principle 7). This ADR covers what a writer's project holds and shows, not the interface. The variety chosen in point 1 also says which Arabic the script is in, to the checks, the files and Read Aloud, by ADR 0257 VD-18 (2026-12-24).
+- **Status:** Accepted (2026-09-25); point 2 rewritten 2026-09-26 to the structure the owner chose; point 1 rewritten the same day, the language chosen when the project is made (the owner: "language should be chosen when the project is created"); point 2 widened 2026-12-28 to every document a Campaign or a video project holds (C9-13). The chrome stays English (ruling D11, CHARTER principle 7). This ADR covers what a writer's project holds and shows, not the interface. The variety chosen in point 1 also says which Arabic the script is in, to the checks, the files and Read Aloud, by ADR 0257 VD-18 (2026-12-24).
 - **Date:** 2026-09-25
 - **Numbering:** 0243, claimed on the `adr-numbers` ledger before this ADR was written (ADR 0185), so no other branch can hold it.
 - **Builds on:** ADR 0183 (the two languages are equals), ADR 0125 (logical CSS), ADR 0240 §5 (each passage marked with its language), ADR 0219 (a delivery's section titles in the delivery's language), ADR 0203 (a project in both languages), ADR 0002 (packs are data), ADR 0242 (the section heading's own direction), ADR 0246 (proved on screen).
@@ -38,12 +38,25 @@ The first word pass translated the studio's English role names. The owner turned
    - **The long video:** «المقدمة», then the episode's points, each titled by its content and seeded empty, then «الخاتمة».
    - **The Short:** «مقدمة», «فكرة», «ختام». A Short promoted from a video opens on «مقدمة».
 
+   The rest were found from Arabic writers' own practice (`research/arabic-campaign-document-parts.md`, C9-13; a thread's from ADR 0258), and wait for a native copywriter's reading (A12). What a document starts with, in its order; an empty heading is the writer's to name:
+   - **Newsletter:** سطر الموضوع، نص المعاينة، الافتتاحية، (empty)، الخاتمة; الملاحظة الختامية is offered. **Article:** عنوان المقال، المقدمة، (empty)، الخاتمة. **Thread:** الخطاف، (empty)، الخاتمة.
+   - **Message:** الرسالة الرئيسية، ركيزة. It offers دليل and نبذة عن الشركة.
+   - **Google and Microsoft search ads:** العنوان، الوصف; مسار العرض is offered. **Meta ad:** النص الأساسي، العنوان; الوصف and الدعوة لاتخاذ إجراء are offered. These are the products' own Arabic field names.
+   - **Naming sheet:** الاسم، الشعار اللفظي. **Line sheet:** العبارة; الكابشن، تموضع العلامة التجارية and النبذة التعريفية are offered.
+   - **Landing page:** العنوان الرئيسي، العنوان الفرعي، الدعوة لاتخاذ إجراء، الفوائد، آراء العملاء، الأسئلة الشائعة، دعوة ختامية لاتخاذ الإجراء; المشكلة is offered. The questions are where an Arabic page answers a doubt, so they are there from the start.
+   - **Web page:** القسم الرئيسي، من نحن، المميزات; الباقات and الأسئلة الشائعة are offered.
+   - **Sales page:** العنوان الرئيسي، المشكلة، الحل، ما بداخله، آراء العملاء، السعر، الأسئلة الشائعة، زر الشراء; العنوان الفرعي، القصة، الفوائد، الضمان، الاستعجال and الملاحظة الختامية are offered.
+   - **Strings sheet:** العنوان، تسمية الحقل، الزر، رسالة المساعدة، رسالة الخطأ، الحالة الفارغة، النص البديل.
+
+   Only a page with no named part declares none: a podcast's ideas and its questions, and a count.
+
    Also:
    - The document's seeded title is «النص» (the owner's word for Script), and it is re-worded only while it is still the seed's own word.
    - Setting the language re-seeds only what is still the seed's own, and one ⌘Z takes back the language and the document together. A title the writer typed is never touched.
-   - The role's word beside a heading shows from the first letter the writer types, in the project's language, on every page. A part with an empty title shows no word.
-   - Context, Payoff beat and Sponsor read have no Arabic part. On an Arabic page they show no word, and they stay in the Inspector's English Role choice.
-   - The pack's `SectionSlot.labels` stay the delivery's words (ADR 0219). They no longer seed, and no longer name a role on the page.
+   - The role's word beside a heading shows from the first letter the writer types, in the project's language, on every page. A part with an empty title shows the word it is given («القسم», «منشور»), and none where it is given none (a video's point).
+   - Context, Payoff beat and Sponsor read have no Arabic part. On an Arabic page they show no word, and they stay in the Inspector's English Role choice. The documents of C9-13 list their roles in the project's language (`Format.partsInLanguage`), a heading the studio started shows no second word in the outline, and an article's Dek alone has no Arabic word to list.
+   - A part's heading may be narrower than its job: a sales page's opening is titled «المشكلة» and its job is «الافتتاحية». Setting the language knows both (`withStructureIn`), and the word beside a writer's own heading is the job's.
+   - The pack's `SectionSlot.labels` stay the delivery's words (ADR 0219). They no longer seed, and no longer name a role on the page. In a document of C9-13 they are the page's own words, and a guard keeps them so.
    - The deliverables' column heads, the file names, the brief's field names and set answers, and every list's own download follow the project's language, or with none set the one its writing is in, by the one rule the folder has (`deliveredIn`, `exportLabels.ts`).
    - The studio writes no Arabic word of its own. Every Arabic word is the owner's or a named source's.
 3. **Arabic keeps its letters joined and its lines whole.**
@@ -58,12 +71,13 @@ The first word pass translated the studio's English role names. The owner turned
 | # | Unit | State |
 |---|---|---|
 | AR-1 | Points 1 to 5, on SX-1, proved on screen (`e2e/arabic-project.spec.ts`: 36 checks in Chromium, Firefox and WebKit, three sizes, English and Arabic) | landed 2026-09-26 |
-| AR-2 | An Arabic structure for the written formats (newsletter, thread, article and the rest), found from Arabic writers' own practice as the video's was, then chosen by the owner | planned |
+| AR-2 | An Arabic structure for the written formats (newsletter, thread, article and the rest), found from Arabic writers' own practice as the video's was | landed 2026-12-28 as C9-13; the words wait for a native reading (A12) |
 
 ## Stated limits
 
 - The chrome (menus, buttons, labels) stays English until the owner's word on D11. This includes the tree's role note and "Untitled section" in Skim, Reels and the tree. The audit's §C lists what an Arabic interface would need, for that day.
-- Only the long video and the Short declare an Arabic structure. An Arabic project of another type still seeds the pack's English section titles until AR-2.
+- Only the video's Script has an Arabic name of its own. A Campaign's and a podcast's documents are still named in English in the Navigator ("Message", "Newsletter").
+- Setting the language changes the document that is open. The project's other documents keep the parts they started with.
 - Between about 600 and 1080 px wide, the status bar's four readouts (format, language, clocks, length) share the room and each ends in an ellipsis. On the desk sizes (1280 and up) every readout is whole. No record names which readout gives way first. The phone and tablet shape (ADR 0247) replaces the bar below 840.
 - The shot list's field names are built as "[column head] for this shot", so an Arabic head gives a name in two languages, such as «الإلقاء» for this shot (`DeliverablesView.tsx:554`). These are names for a screen reader, not visible text, and they are queued.
 - A Translation still does not show its source beside the target (ADR 0203's own limit). That is a separate row.

@@ -44,6 +44,7 @@ One commit each, in this order, with its log line, its pattern record and its wa
 | C9-9 | Two languages beside each other, and folders |
 | C9-11 | One folder, what changed since, and the ad sheet out and back |
 | C9-12 | Some pages, until a day |
+| C9-13 | A campaign's documents start in Arabic's own parts (ADR 0243 §2) |
 
 The two that mend harm come first. Approve comes before the rest because most of what waits is a yes. The numbers are the design's.
 

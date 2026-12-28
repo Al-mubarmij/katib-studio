@@ -53,7 +53,7 @@ export function carouselRecords(language: CalendarLanguage, { translated = true,
     ...(at === 4 && { marks: [{ kind: 'bold', start: body.indexOf(w.big), end: body.indexOf(w.big) + w.big.length }], meaning: w.meaning, handoffNote: w.note }),
   }))
   const documents = [
-    document('message', CAFE[language].message, 'format.message', [{ id: 'm0', role: 'proposition', title: language === 'ar' ? 'عرض البيع الفريد' : 'Proposition', body: CAFE[language].words }]),
+    document('message', CAFE[language].message, 'format.message', [{ id: 'm0', role: 'proposition', title: language === 'ar' ? 'الرسالة الرئيسية' : 'Proposition', body: CAFE[language].words }]),
     document('carousel', w.title, 'format.instagram-carousel', [...slides, { id: 'cap', role: 'caption', title: CAFE[language].caption, body: w.caption }], {
       day: '2027-03-08', hour: '20:00',
       ...(translated && { translations: [w.into] }),

@@ -1474,6 +1474,8 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     for (const slot of activeFormat?.structureTemplate ?? []) {
       labels[slot.role] = roleInLists(slot.role, activeFormat, projectLanguage.language)
     }
+    // A heading the studio started is its part's own name, as it is on the page (`ProseCanvas`).
+    for (const { role, title } of activeFormat?.structureIn?.[projectLanguage.language!] ?? []) labels[role + title] = title
     return labels
   }, [activeFormat, projectLanguage.language])
   /**

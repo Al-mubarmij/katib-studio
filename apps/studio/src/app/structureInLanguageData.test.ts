@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { roleWordIn } from '@katib/core'
 import { listFormats } from '@katib/packs'
 
 /**
@@ -29,24 +30,42 @@ describe('every structure a Format declares in a language of its own', () => {
     }
   }
 
-  it('the walk finds the Formats it is meant to walk, and the ones that declare Arabic', () => {
-    expect(listFormats().some((format) => format.id === 'format.long-video')).toBe(true)
+  it('every Format declares Arabic but the ones with no named part', () => {
+    const without = listFormats().filter((format) => !format.structureIn?.ar)
+    expect(without.map((format) => format.id).sort()).toEqual([
+      'format.count', // one sentence, on a page of its own
+      'format.podcast-ideas', // a list of ideas
+      'format.podcast-questions', // a list of questions
+    ])
     const arabic = listFormats().filter((format) => format.structureIn?.ar)
     expect(arabic.map((format) => format.id).sort()).toEqual([
+      'format.article',
+      'format.google-search-ad',
       'format.instagram-carousel',
       'format.instagram-post',
       'format.instagram-reel',
       'format.instagram-stories',
+      'format.landing-page',
+      'format.lines',
       'format.long-video',
+      'format.message',
+      'format.meta-ad',
+      'format.microcopy',
+      'format.microsoft-search-ad',
+      'format.naming',
+      'format.newsletter',
       'format.podcast-conversation',
       'format.podcast-guest',
       'format.podcast-interview',
       'format.podcast-solo',
       'format.podcast-template',
+      'format.sales-page',
       'format.short-video',
       'format.snapchat-spotlight',
       'format.snapchat-stories',
+      'format.thread',
       'format.tiktok-video',
+      'format.web-page',
       'format.x-post',
       'format.x-thread',
     ])
@@ -55,8 +74,32 @@ describe('every structure a Format declares in a language of its own', () => {
   it('writes every Arabic part in Arabic script', () => {
     for (const format of listFormats()) {
       for (const part of format.structureIn?.ar ?? []) {
-        if (part.title) expect(/\p{Script=Arabic}/u.test(part.title), `${format.label}: "${part.title}"`).toBe(true)
+        for (const word of [part.title, part.word]) {
+          if (word) expect(/\p{Script=Arabic}/u.test(word) && !/\p{Script=Latin}/u.test(word), `${format.label}: "${word}"`).toBe(true)
+        }
       }
     }
+  })
+
+  /* The Formats whose parts go by the project's language wherever they are listed. A podcast's
+     files are its own, and name their parts themselves (ADR 0238). */
+  const listed = listFormats().filter((format) => format.partsInLanguage && format.structureIn?.ar && format.family !== 'podcast')
+
+  it('prints a part in a file by the word its page has for it', () => {
+    for (const format of listed) {
+      for (const slot of format.structureTemplate) {
+        const word = roleWordIn(format, slot.role, 'ar')
+        if (word) expect(slot.labels?.ar, `${format.label}: ${slot.label}`).toBe(word)
+      }
+    }
+  })
+
+  it('lists in English only the one part no Arabic source names, the line under an article headline', () => {
+    const english = listed.flatMap((format) =>
+      format.structureTemplate
+        .filter((slot) => !roleWordIn(format, slot.role, 'ar'))
+        .map((slot) => `${format.id} ${slot.role}`),
+    )
+    expect(english).toEqual(['format.article dek'])
   })
 })

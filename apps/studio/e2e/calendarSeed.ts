@@ -82,7 +82,7 @@ export function cafeRecords(language: CalendarLanguage, { more = 0, metadata = {
     ({ id, projectId: 'cafe', title, formatId, status: 'draft', notes: '', createdAt: NOW, updatedAt: NOW, sections, ...rest }) as unknown as StudioDocument
   const posts = [...postsOf(language), ...Array.from({ length: more }, (_, at): Seeded & { id: string } => ({ ...post(`${language === 'ar' ? 'منشور' : 'Post'} ${at + 1}`, 'instagram-post', (at % 28) + 1), id: `more-${at}` }))]
   const documents = [
-    document('message', words.message, 'format.message', [{ id: 'm0', role: 'proposition', title: language === 'ar' ? 'عرض البيع الفريد' : 'Proposition', body: words.words }, ...words.ideas.map((title, at) => ({ id: `idea-${at}`, role: 'pillar', title, body: '' }))]),
+    document('message', words.message, 'format.message', [{ id: 'm0', role: 'proposition', title: language === 'ar' ? 'الرسالة الرئيسية' : 'Proposition', body: words.words }, ...words.ideas.map((title, at) => ({ id: `idea-${at}`, role: 'pillar', title, body: '' }))]),
     document('lines', words.lines, 'format.lines', [{ id: 'l0', role: 'tagline', title: 'Tagline', body: '' }]),
     ...posts.map(({ id, title, kind, day, hour, idea, stage, pinned }) =>
       document(id, title, `format.${kind}`, [{ id: `${id}-a`, role: 'caption', title: words.caption, body: id === 'post-3' ? words.words : '', ...(idea === undefined ? {} : { threads: [words.ideas[idea]] }) }], {

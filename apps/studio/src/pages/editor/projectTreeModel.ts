@@ -288,7 +288,8 @@ export interface ProjectTreeInput {
    *
    * A plain qualifier, exactly like a document's format note: a fact, never a verdict,
    * and never a colour (ADR 0004). A role with no label here shows no note rather than
-   * a raw id.
+   * a raw id. A role and a title together name a heading the studio started the page with where
+   * its job's word is another («المشكلة», a sales page's opening), and it shows no note.
    */
   roleLabels: Readonly<Record<string, string>>
   /** The open document's cuts. */
@@ -789,7 +790,7 @@ function pushDocumentGroups(
       // as plain words). It only appears when the writer's title says something
       // DIFFERENT, so the outline never reads "Hook Hook" down the whole page — the
       // same rule the manuscript's own section marker follows. A numbered row's is "Slide 3".
-      const role = section.role ? input.roleLabels[section.role] : undefined
+      const role = section.role && (input.roleLabels[section.role + section.title] ?? input.roleLabels[section.role])
       const note =
         role && role.trim().toLowerCase() !== section.title.trim().toLowerCase().replace(/ \d+$/, '')
           ? role

@@ -127,6 +127,25 @@ describe('setting a project\'s language reshapes only what the studio seeded', (
     ])
   })
 
+  it("knows a heading a part starts with where it is not the role's word, and leaves the language's own alone", () => {
+    // An Arabic sales page opens on the problem, and the word for that part's job is the opening.
+    const format = {
+      ...FORMAT,
+      structureIn: { qaa: [{ role: 'hook', title: 'The problem', word: 'Opening' }, { role: 'payoff', title: 'The answer', word: '' }] },
+    }
+    const doc = {
+      sections: [
+        { id: 'a', role: 'hook', title: 'The problem', body: 'The writer began here.' },
+        { id: 'b', role: 'payoff', title: 'The answer', body: '' },
+        { id: 'c', role: 'payoff', title: 'What it did for Rana', body: '' },
+      ],
+    } as { sections: Section[] }
+    expect(withStructureIn(doc, format, 'qaa', mint)).toBe(doc)
+    const english = withStructureIn(doc, format, null, mint)
+    expect(shape(english.sections)).toEqual([['hook', 'Hook'], ['payoff', 'Payoff beat'], ['payoff', 'What it did for Rana']])
+    expect(shape(withStructureIn(english, format, 'qaa', mint).sections)).toEqual([['hook', 'Opening'], ['payoff', ''], ['payoff', 'What it did for Rana']])
+  })
+
   it('treats a section something else points at as started, so nothing is left pointing at nothing', () => {
     const doc = { ...seeded(null), comments: [{ sectionId: 's1' }] }
     const moved = withStructureIn(doc, FORMAT, 'qaa', mint)
