@@ -585,7 +585,10 @@ const PATTERNS: SharedPattern[] = [
     classes: [],
     elements: ['datalist'],
     from: 'KeywordField (pages/editor/KeywordField.tsx) — the one keyword field, extracted from the Inspector\'s Keywords card when a marked passage became its second caller (ADR 0228)',
-    homes: [/^apps\/studio\/src\/pages\/editor\/KeywordField\.tsx$/],
+    //
+    // The second home is a person's name in a comment's one line (C9-7): one value and no chip, so
+    // nothing of the keyword field's but the browser's own list, which a phone draws over its keyboard.
+    homes: [/^apps\/studio\/src\/pages\/editor\/KeywordField\.tsx$/, /^apps\/studio\/src\/pages\/editor\/catchUp\/AskFields\.tsx$/],
   },
   {
     pattern: 'a responsive item-collapse (dynamic overflow into a kebab)',

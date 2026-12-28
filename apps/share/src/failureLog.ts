@@ -20,6 +20,8 @@
 export type FailurePlace =
   | 'sharing-email'
   | 'comment-email'
+  // C9-7: the email Remind sends.
+  | 'reminder-email'
   | 'sign-in-code-email'
   | 'history-snapshot'
   // G-2: the history merge's deletions, tried again at the next history write.

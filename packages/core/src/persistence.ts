@@ -40,6 +40,8 @@ export interface DocumentSummary {
   fromIdea?: string
   /** Which of its parts are approved (`partsApproved`), carried for the project tree to count. */
   approved?: PartApproval[]
+  /** It holds a question, or a request for a change (`asksSomething`), so Catch up reads it. */
+  asks?: boolean
 }
 
 /** The storage contract every adapter fulfils. */

@@ -558,3 +558,52 @@ export async function fetchMaterialFile(projectId: string, key: string): Promise
     return null
   }
 }
+
+/** What the server knows for Catch up (ADR 0259 point 7): when this person last opened each page, who
+ *  else wrote in each since, which questions somebody was reminded of today, and the members. */
+export interface CatchUpAnswer {
+  /** The server's clock as it answered. */
+  now: number
+  opened: Record<string, number>
+  wrote: { documentId: string; userId: string; name: string; at: number }[]
+  /** By `<comment id> <account id>`. */
+  reminded: Record<string, number>
+  /** `email` only of two members of one name. */
+  people: { userId: string; name: string; role: PersonRole; email?: string }[]
+}
+
+/** `GET …/catch-up`, or `null` when it could not be had. */
+export async function fetchCatchUp(projectId: string): Promise<CatchUpAnswer | null> {
+  try {
+    const response = await send('GET', projectPath(projectId, '/catch-up'))
+    const body = response.ok ? await readJson(response) : null
+    return isRecord(body) && isRecord(body.opened) && isRecord(body.reminded) && Array.isArray(body.wrote) && Array.isArray(body.people) ? (body as unknown as CatchUpAnswer) : null
+  } catch {
+    return null
+  }
+}
+
+/** `POST …/opened`: this person has these pages open now. One that is not heard is told again the next
+ *  time the page is opened or left. */
+export function tellOpened(projectId: string, pages: readonly string[]): void {
+  void fetch(`${SERVER_URL}${projectPath(projectId, '/opened')}`, {
+    method: 'POST',
+    credentials: 'include',
+    // Heard after the window has gone.
+    keepalive: true,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ pages }),
+  }).catch(() => undefined)
+}
+
+/** `POST …/remind`: one email to whom a question is for. When it was sent, or why it was not. */
+export async function remind(projectId: string, commentId: string): Promise<{ at: number } | { error: string; message: string | null }> {
+  try {
+    const response = await send('POST', projectPath(projectId, '/remind'), { commentId })
+    const body = await readJson(response)
+    if (response.ok && isRecord(body) && typeof body.at === 'number') return { at: body.at }
+    return { error: isRecord(body) && isString(body.error) ? body.error : '', message: limitMessage(body) }
+  } catch {
+    return { error: '', message: null }
+  }
+}

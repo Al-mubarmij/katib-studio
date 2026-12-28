@@ -57,7 +57,7 @@ export class CommentNoticeMailer implements CommentNoticeSender {
     const members = new Map(people.map((person) => [person.userId, person.role]))
     // Everyone who could be told: the members, and anyone a notice names who is in by the link.
     const named = new Set<string>(people.map((person) => person.userId))
-    for (const notice of notices) for (const userId of [...notice.mentions, ...notice.participants]) named.add(userId)
+    for (const notice of notices) for (const userId of [...notice.mentions, ...notice.participants, ...(notice.asked === null ? [] : [notice.asked])]) named.add(userId)
     const settings = new Map<string, NoticeSetting>()
     await Promise.all([...named].map(async (userId) => settings.set(userId, await directory.noticeSetting(userId))))
     const audience: NoticeAudience = {
@@ -82,6 +82,7 @@ export class CommentNoticeMailer implements CommentNoticeSender {
             authorName: notice.authorName,
             quote: notice.quote,
             text: notice.text,
+            by: notice.by,
             thread: notice.thread,
             openLink: commentLink(this.deps.studioUrl, projectId, notice.commentId),
             replyLink: commentLink(this.deps.studioUrl, projectId, notice.commentId, true),

@@ -79,6 +79,7 @@ import {
   effectiveRole,
   collectionsView,
   commentAuthorId,
+  commentFromRecord,
   isGeneralAccess,
   isChangeTimeOnly,
   isId,
@@ -125,7 +126,10 @@ import {
   type SubmitRecordsFrame,
   type SubmitStepsFrame,
 } from '@katib/core/sharedProject'
+import { saidBack } from '@katib/core/catchUp'
 import { collectionsWithout, goneMaterials, type DeletedMaterial } from '@katib/core/deleteForGood'
+import type { RangeComment, StudioDocument } from '@katib/core'
+import { isDay } from '@katib/core/posts'
 import { onlySuggestionsBy } from '@katib/core/sharedProject/suggestions'
 import { wordsLost } from '@katib/core/sharedProject/wordsLost'
 import { CHECKPOINT_EVERY, fitsInARow, MAX_ROW_BYTES, MAX_STEPS_BEHIND, storedBytes, type ChangeRow, type HistoryRow, type ProjectRoomStore } from './projectRoomStore'
@@ -447,6 +451,21 @@ export function recordsSnapshotKey(projectId: string, seq: number): string {
 
 /** The name a restore asked for, kept until the version it names is written. */
 const pendingNameKey = (documentId: string) => `pending_name:${documentId}`
+
+/** When a question's person was reminded of it (C9-7), and how long that stands. */
+const remindedKey = (commentId: string, userId: string) => `reminded:${commentId} ${userId}`
+export const REMINDED_FOR_MS = 86_400_000
+
+/** A question, as the email that reminds somebody of it needs it. */
+export interface AskedQuestion {
+  commentId: string
+  forUserId: string
+  askedBy: string
+  quote: string
+  text: string
+  /** The day it is wanted by. */
+  by: string | null
+}
 
 /** How far the history has read the change log for a document that did not change. */
 const checkedKey = (documentId: string) => `history_checked:${documentId}`
@@ -1848,6 +1867,49 @@ export class ProjectRoomCore {
     const { collections } = JSON.parse(text) as { collections: RecordsCollections }
     const gone = deletedHere(this.store)
     return gone === null ? collections : collectionsWithout(collections, gone)
+  }
+
+  // ---- ask, and catch up (C9-7) ------------------------------------------------------------
+
+  /** What Catch up asks of the project: who wrote where since, and who was reminded today. */
+  catchUp(since: number | null, userId: string): { wrote: { documentId: string; userId: string; at: number }[]; reminded: Record<string, number> } {
+    return { wrote: since === null ? [] : this.store.writtenSince(since, userId), reminded: this.store.remindedSince(this.deps.nowMs() - REMINDED_FOR_MS) }
+  }
+
+  /**
+   * A question whose person is about to be reminded of it, marked as reminded: one email about one
+   * thing, and the next a day later. Only whoever asked, or somebody who may edit, reminds; and only
+   * of a question still open, for a member who has not answered since.
+   */
+  remind(commentId: string, by: { userId: string; role: ProjectRole }): { ok: true; question: AskedQuestion } | { ok: false; reason: 'gone' | 'not-allowed' | 'answered' | 'reminded' } {
+    const comments = this.store.recordsOf('comments').map(({ properties }) => ({ documentId: properties.documentId, comment: commentFromRecord(properties) as unknown as RangeComment }))
+    const found = comments.find(({ comment }) => comment.id === commentId)
+    const comment = found?.comment
+    if (!found || !comment || typeof comment.for?.id !== 'string') return { ok: false, reason: 'gone' }
+    if (comment.author?.id !== by.userId && !may(by.role, 'edit')) return { ok: false, reason: 'not-allowed' }
+    const page = { comments: comments.filter(({ documentId }) => documentId === found.documentId).map((one) => one.comment) } as StudioDocument
+    if (comment.state !== 'open' || saidBack(page, comment)) return { ok: false, reason: 'answered' }
+    const now = this.deps.nowMs()
+    this.store.forgetReminded(now - REMINDED_FOR_MS)
+    const key = remindedKey(commentId, comment.for.id)
+    if (this.store.meta(key) !== null) return { ok: false, reason: 'reminded' }
+    this.store.setMeta(key, String(now))
+    return {
+      ok: true,
+      question: {
+        commentId,
+        forUserId: comment.for.id,
+        askedBy: comment.author?.name ?? '',
+        quote: typeof comment.anchor?.quote === 'string' ? comment.anchor.quote : '',
+        text: comment.body,
+        by: isDay(comment.by) ? comment.by : null,
+      },
+    }
+  }
+
+  /** The email could not be sent, so it may be asked for again. */
+  notReminded({ commentId, forUserId }: Pick<AskedQuestion, 'commentId' | 'forUserId'>): void {
+    this.store.deleteMeta(remindedKey(commentId, forUserId))
   }
 
   // ---- the history, read and restored (S-7) ------------------------------------------------

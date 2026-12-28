@@ -31,6 +31,9 @@
  *    "[Name] suggested edits in [Project]" and in place of the passage and the comment the line
  *    its card shows. In the language the reader chose there (`commentNotices.ts`).
  *
+ *    A question (C9-7) comes in the mention's form, "[Name] asked you", with the day it is wanted
+ *    by, and Remind sends it once more as "[Name] is waiting for your answer".
+ *
  * Every name, note and project name is the writer's own text and is escaped; each keeps its
  * own direction (`dir="auto"`), so an Arabic name reads right inside an English email and the
  * other way round. The link is the only address in either email.
@@ -39,6 +42,7 @@
  * as the studio's other Arabic catalogues do (ADR 0101, open-questions A12).
  */
 
+import { dayWordsIn } from '@katib/core/posts'
 import type { EmailSenderAddress, OutgoingEmail } from './email'
 import type { EmailLang } from './signInCodeEmail'
 
@@ -75,6 +79,9 @@ const CATALOGUE = {
     ownerAnswer: 'To accept or decline, open the project.',
     added: (name: string, project: string) => `${name} added a comment to ${project}`,
     mentioned: (name: string) => `${name} mentioned you`,
+    askedYou: (name: string) => `${name} asked you`,
+    waiting: (name: string) => `${name} is waiting for your answer`,
+    by: (day: string) => `By ${day}`,
     newFrom: (count: number, name: string) => `${count} new ${count === 1 ? 'comment' : 'comments'} from ${name}`,
     newIn: (count: number, project: string) => `${count} new ${count === 1 ? 'comment' : 'comments'} in ${project}`,
     isNew: 'New',
@@ -102,6 +109,9 @@ const CATALOGUE = {
     ownerAnswer: 'للقبول أو الرفض، افتح المشروع.',
     added: (name: string, project: string) => `أضاف ${name} تعليقًا إلى ${project}`,
     mentioned: (name: string) => `أشار إليك ${name}`,
+    askedYou: (name: string) => `سألك ${name}`,
+    waiting: (name: string) => `ينتظر ${name} ردّك`,
+    by: (day: string) => `آخر موعد: ${day}`,
     newFrom: (count: number, name: string) => `${arabicNewComments(count)} من ${name}`,
     newIn: (count: number, project: string) => `${arabicNewComments(count)} في ${project}`,
     isNew: 'جديد',
@@ -245,7 +255,7 @@ export function buildOwnershipEmail(input: OwnershipEmailInput): OutgoingEmail {
 }
 
 /** Why a comment's email came to its reader, the strongest first (S-9). */
-export type CommentEmailReason = 'mention' | 'reply' | 'suggestion' | 'comment'
+export type CommentEmailReason = 'question' | 'mention' | 'reply' | 'suggestion' | 'comment'
 
 export interface CommentEmailItem {
   reason: CommentEmailReason
@@ -255,6 +265,8 @@ export interface CommentEmailItem {
   quote: string
   /** What was written: the comment, or the reply. */
   text: string
+  /** For a question (C9-7): the day it is wanted by. */
+  by?: string | null
   /** For a reply: the comment it answers; `null` for a new comment. */
   thread: { authorName: string; text: string } | null
   /** The project's link naming the comment, and the same with its Reply field open. */
@@ -270,6 +282,8 @@ export interface CommentEmailInput {
   projectLink: string
   /** One or more comments and replies from one wait, oldest first. */
   items: readonly CommentEmailItem[]
+  /** Remind (C9-7): who pressed it, about the one question in `items`. */
+  reminder?: string
   /** The studio's Notifications (`?notifications`), for "Notification settings" at the foot. */
   notificationsLink: string
   fromAddress: string
@@ -305,15 +319,19 @@ export function buildCommentEmail(input: CommentEmailInput): OutgoingEmail {
   const project = oneLine(input.projectName)
   const subject = alone ? `${clipped(project)} - ${clipped(first.text)}` : strings.newIn(items.length, project)
   const heading = alone
-    ? first.reason === 'mention'
-      ? strings.mentioned(authors[0]!)
-      : first.reason === 'suggestion'
-        ? strings.suggested(authors[0]!, project)
+    ? input.reminder !== undefined
+      ? strings.waiting(oneLine(input.reminder))
+      : first.reason === 'question'
+        ? strings.askedYou(authors[0]!)
+        : first.reason === 'mention'
+          ? strings.mentioned(authors[0]!)
+          : first.reason === 'suggestion'
+            ? strings.suggested(authors[0]!, project)
         : strings.added(authors[0]!, project)
     : authors.length === 1
       ? strings.newFrom(items.length, authors[0]!)
       : strings.newIn(items.length, project)
-  const from: EmailSenderAddress = { name: alone ? `${authors[0]} (${strings.senderName})` : strings.senderName, email: input.fromAddress }
+  const from: EmailSenderAddress = { name: alone ? `${oneLine(input.reminder ?? authors[0]!)} (${strings.senderName})` : strings.senderName, email: input.fromAddress }
   const side = input.lang === 'ar' ? 'right' : 'left'
   const quoteStyle = `border-${side}:3px solid #d0d0d0;padding-${side}:12px;color:#555555;`
   const linkStyle = 'color:#1a1a1a;font-family:Arial,Helvetica,sans-serif;font-size:16px;'
@@ -322,14 +340,17 @@ export function buildCommentEmail(input: CommentEmailInput): OutgoingEmail {
     (isNew ? `&nbsp;&nbsp;<span style="font-size:13px;color:#555555;">${escapeHtml(strings.isNew)}</span>` : '') +
     `</p>`
   const chip = `<p style="margin:0 0 16px 0;"><a href="${escapeHtml(input.projectLink)}" dir="auto" style="unicode-bidi:isolate;color:#1a1a1a;font-size:20px;font-weight:bold;">${escapeHtml(project)}</a></p>`
+  // The day as the calendar writes it in the reader's language (`posts.ts`).
+  const dayLine = (item: CommentEmailItem) => (item.by ? strings.by(dayWordsIn(input.lang, null).day(item.by)) : null)
   // Microsoft's mention email opens with the file's name, then "[Name] mentioned you".
-  const top = alone && first.reason === 'mention' ? [chip, plain(heading)] : [plain(heading), chip]
+  const top = alone && (first.reason === 'mention' || first.reason === 'question') ? [chip, plain(heading)] : [plain(heading), chip]
   const blocks = items.map(
     (item) =>
       (item.quote ? ownText(strings.quoted(item.quote), quoteStyle) : '') +
       (item.thread ? nameLine(item.thread.authorName, false) + ownText(item.thread.text) : '') +
-      nameLine(item.authorName, true) +
+      nameLine(item.authorName, input.reminder === undefined) +
       ownText(item.text) +
+      (dayLine(item) === null ? '' : plain(dayLine(item)!)) +
       `<p style="margin:0 0 24px 0;"><a href="${escapeHtml(item.replyLink)}" style="${BUTTON_STYLE}">${escapeHtml(strings.reply)}</a>` +
       `&nbsp;&nbsp;<a href="${escapeHtml(item.openLink)}" style="${linkStyle}">${escapeHtml(strings.open)}</a></p>`,
   )
@@ -345,8 +366,9 @@ export function buildCommentEmail(input: CommentEmailInput): OutgoingEmail {
         [
           ...(item.quote ? [strings.quoted(item.quote)] : []),
           ...(item.thread ? [item.thread.authorName, item.thread.text] : []),
-          `${item.authorName} · ${strings.isNew}`,
+          input.reminder === undefined ? `${item.authorName} · ${strings.isNew}` : item.authorName,
           item.text,
+          ...(dayLine(item) === null ? [] : [dayLine(item)!]),
           `${strings.reply}: ${item.replyLink}`,
           `${strings.open}: ${item.openLink}`,
         ].join('\n'),

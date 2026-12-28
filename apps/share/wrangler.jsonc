@@ -60,6 +60,9 @@
 // Answers on a sent page (C9-5, ADR 0259 point 3): migration 0012 (`answers`) is applied by that same
 // command, BEFORE the deploy that carries C9-5: deleting a page and the daily purge read its table.
 //
+// Ask, and catch up (C9-7, ADR 0259 point 7): migration 0013 (`page_opened`) is applied by that same
+// command, BEFORE the deploy that carries C9-7: Catch up and the download of an account's data read it.
+//
 // The co-writing relay removed (S-10, ADR 0236 §3): the migration tag "v3" deletes the
 // `SessionRoom` class, applied by `wrangler deploy` itself. Cloudflare: "Running a Delete
 // migration will delete all Durable Objects associated with the deleted class, including all

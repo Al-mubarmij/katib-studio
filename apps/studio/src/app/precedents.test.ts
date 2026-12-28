@@ -521,6 +521,13 @@ const FROM_PATTERN: readonly string[] = [
   'pages/editor/answers/PictureAnswers.tsx',
   'pages/editor/answers/SectionAnswers.tsx',
   'pages/editor/answers/SendPages.tsx',
+  // Catch up and the line that asks (C9-7, ADR 0259 point 7), from `ask-and-catch-up.md` (Word's
+  // Catch up, Procore's questions, Docs' assigned comments): the list, a line's facts, a phone's
+  // first lines, the fields For and By, and what is still open before a hand-off.
+  'pages/editor/catchUp/CatchUpView.tsx',
+  'pages/editor/catchUp/CatchUpFacts.tsx',
+  'pages/editor/catchUp/CatchUpTop.tsx',
+  'pages/editor/catchUp/AskFields.tsx',
   // A name's own page and its places (VD-2, ADR 0257), outside the suffix net, from
   // `a-names-own-page.md` (Notion's row opened as a page, Obsidian's aliases and mentions): the
   // desk's page, and the parts of it a phone's record of the name holds.

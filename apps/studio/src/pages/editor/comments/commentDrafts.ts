@@ -11,12 +11,14 @@
  * typed re-renders that field and nothing else (ADR 0153).
  */
 import { createContext, useContext, useState, useSyncExternalStore } from 'react'
-import type { CommentAuthor } from '@katib/core'
+import type { CommentAuthor, RangeCommentStamp } from '@katib/core'
 
 export interface CommentDraft {
   text: string
   /** The people chosen from the field's "@" list; the ones still named in the text go with it. */
   mentions: readonly CommentAuthor[]
+  /** Whom the new comment is asked of and by when, once its line is open (ADR 0259 point 7). */
+  asked?: RangeCommentStamp['asked']
 }
 
 export interface CommentDrafts {
@@ -32,7 +34,7 @@ export function createCommentDrafts(): CommentDrafts {
   return {
     get: (key) => drafts.get(key),
     set: (key, draft) => {
-      const keep = draft !== null && (draft.text !== '' || draft.mentions.length > 0)
+      const keep = draft !== null && (draft.text !== '' || draft.mentions.length > 0 || draft.asked !== undefined)
       if (!keep && !drafts.has(key)) return
       if (keep) drafts.set(key, draft)
       else drafts.delete(key)

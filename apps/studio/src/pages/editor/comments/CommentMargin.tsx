@@ -37,7 +37,7 @@ import type { CanvasBodySelection } from '../canvas/useProseCanvas'
 import { startPulse } from '../pulse'
 import type { CommentCard } from './CommentCard'
 import type { CommentComposer } from './CommentComposer'
-import { composeDraftKey, useCommentDrafts, useDraft } from './commentDrafts'
+import { composeDraftKey, useCommentDrafts, type CommentDraft } from './commentDrafts'
 import { byLink, commentTime } from './commentTime'
 import { cardWantsTop, cardsFit, columnWidthWanted, laneWidthOf, sectionsTouched, spanTopIn, stackCards, wordsBoxIn, type WordsBox } from './commentPositions'
 import './comments.css'
@@ -84,7 +84,7 @@ export interface CommentMarginProps {
   composing?: CanvasBodySelection | null
   /** Where those words stand in the viewport, from the page's own view; null when they cannot be found. */
   measureRange?: (sectionId: string, start: number, end: number) => { top: number; bottom: number } | null
-  onCompose?: (selection: CanvasBodySelection, text: string, mentions: readonly CommentAuthor[]) => void
+  onCompose?: (selection: CanvasBodySelection, text: string, mentions: readonly CommentAuthor[], asked?: CommentDraft['asked']) => void
   onCancelCompose?: (selection: CanvasBodySelection) => void
   /**
    * The writer's View ▸ Editor width. The column is measured for it, not read from it; it is
@@ -168,19 +168,6 @@ export const CommentMargin = memo(function CommentMargin({
   // Comment or Cancel keeps the typing, and the same words picked again bring it back.
   // Cancel is the writer saying to throw it away.
   const drafts = useCommentDrafts()
-  const draft = useDraft(drafts, composeKey)
-  const setDraftText = useCallback(
-    (key: string, text: string) => drafts.set(key, { text, mentions: drafts.get(key)?.mentions ?? [] }),
-    [drafts],
-  )
-  const addDraftMention = useCallback(
-    (key: string, person: CommentAuthor) => {
-      const current = drafts.get(key) ?? { text: '', mentions: [] }
-      drafts.set(key, { ...current, mentions: [...current.mentions, person] })
-    },
-    [drafts],
-  )
-  const forgetDraft = useCallback((key: string) => drafts.set(key, null), [drafts])
 
   const anchors = useRef(new Map<string, WordsBox>())
   const composeWords = useRef<WordsBox | undefined>(undefined)
@@ -459,18 +446,10 @@ export const CommentMargin = memo(function CommentMargin({
           {parts && (
             <parts.CommentComposer
               key={composeKey}
-              draft={draft?.text ?? ''}
-              chosen={draft?.mentions ?? []}
-              onDraftChange={(text) => setDraftText(composeKey, text)}
-              onMention={(person) => addDraftMention(composeKey, person)}
-              onComment={(text, mentions) => {
-                forgetDraft(composeKey)
-                onCompose?.(composing, text, mentions)
-              }}
-              onCancel={() => {
-                forgetDraft(composeKey)
-                onCancelCompose?.(composing)
-              }}
+              draftKey={composeKey}
+              drafts={drafts}
+              onComment={(...said) => onCompose?.(composing, ...said)}
+              onCancel={() => onCancelCompose?.(composing)}
             />
           )}
         </div>

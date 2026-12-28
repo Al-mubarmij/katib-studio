@@ -429,6 +429,13 @@ class Binding implements LiveManuscript {
 
   editable = (): boolean => this.hooks.editable()
 
+  now = (): EditorState => this.held.client.documentState(this.documentId)!
+
+  show = (tr: Transaction): void => {
+    this.held.client.dispatch(this.documentId, tr)
+    this.follow()
+  }
+
   subscribe = (listener: (state: EditorState) => void): (() => void) => {
     this.listeners.add(listener)
     return () => {

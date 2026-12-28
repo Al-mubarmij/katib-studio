@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { answerExample, countedOf } from '../count'
+import { withQuestion } from '../catchUp'
 import type { StudioDocument } from '../document'
 import { projectLexiconOf, withProjectLexicon, type LexiconEntry } from '../lexicon'
 import { mergeLexiconEntries, splitLexiconSpelling } from '../lexiconMerge'
@@ -234,6 +235,27 @@ describe('writing the studio\'s changes as record changes', () => {
     expect(removal).toEqual([{ op: 'set', collection: 'comments', id: expect.any(String), properties: { 'reply:r1': null } }])
     apply(removal)
     expect(readDocument(view, 'd1', manuscriptOf(before))!.comments![0]!.replies!.map((one) => one.id)).toEqual(['r2'])
+  })
+
+  it('sends whom a question is for, its day and its pages each on its own, so two who change one at once both keep theirs (ADR 0259 point 7)', () => {
+    const start = content()
+    const { view, apply } = server(start)
+    const plain = start.documents[0]!
+    apply(documentChanges(view, withQuestion(plain, 'c1', { for: { id: 'lina', name: 'Lina' }, by: '2026-03-08' }), newKey, plain))
+    const before = readDocument(view, 'd1', manuscriptOf(plain))!
+    // One gives it another day while the other gives it to somebody else and says what it holds up.
+    const dated = documentChanges(view, withQuestion(before, 'c1', { by: '2026-03-10' }), newKey, before)
+    const given = documentChanges(view, withQuestion(before, 'c1', { for: { name: 'Tareq' }, holds: ['d2'] }), newKey, before)
+    expect(dated).toEqual([{ op: 'set', collection: 'comments', id: expect.any(String), properties: { by: '2026-03-10' } }])
+    // And an answer comes in at the same moment.
+    const replied = documentChanges(view, { ...before, comments: before.comments!.map((one) => (one.id === 'c1' ? { ...one, replies: [...(one.replies ?? []), { id: 'yes', body: 'Yes', createdAt: AT, updatedAt: AT, author: { id: 'lina', name: 'Lina' } }] } : one)) }, newKey, before)
+    for (const ops of [dated, given, replied]) apply(ops)
+    const read = readDocument(view, 'd1', manuscriptOf(plain))!
+    expect(read.comments![0]).toMatchObject({ for: { name: 'Tareq' }, by: '2026-03-10', holds: ['d2'], replies: expect.arrayContaining([expect.objectContaining({ id: 'yes' })]) })
+    // Taken away, it is not there; a studio from before it reads the comment as it always did.
+    apply(documentChanges(view, withQuestion(read, 'c1', { for: null, by: null, holds: [] }), newKey, read))
+    const bare = readDocument(view, 'd1', manuscriptOf(plain))!.comments![0]!
+    for (const field of ['for', 'by', 'holds']) expect((bare as unknown as Record<string, unknown>)[field] ?? null).toBeNull()
   })
 
   it('moves an element by changing its order alone', () => {

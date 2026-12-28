@@ -477,6 +477,11 @@ export function ProjectScreen({
     )
   return (
     <div className="phone-project-screen" hidden={hidden}>
+      {parts?.Top ? (
+        <Suspense fallback={null}>
+          <parts.Top onOpen={onOpen} />
+        </Suspense>
+      ) : null}
       <ListGroup heading={screen.head?.label ?? 'Documents'}>
         {!all ? (
           documents.map((row) => documentRow(row))

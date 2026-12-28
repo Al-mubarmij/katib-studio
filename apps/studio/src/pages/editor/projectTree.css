@@ -341,6 +341,17 @@
 .pt-standing {
   flex: 0 0 auto;
 }
+.pt-waits {
+  flex: none;
+  inline-size: 6px;
+  block-size: 6px;
+  margin-inline-start: auto;
+  border-radius: 50%;
+  background-color: var(--w-accent-nile);
+}
+.pt-waits + .pt-count {
+  margin-inline-start: 0;
+}
 .pt-count {
   flex: none;
   margin-inline-start: auto;

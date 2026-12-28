@@ -63,3 +63,4 @@ _A new record gets a row in its commit. A replaced one carries a banner naming i
 | C9-4 0259 | 2026-12-26 | [deleting-a-material-for-good](deleting-a-material-for-good.md) |
 | C9-5 0259 | 2026-12-26 | [an-approval](an-approval.md) |
 | CY 0261 | 2026-12-27 | [one-example-at-a-time](one-example-at-a-time.md) · [a-list-brought-in](a-list-brought-in.md) · [a-number-and-its-pile](a-number-and-its-pile.md) · [a-piece-started-from-something-found](a-piece-started-from-something-found.md) |
+| C9-7 0259 | 2026-12-28 | [ask-and-catch-up](ask-and-catch-up.md) |

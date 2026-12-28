@@ -56,6 +56,7 @@ const THE_READERS_FIELDS: Record<string, string> = {
   'pages/editor/VersionHistoryPanel.tsx': 'the list’s filters, and the names its greyed rows open',
   'pages/editor/answers/RequestChangeWindow.tsx': 'a comment, whose limit is the comment’s, in a window its greyed button opens',
   'pages/editor/answers/SendPages.tsx': 'the pages and pictures this person sends',
+  'pages/editor/catchUp/AskFields.tsx': 'a comment, whose limit is the comment’s',
   'pages/editor/comments/CommentCard.tsx': 'a comment, whose limit is the comment’s',
   'pages/editor/calendar/CalendarView.tsx': 'which platform and idea to see, and a day’s note, opened by its greyed button and row',
   'pages/editor/calendar/CreatorChoices.tsx': 'the creator a page this person sends is for',
@@ -81,6 +82,7 @@ const THE_READERS_FIELDS: Record<string, string> = {
 
 /** Where the phone's own fields and rows are opened to every role. */
 const OPEN_TO_ALL: Record<string, string> = {
+  'pages/editor/catchUp/AskFields.tsx': 'a comment, whose limit is the comment’s',
   'pages/editor/deliverables/PhoneDeliverables.tsx': 'the language to read in, and the address the page goes out from',
   'pages/editor/publish/PublishView.tsx': 'what goes in the folder this person downloads',
   'pages/editor/readAloud/ReadAloudBar.tsx': 'the voice and its speed',

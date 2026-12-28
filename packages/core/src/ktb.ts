@@ -34,6 +34,7 @@ import {
   type StudioDocument,
   type Verdict,
 } from './document'
+import { questionFields } from './catchUp'
 import { goneMaterials, withoutMaterials, type GoneMaterials } from './deleteForGood'
 import { isValidBreathPosition, type BreathMark } from './breathMarks'
 import {
@@ -646,6 +647,7 @@ function parseRangeComments(value: unknown, path: string, sections: readonly Sec
       id, anchor: { id: anchorId, sectionId, start: start as number, end: end as number, quote, prefix, suffix, state: anchorState }, body, state, createdAt, updatedAt, ...author,
       ...(mentions ? { mentions } : {}),
       ...(replies && replies.length > 0 ? { replies } : {}),
+      ...questionFields(record),
       ...fromSentPage,
       ...(verdict ? { verdict, ...picture, ...(record.awaitsStage === true && { awaitsStage: true as const }) } : {}),
     }

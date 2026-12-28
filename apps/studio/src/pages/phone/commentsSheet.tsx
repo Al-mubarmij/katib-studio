@@ -43,7 +43,7 @@
  * `reference/patterns/comments-in-a-document.md` (the desk's words and rules), laid out by the
  * phone design's §6.11 (`reference/phone-design-2026-09-26/phone-design.md`).
  */
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import type { CommentAuthor, RangeComment } from '@katib/core'
 import { Bidi, autoDir, cn } from '@katib/ui'
 import { initialOf } from '@/features/account/initialOf'
@@ -53,8 +53,8 @@ import { roleLimit } from '@/features/sharing/roleLimits'
 import { SignInToComment } from '@/features/sharing/react/SignInToComment'
 import type { ProjectPerson } from '@/features/sharing/sharingClient'
 import { commentRows } from '@/pages/editor/comments/CommentsTab'
-import { CommentHead, EditableText, ReplyItem, commentSubject, threadRows, useLinkToComment, useReplyDraft, type MoreOf } from '@/pages/editor/comments/CommentCard'
-import { composeDraftKey, holdsWords, useCommentDrafts, useDraft } from '@/pages/editor/comments/commentDrafts'
+import { CommentHead, EditableText, ReplyItem, commentSubject, threadRows, useAsk, useLinkToComment, useReplyDraft, type MoreOf } from '@/pages/editor/comments/CommentCard'
+import { composeDraftKey, holdsWords, useCommentDrafts, useDraft, type CommentDraft } from '@/pages/editor/comments/commentDrafts'
 import { commentWhen } from '@/pages/editor/comments/commentTime'
 import { ContextMenu } from '@/pages/editor/ContextMenu'
 import type { CanvasBodySelection } from '@/pages/editor/canvas/useProseCanvas'
@@ -70,6 +70,8 @@ import { Sheet, type SheetHeight } from '@/shared/phone/Sheet'
 import { MoreButton } from './MoreButton'
 import { SegmentedControl } from './SegmentedControl'
 import './commentsSheet.css'
+
+const AskFields = lazy(() => import('@/pages/editor/answers/answerParts').then((m) => ({ default: m.AskFields })))
 
 /** Where the phone's comments stand: the list, one thread, or the box for a new comment. */
 export type PhoneCommentsAt =
@@ -165,7 +167,7 @@ export interface PhoneCommentsProps {
   onShowThread: (id: string) => void
   /** The sheet goes: its close, a swipe down, the system's Back. */
   onClose: () => void
-  onCompose: (selection: CanvasBodySelection, text: string, mentions: readonly CommentAuthor[]) => void
+  onCompose: (selection: CanvasBodySelection, text: string, mentions: readonly CommentAuthor[], asked?: CommentDraft['asked']) => void
   onCancelCompose: (selection: CanvasBodySelection) => void
 }
 
@@ -366,6 +368,7 @@ function Thread({ thread, limit, linkTo, reply }: { thread: RangeComment; limit:
   const { editRangeComment, removeRangeComment, liveRole, liveWithoutAccount } = useStudio()
   const [editing, setEditing] = useState(false)
   const { copy, notCopied } = useLinkToComment(linkTo)
+  const { ask, line } = useAsk(thread, limit, true)
   const replyLimit = roleLimit(liveRole, 'comment')
   const signInFirst = liveWithoutAccount && replyLimit === null
   const open = thread.state === 'open'
@@ -375,7 +378,7 @@ function Thread({ thread, limit, linkTo, reply }: { thread: RangeComment; limit:
   return (
     <article className="phone-comment-card" data-comment-id={thread.id} aria-label={commentSubject(thread)}>
       <CommentHead author={thread.author} createdAt={thread.createdAt} when={commentWhen(thread)}>
-        {phoneMore(threadRows(limit, copy, thread.verdict ? null : () => setEditing(true), () => removeRangeComment(thread.id)))}
+        {phoneMore(threadRows(limit, copy, thread.verdict ? null : () => setEditing(true), () => removeRangeComment(thread.id), ask))}
       </CommentHead>
       {notCopied}
       {thread.anchor.state !== 'attached' ? (
@@ -384,6 +387,7 @@ function Thread({ thread, limit, linkTo, reply }: { thread: RangeComment; limit:
         </q>
       ) : null}
       <EditableText body={thread.body} editing={editing} onSave={(text) => editRangeComment(thread.id, text)} onClose={() => setEditing(false)} />
+      {line}
       {(thread.replies ?? []).length > 0 ? (
         <ol className="ed-comment-replies phone-comment-card__replies">
           {(thread.replies ?? []).map((item) => (
@@ -471,13 +475,15 @@ function NewComment({
   const draft = useDraft(drafts, key)
   const text = draft?.text ?? ''
   const chosen = draft?.mentions ?? []
+  const asked = draft?.asked
+  const setAsked = (next: NonNullable<CommentDraft['asked']>) => drafts.set(key, { text: '', mentions: [], ...drafts.get(key), asked: next })
   const fieldRef = useRef<HTMLTextAreaElement>(null)
   useAutoGrow(fieldRef, [text])
   const post = () => {
     const words = text.trim()
     if (!words) return
     drafts.set(key, null)
-    onCompose(selection, words, mentionsIn(words, chosen))
+    onCompose(selection, words, mentionsIn(words, chosen), draft?.asked)
   }
   return (
     <Sheet
@@ -508,11 +514,20 @@ function NewComment({
             aria-label="Comment"
             rows={1}
             value={text}
-            onValueChange={(value) => drafts.set(key, { text: value, mentions: drafts.get(key)?.mentions ?? [] })}
-            onMention={(person) => drafts.set(key, { text: drafts.get(key)?.text ?? '', mentions: [...(drafts.get(key)?.mentions ?? []), person] })}
+            onValueChange={(value) => drafts.set(key, { mentions: [], ...drafts.get(key), text: value })}
+            onMention={(person) => drafts.set(key, { text: '', ...drafts.get(key), mentions: [...(drafts.get(key)?.mentions ?? []), person] })}
             personRow={personRow}
           />
         </div>
+        {asked ? (
+          <Suspense fallback={null}>
+            <AskFields asked={asked} onAsk={setAsked} />
+          </Suspense>
+        ) : (
+          <button type="button" className="phone-comment-card__post" onClick={() => setAsked(chosen[0] ? { for: chosen[0] } : {})}>
+            Ask somebody
+          </button>
+        )}
       </div>
     </Sheet>
   )

@@ -28,7 +28,7 @@
  * real bindings. `null` means "not one of these routes".
  *
  * Every other `/api/projects` route is version history (S-7, `historyRoutes.ts`), a material's
- * kept file (MB-3, `materialFileRoutes.ts`) or sharing (S-5, `sharingRoutes.ts`), reached from here.
+ * kept file (MB-3, `materialFileRoutes.ts`), Catch up (C9-7, `catchUpRoutes.ts`) or sharing (S-5, `sharingRoutes.ts`), reached from here.
  *
  * G-1 (ADR 0240 §1, D-1): both routes read the protocol the studio says (`?protocol=`, 1 when
  * it says none). A socket for a studio too old or too new for this server is opened and closed
@@ -51,6 +51,7 @@ import {
 } from '@katib/core/sharedProject'
 import { API_SECURITY_HEADERS, credentialedCorsHeaders, jsonResponse, preflightResponse } from './accountRoutes'
 import type { SessionReader } from './auth'
+import { handleCatchUpRequest } from './catchUpRoutes'
 import { handleDeletedMaterialRequest } from './deletedMaterialRoutes'
 import { handleHistoryRequest } from './historyRoutes'
 import { handleMaterialFileRequest } from './materialFileRoutes'
@@ -128,6 +129,8 @@ export async function handleProjectRequest(request: Request, url: URL, deps: Pro
   if (file) return file
   const deleted = deps.sharing ? await handleDeletedMaterialRequest(request, url, deps.sharing) : null
   if (deleted) return deleted
+  const catchUp = deps.sharing ? await handleCatchUpRequest(request, url, deps.sharing) : null
+  if (catchUp) return catchUp
   const shared = deps.sharing ? await handleSharingRequest(request, url, deps.sharing) : null
   return shared ?? textResponse('Not found.', 404)
 }

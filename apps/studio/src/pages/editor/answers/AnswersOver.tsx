@@ -15,6 +15,7 @@ import { useStudioStorage } from '@/shared/persistence/studioStorage'
 import { DockedToolbar } from '@/shared/phone/DockedToolbar'
 import { writesUnder } from '@/shared/projectLimit'
 import { sayDimmedReason } from '@/shared/dimmedReason'
+import { CatchUp } from '../catchUp/caught'
 import { useType } from '../typeParts'
 import { answeredAt, answerLimit, giveAnswer, type Studio } from './answering'
 import { RequestChangeWindow } from './RequestChangeWindow'
@@ -36,6 +37,7 @@ export function AnswersOver({ page: onPhone }: { page: boolean }) {
   const [act, on] = over?.split(/:(.*)/s) ?? []
   return (
     <>
+      <CatchUp onPhone={onPhone} />
       {onPhone ? <Foot onAsk={() => showOver('change')} /> : null}
       {act === 'change' ? <RequestChangeWindow key={over} on={on} onClose={close} /> : null}
       {act === 'send' ? (

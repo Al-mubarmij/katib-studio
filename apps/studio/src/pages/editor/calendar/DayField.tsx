@@ -14,6 +14,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { isDay, type Day, type DayWords } from '@katib/core/posts'
 import { useWrites } from '@/shared/projectLimit'
+import './dayField.css'
 
 const meant = (value: string) => isDay(value) && value >= '1970'
 

@@ -79,6 +79,7 @@ import { D1NoticeStore, D1ProjectStore, D1SharingStore, D1VisitorLimiter } from 
 import { CommentNoticeMailer } from './commentNoticeMailer'
 import { readSignInSwitch, type SignInSwitch } from './signInSwitch'
 import { handleRoomDeleteRequest } from './deletedMaterialRoutes'
+import { handleRoomCatchUpRequest } from './catchUpRoutes'
 import { handleRoomHistoryRequest } from './historyRoutes'
 import { handleRoomFileRequest } from './materialFileRoutes'
 import { bindingHealthChecks, handleHealthRequest } from './healthRoutes'
@@ -275,6 +276,7 @@ export default {
           // S-18: each invitation's Open signs its invitee in (`auth.ts`).
           invitationLinks: auth ? invitationLinks(auth, signInSwitch) : null,
           visitors: new D1VisitorLimiter(env.DB),
+          catchUp: new D1NoticeStore(env.DB),
         },
       })
       if (response) return response
@@ -510,6 +512,8 @@ export class ProjectRoom implements DurableObject {
     if (restore) return restore
     const history = await handleRoomHistoryRequest(this.core, request)
     if (history) return history
+    const catchUp = await handleRoomCatchUpRequest(this.core, request)
+    if (catchUp) return catchUp
     const file = await handleRoomFileRequest(this.core, request)
     if (file) return file
     const deleted = await handleRoomDeleteRequest(this.core, request)

@@ -362,8 +362,8 @@ export function ProjectTree({
             // ARIA's own distinct value, so the two currencies cannot collide.
             aria-current={row.current ? 'page' : row.location ? 'location' : undefined}
             // The name lives on the inner span: some screen readers do not take a
-            // treeitem's name from its inner text alone.
-            aria-labelledby={row.unsaved ? `${labelId} ${labelId}-unsaved` : labelId}
+            // treeitem's name from its inner text alone. A mark that is not there has no words.
+            aria-labelledby={`${labelId} ${labelId}-unsaved ${labelId}-waits`}
             // Which SECTION this row is, when it is one — the handle the editor page's
             // one delegated right-click handler reads (N5). A data attribute rather
             // than a callback threaded down through here: the tree stays a tree and
@@ -486,6 +486,7 @@ export function ProjectTree({
                 Unsaved
               </span>
             )}
+            {row.waits && <span className="pt-waits" id={`${labelId}-waits`} role="img" aria-label="In Catch up" />}
             {row.count !== undefined && <span className="w-meta pt-count">{row.count}</span>}
 
             {/* Drag is mouse-only, so a reorderable row also carries a quiet

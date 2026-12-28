@@ -102,7 +102,6 @@ import {
   type ArabicOperationId,
   type ArabicOperationScope,
   type CheckFinding,
-  type CommentAuthor,
   type FindingDismissalGrain,
   type JobObservationId,
   type JobWords,
@@ -221,6 +220,7 @@ import {
   projectViewTitle,
   type NavigatorPanelId,
   type NavigatorSectionId,
+  type CatchUpInTree,
   type ProjectTreeInput,
   type ProjectViewId,
   type TypeViewId,
@@ -370,7 +370,7 @@ import {
 } from './outlineColumns'
 import type { RehearsalKind, RehearsalMove } from './teleprompterView'
 import { ALL_MARKS_SHOWN, type AnchoredRecordRef, type CanvasMarkVisibility } from './canvas/chrome'
-import { CommentMargin, type CommentsView } from './comments/CommentMargin'
+import { CommentMargin, type CommentMarginProps, type CommentsView } from './comments/CommentMargin'
 import { CommentDraftsContext, composeDraftKey, createCommentDrafts, holdsWords, replyDraftKey } from './comments/commentDrafts'
 import { escapeFrom, inCommentHome } from './comments/commentRelease'
 import { answerKey, keyAnswered } from '@/shared/answeredKeys'
@@ -1276,6 +1276,9 @@ function fileDropTarget(event: ReactDragEvent): 'materials' | 'pane' | null {
   if (event.target.closest('[data-materials-branch], [data-tree-material-id]')) return 'materials'
   return null
 }
+
+/** A new comment's text, whom it mentions, and whom it asks. */
+type SaidInTheBox = Parameters<CommentMarginProps['onCompose'] & {}> extends [unknown, ...infer Said] ? Said : never
 
 export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personId }: EditorPageProps) {
   const {
@@ -3206,6 +3209,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   )
   const openMaterialInDocument = useCallback((documentId: string, materialId: string) => showViewOf(documentId, 'material', materialId), [showViewOf])
   const [partNotes, setPartNotes] = useState<Readonly<Record<string, string>>>({})
+  const [waiting, setWaiting] = useState<CatchUpInTree | null>(null)
   const sectionMenuRef = useRef<(sectionId: string, button: HTMLElement) => void>(() => undefined)
   const typeActs = useMemo<TypeActs>(() => ({
     view: projectView,
@@ -3246,9 +3250,12 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
       if (isCompact) revealSection(sectionId, { at: start, to: end, title, pulse: false })
     },
     moveSection: moveSectionAndShow,
+    tellTree: setWaiting,
+    pickComment: (id) => pickComment(id),
     sectionMenu: (id, button) => sectionMenuRef.current(id, button),
     studio: () => studioRef.current,
     parts: closedParts,
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `pickComment`, made further down, is the same for good
   }), [moveSectionAndShow, projectView, ownLens, showOwnLens, ownPane, over, standing, locateSectionInDocument, revealInProperties, isCompact, revealSection, closedParts, showViewOf, showBeside])
   const type = useMemo(() => (typeParts ? { parts: typeParts, acts: typeActs } : null), [typeParts, typeActs])
   const previewing = standing === null ? previewLens : projectView === null && ownPane === standing
@@ -3457,9 +3464,10 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   )
   /** Parts for every type join the open type's own, each once. */
   const join = (one: (parts: TypeParts | null) => TypeParts) => setJoined((now) => (now.includes(one) ? now : [...now, one]))
-  // Answers to a page (`answers/`), once a project has somebody to give one, or one has come.
+  // Answers to a page (`answers/`) and Catch up, once a project has somebody to give one, or one has
+  // come, or a page of it has a question.
   const answered =
-    over !== null || studio.liveRole !== null || activeDocument?.comments?.some(({ verdict }) => verdict) || /"(asks|sheet)":/.test(viewState.get('katib.sentPages.v1') ?? '')
+    over !== null || studio.liveRole !== null || activeDocument?.comments?.some((comment) => comment.verdict || comment.for || comment.by) || documents.some(({ asks }) => asks) || /"(asks|sheet)":/.test(viewState.get('katib.sentPages.v1') ?? '')
   useEffect(() => {
     if (answered) onDemand(() => import('./answers/answerParts'), (acts) => join(acts.withAnswers))
   }, [answered, onDemand])
@@ -4113,6 +4121,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     () =>
       activeDocument
         ? {
+            catchUp: waiting,
             projectType: activeProjectType,
             documents: projectDocuments,
             unsaved,
@@ -4155,6 +4164,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
       unsaved,
       closedParts,
       partNotes,
+      waiting,
       sectionRoleLabels,
       documentCuts,
       historyVersions.length,
@@ -4302,12 +4312,13 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     if (!pendingComparison || pendingComparison.documentId !== activeDocId) return
     const before = historyVersions.find((v) => v.id === pendingComparison.beforeVersionId)
     clearPendingComparison()
-    const { afterVersionId, serverVersion } = pendingComparison
+    const { afterVersionId, serverVersion, view: found } = pendingComparison
     const after = historyVersions.find((v) => v.id === afterVersionId)
     let view: VersionView
     // The offline notice's Review after a return that took out somebody's words (C9-1): the page
     // the server kept, beside the page as the returning person had it.
-    if (serverVersion) view = { entry: serverEntry({ ...serverVersion, editors: [] }, new Map()), base: null, beside: before && savedEntry(before) }
+    if (found) view = found as VersionView
+    else if (serverVersion) view = { entry: serverEntry({ ...serverVersion, editors: [] }, new Map()), base: null, beside: before && savedEntry(before) }
     // The offline notice's Compare (S-6b): the kept version beside the page as it is now.
     else if (before && afterVersionId === null) view = { entry: savedEntry(before), base: 'page' }
     else if (before && after && before.id !== after.id) view = { entry: savedEntry(after), base: savedEntry(before) }
@@ -4875,8 +4886,8 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     setCommentSelection(selection)
   }, [addRangeComment, liveWithoutAccount, openSignIn])
   const composeComment = useCallback(
-    (selection: CanvasBodySelection, text: string, mentions: readonly CommentAuthor[]) => {
-      addRangeComment(selection.sectionId, selection.start, selection.end, text, mentions)
+    (selection: CanvasBodySelection, ...said: SaidInTheBox) => {
+      addRangeComment(selection.sectionId, selection.start, selection.end, ...said)
       setCommentSelection(null)
       requestAnimationFrame(() => rangeActions.current?.focus(selection.sectionId, selection.start, selection.end))
     },
@@ -8150,9 +8161,9 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
             onShowList={() => leavePhoneThread({ page: 'list' })}
             onShowThread={showPhoneThread}
             onClose={() => leavePhoneThread(null)}
-            onCompose={(selection, text, mentions) => {
+            onCompose={(...composed) => {
               setPhoneComments(null)
-              composeComment(selection, text, mentions)
+              composeComment(...composed)
             }}
             onCancelCompose={(selection) => {
               setPhoneComments(null)

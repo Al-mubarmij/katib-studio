@@ -45,14 +45,18 @@ import { FailedLine } from '@/shared/NoticeToast'
  */
 
 /** What a picked version is compared with (see `VersionView`). */
-export type VersionBase = SavedEntry | 'page' | null
+export type VersionBase = HistoryEntry | 'page' | null
 
 /** A picked version, and what its page is compared with: for a saved version, the saved one
  *  before it, the page as it is now (the offline notice's Compare), or nothing; a server
- *  version is always compared with the version before it, which the server sends with it. */
+ *  version with the version before it, which the server sends with it, or with an earlier one
+ *  named here (Catch up's Compare, from when somebody last opened the page). */
 export interface VersionView {
   readonly entry: HistoryEntry
   readonly base: VersionBase
+  /** The page as it stands, where no version holds it yet (Catch up's Compare): `entry` then says
+   *  only when, and there is nothing to restore. */
+  readonly now?: PMNode
   /** The version shown beside it, each with the words the other does not have highlighted: the
    *  page before somebody's offline changes and the page as they had it (C9-1). */
   readonly beside?: HistoryEntry | undefined
@@ -105,7 +109,7 @@ export function labelOf(entry: HistoryEntry): string {
 }
 
 /** A saved version's page, compared with its base: worked out at once, from what is held. */
-function savedPage(entry: SavedEntry, base: VersionBase, page: StudioDocument | null): Loaded {
+function savedPage(entry: SavedEntry, base: SavedEntry | 'page' | null, page: StudioDocument | null): Loaded {
   const doc = manuscriptOf(entry.version.snapshot)
   if (hasOwnPage(page)) return { doc, changes: NO_CHANGES, people: new Map(), since: null, own: entry.version.snapshot }
   const baseDocument = base === 'page' ? page : base === null ? null : base.version.snapshot
@@ -129,25 +133,29 @@ async function pageOf(entry: HistoryEntry, documentId: string, sharedId: string 
 }
 
 export function useVersionPage(view: VersionView, documentId: string, sharedId: string | null, page: StudioDocument | null): Loading {
-  const { entry, base, beside } = view
+  const { entry, base, beside, now } = view
   const [loading, setLoading] = useState<Loading>({ state: 'loading' })
   // The page as it is now is read once, when the lens opens on it: typing elsewhere does not
   // move what is being compared.
   const pageRef = useRef(page)
   useEffect(() => {
-    if (beside) {
+    const other = beside ?? (entry.kind === 'server' && base !== 'page' ? base : null)
+    if (other) {
       let current = true
       setLoading({ state: 'loading' })
-      void Promise.all([entry, beside].map((side) => pageOf(side, documentId, sharedId, hasOwnPage(pageRef.current))))
-        .then(([one, other]) => {
+      const own = hasOwnPage(pageRef.current)
+      const page = now ? { doc: now, own: own ? pageRef.current : null } : pageOf(entry, documentId, sharedId, own)
+      void Promise.all([page, pageOf(other, documentId, sharedId, own)])
+        .then(([one, was]) => {
           if (!current) return
-          if (!one || !other) {
+          if (!one || !was) {
             setLoading({ state: 'failed' })
             return
           }
           // What the other has and this one does not is highlighted on the other.
-          const changes = { ...versionChanges(other.doc, one.doc, null), removed: [] }
-          setLoading({ state: 'ready', ...one, changes, people: new Map(), since: { kind: 'beside', label: labelOf(beside) } })
+          const changes = one.own && !beside ? NO_CHANGES : versionChanges(was.doc, one.doc, null)
+          const since = { kind: beside ? 'beside' : 'version', label: labelOf(other) } as const
+          setLoading({ state: 'ready', ...one, changes: beside ? { ...changes, removed: [] } : changes, people: new Map(), since })
         })
         .catch(() => {
           if (current) setLoading({ state: 'failed' })
@@ -157,7 +165,7 @@ export function useVersionPage(view: VersionView, documentId: string, sharedId: 
       }
     }
     if (entry.kind === 'saved') {
-      setLoading({ state: 'ready', ...savedPage(entry, base, pageRef.current) })
+      setLoading({ state: 'ready', ...savedPage(entry, base as SavedEntry | 'page' | null, pageRef.current) })
       return
     }
     if (sharedId === null) {
@@ -192,7 +200,7 @@ export function useVersionPage(view: VersionView, documentId: string, sharedId: 
     return () => {
       current = false
     }
-  }, [entry, base, beside, documentId, sharedId])
+  }, [entry, base, beside, now, documentId, sharedId])
   return loading
 }
 
@@ -287,7 +295,7 @@ function PickedVersion({ view, documentId, sharedId, page, back, onRestored }: O
           <h2 {...autoDir(labelOf(entry))}>{labelOf(entry)}</h2>
           {entry.name !== null && <time className="vh-lens-when" dateTime={new Date(entry.at).toISOString()}>{whenLabel(entry.at)}</time>}
         </div>
-        {confirm.isConfirming ? (
+        {view.now ? null : confirm.isConfirming ? (
           <RestoreConfirm shared={shared} onRestore={confirm.confirm} onCancel={confirm.cancel} />
         ) : (
           <Tooltip label={limit ?? undefined}>
@@ -323,7 +331,7 @@ function PickedVersion({ view, documentId, sharedId, page, back, onRestored }: O
               )}
             </p>
           )}
-          {entry.kind === 'server' && loading.since !== null && loading.since.kind !== 'beside' && !loading.changes.attributed && (
+          {entry.kind === 'server' && view.base === null && loading.since !== null && loading.since.kind !== 'beside' && !loading.changes.attributed && (
             <p className="w-meta vh-lens-note">Who made each change is no longer kept for this version.</p>
           )}
           <div className="vh-lens-page">

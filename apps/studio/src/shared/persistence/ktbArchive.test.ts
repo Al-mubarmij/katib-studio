@@ -967,6 +967,22 @@ describe('a derived document through a Project Copy', () => {
     expect('creator' in named('Lost')).toBe(false)
   })
 
+  it('brings a question with the page it holds up, which has a new id here, and not one the file has not (ADR 0259 point 7)', async () => {
+    const strings = makeDoc({ id: 'strings-doc', title: 'Strings', materials: [] })
+    const page = { ...makeDoc({ id: 'page-doc', title: 'Page, Arabic', materials: [] }), sections: [{ id: 'price', title: 'Price', body: '89 ريالًا' }] }
+    const asked = (id: string, holds: string[]) => ({ id, anchor: { id: `${id}-a`, sectionId: 'price', start: 0, end: 2, quote: '89', prefix: '', suffix: ' ريالًا', state: 'attached' as const }, body: 'Is it 89?', state: 'open' as const, createdAt: page.createdAt, updatedAt: page.createdAt, for: { name: 'Tareq' }, by: '2026-03-08', holds })
+    const project = { ...createProject({ id: 'project-rawa', now: '2026-12-28T00:00:00.000Z' }), documentIds: [page.id, strings.id] }
+    const documents = [{ ...page, comments: [asked('one', ['strings-doc', 'not-in-the-file']), asked('two', ['not-in-the-file'])] }, strings].map((doc) => ({ ...doc, projectId: project.id }))
+    const bundle = serializeKtb({ ktbFormatVersion: 1, app: 'katib-studio', appVersion: '0.0.0', project, documents, materials: [], versions: {} } as unknown as Parameters<typeof serializeKtb>[0])
+    const repository = memoryRepo()
+    await importKtbIntoLibrary(bundle, repository, { store: testStore, newId: sequentialIds('asked') })
+    const imported = await Promise.all((await repository.list()).map(({ id }) => repository.get(id)))
+    const named = (title: string) => imported.find((doc) => doc?.title === title)!
+    const [one, two] = named('Page, Arabic').comments!
+    expect(one).toMatchObject({ for: { name: 'Tareq' }, by: '2026-03-08', holds: [named('Strings').id] })
+    expect(two).not.toHaveProperty('holds')
+  })
+
   it('keeps the section link but leaves its source pointer verbatim when the script section is already gone', async () => {
     const script = makeDoc({ id: 'script-doc', title: 'Script' })
     const letter = {

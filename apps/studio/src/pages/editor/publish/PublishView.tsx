@@ -57,6 +57,7 @@ import { Tooltip } from '@/shared/Tooltip'
 import { useStudioStorage } from '@/shared/persistence/studioStorage'
 import { useCompactShell } from '@/shared/useCompactShell'
 import { OpenToAll } from '@/shared/projectLimit'
+import { factsLine } from '@/shared/FactsDot'
 import { exportLabelsFor } from '../deliverables/exportLabels'
 import { useKeptChoice } from './keptChoices'
 import { ArchiveName, OutgoingSelect, useAvailability, useFolderAskedFor, useHanded, useOutgoing, writeFolder } from './outgoing'
@@ -592,6 +593,8 @@ function DeskPublishView(props: PublishViewProps) {
     [recipe],
   )
 
+  // The questions and the suggestions nobody has settled on the pages chosen (ADR 0259 point 7).
+  const StillOpen = useType()?.parts.StillOpen
   const preflight = useMemo(() => {
     const targets = chosenDocuments.length > 0 ? chosenDocuments : [doc]
     const many = targets.length > 1
@@ -824,6 +827,38 @@ function DeskPublishView(props: PublishViewProps) {
   ])
   useFolderAskedFor(outcome.kind === 'waiting' && ready, run)
 
+  const beforeYouHandOff = (stillOpen: readonly string[]) =>
+    preflight.findings.length + stillOpen.length === 0 ? (
+      <p className="w-note pb-preflight__clear">
+        Nothing here would stop the folder being written.
+      </p>
+    ) : (
+      <>
+        <p className="w-note pb-preflight__lead">
+          {preflight.wouldRefuse
+            ? 'Something here would stop the folder being written.'
+            : 'The folder can be written. These are worth knowing first.'}
+        </p>
+        <ul className="pb-findings">
+          {preflight.findings.filter(({ kind }) => kind === 'refusal').map((finding) => (
+            <li className="pb-finding" key={finding.id} data-kind={finding.kind}>
+              <span className="w-value pb-finding__text">{finding.message}</span>
+            </li>
+          ))}
+          {stillOpen.map((text, index) => (
+            <li className="pb-finding" key={index}>
+              <span className="w-value pb-finding__text">{factsLine(text)}</span>
+            </li>
+          ))}
+          {preflight.findings.filter(({ kind }) => kind !== 'refusal').map((finding) => (
+            <li className="pb-finding" key={finding.id} data-kind={finding.kind}>
+              <span className="w-value pb-finding__text">{finding.message}</span>
+            </li>
+          ))}
+        </ul>
+      </>
+    )
+
   return (
     <div className="pb-view">
       <header className="pb-head">
@@ -897,26 +932,7 @@ function DeskPublishView(props: PublishViewProps) {
         <h2 className="w-view-title pb-preflight__title" id="pb-preflight-title">
           Before you hand off
         </h2>
-        {preflight.findings.length === 0 ? (
-          <p className="w-note pb-preflight__clear">
-            Nothing here would stop the folder being written.
-          </p>
-        ) : (
-          <>
-            <p className="w-note pb-preflight__lead">
-              {preflight.wouldRefuse
-                ? 'Something here would stop the folder being written.'
-                : 'The folder can be written. These are worth knowing first.'}
-            </p>
-            <ul className="pb-findings">
-              {preflight.findings.map((finding) => (
-                <li className="pb-finding" key={finding.id} data-kind={finding.kind}>
-                  <span className="w-value pb-finding__text">{finding.message}</span>
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
+        {StillOpen ? <StillOpen pages={chosenDocuments.length > 0 ? chosenDocuments : [doc]} draw={beforeYouHandOff} /> : beforeYouHandOff([])}
       </section>
 
       {/* THE CHECKLIST YOU CHECK BEFORE YOU HAND OFF (P8 item 1, ADR 0088). InDesign's

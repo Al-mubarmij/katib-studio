@@ -279,35 +279,8 @@
 }
 
 /* ---- Its facts --------------------------------------------------------------------------- */
-.cal-field {
-  inline-size: auto;
-  min-inline-size: 0;
-  max-inline-size: 11rem;
-  color: inherit;
-}
-.cal-field[type='text'] {
-  border-block-end-color: var(--w-line-strong);
-  border-radius: 0;
-}
 .cal-zone {
   max-inline-size: 11rem;
-}
-.cal-worded {
-  display: inline-grid;
-  align-items: center;
-  justify-items: end;
-}
-.cal-worded > * {
-  grid-area: 1 / 1;
-}
-.cal-worded__words {
-  padding-inline: var(--w-space-1);
-  white-space: nowrap;
-  pointer-events: none;
-}
-.cal-worded:not(:focus-within) > .cal-field,
-.cal-worded:focus-within > .cal-worded__words {
-  opacity: 0;
 }
 .cal-title {
   inline-size: 100%;
@@ -324,15 +297,6 @@
   line-clamp: 8;
   text-align: start;
   white-space: pre-wrap;
-}
-/* The field the device's own date picker opens from. */
-.cal-prompt {
-  position: fixed;
-  inline-size: 1px;
-  block-size: 1px;
-  padding: 0;
-  border: 0;
-  opacity: 0;
 }
 
 .cal-turn__button:focus-visible,
@@ -422,13 +386,6 @@
 }
 .cal-row.is-lifted {
   opacity: 0.5;
-}
-.cal-picker-row {
-  justify-content: space-between;
-}
-/* The field has the ring, so the row it is in does not draw another. */
-.phone-item__main.cal-picker-row:has(:focus-visible) {
-  outline: none;
 }
 .cal-dots {
   padding-inline: var(--w-space-2);

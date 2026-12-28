@@ -55,6 +55,8 @@ const ON_DEMAND: readonly { surface: string; module: string; row: string | null 
   { surface: 'the podcast’s parts', module: 'apps/studio/src/pages/editor/podcast/podcastParts.ts', row: "The podcast's parts chunk (gzip, on demand)" },
   // Answers to a page, for every type (ADR 0259 point 3), and joining two sections.
   { surface: 'answers to a page', module: 'apps/studio/src/pages/editor/answers/answerParts.ts', row: 'Answers to a page chunk (gzip, on demand)' },
+  // Catch up's list, for every type (ADR 0259 point 7).
+  { surface: 'Catch up’s list', module: 'apps/studio/src/pages/editor/catchUp/catchUpList.ts', row: "Catch up's list chunk (gzip, on demand)" },
   { surface: 'the pages chosen for one link', module: 'apps/studio/src/pages/editor/answers/SendPages.tsx', row: 'Pages chosen for one link chunk (gzip, on demand)' },
   { surface: 'answers coming home from a link', module: 'apps/studio/src/pages/editor/answers/bringHome.ts', row: 'Answers coming home from a link chunk (gzip, on demand)' },
   { surface: 'joining two sections', module: 'apps/studio/src/features/session/joinSections.ts', row: 'Joining two sections chunk (gzip, on demand)' },
@@ -627,6 +629,11 @@ const PH1_CHUNKS: readonly { row: string; glob: string; module: string; importer
   { row: 'What a post is called and says chunk (gzip, on demand)', glob: 'dist/assets/postSaid-*.js', module: 'apps/studio/src/pages/editor/calendar/postSaid.ts', importer: 'apps/studio/src/pages/editor/calendar/postsToApprove.ts', reach: "from './postSaid'", phone: false },
   { row: 'Who answered a page chunk (gzip, on demand)', glob: 'dist/assets/AnsweredBy-*.js', module: 'apps/studio/src/pages/editor/answers/AnsweredBy.tsx', importer: 'apps/studio/src/pages/editor/calendar/PostFacts.tsx', reach: "import('../answers/AnsweredBy')", phone: false },
   { row: "A sheet's numbers chunk (gzip, on demand)", glob: 'dist/assets/sheetWords-*.js', module: 'apps/studio/src/pages/editor/calendar/sheetWords.ts', importer: 'apps/studio/src/pages/editor/calendar/slidesFile.ts', reach: "from './sheetWords'", phone: false },
+  // What Catch up and the parts there before it take from each other (C9-7, ADR 0259 point 7): a page's
+  // suggestions, open or not, a day in a project's words, and a button that opens a menu.
+  { row: 'Suggestions read from a page chunk (gzip, on demand)', glob: 'dist/assets/suggestions-*.js', module: 'packages/core/src/sharedProject/suggestions.ts', importer: 'apps/studio/src/pages/editor/catchUp/caught.ts', reach: "from '@katib/core/sharedProject/suggestions'", phone: false },
+  { row: 'A day, in the words of a project chunk (gzip, on demand)', glob: 'dist/assets/DayField-*.js', module: 'apps/studio/src/pages/editor/calendar/DayField.tsx', importer: 'apps/studio/src/pages/editor/catchUp/AskFields.tsx', reach: "from '../calendar/DayField'", phone: false },
+  { row: 'A button that opens a menu chunk (gzip, on demand)', glob: 'dist/assets/MenuButton-*.js', module: 'apps/studio/src/pages/editor/typeViews/MenuButton.tsx', importer: 'apps/studio/src/pages/editor/catchUp/AskFields.tsx', reach: "from '../typeViews/MenuButton'", phone: false },
   // The links this device sent, held by the window that sends one and by the answers coming home (C9-5).
   { row: 'The links this device sent chunk (gzip, on demand)', glob: 'dist/assets/sentPages-*.js', module: 'apps/studio/src/pages/editor/publish/sentPages.ts', importer: 'apps/studio/src/pages/editor/answers/bringHome.ts', reach: "from '../publish/sentPages'", phone: false },
 ]
@@ -643,6 +650,8 @@ const CORE_CHUNKS: readonly { row: string; module: string; takes: string; home?:
   // Every place a word stands in a project (C10-6), read by its view and by the act that writes there.
   { row: 'Every place a word stands, and a number with its noun chunk (gzip, on demand)', module: 'projectPlaces', takes: 'finderFor' },
   { row: 'What an answer covers chunk (gzip, on demand)', module: 'answers', takes: 'answersBySection' },
+  // What waits, for whom, and what moved (C9-7), worked out for every surface that shows it.
+  { row: 'What waits, and for whom chunk (gzip, on demand)', module: 'catchUp', takes: 'changedSince' },
   { row: "A sent page's comments on the document chunk (gzip, on demand)", module: 'pageComments', takes: 'pageCommentsOntoDocument' },
   // The sheet somebody posts from (C10-7): core's page and what its script does, and the parts every
   // sheet has; the packs' and the studio's own files of the name are chunks on the first row too.
@@ -929,7 +938,7 @@ describe('the startup path holds only what a writer needs before choosing anythi
     const css = budget.find((entry) => entry.name === 'every CSS file (gzip)')
     const cssPaths = Array.isArray(css?.path) ? css.path : [css?.path]
     expect(cssPaths[0], 'the CSS total must sum every built stylesheet').toBe('dist/assets/*.css')
-    const lateStyles = ["Find in project's styles (gzip, on demand)", 'Send a page, styles (gzip, on demand)', "Answers' styles (gzip, on demand)", "The Calendar's styles (gzip, on demand)", "What types' views share, styles (gzip, on demand)", "The podcast's styles (gzip, on demand)", 'The pane a type shows its own things in, styles (gzip, on demand)', 'A post as its feed draws it, styles (gzip, on demand)', "A post's slides, shots and stories on the page, styles (gzip, on demand)", "A guest in an episode's rows, styles (gzip, on demand)", "The guest's sheet, styles (gzip, on demand)", "The run of show's styles (gzip, on demand)", "A count's styles (gzip, on demand)", 'A count beside the writing, styles (gzip, on demand)', 'A post among others, styles (gzip, on demand)', "The bios of a Campaign's accounts, styles (gzip, on demand)", 'What a post and an account are drawn with, styles (gzip, on demand)', "A post's picture, styles (gzip, on demand)"]
+    const lateStyles = ["Catch up's list, styles (gzip, on demand)", "Whom a comment asks, and the answers' notes, styles (gzip, on demand)", 'A day, in the words of a project, styles (gzip, on demand)', "Find in project's styles (gzip, on demand)", 'Send a page, styles (gzip, on demand)', "Answers' styles (gzip, on demand)", "The Calendar's styles (gzip, on demand)", "What types' views share, styles (gzip, on demand)", "The podcast's styles (gzip, on demand)", 'The pane a type shows its own things in, styles (gzip, on demand)', 'A post as its feed draws it, styles (gzip, on demand)', "A post's slides, shots and stories on the page, styles (gzip, on demand)", "A guest in an episode's rows, styles (gzip, on demand)", "The guest's sheet, styles (gzip, on demand)", "The run of show's styles (gzip, on demand)", "A count's styles (gzip, on demand)", 'A count beside the writing, styles (gzip, on demand)', 'A post among others, styles (gzip, on demand)', "The bios of a Campaign's accounts, styles (gzip, on demand)", 'What a post and an account are drawn with, styles (gzip, on demand)', "A post's picture, styles (gzip, on demand)"]
     const styles = budget.filter(({ name }) => lateStyles.includes(name))
     expect(styles.map(({ limit }) => Boolean(limit))).toEqual(lateStyles.map(() => true))
     const phonePaths = [...(Array.isArray(phone?.path) ? phone.path : [phone?.path]), ...styles.map(({ path }) => path)]

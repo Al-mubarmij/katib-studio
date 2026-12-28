@@ -695,6 +695,37 @@ const FIND_IN_PROJECT: HelpPage = {
   ],
 }
 
+const ASK_AND_CATCH_UP: HelpPage = {
+  id: 'ask-and-catch-up',
+  title: 'Ask somebody, and Catch up',
+  summary: 'A question for one person, by a day, and one list of what waits, for whom, and what others changed.',
+  section: 'The pipeline',
+  keywords: ['question', 'waiting', 'due', 'late', 'deadline', 'remind', 'changed', 'new since', 'mention', 'assign'],
+  blocks: [
+    {
+      kind: 'para',
+      text: 'Write a comment on the words and click Ask somebody under it. For is a person in the project, or the name of anybody else; By is the day you need the answer. A comment you have already left has Ask somebody in its More menu.',
+      phone: 'Write a comment on the words and tap Ask somebody under it. For is a person in the project, or the name of anybody else; By is the day you need the answer. A comment you have already left has Ask somebody in its More menu.',
+    },
+    {
+      kind: 'para',
+      text: 'Catch up is the first row of the project tree. Click a line to go to its words. In a project of your own it is there while a question of yours is open.',
+      phone: 'Catch up is at the top of the project’s screen, and Show all opens the whole list. Tap a line to go to its words. In a project of your own it is there while a question of yours is open.',
+    },
+    {
+      kind: 'facts',
+      items: [
+        { term: 'For you', note: 'Questions somebody asked you, answers to yours, comments that mention you, changes asked for, and suggestions on pages you can edit. The earliest day is first.' },
+        { term: 'From others', note: 'Questions you asked that nobody has answered. Remind sends the person one email about that question, once a day at most. Somebody who is not in the project gets no email.' },
+        { term: 'Changed since', note: 'The pages others changed since you last opened them, with who and when. Compare shows the page as you had it beside what stands now. Only you see when you opened a page.' },
+        { term: 'Holds up', note: 'The pages that cannot be finished without the answer. Set it on the question’s card, or in Properties with the line selected.', phone: { note: 'The pages that cannot be finished without the answer. Set it on the question.' } },
+        { term: 'When it is over', note: 'A reply passes the question back to whoever asked. Resolve takes it off the list. When somebody never answers, write on the question what was decided, and resolve it.' },
+        { term: 'Before you hand off', note: 'Hand off names the open questions and the suggestions on the pages you chose. They do not stop the folder.' },
+      ],
+    },
+  ],
+}
+
 const KEYWORDS: HelpPage = {
   id: 'keywords',
   title: 'Keywords',
@@ -1908,6 +1939,7 @@ export function buildHelpPages(): HelpPage[] {
     BRIEF,
     NAMES_AND_TERMS,
     FIND_IN_PROJECT,
+    ASK_AND_CATCH_UP,
     KEYWORDS,
     packagingPage(),
     deliverablesOverviewPage(),

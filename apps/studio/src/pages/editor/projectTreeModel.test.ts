@@ -875,7 +875,7 @@ describe("a campaign's posts, under its Calendar (ADR 0258)", () => {
   it('opened, it lists the posts, and one with words that wait for Save says so', () => {
     const rows = buildProjectTree(campaign({ expanded: new Set([documentListId(CAMPAIGN_PROJECT_TYPE, 'format.x-post')]), unsaved: new Set(['p3']) }))
     expect(find(rows, 'Post 3')).toMatchObject({ depth: 1, unsaved: true })
-    expect(find(rows, 'Post 4')?.unsaved).toBeUndefined()
+    expect(find(rows, 'Post 4')?.unsaved).toBe(false)
     expect(documentListId(CAMPAIGN_PROJECT_TYPE, 'format.lines')).toBe(DOCUMENTS_ID)
   })
 

@@ -10,7 +10,7 @@
  * The same for a project's record (`readableProjects`), which the project list sorts by
  * `createdAt` and reads `documentIds` of.
  */
-import { partsApproved, documentWordCount, statusOf, type DocumentSummary, type Project, type StudioDocument } from '@katib/core'
+import { asksSomething, partsApproved, documentWordCount, statusOf, type DocumentSummary, type Project, type StudioDocument } from '@katib/core'
 
 export function summarise(doc: StudioDocument): DocumentSummary {
   return {
@@ -32,7 +32,8 @@ export function summarise(doc: StudioDocument): DocumentSummary {
     // Carried for the same reason: an idea names the episode made from it (ADR 0238).
     ...(doc.fromIdea === undefined ? {} : { fromIdea: doc.fromIdea }),
     // Carried for the same reason: the project tree says how much of each page is approved.
-    ...(doc.comments?.length ? { approved: partsApproved(doc) } : {}),
+    // And which pages have a question in them, for Catch up to read (ADR 0259 point 7).
+    ...(doc.comments?.length ? { approved: partsApproved(doc), asks: asksSomething(doc) } : {}),
   }
 }
 

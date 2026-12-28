@@ -1357,6 +1357,12 @@ export async function importKtbIntoLibrary(
         if (creator) held.creator = creator
         else delete held.creator
       }
+      // Nor does a question hold up a page that did not come (ADR 0259 point 7).
+      for (const comment of held.comments ?? []) {
+        const holds = comment.holds?.flatMap((id) => remappedDocuments.get(id)?.documentId ?? [])
+        if (holds?.length) comment.holds = holds
+        else delete comment.holds
+      }
     }
     if (ancestry?.kind === 'short') {
       const source = remappedDocuments.get(ancestry.sourceDocumentId)

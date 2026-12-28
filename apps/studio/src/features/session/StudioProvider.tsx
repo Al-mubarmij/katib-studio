@@ -227,6 +227,7 @@ import {
   type TermRenameResult,
   type Project,
   type RangeComment,
+  type RangeCommentStamp,
   type CommentAuthor,
   type CommentReply,
   type SavedLine,
@@ -463,6 +464,9 @@ export interface PendingComparison {
   /** The page the server kept before somebody's offline changes (C9-1), shown beside
    *  `beforeVersionId`, the page as they had it. */
   serverVersion?: OfflineReview['before']
+  /** The versions as Version history shows them (`VersionView`): a page since this person last
+   *  opened it (C9-7). */
+  view?: unknown
 }
 
 /** A comment a link asked to open on (S-9: a comment email's Reply and Open). */
@@ -509,11 +513,12 @@ export interface StudioValue {
    */
   newFromScript: (targetFormatId: string, sectionId?: string | null) => Promise<void>
   /**
-   * Open the SOURCE of a derived document with the two versions its stale line names
-   * already chosen for comparison — the stale guard's "look at what changed" jump. It
-   * only ever READS: the comparison lens is read-only and this writes nothing anywhere.
+   * Open a document with two of its versions already chosen for comparison: the SOURCE of a
+   * derived document with the two its stale line names, or a page since this person last
+   * opened it (C9-7). It only ever READS: the comparison lens is read-only and this writes
+   * nothing anywhere.
    */
-  compareDerivedSource: (documentId: string, beforeVersionId: string, afterVersionId: string) => Promise<void>
+  showComparison: (asked: PendingComparison) => Promise<void>
   /** The comparison a jump has asked for, until the editor page has opened it. */
   pendingComparison: PendingComparison | null
   clearPendingComparison: () => void
@@ -816,7 +821,7 @@ export interface StudioValue {
   reorderHeldBeat: (beatId: string, toBeatId: string) => void
   removeHeldBeat: (beatId: string) => void
   /** `mentions`: the members of a shared project the text names with `@` (S-9). */
-  addRangeComment: (sectionId: string, start: number, end: number, body: string, mentions?: readonly CommentAuthor[]) => void
+  addRangeComment: (sectionId: string, start: number, end: number, body: string, mentions?: readonly CommentAuthor[], asked?: RangeCommentStamp['asked']) => void
   editRangeComment: (id: string, body: string) => void
   resolveRangeComment: (id: string) => void
   reopenRangeComment: (id: string) => void
@@ -3179,17 +3184,12 @@ export function StudioProvider({
    */
   const [pendingComparison, setPendingComparison] = useState<PendingComparison | null>(null)
   const clearPendingComparison = useCallback(() => setPendingComparison(null), [])
-  const compareDerivedSource = useCallback(
-    async (documentId: string, beforeVersionId: string, afterVersionId: string) => {
-      setPendingComparison({ documentId, beforeVersionId, afterVersionId })
-      if (activeDocRef.current?.id !== documentId) await openDocumentRef.current(documentId)
-    },
-    [],
-  )
-  compareWithPageRef.current = async ({ documentId, versionId, before }: OfflineReview) => {
-    setPendingComparison({ documentId, beforeVersionId: versionId, afterVersionId: null, serverVersion: before })
-    if (activeDocRef.current?.id !== documentId) await openDocumentRef.current(documentId)
-  }
+  const showComparison = useCallback(async (asked: PendingComparison) => {
+    setPendingComparison(asked)
+    if (activeDocRef.current?.id !== asked.documentId) await openDocumentRef.current(asked.documentId)
+  }, [])
+  compareWithPageRef.current = ({ documentId, versionId, before }: OfflineReview) =>
+    showComparison({ documentId, beforeVersionId: versionId, afterVersionId: null, serverVersion: before })
   // A comment a link names (S-9), a pending request for the same reason as the comparison's:
   // the Inspector that shows it is the editor page's own.
   const [pendingComment, setPendingComment] = useState<PendingComment | null>(null)
@@ -4723,7 +4723,7 @@ export function StudioProvider({
     [live],
   )
 
-  const addRangeComment = useCallback((sectionId: string, start: number, end: number, body: string, mentions?: readonly CommentAuthor[]) => {
+  const addRangeComment = useCallback((sectionId: string, start: number, end: number, body: string, mentions?: readonly CommentAuthor[], asked?: RangeCommentStamp['asked']) => {
     const cur = activeDocRef.current
     if (!cur) return
     // A comment carries who wrote it (S-6b, as Google Docs' does): the project's person in a
@@ -4731,7 +4731,7 @@ export function StudioProvider({
     // out; and whom it mentions (S-9).
     const author = live.me(cur.id)
     const next = addRangeCommentPure(cur, sectionId, start, end, body, {
-      commentId: crypto.randomUUID(), anchorId: crypto.randomUUID(), now: nowIso(), ...(author ? { author } : {}),
+      commentId: crypto.randomUUID(), anchorId: crypto.randomUUID(), now: nowIso(), asked, ...(author ? { author } : {}),
       ...(author && mentions && mentions.length > 0 ? { mentions } : {}),
     })
     // Refused without a notice: Insert ▸ Add comment is greyed with its reason until words in
@@ -6671,7 +6671,7 @@ export function StudioProvider({
     promoteShort: promoteShortAction,
     repurposeTargets,
     newFromScript: newFromScriptAction,
-    compareDerivedSource,
+    showComparison,
     pendingComparison,
     clearPendingComparison,
     openComment,

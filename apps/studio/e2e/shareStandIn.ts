@@ -22,6 +22,7 @@ import type { DocTakes, StudioDocument } from '@katib/core'
 import { canvasSchema, PARAGRAPH_BREAK } from '@katib/core/canvasSchema'
 import { buildProjectSeed, may, SHARED_PROJECT_PROTOCOL } from '@katib/core/sharedProject'
 import { admitToProject, handleProjectRequest, PROJECT_HEADERS, type ProjectRoomNamespace } from '../../share/src/projectRoutes'
+import { handleRoomCatchUpRequest } from '../../share/src/catchUpRoutes'
 import { handleRoomDeleteRequest } from '../../share/src/deletedMaterialRoutes'
 import { handleRoomHistoryRequest } from '../../share/src/historyRoutes'
 import { handleRoomFileRequest } from '../../share/src/materialFileRoutes'
@@ -359,6 +360,8 @@ export class ShareStandIn {
     const room = this.room(projectId)
     const history = await handleRoomHistoryRequest(room.core, request)
     if (history) return history
+    const catchUp = await handleRoomCatchUpRequest(room.core, request)
+    if (catchUp) return catchUp
     const file = await handleRoomFileRequest(room.core, request)
     if (file) return file
     const deleted = await handleRoomDeleteRequest(room.core, request)
@@ -501,6 +504,7 @@ export class ShareStandIn {
       newId: () => `invitation-${(this.ids += 1)}`,
       nowMs: () => Date.now(),
       visitors: new D1VisitorLimiter(this.db),
+      catchUp: new D1NoticeStore(this.db),
     }
     return handleProjectRequest(forwarded, url, {
       allowedOrigins: [this.studio],

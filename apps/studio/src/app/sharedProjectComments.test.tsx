@@ -405,6 +405,7 @@ describe.skipIf(!hasSqlite)('the card for each role (the record’s Differences 
     expect(await reasonOf(reply!)).toBe(why)
     expect(moreRows(own)).toEqual([
       { label: 'Edit', disabled: true },
+      { label: 'Ask somebody', disabled: true },
       { label: 'Delete', disabled: true },
       { label: 'Link to comment', disabled: false },
     ])
@@ -421,6 +422,7 @@ describe.skipIf(!hasSqlite)('the card for each role (the record’s Differences 
     expect(await reasonOf(resolve!)).toBe(why)
     expect(moreRows(own)).toEqual([
       { label: 'Edit', disabled: true },
+      { label: 'Ask somebody', disabled: true },
       { label: 'Delete', disabled: true },
       { label: 'Link to comment', disabled: false },
     ])
@@ -435,6 +437,7 @@ describe.skipIf(!hasSqlite)('the card for each role (the record’s Differences 
     expect(cardButton(own, 'Resolve')?.hasAttribute('aria-disabled')).toBe(false)
     expect(moreRows(own)).toEqual([
       { label: 'Edit', disabled: false },
+      { label: 'Ask somebody', disabled: false },
       { label: 'Delete', disabled: false },
       { label: 'Link to comment', disabled: false },
     ])

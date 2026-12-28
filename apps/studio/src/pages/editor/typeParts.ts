@@ -11,7 +11,7 @@
  *
  * ANSWERS TO A PAGE are not one type's, so they join whatever parts the open type has, once there
  * is something to answer (`answers/answerParts.ts`, ADR 0259 point 3; `EditorPage` fetches them). So
- * does Find in project, on its first press (`find/findParts.ts`, ADR 0258 point 13).
+ * does Catch up, with them (`catchUp/catchUpParts.tsx`, point 7), and Find in project, on its first press (`find/findParts.ts`, ADR 0258 point 13).
  *
  * A part is given what a phone's screens are given, so each holds its own phone form.
  */
@@ -27,7 +27,7 @@ import type { PagePicture } from './publish/pagesClient'
 import type { PageToSend } from './publish/SendPageWindow'
 import type { SentPage } from './publish/sentPages'
 import type { useStudio } from '@/features/session/StudioProvider'
-import { isTypeView, type ProjectViewId, type TreePart, type TypeViewId } from './projectTreeModel'
+import { isTypeView, type CatchUpInTree, type ProjectViewId, type TreeRow, type TreePart, type TypeViewId } from './projectTreeModel'
 
 /** What the page lends a type's parts. */
 export interface TypeActs {
@@ -66,6 +66,10 @@ export interface TypeActs {
   sectionMenu: (sectionId: string, button: HTMLElement) => void
   /** The work as it is when a key or a button is pressed. */
   studio: () => ReturnType<typeof useStudio>
+  /** The row Catch up has in the tree, and the pages it marks there. */
+  tellTree: (waiting: CatchUpInTree | null) => void
+  /** The card of a comment or a suggestion on the open page, as a press on its words opens it. */
+  pickComment: (id: string) => void
   /** To the Inspector, on a part, with the caret in the control of this id; on a phone, to the
    *  page of Properties that holds it. */
   showField: (sectionId: string, id: string, page?: TypePage) => void
@@ -229,6 +233,12 @@ export interface TypeParts {
   Material?: ComponentType<{ material: MaterialItem; phone: boolean }>
   /** What the project tree says beside a part of the show's pages, by the part's id. Drawn nowhere. */
   TreeNotes?: ComponentType<{ onNotes: (notes: Readonly<Record<string, string>>) => void }>
+  /** Over the lists of a phone's project screen (`catchUp/CatchUpTop.tsx`); `onOpen` is a press on a
+   *  row of the screen. */
+  Top?: ComponentType<{ onOpen: (row: TreeRow) => void }>
+  /** Under "Before you hand off": what nobody has settled on the pages chosen, a line each
+   *  (`catchUp/StillOpen.tsx`). */
+  StillOpen?: ComponentType<{ pages: readonly StudioDocument[]; draw: (lines: readonly string[]) => ReactNode }>
   /** What is drawn on the page itself. `key` says when to draw again; `direction` is the way the
    *  document's lines run. A commenter's page can be written on, so whether the writing itself may
    *  change is said apart (`canChange`), and `change` makes one undo step of it. */

@@ -1,0 +1,54 @@
+/*
+ * For, By and Holds up (`AskFields.tsx`), in a comment's box and on its card, on the desk and on a
+ * phone. Fetched with them. Warraq tokens and logical properties only.
+ */
+.ask-line {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: center;
+  gap: var(--w-space-1) var(--w-space-2);
+}
+.ask-for {
+  inline-size: 11rem;
+  /* At the row's end in the Inspector, a name in Arabic too. */
+  text-align: right;
+  border-block-end-color: var(--w-line-strong);
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+}
+.ask-line .ask-for {
+  inline-size: 100%;
+  text-align: start;
+}
+.ask-line .cal-worded {
+  justify-self: start;
+  justify-items: start;
+}
+.ask-holds {
+  max-inline-size: 100%;
+  justify-self: start;
+  overflow: hidden;
+}
+.ask-holds > bdi {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ask-said {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.cu-late {
+  color: var(--w-status-warn);
+}
+/* A finger's height, and letters the phone does not zoom in on. */
+@media (pointer: coarse) {
+  .ask-for,
+  .ask-holds {
+    min-block-size: var(--w-touch-target);
+  }
+  .ask-line .ed-insp-number,
+  .ask-line .ed-control {
+    min-block-size: var(--w-touch-target);
+    font-size: 16px;
+  }
+}

@@ -88,6 +88,8 @@ export interface DayWords {
   whole: (day: Day) => string
   /** "14". */
   number: (day: Day) => string
+  /** "Sunday". */
+  named: (day: Day) => string
   /** "Sun"; `letter`, "S". */
   weekday: (day: Day, letter?: boolean) => string
   /** "20:00" in the numerals of the project. */
@@ -115,6 +117,7 @@ export function dayWordsIn(language: string | null | undefined, project: Carrier
     dated: write({ day: 'numeric', month: 'short', year: 'numeric' }),
     whole: write({ day: 'numeric', month: 'long', year: 'numeric' }),
     number: (day) => shown(String(Number(day.slice(8)))),
+    named: write({ weekday: 'long' }),
     weekday: (day, narrow) => (narrow ? letter : short)(day),
     hour: shown,
   }

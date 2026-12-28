@@ -25,6 +25,7 @@ import {
   type Section,
 } from './document'
 import { withAnswer } from './answers'
+import { withQuestion } from './catchUp'
 import { insertPassageIntoSection } from './exactQuotes'
 import {
   addPronunciationTerm,
@@ -239,6 +240,24 @@ describe('serializeKtb → parseKtb round-trip', () => {
     // An answer this studio cannot read opens as the comment it also is.
     expect(validateKtbAggregate(parseKtb(serializeKtb(bad))).documents[0]!.comments!.at(-1)).toMatchObject({ body: 'Bigger' })
     expect(validateKtbAggregate(parseKtb(serializeKtb(bad))).documents[0]!.comments!.at(-1)).not.toHaveProperty('verdict')
+  })
+
+  it('keeps whom a question is for, its day and what it holds up, live and in History, and drops what is not whole (ADR 0259 point 7)', () => {
+    const bundle = makeBundle()
+    bundle.materials = structuredClone(bundle.project.sharedMaterials)
+    const doc = bundle.documents[0]!
+    const first = { ...doc, sections: doc.sections.map((section) => ({ ...section, body: '89 ريالًا في الشهر' })) }
+    const made = addRangeComment(first, first.sections[0]!.id, 0, 2, 'Is it 89?', { commentId: 'q', anchorId: 'q-a', now: '2026-03-04T10:00:00.000Z' })
+    const asked = withQuestion(made, 'q', { for: { id: 'lina', name: 'Lina' }, by: '2026-03-08', holds: ['strings'] })
+    bundle.documents[0] = asked
+    bundle.versions[asked.id]![0]!.snapshot = structuredClone(asked)
+    const parsed = validateKtbAggregate(parseKtb(serializeKtb(bundle)))
+    for (const read of [parsed.documents[0]!, parsed.versions[asked.id]![0]!.snapshot]) expect(read.comments).toEqual(asked.comments)
+    const bad = structuredClone(bundle)
+    Object.assign(bad.documents[0]!.comments![0]!, { for: { name: ' ' }, by: 'Thursday', holds: 'strings' })
+    const [comment] = validateKtbAggregate(parseKtb(serializeKtb(bad))).documents[0]!.comments!
+    expect(comment).toMatchObject({ body: 'Is it 89?' })
+    for (const field of ['for', 'by', 'holds']) expect(comment).not.toHaveProperty(field)
   })
 
   it('preserves and strictly validates durable range comments in live and History documents', () => {

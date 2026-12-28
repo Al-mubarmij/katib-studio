@@ -48,6 +48,8 @@ import { ListGroup, ListRow } from '@/shared/phone/rows'
 import { backTo } from '@/shared/phone/phoneWords'
 import type { TopBarBack } from '@/shared/phone/TopBar'
 import { ProjectLimit } from '@/shared/projectLimit'
+import { factsLine } from '@/shared/FactsDot'
+import { useType } from '../typeParts'
 import { InstrumentScreen } from '../deliverables/phoneInstrument'
 import { exportLabelsFor } from '../deliverables/exportLabels'
 import { useKeptChoice } from './keptChoices'
@@ -200,6 +202,8 @@ export function PhonePublish(props: PhonePublishProps) {
   // Only what would stop the folder (§7.12): the desk's own fuller "worth knowing"
   // list is the desk's; the phone states just the blocking fact, one document's
   // job-scoped finding said once rather than once per document (ADR 0037 §1).
+  // The questions and the suggestions nobody has settled on the pages chosen (ADR 0259 point 7).
+  const StillOpen = useType()?.parts.StillOpen
   const preflight = useMemo(() => {
     const targets = chosenDocuments.length > 0 ? chosenDocuments : [doc]
     const many = targets.length > 1
@@ -369,6 +373,19 @@ export function PhonePublish(props: PhonePublishProps) {
 
   const packageForAnswer = currentPresetId ? (recipe.turnoverPresets ?? []).find((preset) => preset.id === currentPresetId)?.label : '—'
 
+  const beforeYouHandOff = (stillOpen: readonly string[]) =>
+    preflight.length + stillOpen.length > 0 ? (
+      <ListGroup heading="Before you hand off">
+        {preflight.some(({ kind }) => kind === 'refusal') ? <p className="w-note pb-phone__lead">Something here would stop the folder being written.</p> : null}
+        {preflight.map((finding) => (
+          <ListRow key={finding.id} title={finding.message} />
+        ))}
+        {stillOpen.map((text, index) => (
+          <ListRow key={index} title={factsLine(text)} titleText={text} titleWraps />
+        ))}
+      </ListGroup>
+    ) : null
+
   return (
     <InstrumentScreen
       title="Hand off"
@@ -417,14 +434,7 @@ export function PhonePublish(props: PhonePublishProps) {
         </ListGroup>
       ) : null}
 
-      {preflight.length > 0 ? (
-        <ListGroup heading="Before you hand off">
-          {preflight.some(({ kind }) => kind === 'refusal') ? <p className="w-note pb-phone__lead">Something here would stop the folder being written.</p> : null}
-          {preflight.map((finding) => (
-            <ListRow key={finding.id} title={finding.message} />
-          ))}
-        </ListGroup>
-      ) : null}
+      {StillOpen ? <StillOpen pages={chosenDocuments.length > 0 ? chosenDocuments : [doc]} draw={beforeYouHandOff} /> : beforeYouHandOff([])}
 
       {recipe.folders.map((folder) => {
         const items = recipe.items.filter((item) => item.folder === folder.name)

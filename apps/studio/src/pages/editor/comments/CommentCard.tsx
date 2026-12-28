@@ -27,7 +27,7 @@
  * so there is none. A reply edits the same way (row 16: Word's "More comment actions" on a
  * reply). Resolving closes the thread to replies until Re-open (row 15, Steps 7).
  */
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
 import type { CommentAuthor, CommentReply, RangeComment } from '@katib/core'
 import { Bidi, autoDir, cn } from '@katib/ui'
 import { initialOf } from '@/features/account/initialOf'
@@ -46,6 +46,8 @@ import type { MenuBarItem } from '../MenuBar'
 import { MentionField, mentionsIn } from '../MentionField'
 import { replyDraftKey, useCommentDrafts, useDraft } from './commentDrafts'
 import { commentTime, commentWhen } from './commentTime'
+
+const AskedLine = lazy(() => import('../answers/answerParts').then((m) => ({ default: m.AskedLine })))
 
 const NO_ONE: readonly CommentAuthor[] = []
 
@@ -336,12 +338,28 @@ export function useLinkToComment(linkTo: string | null) {
 /** A thread's More (rows 16 to 19): Edit and Delete, greyed with the role's reason, and Link to
  *  comment in a shared project. */
 /** `edit` is null for an answer, which is kept as it was given (ADR 0259 point 3). */
-export function threadRows(limit: string | null, copyLink: (() => void) | null, edit: (() => void) | null, remove: () => void): MenuBarItem[] {
+export function threadRows(limit: string | null, copyLink: (() => void) | null, edit: (() => void) | null, remove: () => void, ask?: () => void): MenuBarItem[] {
   return [
     ...(edit ? [limitedRow('edit', 'Edit', limit, edit)] : []),
+    ...(ask ? [limitedRow('ask', 'Ask somebody', limit, ask)] : []),
     limitedRow('delete', 'Delete', limit, remove),
     ...(copyLink ? [{ kind: 'action' as const, id: 'link', label: 'Link to comment', run: copyLink }] : []),
   ]
+}
+
+/** A question's line under its words, and More's row that gives a comment one (`catchUp/AskFields.tsx`, fetched with the answers). */
+export function useAsk(comment: RangeComment, limit: string | null, open: boolean) {
+  const [asking, setAsking] = useState(false)
+  const asked = Boolean(comment.for || comment.by)
+  return {
+    ask: asked || comment.verdict || comment.state !== 'open' ? undefined : () => setAsking(true),
+    line:
+      asked || asking ? (
+        <Suspense fallback={null}>
+          <AskedLine comment={comment} edits={limit === null && comment.state === 'open' && (open || asking)} focus={asking} />
+        </Suspense>
+      ) : null,
+  }
 }
 
 export interface CommentCardProps {
@@ -380,7 +398,8 @@ export function CommentCard({ comment, picked, onPick, onRelease, replyHere = tr
   const signInFirst = liveWithoutAccount && replyLimit === null
   const [editing, setEditing] = useState(false)
   const { copy, notCopied } = useLinkToComment(linkTo)
-  const more = threadRows(limit, copy, comment.verdict ? null : () => setEditing(true), () => removeRangeComment(comment.id))
+  const { ask, line } = useAsk(comment, limit, picked)
+  const more = threadRows(limit, copy, comment.verdict ? null : () => setEditing(true), () => removeRangeComment(comment.id), ask)
   const replies = comment.replies ?? []
   return (
     <article
@@ -405,6 +424,7 @@ export function CommentCard({ comment, picked, onPick, onRelease, replyHere = tr
         </q>
       )}
       <EditableText body={comment.body} editing={editing} onSave={(text) => editRangeComment(comment.id, text)} onClose={() => setEditing(false)} />
+      {line}
       {replies.length > 0 && (
         <ol className="ed-comment-replies">
           {replies.map((reply) => (

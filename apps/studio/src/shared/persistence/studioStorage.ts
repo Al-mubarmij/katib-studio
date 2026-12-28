@@ -50,7 +50,6 @@ import type { EditorState, Plugin, Transaction } from 'prosemirror-state'
 import type { ProjectRole } from '@katib/core/sharedProject/roles'
 import type { AnonymousAnimal } from '@katib/core/sharedProject/frames'
 import {
-  partsApproved,
   statusOf,
   documentWordCount,
   type CommentAuthor,
@@ -72,6 +71,7 @@ import type { MaterialFileStore } from './materialFilesStore'
 import type { RecordingStore } from './recordingsStore'
 import { shownName } from '../shownName'
 export type { DevicePerson, SharedCopies, SharedCopy, SharedCopyChange, SharedCopyListing } from './sharedCopiesStore'
+import { newestFirst, summarise } from './librarySummaries'
 import { createProjectRepository } from './projectsStore'
 import { type Cut } from './cutsStore'
 import {
@@ -331,6 +331,10 @@ export interface LiveManuscript {
   detach: () => void
   /** Whether the page takes typing: not while Viewing or previewing (S-17). */
   editable: () => boolean
+  /** The page as it stands, suggestions among its words, whether a canvas is on it or not (C9-7). */
+  now: () => EditorState
+  /** The caret somewhere else, by a transaction made from `now`, and the canvas on it follows. */
+  show: (tr: Transaction) => void
 }
 
 /** Google Docs' three modes (S-17, `reference/patterns/suggesting-edits.md` rows 1 to 7). */
@@ -916,23 +920,7 @@ function memoryDocuments(): DocumentRepository {
   const byId = new Map<string, StudioDocument>()
   return {
     list() {
-      const all = [...byId.values()]
-      all.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt) || a.id.localeCompare(b.id))
-      return Promise.resolve(
-        all.map((doc) => ({
-          id: doc.id,
-          title: doc.title,
-          formatId: doc.formatId,
-          status: statusOf(doc),
-          updatedAt: doc.updatedAt,
-          wordCount: documentWordCount(doc),
-          projectId: doc.projectId,
-          ...(doc.ancestry === undefined ? {} : { ancestry: doc.ancestry }),
-          ...(doc.sequenceStep === undefined ? {} : { sequenceStep: doc.sequenceStep }),
-          ...(doc.fromIdea === undefined ? {} : { fromIdea: doc.fromIdea }),
-          ...(doc.comments?.length ? { approved: partsApproved(doc) } : {}),
-        })),
-      )
+      return Promise.resolve([...byId.values()].map(summarise).sort(newestFirst))
     },
     get(id) {
       return Promise.resolve(byId.get(id))

@@ -219,6 +219,19 @@ describe('a shared document\'s version, from the server', () => {
     await expectAxeClean(host)
   })
 
+  it('shows the page as it stands against the version somebody last had, with nothing to restore (C9-7)', async () => {
+    const { doc } = content(true)
+    const start = docToProse(document_('Opening', 'The first line.'))
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response(JSON.stringify({ ...content(false), doc: start.toJSON() as unknown }), { status: 200 }))))
+    render({ entry: { ...entry, key: 'server:0', id: 0, editors: [] }, base: entry, now: canvasSchema.nodeFromJSON(doc) }, { sharedId: 'srv-1' })
+    await settle()
+    expect(fetch).toHaveBeenCalledOnce()
+    expect(added().map((element) => element.textContent).join('')).toContain('Ana wrote this.')
+    expect(host.textContent).toContain(`Changes since ${whenLabel(entry.at)}.`)
+    expect(host.textContent).not.toContain('Restore this version')
+    await expectAxeClean(host)
+  })
+
   it('shows the changes without colours, and says so, when the server no longer keeps whose they were', async () => {
     serve(content(false))
     render({ entry, base: null }, { sharedId: 'srv-1' })

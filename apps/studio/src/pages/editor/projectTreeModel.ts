@@ -196,7 +196,9 @@ export interface TreeRow {
    */
   standing?: string
   /** The page's words wait for Save (ADR 0258 point 7). */
-  unsaved?: true
+  unsaved?: boolean | undefined
+  /** The page, or one in a list that is shut, has something in Catch up. */
+  waits?: boolean | undefined
   /**
    * A short, factual qualifier — a document's format. Never a judgement.
    */
@@ -260,7 +262,15 @@ export interface TreeDocument {
   standing?: string
 }
 
+/** Catch up, as the tree shows it (ADR 0259 point 7): its row, and the pages that have a line in it. */
+export interface CatchUpInTree {
+  row: TreeRow
+  pages: ReadonlySet<string>
+}
+
 export interface ProjectTreeInput {
+  /** Null while it has no row: a project of the writer's own with nothing in it. */
+  catchUp?: CatchUpInTree | null
   /**
    * The project's TYPE — which root nodes it declares, and in what order. The project's
    * NAME is deliberately not an input: the tree roots at the children, so nothing here
@@ -450,9 +460,12 @@ export function buildProjectTree(input: ProjectTreeInput): TreeRow[] {
   const rows: TreeRow[] = []
   const isOpen = (id: string): boolean => input.expanded.has(id)
 
+  const waits = (id: string) => input.catchUp?.pages.has(id)
   const push = (row: TreeRow): void => {
-    rows.push(row.action.kind === 'open-document' && input.unsaved?.has(row.action.documentId) ? { ...row, unsaved: true } : row)
+    const page = row.action.kind === 'open-document' && row.action.documentId
+    rows.push(page ? { ...row, unsaved: input.unsaved?.has(page), waits: waits(page) } : row)
   }
+  if (input.catchUp) rows.push(input.catchUp.row)
 
   // Straight into the project's own nodes: the tree's top level IS the project's
   // children, and every one of them is visible without a chevron press, because there is
@@ -708,6 +721,7 @@ function pushDocuments(
     action: view ? { kind: 'open-view', view } : { kind: 'branch' },
     expandable: true,
     count: countOf(documents.length),
+    waits: !isOpen(listId) && documents.some(({ id }) => input.catchUp?.pages.has(id)),
     // A list that is shut stands for the document open in it (`ProjectDocumentsNode.shut`).
     ...(view ? { current: input.activeView === view || (input.activeView === null && !isOpen(listId) && documents.some(({ id }) => id === input.activeDocumentId)) } : {}),
   })

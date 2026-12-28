@@ -1,0 +1,134 @@
+/**
+ * EACH LINE OF CATCH UP, IN WORDS (ADR 0259 point 7): who, what, where and by when, to somebody who has
+ * just come in. The day of a question is in the project's words and numerals, by the project's clock;
+ * when something happened is in the studio's (`shared/when.ts`).
+ */
+import { chromeCount, isolateAuto, partTitle, type RangeComment, type StudioDocument } from '@katib/core'
+import { daysBetween, type PageChanged, type Waiting } from '@katib/core/catchUp'
+import type { Day, DayWords } from '@katib/core/posts'
+import type { PageSuggestion } from '@katib/core/sharedProject/suggestions'
+import { formatFor } from '@katib/packs'
+import { DAY, DAY_AND_TIME, TIME, when } from '@/shared/when'
+
+/** What the words need to know of the project. */
+export interface Told {
+  pages: ReadonlyMap<string, StudioDocument>
+  days: DayWords
+  /** Today by the project's clock. */
+  today: Day
+}
+
+export interface Line {
+  key: string
+  pageId: string
+  title: string
+  /** The title is somebody's own words, to run the way they do. */
+  typed: boolean
+  facts: readonly string[]
+  /** The day it is wanted by, or when it happened. */
+  at: string
+  /** The same without its hour, for a phone. */
+  short: string
+  late: boolean
+}
+
+/** An account that has none, in Version history's words. */
+const DELETED = 'A deleted account'
+export const titleOf = (page: StudioDocument | undefined) => page?.title.trim() || 'Untitled'
+const plural = (count: number, one: string) => `${chromeCount(count)} ${one}${count === 1 ? '' : 's'}`
+const quoted = (words: string) => `“${isolateAuto(words.trim() || words)}”`
+/** Names in a sentence: "Lina", "Lina and Sami", "Lina, Sami and Hala". */
+const listed = (names: readonly string[]) => {
+  const all = names.map((name) => isolateAuto(name))
+  return all.length < 2 ? (all[0] ?? '') : `${all.slice(0, -1).join(', ')} and ${all.at(-1)}`
+}
+
+/** "by today", "by Thursday", "by Dec 20", or "3 days late". */
+export function dueWords(by: Day, { days, today }: Pick<Told, 'days' | 'today'>): { text: string; late: boolean } {
+  const left = daysBetween(today, by)
+  if (left < 0) return { text: `${plural(-left, 'day')} late`, late: true }
+  const day = left === 0 ? 'today' : left === 1 ? 'tomorrow' : isolateAuto(left < 7 ? days.named(by) : days.short(by))
+  return { text: `by ${day}`, late: false }
+}
+
+/** "10:20 AM", "yesterday, 9:10 PM", "Friday, 10:20 AM" or "Dec 3, 10:20 AM", and the day alone. */
+export function momentWords(at: string | number, now = new Date()): { at: string; short: string } {
+  const date = new Date(at)
+  const midnight = (of: Date) => new Date(of.getFullYear(), of.getMonth(), of.getDate()).getTime()
+  const ago = Math.round((midnight(now) - midnight(date)) / 86_400_000)
+  const time = when(date, TIME)
+  if (ago <= 0) return { at: time, short: time }
+  if (ago < 7) {
+    const day = ago === 1 ? 'yesterday' : when(date, { weekday: 'long' })
+    return { at: `${day}, ${time}`, short: day }
+  }
+  return { at: when(date, DAY_AND_TIME), short: when(date, DAY) }
+}
+
+/** The page, and the part of it where the page has more than one. */
+function placeOf(pageId: string, sectionId: string | null, { pages }: Told): string[] {
+  const page = pages.get(pageId)
+  const section = page && page.sections.length > 1 && page.sections.find(({ id }) => id === sectionId)
+  const part = section && partTitle(section, page.sections, formatFor(page.formatId))
+  return [titleOf(page), ...(part ? [part] : [])]
+}
+
+/** "holds up Strings and Page", of the pages still there. */
+export function heldUp({ holds }: Pick<RangeComment, 'holds'>, pages: Told['pages']): string | null {
+  const names = (holds ?? []).flatMap((id) => (pages.has(id) ? [titleOf(pages.get(id))] : []))
+  return names.length > 0 ? `holds up ${listed(names)}` : null
+}
+
+export const suggestsWords = ({ name, added, removed }: Pick<PageSuggestion, 'name' | 'added' | 'removed'>): string => {
+  const who = isolateAuto(name || DELETED)
+  if (added.trim() && removed.trim()) return `${who} suggests ${quoted(added)} for ${quoted(removed)}`
+  return added.trim() ? `${who} suggests adding ${quoted(added)}` : `${who} suggests taking out ${quoted(removed)}`
+}
+
+const nameOf = (person: { name: string } | undefined) => isolateAuto(person?.name || DELETED)
+
+export function lineOf(waiting: Waiting, told: Told, mine: boolean): Line {
+  const { key, pageId } = waiting
+  const line = { key, pageId, late: false }
+  if (waiting.kind === 'suggestion')
+    return { ...line, title: suggestsWords(waiting.suggestion), typed: false, facts: placeOf(pageId, waiting.suggestion.sectionId, told), ...momentWords(waiting.at) }
+  const { comment } = waiting
+  const whole = comment.verdict?.whole === true || comment.anchor.sectionId === ''
+  const place = placeOf(pageId, whole ? null : comment.anchor.sectionId, told)
+  if (waiting.kind === 'mention') return { ...line, title: waiting.text, typed: true, facts: [`${nameOf(waiting)} mentioned you`, ...place], ...momentWords(waiting.at) }
+  if (waiting.kind === 'change')
+    return comment.body.trim()
+      ? { ...line, title: comment.body, typed: true, facts: [`${nameOf(comment.author)} asks for a change`, ...place], ...momentWords(waiting.at) }
+      : { ...line, title: `${nameOf(comment.author)} asks for a change`, typed: false, facts: place, ...momentWords(waiting.at) }
+  const { said } = waiting
+  const base = { ...line, title: comment.body, typed: true }
+  if (said) {
+    const answer = said.verdict === 'approved' ? 'approved it' : said.verdict === 'change' ? 'asked for a change' : `answered ${quoted(said.text)}`
+    return { ...base, facts: [`${nameOf(said)} ${answer}`, ...place], ...momentWords(said.at) }
+  }
+  const holds = heldUp(comment, told.pages)
+  const who = !mine ? comment.for && isolateAuto(comment.for.name) : comment.for && comment.author && comment.for.id !== comment.author.id ? `${nameOf(comment.author)} asks` : null
+  const { text, late } = comment.by ? dueWords(comment.by, told) : { text: '', late: false }
+  return { ...base, facts: [...(who ? [who] : []), ...place, ...(holds ? [holds] : [])], at: text, short: text, late }
+}
+
+/** What others did on a page: "Changed by Lina and Sami", "2 comments by Hala", "Approved by Tareq". */
+export function changedLine({ pageId, at, wrote, comments, answers }: PageChanged, told: Told): Line {
+  const by = (said: string) => answers.flatMap((one) => (one.said === said ? [one.name] : []))
+  const approved = by('approved')
+  const asked = by('change')
+  return {
+    key: `changed ${pageId}`,
+    pageId,
+    title: titleOf(told.pages.get(pageId)),
+    typed: true,
+    facts: [
+      ...(wrote.length > 0 ? [`Changed by ${listed(wrote.map((name) => name || DELETED))}`] : []),
+      ...(approved.length > 0 ? [`Approved by ${listed(approved)}`] : []),
+      ...(asked.length > 0 ? [`Change asked for by ${listed(asked)}`] : []),
+      ...comments.map(({ name, count }) => `${plural(count, 'comment')} by ${isolateAuto(name)}`),
+    ],
+    ...momentWords(at),
+    late: false,
+  }
+}

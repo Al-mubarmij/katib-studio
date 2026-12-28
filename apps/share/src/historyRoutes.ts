@@ -218,7 +218,7 @@ async function peopleFor(deps: HistoryRouteDeps, colors: unknown): Promise<Histo
 }
 
 /** The one id every visitor without an account has in a page of history (S-13). */
-const ANONYMOUS_EDITORS = `${SIGNED_OUT_ID_PREFIX}all`
+export const ANONYMOUS_EDITORS = `${SIGNED_OUT_ID_PREFIX}all`
 
 /**
  * The object's answer with every id of someone without an account (`isSignedOutUserId`) made one:

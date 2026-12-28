@@ -16,6 +16,7 @@
  * with it, whoever wrote it (`projectRoom.ts`, `keepNotice`).
  *
  * WHO IS EMAILED, for each comment or reply, among the people who have access to the project now:
+ *  - the person a new question is for (C9-7), as one it mentions;
  *  - a person it mentions;
  *  - for a reply, whoever wrote the comment and everyone who replied to it before;
  *  - for a new comment, everyone in the project who chose "All comments", whatever their role:
@@ -40,6 +41,7 @@ import {
   type RecordProperties,
   type RecordState,
 } from '@katib/core/sharedProject'
+import { isDay } from '@katib/core/posts'
 import { pageSuggestions } from '@katib/core/sharedProject/suggestions'
 import type { CommentEmailReason } from './sharingEmails'
 import type { NoticeSetting } from './noticeSettings'
@@ -62,6 +64,10 @@ export interface CommentNotice {
   text: string
   /** The people it mentions, by account id. */
   mentions: string[]
+  /** For a question (C9-7): whom it is for, by account id, and the day it is wanted by. A notice kept
+   *  before it has neither. */
+  asked: string | null
+  by: string | null
   /** For a reply: who wrote the comment and each reply before it, by account id. */
   participants: string[]
   /** For a reply: the comment it answers, shown above the reply as Google's email shows the
@@ -92,7 +98,8 @@ export function readCommentNotice(value: unknown): CommentNotice | null {
   if (typeof commentId !== 'string' || (replyId !== null && typeof replyId !== 'string')) return null
   if (typeof authorId !== 'string' || typeof authorName !== 'string' || typeof quote !== 'string' || typeof text !== 'string') return null
   if (!isStringList(mentions) || !isStringList(participants) || typeof at !== 'number') return null
-  return { kind, commentId, replyId, authorId, authorName, quote, text, mentions, participants, thread: readThread(value.thread), at }
+  const asked = typeof value.asked === 'string' ? value.asked : null
+  return { kind, commentId, replyId, authorId, authorName, quote, text, mentions, asked, by: isDay(value.by) ? value.by : null, participants, thread: readThread(value.thread), at }
 }
 
 /** The account ids of the people a comment or a reply names in `mentions`. */
@@ -134,7 +141,7 @@ export function commentNoticesFor(
   const notices: CommentNotice[] = []
   if (before === undefined) {
     if (op.op !== 'create' || current?.deleted || commentAuthorId(op.properties) !== sender.userId) return []
-    const { id, body } = op.properties
+    const { id, body, for: person, by } = op.properties
     if (typeof id !== 'string' || typeof body !== 'string') return []
     notices.push({
       kind: 'comment',
@@ -145,6 +152,8 @@ export function commentNoticesFor(
       quote: quoteOf(op.properties),
       text: body,
       mentions: mentionIds(op.properties.mentions),
+      asked: isPlainObject(person) && typeof person.id === 'string' ? person.id : null,
+      by: isDay(by) ? by : null,
       participants: [],
       thread: null,
       at,
@@ -176,6 +185,8 @@ export function commentNoticesFor(
       quote: quoteOf(before),
       text: value.body,
       mentions: mentionIds(value.mentions),
+      asked: null,
+      by: null,
       participants,
       thread: { authorName: authorNameOf(before), text: typeof before.body === 'string' ? before.body : '' },
       at,
@@ -204,6 +215,8 @@ export function suggestionNoticesFor(before: PMNode, after: PMNode, sender: { us
       quote: one.removed,
       text: one.added,
       mentions: [],
+      asked: null,
+      by: null,
       participants: [],
       thread: null,
       at,
@@ -220,7 +233,7 @@ export interface NoticeAudience {
 
 /**
  * Who gets an email about one comment or reply, and why (see the file head): the strongest
- * reason for each reader, a mention before a reply before a new comment.
+ * reason for each reader, a question before a mention before a reply before a new comment.
  */
 export function recipientsOf(notice: CommentNotice, audience: NoticeAudience): Map<string, CommentEmailReason> {
   const out = new Map<string, CommentEmailReason>()
@@ -232,6 +245,7 @@ export function recipientsOf(notice: CommentNotice, audience: NoticeAudience): M
     if (reason === 'comment' && choice !== 'all') return
     out.set(userId, reason)
   }
+  if (notice.asked !== null) consider(notice.asked, 'question')
   for (const userId of notice.mentions) consider(userId, 'mention')
   if (notice.kind === 'reply') for (const userId of notice.participants) consider(userId, 'reply')
   if (notice.kind === 'comment') for (const userId of audience.members.keys()) consider(userId, 'comment')

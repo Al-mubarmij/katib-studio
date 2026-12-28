@@ -10,7 +10,7 @@
  * What is held is held for as long as the studio is open, by the page's own id.
  */
 import { useEffect, useMemo, useSyncExternalStore } from 'react'
-import { projectIdOf, type StudioDocument } from '@katib/core'
+import { projectIdOf, type DocumentSummary, type StudioDocument } from '@katib/core'
 import { errorNotice } from '@/features/session/notice'
 import { useStudio } from '@/features/session/StudioProvider'
 import { useStudioStorage } from '@/shared/persistence/studioStorage'
@@ -33,9 +33,9 @@ const listen = (tell: () => void) => {
   return () => void listeners.delete(tell)
 }
 
-/** The pages `wanted` answers yes to by their Format, in the project's order. `wanted` is a function
+/** The pages `wanted` answers yes to, by their Format or their row, in the project's order. `wanted` is a function
  *  that stays the same from one drawing to the next. */
-export function useHeldPages(wanted: (formatId: string) => boolean) {
+export function useHeldPages(wanted: (formatId: string, row: DocumentSummary) => boolean) {
   const { documents, activeDocument, activeProject, readDocument, changeDocument, showNotice } = useStudio()
   const now = useSyncExternalStore(listen, () => turn)
   const projectId = activeProject?.id ?? null
@@ -44,7 +44,7 @@ export function useHeldPages(wanted: (formatId: string) => boolean) {
 
   const rows = useMemo(() => {
     const place = (id: string) => (order?.indexOf(id) ?? -1) >>> 0
-    return documents.filter((doc) => projectIdOf(doc) === projectId && wanted(doc.formatId)).sort((a, b) => place(a.id) - place(b.id))
+    return documents.filter((doc) => projectIdOf(doc) === projectId && wanted(doc.formatId, doc)).sort((a, b) => place(a.id) - place(b.id))
   }, [documents, order, projectId, wanted])
 
   const stale = rows.filter((row) => row.id !== openId && !saving.has(row.id) && kept.get(row.id)?.at !== row.updatedAt)

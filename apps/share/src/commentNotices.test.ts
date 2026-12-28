@@ -43,6 +43,8 @@ function notice(extra: Partial<CommentNotice> = {}): CommentNotice {
     quote: 'the opening line',
     text: 'Check this',
     mentions: [],
+    asked: null,
+    by: null,
     participants: [],
     thread: null,
     at: AT,
@@ -67,6 +69,14 @@ describe('what a change adds (S-9)', () => {
     const [found, ...rest] = commentNoticesFor(create(comment({ mentions: [ben, ben] })), undefined, { userId: 'ana', name: 'Ana' }, AT)
     expect(rest).toEqual([])
     expect(found).toEqual(notice({ mentions: ['ben'] }))
+  })
+
+  it('a question, with whom it is for and its day (C9-7), and no email about one changed later', () => {
+    const asked = comment({ for: ben, by: '2026-12-20' })
+    expect(commentNoticesFor(create(asked), undefined, { userId: 'ana', name: 'Ana' }, AT)).toEqual([notice({ asked: 'ben', by: '2026-12-20' })])
+    // Somebody outside the project is a name alone, and a day that is no day is none.
+    expect(commentNoticesFor(create(comment({ for: { name: 'Yusuf' }, by: 'Thursday' })), undefined, { userId: 'ana', name: 'Ana' }, AT)).toEqual([notice()])
+    expect(commentNoticesFor(set({ for: ben }), live(comment()), { userId: 'ana', name: 'Ana' }, AT)).toEqual([])
   })
 
   it('not a comment that comes back in someone else\'s name or nobody\'s, or one deleted before', () => {
@@ -97,7 +107,7 @@ describe('what a change adds (S-9)', () => {
     expect(readCommentNotice(JSON.parse(JSON.stringify(notice())))).toEqual(notice())
     const replying = notice({ kind: 'reply', replyId: 'r1', thread: { authorName: 'Ana', text: 'Check this' } })
     expect(readCommentNotice(JSON.parse(JSON.stringify(replying)))).toEqual(replying)
-    const { thread: _thread, ...older } = replying
+    const { thread: _thread, asked: _asked, by: _by, ...older } = replying
     expect(readCommentNotice(older)).toEqual({ ...replying, thread: null })
     expect(readCommentNotice({ ...notice(), mentions: [1] })).toBeNull()
     expect(readCommentNotice('x')).toBeNull()
@@ -115,6 +125,11 @@ describe('who is emailed (S-9)', () => {
     // The default, "Replies and mentions", and "None": nothing for a comment that is neither.
     expect(recipientsOf(notice(), audience(people)).size).toBe(0)
     expect(recipientsOf(notice(), audience(people, { own: 'none', ed: 'replies' })).size).toBe(0)
+  })
+
+  it('a question: the person it is for, as one mentioned, and the question is the reason (C9-7)', () => {
+    expect([...recipientsOf(notice({ asked: 'ben', mentions: ['ben'] }), audience(people))]).toEqual([['ben', 'question']])
+    expect(recipientsOf(notice({ asked: 'ben' }), audience(people, { ben: 'none' })).size).toBe(0)
   })
 
   it('a mention: the person mentioned, unless they chose "None" or have no access', () => {
@@ -150,9 +165,9 @@ describe('who is emailed (S-9)', () => {
 
 describe('the comment email (S-9, S-15)', () => {
   const item = (
-    reason: 'mention' | 'reply' | 'comment',
+    reason: 'question' | 'mention' | 'reply' | 'comment',
     text = 'Check this',
-    extra: Partial<{ authorName: string; thread: { authorName: string; text: string } | null }> = {},
+    extra: Partial<{ by: string; authorName: string; thread: { authorName: string; text: string } | null }> = {},
   ) => ({
     reason,
     authorName: 'Ana',
@@ -200,6 +215,13 @@ describe('the comment email (S-9, S-15)', () => {
     expect(mention.subject).toBe('Episode 12 - Check this')
     expect(mention.text.startsWith('Ana mentioned you\n')).toBe(true)
     expect(mention.html.indexOf('>Episode 12</a>')).toBeLessThan(mention.html.indexOf('Ana mentioned you'))
+  })
+
+  it('a question: "[name] asked you" with its day, and Remind\'s "is waiting for your answer" (C9-7)', () => {
+    const asked = email('en', [item('question', 'Is it true?', { by: '2026-12-20' })])
+    expect(asked.text).toMatch(/^Ana asked you\n/)
+    expect(asked.text).toContain('Is it true?\nBy Sunday, December 20\nReply: ')
+    expect(email('ar', [item('question', 'هل هذا صحيح؟', { by: '2026-12-20' })]).html).toContain('سألك Ana')
   })
 
   it('a subject is one line, each part shortened with "..." when long', () => {

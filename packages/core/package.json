@@ -7,6 +7,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./answers": "./src/answers.ts",
+    "./catchUp": "./src/catchUp.ts",
     "./pagesTogether": "./src/pagesTogether.ts",
     "./deleteForGood": "./src/deleteForGood.ts",
     "./materialWordsOnPages": "./src/materialWordsOnPages.ts",

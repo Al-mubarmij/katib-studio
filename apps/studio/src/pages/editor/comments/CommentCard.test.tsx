@@ -156,13 +156,45 @@ describe('the card in a writer’s own project', () => {
     expect(studio().activeDocument!.comments![0]!.state).toBe('open')
   })
 
-  it('More holds Edit and Delete, and Link to comment only where there is an address (rows 16 to 19)', async () => {
+  it('More holds Edit, Ask somebody and Delete, and Link to comment only where there is an address (rows 16 to 19)', async () => {
     const { host } = await mount()
     openMore(host)
-    expect(menuRows().map((row) => row.textContent?.trim())).toEqual(['Edit', 'Delete'])
+    expect(menuRows().map((row) => row.textContent?.trim())).toEqual(['Edit', 'Ask somebody', 'Delete'])
     act(() => {
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
     })
+  })
+
+  it('Ask somebody opens For and By, and what is written there stands on the comment (C9-7)', async () => {
+    const { studio, host } = await mount({ picked: true })
+    const comment = () => studio().activeDocument!.comments![0]!
+    openMore(host)
+    await act(async () => {
+      menuRow('Ask somebody')!.click()
+      await import('../answers/answerParts')
+    })
+    const field = (label: string) => {
+      const named = [...host.querySelectorAll('label')].find((one) => one.textContent === label)
+      return host.querySelector<HTMLInputElement>(`[id="${named?.htmlFor}"]`)
+    }
+    await vi.waitFor(() => expect(field('For')).not.toBeNull())
+    expect(document.activeElement).toBe(field('For'))
+    const type = (input: HTMLInputElement, value: string) => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, value)
+      input.dispatchEvent(new InputEvent('input', { bubbles: true }))
+    }
+    act(() => type(field('For')!, ' لينا '))
+    // Nothing is written until the field is left.
+    expect(comment().for).toBeUndefined()
+    act(() => field('For')!.blur())
+    expect(comment()).toMatchObject({ for: { name: 'لينا' }, body: 'first note' })
+    act(() => type(field('By')!, '2027-03-04'))
+    expect(comment().by).toBe('2027-03-04')
+    // It is a question now, so there is nothing to ask again; and it reads back once it is resolved.
+    openMore(host)
+    expect(menuRows().map((row) => row.textContent?.trim())).toEqual(['Edit', 'Delete'])
+    act(() => buttonNamed(host, 'Resolve')!.click())
+    expect(comment()).toMatchObject({ state: 'resolved', for: { name: 'لينا' }, by: '2027-03-04' })
   })
 
   it('Link to comment copies the address (row 19)', async () => {
@@ -170,7 +202,7 @@ describe('the card in a writer’s own project', () => {
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } })
     const { host } = await mount({ linkTo: 'https://app.katibstudio.com/?project=p1&comment=c1' })
     openMore(host)
-    expect(menuRows().map((row) => row.textContent?.trim())).toEqual(['Edit', 'Delete', 'Link to comment'])
+    expect(menuRows().map((row) => row.textContent?.trim())).toEqual(['Edit', 'Ask somebody', 'Delete', 'Link to comment'])
     act(() => menuRow('Link to comment')!.click())
     expect(writeText).toHaveBeenCalledWith('https://app.katibstudio.com/?project=p1&comment=c1')
     delete (navigator as { clipboard?: unknown }).clipboard

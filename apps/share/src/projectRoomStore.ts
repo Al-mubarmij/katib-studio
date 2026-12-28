@@ -45,8 +45,9 @@
  *    finding 12). The first time a project made before it is read, the people in `first_change`
  *    take their old places first, so a kept version keeps the colours it always showed.
  *  - `meta`: the project's id, when it was created, how far the history has been written,
- *    how far it has read the change log for each document, and the name a restore asked for
- *    until its version is written (S-7).
+ *    how far it has read the change log for each document, the name a restore asked for
+ *    until its version is written (S-7), and for a day when a question's person was reminded
+ *    of it (C9-7, `reminded:<comment> <person>`).
  *  - `history` (S-7): one row per version of a document, the index of what went to R2: the
  *    last change it holds (`seq`, its id), when it was written, which manuscript snapshot
  *    and which records snapshot it is (their R2 keys end in `version` and `records_seq`),
@@ -146,6 +147,16 @@ export const PROJECT_ROOM_SQL = {
   getMeta: `SELECT value FROM meta WHERE key = ?`,
   setMeta: `INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
   deleteMeta: `DELETE FROM meta WHERE key = ?`,
+  // C9-7: the questions somebody was reminded of, and when.
+  listReminded: `SELECT substr(key, 10) AS id, CAST(value AS INTEGER) AS at FROM meta WHERE key LIKE 'reminded:%' AND CAST(value AS INTEGER) > ?`,
+  trimReminded: `DELETE FROM meta WHERE key LIKE 'reminded:%' AND CAST(value AS INTEGER) <= ?`,
+  // C9-7: who last wrote in each document after a time, as the change log knows it, and before the
+  // log's first change as the versions do. A record's change names a document only for its time.
+  lastWritten: `SELECT document_id, user_id, MAX(at) AS at FROM change
+    WHERE at > ? AND user_id != ? AND document_id IS NOT NULL AND kind != 'records'
+    GROUP BY document_id, user_id`,
+  firstChangeAt: `SELECT MIN(at) AS at FROM change`,
+  versionsBetween: `SELECT document_id, at, editors FROM history WHERE at > ? AND at < ? ORDER BY at`,
   listDocumentIds: `SELECT id FROM document ORDER BY id`,
   getDocument: `SELECT id, version, checkpoint, checkpoint_version, snapshot_version FROM document WHERE id = ?`,
   insertDocument: `INSERT INTO document (id, version, checkpoint, checkpoint_version, snapshot_version) VALUES (?, ?, ?, ?, -1)`,
@@ -340,6 +351,31 @@ export class ProjectRoomStore {
 
   deleteMeta(key: string): void {
     this.sql.exec(PROJECT_ROOM_SQL.deleteMeta, key)
+  }
+
+  /** Who but this person last wrote in each document since, and when (C9-7). */
+  writtenSince(since: number, exceptUserId: string): { documentId: string; userId: string; at: number }[] {
+    const last = new Map<string, { documentId: string; userId: string; at: number }>()
+    const note = (documentId: string, userId: string, at: number) => {
+      const key = JSON.stringify([documentId, userId])
+      if (userId !== exceptUserId && at > (last.get(key)?.at ?? 0)) last.set(key, { documentId, userId, at })
+    }
+    const first = this.sql.exec<{ at: number | null }>(PROJECT_ROOM_SQL.firstChangeAt)[0]?.at ?? Number.MAX_SAFE_INTEGER
+    // The log is trimmed for size, and each version keeps whose changes it holds.
+    if (first > since)
+      for (const row of this.sql.exec<{ document_id: string; at: number; editors: string }>(PROJECT_ROOM_SQL.versionsBetween, since, first))
+        for (const userId of JSON.parse(row.editors) as string[]) note(row.document_id, userId, row.at)
+    for (const row of this.sql.exec<{ document_id: string; user_id: string; at: number }>(PROJECT_ROOM_SQL.lastWritten, since, exceptUserId)) note(row.document_id, row.user_id, row.at)
+    return [...last.values()]
+  }
+
+  /** The questions somebody was reminded of after a time (C9-7), by the comment and the person. */
+  remindedSince(time: number): Record<string, number> {
+    return Object.fromEntries(this.sql.exec<{ id: string; at: number }>(PROJECT_ROOM_SQL.listReminded, time).map(({ id, at }) => [id, at]))
+  }
+
+  forgetReminded(until: number): void {
+    this.sql.exec(PROJECT_ROOM_SQL.trimReminded, until)
   }
 
   documentIds(): string[] {

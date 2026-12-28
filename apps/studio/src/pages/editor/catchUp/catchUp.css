@@ -1,0 +1,110 @@
+/*
+ * Catch up (ADR 0259 point 7), fetched with it: the lines of the list on the desk, and what its rows on
+ * a phone add to the shared ones. Warraq tokens and logical properties only.
+ */
+.cu-head {
+  margin: 0;
+  padding-block: var(--w-space-4) var(--w-space-2);
+  padding-inline: var(--w-space-2);
+}
+.cu-list {
+  margin: 0;
+  padding: 0;
+  border-block-start: 1px solid var(--w-line-hairline);
+  list-style: none;
+}
+.cu-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 7rem;
+  align-items: center;
+  column-gap: var(--w-space-3);
+  padding-inline: var(--w-space-2);
+  border-block-end: 1px solid var(--w-line-hairline);
+  /* A long list is laid out where it is looked at. */
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 62px;
+}
+.cu-line:hover {
+  background-color: var(--w-surface-sunken);
+}
+.cu-line.is-selected {
+  background-color: var(--w-accent-nile-tint);
+}
+.cu-line > .ed-control {
+  justify-self: end;
+}
+.cu-line__go {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 11rem;
+  gap: var(--w-space-1) var(--w-space-3);
+  padding: 0;
+  padding-block: var(--w-space-3);
+  border: 0;
+  background: none;
+  color: inherit;
+  font-family: inherit;
+  line-height: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.cu-line__go:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: -2px;
+}
+.cu-line__title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: var(--w-text-body-sm);
+  font-weight: var(--w-weight-semibold);
+  overflow-wrap: anywhere;
+}
+.cu-line__at {
+  grid-area: 1 / 2;
+}
+/* As in a phone's row: WebKit would take the line's direction from a name inside it. */
+.cu-line .phone-item__line2 {
+  unicode-bidi: normal;
+}
+.cu-late {
+  color: var(--w-status-warn);
+}
+.cu-words {
+  margin-block: 0 var(--w-space-3);
+  overflow-wrap: anywhere;
+}
+.cu-acts {
+  display: flex;
+  gap: var(--w-space-2);
+  margin-block-start: var(--w-space-3);
+}
+/* Over plain rows on the project's screen, a heading stands where they do. */
+.cu-top .phone-group__heading {
+  padding-inline: var(--w-gutter-phone);
+}
+/* The shared row's end is for an icon, which has room of its own; a button with an edge has none. */
+.cu-phone-row .phone-item__trailing {
+  padding-inline-end: var(--w-gutter-phone);
+}
+@container (max-width: 34rem) {
+  .cu-line__go {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cu-line__at {
+    grid-area: auto;
+  }
+}
+
+@media (pointer: coarse) {
+  .cu-line .ed-control,
+  .cu-acts .ed-control,
+  .cu-phone-row .ed-control {
+    min-block-size: var(--w-touch-target);
+  }
+}
+
+/* ---- press states (ADR 0146; census: app/pressStates.test.ts) ----------- */
+.cu-line__go:active {
+  background-color: var(--w-press-surface);
+}

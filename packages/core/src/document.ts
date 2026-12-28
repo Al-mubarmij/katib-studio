@@ -586,6 +586,25 @@ export interface RangeComment {
   /** The picture the answer is on, by its material. The answer goes with a material deleted for
    *  good (`deleteForGood.ts`). */
   material?: { materialId: string }
+  /**
+   * WHO IS ASKED, AND BY WHEN (ADR 0259 point 7). A comment with either is a question, and waits in
+   * Catch up until it is resolved (`catchUp.ts`). Each is a field of its own, so one person who
+   * gives it another day and one who gives it to somebody else both keep what they did.
+   *
+   * `for` is a member of a shared project by account and name; somebody who is not one is a name
+   * alone.
+   */
+  for?: AskedPerson
+  /** The day it is wanted by, `YYYY-MM-DD`. */
+  by?: string
+  /** The pages that cannot be finished without the answer, by their ids. */
+  holds?: string[]
+}
+
+/** Whom a question is for (`RangeComment.for`). */
+export interface AskedPerson {
+  id?: string
+  name: string
 }
 
 export interface MaterialRangeAnchor extends DurableTextRange {
@@ -1415,6 +1434,8 @@ export interface RangeCommentStamp {
   author?: CommentAuthor
   /** The members the text mentions (`RangeComment.mentions`, S-9); none is left out. */
   mentions?: readonly CommentAuthor[]
+  /** Whom it is asked of, by when and what it holds up (ADR 0259 point 7). */
+  asked?: Pick<RangeComment, 'for' | 'by' | 'holds'>
 }
 
 export interface RangeCommentIntegrityIssue {
@@ -1462,6 +1483,7 @@ export function addRangeComment(
     createdAt: stamp.now,
     updatedAt: stamp.now,
     ...(stamp.author ? { author: { id: stamp.author.id, name: stamp.author.name } } : {}),
+    ...stamp.asked,
   }
   const mentions = mentionList(stamp.mentions)
   if (mentions) comment.mentions = mentions
@@ -1725,6 +1747,10 @@ export function partsApproved(doc: StudioDocument): PartApproval[] | undefined {
   })
   return [...parts, ...[...missed.values()].map(({ title }) => ({ title, yes: false }))]
 }
+
+/** Whether a page may have something for Catch up in a project of the writer's own (`catchUp.ts`): a
+ *  question still open, or a change somebody asked for. */
+export const asksSomething = (doc: StudioDocument): boolean => doc.comments?.some((comment) => comment.state === 'open' && (comment.for || comment.by || comment.verdict?.said === 'change')) === true
 
 /** A short mark of a page's words, the same for the same words in any order. */
 export function pageMark(doc: StudioDocument): string {

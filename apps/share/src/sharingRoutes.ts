@@ -96,6 +96,7 @@ import { API_SECURITY_HEADERS, credentialedCorsHeaders, jsonResponse, preflightR
 import type { InvitationLinks, SessionReader, SignedInPerson } from './auth'
 import type { EmailSender, OutgoingEmail } from './email'
 import { logFailure, logRejections } from './failureLog'
+import type { CatchUpStore } from './catchUpRoutes'
 import { roleOn } from './projectRoles'
 import { shownName, type SharingStore } from './projectsStore'
 import { buildAccessRequestEmail, buildInvitationEmail, buildOwnershipEmail } from './sharingEmails'
@@ -135,6 +136,8 @@ export interface SharingRouteDeps {
   invitationLinks?: InvitationLinks | null
   /** S-13: counts what people without an account ask (`VISITOR_OPENS`); absent, they are told to sign in. */
   visitors?: VisitorLimiter
+  /** C9-7: Catch up's own store (`catchUpRoutes.ts`); absent, its routes answer 404. */
+  catchUp?: CatchUpStore
 }
 
 /** A project's link: the studio, holding the project's id (`?project=`, read at start). */
@@ -722,7 +725,7 @@ async function takeOffServer({ deps, cors }: RouteContext, projectId: string): P
 
 /** `sharing-quota` when `count` more invitations would pass what anyone may send in any 24
  *  hours; `null` when they may. */
-async function limitOfSending(deps: SharingRouteDeps, userId: string, count: number, at: number): Promise<LimitRefusal | null> {
+export async function limitOfSending(deps: SharingRouteDeps, userId: string, count: number, at: number): Promise<LimitRefusal | null> {
   if (count <= 0) return null
   const sent = await deps.store.sentSince(userId, hourOf(at) - 24)
   return sent + count > LIMITS_ON_USE.invitations ? 'sharing-quota' : null

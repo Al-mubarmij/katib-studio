@@ -1,0 +1,53 @@
+/*
+ * A day or an hour, in the device's own picker and the project's words (`DayField.tsx`): the Inspector's
+ * field, a phone's row, and the picker of Move to…. Fetched with it. Warraq tokens and logical
+ * properties only.
+ */
+.cal-field {
+  inline-size: auto;
+  min-inline-size: 0;
+  max-inline-size: 11rem;
+  color: inherit;
+}
+.cal-field[type='text'] {
+  border-block-end-color: var(--w-line-strong);
+  border-radius: 0;
+}
+.cal-worded {
+  display: inline-grid;
+  align-items: center;
+  justify-items: end;
+}
+.cal-worded > * {
+  grid-area: 1 / 1;
+}
+.cal-worded__words {
+  padding-inline: var(--w-space-1);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.cal-worded:not(:focus-within) > .cal-field,
+.cal-worded:focus-within > .cal-worded__words {
+  opacity: 0;
+}
+@media (pointer: coarse) {
+  .cal-worded > .cal-field {
+    min-block-size: var(--w-touch-target);
+  }
+}
+/* The field the device's own date picker opens from. */
+.cal-prompt {
+  position: fixed;
+  inline-size: 1px;
+  block-size: 1px;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+}
+.cal-picker-row {
+  justify-content: space-between;
+}
+/* The field has the ring, so the row it is in does not draw another. */
+.phone-item__main.cal-picker-row:has(:focus-visible) {
+  outline: none;
+}

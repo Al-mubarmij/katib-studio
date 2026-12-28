@@ -49,7 +49,7 @@ function times(count: number): string {
 }
 
 export function LineageLine() {
-  const { activeDocument, documents, versions, openDocument, compareDerivedSource } = useStudio()
+  const { activeDocument, documents, versions, openDocument, showComparison } = useStudio()
   const stamp = activeDocument ? derivedStampOf(activeDocument) : null
   const sourceId = stamp?.sourceDocumentId ?? null
 
@@ -112,11 +112,7 @@ export function LineageLine() {
             type="button"
             className="ed-control ed-lineage__act"
             onClick={() =>
-              void compareDerivedSource(
-                stamp.sourceDocumentId,
-                state.fromVersionId!,
-                state.latestVersionId!,
-              )
+              void showComparison({ documentId: stamp.sourceDocumentId, beforeVersionId: state.fromVersionId!, afterVersionId: state.latestVersionId! })
             }
           >
             See what changed there

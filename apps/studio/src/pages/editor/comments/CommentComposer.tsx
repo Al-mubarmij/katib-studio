@@ -7,6 +7,8 @@
  * posts it, and Ctrl + Enter or ⌘ + Enter does the same (row 7); Cancel closes the box and
  * keeps nothing (row 8); the box opens with the caret in the field (Steps 1). `@` names one
  * of the project's people through the field's own list (row 22; `MentionField.tsx`). Its
+ * "Ask somebody" opens one line, For and By (`patterns/ask-and-catch-up.md`), fetched with its
+ * first press; a comment without them is what it was. The record's
  * Differences: row 4, signed out there is no account, so the box shows no name or
  * picture. The field's name is the act's word, Comment: no source read gives a placeholder
  * (row 5), so there is none.
@@ -16,7 +18,7 @@
  * typing (F4, C-038). Escape closes an empty box and leaves one holding words open, words and
  * all (the record's Differences row for rows 5, 8, 20 and 21).
  */
-import { useRef, type FormEvent, type KeyboardEvent as ReactKeyboardEvent } from 'react'
+import { lazy, Suspense, useRef, type FormEvent, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import type { CommentAuthor } from '@katib/core'
 import { Bidi, autoDir } from '@katib/ui'
 import { initialOf } from '@/features/account/initialOf'
@@ -24,25 +26,39 @@ import { useStudio } from '@/features/session/StudioProvider'
 import { SignInToComment } from '@/features/sharing/react/SignInToComment'
 import { useAutoGrow } from '@/shared/autoGrow'
 import { MentionField, mentionsIn } from '../MentionField'
-import { holdsWords } from './commentDrafts'
+import { holdsWords, useDraft, type CommentDraft, type CommentDrafts } from './commentDrafts'
+
+const AskFields = lazy(() => import('../answers/answerParts').then((m) => ({ default: m.AskFields })))
 
 export interface CommentComposerProps {
-  draft: string
-  /** The people chosen from the field's list so far; the ones still named in the text go with it. */
-  chosen: readonly CommentAuthor[]
-  onDraftChange: (text: string) => void
-  onMention: (person: CommentAuthor) => void
-  onComment: (text: string, mentions: readonly CommentAuthor[]) => void
+  /** What is typed is the page's, kept under this key, so a route out that is not Comment or Cancel
+   *  loses nothing (`commentDrafts.ts`). */
+  drafts: CommentDrafts
+  draftKey: string
+  onComment: (text: string, mentions: readonly CommentAuthor[], asked?: CommentDraft['asked']) => void
   onCancel: () => void
 }
 
-export function CommentComposer({ draft, chosen, onDraftChange, onMention, onComment, onCancel }: CommentComposerProps) {
+export function CommentComposer({ drafts, draftKey, onComment, onCancel }: CommentComposerProps) {
+  const kept = useDraft(drafts, draftKey)
+  const draft = kept?.text ?? ''
+  // The people chosen from the field's list so far; the ones still named in the text go with it.
+  const chosen = kept?.mentions ?? []
+  // Whom it is asked of, by when, once "Ask somebody" has opened its line (ADR 0259 point 7).
+  const asked = kept?.asked
+  const keep = (change: Partial<CommentDraft>) => drafts.set(draftKey, { text: '', mentions: [], ...drafts.get(draftKey), ...change })
+  const cancel = () => {
+    drafts.set(draftKey, null)
+    onCancel()
+  }
   const { liveMe, liveWithoutAccount } = useStudio()
   const fieldRef = useRef<HTMLTextAreaElement>(null)
   useAutoGrow(fieldRef, [draft])
   const post = () => {
     const text = draft.trim()
-    if (text) onComment(text, mentionsIn(text, chosen))
+    if (!text) return
+    drafts.set(draftKey, null)
+    onComment(text, mentionsIn(text, chosen), asked)
   }
   const submit = (event: FormEvent) => {
     event.preventDefault()
@@ -57,7 +73,7 @@ export function CommentComposer({ draft, chosen, onDraftChange, onMention, onCom
       // Comment or Cancel (the record's Differences row for rows 5, 8, 20 and 21). The key is
       // the box's either way, so nothing behind it closes instead.
       event.preventDefault()
-      if (!holdsWords({ text: draft, mentions: chosen })) onCancel()
+      if (!holdsWords({ text: draft, mentions: chosen })) cancel()
     }
   }
   // With no account, the box is "Sign in to comment" and Cancel (S-13; tldraw: the comment
@@ -78,8 +94,13 @@ export function CommentComposer({ draft, chosen, onDraftChange, onMention, onCom
           asked for (Steps 1: "with the caret in the field"). */}
       {liveWithoutAccount ? null : (
         // eslint-disable-next-line jsx-a11y/no-autofocus
-        <MentionField ref={fieldRef} className="ed-input" autoFocus {...autoDir(draft)} aria-label="Comment" value={draft} onValueChange={onDraftChange} onMention={onMention} onKeyDown={onKeyDown} />
+        <MentionField ref={fieldRef} className="ed-input" autoFocus {...autoDir(draft)} aria-label="Comment" value={draft} onValueChange={(text) => keep({ text })} onMention={(person) => keep({ mentions: [...(drafts.get(draftKey)?.mentions ?? []), person] })} onKeyDown={onKeyDown} />
       )}
+      {asked ? (
+        <Suspense fallback={null}>
+          <AskFields asked={asked} onAsk={(next) => keep({ asked: next })} />
+        </Suspense>
+      ) : null}
       <div className="ed-comment-buttons">
         {liveWithoutAccount ? (
           <SignInToComment />
@@ -88,9 +109,14 @@ export function CommentComposer({ draft, chosen, onDraftChange, onMention, onCom
             Comment
           </button>
         )}
-        <button type="button" className="ed-control" onClick={onCancel}>
+        <button type="button" className="ed-control" onClick={cancel}>
           Cancel
         </button>
+        {asked || liveWithoutAccount ? null : (
+          <button type="button" className="ed-control" onClick={() => keep({ asked: chosen[0] ? { for: chosen[0] } : {} })}>
+            Ask somebody
+          </button>
+        )}
       </div>
     </form>
   )

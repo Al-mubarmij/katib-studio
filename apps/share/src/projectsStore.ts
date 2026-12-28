@@ -27,6 +27,7 @@ import {
   type ProjectAccessRow,
   type ProjectRole,
 } from './projectRoles'
+import { PAGES_REMEMBERED, type CatchUpStore } from './catchUpRoutes'
 import type { NoticeDirectory } from './commentNoticeMailer'
 import { DEFAULT_NOTICE_SETTING, isNoticeChoice, type NoticeSetting } from './noticeSettings'
 import { parseEmailLang } from './signInCodeEmail'
@@ -202,6 +203,15 @@ export const PROJECTS_SQL = {
   noticeChoiceOf: `SELECT comments, lang FROM notification_choice WHERE user_id = ?`,
   putNoticeChoice: `INSERT INTO notification_choice (user_id, comments, lang, updated_at) VALUES (?, ?, ?, ?)
     ON CONFLICT (user_id) DO UPDATE SET comments = excluded.comments, lang = excluded.lang, updated_at = excluded.updated_at`,
+  // ---- C9-7: when a member last opened each page (`0013_page_opened.sql`) ----
+  openedBy: `SELECT page_id, at FROM page_opened WHERE project_id = ? AND user_id = ?`,
+  /** A member's alone, and of no more pages than are remembered. */
+  markOpened: `INSERT INTO page_opened (project_id, user_id, page_id, at)
+    SELECT m.project_id, m.user_id, ?, ? FROM project_member m
+    WHERE m.project_id = ? AND m.user_id = ?
+      AND (SELECT COUNT(*) FROM page_opened o WHERE o.project_id = m.project_id AND o.user_id = m.user_id) < ?
+    ON CONFLICT (project_id, user_id, page_id) DO UPDATE SET at = MAX(at, excluded.at)`,
+  pagesOpenedBy: `SELECT project_id, page_id, at FROM page_opened WHERE user_id = ? ORDER BY project_id, at`,
   // ---- G-2: limits on use (`0009_limits.sql`, `limits.ts`) ----
   /** What a person sent in the hours after `?` (the last 24 buckets, with the current one). */
   sentSince: `SELECT COALESCE(SUM(count), 0) AS n FROM sent_by_person WHERE user_id = ? AND hour > ?`,
@@ -298,6 +308,8 @@ export interface AccountExport {
   memberships: AccountExportMembership[]
   invitationsSent: AccountExportInvitation[]
   accessRequests: AccountExportAccessRequest[]
+  /** C9-7: when they last opened each page of the projects they are in. */
+  pagesOpened: { projectId: string; pageId: string; at: number }[]
 }
 
 export interface AccountExportReader {
@@ -371,15 +383,17 @@ export class D1ProjectStore implements ProjectStore {
   }
 
   async exportFor(userId: string): Promise<AccountExport> {
-    const [memberships, invitationsSent, accessRequests] = await Promise.all([
+    const [memberships, invitationsSent, accessRequests, pagesOpened] = await Promise.all([
       this.db.prepare(PROJECTS_SQL.membershipsFor).bind(userId).all<MembershipRow>(),
       this.db.prepare(PROJECTS_SQL.invitationsSentBy).bind(userId).all<InvitationRow>(),
       this.db.prepare(PROJECTS_SQL.accessRequestsBy).bind(userId).all<AccessRequestRow>(),
+      this.db.prepare(PROJECTS_SQL.pagesOpenedBy).bind(userId).all<{ project_id: string; page_id: string; at: number }>(),
     ])
     return {
       memberships: memberships.results.map(rowToMembership),
       invitationsSent: invitationsSent.results.map(rowToInvitation),
       accessRequests: accessRequests.results.map(rowToAccessRequest),
+      pagesOpened: pagesOpened.results.map(({ project_id, page_id, at }) => ({ projectId: project_id, pageId: page_id, at })),
     }
   }
 }
@@ -917,7 +931,7 @@ export interface NoticeChoiceStore {
  * Everything comment emails read from D1 (`commentNotices.ts`): the project and its people, from
  * the sharing store's own queries, and each person's choice.
  */
-export class D1NoticeStore implements NoticeDirectory, NoticeChoiceStore {
+export class D1NoticeStore implements NoticeDirectory, NoticeChoiceStore, CatchUpStore {
   private readonly sharing: D1SharingStore
 
   constructor(private readonly db: D1Database) {
@@ -940,6 +954,15 @@ export class D1NoticeStore implements NoticeDirectory, NoticeChoiceStore {
     const row = await this.db.prepare(PROJECTS_SQL.noticeChoiceOf).bind(userId).first<{ comments: string; lang: string }>()
     if (!row || !isNoticeChoice(row.comments)) return DEFAULT_NOTICE_SETTING
     return { choice: row.comments, lang: parseEmailLang(row.lang) }
+  }
+
+  async openedBy(projectId: string, userId: string): Promise<Record<string, number>> {
+    const rows = await this.db.prepare(PROJECTS_SQL.openedBy).bind(projectId, userId).all<{ page_id: string; at: number }>()
+    return Object.fromEntries(rows.results.map(({ page_id, at }) => [page_id, at]))
+  }
+
+  async markOpened(projectId: string, userId: string, pages: readonly string[], at: number): Promise<void> {
+    await this.db.batch(pages.map((page) => this.db.prepare(PROJECTS_SQL.markOpened).bind(page, at, projectId, userId, PAGES_REMEMBERED)))
   }
 
   async setNoticeSetting(userId: string, setting: NoticeSetting, at: number): Promise<void> {
