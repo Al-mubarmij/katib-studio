@@ -26,6 +26,9 @@ export const rowRoles = ({ role, rows: { across } }: RowSlot): readonly string[]
 export const rowSlotOf = (format: Holder, { role }: Role): RowSlot | undefined =>
   format?.structureTemplate.find((slot): slot is RowSlot => slot.rows !== undefined && rowRoles(slot as RowSlot).includes(role!))
 
+/** Is nobody asked to approve this part (`SectionSlot.unasked`)? */
+export const isUnasked = (format: Holder, { role }: Role): boolean => format?.structureTemplate.some((slot) => slot.role === role && slot.unasked) === true
+
 /** Is this title only the word for its kind, in one of the languages the Format has it in? */
 export const isOnlyItsKind = (title: string, { label, labels }: Pick<SectionSlot, 'label' | 'labels'>): boolean =>
   ['', label, ...Object.values(labels ?? {})].some((word) => word.toLowerCase() === title.trim().toLowerCase())
@@ -51,7 +54,7 @@ export const withRoles = <P extends { title?: string; role?: string }>(parts: re
 /** How much of a page is approved, of how much, as its lists count it: a table's row is one, and is
  *  approved when every part of it that says something is. */
 export function approvedOf(parts: readonly PartApproval[], format: Holder): [approved: number, of: number] {
-  const units = unitsOf(withRoles(parts, format), format).flatMap((unit) => (unit.every(({ yes }) => yes === null) ? [] : [unit.every(({ yes }) => yes !== false)]))
+  const units = unitsOf(withRoles(parts, format).filter((part) => !isUnasked(format, part)), format).flatMap((unit) => (unit.every(({ yes }) => yes === null) ? [] : [unit.every(({ yes }) => yes !== false)]))
   return [units.filter(Boolean).length, units.length]
 }
 

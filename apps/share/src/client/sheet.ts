@@ -1,31 +1,48 @@
 /**
- * A sheet to post from, on its own link (ADR 0258 point 14): what `runPostingSheet` has here that the file
- * has not. Published goes to the server with nobody's name, what others pressed comes back, and an
+ * The two pages a campaign sends, on their own link (ADR 0258 points 3 and 14): what the sheet to post from
+ * and the posts to approve have of the server. What others pressed or answered comes back, and an
  * Update's words are read from the same address, by the browser's own reader, which runs nothing in them.
+ * Published goes with nobody's name; an answer goes with the name typed and a key of its own.
  */
-import type { ShownAnswer } from '@katib/core/handoffPage'
-import { momentOnSheet, runPostingSheet } from '@katib/core/postingSheetPage'
+import { runApprovalSheet, type ApprovalHost } from '@katib/core/approvalSheetPage'
+import type { NewAnswerRequest, ShownAnswer } from '@katib/core/handoffPage'
+import { runPostingSheet } from '@katib/core/postingSheetPage'
+import { followSheet, momentOnSheet, type SheetServer } from '@katib/core/sheetFollow'
 
 const isOver = ({ status }: Response) => status === 404 || status === 410
 
-export function laySheet(token: string): void {
-  const [page, answers] = [`/p/${token}`, `/p/${token}/answers`]
-  runPostingSheet(momentOnSheet, {
-    read: async () => {
-      const response = await fetch(answers, { cache: 'no-store' })
-      return isOver(response) ? 'ended' : response.ok ? ((await response.json()) as { answers: ShownAnswer[]; writtenAt: string | null }) : null
-    },
+const serverOf = (token: string): SheetServer => ({
+  read: async () => {
+    const response = await fetch(`/p/${token}/answers`, { cache: 'no-store' })
+    return isOver(response) ? 'ended' : response.ok ? ((await response.json()) as { answers: ShownAnswer[]; writtenAt: string | null }) : null
+  },
+  page: async () => {
+    const response = await fetch(`/p/${token}?again`, { cache: 'no-store' })
+    return response.ok ? new DOMParser().parseFromString(await response.text(), 'text/html') : null
+  },
+})
+
+const say = (token: string, answer: NewAnswerRequest) =>
+  fetch(`/p/${token}/answers`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(answer) })
+const shownIn = async (response: Response) => ((await response.json()) as { answer: ShownAnswer }).answer
+
+export const laySheet = (token: string): void =>
+  runPostingSheet(momentOnSheet, followSheet, {
+    ...serverOf(token),
     press: async (on, said) => {
-      const response = await fetch(answers, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ on, said, body: '', authorName: '', authorDir: document.dir === 'rtl' ? 'rtl' : 'ltr' }),
-      })
-      return isOver(response) ? 'ended' : response.ok ? ((await response.json()) as { answer: ShownAnswer }).answer : null
-    },
-    page: async () => {
-      const response = await fetch(`${page}?again`, { cache: 'no-store' })
-      return response.ok ? new DOMParser().parseFromString(await response.text(), 'text/html') : null
+      const response = await say(token, { on, said, body: '', authorName: '', authorDir: document.dir === 'rtl' ? 'rtl' : 'ltr' })
+      return isOver(response) ? 'ended' : response.ok ? shownIn(response) : null
     },
   })
-}
+
+/** `laid` puts the comments on its words where they belong, at the start and after an Update; `name` is the
+ *  one typed for a comment, which is an answer's too. */
+export const layApproval = (token: string, page: Pick<ApprovalHost, 'laid' | 'name'>): void =>
+  runApprovalSheet(momentOnSheet, followSheet, {
+    ...serverOf(token),
+    answer: async (answer) => {
+      const response = await say(token, answer)
+      return isOver(response) ? 'ended' : response.ok ? shownIn(response) : response.status < 500 && response.status !== 429 ? 'refused' : null
+    },
+    ...page,
+  })

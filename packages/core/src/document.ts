@@ -688,7 +688,8 @@ export interface StudioDocument {
   /** References a Format.id (resolved via @katib/packs). */
   formatId: string
   status: DocStatus
-  /** The words the page was set to Final with (`statusOf`), by their mark. */
+  /** The words the page was set to Final with (`statusOf`), or a post to a stage that rests on a yes
+   *  (`episodes.ts`), by their mark. */
   finalFor?: string
   sections: Section[]
   /**
@@ -1571,7 +1572,7 @@ export function removeRangeComment(doc: StudioDocument, id: string): StudioDocum
 
 /** A yes stands on the words it holds, not on a place in the page: it is never re-anchored, and a
  *  section removed or cut does not take it along. */
-const isYes = (comment: RangeComment): boolean => comment.verdict?.said === 'approved'
+export const isYes = (comment: RangeComment): boolean => comment.verdict?.said === 'approved'
 
 export const rangeCommentsForSection = (doc: StudioDocument, sectionId: string): RangeComment[] =>
   (doc.comments ?? []).filter((comment) => comment.anchor.sectionId === sectionId && !isYes(comment))
@@ -1675,7 +1676,7 @@ export function partsApproved(doc: StudioDocument): PartApproval[] | undefined {
 }
 
 /** A short mark of a page's words, the same for the same words in any order. */
-function pageMark(doc: StudioDocument): string {
+export function pageMark(doc: StudioDocument): string {
   let a = 7
   let b = 11
   for (const char of writtenSections(doc).map(read).sort().join('\n\n')) {

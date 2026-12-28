@@ -46,6 +46,18 @@ export interface SentSheet {
   was: Record<string, string>
 }
 
+/** The posts of a campaign to approve (ADR 0258 point 15): what Update needs. Every wording a thing has had on
+ *  the page stays in `asks`, so that an answer is always of the words it was given to. */
+export interface SentPosts {
+  projectId: string
+  /** The mark of each thing's words as the page has them, in its order. */
+  at: string[]
+  /** A short mark of all the page says of each. */
+  shown: string[]
+  /** When the server had that. */
+  writtenAt: string
+}
+
 export interface SentPage {
   id: string
   url: string
@@ -63,6 +75,7 @@ export interface SentPage {
   broughtAnswerIds?: string[]
   answerCount?: number
   sheet?: SentSheet
+  posts?: SentPosts
 }
 
 type Stored = Record<string, SentPage[]>
@@ -94,12 +107,14 @@ function readAll(store: KeyValueStore): Stored {
   }
 }
 
-const holds = (page: SentPage, documentId: string) => page.asks?.some((ask) => ask.documentId === documentId) === true
+/** One of a campaign's posts to approve is listed wherever that campaign asks for its links. */
+const holds = (page: SentPage, documentId: string, projectId?: string) => page.asks?.some((ask) => ask.documentId === documentId) === true || (projectId !== undefined && page.posts?.projectId === projectId)
 
-/** The links that hold one document, sent from it or with it from another, newest first. */
-export function readSentPages(store: KeyValueStore, documentId: string): SentPage[] {
+/** The links that hold one document, sent from it or with it from another, newest first; with a project, the
+ *  ones of its posts to approve too. */
+export function readSentPages(store: KeyValueStore, documentId: string, projectId?: string): SentPage[] {
   const { [documentId]: own = [], ...others } = readAll(store)
-  const shared = Object.values(others).flat().filter((page) => holds(page, documentId))
+  const shared = Object.values(others).flat().filter((page) => holds(page, documentId, projectId))
   return shared.length === 0 ? own : [...own, ...shared].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
 }
 
@@ -125,13 +140,13 @@ export function replaceSentPage(store: KeyValueStore, page: SentPage): boolean {
  * and compared. One kept under another document stays there. A document left with none leaves no
  * entry behind.
  */
-export function writeSentPages(store: KeyValueStore, documentId: string, pages: readonly SentPage[]): boolean {
+export function writeSentPages(store: KeyValueStore, documentId: string, pages: readonly SentPage[], projectId?: string): boolean {
   const all = readAll(store)
   const elsewhere = new Set<string>()
   for (const [home, held] of Object.entries(all)) {
     if (home === documentId) continue
     all[home] = held.flatMap((old) => {
-      if (!holds(old, documentId)) return old
+      if (!holds(old, documentId, projectId)) return old
       elsewhere.add(old.id)
       return pages.find(({ id }) => id === old.id) ?? []
     })

@@ -40,6 +40,7 @@ import { FailedLine } from '@/shared/NoticeToast'
 import { useWrites } from '@/shared/projectLimit'
 import { StudioWindow } from '@/shared/StudioWindow'
 import { useInlineConfirm } from '@/shared/useInlineConfirm'
+import type { BroughtHome } from '../answers/bringHome'
 import { readSentPages, writeSentPages, type SentPage } from './sentPages'
 import { DAY_AND_TIME, DAY_AND_YEAR, when as asWhen } from '@/shared/when'
 
@@ -47,6 +48,14 @@ const client = () => import('./pagesClient')
 
 /** The notice that comments came back. */
 const newComments = (count: number) => (count === 1 ? '1 new comment.' : `${count} new comments.`)
+
+/** What the notice says of what came: of pages that are answered, and of comments on any other. */
+const saidOf = async (homes: readonly BroughtHome[], comments: number): Promise<string | null> => {
+  if (homes.length === 0) return comments > 0 ? newComments(comments) : null
+  const { saidHome, together } = await import('../answers/bringHome')
+  const all = together(homes)
+  return saidHome({ ...all, comments: all.comments + comments })
+}
 
 /** Whether the server holds comments on this page that have not come back yet. */
 const waiting = (row: SentPage) => (row.state?.commentCount ?? 0) > row.broughtCommentIds.length
@@ -72,6 +81,8 @@ export interface PageToSend {
   asks?: SentPage['asks']
   /** What the studio keeps of a sheet to post from; when it was written is the server's to say. */
   sheet?: Omit<NonNullable<SentPage['sheet']>, 'writtenAt'>
+  /** The same of the posts to approve. */
+  posts?: Omit<NonNullable<SentPage['posts']>, 'writtenAt'>
 }
 
 export interface SendPageWindowProps {
@@ -79,6 +90,8 @@ export interface SendPageWindowProps {
   onClose: () => void
   /** The document the page is made from; its links are listed. */
   documentId: string
+  /** The project, where its links are listed whichever of its documents is open. */
+  projectId?: string
   /** Null while there is none to send, and a sentence where it cannot be. */
   page: () => PageToSend | string | Promise<PageToSend | string>
   /** What goes on it, chosen over the form, and whether any is. */
@@ -91,7 +104,8 @@ export interface SendPageWindowProps {
   own?: {
     update: (row: SentPage) => Promise<SentPage | string>
     changed: (row: SentPage) => string | undefined
-    home: (row: SentPage) => Promise<{ row: SentPage; said: string | null } | null>
+    /** None where what comes back is answers and comments, which every page's are brought home by. */
+    home?: (row: SentPage) => Promise<{ row: SentPage; said: string | null } | null>
   }
   /** Injected only so a test can say what day it is. */
   now?: () => number
@@ -111,12 +125,13 @@ export function sentFacts(page: SentPage, now: number, changed?: string): string
   const when = hasExpired(page, now) ? 'Expired' : `Expires ${shownDate(page.expiresAt)}`
   const seen = views === 1 ? '1 view' : `${views} views`
   const said = comments === 1 ? '1 comment' : `${comments} comments`
-  if (page.sheet) return [when, seen, ...(page.sheet.writtenAt === page.createdAt ? [] : [`Updated ${asWhen(page.sheet.writtenAt, DAY_AND_TIME)}`]), ...(changed ? [changed] : [])].join(' · ')
-  const answers = page.answerCount ? ` · ${page.answerCount === 1 ? '1 answer' : `${page.answerCount} answers`}` : ''
-  return `${when} · ${seen} · ${said}${answers}`
+  const again = page.sheet ?? page.posts
+  const updated = [...(!again || again.writtenAt === page.createdAt ? [] : [`Updated ${asWhen(again.writtenAt, DAY_AND_TIME)}`]), ...(changed ? [changed] : [])]
+  const answers = page.answerCount ? [page.answerCount === 1 ? '1 answer' : `${page.answerCount} answers`] : []
+  return [when, seen, ...(page.sheet ? [] : [said, ...answers]), ...updated].join(' · ')
 }
 
-export function SendPageWindow({ open, onClose, documentId, page, children, ready = true, expiry = HANDOFF_PAGE_LIMITS.defaultExpiryDays, own, now = Date.now }: SendPageWindowProps) {
+export function SendPageWindow({ open, onClose, documentId, projectId, page, children, ready = true, expiry = HANDOFF_PAGE_LIMITS.defaultExpiryDays, own, now = Date.now }: SendPageWindowProps) {
   const studio = useStudio()
   const { showNotice, activeDocument, applyDocumentOperation } = studio
   const studioRef = useRef(studio)
@@ -129,7 +144,7 @@ export function SendPageWindow({ open, onClose, documentId, page, children, read
     documentRef.current = activeDocument
     studioRef.current = studio
   }, [activeDocument, studio, own])
-  const [sent, setSent] = useState<SentPage[]>(() => readSentPages(viewState, documentId))
+  const [sent, setSent] = useState<SentPage[]>(() => readSentPages(viewState, documentId, projectId))
   const [forWhom, setForWhom] = useState('')
   const [chosenDays, setDays] = useState<number | null>(null)
   const days = chosenDays ?? expiry
@@ -166,9 +181,9 @@ export function SendPageWindow({ open, onClose, documentId, page, children, read
   const keep = useCallback(
     (next: SentPage[]) => {
       setSent(next)
-      writeSentPages(viewState, documentId, next)
+      writeSentPages(viewState, documentId, next, projectId)
     },
-    [viewState, documentId],
+    [viewState, documentId, projectId],
   )
 
   /**
@@ -176,16 +191,16 @@ export function SendPageWindow({ open, onClose, documentId, page, children, read
    * now come back and how many are new; `null` when the server did not answer.
    */
   const bring = useCallback(
-    async (row: SentPage): Promise<{ row: SentPage; added: number; answers?: number; said?: string | null } | null> => {
+    async (row: SentPage): Promise<{ row: SentPage; added: number; home?: BroughtHome; said?: string | null } | null> => {
       if (row.sheet) {
-        const home = limit === null ? await ownRef.current?.home(row) : { row, said: null }
+        const home = limit === null ? await ownRef.current?.home?.(row) : { row, said: null }
         return home ? { ...home, added: 0 } : null
       }
       const doc = documentRef.current
       if (row.asks && limit === null) {
         const { bringHome } = await import('../answers/bringHome')
         const home = await bringHome(row, studioRef.current)
-        return home && { row: home.row, added: home.comments, answers: home.answers }
+        return home && { row: home.row, added: home.comments, home }
       }
       // Someone who may not change the document has nowhere to put them: they stay with the page.
       if (!doc || doc.id !== documentId || limit !== null) return { row, added: 0 }
@@ -204,7 +219,7 @@ export function SendPageWindow({ open, onClose, documentId, page, children, read
     if (!open) return
     setMade(null)
     setFailed(null)
-    const stored = readSentPages(viewState, documentId)
+    const stored = readSentPages(viewState, documentId, projectId)
     setSent(stored)
     if (stored.length === 0) return
     let cancelled = false
@@ -220,7 +235,7 @@ export function SendPageWindow({ open, onClose, documentId, page, children, read
         else if (answer) read.set(row.id, { ...row, state: { openCount: answer.openCount, commentCount: answer.commentCount, checkedAt } })
       })
       let added = 0
-      let answered = 0
+      const homes: BroughtHome[] = []
       const said: string[] = []
       for (const row of read.values()) {
         if (!row || !(row.asks || row.sheet || waiting(row))) continue
@@ -228,24 +243,24 @@ export function SendPageWindow({ open, onClose, documentId, page, children, read
         if (cancelled) return
         if (!brought) continue
         read.set(row.id, brought.row)
-        added += brought.added
-        answered += brought.answers ?? 0
+        added += brought.home ? 0 : brought.added
+        if (brought.home) homes.push(brought.home)
         if (brought.said) said.push(brought.said)
       }
-      const fresh = readSentPages(viewState, documentId)
+      const fresh = readSentPages(viewState, documentId, projectId)
       keep(fresh.flatMap((row) => {
         const update = read.get(row.id)
         if (update === null) return []
         return [update === undefined ? row : { ...update, broughtCommentIds: [...new Set([...row.broughtCommentIds, ...update.broughtCommentIds])] }]
       }))
-      if (answered > 0) showNotice(infoNotice((await import('../answers/bringHome')).saidHome({ answers: answered, comments: added })!))
-      else if (added > 0) showNotice(infoNotice(newComments(added)))
+      const told = await saidOf(homes, added)
+      if (told) showNotice(infoNotice(told))
       if (said.length > 0) showNotice(infoNotice(said.join(' ')))
     })()
     return () => {
       cancelled = true
     }
-  }, [open, viewState, documentId, keep, now, bring, showNotice])
+  }, [open, viewState, documentId, projectId, keep, now, bring, showNotice])
 
   const create = async (event: FormEvent) => {
     event.preventDefault()
@@ -259,7 +274,7 @@ export function SendPageWindow({ open, onClose, documentId, page, children, read
       setFailed({ at: 'create', why: given })
       return
     }
-    const { html, lang, dir, asks, sheet } = given
+    const { html, lang, dir, asks, sheet, posts } = given
     const { createPage } = await client()
     const answer = await createPage({ html, forWhom: name, expiresInDays: days, lang, dir })
     setBusy(false)
@@ -278,8 +293,9 @@ export function SendPageWindow({ open, onClose, documentId, page, children, read
       broughtCommentIds: [],
       ...(asks ? { asks } : {}),
       ...(sheet ? { sheet: { ...sheet, writtenAt: answer.createdAt } } : {}),
+      ...(posts ? { posts: { ...posts, writtenAt: answer.createdAt } } : {}),
     }
-    keep([row, ...readSentPages(viewState, documentId).filter((old) => old.id !== row.id)])
+    keep([row, ...readSentPages(viewState, documentId, projectId).filter((old) => old.id !== row.id)])
     setMade(answer.url)
     setForWhom('')
   }
@@ -292,28 +308,29 @@ export function SendPageWindow({ open, onClose, documentId, page, children, read
     // What came back of it first: the page is made of the work as it then is.
     const brought = await bring(row)
     if (brought) {
-      keep(readSentPages(viewState, documentId).map((old) => (old.id === row.id ? brought.row : old)))
-      if (brought.said) showNotice(infoNotice(brought.said))
+      keep(readSentPages(viewState, documentId, projectId).map((old) => (old.id === row.id ? brought.row : old)))
+      const said = brought.said ?? (await saidOf(brought.home ? [brought.home] : [], 0))
+      if (said) showNotice(infoNotice(said))
     }
     const updated = brought ? await own.update(brought.row) : NOT_UPDATED
     setUpdating(null)
     if (typeof updated === 'string') return setFailed({ at: `row:${row.id}`, why: updated })
-    keep(readSentPages(viewState, documentId).map((old) => (old.id === row.id ? updated : old)))
+    keep(readSentPages(viewState, documentId, projectId).map((old) => (old.id === row.id ? updated : old)))
   }
 
   const remove = async (row: SentPage) => {
     setFailed(null)
     // What readers left comes back before the server lets it go (L-3).
     const brought = await bring(row)
-    if (brought && brought.added > 0) showNotice(infoNotice(newComments(brought.added)))
-    if (brought?.said) showNotice(infoNotice(brought.said))
+    const said = brought && (brought.said ?? (await saidOf(brought.home ? [brought.home] : [], brought.home ? 0 : brought.added)))
+    if (said) showNotice(infoNotice(said))
     const { deletePage } = await client()
     if (!brought || !(await deletePage(row.id, row.ownerKey))) {
-      if (brought) keep(readSentPages(viewState, documentId).map((old) => (old.id === row.id ? { ...old, broughtCommentIds: brought.row.broughtCommentIds } : old)))
+      if (brought) keep(readSentPages(viewState, documentId, projectId).map((old) => (old.id === row.id ? { ...old, broughtCommentIds: brought.row.broughtCommentIds } : old)))
       setFailed({ at: `row:${row.id}`, why: NOT_DELETED })
       return
     }
-    keep(readSentPages(viewState, documentId).filter((old) => old.id !== row.id))
+    keep(readSentPages(viewState, documentId, projectId).filter((old) => old.id !== row.id))
     if (made === row.url) setMade(null)
   }
 
@@ -396,7 +413,7 @@ export function SendPageWindow({ open, onClose, documentId, page, children, read
                   now={today}
                   onCopy={() => copy(row.url, `row:${row.id}`)}
                   onDelete={() => void remove(row)}
-                  {...(own && row.sheet ? { changed: own.changed(row), updating: updating === row.id, onUpdate: () => void update(row) } : {})}
+                  {...(own && (row.sheet || row.posts) ? { changed: own.changed(row), updating: updating === row.id, onUpdate: () => void update(row) } : {})}
                   failed={failedAt(`row:${row.id}`)}
                 />
               ))}

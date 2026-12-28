@@ -183,6 +183,17 @@ describe("the reader's own view", () => {
     expect(await core.addAnswer(token, out)).toEqual({ ok: false, reason: 'too-many' })
   })
 
+  it('takes five hundred answers and no more, and one it has already even then', async () => {
+    const { core } = build()
+    const created = await core.createPage(goodRequest(), 'ip-hash-1', 'https://share.katibstudio.com')
+    if (!created.ok) throw new Error('not made')
+    const token = created.response.url.split('/p/')[1]!
+    const yes = (at: number) => ({ key: `answer-with-a-key-${at}`, on: '1', said: 'approved', body: '', authorName: 'Lina', authorDir: 'ltr' }) as const
+    for (let at = 0; at < 500; at += 1) expect((await core.addAnswer(token, yes(at))).ok).toBe(true)
+    expect(await core.addAnswer(token, yes(500))).toEqual({ ok: false, reason: 'too-many' })
+    expect((await core.addAnswer(token, yes(7))).ok).toBe(true)
+  })
+
   it('refuses a comment past the per-page cap', async () => {
     const { core, store } = build()
     const created = await core.createPage(goodRequest(), 'ip', 'https://share.katibstudio.com')

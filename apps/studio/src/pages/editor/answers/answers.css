@@ -139,23 +139,26 @@
   .an-note .ed-control,
   .an-acts .ed-control,
   .an-row .ed-control,
-  .an-choices label {
+  :is(.an-group, .an-choices) label {
     min-block-size: var(--w-touch-target);
   }
 }
 
 /* ---- What goes in the link ------------------------------------------------------------------ */
+.an-group,
 .an-choices {
   display: flex;
   flex-direction: column;
   gap: var(--w-space-2);
-  max-block-size: 40vh;
   margin: 0;
   padding: 0;
-  overflow-y: auto;
   border: 0;
 }
-.an-choices > legend {
+.an-choices {
+  max-block-size: 40vh;
+  overflow-y: auto;
+}
+:is(.an-group, .an-choices) > legend {
   padding: 0;
   margin-block-end: var(--w-space-1);
 }

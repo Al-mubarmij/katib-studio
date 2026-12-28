@@ -15,7 +15,7 @@
  */
 import { useMemo } from 'react'
 import { isolateAuto, type Format, type StudioDocument } from '@katib/core'
-import { stageOf } from '@katib/core/episodes'
+import { stageOf, withStageChosen } from '@katib/core/episodes'
 import {
   dayNotesOf,
   dayOf,
@@ -201,7 +201,7 @@ export const actsOn = (month: Month, { id, doc }: Pick<Post, 'id' | 'doc'>) => (
   day: (day: Day | null) => month.move(id, day, { quiet: true }),
   hour: (hour: string | null) => month.change(id, (cur) => setHour(cur, hour), 'hour'),
   idea: (idea: string | null) => month.change(id, (cur) => withIdea(cur, idea, month.ideas)),
-  stage: (stage: string) => month.change(id, (cur) => setPostStage(cur, stage, POST_STAGES)),
+  stage: (stage: string) => month.change(id, (cur) => withStageChosen(setPostStage(cur, stage, POST_STAGES), POST_STAGES)),
   makes: (makes: string) => month.change(id, (cur) => setMakes(cur, makes), 'makes'),
   pinned: (pinned: boolean) => month.change(id, (cur) => setPinned(cur, pinned)),
   typed: { title: doc.title, makes: makesOf(doc) },

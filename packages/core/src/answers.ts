@@ -28,7 +28,7 @@ import {
   type Verdict,
 } from './document'
 import type { PageAnswer } from './handoffPage'
-import { isOnlyItsKind, rowSlotOf, unitsOf, withRoles } from './numberedRows'
+import { isOnlyItsKind, isUnasked, rowSlotOf, unitsOf, withRoles } from './numberedRows'
 import { pageAuthorId, pageCommentId, type SentPageOrigin } from './pageComments'
 import { captureDurableTextRange } from './textRange'
 import type { Format } from './types'
@@ -174,7 +174,7 @@ export interface Answerer {
 
 /** The parts of a page there is something to answer in, as its lists count them: a table's row is one. */
 export const writtenUnits = (doc: StudioDocument, format?: Holder): Section[][] => {
-  const written = new Set(writtenSections(doc))
+  const written = new Set(writtenSections(doc).filter((part) => !isUnasked(format ?? null, part)))
   return unitsOf(doc.sections, format).flatMap((unit) => (unit.some((part) => written.has(part)) ? [unit.filter((part) => written.has(part))] : []))
 }
 
@@ -203,15 +203,15 @@ export interface SectionAnswers {
   section: Section
   /** Each person's answer to it, the last first. */
   answers: Standing[]
-  /** The page was approved whole, and this section came after. */
+  /** The page was approved whole, and this section came after; never one nobody is asked about. */
   addedSince: boolean
 }
 
-export function answersBySection(doc: StudioDocument): SectionAnswers[] {
+export function answersBySection(doc: StudioDocument, format?: Holder): SectionAnswers[] {
   const wholes = (doc.comments ?? []).filter(({ verdict }) => verdict?.said === 'approved' && verdict.whole)
   return writtenSections(doc).map((section) => {
     const answers = [...answersTo(doc, section).values()].sort((a, b) => b.comment.createdAt.localeCompare(a.comment.createdAt))
-    return { section, answers, addedSince: answers.length === 0 && wholes.length > 0 }
+    return { section, answers, addedSince: answers.length === 0 && wholes.length > 0 && !isUnasked(format, section) }
   })
 }
 

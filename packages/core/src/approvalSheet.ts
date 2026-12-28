@@ -1,0 +1,170 @@
+/**
+ * Katib core: THE POSTS SOMEBODY APPROVES (ADR 0258 point 15): each post of a campaign on its day, as its
+ * readers will see it, with an answer of its own, on a page read on a phone by a person with no account.
+ * Its page is the posting sheet's own (`sheetOnALink.ts`), and what it does is `approvalSheetPage.ts`'s.
+ *
+ * WHAT LEAVES IS WHAT IS IN `ApprovalSheet`, and nothing is added here: the words of the post, in the parts
+ * a reader meets them, and where it goes and when. The Brief, a note, a meaning written for the designer,
+ * a comment of the team and a post that was not chosen are in no field of it.
+ *
+ * WHICH WORDS WERE ANSWERED. Each post has a mark, "7", and each wording of it that was sent has one of its
+ * own, "7.2" for the second. An answer says which wording it was given to (`Asked`), so a yes to words
+ * that have changed since is known for one by the page and by the studio alike, and words put back have
+ * their yes again.
+ *
+ * Drawn from `reference/social-media-in-the-campaign-2026-12-26/08-an-answer-on-each-post.png`. Fetched
+ * with the window that sends it, never at the start (ADR 0129). Pure.
+ */
+import type { Asked } from './answers'
+import { sameWords, type Covered } from './document'
+import { escapeHtml } from './export'
+import { toNumerals, type NumeralSystem } from './numerals'
+import { linkDigits, linkPage, textAttrs } from './sheetOnALink'
+import { aboutLine, sheetWords, type SheetLanguage } from './sheetPage'
+
+/** A part's words, by the part's own id, so that some of them can be commented on. */
+export interface ApprovalText {
+  id: string
+  /** What it is called, where the page does not say it by where it stands. */
+  name?: string
+  text: string
+}
+
+/** What a post is made of, in the order it is read. */
+export type ApprovalLook =
+  /** A picture until there is one: the words on it, and what it shows. Several are a carousel's slides. */
+  | { plates: readonly { on: readonly ApprovalText[]; shows: readonly ApprovalText[] }[] }
+  /** A film's shots or a day's stories: when each starts or its number, and what is seen, read and said. */
+  | { rows: readonly { head: string; parts: readonly ApprovalText[] }[] }
+  | { texts: readonly ApprovalText[] }
+  | { picture: { src: string; alt: string } }
+
+export interface ApprovalThing {
+  /** The mark of this wording. */
+  on: string
+  /** "Thursday 4 March, 20:00". */
+  when: string
+  /** "Instagram, post". */
+  place: string
+  title: string
+  /** Its name stands over it while it is read, for one that no day and no picture tell apart. */
+  named?: true
+  /** It is where its readers are. */
+  out?: true
+  look: readonly ApprovalLook[]
+}
+
+export interface ApprovalSheet {
+  /** The project's name, how many posts and between which days, and who sends them. */
+  project: string
+  about: readonly string[]
+  zone: string
+  language: SheetLanguage
+  numerals: NumeralSystem
+  things: readonly ApprovalThing[]
+}
+
+/** The post a mark is of, whichever of its wordings. */
+export const thingOf = (on: string): string => on.split('.')[0]!
+
+const sameCovers = (a: readonly Covered[], b: readonly Covered[]) => a.length === b.length && a.every((part) => b.some((other) => other.id === part.id && sameWords(part, other)))
+const isOf = (a: Omit<Asked, 'on'>, b: Omit<Asked, 'on'>) => a.documentId === b.documentId && a.materialId === b.materialId
+
+/** The mark of each thing's words as they are now, and every wording there has been: a new one is added,
+ *  and one the page has said before has the mark it had. */
+export function marksOfWordings(things: readonly Omit<Asked, 'on'>[], before: readonly Asked[] = []): { at: string[]; asks: Asked[] } {
+  const asks = [...before]
+  let last = Math.max(0, ...before.map(({ on }) => Number(thingOf(on))))
+  const at = things.map((thing) => {
+    const wordings = asks.filter((asked) => isOf(asked, thing))
+    const same = wordings.find(({ covers }) => sameCovers(covers, thing.covers))
+    if (same) return same.on
+    const on = wordings.length === 0 ? String((last += 1)) : `${thingOf(wordings[0]!.on)}.${wordings.length + 1}`
+    asks.push({ on, ...thing })
+    return on
+  })
+  return { at, asks }
+}
+
+const WORDS = { en: { of: (at: string, all: string) => `${at} of ${all}`, slides: 'Slides' }, ar: { of: (at: string, all: string) => `${at} من ${all}`, slides: 'الشرائح' } }
+
+const STYLE = [
+  'h1{line-height:1.5}',
+  '.counts{display:flex;flex-wrap:wrap;gap:0 min(1.5rem,4vw);margin-block:.5rem .75rem}',
+  '.counts button{min-width:0;min-height:48px;padding:.25rem 0;font-weight:400;color:#5f5b52;background:none;border:0;border-block-end:3px solid transparent;border-radius:0}',
+  '.counts button[aria-pressed=true]{font-weight:600;color:#1b1a17;border-color:#9c432c}',
+  '.counts button:disabled{cursor:default}',
+  '@media(max-width:22rem){.counts button{font-size:1rem}}',
+  'main>article{padding-block:1rem 1.25rem;border-block-end:1px solid #d9d5c9;scroll-margin-top:.25rem}',
+  '.when{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 1rem;font-size:1rem;color:#5f5b52}',
+  'h2{font-size:1.25rem;line-height:1.4}',
+  '.fold{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 1rem;width:100%;min-height:48px;padding:.25rem 0;font-size:1.1rem;text-align:start;background:none;border:0;border-radius:0}',
+  '.fold .state{font-size:1rem;color:#8a4b00}',
+  '.fold .is-yes{color:#1f6b3a}',
+  '.changed{margin-block:.25rem;font-weight:600;color:#8a4b00}',
+  // Safari puts the space a line breaks at in front of an English line in an Arabic text; so none is kept.
+  '.look pre{white-space:pre-line}',
+  '.look>*{margin-block-start:.5rem}',
+  '.slides{position:relative;display:flex;gap:.75rem;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;border-radius:10px}',
+  '.slides::-webkit-scrollbar{display:none}',
+  '.slides>.plate{flex:0 0 100%;scroll-snap-align:center;scroll-snap-stop:always}',
+  '.plate{box-sizing:border-box;display:flex;flex-direction:column;align-items:center;min-height:min(20rem,85vw);padding:1.25rem;text-align:center;background:#e4e0d5;border-radius:10px}',
+  '.plate .on{margin-block:auto;font:500 1.75rem/1.6 ui-serif,"New York","Noto Naskh Arabic","Geeza Pro",Georgia,serif}',
+  '.plate .shows,.plate .at{margin-block-start:auto;font-size:1rem;color:#5b574c}',
+  '.plate .on~.shows,.plate .shows~.at{margin-block-start:.75rem}',
+  '.plate pre{text-align:center}',
+  '.texts pre,.rows pre{font-size:1.2rem;line-height:1.7}',
+  'h3{margin-block-start:.75rem;font-size:1rem;font-weight:400;color:#5f5b52}',
+  '.rows{margin:0;padding:0;list-style:none}',
+  '.rows li{padding-block:.75rem}',
+  '.rows li+li{border-block-start:1px solid #e4e0d5}',
+  '.rows .head{font-weight:600;font-variant-numeric:tabular-nums}',
+  '.rows h3{margin-block-start:.35rem}',
+  '.look img{display:block;max-width:100%;height:auto;border-radius:10px}',
+  '.asked{margin-block-start:1rem;padding-inline-start:.75rem;border-inline-start:3px solid #8a4b00;white-space:pre-wrap}',
+  '.foot{margin-block-start:1.25rem}',
+  '.acts{display:flex;gap:1rem}',
+  '.acts button{flex:1 1 auto;min-width:0;min-height:56px;padding-inline:.75rem}',
+  'label{display:block;margin-block-end:.75rem;font-weight:600}',
+  'input,textarea{display:block;box-sizing:border-box;width:100%;min-height:48px;margin-block-start:.25rem;padding:.6rem .75rem;font:inherit;font-weight:400;color:inherit;background:#fff;border:2px solid #9c432c;border-radius:10px}',
+  '.failed:not(:empty){margin-block-end:.75rem;color:#a3210f}',
+]
+
+export function approvalSheetHtml(sheet: ApprovalSheet): string {
+  const { language, numerals, things } = sheet
+  const words = language.dir === 'rtl' ? WORDS.ar : WORDS.en
+  const own = (text: string) => sheetWords(text, language)
+  const shown = (count: number) => toNumerals(String(count), numerals)
+  const part = ({ id, name, text }: ApprovalText, className = '', level = 3) =>
+    `<section${className && ` class="${className}"`} data-section-id="${escapeHtml(id)}">${name ? `<h${level}>${escapeHtml(name)}</h${level}>` : ''}<pre class="script"${textAttrs(text, language.code)}>${escapeHtml(text)}</pre></section>`
+
+  const look = (one: ApprovalLook): string => {
+    if ('picture' in one) return `<img src="${escapeHtml(one.picture.src)}" alt="${escapeHtml(one.picture.alt)}">`
+    if ('texts' in one) return `<div class="texts">${one.texts.map((text) => part(text)).join('')}</div>`
+    if ('rows' in one) return `<ol class="rows">${one.rows.map(({ head, parts }) => `<li><p class="head">${escapeHtml(head)}</p>${parts.map((text) => part(text)).join('')}</li>`).join('')}</ol>`
+    const { plates } = one
+    const plate = ({ on, shows }: (typeof plates)[number], at: number) =>
+      `<div class="plate">${on.map((text) => part(text, 'on')).join('')}${shows.map((text) => part(text, 'shows')).join('')}${plates.length > 1 ? `<p class="at">${words.of(shown(at + 1), shown(plates.length))}</p>` : ''}</div>`
+    return plates.length > 1 ? `<div class="slides" role="group" aria-label="${words.slides}" tabindex="0">${plates.map(plate).join('')}</div>` : plates.map(plate).join('')
+  }
+
+  return linkPage({
+    title: sheet.project.trim(),
+    language,
+    style: STYLE,
+    body: { approve: '', zone: sheet.zone, numerals: linkDigits(numerals) },
+    main: [
+      `<h1>${aboutLine([sheet.project.trim(), ...sheet.about].filter(Boolean).map(own), language.dir)}</h1>`,
+      ...things.map(({ on, when, place, title, named, out, look: looks }) => {
+        const id = `post-${escapeHtml(thingOf(on))}`
+        return [
+          `<article id="${id}" data-of="${escapeHtml(thingOf(on))}" data-on="${escapeHtml(on)}"${out ? ' data-out' : ''} aria-labelledby="${id}-name">`,
+          when || place ? `<p class="when"><span>${escapeHtml(when)}</span><span>${escapeHtml(place)}</span></p>` : '',
+          `<h2 id="${id}-name"${named ? '' : ' class="only-heard"'}>${own(title)}</h2>`,
+          `<div class="look">${looks.map(look).join('')}</div>`,
+          '</article>',
+        ].join('')
+      }),
+    ],
+  })
+}

@@ -209,6 +209,9 @@ export interface SectionSlot {
   lengthApart?: true
   /** A part of this role is read for someone who asked for things to be said (`partNotes.ts`). */
   mustSay?: true
+  /** Nobody is asked to approve it: whoever answers a page does not see it, so it is in no count of
+   *  what is approved (ADR 0258 point 15). */
+  unasked?: true
   /** The guest is told of it: its title goes on the sheet they are sent (`guestSheet.ts`). */
   toGuest?: true
   /**
@@ -450,10 +453,13 @@ export interface Format {
    * says these in place of the studio's draft, revised and final, and starts at the first.
    * `count` is what a count of them says, one and several. `keepsNumber`: an episode that
    * reaches it keeps its number. `out`: it is where its readers are, and changing its words changes
-   * nothing they have. `held`: it waits, whatever it was (ADR 0258 point 13). Pack data (ADR 0002);
+   * nothing they have. `held`: it waits, whatever it was (ADR 0258 point 13). `answer`: what an
+   * answer to the document sets it to, a yes or a change asked for. `rests`: once somebody has said
+   * yes to the document, it stands while a yes covers its words and reads as `else` when none does;
+   * the parts in `but` are not words anybody is asked about (ADR 0258 point 15). Pack data (ADR 0002);
    * read through `episodes.ts`.
    */
-  stages?: readonly { id: string; label: string; count: readonly [one: string, several: string]; keepsNumber?: true; out?: true; held?: true }[]
+  stages?: readonly { id: string; label: string; count: readonly [one: string, several: string]; keepsNumber?: true; out?: true; held?: true; answer?: 'approved' | 'change'; rests?: { else: string; but: readonly string[] } }[]
   /**
    * The structure-slot role whose sections declare the JOB's named lanes (ADR 0193) -
    * a Message's `pillar`. Declared only by a Format written to be CUT FROM, and only

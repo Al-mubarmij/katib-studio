@@ -21,7 +21,7 @@
  * never the reason a show will not open. Pure: no clock, no DOM, no I/O. Which stages a show
  * has is the pack's data (`Format.stages`). Fetched with a podcast, never at the start.
  */
-import type { StudioDocument } from './document'
+import { isYes, pageMark, sameWords, writtenSections, type StudioDocument } from './document'
 import type { Format } from './types'
 
 export type EpisodeType = NonNullable<StudioDocument['episodeType']>
@@ -95,16 +95,53 @@ export const setEpisodeNumber = (doc: StudioDocument, number: number | null): St
 
 export const setEpisodeType = (doc: StudioDocument, type: EpisodeType | null): StudioDocument => withField(doc, 'episodeType', type)
 
-/** An episode's stage: the first of its Format's until one is chosen. */
-export const stageOf = (episode: Pick<StudioDocument, 'episodeStage'>, stages: NonNullable<Format['stages']>) =>
-  stages.find(({ id }) => id === episode.episodeStage) ?? stages[0]!
+type Stages = NonNullable<Format['stages']>
+/** What of a document `stageOf` reads: its words and its answers, for a stage that rests on a yes. */
+export type Staged = Pick<StudioDocument, 'episodeStage'> & Partial<Pick<StudioDocument, 'sections' | 'comments' | 'finalFor'>>
+
+/** The stage chosen for it, whatever has become of its words: the first of its Format's until one is. */
+export const chosenStage = (doc: Pick<StudioDocument, 'episodeStage'>, stages: Stages) => stages.find(({ id }) => id === doc.episodeStage) ?? stages[0]!
+
+/** The page without the parts nobody is asked about. */
+const askedOf = (doc: Staged, but: readonly string[]) => ({ ...doc, sections: (doc.sections ?? []).filter(({ role }) => role === undefined || !but.includes(role)) }) as StudioDocument
+
+/**
+ * An episode's stage, or a post's, as it stands. One that `rests` on a yes reads as its `else` once the
+ * words are none that anybody approved whole, and as itself again once they are back: nothing is written
+ * for it, so whoever changes the words, wherever they are, it is so at once. A stage chosen over words
+ * that had changed stands for those words (`withStageChosen`), and where nobody has said yes it rests on
+ * nothing.
+ */
+export function stageOf(doc: Staged, stages: Stages) {
+  const stage = chosenStage(doc, stages)
+  const yeses = stage.rests ? (doc.comments ?? []).filter((comment) => isYes(comment) && comment.verdict!.whole) : []
+  if (!stage.rests || yeses.length === 0) return stage
+  const { but, else: other } = stage.rests
+  const asked = askedOf(doc, but)
+  const now = writtenSections(asked)
+  const left = new Set((doc.sections ?? []).filter((section) => !asked.sections.includes(section)).map(({ id }) => id))
+  const covered = yeses.some(({ verdict }) => {
+    const covers = verdict!.covers.filter(({ id }) => !left.has(id))
+    return covers.length === now.length && now.every((part) => covers.some((was) => was.id === part.id && sameWords(was, part)))
+  })
+  return covered || doc.finalFor === pageMark(asked) ? stage : (stages.find(({ id }) => id === other) ?? stage)
+}
+
+/** The document whose stage somebody has just chosen, seeing its words: one that rests on a yes stands for
+ *  these words from now, whichever were approved. */
+export function withStageChosen(doc: StudioDocument, stages: Stages): StudioDocument {
+  const { finalFor, ...next } = doc
+  const stage = chosenStage(next, stages)
+  if (stage.rests && stageOf(next, stages) !== stage) return { ...next, finalFor: pageMark(askedOf(next, stage.rests.but)) }
+  return finalFor === undefined ? doc : next
+}
 
 /**
  * Choose an episode's stage. One that `keepsNumber` (Published) keeps the number the episode has
  * now; leaving it lets go of a number the count would give it anyway, so a stage chosen by
  * mistake and put back leaves nothing behind. `episodes` is the show, in its order.
  */
-export function setStage(doc: StudioDocument, stageId: string, stages: NonNullable<Format['stages']>, episodes: readonly Placed[]): StudioDocument {
+export function setStage(doc: StudioDocument, stageId: string, stages: Stages, episodes: readonly Placed[]): StudioDocument {
   const from = stageOf(doc, stages)
   const to = stages.find(({ id }) => id === stageId)
   if (!to) return doc

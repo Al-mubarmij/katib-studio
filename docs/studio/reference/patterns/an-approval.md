@@ -43,6 +43,7 @@ _A pattern record (ADR 0237), written from `TEMPLATE.md` for unit C9-5 (ADR 0259
 - In a film or a day of stories, Approve section says yes to the whole shot, whichever of its cells the caret is in, as a shot moves and goes whole. What changed since stands under the shot and names the cell. A new shot says Added since approved once, and [n] of [m] counts a shot as one.
 - On a phone each shot's ⋯ stands where somebody who comments can press it, for they have no caret to bring it.
 - Two people's answers stand side by side; neither takes the other's place.
+- In a campaign's Calendar the post that is pressed has the same lines, with what was asked for under the name, since its page is not open.
 - Nobody answers for somebody else, an editor included. An answer that came by a link says "by link" beside its time wherever the name is read: under Answers, on its section, in the comments.
 - On a phone, Approve and Request a change are docked at the foot of the page for somebody who reads and does not write: Figma's and Drive's phone apps keep a review's acts there. Each is at least 44 px high.
 - Someone who may only read sees the acts greyed, with the reason.
@@ -81,6 +82,9 @@ _A pattern record (ADR 0237), written from `TEMPLATE.md` for unit C9-5 (ADR 0259
 | — | Send a page… | The act that opens the window for the link, in File and on the card. | ADR 0235 §6 |
 | — | Page | Which page is sent, where the project's type makes one of its own beside this one. | ADR 0258 point 14 |
 | — | To approve | This one, in that choice, by what the person it is for does with it. | ADR 0258 point 14 |
+| — | Posts | A type whose pages are approved one by one has them in a list of their own, over the others ([an-answer-on-each-post.md](an-answer-on-each-post.md)). | ADR 0258 point 15 |
+| — | All posts | Ticks every one that has words. | ADR 0258 point 15 |
+| — | [n] of [m] | Beside it: how many are ticked. | ADR 0258 point 15 |
 | — | Pages | Which pages go in the link, ticked in a list as Frame.io's share has it. | ADR 0259 point 3 |
 | — | Pictures | Which pictures go with them. | ADR 0259 point 3 |
 | — | Nothing written yet | Beside a page that cannot be sent, because it is empty. | ADR 0259 point 3 |

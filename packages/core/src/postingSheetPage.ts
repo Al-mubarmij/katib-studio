@@ -11,39 +11,20 @@
  * NOTHING SHE PRESSED IS LOST. A press is kept on the phone until the server has it. Nothing is said to
  * be copied that was not: where a browser refuses, the words are selected for her instead.
  *
- * WORDS NEVER CHANGE UNDER A PRESS. What the writer has changed goes in once her finger is up and the
- * moment after it has passed, and the page stays where it was.
+ * What the writer has changed goes in while she looks, never under a press (`sheetFollow.ts`).
  *
  * Elements and words only: no string is read as markup but the server's own page, by the browser's own
  * reader, which runs nothing in it (ADR 0254).
  */
 import type { Pressed, ShownAnswer } from './handoffPage'
+import { followSheet, momentOnSheet, type SheetServer } from './sheetFollow'
 
 /** The server, where there is one. Null is no answer. */
-export interface SheetHost {
-  read: () => Promise<{ answers: readonly ShownAnswer[]; writtenAt: string | null } | 'ended' | null>
+export interface SheetHost extends SheetServer {
   press: (on: string, said: Pressed) => Promise<ShownAnswer | 'ended' | null>
-  /** The page as it is now, with when it was written on its body. */
-  page: () => Promise<Document | null>
 }
 
-/** "14 March, 09:20", in the sheet's own time, language and numerals. */
-export function momentOnSheet(iso: string, zone: string, language: string, numerals: string): string {
-  const at = new Date(iso)
-  const arabic = language.split('-')[0] === 'ar'
-  const write = (parts: Intl.DateTimeFormatOptions) => {
-    const base: Intl.DateTimeFormatOptions = { ...parts, calendar: 'gregory', numberingSystem: numerals }
-    const locale = language === 'en' ? 'en-GB' : language
-    try {
-      return at.toLocaleString(locale, { ...base, timeZone: zone })
-    } catch {
-      return at.toLocaleString(locale, base)
-    }
-  }
-  return `${write({ day: 'numeric', month: 'long' })}${arabic ? '، ' : ', '}${write({ hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })}`
-}
-
-export function runPostingSheet(moment: typeof momentOnSheet, host: SheetHost | null): void {
+export function runPostingSheet(moment: typeof momentOnSheet, follow: typeof followSheet, host: SheetHost | null): void {
   interface Press {
     said: 'published' | 'not-published'
     createdAt: string
@@ -56,7 +37,7 @@ export function runPostingSheet(moment: typeof momentOnSheet, host: SheetHost | 
     ? { copy: 'نسخ', copied: 'نُسخ', selected: 'حُدِّد النص', published: 'نُشر', undo: 'تراجع', previous: 'السابق', next: 'التالي', waits: 'لم يُرسل بعد', ended: 'انتهى هذا الرابط.', comma: '، ' }
     : { copy: 'Copy', copied: 'Copied', selected: 'Selected', published: 'Published', undo: 'Undo', previous: 'Previous', next: 'Next', waits: 'Not sent yet', ended: 'This link has ended.', comma: ', ' }
   const key = `katib.sheet.${host ? location.pathname : body.dataset.sheet}`
-  const [AGAIN, SOON, MOMENT] = [60_000, 10_000, 2_000]
+  const [SOON, MOMENT] = [10_000, 2_000]
 
   /** What this phone pressed: until the server has it, or for good where there is no server. */
   const mine = new Map<string, Press>()
@@ -76,12 +57,7 @@ export function runPostingSheet(moment: typeof momentOnSheet, host: SheetHost | 
   const theirs = new Map<string, Press>()
   /** Published here with the words as they were before a change that came while the page was open. */
   const changedAfter = new Set<string>()
-  let written = body.dataset.written ?? ''
   let ended = false
-  /** Until when nothing on the page may move. */
-  let still = 0
-  let touched: Node | null = null
-  let askedAt = 0
   let listAt = 0
 
   const make = <K extends keyof HTMLElementTagNameMap>(tag: K, className = '', text = ''): HTMLElementTagNameMap[K] => {
@@ -118,7 +94,7 @@ export function runPostingSheet(moment: typeof momentOnSheet, host: SheetHost | 
     const since = last !== undefined && ((own !== undefined && host !== null) || last.createdAt > seen)
     const published = since ? last.said === 'published' : post.dataset.state === 'published'
     const pressed = published && last?.said === 'published' ? last : null
-    const again = pressed !== null && !own && since && pressed.createdAt > written
+    const again = pressed !== null && !own && since && pressed.createdAt > written()
     const late = published && (changedAfter.has(on) || (post.dataset.late !== undefined && !again && !own) || (pressed !== null && !own && since && !again && post.dataset.fresh !== undefined))
     return { published, pressed, late, waits: own?.waits === true }
   }
@@ -180,7 +156,7 @@ export function runPostingSheet(moment: typeof momentOnSheet, host: SheetHost | 
     }
     button.textContent = done ? words.copied : words.selected
     say(button.textContent)
-    still = Math.max(still, Date.now() + MOMENT)
+    hold(MOMENT)
     setTimeout(() => (button.textContent = words.copy), MOMENT)
   }
 
@@ -277,68 +253,33 @@ export function runPostingSheet(moment: typeof momentOnSheet, host: SheetHost | 
   }
 
   /** The words as they are now, in the place of those that were. */
-  const change = (next: Document) => {
-    const fresh = next.querySelector('main')
-    if (!fresh) return
+  const swap = (next: Document) => {
+    const fresh = next.querySelector('main')!
     const read = (post: Element | undefined) => [...(post?.querySelectorAll('pre') ?? [])].map(({ textContent }) => textContent).join('\n\n')
     const now = new Map([...next.querySelectorAll<HTMLElement>('article[data-post]')].map((post) => [post.dataset.post!, post]))
     for (const post of posts()) {
       const [before, after] = [read(post), read(now.get(post.dataset.post!))]
       if (standing(post).published && before && after && before !== after) changedAfter.add(post.dataset.post!)
     }
-    const focused = document.activeElement instanceof HTMLElement ? (document.activeElement.dataset.key ?? document.activeElement.getAttribute('href')) : null
-    const marked = () => [...document.querySelectorAll<HTMLElement>('article:not([hidden]) [data-text], article:not([hidden]) .foot, .days:not([hidden]) li')]
-    // What she is at: what she pressed last, the first that begins on the screen, or the one that fills it.
-    const topOf = (one: HTMLElement) => one.getBoundingClientRect().top
-    const begun = marked().filter((one) => topOf(one) >= 0 && topOf(one) < innerHeight)
-    const place = begun.find((one) => touched && one.contains(touched)) ?? begun[0] ?? marked().find((one) => one.getBoundingClientRect().bottom > 0)
-    const nameOf = (one: HTMLElement) => one.dataset.text ?? one.querySelector('a')?.getAttribute('href') ?? one.className
-    const [name, top] = place ? [nameOf(place), topOf(place)] : ['', 0]
     main().replaceWith(document.importNode(fresh, true))
-    written = next.body.dataset.written ?? written
     furnish()
     show(false)
     draw()
-    const same = marked().find((one) => nameOf(one) === name)
-    if (same && scrollY > 0) scrollBy(0, topOf(same) - top)
-    if (focused) [...document.querySelectorAll<HTMLElement>('[data-key], .days a')].find((one) => (one.dataset.key ?? one.getAttribute('href')) === focused)?.focus({ preventScroll: true })
   }
 
-  /** Asks the server what was pressed and whether there are newer words, no sooner than `after` the last time. */
-  let asking = false
-  const ask = async (after: number) => {
-    if (!host || ended || asking || document.visibilityState !== 'visible' || Date.now() - askedAt < after) return
-    asking = true
-    askedAt = Date.now()
-    try {
+  const { ask, hold, written } = follow(host, {
+    send: async () => {
       if (mine.size > 0) await send()
-      const answer = await host.read().catch(() => null)
-      if (answer === 'ended') ended = true
-      else if (answer) {
-        for (const { on, said: what, createdAt } of answer.answers) if (what === 'published' || what === 'not-published') theirs.set(on, { said: what, createdAt })
-        const next = answer.writtenAt !== null && answer.writtenAt !== written ? await host.page().catch(() => null) : null
-        if (next) {
-          while (Date.now() < still) await new Promise((wait) => setTimeout(wait, 100))
-          change(next)
-        }
-      }
-    } finally {
-      asking = false
-      draw()
-    }
-  }
-
-  const down = ({ target }: Event) => {
-    still = Infinity
-    touched = target instanceof Node ? target : null
-  }
-  const up = () => (still = Date.now() + 600)
-  addEventListener('pointerdown', down, true)
-  for (const kind of ['pointerup', 'pointercancel']) addEventListener(kind, up, true)
-  // The page left with a finger down. Not captured: a press that moves the focus is a blur inside the page.
-  addEventListener('blur', up)
-  addEventListener('keydown', (event) => (event.key === 'Enter' || event.key === ' ') && down(event), true)
-  addEventListener('keyup', up, true)
+    },
+    heard: (answers) => {
+      for (const { on, said: what, createdAt } of answers) if (what === 'published' || what === 'not-published') theirs.set(on, { said: what, createdAt })
+    },
+    ended: () => (ended = true),
+    swap,
+    draw,
+    marked: () => [...document.querySelectorAll<HTMLElement>('article:not([hidden]) [data-text], article:not([hidden]) .foot, .days:not([hidden]) li')],
+    nameOf: (one) => one.dataset.text ?? one.querySelector('a')?.getAttribute('href') ?? one.className,
+  })
   addEventListener('hashchange', () => show(true))
   history.scrollRestoration = 'manual'
   furnish()
@@ -356,14 +297,8 @@ export function runPostingSheet(moment: typeof momentOnSheet, host: SheetHost | 
     const first = days.findIndex(({ dataset }) => dataset.day! >= today)
     if (first > 0) days[first]!.scrollIntoView()
   }
-  if (host) {
-    void ask(0)
-    setInterval(() => void ask(AGAIN), AGAIN / 4)
-    document.addEventListener('visibilitychange', () => void ask(0))
-    addEventListener('online', () => void ask(0))
-    addEventListener('pageshow', ({ persisted }) => void (persisted && ask(0)))
-  }
+  void ask(0)
 }
 
 /** The script as a file carries it, with no server to say anything to. */
-export const sheetScript = (): string => `(${String(runPostingSheet)})(${String(momentOnSheet)}, null)`.replaceAll('</', '<\\/')
+export const sheetScript = (): string => `(${String(runPostingSheet)})(${String(momentOnSheet)}, ${String(followSheet)}, null)`.replaceAll('</', '<\\/')

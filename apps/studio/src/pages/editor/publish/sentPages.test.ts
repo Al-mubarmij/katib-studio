@@ -73,4 +73,18 @@ describe('the links this device has sent', () => {
     replaceSentPage(store, both)
     expect(allSentPages(store).map(({ id }) => id)).toEqual(['a', 'b'])
   })
+
+  it('lists a campaign’s posts to approve wherever that campaign asks, and no other does', () => {
+    const store = memory()
+    const posts: SentPage = { ...page('posts'), asks: [{ on: '1', documentId: 'p1', covers: [] }], posts: { projectId: 'rawa', at: ['1'], shown: [''], writtenAt: '' } }
+    writeSentPages(store, 'message', [posts], 'rawa')
+    expect(readSentPages(store, 'p7', 'rawa').map(({ id }) => id)).toEqual(['posts'])
+    expect(readSentPages(store, 'p7', 'other')).toEqual([])
+    expect(readSentPages(store, 'p7')).toEqual([])
+    // Changed and deleted from a post that is not on it.
+    writeSentPages(store, 'p7', [{ ...posts, answerCount: 3 }, page('own')], 'rawa')
+    expect(readSentPages(store, 'message', 'rawa').find(({ id }) => id === 'posts')?.answerCount).toBe(3)
+    writeSentPages(store, 'p7', [page('own')], 'rawa')
+    expect(allSentPages(store).map(({ id }) => id)).toEqual(['own'])
+  })
 })

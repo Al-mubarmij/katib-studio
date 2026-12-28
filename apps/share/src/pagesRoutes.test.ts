@@ -233,6 +233,37 @@ describe("the owner's routes", () => {
     expect((await ask(`/api/pages/${created.id}/answers`, owner))?.status).toBe(404)
   })
 
+  it('an answer sent again with its key is the one the server has, on that page alone (ADR 0258 point 15)', async () => {
+    const { deps } = build()
+    const [one, other] = [await makePage(deps), await makePage(deps)]
+    const post = async (created: typeof one, body: unknown) => {
+      const path = `/p/${created.url.split('/p/')[1]!}/answers`
+      return handlePagesRequest(req(path, { method: 'POST', body: JSON.stringify(body) }), new URL(`https://share.katibstudio.com${path}`), deps)
+    }
+    const shown = async (created: typeof one) => {
+      const path = `/p/${created.url.split('/p/')[1]!}/answers`
+      return (await json((await handlePagesRequest(req(path), new URL(`https://share.katibstudio.com${path}`), deps))!)).answers
+    }
+    const yes = { key: 'c3b1f6f0-0000-4000-8000-000000000001', on: '4', said: 'approved', body: '', authorName: 'Lina', authorDir: 'ltr' }
+    const first = await json((await post(one, yes))!)
+    const again = await post(one, { ...yes, body: '' })
+    expect(again?.status).toBe(201)
+    expect(await json(again!)).toEqual(first)
+    expect(JSON.stringify(first)).not.toContain(yes.key)
+    expect(await shown(one)).toHaveLength(1)
+    // Another key is another answer; the same one on another page is that page's own.
+    await post(one, { ...yes, key: 'c3b1f6f0-0000-4000-8000-000000000002', said: 'change', body: 'Slide 6' })
+    await post(other, yes)
+    expect([(await shown(one)).length, (await shown(other)).length]).toEqual([2, 1])
+    expect((await shown(one)).map(({ id }: { id: string }) => id)).not.toContain((await shown(other))[0].id)
+    // Neither a short key nor one that is not text; and none is asked for, as older pages send.
+    for (const key of ['short', 'x'.repeat(65), 7, null]) expect((await post(one, { ...yes, key }))?.status).toBe(400)
+    const { key: _key, ...older } = yes
+    expect((await post(one, older))?.status).toBe(201)
+    expect((await post(one, older))?.status).toBe(201)
+    expect(await shown(one)).toHaveLength(4)
+  })
+
   it('Published on a sheet to post from: said and taken back with no name, and no word is taken with it (ADR 0258 point 14)', async () => {
     const { deps } = build()
     const created = await makePage(deps)

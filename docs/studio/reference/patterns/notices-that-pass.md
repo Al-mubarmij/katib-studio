@@ -212,6 +212,8 @@ Every message the studio shows, as ADR 0237 C-4 left it: its words, with each va
 | The link could not be created. Try again. | inline, under the form, above Create link | Create link, in Send a page | `SendPageWindow.tsx`, `NOT_CREATED` |
 | The link could not be deleted. Try again. | inline, under the link's row | Delete link, in Send a page | `SendPageWindow.tsx`, `NOT_DELETED` |
 | The page could not be updated. Try again. | inline, under the link's row | Update, in Send a page | `SendPageWindow.tsx`, `NOT_UPDATED` |
+| “[post]” is approved. and the others of an answer to a post | toast | Answers to a campaign's posts came home from a link; the words are in `an-answer-on-each-post.md` | `answers/stageOfAnswer.ts` |
+| There is nothing left to send on this page. | inline, under the link's row | Update, when nothing of what the link had is in the project | `SendPages.tsx` |
 | 1 new comment. · [n] new comments. | toast | Send a page, when comments readers left come onto the document | `SendPageWindow.tsx`, `newComments` |
 | The project could not be shared. Try again. | inline, in Share, under the control it was made with: the control that first puts the project on the account (Send, a role, General access or Copy link) | Share | `sharingClient.ts`, `createSharedProject`; `ShareWindow.tsx` |
 | This project is too large to share. | inline, in Share, under the control it was made with: the same control | The same, for a project too large | `sharingClient.ts`, `createSharedProject`; `ShareWindow.tsx` |

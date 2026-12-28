@@ -3,7 +3,7 @@
  * the page it stands on now, and when; and the acts. Precedent: Google Docs' approvals pane, whose
  * list has a person to a line with what they said (`reference/patterns/an-approval.md`).
  */
-import { answerers, goneSince, partAsKept, writtenUnits, alreadyApproved, type Answerer } from '@katib/core/answers'
+import { answerers, goneSince, partAsKept, writtenUnits, alreadyApproved } from '@katib/core/answers'
 import { formatFor } from '@katib/packs'
 import { Bidi } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
@@ -12,11 +12,9 @@ import { ListGroup, ListRow } from '@/shared/phone/rows'
 import { ProjectLimit, writesUnder } from '@/shared/projectLimit'
 import { useType, type TypeRowProps } from '../typeParts'
 import { AnswerActs } from './AnswerActs'
-import { answeredWhen, answerLimit, giveAnswer } from './answering'
+import { AnsweredBy } from './AnsweredBy'
+import { answerLimit, giveAnswer } from './answering'
 import './answers.css'
-
-const said = ({ approved, asked, last }: Answerer, of: number): string =>
-  asked ? 'Asked for a change' : last.verdict?.said === 'change' ? 'Changed since they asked' : approved === of ? 'Approved' : `${approved} of ${of} approved`
 
 export function AnswersCard({ document: page, push }: TypeRowProps) {
   const studio = useStudio()
@@ -24,9 +22,8 @@ export function AnswersCard({ document: page, push }: TypeRowProps) {
   const { liveRole, liveMe, liveWithoutAccount } = studio
   const shared = liveRole !== null
   const format = formatFor(page.formatId)
-  const people = answerers(page, format)
   const gone = goneSince(page, format).map((part) => ({ id: part.id, name: partAsKept(part, format) }))
-  if (!acts || (!shared && people.length === 0)) return null
+  if (!acts || (!shared && answerers(page, format).length === 0)) return null
   const limit = answerLimit(studio)
   const written = writtenUnits(page, format).length
   const editLimit = roleLimit(liveRole, 'edit')
@@ -39,9 +36,7 @@ export function AnswersCard({ document: page, push }: TypeRowProps) {
   if (push)
     return (
       <ListGroup heading="Answers">
-        {people.map((one) => (
-          <ListRow key={one.who} title={one.name} detail={[said(one, written), answeredWhen(one.last)].join(' · ')} />
-        ))}
+        <AnsweredBy document={page} phone />
         {gone.map(({ id, name }) => (
           <ListRow key={id} title={name || 'Untitled section'} detail="Removed since approved" />
         ))}
@@ -59,15 +54,7 @@ export function AnswersCard({ document: page, push }: TypeRowProps) {
     <section className="ed-insp-card" aria-label="Answers">
       <h3 className="w-card-title ed-insp-card-title">Answers</h3>
       <ul className="an-people">
-        {people.map((one) => (
-          <li key={one.who} className="ed-insp-row an-person">
-            <span className="w-value an-name">
-              <Bidi>{one.name}</Bidi>
-            </span>
-            <span className="w-value">{said(one, written)}</span>
-            <span className="w-meta an-when">{answeredWhen(one.last)}</span>
-          </li>
-        ))}
+        <AnsweredBy document={page} phone={false} />
         {gone.map(({ id, name }) => (
           <li key={id} className="ed-insp-row an-person">
             <span className="w-value an-name">

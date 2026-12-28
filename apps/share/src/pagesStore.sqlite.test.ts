@@ -99,6 +99,15 @@ describe.skipIf(!DatabaseSync)('PAGES_SQL against a real SQLite engine (node:sql
     expect((db.prepare(PAGES_SQL.countAnswers).get('p1') as { count: number }).count).toBe(0)
   })
 
+  it('takes an answer once, however often it is sent (ADR 0258 point 15)', () => {
+    const db = freshDb()
+    db.prepare(PAGES_SQL.insertPage).run('p1', 'rh', 'oh', 'key', 'Lina', 'ar', 'rtl', 1_000, 2_000)
+    db.prepare(PAGES_SQL.insertAnswer).run('a1', 'p1', '4.2', 'approved', '', 'Lina', 'ltr', 3_000)
+    db.prepare(PAGES_SQL.insertAnswer).run('a1', 'p1', '4.2', 'approved', '', 'Lina', 'ltr', 9_000)
+    const rows = db.prepare(PAGES_SQL.listAnswers).all('p1') as unknown as Parameters<typeof rowToAnswerRecord>[0][]
+    expect(rows.map(rowToAnswerRecord)).toMatchObject([{ id: 'a1', on: '4.2', createdAt: 3_000 }])
+  })
+
   it('keeps Published and Published taken back in the same table, as it stands since 0012 (ADR 0258 point 14)', () => {
     const db = freshDb()
     db.prepare(PAGES_SQL.insertPage).run('p1', 'rh', 'oh', 'key', 'Reem', 'ar', 'rtl', 1_000, 2_000)

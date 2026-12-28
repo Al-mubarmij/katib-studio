@@ -28,7 +28,8 @@ export const PAGES_SQL = {
   deleteAnswersForPage: `DELETE FROM answers WHERE page_id = ?`,
   insertAnswer: `INSERT INTO answers
     (id, page_id, answer_on, said, body, author_name, author_dir, created_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(id) DO NOTHING`,
   listAnswers: `SELECT * FROM answers WHERE page_id = ? ORDER BY created_at ASC`,
   countAnswers: `SELECT COUNT(*) AS count FROM answers WHERE page_id = ?`,
   insertComment: `INSERT INTO comments

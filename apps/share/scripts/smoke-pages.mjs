@@ -120,6 +120,15 @@ async function main() {
   const ownerAnswers = await fetch(`${baseUrl}/api/pages/${created.id}/answers`, { headers: { ...authHeaders, Origin: origin } }).then((r) => r.json())
   check('the owner reads who answered', ownerAnswers?.answers?.[0]?.authorName === 'Sam', JSON.stringify(ownerAnswers))
 
+  // An answer a phone sends again is the one it sent before (ADR 0258 point 15).
+  const keyed = () => fetch(`${baseUrl}/p/${readToken}/answers`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ key: 'smoke-answer-sent-twice', on: '2', said: 'approved', body: '', authorName: 'Sam', authorDir: 'ltr' }),
+  }).then((r) => r.json())
+  const [once, twice] = [await keyed(), await keyed()]
+  check('an answer sent twice is kept once', Boolean(once?.answer?.id) && once.answer.id === twice?.answer?.id, JSON.stringify([once, twice]))
+
   // Update (ADR 0258 point 14): the same address says the new words, and an open page can tell.
   const updated = await fetch(`${baseUrl}/api/pages/${created.id}`, { method: 'PUT', headers: { ...authHeaders, Origin: origin, 'Content-Type': 'application/json' }, body: JSON.stringify({ html: '<!doctype html><html lang="en"><body><main><p>Words sent again</p></main></body></html>' }) })
   check('a page is written again at its address', updated.status === 200, `status ${updated.status}`)

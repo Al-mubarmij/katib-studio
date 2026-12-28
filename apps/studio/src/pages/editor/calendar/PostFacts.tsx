@@ -17,6 +17,10 @@ import { DayField, HourField } from './DayField'
 import { actsOn, useMonth, type Month, type Post } from './month'
 import './calendar.css'
 
+/** Who answered it, fetched with the first post somebody has. */
+const PostAnswers = lazy(() => import('../answers/AnsweredBy'))
+export const isAnswered = ({ doc }: Post): boolean => doc.comments?.some(({ verdict, material }) => verdict && !material) === true
+
 const PhoneRows = lazy(() => import('./PhonePostFacts').then((m) => ({ default: m.PhonePostRows })))
 
 /** Who makes what the post shows: its picture, or its film. */
@@ -127,6 +131,11 @@ export function PostFacts({ push }: { push?: (page: TypePage) => void }) {
         </Row>
         <DeskRows month={month} post={post} />
       </section>
+      {isAnswered(post) ? (
+        <Suspense fallback={null}>
+          <PostAnswers document={post.doc} />
+        </Suspense>
+      ) : null}
       <section className="ed-insp-card" aria-labelledby={`${id}-words`}>
         <h3 id={`${id}-words`} className="w-card-title ed-insp-card-title">
           The words

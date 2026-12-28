@@ -45,9 +45,11 @@ export const HANDOFF_PAGE_LIMITS = {
   /** How many comments one page ever holds at once. */
   commentsPerPage: 200,
   /** How many answers one page ever holds at once. */
-  answersPerPage: 200,
+  answersPerPage: 500,
   /** How many times Published can be pressed, or taken back, on one page: a row with no words in it. */
   pressesPerPage: 1_000,
+  /** What an answer's own key may be, which a phone gives it (`NewAnswerRequest`). */
+  answerKeyChars: [16, 64],
   /** What an answer is on, as the page marks it. */
   answerOnChars: 80,
   /** "Who it is for" — user-perceived characters. */
@@ -354,16 +356,31 @@ export interface PageAnswer {
   createdAt: string
 }
 
-/** What a browser posts to answer: `PageAnswer` minus what the relay mints. */
-export type NewAnswerRequest = Omit<PageAnswer, 'id' | 'createdAt'>
+/** What a browser posts to answer: `PageAnswer` minus what the relay mints. `key` is the phone's own for
+ *  it: sent again after a connection that dropped, it is the same answer and is kept once. */
+export type NewAnswerRequest = Omit<PageAnswer, 'id' | 'createdAt'> & { key?: string }
 
 /** What the page itself is told: that a thing was answered, and when, never by whom or in what words. */
 export type ShownAnswer = Pick<PageAnswer, 'id' | 'on' | 'said' | 'createdAt'>
 
 const ANSWER_KEYS = ['on', 'said', 'body', 'authorName', 'authorDir'] as const
 
+const ANSWER_KEY = /^[\w-]+$/
+function isAnswerKey(value: unknown): value is string {
+  const [least, most] = HANDOFF_PAGE_LIMITS.answerKeyChars
+  return typeof value === 'string' && value.length >= least && value.length <= most && ANSWER_KEY.test(value)
+}
+
 export function parseNewAnswerRequest(value: unknown): NewAnswerRequest | null {
-  if (!isPlainObject(value) || !hasExactlyKeys(value, ANSWER_KEYS)) return null
+  if (!isPlainObject(value)) return null
+  const { key, ...given } = value
+  if (key !== undefined && !isAnswerKey(key)) return null
+  const answer = parseAnswer(given)
+  return answer && key !== undefined ? { ...answer, key } : answer
+}
+
+function parseAnswer(value: Record<string, unknown>): Omit<PageAnswer, 'id' | 'createdAt'> | null {
+  if (!hasExactlyKeys(value, ANSWER_KEYS)) return null
   if (!isNonEmptyString(value.on) || value.on.length > HANDOFF_PAGE_LIMITS.answerOnChars) return null
   if (typeof value.said === 'string' && isPressed(value.said))
     return value.body === '' && value.authorName === '' && isTextDirection(value.authorDir) ? { on: value.on, said: value.said, body: '', authorName: '', authorDir: value.authorDir } : null
@@ -378,7 +395,7 @@ export function parseNewAnswerRequest(value: unknown): NewAnswerRequest | null {
 export function parsePageAnswer(value: unknown): PageAnswer | null {
   if (!isPlainObject(value)) return null
   const { id, createdAt, ...rest } = value
-  const request = parseNewAnswerRequest(rest)
+  const request = parseAnswer(rest)
   return request && isNonEmptyString(id) && isValidIsoTimestamp(createdAt) ? { id, ...request, createdAt } : null
 }
 

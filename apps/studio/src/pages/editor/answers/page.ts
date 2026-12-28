@@ -42,7 +42,7 @@ interface Mark {
 
 export const answersOnPage = ({ document: doc, format, acts, canChange, change }: Pick<Read, 'document' | 'format' | 'acts' | 'canChange' | 'change'>): TypeOnPage | null => {
   if (!doc.comments?.some(({ verdict }) => verdict?.said === 'approved')) return null
-  const answered = new Map(answersBySection(doc).map((one) => [one.section.id, one]))
+  const answered = new Map(answersBySection(doc, format).map((one) => [one.section.id, one]))
   const marks = unitsOf(doc.sections, format).flatMap((unit): Mark[] => {
     const inTable = !!rowSlotOf(format, unit[0]!)?.rows.across
     const under = unit.at(-1)!.id

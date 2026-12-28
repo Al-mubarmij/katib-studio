@@ -233,12 +233,17 @@
       "!dist/assets/postingSheetPage-*.js",
       "!dist/assets/SheetChoices-*.js",
       "!dist/assets/sheetHome-*.js",
+      "!dist/assets/postsToApprove-*.js",
+      "!dist/assets/postSaid-*.js",
+      "!dist/assets/sheetFollow-*.js",
+      "!dist/assets/AnsweredBy-*.js",
+      "!dist/assets/episodes-*.js",
       "!dist/assets/sheetPage-*.js",
       "!dist/assets/sheetWords-*.js",
       "!dist/assets/answering-*.js",
       "!dist/assets/handoffPage-*.js"
     ],
-    "limit": "490.5 kB",
+    "limit": "490.8 kB",
     "gzip": true
   },
   {
@@ -1284,7 +1289,7 @@
   {
     "name": "Dubbing script on a phone chunk (gzip, on demand)",
     "path": "dist/assets/PhoneDubbingScript-*.js",
-    "limit": "2.05 kB",
+    "limit": "2.1 kB",
     "gzip": true
   },
   {
@@ -1528,7 +1533,7 @@
   {
     "name": "The guest's sheet chunk (gzip, on demand)",
     "path": "dist/assets/GuestSheet-*.js",
-    "limit": "4.6 kB",
+    "limit": "4.65 kB",
     "gzip": true
   },
   {
@@ -1605,7 +1610,7 @@
       "!dist/assets/PostFeed-*.css",
       "!dist/assets/filmRows-*.css",
       "!dist/assets/typeViews-*.css",
-      "!dist/assets/answerParts-*.css",
+      "!dist/assets/AnsweredBy-*.css",
       "!dist/assets/findParts-*.css"
     ],
     "limit": "41 kB",
@@ -1614,7 +1619,7 @@
   {
     "name": "The Campaign's posts, Help and Arabic chunk (gzip, on demand)",
     "path": "dist/assets/posts-*.js",
-    "limit": "9.1 kB",
+    "limit": "9.3 kB",
     "gzip": true
   },
   {
@@ -1716,7 +1721,7 @@
   {
     "name": "A post's facts on a phone chunk (gzip, on demand)",
     "path": "dist/assets/PhonePostFacts-*.js",
-    "limit": "1.25 kB",
+    "limit": "1.55 kB",
     "gzip": true
   },
   {
@@ -1776,13 +1781,13 @@
   {
     "name": "Pages chosen for one link chunk (gzip, on demand)",
     "path": "dist/assets/SendPages-*.js",
-    "limit": "4.2 kB",
+    "limit": "4.95 kB",
     "gzip": true
   },
   {
     "name": "Answers coming home from a link chunk (gzip, on demand)",
     "path": "dist/assets/bringHome-*.js",
-    "limit": "1.2 kB",
+    "limit": "2.4 kB",
     "gzip": true
   },
   {
@@ -1799,7 +1804,7 @@
   },
   {
     "name": "Answers' styles (gzip, on demand)",
-    "path": "dist/assets/answerParts-*.css",
+    "path": "dist/assets/AnsweredBy-*.css",
     "limit": "1.02 kB",
     "gzip": true
   },
@@ -1831,6 +1836,36 @@
     "name": "Published coming home chunk (gzip, on demand)",
     "path": "dist/assets/sheetHome-*.js",
     "limit": "1.75 kB",
+    "gzip": true
+  },
+  {
+    "name": "The posts somebody approves chunk (gzip, on demand)",
+    "path": "dist/assets/postsToApprove-*.js",
+    "limit": "5 kB",
+    "gzip": true
+  },
+  {
+    "name": "What a post is called and says chunk (gzip, on demand)",
+    "path": "dist/assets/postSaid-*.js",
+    "limit": "750 B",
+    "gzip": true
+  },
+  {
+    "name": "What an open page on a link does chunk (gzip, on demand)",
+    "path": "dist/assets/sheetFollow-*.js",
+    "limit": "1.2 kB",
+    "gzip": true
+  },
+  {
+    "name": "Who answered a page chunk (gzip, on demand)",
+    "path": "dist/assets/AnsweredBy-*.js",
+    "limit": "780 B",
+    "gzip": true
+  },
+  {
+    "name": "What a stage is, and what rests on a yes chunk (gzip, on demand)",
+    "path": "dist/assets/episodes-*.js",
+    "limit": "1.1 kB",
     "gzip": true
   },
   {

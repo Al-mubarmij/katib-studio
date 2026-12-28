@@ -1,0 +1,206 @@
+/**
+ * THE POSTS A CLIENT APPROVES, out of a campaign's own (ADR 0258 point 15): each as its readers will see it,
+ * by its day and hour, with the pages and pictures that were ticked beside them. How the page reads is
+ * `core/approvalSheet.ts`'s, which part stands where is the kind's own frame (`packs/posts.ts`), and which
+ * words an answer covers is here: every part she is shown, and no part nobody is asked about.
+ *
+ * Drawn from `reference/social-media-in-the-campaign-2026-12-26/08-an-answer-on-each-post.png`.
+ */
+import { deliverySectionTitle, formatLength, isUnasked, toNumerals, withRowsNamed, writtenSections, type MaterialItem, type Project, type Section, type StudioDocument } from '@katib/core'
+import { coveredNow, type Asked } from '@katib/core/answers'
+import { approvalSheetHtml, marksOfWordings, type ApprovalLook, type ApprovalText, type ApprovalThing } from '@katib/core/approvalSheet'
+import { stageOf } from '@katib/core/episodes'
+import { zoneHere } from '@katib/core/postingSheet'
+import { dayOf, dayWordsIn, hourOf, inOrder, timeZoneOf } from '@katib/core/posts'
+import { momentOnSheet } from '@katib/core/sheetFollow'
+import { linkDigits } from '@katib/core/sheetOnALink'
+import type { SheetLanguage } from '@katib/core/sheetPage'
+import { tableOf, tableRows } from '@katib/core/tableRows'
+import { formatFor, previewFrameFor } from '@katib/packs'
+import { placeOf, POST_STAGES } from '@katib/packs/posts'
+import type { PageToSend } from '../publish/SendPageWindow'
+import type { SentPage } from '../publish/sentPages'
+import type { AskedParts } from '../typeParts'
+import { asItGoesOut, postText } from './asPasted'
+import { postSaid } from './postSaid'
+import { countedInArabic, sheetNumerals } from './sheetWords'
+
+type Holder = Pick<Project, 'id' | 'title' | 'metadata'>
+/** One thing to approve: a post or a page, or a picture among a document's materials, `src` once it is read. */
+export interface Chosen {
+  document: StudioDocument
+  material?: MaterialItem
+  src?: string
+}
+
+export const isPost = ({ formatId }: Pick<StudioDocument, 'formatId'>): boolean => placeOf(formatId) !== null
+
+/** What of it an answer covers. */
+export const coversOf = ({ document, material }: Chosen): Omit<Asked, 'on'> => {
+  const format = formatFor(document.formatId)
+  const asked = material ? document : { ...document, sections: document.sections.filter((section) => !isUnasked(format, section)) }
+  return { documentId: document.id, ...(material && { materialId: material.id }), covers: coveredNow(asked, material ? { materialId: material.id } : { page: true }) }
+}
+
+/** The posts first, by day and hour, then the pages and the pictures as the project has them. */
+export const inPageOrder = (chosen: readonly Chosen[]): Chosen[] => {
+  const posts = chosen.filter(({ document, material }) => !material && isPost(document))
+  return [...inOrder(posts.map(({ document }) => document)).map((document) => ({ document })), ...chosen.filter((one) => !posts.includes(one))]
+}
+
+function lookOf(doc: StudioDocument, project: Holder, arabic: boolean): ApprovalLook[] {
+  const format = formatFor(doc.formatId)
+  const post = postSaid(doc, project, arabic)!
+  const shown = (text: string) => toNumerals(text, sheetNumerals(project, arabic))
+  const frame = previewFrameFor(format)?.post
+  const table = tableOf(format)
+  const written = doc.sections.filter((section) => section.body.trim() !== '' && !isUnasked(format, section))
+  const textOf = (section: Section, name?: string): ApprovalText => ({ id: section.id, ...(name && { name }), text: postText(doc, section) })
+  const taken = new Set<Section>()
+  const take = (roles: readonly string[]) => written.filter((section) => section.role !== undefined && roles.includes(section.role) && !taken.has(section) && taken.add(section))
+  const looks: ApprovalLook[] = []
+
+  const slides = frame?.slides ? take([frame.slides]) : []
+  if (slides.length > 0) looks.push({ plates: slides.map((slide) => ({ on: [textOf(slide)], shows: [] })) })
+  else if (frame?.plate) {
+    const [on, shows] = [take(frame.plate.on), take(frame.plate.shows)]
+    if (on.length + shows.length > 0) looks.push({ plates: [{ on: on.map((section) => textOf(section)), shows: shows.map((section) => textOf(section)) }] })
+  }
+  if (table && format) {
+    const { across } = table.rows
+    const all = tableRows(doc, format, 1)
+    // A time is said where the writer has typed every one: a guess is nothing to approve.
+    const timed = across.times !== undefined && all.every(({ planned }) => planned !== undefined)
+    const rows = all.flatMap(({ cells, start }, at) => {
+      const parts = cells.filter((cell) => cell !== undefined && written.includes(cell)) as Section[]
+      for (const part of parts) taken.add(part)
+      return parts.length === 0 ? [] : [{ head: shown(timed && start !== null ? formatLength(start) : `${(arabic && across.oneIn?.ar) || across.one} ${at + 1}`), parts: parts.map((part) => textOf(part, post.labelOf(part.role))) }]
+    })
+    if (rows.length > 0) looks.push({ rows })
+  }
+  // The post's own words need no name, and each of several says which it is.
+  const texts = written.filter((section) => !taken.has(section)).map((section) => {
+    const own = frame?.words.includes(section.role ?? '') === true
+    return textOf(section, post.numbered(doc.sections.indexOf(section), false) ?? (own ? undefined : post.labelOf(section.role) || section.title.trim()))
+  })
+  if (texts.length > 0) looks.push({ texts })
+  return looks
+}
+
+/** One thing as the page has it, but for the mark of its words. */
+function thingOf(chosen: Chosen, project: Holder, language: SheetLanguage): Omit<ApprovalThing, 'on'> {
+  const arabic = language.dir === 'rtl'
+  const { material, src = '' } = chosen
+  if (material) return { when: '', place: '', title: material.title.trim(), named: true, look: [{ picture: { src, alt: material.title.trim() } }] }
+  const doc = asItGoesOut(chosen.document, project)
+  const post = postSaid(doc, project, arabic)
+  if (!post) {
+    const format = formatFor(doc.formatId)
+    const texts = writtenSections(withRowsNamed(doc, format)).map((section) => ({ id: section.id, name: deliverySectionTitle(section, format, language).trim(), text: postText(doc, section) }))
+    return { when: '', place: '', title: doc.title.trim(), named: true, look: [{ texts: texts.map(({ name, ...text }) => (name && name !== doc.title.trim() ? { ...text, name } : text)) }] }
+  }
+  const days = dayWordsIn(language.code, project)
+  const [day, hour] = [dayOf(doc), hourOf(doc)]
+  return {
+    when: day ? [days.day(day), ...(hour ? [days.hour(hour)] : [])].join(arabic ? '، ' : ', ') : '',
+    place: post.place,
+    title: doc.title.trim() || post.said,
+    ...(stageOf(doc, POST_STAGES).out && { out: true as const }),
+    look: lookOf(doc, project, arabic),
+  }
+}
+
+/** A short mark of what the page says of one thing, to know that the work says something else. */
+const markOf = (thing: Omit<ApprovalThing, 'on'>, { material }: Chosen): string => {
+  let [a, b] = [7, 11]
+  for (const char of JSON.stringify([thing, material?.file?.key], (key, value: unknown) => (key === 'src' ? undefined : value))) {
+    a = Math.imul(a ^ char.codePointAt(0)!, 0x9e3779b1)
+    b = Math.imul(b ^ (a >>> 15), 0x85ebca77) + a
+  }
+  return (a >>> 0).toString(36) + (b >>> 0).toString(36)
+}
+
+const RANGE = {
+  en: { posts: (count: number, shown: string) => (count === 1 ? '1 post' : `${shown} posts`), from: (first: string, last: string) => `${first} to ${last}`, by: (name: string) => `From ${name}`, comma: ', ' },
+  ar: { posts: (count: number, shown: string) => countedInArabic(count, shown, ['منشور واحد', 'منشوران', 'منشورات', 'منشورًا']), from: (first: string, last: string) => `من ${first} إلى ${last}`, by: (name: string) => `من ${name}`, comma: '، ' },
+}
+
+/** The page, what it asks, and what the studio keeps of it. `before` is the link it is sent to again. */
+export function pageToApprove(chosen: readonly Chosen[], project: Holder, language: SheetLanguage, from: string | undefined, before?: SentPage): PageToSend {
+  const arabic = language.dir === 'rtl'
+  const words = arabic ? RANGE.ar : RANGE.en
+  const numerals = sheetNumerals(project, arabic)
+  const { at, asks } = marksOfWordings(chosen.map(coversOf), before?.asks)
+  const things = chosen.map((one) => thingOf(one, project, language))
+  const posts = chosen.filter(({ document, material }) => !material && isPost(document))
+  const days = posts.flatMap(({ document }) => dayOf(document) ?? []).sort()
+  const day = (one: string) => momentOnSheet(`${one}T12:00:00.000Z`, 'UTC', language.code, linkDigits(numerals), true)
+  const [first, last] = [days[0], days.at(-1)]
+  // A day and its month stay on one line.
+  const whole = (date: string) => day(date).replaceAll(' ', '\u00A0')
+  const range = !first || !last ? [] : [first === last ? whole(first) : words.from(whole(first), whole(last))]
+  const html = approvalSheetHtml({
+    project: project.title,
+    about: [
+      ...(posts.length > 0 ? [[words.posts(posts.length, toNumerals(String(posts.length), numerals)), ...range].join(words.comma)] : []),
+      ...(from?.trim() ? [words.by(from.trim())] : []),
+    ],
+    zone: timeZoneOf(project) ?? zoneHere(),
+    language,
+    numerals,
+    things: things.map((thing, index) => ({ on: at[index]!, ...thing })),
+  })
+  return { html, lang: language.code, dir: language.dir, asks, posts: { projectId: project.id, at, shown: things.map((thing, index) => markOf(thing, chosen[index]!)) } }
+}
+
+/** What a link holds, out of the work as it is now; what has gone from it since, or has nothing in it, is
+ *  not on it any more. */
+export function heldBy({ asks = [], posts }: SentPage, job: readonly StudioDocument[]): Chosen[] {
+  const held = (posts?.at ?? []).flatMap((on): Chosen[] => {
+    const asked = asks.find((one) => one.on === on)
+    const document = job.find(({ id }) => id === asked?.documentId)
+    if (!asked || !document) return []
+    const material = asked.materialId === undefined ? undefined : document.materials?.find(({ id }) => id === asked.materialId)
+    return asked.materialId !== undefined && !material ? [] : [{ document, ...(material && { material }) }]
+  })
+  return inPageOrder(held.filter((one) => coversOf(one).covers.length > 0))
+}
+
+/** How many of a link's things the work says otherwise than the page does, in words. */
+export function changed(row: SentPage, job: readonly StudioDocument[], project: Holder, language: SheetLanguage): string | undefined {
+  const { asks = [], posts } = row
+  if (!posts || job.length === 0) return undefined
+  const now = new Map(heldBy(row, job).map((one) => [`${one.document.id} ${one.material?.id ?? ''}`, markOf(thingOf(one, project, language), one)]))
+  const count = posts.at.filter((on, index) => {
+    const asked = asks.find((one) => one.on === on)
+    return asked && now.get(`${asked.documentId} ${asked.materialId ?? ''}`) !== posts.shown[index]
+  }).length
+  return count === 0 ? undefined : count === 1 ? '1 post changed since' : `${count} posts changed since`
+}
+
+/** The campaign's posts for a list to choose from, in the order they go out. */
+export const listed = (job: readonly StudioDocument[], project: Holder, language: string | null): { document: StudioDocument; facts: string }[] => {
+  const days = dayWordsIn(language, project)
+  return inOrder(job.filter(isPost)).map((document) => {
+    const { platform, kind } = placeOf(document.formatId)!
+    const day = dayOf(document)
+    return { document, facts: [...(day ? [days.short(day)] : []), `${platform.label} · ${kind}`].join(' · ') }
+  })
+}
+
+/** Those a new link starts with from the Calendar: what a client could be asked about, and has not said
+ *  yes to: a day and words, not out, not waiting, not approved. */
+export const firstToAsk = (posts: readonly StudioDocument[]): string[] =>
+  posts.filter((doc) => {
+    const { out, held, rests } = stageOf(doc, POST_STAGES)
+    return dayOf(doc) !== null && coversOf({ document: doc }).covers.length > 0 && !out && !held && !rests
+  }).map(({ id }) => id)
+
+export const PARTS: AskedParts = {
+  is: isPost,
+  listed,
+  first: firstToAsk,
+  page: (chosen, ...rest) => pageToApprove(inPageOrder(chosen), ...rest),
+  held: heldBy,
+  changed,
+}

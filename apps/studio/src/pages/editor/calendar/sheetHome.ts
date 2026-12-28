@@ -11,7 +11,7 @@
  * counted as home until it is seen saved, and what the writer does with the stage meanwhile stands.
  */
 import { isolateAuto, projectIdOf, type StudioDocument } from '@katib/core'
-import { stageOf } from '@katib/core/episodes'
+import { chosenStage } from '@katib/core/episodes'
 import { isPressed, type PageAnswer } from '@katib/core/handoffPage'
 import { allOf } from '@katib/core/postingSheet'
 import { setPostStage } from '@katib/core/posts'
@@ -83,7 +83,8 @@ async function bring(row: SentPage, studio: () => Studio): Promise<Home> {
     // A page left open with words of its own takes the change a second time: the first is told.
     const made: { one?: Came; now?: StudioDocument } = {}
     const done = await changeDocument(on, (doc) => {
-      const stage = stageOf(doc, POST_STAGES)
+      // The one kept, not what a change of its words makes of it: taken back, the post has that again.
+      const stage = chosenStage(doc, POST_STAGES)
       if (projectIdOf(doc) !== sheet.projectId) return doc
       const next = out ? (stage.out ? doc : setPostStage(doc, OUT, POST_STAGES)) : stage.out && was[on] ? setPostStage(doc, was[on], POST_STAGES) : doc
       if (next === doc) return doc

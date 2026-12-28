@@ -44,7 +44,8 @@ const inTheFilm = (where: string) => ({ madeInto: { where: `${where} in the film
 const LAID_OUT = { meaning: { card: 'For the designer', label: 'Meaning' }, ...IN_THE_PICTURE }
 const ON_PICTURE: Part = { role: 'on-picture', label: 'On the picture', ar: 'النص على الصورة', max: 1, ...LAID_OUT }
 const PICTURE: Part = { role: 'picture', label: 'Picture', ar: 'الصورة', max: 1, ...IN_THE_PICTURE }
-const ALT_TEXT: Part = { role: 'alt-text', label: 'Alt text', ar: 'النص البديل', max: 1 }
+// For whoever cannot see the picture: a client is not asked about it, and it may be written after.
+const ALT_TEXT: Part = { role: 'alt-text', label: 'Alt text', ar: 'النص البديل', max: 1, unasked: true }
 const FIRST_COMMENT: Part = { role: 'first-comment', label: 'First comment', ar: 'التعليق الأول', max: 1 }
 const SLIDE: Part = { role: 'slide', label: 'Slide', ar: 'الشريحة', rows: { many: 'Slides', manyIn: { ar: 'الشرائح' }, count: ['slide', 'slides'] }, ...LAID_OUT }
 const SEEN = { role: 'seen', label: 'Seen', ar: 'المشهد', ...inTheFilm('Seen') }
@@ -64,12 +65,15 @@ const WORDS: Part = { role: 'words', label: 'Words', ar: 'النص', max: 1 }
 /** What Insert adds to a post, in the order its menu lists them. */
 export const POST_PART_ROLES = [SLIDE, SEEN, ON_SCREEN, SAID, TO_TAP, CAPTION, ON_PICTURE, PICTURE, ALT_TEXT, FIRST_COMMENT].map(({ role }) => role)
 
-/** How far along a post is, in the order it goes. Nothing in the studio waits on one. */
+/** Once a client has said yes, a post is at these two while the words are the ones approved. */
+const RESTS = { rests: { else: 'review', but: [ALT_TEXT.role] } }
+/** How far along a post is, in the order it goes. Nothing in the studio waits on one. A change asked for
+ *  leaves it In review: the client has it still, and it is approved by the same person next. */
 export const POST_STAGES: NonNullable<Format['stages']> = [
   { id: 'draft', label: 'Draft', count: ['draft', 'drafts'] },
-  { id: 'review', label: 'In review', count: ['in review', 'in review'] },
-  { id: 'approved', label: 'Approved', count: ['approved', 'approved'] },
-  { id: 'queued', label: 'Queued', count: ['queued', 'queued'] },
+  { id: 'review', label: 'In review', count: ['in review', 'in review'], answer: 'change' },
+  { id: 'approved', label: 'Approved', count: ['approved', 'approved'], answer: 'approved', ...RESTS },
+  { id: 'queued', label: 'Queued', count: ['queued', 'queued'], ...RESTS },
   { id: 'published', label: 'Published', count: ['published', 'published'], out: true },
   { id: 'hold', label: 'On hold', count: ['on hold', 'on hold'], held: true },
 ]

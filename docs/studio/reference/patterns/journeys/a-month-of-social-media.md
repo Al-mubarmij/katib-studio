@@ -29,7 +29,7 @@ _A journey record (ADR 0237), written from `TEMPLATE.md` for social media in the
 
 ## Variants
 
-- **Everybody on the project:** steps 6, 7 and 10 happen in the studio, on the post itself.
+- **Everybody on the project:** steps 6, 7 and 10 happen in the studio, on the post itself. The stage is then set by hand: an answer given in the studio moves none.
 - **In Arabic:** the same path. The page, the slides and the three columns run from the right; the pages sent out are in Arabic.
 - **On a phone:** the same path. The month is dots over the day's list, a film's row is a block, and the feed is a screen of its own.
 - **A creator's post:** it is in the month under the creator's name, and goes out on the creator's page and not on the posting sheet.
@@ -38,5 +38,6 @@ _A journey record (ADR 0237), written from `TEMPLATE.md` for social media in the
 
 | Step | Studio's step | Reason | Ruling |
 |---|---|---|---|
-| 7 | No account for the client | The studio's page for comments asks for a name alone; the owner decides. | C9, waits on the ADR this design proposes |
+| 7 | No account for the client | The studio's page for comments asks for a name alone. | ADR 0258 point 15 |
+| 8 | Update, at the address the client has | One link for the month: what changed stands first on it, and what stands stays answered. | ADR 0258 point 15 |
 | 10 | Posting is by hand, always | The studio posts nothing. | C9's brief |

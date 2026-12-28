@@ -12,9 +12,9 @@ import './answers.css'
 
 export const STANDS = { approved: 'Approved', change: 'Asked for a change', lapsed: 'Changed since approved' } as const
 
-export function SectionAnswers({ document: page, section, push }: TypeRowProps) {
+export function SectionAnswers({ document: page, format, section, push }: TypeRowProps) {
   const acts = useType()?.acts
-  const found = answersBySection(page).find((one) => one.section.id === section?.id)
+  const found = answersBySection(page, format).find((one) => one.section.id === section?.id)
   if (!acts || !section || !found) return null
   const compare = () => {
     acts.goToSection(page.id, section.id)

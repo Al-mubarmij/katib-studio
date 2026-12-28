@@ -15,7 +15,7 @@ A Campaign could write a thread and a caption's lines, and nothing knew that a c
 
 1. **A post is a page of the project.** It has a place (platform and kind), a day, an hour and a stage, all optional, and everything a page already has: comments, versions, Takes, Translations. Its shape follows its kind: a caption with its picture's words, slides, or a film in three columns, seen, on screen, said. A film's row is three sections in a line.
 2. **The Calendar holds the month.** Posts stand on their days and are moved by dragging; posts with no day wait in a tray at the foot. It is a plan. It sends nothing, publishes nothing, and measures nothing.
-3. **A client answers on each post from a link,** with a typed name and no account, as the comment page works today. The studio shows the answer as given by link. When the words of an approved post change, it goes back to In review and keeps the words that were approved.
+3. **A client answers on each post from a link,** with a typed name and no account, as the comment page works. The studio shows the answer as given by link. When the words of an approved post change, it goes back to In review and keeps the words that were approved. Point 15 says how.
 4. **The real picture is shown when there is one,** chosen from Materials, small, in the feed and on the client's page, and the studio never needs it.
 5. **Four platforms first:** Instagram, TikTok, X and Snapchat. Another is a row of data once its own published limits have been read. Where a platform publishes no limit the studio shows a count and no limit.
 6. **Every page made from the Message starts empty,** with the pillar it was started from, and the Message readable beside it.
@@ -62,6 +62,15 @@ A Campaign could write a thread and a caption's lines, and nothing knew that a c
     - **Update sends the words again to the same address,** pressed by whoever made the link, on the device that made it. The page says which post and which text changed, and when, and says first of a post that is out that it changed since. A page that is open takes the new words in by itself within a minute, never while a finger is down or Copied is showing, and stays where she was.
     - **Stored:** nothing new in a project. What was sent, and which presses came home, stand with the link on the device (`sentPages.ts`). When a page was last written is its object's own time on the server, so no migration was needed.
 
+15. **The client answers on a page of posts,** To approve in Send a page…. It is ADR 0259 point 3's answer, in its table and routes, and only the page is new: one builder (`core/approvalSheet.ts`) and one script (`core/approvalSheetPage.ts`), beside the posting sheet's and sharing its parts (`sheetOnALink.ts`, `sheetFollow.ts`).
+    - **The posts in the order people will see them,** each with its day, hour, platform and kind, the words on its picture and what the picture shows, and its words in both languages. A carousel is swiped or stepped, a film and a day of stories are rows of words, a thread has all its posts. Nothing else is in the page: no Brief, note, meaning, team comment or post that was not ticked. Alt text is not asked about (`SectionSlot.unasked`), so it can be written after a yes.
+    - **An answered post folds to one line,** and the top counts those that wait, those approved and those to change. An answer is kept on the phone as it is given, goes by itself when there is a connection, and carries a key of its own, so the server keeps it once however often it is sent. Her name, a half-written request and where she stopped are there the next day.
+    - **An answer covers one wording.** Each wording of a post that was sent has its own mark on the link. Words that changed since her answer stand first and say so, and words put back have their yes again. That is how **Update** sends again: at the address she has, and what still stands stays folded. Posts that were not on the link, and a link that has ended, need a new link.
+    - **It moves the stage,** once, in the same change as the answer: a yes to the stage the pack names for one, a change to the one it names for that (`Format.stages.answer`). The last answer to the whole post is the one that counts. A post that is out stays Published and one on hold stays there, and the notice says so. A version of the words that were answered is kept, named for the person and the moment, but not for the open page of the writer's own, which waits for Save (ADR 0011).
+    - **Approved rests on the words** (`stages.rests`). A post at Approved or Queued whose answered words have changed since reads In review everywhere, by itself, and the old words are under Compare. Nothing is written to say so, so putting the words back is enough. Approved chosen by hand stands for the words it was chosen over: with no answer behind it, for whatever they are, and over an answer whose words had changed, until they change again (`finalFor`, which Final has).
+    - **An answer given in the studio** by somebody on the project is on the page as before and moves no stage.
+    - **Stored:** nothing new in a project, and no table. A page of posts takes 500 answers.
+
 ## Units
 
 One commit each, with its log line and its walk in both languages at the desk, on a tablet and on a phone. The design's part f says what each one is checked on.
@@ -75,7 +84,7 @@ One commit each, with its log line and its walk in both languages at the desk, o
 | C10-5 | Point 12. **Landed 2026-12-27** for Instagram's Reel and Stories, TikTok's Video and Snapchat's Spotlight and Stories, their feeds, and the page to film from. A film written since C10-2 opens as its rows |
 | C10-6 | Point 13. **Landed 2026-12-27** |
 | C10-7 | Point 14. **Landed 2026-12-28.** The pages server is deployed before the app, with no migration |
-| C10-8 | The client's answer |
+| C10-8 | Point 15. **Landed 2026-12-28.** The pages server is deployed before the app, with no migration |
 | C10-9 | Profile, Replies, the creator's page, Same idea, Feed |
 | C10-10 | The real picture |
 

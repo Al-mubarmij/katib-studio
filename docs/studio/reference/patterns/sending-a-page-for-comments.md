@@ -67,7 +67,7 @@ _A pattern record (ADR 0237), written for ADR 0235's unit L-2 on 2026-10-16 (Opu
 | 13, 14 | Delete link · Cancel, in place of the row's buttons | the studio's one inline confirm (`useInlineConfirm`), as Leave in Share is confirmed, rather than a dialog | ADR 0046 |
 | 4 | The link could not be created. Try again. | a failed Create link says so under the form, as the Share window says its own failed calls under their controls, in its words (`notices-that-pass.md` step 6) | ADR 0237 C-4 |
 | 13 | The link could not be deleted. Try again. | the same, under the link's row, for a failed Delete link | ADR 0237 C-4 |
-| — | Update | the page as it reads now, sent to the address it has, on the row of a page that is made to be sent again (a sheet to post from); a link never moves | ADR 0258 point 14 |
+| — | Update | the page as it reads now, sent to the address it has, on the row of a page that is made to be sent again (a sheet to post from, a campaign's posts to approve); a link never moves | ADR 0258 points 14 and 15 |
 | — | Updating… | while it is being sent, as Creating link… is | ADR 0258 point 14 |
 | — | The page could not be updated. Try again. | the same as a failed Delete link, under the row | ADR 0258 point 14 |
 | 9, 10, 11 | [when] · [views] · Updated [when] · [n] posts changed since | the row of such a page: nobody comments on it, and it says when it was last sent and what an Update would take there | ADR 0258 point 14 |

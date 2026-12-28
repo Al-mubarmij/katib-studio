@@ -8,30 +8,24 @@
  *
  * Drawn from `reference/social-media-in-the-campaign-2026-12-26/07-the-sheet-to-post-from.png`.
  */
-import { toNumerals, type Project, type PublishLanguage, type StudioDocument } from '@katib/core'
+import type { Project, PublishLanguage, StudioDocument } from '@katib/core'
 import { stageOf } from '@katib/core/episodes'
 import { zoneHere, zoneName, type PostingSheet, type SheetPost } from '@katib/core/postingSheet'
 import { dayOf, dayWordsIn, hourOf, inOrder, isPinned, makesOf, timeZoneOf } from '@katib/core/posts'
-import { formatFor } from '@katib/packs'
-import { isFilmed, placeOf, POST_STAGES } from '@katib/packs/posts'
-import { KINDS_SAID, MAY_GO_OUT, PASTED, PICTURE_ROLE, STAGES_AR } from '@katib/packs/postingSheet'
+import { isFilmed, POST_STAGES } from '@katib/packs/posts'
+import { MAY_GO_OUT, PASTED, PICTURE_ROLE, STAGES_AR } from '@katib/packs/postingSheet'
 import { asItGoesOut, postText } from './asPasted'
-import { countedInArabic, sheetNumerals } from './sheetWords'
+import { postSaid } from './postSaid'
+import { sheetNumerals } from './sheetWords'
 
 const WORDS = {
   en: {
-    of: (kind: string, count: string) => `${kind} of ${count}`,
-    each: (one: string, at: string, all: string) => `${one} ${at} of ${all}`,
     picture: (name: string, by: string) => (name ? `Picture: ${name}${by && `, by ${by}`}` : by && `Picture by ${by}`),
     film: (by: string) => by && `Film by ${by}`,
-    comma: ', ',
   },
   ar: {
-    of: (kind: string, count: string) => `${kind} من ${count}`,
-    each: (one: string, at: string, all: string) => `${one} ${at} من ${all}`,
     picture: (name: string, by: string) => (name ? `الصورة: ${name}${by && `، من ${by}`}` : by && `الصورة من ${by}`),
     film: (by: string) => by && `الفيلم من ${by}`,
-    comma: '، ',
   },
 }
 
@@ -42,38 +36,18 @@ export function postingSheetOf(posts: readonly StudioDocument[], project: Pick<P
   const arabic = language.dir === 'rtl'
   const words = arabic ? WORDS.ar : WORDS.en
   const numerals = sheetNumerals(project, arabic)
-  const shown = (count: number) => toNumerals(String(count), numerals)
   const zone = timeZoneOf(project) ?? zoneHere()
 
   const sheetPost = (written: StudioDocument): SheetPost[] => {
-    const place = placeOf(written.formatId)
     const day = dayOf(written)
-    if (!place || !day || (platforms && !platforms.has(place.platform.id))) return []
     const doc = asItGoesOut(written, project)
-    const { en, ar, of } = KINDS_SAID[place.formatId] ?? { en: place.kind, ar: place.kind }
-    const kind = arabic ? ar : en
-    const many = of ? doc.sections.filter(({ role, body }) => role !== undefined && of.roles.includes(role) && body.trim()).length : 0
-    const counted = of && many > 0 ? (arabic ? countedInArabic(many, shown(many), of.ar) : `${shown(many)} ${of.en[many === 1 ? 0 : 1]}`) : ''
-    const said = !counted ? kind : of!.alone ? counted : words.of(kind, counted)
+    const post = postSaid(doc, project, arabic)
+    if (!post || !day || (platforms && !platforms.has(post.platform.id))) return []
 
     const stage = stageOf(doc, POST_STAGES)
     const state = stage.out ? 'published' : MAY_GO_OUT.includes(stage.id) ? 'ready' : 'held'
-    const slots = formatFor(doc.formatId)?.structureTemplate ?? []
     const pasted = doc.sections.flatMap((section, at) => (rankOf(section.role) < 0 ? [] : [{ section, at, text: postText(doc, section) }])).filter(({ text }) => text !== '')
     pasted.sort((a, b) => rankOf(a.section.role) - rankOf(b.section.role) || a.at - b.at)
-    /** Which one of the many a part belongs to: its own number, or its row's. */
-    const numbered = (role: string, at: number) => {
-      if (!of) return null
-      const own = of.roles.includes(role)
-      if (!own && rankOf(role) !== 1) return null
-      const before = doc.sections.slice(0, at + 1).filter((part) => part.role !== undefined && of.roles.includes(part.role) && (!own || part.body.trim())).length
-      const one = arabic ? of.one.ar : of.one.en
-      return own ? words.each(one, shown(before), shown(many)) : `${one} ${shown(before)}${words.comma}${labelOf(role)}`
-    }
-    const labelOf = (role: string) => {
-      const slot = slots.find((one) => one.role === role)
-      return (arabic ? slot?.labels?.ar : slot?.label) ?? slot?.label ?? ''
-    }
     const picture = doc.sections.find(({ role }) => role === PICTURE_ROLE)?.body.trim().split('\n')[0]?.trim() ?? ''
     const by = makesOf(doc).trim()
     return [
@@ -81,13 +55,13 @@ export function postingSheetOf(posts: readonly StudioDocument[], project: Pick<P
         on: doc.id,
         day,
         hour: hourOf(doc),
-        title: doc.title.trim() || said,
-        place: `${place.platform.label}${words.comma}${said}`,
+        title: doc.title.trim() || post.said,
+        place: post.place,
         pinned: isPinned(doc),
         made: isFilmed(doc.formatId) ? words.film(by) : words.picture(picture, by),
         state,
         stage: (arabic && STAGES_AR[stage.id]) || stage.label,
-        texts: state === 'held' ? [] : pasted.map(({ section: { id, role }, at, text }) => ({ id, name: numbered(role!, at) ?? labelOf(role!), text })),
+        texts: state === 'held' ? [] : pasted.map(({ section: { id, role }, at, text }) => ({ id, name: post.numbered(at, rankOf(role) === 1) ?? post.labelOf(role), text })),
       },
     ]
   }

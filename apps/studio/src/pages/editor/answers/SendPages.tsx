@@ -7,22 +7,24 @@
  * Precedent: `reference/patterns/an-approval.md`: choosing what goes in one link is Frame.io's Share,
  * whose list has a tick to each asset. The form under it is `SendPageWindow.tsx`'s own.
  */
-import { Suspense, useEffect, useId, useRef, useState } from 'react'
-import { documentIsPredominantlyArabic, writtenSections, type StudioDocument } from '@katib/core'
+import { Suspense, useCallback, useEffect, useId, useRef, useState } from 'react'
+import { documentIsPredominantlyArabic, writtenSections, type MaterialItem, type StudioDocument } from '@katib/core'
 import { HANDOFF_PAGE_LIMITS } from '@katib/core/handoffPage'
 import { asksOf, pagesTogetherHtml, type PagesTogether } from '@katib/core/pagesTogether'
 import { outgoingOf } from '@katib/core/shownNumerals'
 import { formatFor } from '@katib/packs'
 import { Bidi } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
-import { SendPageWindow, type PageToSend } from '../publish/SendPageWindow'
-import { useType, type OwnPage, type OwnStanding } from '../typeParts'
+import { NOT_UPDATED, SendPageWindow, type PageToSend, type SendPageWindowProps } from '../publish/SendPageWindow'
+import type { SentPage } from '../publish/sentPages'
+import { useType, type AskedParts, type OwnPage, type OwnStanding } from '../typeParts'
 import { pictureOf } from './answering'
 import { pictureAddress } from './pictureAddress'
 import './answers.css'
 
 const TOO_LONG = 'These are too long to send together. Send fewer at once.'
 const NOT_READ = 'One of the pictures could not be read.'
+const NOTHING_LEFT = 'There is nothing left to send on this page.'
 
 const picturesOf = (doc: StudioDocument) => (doc.materials ?? []).filter(({ id }) => pictureOf(doc, id))
 
@@ -39,47 +41,107 @@ export default function SendPages({ own: ownFirst, onClose }: { own: boolean; on
   useEffect(() => {
     latest.current = studio
   })
-  const { activeDocument, activeProject, projectLanguage, liveMe, loadTheJob, materialSeam } = studio
+  const { activeDocument, activeProject, documents, projectLanguage, liveMe, loadTheJob, materialSeam } = studio
   const openId = activeDocument?.id ?? ''
   const [job, setJob] = useState<readonly StudioDocument[]>(activeDocument ? [activeDocument] : [])
   const [chosen, setChosen] = useState<ReadonlySet<string>>(() => new Set(activeDocument && writtenSections(activeDocument).length > 0 ? [openId] : []))
+  const asks = type?.parts.asks
+  const [asked, setAsked] = useState<AskedParts | null>(null)
+  const inView = asks !== undefined && type?.acts.view === asks.view
+  useEffect(() => {
+    let live = true
+    void Promise.all([loadTheJob(), asks?.parts()]).then(([all, parts]) => {
+      if (!live) return
+      setAsked(parts ?? null)
+      if (parts && inView) setChosen(new Set(parts.first(all.map(({ document }) => document))))
+    })
+    return () => {
+      live = false
+    }
+    // The view it was opened in: it changes under no window.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loadTheJob, asks])
+  // Read again when any of them changes: an answer that has just come back among them.
   useEffect(() => {
     let live = true
     void loadTheJob().then((all) => live && setJob(all.map(({ document }) => document)))
     return () => {
       live = false
     }
-  }, [loadTheJob])
-  if (!activeDocument || !activeProject) return null
-  const toggle = (id: string) =>
+  }, [loadTheJob, documents, activeDocument])
+  const project = activeProject
+  const languageFor = useCallback(
+    (documents: readonly StudioDocument[]) => {
+      const code = projectLanguage.language ?? (documents.some(documentIsPredominantlyArabic) ? 'ar' : 'en')
+      return { code, dir: code === 'ar' ? ('rtl' as const) : ('ltr' as const) }
+    },
+    [projectLanguage.language],
+  )
+  if (!activeDocument || !project) return null
+  const toggle = (...ids: string[]) =>
     setChosen((now) => {
       const next = new Set(now)
-      if (!next.delete(id)) next.add(id)
+      // All of them, unless all of them are chosen.
+      const all = ids.every((id) => next.has(id))
+      for (const id of ids) {
+        if (all) next.delete(id)
+        else next.add(id)
+      }
       return next
     })
+  const listed = asked?.listed(job, project, projectLanguage.language) ?? []
+  const pages = job.filter((doc) => !asked?.is(doc))
   const pictures = job.flatMap((doc) => picturesOf(doc).map((material) => ({ doc, material, key: `${doc.id} ${material.id}` })))
+  const isWritten = (doc: StudioDocument) => writtenSections(doc).length > 0
+  const some = listed.some(({ document }) => chosen.has(document.id))
 
-  const page = async (): Promise<PageToSend | string> => {
-    const now = (await loadTheJob()).map(({ document }) => document)
-    const pages = now.filter(({ id }) => chosen.has(id)).map((document) => ({ document, format: formatFor(document.formatId) }))
-    const wanted = now.flatMap((document) => picturesOf(document).flatMap((material) => (chosen.has(`${document.id} ${material.id}`) ? [{ document, material }] : [])))
-    const first = pages[0]?.document ?? wanted[0]?.document
-    const code = projectLanguage.language ?? (first && documentIsPredominantlyArabic(first) ? 'ar' : 'en')
-    const language = { code, dir: code === 'ar' ? ('rtl' as const) : ('ltr' as const) }
-    const base: PagesTogether = { project: activeProject.title, from: liveMe?.name, language, numerals: outgoingOf(activeProject).numerals, pages, pictures: [] }
-    const room = HANDOFF_PAGE_LIMITS.htmlBytes - new TextEncoder().encode(pagesTogetherHtml(base)).length - 4_000
+  /** The page made with its pictures in it, each in its share of the room the words leave. */
+  const withPictures = async (wanted: readonly { document: StudioDocument; material: MaterialItem }[], write: (srcs: readonly string[]) => PageToSend): Promise<PageToSend | string> => {
+    const size = ({ html }: PageToSend) => new TextEncoder().encode(html).length
+    const room = HANDOFF_PAGE_LIMITS.htmlBytes - size(write(wanted.map(() => ''))) - 4_000
     if (room < 0) return TOO_LONG
-    const drawn: PagesTogether['pictures'][number][] = []
+    const srcs: string[] = []
     for (const { document, material } of wanted) {
       const src = await pictureAddress(materialSeam, document, material.file!, Math.floor(room / wanted.length) - 1_000)
       if (src === null) return NOT_READ
-      drawn.push({ document, material, src })
+      srcs.push(src)
     }
-    const together = { ...base, pictures: drawn }
-    const asks = asksOf(together)
-    const html = pagesTogetherHtml(together, asks)
-    return new TextEncoder().encode(html).length > HANDOFF_PAGE_LIMITS.htmlBytes ? TOO_LONG : { html, lang: language.code, dir: language.dir, asks }
+    const page = write(srcs)
+    return size(page) > HANDOFF_PAGE_LIMITS.htmlBytes ? TOO_LONG : page
   }
+  type Chosen = ReturnType<AskedParts['held']>[number]
+  const askedPage = (parts: AskedParts, things: readonly Chosen[], before?: SentPage) => {
+    const wanted = things.flatMap(({ document, material }) => (material ? [{ document, material }] : []))
+    const language = languageFor(things.map(({ document }) => document))
+    return withPictures(wanted, (srcs) => parts.page(things.map((thing) => (thing.material ? { ...thing, src: srcs[wanted.findIndex(({ material }) => material === thing.material)] } : thing)), project, language, liveMe?.name, before))
+  }
+
+  const page = async (): Promise<PageToSend | string> => {
+    const now = (await loadTheJob()).map(({ document }) => document)
+    const pages = now.filter(({ id }) => chosen.has(id))
+    const wanted = now.flatMap((document) => picturesOf(document).flatMap((material) => (chosen.has(`${document.id} ${material.id}`) ? [{ document, material }] : [])))
+    if (asked && pages.some(asked.is)) return askedPage(asked, [...pages.map((document) => ({ document })), ...wanted])
+    const [first] = [...pages, ...wanted.map(({ document }) => document)]
+    const language = languageFor(first ? [first] : [])
+    const base: PagesTogether = { project: project.title, from: liveMe?.name, language, numerals: outgoingOf(project).numerals, pages: pages.map((document) => ({ document, format: formatFor(document.formatId) })), pictures: [] }
+    return withPictures(wanted, (srcs) => {
+      const together = { ...base, pictures: wanted.map((one, at) => ({ ...one, src: srcs[at]! })) }
+      const marks = asksOf(together)
+      return { html: pagesTogetherHtml(together, marks), lang: language.code, dir: language.dir, asks: marks }
+    })
+  }
+  const again: SendPageWindowProps['own'] = asked
+    ? {
+        update: async (row) => {
+          const things = asked.held(row, (await loadTheJob()).map(({ document }) => document))
+          const made = things.length === 0 ? NOTHING_LEFT : await askedPage(asked, things, row)
+          if (typeof made === 'string') return made
+          const writtenAt = await (await import('../publish/pagesClient')).updatePage(row.id, row.ownerKey, made.html)
+          return writtenAt === null ? NOT_UPDATED : { ...row, asks: made.asks, posts: { ...made.posts!, writtenAt } }
+        },
+        changed: (row) => asked.changed(row, job, project, languageFor(asked.held(row, job).map(({ document }) => document))),
+      }
+    : undefined
 
   const choice = sends ? (
     <>
@@ -97,7 +159,7 @@ export default function SendPages({ own: ownFirst, onClose }: { own: boolean; on
       <SendPageWindow
         open
         onClose={onClose}
-        documentId={sends.keptUnder(activeProject.id)}
+        documentId={sends.keptUnder(project.id)}
         page={() => ownPage.current!.page()}
         ready={standing.ready}
         expiry={30}
@@ -109,13 +171,38 @@ export default function SendPages({ own: ownFirst, onClose }: { own: boolean; on
         </Suspense>
       </SendPageWindow>
     )
+  const mayAsk = listed.filter(({ document }) => isWritten(document)).map(({ document }) => document.id)
+  const ticked = mayAsk.filter((id) => chosen.has(id)).length
   return (
-    <SendPageWindow open onClose={onClose} documentId={openId} page={page} ready={chosen.size > 0}>
+    <SendPageWindow open onClose={onClose} documentId={openId} projectId={asks ? project.id : undefined} page={page} ready={chosen.size > 0} expiry={some ? asks?.expiry : undefined} own={again}>
       {choice}
+      {asks && listed.length > 0 ? (
+        <fieldset className="an-group">
+          <legend className="w-label">{asks.label}</legend>
+          {mayAsk.length > 1 ? (
+            <label className="share-check">
+              <input type="checkbox" checked={ticked === mayAsk.length} ref={(box) => void (box && (box.indeterminate = ticked > 0 && ticked < mayAsk.length))} onChange={() => toggle(...mayAsk)} />
+              <span className="w-value">{asks.all}</span>
+              <span className="w-meta">
+                {ticked} of {mayAsk.length}
+              </span>
+            </label>
+          ) : null}
+          <div className="an-choices">
+            {listed.map(({ document, facts }) => (
+              <label key={document.id} className="share-check">
+                <input type="checkbox" checked={chosen.has(document.id)} disabled={!isWritten(document)} onChange={() => toggle(document.id)} />
+                <Bidi className="w-value">{document.title.trim() || 'Untitled'}</Bidi>
+                <span className="w-meta">{isWritten(document) ? facts : 'Nothing written yet'}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      ) : null}
       <fieldset className="an-choices">
         <legend className="w-label">Pages</legend>
-        {job.map((doc) => {
-          const empty = writtenSections(doc).length === 0
+        {pages.map((doc) => {
+          const empty = !isWritten(doc)
           return (
             <label key={doc.id} className="share-check">
               <input type="checkbox" checked={chosen.has(doc.id)} disabled={empty} onChange={() => toggle(doc.id)} />

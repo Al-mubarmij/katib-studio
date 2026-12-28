@@ -107,6 +107,24 @@ export interface OwnStanding {
   changed: (row: SentPage) => string | undefined
 }
 
+/** What is chosen to approve: a page, or a picture among a document's materials. */
+interface ChosenPage {
+  document: StudioDocument
+  material?: MaterialItem
+  src?: string
+}
+export interface AskedParts {
+  is: (doc: StudioDocument) => boolean
+  /** The ones a list has, in its order, each with what it says of itself. */
+  listed: (job: readonly StudioDocument[], project: Project, language: string | null) => { document: StudioDocument; facts: string }[]
+  /** Those ticked at first in the type's own view. */
+  first: (job: readonly StudioDocument[]) => string[]
+  page: (chosen: readonly ChosenPage[], project: Project, language: { code: string; dir: 'ltr' | 'rtl' }, from: string | undefined, before?: SentPage) => PageToSend
+  /** What one that was sent holds, as the work is now, and how much of it says something else. */
+  held: (row: SentPage, job: readonly StudioDocument[]) => ChosenPage[]
+  changed: (row: SentPage, job: readonly StudioDocument[], project: Project, language: { code: string; dir: 'ltr' | 'rtl' }) => string | undefined
+}
+
 export interface TypeParts {
   /** The acts of the page that take a row of a table whole (`SectionSlot.rows.across`), for the row a
    *  part is in, or null for a part in none. */
@@ -177,6 +195,18 @@ export interface TypeParts {
     Choices: ComponentType<{ ref: Ref<OwnPage>; onStanding: (standing: OwnStanding) => void }>
     /** What came back of one, onto the work; null when the server did not answer. */
     home: (row: SentPage, studio: () => ReturnType<typeof useStudio>) => Promise<{ row: SentPage; said: string | null } | null>
+  }
+  /** The type's pages that are approved one by one, each as its readers will see it, listed over the
+   *  others where the pages to approve are chosen (`answers/SendPages.tsx`). */
+  asks?: {
+    /** Over their list, and what ticks all of them. */
+    label: string
+    all: string
+    /** What a new link is sent for, unless another is chosen. */
+    expiry: number
+    /** The view that opens the list with the ones to ask about ticked. */
+    view: TypeViewId
+    parts: () => Promise<AskedParts>
   }
   /** Under a material's kept file, where it is read. */
   Material?: ComponentType<{ material: MaterialItem; phone: boolean }>

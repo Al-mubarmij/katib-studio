@@ -493,6 +493,7 @@ const FROM_PATTERN: readonly string[] = [
   // page, a picture's, and the pages chosen for one link.
   'pages/editor/answers/RequestChangeWindow.tsx',
   'pages/editor/answers/AnswersCard.tsx',
+  'pages/editor/answers/AnsweredBy.tsx',
   'pages/editor/answers/AnswersOver.tsx',
   'pages/editor/answers/PictureAnswers.tsx',
   'pages/editor/answers/SectionAnswers.tsx',

@@ -1,0 +1,52 @@
+/**
+ * WHO ANSWERED A PAGE, a person to a line: what they said, how much of it their yes stands on now, and
+ * when. In the Answers card and a phone's Properties (`AnswersCard.tsx`), and for the post pressed in a
+ * campaign's Calendar, where what a person asked for is said under it, since its page is not open.
+ *
+ * Precedent: Google Docs' approvals pane (`reference/patterns/an-approval.md`).
+ */
+import type { StudioDocument } from '@katib/core'
+import { answerers, writtenUnits, type Answerer } from '@katib/core/answers'
+import { formatFor } from '@katib/packs'
+import { autoDir, Bidi } from '@katib/ui'
+import { ListRow } from '@/shared/phone/rows'
+import { answeredWhen } from './answering'
+import './answers.css'
+
+const said = ({ approved, asked, last }: Answerer, of: number): string =>
+  asked ? 'Asked for a change' : last.verdict?.said === 'change' ? 'Changed since they asked' : approved === of ? 'Approved' : approved === 0 ? 'Changed since approved' : `${approved} of ${of} approved`
+
+export function AnsweredBy({ document: page, phone, words = false }: { document: StudioDocument; phone: boolean; words?: boolean }) {
+  const format = formatFor(page.formatId)
+  const written = writtenUnits(page, format).length
+  return answerers(page, format).map((one) => {
+    const asked = words && one.last.verdict?.said === 'change' ? one.last.body : ''
+    if (phone) return <ListRow key={one.who} title={one.name} detail={[said(one, written), answeredWhen(one.last), ...(asked ? [asked] : [])].join(' · ')} />
+    return (
+      <li key={one.who} className="ed-insp-row an-person">
+        <span className="w-value an-name">
+          <Bidi>{one.name}</Bidi>
+        </span>
+        <span className="w-value">{said(one, written)}</span>
+        <span className="w-meta an-when">{answeredWhen(one.last)}</span>
+        {asked ? (
+          <span className="w-body-sm an-when" {...autoDir(asked)}>
+            {asked}
+          </span>
+        ) : null}
+      </li>
+    )
+  })
+}
+
+/** The same, as a part of the Calendar's own facts. */
+export default function PostAnswers({ document: page }: { document: StudioDocument }) {
+  return (
+    <section className="ed-insp-card" aria-label="Answers">
+      <h3 className="w-card-title ed-insp-card-title">Answers</h3>
+      <ul className="an-people">
+        <AnsweredBy document={page} phone={false} words />
+      </ul>
+    </section>
+  )
+}

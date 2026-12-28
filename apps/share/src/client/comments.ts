@@ -22,7 +22,7 @@
 
 import { captureCommentAnchor } from '@katib/core/handoffPage'
 import { layAnswers } from './answers'
-import { laySheet } from './sheet'
+import { layApproval, laySheet } from './sheet'
 import { buildNewCommentRequest, checkComposeLimits, commentRows, readTokenFromPathname, resolveCommentTarget, type CommentRow } from './commentsLogic'
 
 const READ_TOKEN = readTokenFromPathname(location.pathname)
@@ -252,12 +252,16 @@ function say(text: string): void {
 commentButton.addEventListener('click', openForm)
 cancelButton.addEventListener('click', closeForm)
 
-async function loadComments(sectionId: string, container: HTMLElement): Promise<void> {
-  if (!READ_TOKEN) return
+/** Every comment under the words it is on, read once for the whole page. */
+async function loadComments(): Promise<void> {
+  if (!READ_TOKEN || !document.querySelector('[data-section-id]')) return
   const response = await fetch(`/p/${READ_TOKEN}/comments`)
   if (!response.ok) return
   const { comments } = (await response.json()) as { comments: Array<Parameters<typeof commentRows>[0][number]> }
-  container.replaceChildren(...commentRows(comments.filter((comment) => comment.sectionId === sectionId)).map(commentArticle))
+  for (const section of document.querySelectorAll<HTMLElement>('section[data-section-id]')) {
+    const own = comments.filter((comment) => comment.sectionId === section.dataset.sectionId)
+    commentsContainerFor(section).replaceChildren(...commentRows(own).map(commentArticle))
+  }
 }
 
 /** One comment as elements, each word as text: a body typed as `<script>` reads as those characters. */
@@ -285,6 +289,7 @@ function commentsContainerFor(section: HTMLElement): HTMLElement {
   if (!container) {
     container = document.createElement('div')
     container.className = 'katib-comments-list'
+    container.role = 'group'
     container.setAttribute('aria-label', 'Comments on this section')
     section.appendChild(container)
   }
@@ -333,25 +338,25 @@ form.addEventListener('submit', (event) => {
         return
       }
       closeForm()
-      void loadComments(sectionId, commentsContainerFor(target.section))
+      void loadComments()
     })
     .catch(() => say(STRINGS.notSent))
 })
 
 // ---------------------------------------------------------------------------
-// Load every section's existing comments once, on start.
+// Load the existing comments once, on start; the posts to approve say when their words are laid.
 // ---------------------------------------------------------------------------
 
-for (const section of document.querySelectorAll<HTMLElement>('[data-section-id]')) {
-  const sectionId = section.getAttribute('data-section-id')
-  if (sectionId) void loadComments(sectionId, commentsContainerFor(section))
-}
+const NAME = { get: () => rememberedName, set: (name: string) => void (rememberedName = name) }
+const APPROVES = document.body.dataset.approve !== undefined
+if (READ_TOKEN && APPROVES) layApproval(READ_TOKEN, { laid: () => void loadComments().catch(() => {}), name: NAME })
+else void loadComments()
 
 layAnswers({
   token: READ_TOKEN,
   arabic: STRINGS === CATALOGUE.ar,
   words: { yourName: STRINGS.yourName, send: STRINGS.send, cancel: STRINGS.cancel, needName: STRINGS.needName, needBody: STRINGS.needBody, notSent: STRINGS.notSent },
-  name: { get: () => rememberedName, set: (name) => (rememberedName = name) },
+  name: NAME,
   labelled,
 })
 

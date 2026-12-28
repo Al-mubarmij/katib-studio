@@ -5,14 +5,16 @@
  * Precedent: `reference/patterns/a-month-of-posts.md`, in the rows of
  * `reference/patterns/rows-and-lists-on-a-phone.md`.
  */
-import { useId, type ReactNode } from 'react'
+import { lazy, Suspense, useId, type ReactNode } from 'react'
 import { POST_STAGES } from '@katib/packs/posts'
 import { ChoiceRow, OptionList, PhoneField, SwitchRow } from '@/shared/phone/controls'
 import { ListGroup } from '@/shared/phone/rows'
 import type { TypePage } from '../typeParts'
 import { DayField, HourField } from './DayField'
 import { actsOn, useMonth, type Month, type Post } from './month'
-import { makesLabel } from './PostFacts'
+import { isAnswered, makesLabel } from './PostFacts'
+
+const AnsweredBy = lazy(() => import('../answers/AnsweredBy').then((part) => ({ default: part.AnsweredBy })))
 
 const NONE = 'None'
 
@@ -80,9 +82,18 @@ export function PhonePostRows({ month, post, push, alone = false }: { month: Mon
     </>
   )
   return alone ? (
-    <ListGroup heading={post.title} typedHeading>
-      {rows}
-    </ListGroup>
+    <>
+      <ListGroup heading={post.title} typedHeading>
+        {rows}
+      </ListGroup>
+      {isAnswered(post) ? (
+        <ListGroup heading="Answers">
+          <Suspense fallback={null}>
+            <AnsweredBy document={post.doc} phone words />
+          </Suspense>
+        </ListGroup>
+      ) : null}
+    </>
   ) : (
     rows
   )

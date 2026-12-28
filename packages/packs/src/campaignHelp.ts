@@ -6,7 +6,7 @@ export const CALENDAR_HELP: HelpPage = {
   title: 'A campaign’s posts',
   summary: 'The posts for Instagram, X, TikTok and Snapchat, each on the day it goes out.',
   section: 'The pipeline',
-  keywords: ['campaign', 'calendar', 'post', 'social', 'month', 'instagram', 'carousel', 'slide', 'designer', 'meaning', 'reel', 'film', 'shot', 'seconds', 'spoken', 'teleprompter', 'story', 'stories', 'tiktok', 'snapchat', 'spotlight', 'thread', 'caption', 'pillar', 'idea', 'schedule', 'csv', 'preview', 'feed', 'copy', 'hashtags', 'characters', 'alt text', 'publish', 'published', 'link', 'update'],
+  keywords: ['campaign', 'calendar', 'post', 'social', 'month', 'instagram', 'carousel', 'slide', 'designer', 'meaning', 'reel', 'film', 'shot', 'seconds', 'spoken', 'teleprompter', 'story', 'stories', 'tiktok', 'snapchat', 'spotlight', 'thread', 'caption', 'pillar', 'idea', 'schedule', 'csv', 'preview', 'feed', 'copy', 'hashtags', 'characters', 'alt text', 'publish', 'published', 'link', 'update', 'approve', 'approved', 'client', 'answer'],
   blocks: [
     {
       kind: 'para',
@@ -86,6 +86,11 @@ export const CALENDAR_HELP: HelpPage = {
           term: 'Week and time zone',
           note: 'With no post selected, the Inspector has the day the week starts on, and the time zone the days are in.',
           phone: { note: 'More has the day the week starts on.' },
+        },
+        {
+          term: 'To approve',
+          note: 'File > Send a page…, then To approve, makes a link for a client, who needs no account. It has the posts you tick, in the order they go out, with Approve and Request a change under each. A yes sets the post to Approved, with the name and the time in the Inspector. A change is a comment on the post. If you change the words of an approved post it is In review again. Press Update beside the link, and the client has the new words first, at the same address.',
+          phone: { note: 'In the Calendar, More, then Send a page…, makes a link for a client, who needs no account. It has the posts you tick, in the order they go out, with Approve and Request a change under each. A yes sets the post to Approved, with the name and the time in its Properties. A change is a comment on the post. If you change the words of an approved post it is In review again. Tap Update beside the link, and the client has the new words first, at the same address.' },
         },
         {
           term: 'To post from',

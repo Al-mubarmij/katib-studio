@@ -11,6 +11,7 @@ import {
   setSeason,
   setStage,
   stageOf,
+  withStageChosen,
 } from './episodes'
 
 const STAGES = [
@@ -111,5 +112,52 @@ describe('changing one', () => {
     expect(copy).toMatchObject({ season: 2 })
     expect(copy).not.toHaveProperty('episodeNumber')
     expect(copy).not.toHaveProperty('episodeStage')
+  })
+})
+
+describe('a stage that rests on a yes', () => {
+  const POST = [
+    { id: 'draft', label: 'Draft', count: ['draft', 'drafts'] },
+    { id: 'review', label: 'In review', count: ['in review', 'in review'], answer: 'change' },
+    { id: 'approved', label: 'Approved', count: ['approved', 'approved'], answer: 'approved', rests: { else: 'review', but: ['alt-text'] } },
+    { id: 'published', label: 'Published', count: ['published', 'published'], out: true },
+  ] as const
+  const part = (id: string, body: string, role = 'caption') => ({ id, role, title: '', body })
+  const post = (sections = [part('c', 'We are open.')], over: Partial<StudioDocument> = {}) => episode('p', { episodeStage: 'approved', sections, ...over })
+  const yesTo = (doc: StudioDocument, id = 'y') =>
+    ({ ...doc, comments: [...(doc.comments ?? []), { id, anchor: {}, body: 'Approved', state: 'resolved', createdAt: '2027-02-23T10:00:00.000Z', updatedAt: '', verdict: { said: 'approved', whole: true, covers: doc.sections.map(({ id: of, title, body }) => ({ id: of, title, body })) } }] }) as unknown as StudioDocument
+  const is = (doc: StudioDocument) => stageOf(doc, POST).id
+  const says = (doc: StudioDocument, body: string) => ({ ...doc, sections: doc.sections.map((one) => ({ ...one, body })) })
+
+  it('is itself while the words are the ones approved, reads as the other once they are not, and is itself again when they are back', () => {
+    const approved = yesTo(post())
+    expect(is(approved)).toBe('approved')
+    expect(is(says(approved, 'We are open today.'))).toBe('review')
+    expect(is(says(says(approved, 'We are open today.'), 'We are open. '))).toBe('approved')
+    // A part added, or taken away, is a change of the words too.
+    expect(is({ ...approved, sections: [...approved.sections, part('f', 'The price is 109.', 'first-comment')] })).toBe('review')
+    expect(is({ ...yesTo(post([part('c', 'One'), part('f', 'Two', 'first-comment')])), sections: [part('c', 'One')] })).toBe('review')
+  })
+
+  it('stands on nobody’s yes where there is none, and not on the parts nobody is asked about', () => {
+    expect(is(says(post(), 'Anything.'))).toBe('approved')
+    const approved = yesTo(post())
+    const alt = (body: string) => ({ ...approved, sections: [...approved.sections, part('a', body, 'alt-text')] })
+    expect(is(alt('An open door.'))).toBe('approved')
+    // Approved in the studio, where the whole page is read, its alt text with it.
+    expect(is(says(yesTo(post([part('a', 'A door.', 'alt-text')])), 'A shop.'))).toBe('approved')
+  })
+
+  it('chosen over words that changed stands for those words and no others', () => {
+    const changed = says(yesTo(post()), 'New.')
+    const chosen = withStageChosen(changed, POST)
+    expect([is(chosen), is(says(chosen, 'Newer.')), is(yesTo(says(chosen, 'Newer.'), 'y2'))]).toEqual(['approved', 'review', 'approved'])
+    const { finalFor: _, ...before } = chosen
+    expect(withStageChosen({ ...chosen, episodeStage: 'review' }, POST)).toEqual({ ...before, episodeStage: 'review' })
+    expect(withStageChosen(post(), POST)).toEqual(post())
+  })
+
+  it('that is out never goes back', () => {
+    expect(is(says(yesTo(post(undefined, { episodeStage: 'published' })), 'New.'))).toBe('published')
   })
 })

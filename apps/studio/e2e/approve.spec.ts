@@ -366,12 +366,12 @@ for (const language of LANGUAGES)
     for (const page of [noura, lina]) await expect(note(page)).toContainText('Changed since approved')
     await shot(noura, `${language}-slide-changed`)
 
-    // By link, each slide is headed by its number.
+    // By link, each slide has its number under it.
     await card(noura).getByRole('button', { name: 'Send a page…' }).click()
     const sending = noura.getByRole('dialog', { name: 'Send a page' })
     await sending.getByLabel('For').fill(BOX[language].boss)
     await sending.getByRole('button', { name: 'Create link' }).click()
     await expect.poll(() => all.pages.heldPages().length).toBe(1)
     const [html] = all.pages.heldPages()
-    for (const at of [1, 2, 7]) expect(html).toContain(`>${w.word} ${at}<`)
+    for (const at of [1, 2, 7]) expect(html).toContain(`>${at} ${language === 'ar' ? 'من' : 'of'} 7<`)
   })

@@ -133,8 +133,8 @@ export const setHour = (doc: StudioDocument, hour: string | null): StudioDocumen
 export const setMakes = (doc: StudioDocument, makes: string): StudioDocument => withField(doc, 'makes', makes.trim() ? makes : null)
 export const setPinned = (doc: StudioDocument, pinned: boolean): StudioDocument => withField(doc, 'pinned', pinned || null)
 
-/** Choose a post's stage, read by `episodes.ts`' `stageOf`; the first is what a post has until one
- *  is chosen, and keeps no key. */
+/** A post's stage, read by `episodes.ts`' `stageOf`; the first is what a post has until one is chosen,
+ *  and keeps no key. */
 export const setPostStage = (doc: StudioDocument, id: string, stages: NonNullable<Format['stages']>): StudioDocument =>
   stages.some((stage) => stage.id === id) ? withField(doc, 'episodeStage', id === stages[0]!.id ? null : id) : doc
 

@@ -54,7 +54,7 @@ export interface CommentRecord {
 }
 
 /** An answer to one thing of a page (ADR 0259 point 3). */
-export interface AnswerRecord extends NewAnswerRequest {
+export interface AnswerRecord extends Omit<NewAnswerRequest, 'key'> {
   id: string
   pageId: string
   createdAt: number
@@ -75,6 +75,7 @@ export interface PageStore {
   insertComment(comment: NewCommentRecord): Promise<void>
   listComments(pageId: string): Promise<CommentRecord[]>
   countComments(pageId: string): Promise<number>
+  /** Keeps nothing where there is one by this id already. */
   insertAnswer(answer: AnswerRecord): Promise<void>
   listAnswers(pageId: string): Promise<AnswerRecord[]>
   countAnswers(pageId: string): Promise<number>
@@ -320,14 +321,18 @@ export class PagesCore {
     return { ok: true, answers: answers.map(toShownAnswer), writtenAt: writtenAt === null ? null : toIso(writtenAt) }
   }
 
-  async addAnswer(readToken: string, request: NewAnswerRequest): Promise<
+  async addAnswer(readToken: string, { key, ...request }: NewAnswerRequest): Promise<
     { ok: true; answer: ShownAnswer } | PublicLookupFailure | { ok: false; reason: 'too-many' }
   > {
     const page = await this.publicPage(readToken)
     if ('reason' in page) return page
     const most = isPressed(request.said) ? HANDOFF_PAGE_LIMITS.pressesPerPage : HANDOFF_PAGE_LIMITS.answersPerPage
+    // One that a phone sends again is the one it sent before, and takes no more room.
+    const id = key === undefined ? this.random.id() : await sha256Hex(`${page.id} ${key}`)
+    const before = key === undefined ? undefined : (await this.store.listAnswers(page.id)).find((answer) => answer.id === id)
+    if (before) return { ok: true, answer: toShownAnswer(before) }
     if ((await this.store.countAnswers(page.id)) >= most) return { ok: false, reason: 'too-many' }
-    const record: AnswerRecord = { id: this.random.id(), pageId: page.id, ...request, createdAt: this.clock.nowMs() }
+    const record: AnswerRecord = { id, pageId: page.id, ...request, createdAt: this.clock.nowMs() }
     await this.store.insertAnswer(record)
     return { ok: true, answer: toShownAnswer(record) }
   }

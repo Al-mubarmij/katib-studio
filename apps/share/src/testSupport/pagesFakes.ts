@@ -93,7 +93,8 @@ export class InMemoryPageStore implements PageStore {
     return (this.comments.get(pageId) ?? []).length
   }
   async insertAnswer(answer: AnswerRecord): Promise<void> {
-    this.answers.set(answer.pageId, [...(this.answers.get(answer.pageId) ?? []), answer])
+    const there = this.answers.get(answer.pageId) ?? []
+    if (!there.some(({ id }) => id === answer.id)) this.answers.set(answer.pageId, [...there, answer])
   }
   async listAnswers(pageId: string): Promise<AnswerRecord[]> {
     return [...(this.answers.get(pageId) ?? [])]

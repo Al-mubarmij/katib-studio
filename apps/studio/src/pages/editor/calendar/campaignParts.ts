@@ -28,6 +28,7 @@ export const PARTS: TypeParts = {
   readout,
   files: (read) => import('./monthFile').then(({ files }) => files(read)),
   commands,
+  asks: { label: 'Posts', all: 'All posts', expiry: 30, view: 'type.calendar', parts: () => import('./postsToApprove').then(({ PARTS }) => PARTS) },
   sends: {
     label: 'To post from',
     view: 'type.calendar',
