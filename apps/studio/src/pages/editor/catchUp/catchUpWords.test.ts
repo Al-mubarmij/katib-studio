@@ -54,6 +54,12 @@ describe('the words of a line', () => {
     expect(heldUp({ holds: ['gone'] }, pages)).toBeNull()
   })
 
+  it('a sentence of the studio’s that begins with an Arabic name keeps the studio’s direction', () => {
+    const [asks, place] = lineOf(question({ author: { id: 'reem', name: 'ريم' } }), told(), true).facts
+    expect(asks).toBe('\u2066\u2068ريم\u2069 asks\u2069')
+    expect(place).toBe('Page, English')
+  })
+
   it('an answer, a yes and a request come back with who said them', () => {
     const said = (over: object) => facts(question({}, { id: 'r', name: 'Lina', at: AT, text: 'Yes, with tax.', ...over }), true)[0]
     expect(said({})).toBe('Lina answered “Yes, with tax.”')

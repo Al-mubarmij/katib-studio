@@ -3,7 +3,7 @@
  * just come in. The day of a question is in the project's words and numerals, by the project's clock;
  * when something happened is in the studio's (`shared/when.ts`).
  */
-import { chromeCount, isolateAuto, partTitle, type RangeComment, type StudioDocument } from '@katib/core'
+import { chromeCount, isolateAuto, isolateLtr, partTitle, type RangeComment, type StudioDocument } from '@katib/core'
 import { daysBetween, type PageChanged, type Waiting } from '@katib/core/catchUp'
 import type { Day, DayWords } from '@katib/core/posts'
 import type { PageSuggestion } from '@katib/core/sharedProject/suggestions'
@@ -86,6 +86,9 @@ export const suggestsWords = ({ name, added, removed }: Pick<PageSuggestion, 'na
 }
 
 const nameOf = (person: { name: string } | undefined) => isolateAuto(person?.name || DELETED)
+/** What somebody did, as a fact of its own: a fact runs the way its first letter does, and this one is the
+ *  studio's sentence, whatever the name before it is written in. */
+const didWords = (person: { name: string } | undefined, did: string) => isolateLtr(`${nameOf(person)} ${did}`)
 
 export function lineOf(waiting: Waiting, told: Told, mine: boolean): Line {
   const { key, pageId } = waiting
@@ -95,19 +98,19 @@ export function lineOf(waiting: Waiting, told: Told, mine: boolean): Line {
   const { comment } = waiting
   const whole = comment.verdict?.whole === true || comment.anchor.sectionId === ''
   const place = placeOf(pageId, whole ? null : comment.anchor.sectionId, told)
-  if (waiting.kind === 'mention') return { ...line, title: waiting.text, typed: true, facts: [`${nameOf(waiting)} mentioned you`, ...place], ...momentWords(waiting.at) }
+  if (waiting.kind === 'mention') return { ...line, title: waiting.text, typed: true, facts: [didWords(waiting, 'mentioned you'), ...place], ...momentWords(waiting.at) }
   if (waiting.kind === 'change')
     return comment.body.trim()
-      ? { ...line, title: comment.body, typed: true, facts: [`${nameOf(comment.author)} asks for a change`, ...place], ...momentWords(waiting.at) }
+      ? { ...line, title: comment.body, typed: true, facts: [didWords(comment.author, 'asks for a change'), ...place], ...momentWords(waiting.at) }
       : { ...line, title: `${nameOf(comment.author)} asks for a change`, typed: false, facts: place, ...momentWords(waiting.at) }
   const { said } = waiting
   const base = { ...line, title: comment.body, typed: true }
   if (said) {
     const answer = said.verdict === 'approved' ? 'approved it' : said.verdict === 'change' ? 'asked for a change' : `answered ${quoted(said.text)}`
-    return { ...base, facts: [`${nameOf(said)} ${answer}`, ...place], ...momentWords(said.at) }
+    return { ...base, facts: [didWords(said, answer), ...place], ...momentWords(said.at) }
   }
   const holds = heldUp(comment, told.pages)
-  const who = !mine ? comment.for && isolateAuto(comment.for.name) : comment.for && comment.author && comment.for.id !== comment.author.id ? `${nameOf(comment.author)} asks` : null
+  const who = !mine ? comment.for && isolateAuto(comment.for.name) : comment.for && comment.author && comment.for.id !== comment.author.id ? didWords(comment.author, 'asks') : null
   const { text, late } = comment.by ? dueWords(comment.by, told) : { text: '', late: false }
   return { ...base, facts: [...(who ? [who] : []), ...place, ...(holds ? [holds] : [])], at: text, short: text, late }
 }
