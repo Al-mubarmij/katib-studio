@@ -87,7 +87,7 @@ export async function walkTheShow(page: Page, browser: Browser, language: ShowLa
     await openLibrary(page)
     await press(page.getByRole('button', { name: 'New project' }).first())
     const window_ = page.getByRole('dialog', { name: 'New project' })
-    await expect(window_.getByRole('radio')).toHaveCount(3)
+    await expect(window_.getByRole('radio')).toHaveCount(4)
     await press(window_.locator('label.np-choice').filter({ hasText: /^Podcast$/ }))
     await window_.locator('.np-language__select').selectOption({ label: language === 'ar' ? 'Arabic' : 'English' })
     await shot('01-new-project')

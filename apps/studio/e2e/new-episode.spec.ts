@@ -293,7 +293,8 @@ test('the File menu and the palette: an idea to write, an episode to start, and 
   await page.keyboard.type('Salt pans')
 
   await menuitem(page, 'File').click()
-  await expect(page.getByRole('menuitem', { name: /^Add document/ }).first()).toHaveAttribute('aria-disabled', 'true')
+  // A count is what a show can be given besides its episodes, its guests and its ideas.
+  await expect(page.getByRole('menuitem', { name: /^Add document/ }).first()).not.toHaveAttribute('aria-disabled', 'true')
   await expect(page.getByRole('menuitem', { name: 'New guest' })).toBeVisible()
   await page.keyboard.press('Escape')
 

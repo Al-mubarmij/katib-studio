@@ -331,6 +331,7 @@ for (const language of LANGUAGES) {
       if (role === 'viewer') await shot(page, `${language}-a-viewer-and-the-sheet`)
       // Nor from the palette, which lists only what can be done.
       await page.keyboard.press('ControlOrMeta+k')
+      await expect(page.locator('.cmdk-input')).toBeFocused()
       await page.keyboard.type('New guest')
       await expect(page.locator('.cmdk-input')).toHaveValue('New guest')
       await expect(page.getByRole('option', { name: /New guest/ })).toHaveCount(0)
