@@ -73,7 +73,7 @@ async function openIn(page: Page, language: Language): Promise<void> {
     await page.getByRole('menu', { name: 'File' }).getByRole('menuitem', { name: 'Language' }).click()
     await page.getByRole('menu', { name: 'Language' }).getByRole('menuitemcheckbox', { name: 'Arabic', exact: true }).click()
   }
-  await expect(documentRow(page)).toHaveText(LANGUAGES[language].name)
+  await expect(documentRow(page).locator('.pt-label')).toHaveText(LANGUAGES[language].name)
 }
 
 /**
@@ -185,7 +185,7 @@ for (const language of ['en', 'ar'] as const) {
         await expect(toggle).toHaveAttribute('aria-pressed', 'false')
       }
       await expectPageStartsWithTheWriting(page, words.name)
-      await expect(documentRow(page)).toHaveText(words.name)
+      await expect(documentRow(page).locator('.pt-label')).toHaveText(words.name)
       await expect(barName(page)).toHaveText(words.name)
     })
 
@@ -218,7 +218,7 @@ for (const language of ['en', 'ar'] as const) {
       const now = (await firstHeading(page).textContent()) ?? ''
       expect(now.length).toBe((heading ?? '').length + 3)
       for (const digit of ['1', '2', '3']) expect(now).toContain(digit)
-      await expect(documentRow(page)).toHaveText(words.name)
+      await expect(documentRow(page).locator('.pt-label')).toHaveText(words.name)
       await expectPageStartsWithTheWriting(page, words.name)
     })
 
@@ -232,7 +232,7 @@ for (const language of ['en', 'ar'] as const) {
       expect(chosen).toContain(words.text)
       await page.keyboard.insertText('X')
       await expect(page.locator('.ProseMirror').first()).toContainText('X')
-      await expect(documentRow(page)).toHaveText(words.name)
+      await expect(documentRow(page).locator('.pt-label')).toHaveText(words.name)
       await expectPageStartsWithTheWriting(page, words.name)
 
       await page.locator('.ProseMirror .pc-heading-text').first().click()
@@ -242,7 +242,7 @@ for (const language of ['en', 'ar'] as const) {
       await settle(page)
       await page.keyboard.insertText('Y')
       await expect(page.locator('.ProseMirror').first()).toContainText('Y')
-      await expect(documentRow(page)).toHaveText(words.name)
+      await expect(documentRow(page).locator('.pt-label')).toHaveText(words.name)
       await expectPageStartsWithTheWriting(page, words.name)
     })
 
@@ -271,7 +271,7 @@ for (const language of ['en', 'ar'] as const) {
       await settle(page)
       await page.keyboard.press('Meta+v')
       await expect(firstHeading(page)).toContainText(words.text)
-      await expect(documentRow(page)).toHaveText(words.name)
+      await expect(documentRow(page).locator('.pt-label')).toHaveText(words.name)
       await expectPageStartsWithTheWriting(page, words.name)
     })
 
@@ -310,7 +310,7 @@ for (const language of ['en', 'ar'] as const) {
       await barField.fill(words.renamed)
       await barField.press('Enter')
       await expect(barName(page)).toHaveText(words.renamed)
-      await expect(documentRow(page)).toHaveText(words.renamed)
+      await expect(documentRow(page).locator('.pt-label')).toHaveText(words.renamed)
       await expectPageStartsWithTheWriting(page, words.renamed)
 
       // A click away keeps it too.
@@ -328,7 +328,7 @@ for (const language of ['en', 'ar'] as const) {
       await expect(barField).toHaveCount(0)
       await rowField.fill(words.renamed)
       await rowField.press('Enter')
-      await expect(documentRow(page)).toHaveText(words.renamed)
+      await expect(documentRow(page).locator('.pt-label')).toHaveText(words.renamed)
       await expect(barName(page)).toHaveText(words.renamed)
 
       // With the Navigator hidden the name still shows, in the bar, and File ▸ Rename…
@@ -361,7 +361,7 @@ for (const language of ['en', 'ar'] as const) {
       await rowField.fill(words.renamed)
       await rowField.press('Enter')
       // The Brief's row is the current one now; the document's row is found by its document.
-      await expect(page.getByRole('tree', { name: 'Project' }).locator('[data-tree-document-id]').first()).toHaveText(
+      await expect(page.getByRole('tree', { name: 'Project' }).locator('[data-tree-document-id]').first().locator('.pt-label')).toHaveText(
         words.renamed,
       )
       // Back to the writing, and the bar names it again.
