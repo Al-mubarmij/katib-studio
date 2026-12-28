@@ -153,6 +153,9 @@
   flex: 1 1 12rem;
   padding-block: var(--w-space-1);
 }
+.count-find__field::-webkit-search-cancel-button {
+  display: none;
+}
 .count-foot {
   flex: none;
   display: flex;
@@ -365,18 +368,93 @@ button.count-figure {
 .count-end__words {
   flex: 1;
   min-inline-size: 0;
+}
+.count-end__ask {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--w-space-3);
+}
+.count-end__ask .count-question {
+  flex: 1;
+}
+.count-add {
+  flex: none;
+  display: grid;
+  place-items: center;
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+}
+.count-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: var(--w-space-8) var(--w-space-12);
+  margin-block-start: var(--w-space-6);
+}
+.count-column {
+  flex: 1;
+  min-inline-size: 0;
   max-inline-size: 40rem;
 }
-.count-end__words p {
+.count-column p {
   margin: 0;
+}
+.count-column__on {
+  margin-block-start: var(--w-space-3);
+}
+/* Two that look like one thing, held together. */
+.count-pair {
+  margin-block: var(--w-space-3);
+}
+.count-pair__two {
+  margin: 0;
+  padding: 0;
+  padding-inline-start: var(--w-space-4);
+  border-inline-start: 3px solid var(--w-accent-nile);
+  list-style: none;
+  font-family: var(--w-font-reading);
+  font-size: 1.0625rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.count-pair__two li + li {
+  margin-block-start: var(--w-space-3);
+}
+.count-pair__two [lang='ar'] {
+  line-height: 1.6;
+}
+.count-pair__acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--w-space-3);
+  margin-block-start: var(--w-space-3);
+}
+.count-times {
+  flex: none;
+  min-inline-size: var(--w-touch-min);
+  min-block-size: var(--w-touch-min);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--w-accent-nile);
+  font-family: inherit;
+  font-size: 1.0625rem;
+  text-align: end;
+}
+button.count-times {
+  cursor: pointer;
+}
+span.count-times {
+  align-content: center;
+}
+.count-foot .count-sentence {
+  flex: 1;
+  max-block-size: 30dvh;
+  resize: none;
 }
 .count-end__name {
   font-size: var(--w-text-body-sm);
   font-weight: var(--w-weight-semibold);
   color: var(--w-ink-secondary);
-}
-.count-question + .count-end__name {
-  margin-block-start: var(--w-space-6);
 }
 .count-end__number:focus {
   outline: none;
@@ -416,6 +494,10 @@ button.count-figure {
   outline: 2px solid var(--w-focus-ring);
   outline-offset: 2px;
 }
+.count-end__piles {
+  display: flex;
+  gap: var(--w-space-4);
+}
 .count-end__pile {
   position: sticky;
   inset-block-start: 0;
@@ -427,6 +509,10 @@ button.count-figure {
 .count-end__pile .count-pile {
   block-size: calc(var(--count-marks) * 5.1px);
   max-block-size: 32rem;
+}
+.count-end__pile .count-side__name {
+  display: block;
+  margin-block-end: var(--w-space-2);
 }
 
 /* ---- A finger ------------------------------------------------------------------------------- */
@@ -568,10 +654,22 @@ button.count-figure {
   flex: 1;
   block-size: 4rem;
 }
+.count-ends {
+  flex: 1;
+}
 .count--phone .count-end {
   gap: var(--w-space-4);
   overflow: visible;
   padding: var(--w-space-4) var(--w-gutter-phone) var(--w-space-8);
+}
+.count--phone .count-foot--sentence {
+  flex-wrap: wrap;
+}
+.count--phone .count-sentence {
+  flex-basis: 100%;
+}
+.count--phone .count-times {
+  min-inline-size: 44px;
 }
 .count--phone .count-end__pile {
   inset-block-start: calc(var(--w-space-12) + var(--w-space-4) + env(safe-area-inset-top));

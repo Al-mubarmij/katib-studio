@@ -1310,7 +1310,7 @@ export function duplicateDocument(doc: StudioDocument, opts: DuplicateDocumentOp
     const ids = new Map<string, string>()
     const fresh = (old: string) => ids.get(old) ?? ids.set(old, mintOwnedId()).get(old)!
     copy.piles = (doc.piles ?? []).map((pile) => ({ ...pile, id: fresh(pile.id), ...(pile.follows === undefined ? {} : { follows: fresh(pile.follows) }) }))
-    copy.counted = (doc.counted ?? []).map((one) => ({ ...one, id: fresh(one.id), pile: fresh(one.pile), ...(one.sameAs === undefined ? {} : { sameAs: fresh(one.sameAs) }) }))
+    copy.counted = (doc.counted ?? []).map((one) => ({ ...one, id: fresh(one.id), pile: fresh(one.pile), ...(one.sameAs && { sameAs: fresh(one.sameAs) }), ...(one.apart && { apart: one.apart.map(fresh) }) }))
   }
   // The goal travels with the copy: a duplicate of an eight-minute script is still
   // aiming at eight minutes. It owns no ids, so there is nothing to remint.

@@ -147,6 +147,18 @@ const EXPECTED: Record<string, TypeRow> = {
     placeholder: false,
     word: 'script',
   },
+  // A count is asked and answered (ADR 0261): nothing is spoken or shot, and its question is its brief.
+  'project.count': {
+    speaks: false,
+    reel: false,
+    prompter: false,
+    frame: false,
+    heldBeats: false,
+    nodes: [],
+    pinsPromise: false,
+    placeholder: false,
+    word: 'count',
+  },
 }
 
 /** The facts exactly as `EditorPage` resolves them for the bridge and the surfaces. */

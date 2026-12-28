@@ -200,7 +200,7 @@ test('a count beside a video: its own document, in a file and back, a duplicate,
   await expect.poll(async () => (await storedCount(page))?.counted?.filter((one) => one.answer).length).toBe(4)
   await shot(page, 'beside-a-video')
   // What acts on a page of writing is greyed on it.
-  for (const [name, offered] of [['Insert', []], ['Markers', []], ['Edit', ['Undo', 'Park a worry']]] as const) {
+  for (const [name, offered] of [['Insert', []], ['Markers', []], ['Edit', ['Undo', 'Find in project', 'Park a worry']]] as const) {
     await page.getByRole('menuitem', { name, exact: true }).click()
     const rows = await page.getByRole('menu', { name }).getByRole('menuitem').evaluateAll((all) => all.filter((row) => row.getAttribute('aria-disabled') !== 'true').map((row) => row.textContent?.replace(/[⌘⌥⇧⌃].*|Ctrl.*/, '')))
     expect(rows, name).toEqual(offered)

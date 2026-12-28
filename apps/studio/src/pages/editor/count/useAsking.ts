@@ -23,13 +23,14 @@ interface Press {
 
 const answerOf = (examples: readonly Counted[], id: string) => examples.find((one) => one.id === id)?.answer
 
-export function useAsking({ doc, changeDocument }: OpenCount, pile: Pile, reads: boolean) {
-  const kept = useMemo(() => examplesIn(doc, pile.id), [doc, pile.id])
+export function useAsking({ doc, changeDocument }: OpenCount, pile: Pile, first: string | null | undefined) {
+  const { counted } = doc
+  const kept = useMemo(() => examplesIn({ counted }, pile.id), [counted, pile.id])
   const [drawing, startDrawing] = useTransition()
   const [ahead, setAhead] = useState(kept)
   const examples = drawing ? ahead : kept
-  // Somebody who may only read opens on what it came to so far.
-  const [at, setAt] = useState(() => (reads ? null : nextToAsk(kept, null)))
+  // With no place asked for, the first example still to answer.
+  const [at, setAt] = useState(() => (first === undefined ? nextToAsk(kept, null) : first))
   const here = useRef(at)
   const go = (id: string | null) => {
     here.current = id

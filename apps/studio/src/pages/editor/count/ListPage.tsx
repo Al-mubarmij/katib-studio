@@ -1,15 +1,16 @@
 /**
- * THE LIST, BEFORE THE COUNTING (ADR 0261): the question, and under it the place a list is pasted or a
- * file chosen. What came shows whole at once. Lines of the web page round the list are left out, and
+ * THE LISTS, BEFORE THE COUNTING (ADR 0261): the question, and under it the place a list is pasted or a
+ * file chosen. What came shows whole at once, and more lists than one stand one under another: two
+ * people can each bring one at the same moment. Lines of the web page round the list are left out, and
  * one press shows them; Take out… finds a word and takes out every line that has it.
  *
  * It is kept as it comes in, so somebody who closes the studio before Start finds their list.
  *
  * Precedent: `reference/patterns/a-list-brought-in.md`.
  */
-import { useRef, useState, type ClipboardEvent, type ReactNode } from 'react'
+import { Fragment, useEffect, useRef, useState, type ClipboardEvent } from 'react'
 import { linesWith } from '@katib/core/broughtList'
-import { examplesIn, namePile, PILE_LIMIT, setAside, startPile, type Counted } from '@katib/core/count'
+import { examplesIn, namePile, PILE_LIMIT, setAside, startPiles, type Pile } from '@katib/core/count'
 import { todayIn } from '@katib/core/posts'
 import { autoDir, cn } from '@katib/ui'
 import { chooseFile } from '@/shared/chooseFile'
@@ -21,86 +22,110 @@ import { Tooltip } from '@/shared/Tooltip'
 import { QuestionField } from './QuestionField'
 import { LIST_FILES, type OpenCount } from './useCount'
 
-const NONE: readonly Counted[] = []
-/** Today, by the clock of the device. */
-
-/** What Start needs, for the desk's foot and a phone's bar. */
-export function startOf({ doc, words, pile, changeDocument }: OpenCount) {
-  const ready = pile !== undefined && examplesIn(doc, pile.id).some(({ aside }) => !aside)
+/** What Start needs, for the desk's foot and a phone's bar. It starts every list there is. */
+export function startOf({ doc, words, changeDocument }: OpenCount, lists: readonly Pile[]) {
+  const ready = lists.some(({ id }) => examplesIn(doc, id).some(({ aside }) => !aside))
   return {
     reason: !doc.title.trim() ? words.noQuestion : ready ? undefined : words.noList,
-    start: () => void changeDocument(doc.id, (was) => startPile(was, pile!.id, todayIn(undefined, new Date()))),
+    start: () => void changeDocument(doc.id, (was) => startPiles(was, todayIn(undefined, new Date()))),
   }
 }
 
-export function ListPage({ count, phone }: { count: OpenCount; phone: boolean }) {
-  const { doc, words, pile, changeDocument, bring, bringFile } = count
+interface ListPageProps {
+  count: OpenCount
+  lists: readonly Pile[]
+  /** The list that what is pasted goes to; a new one while there is none with this id. */
+  to: string | undefined
+  /** The line to show. */
+  show?: string
+  phone: boolean
+  /** Why Start cannot run. */
+  reason: string | undefined
+  onStart: () => void
+  onBack?: () => void
+  onBring: (raw: string) => void
+  onFile: (file: File | null) => Promise<void>
+}
+
+export function ListPage({ count, lists, to, show, phone, reason, onStart, onBack, onBring, onFile }: ListPageProps) {
+  const { doc, words, changeDocument } = count
   const edits = useWrites()
-  const held = pile ? examplesIn(doc, pile.id) : NONE
-  const kept = held.filter(({ aside }) => !aside)
-  const out = held.filter(({ aside }) => aside)
+  const each = lists.map((list) => {
+    const held = examplesIn(doc, list.id)
+    return { list, kept: held.filter(({ aside }) => !aside), out: held.filter(({ aside }) => aside) }
+  })
+  const kept = each.flatMap((one) => one.kept)
+  const out = each.flatMap((one) => one.out)
+  const held = kept.length + out.length
+  const room = (each.find(({ list }) => list.id === to)?.kept.length ?? 0) < PILE_LIMIT
   const [finding, setFinding] = useState<string | null>(null)
   const [showsOut, setShowsOut] = useState(false)
   const found = finding === null ? new Set<string>() : linesWith(kept, finding)
   const seesOut = showsOut && out.length > 0
-  const shown = seesOut ? out : finding?.trim() ? kept.filter(({ id }) => found.has(id)) : kept
   const stop = () => setFinding(null)
   const aside = (ids: ReadonlySet<string>, is: boolean) => void changeDocument(doc.id, (was) => setAside(was, ids, is))
   const takeOut = () => {
     aside(found, true)
     stop()
   }
+  const line = useRef<HTMLLIElement>(null)
+  useEffect(() => line.current?.scrollIntoView({ block: 'center' }), [show])
+  const start = (
+    <button type="button" className="ed-control ed-control--primary count-button count-foot__start" aria-disabled={reason ? true : undefined} {...edits.press(() => (reason ? sayDimmedReason(reason) : onStart()))}>
+      {words.start}
+    </button>
+  )
 
   return (
     <>
       <div className="count-list">
         <div className="count-list__column">
           <QuestionField count={count} />
-          {pile && held.length > 0 ? (
-            <>
+          {finding === null ? null : (
+            <div className="count-find">
+              <input
+                className="count-field count-find__field"
+                type="search"
+                aria-label={words.find}
+                placeholder={words.find}
+                // The press that opened it was for typing in it.
+                // eslint-disable-next-line jsx-a11y/no-autofocus
+                autoFocus
+                {...(finding ? autoDir(finding) : { dir: words.dir })}
+                value={finding}
+                onChange={(event) => setFinding(event.currentTarget.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Escape') stop()
+                  if (event.key === 'Enter' && !event.nativeEvent.isComposing && found.size > 0) edits.act(takeOut)()
+                }}
+              />
+              <button type="button" className="ed-control count-button" onClick={stop}>
+                {words.cancel}
+              </button>
+              <button type="button" className="ed-control count-button" {...edits.press(takeOut, found.size === 0)}>
+                {words.take(words.number(found.size))}
+              </button>
+            </div>
+          )}
+          {each.map(({ list, kept: lines, out: left }) => (
+            <Fragment key={list.id}>
               <div className="count-list__head">
                 <input
                   className="count-name"
                   aria-label={words.pile}
                   placeholder={words.pile}
-                  value={pile.name}
-                  {...autoDir(pile.name || words.pile)}
+                  value={list.name}
+                  {...autoDir(list.name || words.pile)}
                   {...edits.type((event) => {
                     const name = event.currentTarget.value
-                    void changeDocument(doc.id, (was) => namePile(was, pile.id, name), 'count:name')
+                    void changeDocument(doc.id, (was) => namePile(was, list.id, name), `count:name:${list.id}`)
                   })}
                 />
-                <span className="count-quiet">{words.number(kept.length)}</span>
+                <span className="count-quiet">{words.number(lines.length)}</span>
               </div>
-              {finding === null ? null : (
-                <div className="count-find">
-                  <input
-                    className="count-field count-find__field"
-                    type="search"
-                    aria-label={words.find}
-                    placeholder={words.find}
-                    // The press that opened it was for typing in it.
-                    // eslint-disable-next-line jsx-a11y/no-autofocus
-                    autoFocus
-                    dir="auto"
-                    value={finding}
-                    onChange={(event) => setFinding(event.currentTarget.value)}
-                    onKeyDown={(event) => {
-                      if (event.key === 'Escape') stop()
-                      if (event.key === 'Enter' && !event.nativeEvent.isComposing && found.size > 0) edits.act(takeOut)()
-                    }}
-                  />
-                  <button type="button" className="ed-control count-button" onClick={stop}>
-                    {words.cancel}
-                  </button>
-                  <button type="button" className="ed-control count-button" {...edits.press(takeOut, found.size === 0)}>
-                    {words.take(words.number(found.size))}
-                  </button>
-                </div>
-              )}
               <ul className="count-lines">
-                {shown.map((one) => (
-                  <li key={one.id} className={cn('count-line', seesOut && 'is-out')}>
+                {(seesOut ? left : finding?.trim() ? lines.filter(({ id }) => found.has(id)) : lines).map((one) => (
+                  <li key={one.id} ref={one.id === show ? line : undefined} className={cn('count-line', seesOut && 'is-out')}>
                     <span className="count-line__words" {...autoDir(one.text)}>
                       {one.text}
                     </span>
@@ -112,14 +137,19 @@ export function ListPage({ count, phone }: { count: OpenCount; phone: boolean })
                   </li>
                 ))}
               </ul>
-            </>
-          ) : null}
-          {kept.length < PILE_LIMIT && !seesOut && finding === null ? <PasteField count={count} phone={phone} onBring={bring} onFile={bringFile} /> : null}
+            </Fragment>
+          ))}
+          {room && !seesOut && finding === null ? <PasteField words={words} phone={phone} onBring={onBring} onFile={onFile} /> : null}
         </div>
       </div>
-      {phone && (held.length === 0 || finding !== null) ? null : (
+      {phone && (held === 0 || finding !== null) ? null : (
         <div ref={toastFoot} className="count-foot">
-          {held.length > 0 ? (
+          {phone || !onBack ? null : (
+            <button type="button" className="ed-control count-button" onClick={onBack}>
+              {words.back}
+            </button>
+          )}
+          {held > 0 ? (
             <>
               <button
                 type="button"
@@ -146,28 +176,11 @@ export function ListPage({ count, phone }: { count: OpenCount; phone: boolean })
               ) : null}
             </>
           ) : null}
-          {phone ? null : <StartButton count={count} />}
+          {phone ? null : reason ? <Tooltip label={reason}>{start}</Tooltip> : start}
         </div>
       )}
     </>
   )
-}
-
-/** Start, at the desk; a phone's is in its bar. */
-function StartButton({ count }: { count: OpenCount }): ReactNode {
-  const edits = useWrites()
-  const { reason, start } = startOf(count)
-  const button = (
-    <button
-      type="button"
-      className="ed-control ed-control--primary count-button count-foot__start"
-      aria-disabled={reason ? true : undefined}
-      {...edits.press(() => (reason ? sayDimmedReason(reason) : start()))}
-    >
-      {count.words.start}
-    </button>
-  )
-  return reason ? <Tooltip label={reason}>{button}</Tooltip> : button
 }
 
 /**
@@ -175,7 +188,7 @@ function StartButton({ count }: { count: OpenCount }): ReactNode {
  * taken when the field is left. Some phones' keyboards put a clipboard in as if it were typed, so
  * several lines arriving together are a paste too.
  */
-function PasteField({ count: { words }, phone, onBring, onFile }: { count: OpenCount; phone: boolean; onBring: (raw: string) => void; onFile: (file: File | null) => Promise<void> }) {
+function PasteField({ words, phone, onBring, onFile }: { words: OpenCount['words']; phone: boolean; onBring: (raw: string) => void; onFile: (file: File | null) => Promise<void> }) {
   const edits = useWrites()
   const field = useRef<HTMLTextAreaElement>(null)
   const [typed, setTyped] = useState('')

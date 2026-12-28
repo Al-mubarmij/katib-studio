@@ -14,18 +14,27 @@ A writer who wants to say how often something happens has two choices: look for 
 ## Decision
 
 1. **A count is a document,** in a project of its own from New project, or beside the writing in any project through Add document. Saving, versions, Trash, the account, the project file and the phone are the ones every document has. Its question is its title.
-2. **Its page is its own.** A Format may say so (`Format.ownPage`), and the page it names stands where the writing stands. Which part shows is read from the work and never chosen: the list until Start, then the next example with no answer, then what it came to. What reads writing has nothing to read there: the tree, the Inspector and the status bar show no sections, words or length of it. Every command that acts on a page of writing is greyed on it, with that as the reason, and a version of it in Version history is drawn by its own page: the question, the number, the pile and the Yes ones as they were, on the desk and the phone, saved here or on the server.
+2. **Its page is its own.** A Format may say so (`Format.ownPage`), and the page it names stands where the writing stands. Where it opens is read from the work and never chosen: the next example with no answer, a list not started yet, or what it came to. What reads writing has nothing to read there: the tree, the Inspector and the status bar show no sections, words or length of it. Every command that acts on a page of writing is greyed on it, with that as the reason, and a version of it in Version history is drawn by its own page: the question, the number, the pile and the Yes ones as they were, on the desk and the phone, saved here or on the server.
 3. **A list comes in by paste or from a file,** never fetched. It is read as words: a list, a copied page, a table, a feed or the results of a search, in either language (`core/broughtList.ts`). Lines that belong to the page copied are left out, one press away. Nothing pasted is ever read as markup, and an address opens only as http or https. A pile holds 300 examples and a count three piles.
 4. **One example at a time: No, Yes, Out, Back.** No Maybe, no percentage, no score, no time taken. A number always has the number it is out of, its pile's name and its day.
-5. **The page's words and its side follow the question's language:** نعم and لا for a question in Arabic. The studio's menus keep theirs.
-6. **Each answer is one value of its own.** `piles` and `counted` are lists of the document, and in a shared project each example is a record whose answer the last to reach the server keeps. Two people answering different examples keep both, online or not. Back takes back the last answer of the one who presses it, and leaves an answer somebody else has given since; so does Undo, by the rule every shared project has.
-7. **A press is never waited for.** The answer is written at once and the page drawn behind it. In a writer's own project the presses wait for Save like any other work; the crash backup holds them no later than three seconds after a press, even while they keep pressing.
-8. **A viewer and a commenter read it.** They see what it has come to and the examples, and their answers are greyed.
+5. **What it came to:** each pile's name, its number with the number it is out of, its day, its marks and the examples answered Yes. Two of those that look alike are put together, and the writer says Same one or Not the same. Nothing is joined by itself, before the end, or among the others. What is joined shows once with ×2, the number stays, and how many it is without the repeats stands under it. ×2 brings the two back together, to be parted.
+6. **More piles, side by side.** The + brings another list and asks it the same question. Two people who each bring a list at one moment have both: a count shows every list and every pile it holds, and each can be gone on with.
+7. **The sentence is the writer's.** The studio writes none for them. It is the document's one section, so it is kept, shared and searched like any writing. Copy takes it with one plain line under it for each pile: its name, its number and its day.
+8. **Find in project** finds the question, the sentence and the piles' names, and can change them. It lists the examples and cannot change them, because they are other people's words.
+9. **The page's words and its side follow the question's language:** نعم and لا for a question in Arabic. The studio's menus keep theirs.
+10. **Each answer is one value of its own.** `piles` and `counted` are lists of the document, and in a shared project each example is a record whose answer the last to reach the server keeps. Two people answering different examples keep both, online or not. Back takes back the last answer of the one who presses it, and leaves an answer somebody else has given since; so does Undo, by the rule every shared project has.
+11. **A press is never waited for.** The answer is written at once and the page drawn behind it. In a writer's own project the presses wait for Save like any other work; the crash backup holds them no later than three seconds after a press, even while they keep pressing.
+12. **A viewer and a commenter read it.** They see what it has come to and the examples, and can copy the sentence; their answers are greyed.
+13. **No line of the Promise stands above a count.** In a project that pins one it is the piece's, and a count opens with its question.
 
 ## Not built, and why
 
 - Fetching a list, photographs, a margin of error, warnings about loose questions, a public address for a pile: the design's "What I dropped".
 - Count again, which keeps the question and asks for a new list: later, as CY-4. A pile already has the field that says which one it follows.
+
+## Known limit
+
+A copy of the studio from before counts, in a tab left open, keeps a count whole in the project, but the .ktb file it downloads and the duplicate it makes hold the question without its lists.
 
 ## Consequences
 

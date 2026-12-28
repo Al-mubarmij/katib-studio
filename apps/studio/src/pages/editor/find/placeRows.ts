@@ -32,6 +32,8 @@ const CALLED: Partial<Record<TextKind, string>> = {
   short: 'Shorts to cut',
   teaser: 'Teaser post',
   comment: 'Comment',
+  pile: 'Pile',
+  example: 'Example',
 }
 
 /** A place, as a row says it. */
@@ -120,7 +122,7 @@ function ofPart(place: Place, page: StudioDocument, known: Known): PlaceRow {
   const { where, ...rest } = whereIn(place, page, known)
   const format = formatFor(page.formatId)
   const section = page.sections.find(({ id }) => id === place.text.sectionId)
-  const name = section ? (rowOfPlace(place, page.sections, format) ? partTitle(section, page.sections, format) : partName(section, page)) : ''
+  const name = format.ownPage && place.text.kind === 'words' ? 'Your sentence' : section ? (rowOfPlace(place, page.sections, format) ? partTitle(section, page.sections, format) : partName(section, page)) : ''
   // A part's own words need no more than its name; another text of it says what it is.
   return { place, name: name || where, facts: name && place.text.kind !== 'words' ? [where] : [], ...rest, where: place.restsOn === undefined ? '' : where, can: canTick(place) }
 }
@@ -157,7 +159,7 @@ function whereIn(place: Place, page: StudioDocument, known: Known): Pick<PlaceRo
     : kind === 'translation' ? of
     : kind === 'translationNote' ? `${of} notes`
     : CALLED[kind]
-  return { ...plain, where: called ?? '', row: kind === 'comment' ? (of ?? null) : row }
+  return { ...plain, where: called ?? '', row: kind === 'comment' || kind === 'example' ? (of || null) : row }
 }
 
 /** What somebody has to make again, as rows; a part gone since has none. */

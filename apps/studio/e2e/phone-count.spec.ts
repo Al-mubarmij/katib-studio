@@ -5,7 +5,7 @@
  */
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
-import { answer, bringIn, copiedPage, COUNT, example, LANGUAGES, says, shot, storedCount, type CountLanguage } from './countSeed'
+import { answer, bringIn, copiedPage, COUNT, example, LANGUAGES, paste, says, shot, SHORT, storedCount, type CountLanguage } from './countSeed'
 import { expectInsideWindow, expectNoSidewaysScroll, expectTargets, makeProjectByTouch } from './phoneHelpers'
 
 const violations = async (page: Page) =>
@@ -139,6 +139,46 @@ for (const [width, height] of [[375, 812], [320, 568]] as const)
         await expect(page.locator('.count--phone')).toBeHidden()
         await page.waitForTimeout(400)
         await shot(page, `${at}-7-project`, ['paper'])
+      })
+
+      test(`${language}: two that look alike, a sentence, and a second pile`, async ({ page }) => {
+        const s = SHORT[language]
+        const button = (name: string) => page.locator('.count').getByRole('button', { name, exact: true })
+        await newCount(page, language)
+        await bringIn(page, language, s.flats.join('\n'))
+        await start(page, w)
+        for (const n of s.flats.keys()) await answer(page, n === 2 ? w.no : w.yes).tap()
+        await expect(page.locator('.count-pair li')).toHaveText([s.flats[0], s.flats[4]])
+        await expectNoSidewaysScroll(page, 'two that look alike')
+        await expectTargets(page.locator('.count'))
+        await shot(page, `${at}-10-two-alike`)
+        expect(await violations(page)).toEqual([])
+        await button(s.same).tap()
+        await expect(page.locator('.count-times')).toBeVisible()
+        await expect(page.locator('.count-column')).toContainText(s.once)
+        await page.getByRole('textbox', { name: s.write }).fill(s.sentence)
+        await page.evaluate(() => (document.activeElement as HTMLElement).blur())
+        await expectNoSidewaysScroll(page, 'the end with a sentence')
+        await expectTargets(page.locator('.count'))
+        await shot(page, `${at}-11-sentence`)
+        expect(await violations(page)).toEqual([])
+
+        // The + brings a second list, and the phone's own Back comes back from it.
+        await button(s.add).tap()
+        await expect(page.getByRole('textbox', { name: w.paste })).toBeVisible()
+        await page.waitForTimeout(100)
+        await page.goBack()
+        await expect(page.locator('.count-times')).toBeVisible()
+        await button(s.add).tap()
+        await paste(page.getByRole('textbox', { name: w.paste }), s.cars.join('\n'))
+        await page.getByRole('textbox', { name: w.name }).fill(s.second)
+        await start(page, w)
+        for (const n of s.cars.keys()) await answer(page, n === 2 ? w.no : w.yes).tap()
+        await expect(page.locator('.count-end__yes')).toHaveText(['4', '3'])
+        await expect(page.locator('.count-pile')).toHaveCount(2)
+        await expectNoSidewaysScroll(page, 'two piles')
+        await shot(page, `${at}-12-two-piles`)
+        expect(await violations(page)).toEqual([])
       })
     }
   })

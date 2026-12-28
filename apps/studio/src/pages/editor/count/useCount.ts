@@ -1,6 +1,6 @@
 /**
- * THE OPEN COUNT, READ AND CHANGED (ADR 0261): its question, its pile, the words of its page, and how
- * a list comes into it.
+ * THE OPEN COUNT, READ AND CHANGED (ADR 0261): its question, its piles, the words of its page, and
+ * how a list comes into one.
  *
  * What comes in is other people's words. A paste is read as plain text, so a page copied with its
  * formatting brings none of its code; a file is read as text whatever it is called; and an address is
@@ -38,13 +38,13 @@ export function useCount() {
   const { activeDocument, activeProject, projectLanguage, changeDocument, showNotice } = useStudio()
   const doc = activeDocument!
   const words = useMemo(() => countWords(doc.title, projectLanguage.language, activeProject), [doc.title, projectLanguage.language, activeProject])
-  const pile: Pile | undefined = useMemo(() => pilesOf(doc)[0], [doc])
+  const { piles: held } = doc
+  const piles: readonly Pile[] = useMemo(() => pilesOf({ piles: held }), [held])
 
-  /** A list to the end of the pile, or the first of one. What was not a list says so. */
-  const bring = (raw: string | null, name?: string) => {
+  /** A list to the end of the pile with this id, or the first of it. What was not a list says so. */
+  const bring = (id: string, raw: string | null, name?: string) => {
     const list = raw === null ? { lines: [] } : readBroughtList(raw)
     if (!list.lines.some(({ aside }) => !aside)) return showNotice(infoNotice('No list in that.'))
-    const id = pile?.id ?? crypto.randomUUID()
     const wanted = list.lines.filter(({ aside }) => !aside).length
     let added = 0
     void changeDocument(doc.id, (was) => {
@@ -56,14 +56,14 @@ export function useCount() {
     if (added < wanted) showNotice(infoNotice(`A pile holds up to ${words.number(PILE_LIMIT)} examples, so ${words.number(wanted - added)} were not added.`))
   }
 
-  const bringFile = async (file: File | null | undefined) => {
+  const bringFile = async (id: string, file: File | null | undefined) => {
     if (!file) return
     if (file.size > FILE_MB * 1024 * 1024) return showNotice(infoNotice(`This file is over the ${FILE_MB} MB limit.`))
     const bytes = await file.arrayBuffer().catch(() => null)
-    bring(bytes && wordsIn(new Uint8Array(bytes)), file.name.replace(/\.[^.]*$/, ''))
+    bring(id, bytes && wordsIn(new Uint8Array(bytes)), file.name.replace(/\.[^.]*$/, ''))
   }
 
-  return { doc, words, pile, changeDocument, bring, bringFile }
+  return { doc, words, piles, changeDocument, bring, bringFile }
 }
 
 export type OpenCount = ReturnType<typeof useCount>

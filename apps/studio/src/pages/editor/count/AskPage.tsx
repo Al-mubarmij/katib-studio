@@ -22,7 +22,7 @@ import type { OpenCount } from './useCount'
 const PUSH = 70
 const SLOP = 8
 
-export function AskPage({ count, pile, asking, phone }: { count: OpenCount; pile: Pile; asking: Asking; phone: boolean }) {
+export function AskPage({ count, pile, asking, phone, onEnd }: { count: OpenCount; pile: Pile; asking: Asking; phone: boolean; onEnd?: () => void }) {
   const { words } = count
   const edits = useWrites()
   const { examples, at, answer, back, go } = asking
@@ -57,8 +57,8 @@ export function AskPage({ count, pile, asking, phone }: { count: OpenCount; pile
           <div className="count-side__pile" style={{ '--count-marks': examples.length } as CSSProperties}>
             <PileMarks name={name} examples={examples} at={at} words={words} onGo={go} />
           </div>
-          {tally.left === 0 || edits.limit !== null ? (
-            <button type="button" className="count-figure" onClick={() => go(null)}>
+          {tally.left === 0 || edits.limit !== null || onEnd ? (
+            <button type="button" className="count-figure" onClick={onEnd ?? (() => go(null))}>
               {figure}
             </button>
           ) : (

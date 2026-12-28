@@ -315,7 +315,7 @@ const PATTERNS: SharedPattern[] = [
         why: "a field's own message about what was typed in it (role=\"alert\"): a missing entry, a wrong format, a code that does not match. It belongs to its field and goes when the field is put right. The service's own failures in this file are said with FailedLine.",
       },
       {
-        path: /^apps\/studio\/src\/pages\/editor\/InspectorTab\.tsx$/,
+        path: /^apps\/studio\/src\/pages\/editor\/(InspectorTab|HeldBeatForm)\.tsx$/,
         why: "a Held Beat's own error under its duration field, and the line that says its data cannot be edited (role=\"alert\"). Each belongs to the thing it stands under; a notice is the app's, and leaves on its own.",
       },
       {

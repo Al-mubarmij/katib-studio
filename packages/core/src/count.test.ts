@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addToPile, answerExample, countedOf, examplesIn, namePile, nextToAsk, pilesOf, PILE_LIMIT, setAside, startPile, tallyOf } from './count'
+import { addToPile, answerExample, countedOf, examplesIn, namePile, nextToAsk, pilesOf, PILE_LIMIT, setAside, startPiles, tallyOf } from './count'
 import type { StudioDocument } from './document'
 
 const blank = { id: 'd', title: 'Does it say the price?', sections: [] } as unknown as StudioDocument
@@ -8,7 +8,7 @@ const mint = () => {
   return () => `e${(next += 1)}`
 }
 const line = (text: string, aside?: true) => ({ text, ...(aside && { aside }) })
-const counting = startPile(addToPile(blank, { id: 'p', name: 'Flats' }, ['a', 'b', 'c', 'd'].map((text) => line(text)), mint()), 'p', '2026-12-27')
+const counting = startPiles(addToPile(blank, { id: 'p', name: 'Flats' }, ['a', 'b', 'c', 'd'].map((text) => line(text)), mint()), '2026-12-27')
 
 describe('a list brought in', () => {
   it('makes a pile, keeps its order, and names the pile once', () => {
@@ -32,7 +32,7 @@ describe('a list brought in', () => {
     const doc = addToPile(blank, { id: 'p' }, [line('a'), line('More', true), line('b'), line('BBC', true)], mint())
     const back = setAside(doc, new Set(['e2']), false)
     expect(examplesIn(back, 'p')[1]).toEqual({ id: 'e2', pile: 'p', text: 'More' })
-    const started = startPile(setAside(back, new Set(['e1']), true), 'p', '2026-12-27')
+    const started = startPiles(setAside(back, new Set(['e1']), true), '2026-12-27')
     expect(examplesIn(started, 'p').map(({ text }) => text)).toEqual(['More', 'b'])
     expect(pilesOf(started)[0]!.day).toBe('2026-12-27')
   })

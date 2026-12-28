@@ -310,7 +310,7 @@ describe('serializeKtb → parseKtb round-trip', () => {
     const counted = [
       { id: 'a', pile: 'p', text: 'شقة غرفتين', from: 'خالد', address: 'https://example.org/1', answer: 'yes' as const },
       { id: 'b', pile: 'p', text: 'Two rooms', answer: 'out' as const, sameAs: 'a' },
-      { id: 'c', pile: 'q', text: 'More', aside: true as const },
+      { id: 'c', pile: 'q', text: 'More', aside: true as const, apart: ['a'] },
     ]
     const doc = { ...bundle.documents[0]!, piles, counted }
     bundle.documents[0] = doc
@@ -323,6 +323,7 @@ describe('serializeKtb → parseKtb round-trip', () => {
     expect(copy.counted![0]!.pile).toBe(copy.piles![0]!.id)
     expect(copy.piles![1]!.follows).toBe(copy.piles![0]!.id)
     expect(copy.counted![1]!.sameAs).toBe(copy.counted![0]!.id)
+    expect(copy.counted![2]!.apart).toEqual([copy.counted![0]!.id])
     expect([...copy.piles!, ...copy.counted!].some(({ id }) => ['p', 'q', 'a', 'b', 'c'].includes(id))).toBe(false)
   })
 })

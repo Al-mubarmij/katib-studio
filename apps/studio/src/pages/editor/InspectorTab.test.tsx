@@ -238,12 +238,19 @@ describe('exact Sources Inspector focus and accessible actions', () => {
   })
 })
 
+/** The press that opens the form, which is fetched with it. */
+const opens = (button: HTMLButtonElement) =>
+  act(async () => {
+    button.click()
+    await import('./HeldBeatForm')
+  })
+
 describe('Held Beats Inspector focus and accessible actions', () => {
   it('routes Add through the supplied shared action and returns focus on Escape', async () => {
     const { studio, requested, host } = mountHeldBeats()
     await act(async () => { await studio().createDocument(listFormats()[0]!.id, DEFAULT_PROJECT_ID) })
     const add = host.querySelector<HTMLButtonElement>('.ed-held-add')!
-    act(() => add.click())
+    await opens(add)
     expect(requested).toHaveBeenCalledOnce()
     const duration = host.querySelector<HTMLInputElement>('input[type="number"]')!
     expect(document.activeElement).toBe(duration)
@@ -258,12 +265,12 @@ describe('Held Beats Inspector focus and accessible actions', () => {
     act(() => studio().addHeldBeat(sectionId, 2, 'first'))
     const edit = () => host.querySelector<HTMLButtonElement>('[aria-label^="Edit Held Beat 1,"]')!
 
-    act(() => edit().click())
+    await opens(edit())
     const duration = host.querySelector<HTMLInputElement>('input[type="number"]')!
     act(() => { duration.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })) })
     expect(document.activeElement).toBe(edit())
 
-    act(() => edit().click())
+    await opens(edit())
     const changed = host.querySelector<HTMLInputElement>('input[type="number"]')!
     act(() => setInputValue(changed, '3'))
     act(() => changed.form?.requestSubmit())
@@ -295,7 +302,7 @@ describe('Held Beats Inspector focus and accessible actions', () => {
   it('associates and announces an invalid duration message', async () => {
     const { studio, host } = mountHeldBeats()
     await act(async () => { await studio().createDocument(listFormats()[0]!.id, DEFAULT_PROJECT_ID) })
-    act(() => host.querySelector<HTMLButtonElement>('.ed-held-add')!.click())
+    await opens(host.querySelector<HTMLButtonElement>('.ed-held-add')!)
     const duration = host.querySelector<HTMLInputElement>('input[type="number"]')!
     act(() => setInputValue(duration, '0'))
     const message = host.querySelector<HTMLElement>('.ed-held-error[role="alert"]')!

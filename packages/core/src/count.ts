@@ -44,6 +44,8 @@ export interface Counted {
   aside?: true
   /** The example it is the same thing as. */
   sameAs?: string
+  /** The examples it was looked at beside and is not the same as, so the two are not asked about again. */
+  apart?: readonly string[]
 }
 
 /** How much one count holds (ADR 0261). */
@@ -82,6 +84,7 @@ export function countedOf(doc: { counted?: unknown }): Counted[] {
         ...(ANSWERS.includes(raw.answer) && { answer: raw.answer as Answer }),
         ...(raw.aside === true && { aside: true as const }),
         ...(words(raw.sameAs) && { sameAs: raw.sameAs }),
+        ...(Array.isArray(raw.apart) && raw.apart.some(words) && { apart: raw.apart.filter(words) }),
       },
     ]
   })
@@ -95,6 +98,26 @@ export function tallyOf(examples: readonly Counted[]): { yes: number; of: number
   const said = (answer: Answer) => examples.filter((one) => one.answer === answer).length
   const yes = said('yes')
   return { yes, of: yes + said('no'), left: examples.filter(({ answer }) => answer === undefined).length }
+}
+
+/**
+ * The examples answered Yes as they are read at the end: each once, in the pile's order, with every one
+ * the writer said is the same thing. Two people can join the same two each their own way round, so what is
+ * joined is a group and the first of it in the pile stands for it; one whose answer is Yes no longer has
+ * left its group.
+ */
+export function yesOnce(examples: readonly Counted[]): { one: Counted; with: Counted[] }[] {
+  const yes = examples.filter(({ answer }) => answer === 'yes')
+  const place = new Map(yes.map(({ id }, at) => [id, at]))
+  const first = yes.map((_, at) => at)
+  const head = (at: number): number => (first[at] === at ? at : head(first[at]!))
+  yes.forEach(({ sameAs }, at) => {
+    const to = sameAs === undefined ? undefined : place.get(sameAs)
+    if (to === undefined) return
+    const [a, b] = [head(at), head(to)].sort((x, y) => x - y)
+    first[b!] = a!
+  })
+  return yes.flatMap((one, at) => (first[at] === at ? [{ one, with: yes.filter((_, other) => other !== at && head(other) === at) }] : []))
 }
 
 /** The next example to ask: the first with no answer after this one, else the first with none. */
@@ -121,16 +144,29 @@ export function setAside(doc: StudioDocument, ids: ReadonlySet<string>, aside: b
   return changed(doc, ids, ({ aside: _, ...rest }) => (aside ? { ...rest, aside } : rest))
 }
 
+/** Two examples looked at side by side: the later is the same thing as the first, or it is another. */
+export function joinRepeat(doc: StudioDocument, id: string, first: string, same: boolean): StudioDocument {
+  return changed(doc, new Set([id]), (one) => (same ? { ...one, sameAs: first } : { ...one, apart: [...new Set([...(one.apart ?? []), first])] }))
+}
+
+/** The joining taken back, for every one of a group. */
+export function partRepeats(doc: StudioDocument, ids: ReadonlySet<string>): StudioDocument {
+  return changed(doc, ids, ({ sameAs: _, ...rest }) => rest)
+}
+
 export function namePile(doc: StudioDocument, id: string, name: string): StudioDocument {
   return { ...doc, piles: pilesOf(doc).map((pile) => (pile.id === id ? { ...pile, name } : pile)) }
 }
 
-/** Counting starts: the day is said, and the lines left out are let go. */
-export function startPile(doc: StudioDocument, id: string, day: string): StudioDocument {
+/** Counting starts, on every list there is: the day is said, and the lines left out are let go, with a
+ *  list that has nothing else. */
+export function startPiles(doc: StudioDocument, day: string): StudioDocument {
+  const lists = new Set(pilesOf(doc).flatMap((pile) => (pile.day ? [] : pile.id)))
+  const counted = countedOf(doc).filter((one) => !lists.has(one.pile) || !one.aside)
   return {
     ...doc,
-    piles: pilesOf(doc).map((pile) => (pile.id === id ? { ...pile, day } : pile)),
-    counted: countedOf(doc).filter((one) => one.pile !== id || !one.aside),
+    piles: pilesOf(doc).flatMap((pile) => (!lists.has(pile.id) ? pile : counted.some((one) => one.pile === pile.id) ? { ...pile, day } : [])),
+    counted,
   }
 }
 

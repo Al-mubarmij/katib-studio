@@ -20,6 +20,7 @@
  *
  * Pure, and fetched when Find in project opens.
  */
+import { countedOf } from './count'
 import { applyTextEdits, type TextEdit } from './arabicOperations'
 import { formAfter, inTheDigitsOf, isSameNoun, nounAfter, nounFor, nounOf, numberIn, spelledOut, type NounAfter, type Spelled } from './countedNouns'
 import type { MaterialItem, Section, StudioDocument } from './document'
@@ -35,6 +36,7 @@ export type TextKind =
   | 'titleOption' | 'thumbnailText' | 'description' | 'tags' | 'pinnedComment' | 'chapter' | 'sponsor'
   | 'shot' | 'onScreen' | 'quoteCard' | 'short' | 'teaser'
   | 'translation' | 'translationNote'
+  | 'pile' | 'example'
   | 'comment' | 'material' | 'brief'
 
 /** Where a text is kept: names of fields, and `{ id }` for the one of a list with that id. */
@@ -45,7 +47,7 @@ interface Text {
   path: Path
   text: string
   sectionId?: string
-  /** The language of a translation, the person of a comment, the title of a material. */
+  /** The language of a translation, the person of a comment, the title of a material, the pile of an example. */
   of?: string
   /** Found, and never replaced. */
   fixed?: true
@@ -123,6 +125,9 @@ export function textsOf(doc: StudioDocument): Text[] {
     eachKey('translation', ['translations', { id }, 'sections'], more)
     eachKey('translationNote', ['translations', { id }, 'notes'], more)
   }
+  // What was counted is other people's words, and stays as they wrote it (ADR 0261).
+  each('pile', ['piles'], ['name'])
+  for (const { id, pile, aside } of countedOf(doc)) if (!aside) add('example', ['counted', { id }, 'text'], { of: doc.piles?.find((one) => one.id === pile)?.name, fixed: true })
   texts.push(...materialTexts(doc.materials ?? []))
   return texts
 }

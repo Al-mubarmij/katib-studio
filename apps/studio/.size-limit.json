@@ -216,8 +216,6 @@
       "!dist/assets/typeViews-*.js",
       "!dist/assets/Picker-*.js",
       "!dist/assets/partsOfTypes-*.js",
-      "!dist/assets/countParts-*.js",
-      "!dist/assets/count-*.js",
       "!dist/assets/csv-*.js",
       "!dist/assets/answerParts-*.js",
       "!dist/assets/findParts-*.js",
@@ -245,9 +243,13 @@
       "!dist/assets/stageOfAnswer-*.js",
       "!dist/assets/givenHere-*.js",
       "!dist/assets/answeredAt-*.js",
-      "!dist/assets/handoffPage-*.js"
+      "!dist/assets/handoffPage-*.js",
+      "!dist/assets/countParts-*.js",
+      "!dist/assets/count-*.js",
+      "!dist/assets/placeFound-*.js",
+      "!dist/assets/HeldBeatForm-*.js"
     ],
-    "limit": "491.2 kB",
+    "limit": "491.6 kB",
     "gzip": true
   },
   {
@@ -1611,12 +1613,12 @@
       "!dist/assets/GuestRow-*.css",
       "!dist/assets/GuestSheet-*.css",
       "!dist/assets/campaignParts-*.css",
-      "!dist/assets/countParts-*.css",
       "!dist/assets/PostFeed-*.css",
       "!dist/assets/filmRows-*.css",
       "!dist/assets/typeViews-*.css",
       "!dist/assets/AnsweredBy-*.css",
-      "!dist/assets/findParts-*.css"
+      "!dist/assets/findParts-*.css",
+      "!dist/assets/countParts-*.css"
     ],
     "limit": "41 kB",
     "gzip": true
@@ -1750,7 +1752,7 @@
   {
     "name": "Where each type's parts are chunk (gzip, on demand)",
     "path": "dist/assets/partsOfTypes-*.js",
-    "limit": "1.1 kB",
+    "limit": "1.2 kB",
     "gzip": true
   },
   {
@@ -1930,7 +1932,7 @@
   {
     "name": "Every place a word stands, and a number with its noun chunk (gzip, on demand)",
     "path": "dist/assets/projectPlaces-*.js",
-    "limit": "6.6 kB",
+    "limit": "6.7 kB",
     "gzip": true
   },
   {
@@ -1943,24 +1945,36 @@
     "name": "Find in project's styles (gzip, on demand)",
     "path": "dist/assets/findParts-*.css",
     "limit": "1.2 kB",
-      "gzip": true
-    },
-    {
+    "gzip": true
+  },
+  {
     "name": "A count's page chunk (gzip, on demand)",
     "path": "dist/assets/countParts-*.js",
-    "limit": "8.7 kB",
+    "limit": "11.7 kB",
+    "gzip": true
+  },
+  {
+    "name": "A place found on a page of its own chunk (gzip, on demand)",
+    "path": "dist/assets/placeFound-*.js",
+    "limit": "310 B",
+    "gzip": true
+  },
+  {
+    "name": "A held beat's form chunk (gzip, on demand)",
+    "path": "dist/assets/HeldBeatForm-*.js",
+    "limit": "850 B",
     "gzip": true
   },
   {
     "name": "A count's records and its Help chunk (gzip, on demand)",
     "path": "dist/assets/count-*.js",
-    "limit": "2.6 kB",
+    "limit": "2.85 kB",
     "gzip": true
   },
   {
     "name": "A count's styles (gzip, on demand)",
     "path": "dist/assets/countParts-*.css",
-    "limit": "2.5 kB",
+    "limit": "2.85 kB",
     "gzip": true
   }
 ]

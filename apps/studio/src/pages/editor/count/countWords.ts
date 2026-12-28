@@ -32,6 +32,16 @@ const ENGLISH = {
   out: 'Out',
   back: 'Back',
   of: (n: string) => `of ${n}`,
+  once: (n: string) => `${n} without the repeats`,
+  same: 'Same one',
+  apart: 'Not the same',
+  add: 'Add a pile',
+  full: (n: string) => `A count holds up to ${n} piles.`,
+  goOn: 'Continue',
+  sentence: 'Your sentence',
+  copy: 'Copy',
+  /** One pile in a line of its own: "Flats to rent: 31 of 100, counted 26 December 2026". */
+  line: (name: string, came: string, day: string) => `${name && `${name}: `}${came}, counted ${day}`,
 }
 export type PageWords = typeof ENGLISH
 
@@ -54,6 +64,15 @@ const ARABIC: PageWords = {
   out: 'استبعاد',
   back: 'رجوع',
   of: (n) => `من ${n}`,
+  once: (n) => `${n} دون المكرر`,
+  same: 'مثال واحد',
+  apart: 'مثالان مختلفان',
+  add: 'إضافة كومة',
+  full: (n) => `لا يزيد العدّ على ${n} كومات.`,
+  goOn: 'متابعة',
+  sentence: 'جملتك',
+  copy: 'نسخ',
+  line: (name, came, day) => `${name && `${name}: `}${came}، عُدّت في ${day}`,
 }
 
 export interface CountWords extends PageWords {
@@ -62,6 +81,8 @@ export interface CountWords extends PageWords {
   number: (n: number) => string
   /** "26 Dec 2026", for a day kept as `2026-12-26`. */
   day: (day: string) => string
+  /** "26 December 2026". */
+  wholeDay: (day: string) => string
 }
 
 export function countWords(question: string, projectLanguage: string | null | undefined, project: Project): CountWords {
@@ -69,11 +90,13 @@ export function countWords(question: string, projectLanguage: string | null | un
   const arabic = direction === 'rtl'
   const chosen = outgoingOf(project).numerals
   const system = chosen === 'context' ? (arabic ? 'arab' : 'latn') : (chosen ?? 'latn')
+  const days = dayWordsIn(arabic ? 'ar' : 'en', project)
   return {
     ...(arabic ? ARABIC : ENGLISH),
     dir: direction,
     lang: arabic ? 'ar' : 'en',
     number: (n) => toNumerals(String(n), system),
-    day: (day) => (isDay(day) ? dayWordsIn(arabic ? 'ar' : 'en', project).dated(day) : ''),
+    day: (day) => (isDay(day) ? days.dated(day) : ''),
+    wholeDay: (day) => (isDay(day) ? days.whole(day) : ''),
   }
 }

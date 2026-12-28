@@ -1,14 +1,15 @@
 /**
- * A COUNT AS IT WAS (ADR 0261), in Version history: its question, its number and its pile, and the
- * examples answered Yes; before the counting had started, its list. To read, as every version is.
+ * A COUNT AS IT WAS (ADR 0261), in Version history: its question, its numbers and its piles, the examples
+ * answered Yes, and the writer's sentence; before the counting had started, its list. To read, as every version is.
  *
  * Precedent: `reference/patterns/a-number-and-its-pile.md`, in the place
  * `reference/patterns/version-history-in-a-document.md` gives a version.
  */
 import type { StudioDocument } from '@katib/core'
-import { examplesIn, pilesOf, tallyOf } from '@katib/core/count'
+import { examplesIn, pilesOf, yesOnce } from '@katib/core/count'
 import { autoDir } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
+import { Head, Times } from './Column'
 import { countWords } from './countWords'
 import { PileMarks } from './PileMarks'
 import './count.css'
@@ -16,6 +17,7 @@ import './count.css'
 export function CountVersion({ document }: { document: StudioDocument }) {
   const { activeProject, projectLanguage } = useStudio()
   const words = countWords(document.title, projectLanguage.language, activeProject)
+  const sentence = document.sections[0]?.body.trim()
   return (
     <div className="count-version" dir={words.dir} lang={words.lang}>
       <h3 className="count-question" {...autoDir(document.title)}>
@@ -23,32 +25,21 @@ export function CountVersion({ document }: { document: StudioDocument }) {
       </h3>
       {pilesOf(document).map((pile) => {
         const examples = examplesIn(document, pile.id)
-        const tally = tallyOf(examples)
         const name = pile.name || words.pile
+        const lines = pile.day ? yesOnce(examples) : examples.flatMap((one) => (one.aside ? [] : [{ one, with: [] }]))
         return (
           <div key={pile.id} className="count-end">
-            <div className="count-end__words">
-              <p className="count-end__name" {...autoDir(name)}>
-                {name}
-              </p>
-              {pile.day ? (
-                <>
-                  <p>
-                    <span className="count-end__yes">{words.number(tally.yes)}</span> <span className="count-end__of">{words.of(words.number(tally.of))}</span>
-                  </p>
-                  <p className="count-quiet">{words.day(pile.day)}</p>
-                </>
-              ) : null}
+            <div className="count-column">
+              <Head pile={pile} examples={examples} words={words} />
               <ul className="count-lines">
-                {examples
-                  .filter(({ answer, aside }) => (pile.day ? answer === 'yes' : !aside))
-                  .map(({ id, text }) => (
-                    <li key={id} className="count-line">
-                      <span className="count-line__words" {...autoDir(text)}>
-                        {text}
-                      </span>
-                    </li>
-                  ))}
+                {lines.map(({ one, with: same }) => (
+                  <li key={one.id} className="count-line">
+                    <span className="count-line__words" {...autoDir(one.text)}>
+                      {one.text}
+                    </span>
+                    {same.length > 0 ? <Times words={words} many={same.length + 1} of={one} /> : null}
+                  </li>
+                ))}
               </ul>
             </div>
             {pile.day ? (
@@ -59,6 +50,11 @@ export function CountVersion({ document }: { document: StudioDocument }) {
           </div>
         )
       })}
+      {sentence ? (
+        <p className="count-version__sentence" {...autoDir(sentence)}>
+          {sentence}
+        </p>
+      ) : null}
     </div>
   )
 }

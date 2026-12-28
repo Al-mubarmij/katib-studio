@@ -6,21 +6,23 @@
 import { expect, test, type Browser, type Locator, type Page } from '@playwright/test'
 import { buildProjectSeed } from '@katib/core/sharedProject'
 import type { Project, StudioDocument } from '@katib/core'
-import { answer, COUNT, example, LANGUAGES, shot, type CountLanguage } from './countSeed'
+import { answer, COUNT, example, LANGUAGES, paste, shot, SHORT, type CountLanguage } from './countSeed'
 import { manuscript } from './rolesSeed'
 import { ShareStandIn, STAND_IN_BROWSER, type StandInPerson } from './shareStandIn'
 
 test.use({ serviceWorkers: 'block' })
 const NOW = '2026-12-27T09:00:00.000Z'
 
-/** Twelve adverts, the first `done` of them answered. */
-const records = (language: CountLanguage, done: number) => {
+/** Twelve adverts, the first `done` of them answered; with null, a question and no list yet. */
+const records = (language: CountLanguage, done: number | null) => {
   const w = COUNT[language]
   const document = {
     id: 'count', projectId: 'homes', title: w.question, formatId: 'format.count', status: 'draft', notes: '', createdAt: NOW, updatedAt: NOW,
     sections: [{ id: 'none', title: '', body: '' }],
-    piles: [{ id: 'flats', name: w.pile, day: '2026-12-27' }],
-    counted: w.adverts.slice(0, 12).map((text, n) => ({ id: `a${n}`, pile: 'flats', text, ...(n < done && { answer: n % 3 === 1 ? 'yes' : 'no' }) })),
+    ...(done !== null && {
+      piles: [{ id: 'flats', name: w.pile, day: '2026-12-27' }],
+      counted: w.adverts.slice(0, 12).map((text, n) => ({ id: `a${n}`, pile: 'flats', text, ...(n < done && { answer: n % 3 === 1 ? 'yes' : 'no' }) })),
+    }),
   } as unknown as StudioDocument
   const project = {
     id: 'homes', title: w.pile, createdAt: NOW, updatedAt: NOW, documentIds: ['count'], sharedMaterials: [],
@@ -29,7 +31,7 @@ const records = (language: CountLanguage, done: number) => {
   return { project, documents: [document] }
 }
 
-async function shared(server: ShareStandIn, language: CountLanguage, role: 'editor' | 'commenter' | 'viewer', done = 0) {
+async function shared(server: ShareStandIn, language: CountLanguage, role: 'editor' | 'commenter' | 'viewer', done: number | null = 0) {
   const [ana, basma] = [server.person('ana'), server.person('basma')]
   const id = await server.createProject(ana, buildProjectSeed({ ...records(language, done), takes: {}, cuts: {}, savedLines: [] }, manuscript))
   await server.share(id, ana, basma, role)
@@ -120,6 +122,57 @@ for (const language of LANGUAGES) {
     await one.locator('.vh-pick', { hasText: 'One' }).click()
     await expect.poll(() => marks(one.locator('.count-version'))).toBe(then)
     await shot(one, `shared-version-${language}`, ['paper'])
+  })
+
+  test(`${language}: two people who each bring a list while apart have both`, async ({ browser, baseURL }) => {
+    test.setTimeout(150_000)
+    const s = SHORT[language]
+    const server = new ShareStandIn(baseURL)
+    const { ana, basma, id } = await shared(server, language, 'editor', null)
+    const [one, two] = [await opened(browser, server, ana, id), await opened(browser, server, basma, id)]
+    const button = (page: Page, name: string) => page.locator('.count').getByRole('button', { name, exact: true })
+    const lists = [[one, s.flats, w.pile], [two, s.cars, s.second]] as const
+    for (const [page, list, name] of lists) {
+      server.cut(page.context())
+      await paste(page.getByRole('textbox', { name: w.paste }), list.join('\n'))
+      await page.getByRole('textbox', { name: w.name }).fill(name)
+    }
+    // One has begun, and the other has only a list.
+    await button(one, w.start).click()
+    await answer(one, w.yes).click()
+    for (const [page] of lists) server.restore(page.context())
+
+    // Each is where they were, and the other's is there too.
+    await expect(example(one)).toHaveText(s.flats[1])
+    await expect(button(two, w.start)).toBeVisible()
+    await expect.poll(() => button(two, w.back).count(), { timeout: 30_000 }).toBe(1)
+    await expect(two.locator('.count-line')).toHaveCount(4)
+    await one.locator('.count-figure').click()
+    const columns = one.locator('.count-column')
+    await expect(columns).toHaveCount(2)
+    await expect(columns.nth(1).locator('.count-line')).toHaveCount(4)
+    await shot(one, `shared-two-lists-${language}`, ['paper'])
+    await button(two, w.start).click()
+    for (const n of s.cars.keys()) await answer(two, n === 2 ? w.no : w.yes).click()
+    await expect(columns.nth(1).locator('.count-end__yes')).toHaveText('3', { timeout: 30_000 })
+    await button(one, s.goOn).click()
+    for (const n of [1, 2, 3, 4]) await answer(one, n === 2 ? w.no : w.yes).click()
+
+    // Two that look alike, answered by both at once while apart: they are one, and nothing is lost.
+    await expect(two.locator('.count-pair li')).toHaveCount(2, { timeout: 30_000 })
+    for (const [page] of lists) {
+      server.cut(page.context())
+      await button(page, s.same).click()
+      await expect(page.locator('.count-times')).toHaveCount(1)
+    }
+    await one.getByRole('textbox', { name: s.write }).fill(s.sentence)
+    for (const [page] of lists) server.restore(page.context())
+    for (const [page] of lists) {
+      await expect(page.getByRole('textbox', { name: s.write })).toHaveValue(s.sentence, { timeout: 30_000 })
+      await expect(page.locator('.count-times')).toHaveCount(1)
+      await expect(page.locator('.count-end__yes')).toHaveText(['4', '3'])
+      await expect(page.locator('.count-line')).toHaveCount(6)
+    }
   })
 
   for (const role of ['commenter', 'viewer'] as const)

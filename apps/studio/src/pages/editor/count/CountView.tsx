@@ -1,7 +1,11 @@
 /**
- * A COUNT'S PAGE (ADR 0261), in place of the writing: the list, then one example at a time, then what
- * it came to. Which of the three shows is read from the work and never chosen: a pile whose counting
- * has not started is its list, and one with an example still to answer goes on from there.
+ * A COUNT'S PAGE (ADR 0261), in place of the writing: the lists, then one example at a time, then what
+ * each pile came to. Where it opens is read from the work and never chosen: a pile with an example still
+ * to answer goes on from there, a list whose counting has not started is shown, and with neither it is
+ * the end. From the end a further pile is added, and Back comes back to it.
+ *
+ * More piles than one can also come of two people who each brought a list at the same moment. Every
+ * list is on the list's page and every pile at the end, however many there are.
  *
  * On a phone each is a screen of its own, with the bar every screen has. The whole page turns with the
  * question, the bar with it: in Arabic it runs from the right.
@@ -9,14 +13,17 @@
  * Precedent: `reference/patterns/a-list-brought-in.md`, `reference/patterns/one-example-at-a-time.md`
  * and `reference/patterns/a-number-and-its-pile.md`.
  */
-import { useRef, type DragEvent, type ReactNode } from 'react'
-import type { Pile } from '@katib/core/count'
+import { useRef, useState, type DragEvent, type ReactNode } from 'react'
+import { countedOf, examplesIn, nextToAsk, type Pile } from '@katib/core/count'
 import { cn } from '@katib/ui'
-import { useWrites } from '@/shared/projectLimit'
+import { useHistoryLayer } from '@/shared/phone/historyStack'
 import { TopBar, type TopBarBack } from '@/shared/phone/TopBar'
+import { useWrites } from '@/shared/projectLimit'
 import { useCompactShell } from '@/shared/useCompactShell'
 import { MoreButton } from '@/pages/phone/MoreButton'
+import { usePlaceFound } from '../find/placeFound'
 import type { MenuBarItem } from '../MenuBar'
+import { AddButton } from './AddButton'
 import { AskPage } from './AskPage'
 import { EndPage } from './EndPage'
 import { ListPage, startOf } from './ListPage'
@@ -30,16 +37,71 @@ interface Phone {
   titleField?: ReactNode
 }
 
+/** Where the writer is. */
+type Place =
+  /** The lists, with the place for one more where an id is given for it, at an example of one. */
+  | { on: 'lists'; add?: string; show?: string }
+  /** A pile, at the first example still to answer, or at the one given. */
+  | { on: 'pile'; id: string; at?: string }
+  | { on: 'end' }
+
 export function CountView({ phone }: { phone: Phone }) {
   const count = useCount()
   const compact = useCompactShell()
-  const { doc, pile } = count
-  if (pile?.day) return <Started key={`${doc.id} ${pile.id}`} count={count} pile={pile} phone={compact ? phone : null} />
-  return <List key={doc.id} count={count} phone={compact ? phone : null} />
+  return <Open key={count.doc.id} count={count} phone={compact ? phone : null} />
+}
+
+function Open({ count, phone }: { count: OpenCount; phone: Phone | null }) {
+  const reads = useWrites().limit !== null
+  const { doc, piles } = count
+  const lists = piles.filter(({ day }) => !day)
+  const started = piles.filter(({ day }) => day)
+  const unfinished = () => started.find(({ id }) => nextToAsk(examplesIn(doc, id), null) !== null)
+  // The number is the turn: a page gone to again opens afresh.
+  const [[place, turn], setPlace] = useState<[Place, number]>(() => {
+    const open = reads ? undefined : unfinished()
+    return [open ? { on: 'pile', id: open.id } : started.length === 0 || (!reads && lists.length > 0) ? { on: 'lists' } : { on: 'end' }, 0]
+  })
+  const go = (to: Place) => setPlace(([, last]) => [to, last + 1])
+  usePlaceFound(doc.id, (id) => {
+    const pile = piles.find((one) => one.id === id)?.id ?? countedOf(doc).find((one) => one.id === id)?.pile
+    if (pile && lists.some((one) => one.id === pile)) go({ on: 'lists', show: id! })
+    else go(pile && id !== pile ? { on: 'pile', id: pile, at: id! } : { on: 'end' })
+  })
+
+  const listing = started.length === 0 || (place.on === 'lists' && (place.add !== undefined || lists.length > 0))
+  // A list whose Start was taken back is a list again.
+  if (listing || (place.on === 'pile' && lists.some(({ id }) => id === place.id))) {
+    const add = place.on === 'lists' ? place.add : undefined
+    return (
+      <Lists
+        count={count}
+        lists={lists}
+        to={add ?? lists.at(-1)?.id}
+        show={place.on === 'lists' ? place.show : undefined}
+        phone={phone}
+        onBack={started.length > 0 ? () => go({ on: 'end' }) : undefined}
+        onStarted={() => go({ on: 'pile', id: (lists.find(({ id }) => id === add) ?? lists[0])!.id })}
+      />
+    )
+  }
+  const pile = (place.on === 'pile' ? started.find(({ id }) => id === place.id) : place.on === 'lists' ? unfinished() : undefined) ?? started[0]!
+  return (
+    <Started
+      key={`${turn} ${pile.id}`}
+      count={count}
+      pile={pile}
+      first={place.on === 'end' || reads ? (place.on === 'pile' && place.at) || null : place.on === 'pile' ? place.at : undefined}
+      phone={phone}
+      onGo={(id, at) => go({ on: 'pile', id, at })}
+      onLists={() => go({ on: 'lists' })}
+      onAdd={() => go({ on: 'lists', add: crypto.randomUUID() })}
+    />
+  )
 }
 
 /** The page round whichever shows, and the bar of a phone's screen. */
-function Frame({ count: { words }, phone, bar, asks = false, onFile, children }: { count: OpenCount; phone: Phone | null; bar: ReactNode; asks?: boolean; onFile?: OpenCount['bringFile']; children: ReactNode }) {
+function Frame({ count: { words }, phone, bar, asks = false, onFile, children }: { count: OpenCount; phone: Phone | null; bar: ReactNode; asks?: boolean; onFile?: (file: File | null | undefined) => Promise<void>; children: ReactNode }) {
   const files = (event: DragEvent) => onFile !== undefined && event.dataTransfer.types.includes('Files')
   return (
     <div
@@ -66,43 +128,86 @@ function Frame({ count: { words }, phone, bar, asks = false, onFile, children }:
 
 const more = (phone: Phone | null) => (phone?.more ? <MoreButton items={phone.more} /> : undefined)
 
-function List({ count, phone }: { count: OpenCount; phone: Phone | null }) {
+/** A phone's Back: to the end, where the page was come to from there, and out of the count otherwise. */
+function useBack({ doc }: OpenCount, phone: Phone | null, end: (() => void) | undefined): TopBarBack | undefined {
+  useHistoryLayer(phone !== null && end !== undefined, end ?? (() => undefined))
+  return end ? { accessibleName: `Back to ${doc.title.trim() || 'Untitled'}`, onBack: end } : phone?.back
+}
+
+function Lists({ count, lists, to, show, phone, onBack, onStarted }: { count: OpenCount; lists: readonly Pile[]; to: string | undefined; show?: string; phone: Phone | null; onBack?: () => void; onStarted: () => void }) {
   const edits = useWrites()
-  const { reason, start } = startOf(count)
+  const starting = startOf(count, lists)
+  const start = () => {
+    onStarted()
+    starting.start()
+  }
+  const into = () => to ?? crypto.randomUUID()
+  const bringFile = (file: File | null | undefined) => count.bringFile(into(), file)
+  const back = useBack(count, phone, onBack)
   return (
     <Frame
       count={count}
       phone={phone}
-      onFile={edits.limit === null ? count.bringFile : undefined}
+      onFile={edits.limit === null ? bringFile : undefined}
       bar={
         <TopBar
           title={count.doc.title}
           titleField={phone?.titleField ?? <span className="count-bar__space" />}
-          back={phone?.back}
+          back={back}
           actions={more(phone)}
-          primary={{ label: count.words.start, onPress: start, disabled: edits.limit !== null || reason !== undefined, reason: edits.limit ?? reason }}
+          primary={{ label: count.words.start, onPress: start, disabled: edits.limit !== null || starting.reason !== undefined, reason: edits.limit ?? starting.reason }}
         />
       }
     >
-      <ListPage count={count} phone={phone !== null} />
+      <ListPage count={count} lists={lists} to={to} show={show} phone={phone !== null} reason={starting.reason} onStart={start} onBack={onBack} onBring={(raw) => count.bring(into(), raw)} onFile={bringFile} />
     </Frame>
   )
 }
 
-function Started({ count, pile, phone }: { count: OpenCount; pile: Pile; phone: Phone | null }) {
-  const edits = useWrites()
-  const asking = useAsking(count, pile, edits.limit !== null)
+interface StartedProps {
+  count: OpenCount
+  pile: Pile
+  first: string | null | undefined
+  phone: Phone | null
+  onGo: (pile: string, at?: string) => void
+  onLists: () => void
+  onAdd: () => void
+}
+
+function Started({ count, pile, first, phone, onGo, onLists, onAdd }: StartedProps) {
+  const asking = useAsking(count, pile, first)
   const asked = useRef(false)
   if (asking.at !== null) asked.current = true
-  const parts = { count, pile, asking, phone: phone !== null }
+  const toEnd = count.piles.length > 1 || asking.at === null ? () => asking.go(null) : undefined
+  const back = useBack(count, phone, asking.at === null ? undefined : toEnd)
+  const add = <AddButton count={count} phone={phone !== null} onAdd={onAdd} />
   return (
     <Frame
       count={count}
       phone={phone}
       asks={asking.at !== null}
-      bar={<TopBar className="count-bar" title={count.doc.title} titleField={phone?.titleField} back={phone?.back} actions={asking.at === null ? more(phone) : undefined} />}
+      bar={
+        <TopBar
+          className="count-bar"
+          title={count.doc.title}
+          titleField={phone?.titleField}
+          back={back}
+          actions={
+            asking.at === null ? (
+              <>
+                {add}
+                {more(phone)}
+              </>
+            ) : undefined
+          }
+        />
+      }
     >
-      {asking.at !== null ? <AskPage {...parts} /> : <EndPage {...parts} arrives={asked.current} />}
+      {asking.at !== null ? (
+        <AskPage count={count} pile={pile} asking={asking} phone={phone !== null} onEnd={toEnd} />
+      ) : (
+        <EndPage count={count} pile={pile} asking={asking} phone={phone !== null} add={add} arrives={asked.current} onGo={(to, at) => (to === pile.id ? asking.go(at ?? nextToAsk(asking.examples, null)) : onGo(to, at))} onLists={onLists} />
+      )}
     </Frame>
   )
 }

@@ -164,9 +164,10 @@ const RESERVED: ReservedWord[] = [
     word: 'pile',
     means: 'the examples a count asks its question of (ADR 0261)',
     banned: /\bpiles?\b/i,
-    literals: new Set(['piles']),
+    literals: new Set(['piles', 'pile']),
     classes: new Set(['count-pile', 'count-side__pile']),
-    homes: [/^packages\/packs\/src\/count\.ts$/, /^apps\/studio\/src\/pages\/editor\/count\//],
+    // Find in project names the places a count writes in.
+    homes: [/^packages\/packs\/src\/count\.ts$/, /^apps\/studio\/src\/pages\/editor\/count\//, /^apps\/studio\/src\/pages\/editor\/find\/placeRows\.ts$/],
   },
   {
     word: 'youtube',

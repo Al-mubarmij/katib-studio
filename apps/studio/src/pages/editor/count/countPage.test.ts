@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { countWords } from './countWords'
+import { plainLines } from './plainLines'
 import { wordsIn } from './useCount'
 
 /** THE COUNT'S PAGE, the parts of it with no screen (ADR 0261). The rest is `e2e/count.spec.ts`. */
@@ -36,5 +37,19 @@ describe('the page’s own words', () => {
     expect(countWords('كم؟', 'ar', null).day('2026-12-27')).toBe('27 ديسمبر 2026')
     expect(countWords('How many?', 'en', null).number(31)).toBe('31')
     expect(countWords('How many?', 'en', null).day('2026-13-45')).toBe('')
+  })
+})
+
+describe('the line Copy puts under the sentence', () => {
+  const doc = {
+    piles: [{ id: 'p', name: 'Flats to rent', day: '2026-12-26' }, { id: 'q', name: '', day: '2026-12-26' }, { id: 'r', name: 'Not started' }],
+    counted: [{ id: 'a', pile: 'p', text: 'x', answer: 'yes' as const }, { id: 'b', pile: 'p', text: 'y', answer: 'no' as const }, { id: 'c', pile: 'p', text: 'z', answer: 'out' as const }],
+  }
+  it('says what was counted, what it came to and when, for each pile that was', () => {
+    // The order of a day's parts is the reader's own; the parts are not.
+    const lines = plainLines(doc, countWords('How many?', 'en', null))
+    expect(lines.map((line) => line.split(', counted ')[0])).toEqual(['Flats to rent: 1 of 2', '0 of 0'])
+    expect(lines[0]).toMatch(/December.*2026$/)
+    expect(plainLines({ ...doc, piles: [{ ...doc.piles[0]!, name: 'شقق' }] }, countWords('كم؟', 'ar', null))).toEqual(['شقق: 1 من 2، عُدّت في 26 ديسمبر 2026'])
   })
 })

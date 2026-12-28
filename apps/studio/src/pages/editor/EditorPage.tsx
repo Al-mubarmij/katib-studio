@@ -1687,6 +1687,8 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   // The pinned promise (ADR 0024): the project bar's strip on the desk, Properties' Promise
   // row on a phone. The brief's one idea joins the two it already showed; which FIELD that
   // is comes from the pack (ADR 0026), so it is resolved here and passed in.
+  // A page that is its Format's own opens with something else, and has no promise over it (ADR 0261).
+  const pinsPromise = briefProfile?.promiseFieldId !== undefined && !activeFormat?.ownPage
   const promiseIdea = briefProfile?.promiseFieldId ? briefField(brief, briefProfile.promiseFieldId) : ''
   const pinnedPromise = briefProfile?.promiseLabel
     ? { idea: promiseIdea.trim(), title: '', hook: '' }
@@ -7158,7 +7160,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
         // strip may say where the pieces come from only where the type has every place
         // that sentence names — the blank fallback pins nothing, and a campaign has no
         // Packaging to be sent to.
-        pinsPromise={briefProfile?.promiseFieldId !== undefined}
+        pinsPromise={pinsPromise}
         promiseLabel={briefProfile?.promiseLabel}
         promisePlaceholder={activeProjectType.packagingProfileId !== undefined}
       />
@@ -7923,7 +7925,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
               tempo={tempo}
               promiseLabel={briefProfile?.promiseLabel}
               promise={
-                briefProfile?.promiseFieldId === undefined
+                !pinsPromise
                   ? ''
                   : [pinnedPromise?.idea, strategy, pinnedPromise?.title, pinnedPromise?.hook].filter(Boolean).join(' · ')
               }

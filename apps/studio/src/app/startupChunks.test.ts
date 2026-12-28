@@ -542,6 +542,10 @@ const PH1_CHUNKS: readonly { row: string; glob: string; module: string; importer
   { row: 'A post as its feed draws it chunk (gzip, on demand)', glob: 'dist/assets/PostFeed-*.js', module: 'apps/studio/src/pages/editor/calendar/PostFeed.tsx', importer: 'apps/studio/src/pages/editor/AdCardLens.tsx', reach: "import('./calendar/PostFeed')", phone: false },
   { row: 'The feed beside a post chunk (gzip, on demand)', glob: 'dist/assets/FeedPane-*.js', module: 'apps/studio/src/pages/editor/calendar/FeedPane.tsx', importer: 'apps/studio/src/pages/editor/calendar/feed.tsx', reach: "import('./FeedPane')", phone: false },
   { row: "A post's counts and Copy chunk (gzip, on demand)", glob: 'dist/assets/PostCounts-*.js', module: 'apps/studio/src/pages/editor/calendar/PostCounts.tsx', importer: 'apps/studio/src/pages/editor/calendar/feed.tsx', reach: "import('./PostCounts')", phone: false },
+  // Which example of a count, or which other place on a page a Format draws, Find in project opened
+  // (CY-2, ADR 0261); and the form a held beat is written in, opened by a press.
+  { row: 'A place found on a page of its own chunk (gzip, on demand)', glob: 'dist/assets/placeFound-*.js', module: 'apps/studio/src/pages/editor/find/placeFound.ts', importer: 'apps/studio/src/pages/editor/find/goToPlace.ts', reach: "from './placeFound'", phone: false },
+  { row: "A held beat's form chunk (gzip, on demand)", glob: 'dist/assets/HeldBeatForm-*.js', module: 'apps/studio/src/pages/editor/HeldBeatForm.tsx', importer: 'apps/studio/src/pages/editor/InspectorTab.tsx', reach: "import('./HeldBeatForm')", phone: false },
   // A carousel's slides (C10-4) and a film's shots and stories (C10-5): the lines of the page they are,
   // a shot's rows in the Inspector with the field a podcast's lengths are typed in too, and the sheets
   // the designer and the person who films get.

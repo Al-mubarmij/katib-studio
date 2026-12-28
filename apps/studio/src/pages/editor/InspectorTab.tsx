@@ -2,11 +2,9 @@ import {
   Suspense,
   lazy,
   useEffect,
-  useId,
   useMemo,
   useRef,
   useState,
-  type FormEvent,
   type ReactNode,
 } from 'react'
 import {
@@ -58,7 +56,6 @@ import {
   twoClocksMethod,
   type DocStatus,
   type Format,
-  type HeldBeat,
   type MaterialPassageLink,
   sourceNeedsOf,
   type Section,
@@ -1229,72 +1226,6 @@ export function PromisesGroup({ section }: { section: Section | null }) {
   )
 }
 
-interface HeldBeatFormProps {
-  initial?: HeldBeat
-  onSubmit: (durationSeconds: number, intention: string) => void
-  onCancel: () => void
-}
-
-function HeldBeatForm({ initial, onSubmit, onCancel }: HeldBeatFormProps) {
-  const edits = useWrites()
-  const [duration, setDuration] = useState(String(initial?.durationSeconds ?? 1))
-  const [intention, setIntention] = useState(initial?.intention ?? '')
-  const durationRef = useRef<HTMLInputElement>(null)
-  const durationErrorId = useId()
-  const parsed = Number(duration)
-  const valid = Number.isFinite(parsed) && parsed > 0
-
-  useEffect(() => durationRef.current?.focus(), [])
-
-  const submit = (event: FormEvent) => {
-    event.preventDefault()
-    if (valid && edits.limit === null) onSubmit(parsed, intention)
-  }
-
-  return (
-    // A form-wide Escape-to-cancel, not an activation. It belongs on the form because
-    // it must fire from any field inside it; no single control could carry it.
-    // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
-    <form className="ed-held-form" onSubmit={submit} onKeyDown={(event) => {
-      if (event.key === 'Escape') {
-        event.preventDefault()
-        onCancel()
-      }
-    }}>
-      <label className="ed-held-field">
-        <span className="w-label">Duration in seconds</span>
-        <input
-          className="ed-input"
-          ref={durationRef}
-          type="number"
-          min="0.01"
-          step="0.01"
-          inputMode="decimal"
-          dir="ltr"
-          value={duration}
-          {...edits.type((event) => setDuration(event.target.value))} aria-describedby={edits.described(!valid ? durationErrorId : undefined)}
-          aria-invalid={!valid}
-        />
-      </label>
-      <label className="ed-held-field">
-        <span className="w-label">Playable intention (optional)</span>
-        <textarea
-          className="ed-input"
-          {...autoDir(intention)}
-          rows={2}
-          value={intention}
-          {...edits.type((event) => setIntention(event.target.value))}
-        />
-      </label>
-      {!valid ? <p id={durationErrorId} className="w-note w-note--loud ed-held-error" role="alert">Enter a duration greater than zero.</p> : null}
-      <div className="ed-held-actions">
-        <button type="submit" disabled={!valid} {...edits.marks}>{initial ? 'Save changes' : 'Add Held Beat'}</button>
-        <button type="button" onClick={onCancel}>Cancel</button>
-      </div>
-    </form>
-  )
-}
-
 /** Selection-owned Held Beats: associated with this Section, never an inline claim. */
 export function HeldBeatsGroup({
   section,
@@ -1439,14 +1370,16 @@ export function HeldBeatsGroup({
               render={(beat, index) => (
                 <li key={beat.id} className="ed-held-item">
                   {editingId === beat.id ? (
-                    <HeldBeatForm
-                      initial={beat}
-                      onSubmit={(durationSeconds, intention) => {
-                        editHeldBeat(beat.id, { durationSeconds, intention })
-                        closeEditor(beat.id)
-                      }}
-                      onCancel={() => closeEditor(beat.id)}
-                    />
+                    <Suspense>
+                      <HeldBeatForm
+                        initial={beat}
+                        onSubmit={(durationSeconds, intention) => {
+                          editHeldBeat(beat.id, { durationSeconds, intention })
+                          closeEditor(beat.id)
+                        }}
+                        onCancel={() => closeEditor(beat.id)}
+                      />
+                    </Suspense>
                   ) : (
                     <>
                       <div className="w-value ed-held-fact">
@@ -1514,13 +1447,15 @@ export function HeldBeatsGroup({
             />
           ) : <p className="w-empty ed-insp-empty">No Held Beats in this Section.</p>}
           {composerOpen ? (
-            <HeldBeatForm
-              onSubmit={(durationSeconds, intention) => {
-                addHeldBeat(section.id, durationSeconds, intention)
-                closeComposer()
-              }}
-              onCancel={closeComposer}
-            />
+            <Suspense>
+              <HeldBeatForm
+                onSubmit={(durationSeconds, intention) => {
+                  addHeldBeat(section.id, durationSeconds, intention)
+                  closeComposer()
+                }}
+                onCancel={closeComposer}
+              />
+            </Suspense>
           ) : (
             <Tooltip label="Add Held Beat">
               <button
@@ -2026,6 +1961,8 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
   )
 }
 
+/** Written in by a press, and fetched with it (ADR 0129). */
+const HeldBeatForm = lazy(() => import('./HeldBeatForm'))
 const KeptRead = lazy(() => import('./rehearsal/YourRead'))
 
 /** A kept read (ADR 0257 VD-8), of the section or of the whole, and the recording of it (VD-9);

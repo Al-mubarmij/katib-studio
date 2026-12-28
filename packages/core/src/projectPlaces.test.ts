@@ -231,6 +231,20 @@ it('a comment on a whole number stays on it when the new one ends as the old one
   expect(replaced(noted, '89', '95').held.comments![0]!.anchor).toMatchObject({ state: 'attached', start: 2, end: 4, quote: '95' })
 })
 
+it('finds a count’s question, sentence and piles, and its examples, which are other people’s words', () => {
+  const doc = {
+    ...said('Of these flats, one gives a price.'),
+    title: 'Do flats give a price?',
+    piles: [{ id: 'p', name: 'Flats' }],
+    counted: [{ id: 'a', pile: 'p', text: 'Bright flat, 2,100', answer: 'yes' }, { id: 'b', pile: 'p', text: 'Menu: flats', aside: true }],
+  } as StudioDocument
+  const places = find(doc, 'flat')
+  expect(places.map(({ text }) => [text.kind, text.of, canTick({ text } as never)])).toEqual([['title', undefined, true], ['words', undefined, true], ['pile', undefined, true], ['example', 'Flats', false]])
+  const { held } = replaced(doc, 'Flats', 'Houses')
+  expect(held.piles![0]!.name).toBe('Houses')
+  expect(held.counted).toEqual(doc.counted)
+})
+
 it('says which numbered row a place is in', () => {
   const format = { structureTemplate: [{ role: 'seen', label: 'Seen', rows: { many: 'Shots', count: ['shot', 'shots'], across: { roles: ['said'], one: 'Shot' } } }, { role: 'said', label: 'Said' }, { role: 'caption', label: 'Caption' }] } as Pick<Format, 'structureTemplate'>
   const doc = page([{ id: 'a', role: 'seen', title: '', body: 'x' }, { id: 'b', role: 'said', title: '', body: 'x' }, { id: 'c', role: 'seen', title: '', body: '' }, { id: 'd', role: 'said', title: '', body: '89' }, { id: 'e', role: 'caption', title: '', body: '89' }])

@@ -1,7 +1,9 @@
 /** Where a place is read: its words on the page, or the view of its page that holds them. */
 import type { StudioDocument } from '@katib/core'
 import { BRIEF, type Place, type TextKind } from '@katib/core/projectPlaces'
+import { formatFor } from '@katib/packs'
 import type { TypeActs } from '../typeParts'
+import { placeFound } from './placeFound'
 
 const PACKAGING: ReadonlySet<TextKind> = new Set(['titleOption', 'thumbnailText', 'description', 'tags', 'pinnedComment', 'chapter', 'sponsor'])
 const DELIVERABLE: Partial<Record<TextKind, string>> = {
@@ -22,6 +24,11 @@ export function goToPlace(acts: TypeActs, { pageId, text, start, found }: Place,
   if (DELIVERABLE[kind]) return acts.goToView(pageId, 'deliverables', DELIVERABLE[kind])
   const at = sectionId ?? page?.sections[0]?.id
   if (at === undefined) return
+  // A page the Format draws itself is told which of its own it is.
+  if (page && formatFor(page.formatId).ownPage && kind !== 'title') {
+    placeFound(pageId, sectionId ? null : (path[1] as { id: string }).id)
+    return acts.goToSection(pageId, at)
+  }
   if (kind === 'words') return acts.goToSection(pageId, at, { start, end: start + found.length })
   // A comment is read beside the words it is on.
   const anchor = kind === 'comment' && page?.comments?.find(({ id }) => id === (path[1] as { id: string }).id)?.anchor

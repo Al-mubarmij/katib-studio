@@ -82,6 +82,8 @@ export interface DayWords {
   short: (day: Day) => string
   /** "14 Mar 2027". */
   dated: (day: Day) => string
+  /** "14 March 2027". */
+  whole: (day: Day) => string
   /** "14". */
   number: (day: Day) => string
   /** "Sun"; `letter`, "S". */
@@ -109,6 +111,7 @@ export function dayWordsIn(language: string | null | undefined, project: Carrier
     day: write({ weekday: 'long', day: 'numeric', month: 'long' }),
     short: write({ day: 'numeric', month: 'short' }),
     dated: write({ day: 'numeric', month: 'short', year: 'numeric' }),
+    whole: write({ day: 'numeric', month: 'long', year: 'numeric' }),
     number: (day) => shown(String(Number(day.slice(8)))),
     weekday: (day, narrow) => (narrow ? letter : short)(day),
     hour: shown,

@@ -102,3 +102,25 @@ export async function bringIn(page: Page, language: CountLanguage, list: string 
   await expect(page.locator('.count-line')).not.toHaveCount(0)
   await page.getByRole('textbox', { name: w.name }).fill(w.pile)
 }
+
+/** A short pile for the end's checks: the first two answered Yes look like one advert. */
+export const SHORT = {
+  en: {
+    flats: ['Furnished one-bedroom, 6,000 a month, two months deposit', 'Studio for rent near the university, water included, 4,200 a month', 'Two rooms and a hall, call for the price', 'Ground floor with garden, pets welcome, 7,500', 'One-bedroom furnished flat, 6,000, deposit of two months'],
+    cars: ['Hatchback, 2016, one owner, 310,000', 'Family car, automatic, 2019, 540,000 or near', 'Saloon, new tyres, the price by phone', 'Small van, 2011, works well, 185,000'],
+    second: 'Cars for sale',
+    sentence: 'Of the flats to rent in this city this week, most will tell you the price.',
+    add: 'Add a pile', same: 'Same one', apart: 'Not the same', copy: 'Copy', write: 'Your sentence', goOn: 'Continue',
+    once: '3 without the repeats',
+    lines: ['Flats to rent: 4 of 5, counted ', 'Cars for sale: 3 of 4, counted '],
+  },
+  ar: {
+    flats: ['شقة مفروشة غرفة واحدة، 6000 في الشهر، تأمين شهرين', 'استوديو للإيجار قرب الجامعة، المياه داخلة في الإيجار، 4200 في الشهر', 'غرفتان وصالة، السعر عند الاتصال', 'دور أرضي بحديقة صغيرة يصلح لعائلة، 7500', 'الشقه المفروشه بغرفة واحده، 6000، والتأمين شهرين'],
+    cars: ['هاتشباك موديل 2016، مالك واحد، 310000', 'سيارة عائلية أوتوماتيك 2019، 540000 قابل للتفاوض', 'سيدان بإطارات جديدة، السعر بالهاتف', 'فان صغير 2011 بحالة جيدة، 185000'],
+    second: 'سيارات للبيع',
+    sentence: 'معظم الشقق المعروضة للإيجار في هذه المدينة هذا الأسبوع تذكر السعر.',
+    add: 'إضافة كومة', same: 'مثال واحد', apart: 'مثالان مختلفان', copy: 'نسخ', write: 'جملتك', goOn: 'متابعة',
+    once: '3 دون المكرر',
+    lines: ['شقق للإيجار: 4 من 5، عُدّت في ', 'سيارات للبيع: 3 من 4، عُدّت في '],
+  },
+} as const

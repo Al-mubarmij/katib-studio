@@ -12,6 +12,7 @@
     "./materialWordsOnPages": "./src/materialWordsOnPages.ts",
     "./count": "./src/count.ts",
     "./broughtList": "./src/broughtList.ts",
+    "./repeats": "./src/repeats.ts",
     "./copyScaffolds": "./src/copyScaffolds.ts",
     "./askedQuestions": "./src/askedQuestions.ts",
     "./episodes": "./src/episodes.ts",
