@@ -50,8 +50,6 @@ export interface PrepPassage {
 }
 
 export interface PrepMaterial {
-  /** The first of the project's documents that has it. */
-  documentId: string
   material: MaterialItem
   sources: string[]
   passages: PrepPassage[]
@@ -69,24 +67,31 @@ export interface PrepSheetInput {
   brief: Brief
   /** Every document of the project, in its order. */
   documents: readonly TermRenameInput[]
+  /** The project's own materials (ADR 0259 point 2), of which each document has those it names. */
+  shared?: readonly MaterialItem[]
   names: readonly LexiconEntry[]
   words: PrepWords
 }
 
 /** What the project holds on its subject, read out of its brief, its documents and its names. */
-export function prepSheet({ fields, brief, documents, names, words }: PrepSheetInput): PrepSheet {
+export function prepSheet({ fields, brief, documents, shared = [], names, words }: PrepSheetInput): PrepSheet {
   const materials = new Map<string, PrepMaterial>()
+  const has = (material: MaterialItem): PrepMaterial => {
+    const held = materials.get(material.id) ?? { material, sources: materialSourceTexts(material), passages: [] }
+    materials.set(material.id, held)
+    return held
+  }
   for (const { document } of documents) {
     for (const material of document.materials ?? []) {
-      // A document cut from another has the same material with it: one entry, and the marks of both.
-      const held = materials.get(material.id) ?? { documentId: document.id, material, sources: materialSourceTexts(material), passages: [] }
-      materials.set(material.id, held)
+      // Several documents have the same material: one entry, and the marks of them all.
+      const held = has(material)
       const marked = (document.markedPassages ?? []).filter((passage) => passage.material.materialId === material.id)
       for (const { id, material: at, keywords } of marked.sort((a, b) => a.material.start - b.material.start)) {
         if (!held.passages.some((passage) => passage.id === id)) held.passages.push({ id, quote: at.quote, keywords })
       }
     }
   }
+  shared.forEach(has)
   return {
     brief: fields.flatMap(({ id, label, choices }) => {
       const kept = (brief.fields[id] ?? '').trim()

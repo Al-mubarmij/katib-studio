@@ -8,13 +8,14 @@
 import { useId, useRef, useState, type FormEvent } from 'react'
 import { partTitle, unitAt, unitTitle } from '@katib/core'
 import type { AnswerOn } from '@katib/core/answers'
+import { isPicture } from '@katib/core/pictures'
 import { formatFor } from '@katib/packs'
 import { autoDir, Bidi } from '@katib/ui'
 import { infoNotice } from '@/features/session/notice'
 import { useStudio } from '@/features/session/StudioProvider'
 import { StudioWindow } from '@/shared/StudioWindow'
 import { useType } from '../typeParts'
-import { giveAnswer, pictureOf } from './answering'
+import { giveAnswer } from './answering'
 import { movedSaid } from './stageOfAnswer'
 
 /** `on` is a section's id, a picture's after `@`, or nothing for the page. The first part of a table's row
@@ -36,7 +37,7 @@ export function RequestChangeWindow({ on, onClose }: { on?: string; onClose: () 
   const format = formatFor(page.formatId)
   const unit = (!words && section && unitAt(page.sections, format, section.id)?.unit) || []
   const row = unit.length > 1 && unit[0] === section ? unit : null
-  const picture = on?.startsWith('@') ? pictureOf(page, on.slice(1)) : undefined
+  const picture = on?.startsWith('@') ? studio.projectMaterials.find((one) => one.id === on.slice(1) && isPicture(one)) : undefined
   const said = section && words ? section.body.slice(words.start, words.end) : (picture?.title ?? (section && (row ? unitTitle : partTitle)(section, page.sections, format)) ?? page.title)
   const send = (event: FormEvent) => {
     event.preventDefault()

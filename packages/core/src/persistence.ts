@@ -47,6 +47,10 @@ export interface DocumentSummary {
   approved?: PartApproval[]
   /** It holds a question, or a request for a change (`asksSomething`), so Catch up reads it. */
   asks?: boolean
+  /** It stores a material from before they were the project's, so the project's list reads it (`projectMaterials.ts`). */
+  keepsMaterials?: true
+  /** It names a material, by a link or a mark, so what a material is used in reads it. */
+  namesMaterials?: true
 }
 
 /** The storage contract every adapter fulfils. */

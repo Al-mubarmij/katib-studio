@@ -33,7 +33,7 @@ import { type CanvasHistory } from './undoRoute'
 import { readBackup, writeBackup } from '@/shared/persistence/crashBackup'
 import { appendCut, CUTS_KEY, listCuts, makeCut, replaceCutsVerified } from '@/shared/persistence/cutsStore'
 import { VERSIONS_KEY } from '@/shared/persistence/versionsStore'
-import { exportLibraryToKtb, importKtbIntoLibrary } from '@/shared/persistence/ktbArchive'
+import { exportLibraryToKtb, exportProjectToKtb, importKtbIntoLibrary } from '@/shared/persistence/ktbArchive'
 
 /** T1-8 (ADR 0235 §4): `ktbArchive.ts` no longer defaults to the real store modules —
  *  every direct call below now hands it the door explicitly. A fresh
@@ -600,7 +600,7 @@ describe('the canvas history, once it is registered', () => {
     const pasted = 'Rainfall fell by a third across the delta'
 
     act(() => void harness?.studio().addMaterial())
-    const materialId = harness.studio().activeDocument?.materials?.[0]?.id
+    const materialId = harness.studio().projectMaterials[0]?.id
     if (!materialId) throw new Error('the material was not added')
     act(() => {
       harness?.studio().editMaterial(materialId, {
@@ -793,7 +793,7 @@ describe('nothing else moved', () => {
       harness.studio().editSection(sectionId, { body: 'before rainfall fell after' })
       harness.studio().addMaterial()
     })
-    const materialId = harness.studio().activeDocument!.materials![0]!.id
+    const materialId = harness.studio().projectMaterials[0]!.id
     act(() => harness.studio().editMaterial(materialId, { title: 'Report', body: 'source rainfall fell evidence' }))
     act(() => {
       harness.studio().linkMaterial(materialId, sectionId)
@@ -815,13 +815,13 @@ describe('nothing else moved', () => {
     // passage link stays with its source end detached, the section link goes, and one ⌘Z
     // brings the material back with both.
     await act(async () => { await harness.studio().removeMaterial(materialId) })
-    expect(harness.studio().activeDocument?.materials ?? []).toHaveLength(0)
+    expect(harness.studio().projectMaterials).toHaveLength(0)
     expect(harness.studio().activeDocument?.passageLinks?.[0]?.id).toBe(passageId)
     expect(harness.studio().activeDocument?.passageLinks?.[0]?.material.state).toBe('detached')
     expect(harness.studio().activeDocument?.passageLinks?.[0]?.manuscript.state).toBe('attached')
     expect(harness.studio().activeDocument?.links).toBeUndefined()
     act(() => harness.studio().undo())
-    expect(harness.studio().activeDocument?.materials).toHaveLength(1)
+    expect(harness.studio().projectMaterials).toHaveLength(1)
     expect(harness.studio().activeDocument?.passageLinks?.[0]?.material.state).toBe('attached')
     expect(harness.studio().activeDocument?.links).toHaveLength(1)
 
@@ -833,12 +833,12 @@ describe('nothing else moved', () => {
     expect(harness.studio().activeDocument?.passageLinks).toBeUndefined()
     // A Cut holding the links lets go of them the same way, in the same undo step.
     await act(async () => { await harness.studio().removeMaterial(materialId) })
-    expect(harness.studio().activeDocument?.materials ?? []).toHaveLength(0)
+    expect(harness.studio().projectMaterials).toHaveLength(0)
     const letGo = listCuts(harness.studio().activeDocument!.id)[0]!
     expect(letGo.links).toHaveLength(0)
     expect(letGo.passageLinks?.[0]?.material.state).toBe('detached')
     act(() => harness.studio().undo())
-    expect(harness.studio().activeDocument?.materials).toHaveLength(1)
+    expect(harness.studio().projectMaterials).toHaveLength(1)
     expect(listCuts(harness.studio().activeDocument!.id)[0]!.links).toHaveLength(1)
     act(() => { harness.studio().restoreCut(cut.id) })
     expect(harness.studio().activeDocument?.links?.[0]?.id).toBe(cut.links?.[0]?.id)
@@ -857,7 +857,7 @@ describe('nothing else moved', () => {
     act(() => {
       linked = harness.studio().addMaterial({ address: '' })
     })
-    const [first, second] = harness.studio().activeDocument!.materials!
+    const [first, second] = harness.studio().projectMaterials
     expect(first?.id).toBe(pasted)
     expect(first && 'address' in first).toBe(false)
     expect(second?.id).toBe(linked)
@@ -866,24 +866,24 @@ describe('nothing else moved', () => {
     // Typed a letter at a time, the address is one undo step, as a title or a body is.
     act(() => harness.studio().editMaterial(linked!, { address: 'w' }))
     act(() => harness.studio().editMaterial(linked!, { address: 'www.iaea.org' }))
-    expect(harness.studio().activeDocument!.materials![1]?.address).toBe('www.iaea.org')
+    expect(harness.studio().projectMaterials[1]?.address).toBe('www.iaea.org')
     act(() => harness.studio().undo())
-    expect(harness.studio().activeDocument!.materials![1]?.address).toBe('')
+    expect(harness.studio().projectMaterials[1]?.address).toBe('')
   })
 
   it('removes a material whose passages carry keywords, and ⌘Z brings the keywords back (ADR 0244 §6)', async () => {
     const harness = mountStudio()
     await openDocument(harness)
     act(() => void harness.studio().addMaterial())
-    const materialId = harness.studio().activeDocument!.materials![0]!.id
+    const materialId = harness.studio().projectMaterials[0]!.id
     act(() => harness.studio().editMaterial(materialId, { title: 'Interview', body: 'we lost the harvest that year' }))
     act(() => harness.studio().markMaterialPassage(materialId, 3, 7, 'loss'))
     expect(harness.studio().activeDocument?.markedPassages).toHaveLength(1)
     await act(async () => { await harness.studio().removeMaterial(materialId) })
-    expect(harness.studio().activeDocument?.materials ?? []).toHaveLength(0)
+    expect(harness.studio().projectMaterials).toHaveLength(0)
     expect(harness.studio().activeDocument?.markedPassages).toBeUndefined()
     act(() => harness.studio().undo())
-    expect(harness.studio().activeDocument?.materials).toHaveLength(1)
+    expect(harness.studio().projectMaterials).toHaveLength(1)
     expect(harness.studio().activeDocument?.markedPassages?.[0]?.keywords).toEqual(['loss'])
   })
 
@@ -923,8 +923,8 @@ describe('nothing else moved', () => {
     expect(harness.studio().notice?.text).not.toBe(why)
   })
 
-  /** A Cut of the first section whose breath mark restores and whose source link cannot: its
-   *  material is not in the document. */
+  /** A Cut of the first section whose breath mark restores and whose source link cannot: a link of
+   *  the page has its id. */
   async function cutWithBreathMarkAndBrokenLink(harness: ReturnType<typeof mountStudio>) {
     const firstSectionId = await openDocument(harness)
     act(() => {
@@ -932,14 +932,17 @@ describe('nothing else moved', () => {
       harness.studio().addSection(firstSectionId)
     })
     act(() => harness.studio().removeSection(firstSectionId))
+    const undo = harness.studio().notice?.action
+    act(() => harness.studio().linkMaterial(harness.studio().addMaterial()!, harness.studio().activeDocument!.sections[0]!.id))
     const doc = harness.studio().activeDocument!
     const cut = listCuts(doc.id)[0]!
+    const live = doc.links![0]!
     replaceCutsVerified(doc.id, [{
       ...cut,
       breathMarks: [{ id: 'breath-1', sectionId: firstSectionId, position: 5 }],
-      links: [{ id: 'link-1', materialId: 'no-such-material', sectionId: firstSectionId, createdAt: '2026-10-16T00:00:00.000Z' }],
+      links: [{ ...live, sectionId: firstSectionId }],
     }])
-    return { doc, cut, firstSectionId }
+    return { doc, cut, firstSectionId, undo }
   }
 
   it("keeps a Cut whose source link cannot come back, after its breath marks did (ADR 0237)", async () => {
@@ -958,9 +961,9 @@ describe('nothing else moved', () => {
 
   it("keeps the same Cut when the removal's Undo brings it back (ADR 0237)", async () => {
     const harness = mountStudio()
-    const { doc, firstSectionId } = await cutWithBreathMarkAndBrokenLink(harness)
+    const { doc, firstSectionId, undo } = await cutWithBreathMarkAndBrokenLink(harness)
 
-    act(() => harness.studio().notice?.action?.run())
+    act(() => undo?.run())
 
     expect(harness.studio().notice?.text).toBe('This Cut was not restored because its source-link identities conflict.')
     expect(harness.studio().activeDocument?.sections.some((section) => section.id === firstSectionId)).toBe(false)
@@ -1103,7 +1106,7 @@ describe('nothing else moved', () => {
   })
 
   it.each(['History', 'crash backup'] as const)(
-    're-anchors retained Cut source endpoints to %s Material prose and remains exportable',
+    'keeps the Material, and a retained Cut’s link into it, through a %s restore, and remains exportable (ADR 0259 point 2)',
     async (route) => {
       harness = mountStudio()
       const sectionId = await openDocument(harness)
@@ -1111,7 +1114,7 @@ describe('nothing else moved', () => {
         harness?.studio().editSection(sectionId, { body: 'lead manuscript quote tail' })
         harness?.studio().addMaterial()
       })
-      const materialId = harness.studio().activeDocument!.materials![0]!.id
+      const materialId = harness.studio().projectMaterials[0]!.id
       act(() => harness?.studio().editMaterial(materialId, { title: 'Interview', body: 'lead source quote tail' }))
       act(() => { harness?.studio().linkMaterialPassage(materialId, 5, 11, sectionId, 5, 15) })
       act(() => harness?.studio().removeSection(sectionId))
@@ -1127,12 +1130,12 @@ describe('nothing else moved', () => {
         if (route === 'History') harness?.studio().restoreVersion(versionId)
         else harness?.studio().crashRestore.onRestore()
       })
-      expect(harness.studio().activeDocument?.materials?.[0]?.body).toBe('lead source quote tail')
-      expect(listCuts(docId)[0]?.passageLinks?.[0]?.material).toMatchObject({ start: 5, state: 'attached' })
+      expect(harness.studio().projectMaterials[0]?.body).toBe('prefix lead source quote tail')
+      expect(listCuts(docId)[0]?.passageLinks?.[0]?.material).toMatchObject({ start: 12, state: 'attached' })
 
       await act(async () => { await harness?.studio().save() })
-      const bundle = await exportLibraryToKtb(harness.repository, {
-        now: '2026-08-13T10:31:00.000Z', appVersion: 'test', listCuts, store: testStore,
+      const bundle = await exportProjectToKtb(harness.repository, {
+        project: harness.studio().activeProject!, now: '2026-08-13T10:31:00.000Z', appVersion: 'test', listCuts, store: testStore,
       })
       await expect(importKtbIntoLibrary(serializeKtb(bundle), new MemoryDocuments(), { store: testStore })).resolves.toMatchObject({ imported: 1 })
     },
@@ -1144,7 +1147,7 @@ describe('nothing else moved', () => {
     ['crash backup', 'exact'],
     ['crash backup', 'coarse'],
   ] as const)(
-    'atomically refuses %s when a retained Cut %s source owner was removed, preserving an exportable current state',
+    'restores %s from before a Material was there, and keeps the Material and a retained Cut’s %s link to it (ADR 0259 point 2)',
     async (route, dependency) => {
       harness = mountStudio()
       const sectionId = await openDocument(harness)
@@ -1161,14 +1164,13 @@ describe('nothing else moved', () => {
         harness?.studio().editSection(sectionId, { body: 'lead manuscript quote tail' })
         harness?.studio().addMaterial()
       })
-      const materialId = harness.studio().activeDocument!.materials![0]!.id
+      const materialId = harness.studio().projectMaterials[0]!.id
       act(() => harness?.studio().editMaterial(materialId, { title: 'Interview', body: 'lead source quote tail' }))
       act(() => {
         if (dependency === 'exact') harness?.studio().linkMaterialPassage(materialId, 5, 11, sectionId, 5, 15)
         else harness?.studio().linkMaterial(materialId, sectionId)
       })
       act(() => harness?.studio().removeSection(sectionId))
-      const beforeDoc = structuredClone(harness.studio().activeDocument)
       const beforeCuts = structuredClone(listCuts(docId))
 
       let why: string | null = null
@@ -1176,15 +1178,18 @@ describe('nothing else moved', () => {
         if (route === 'History') why = harness?.studio().restoreVersion(versionId) ?? null
         else harness?.studio().crashRestore.onRestore()
       })
-      expect(harness.studio().activeDocument).toEqual(beforeDoc)
+      expect(why).toBeNull()
+      expect(harness.studio().activeDocument?.sections).toEqual(target.sections)
+      expect(harness.studio().projectMaterials.map(({ title }) => title)).toEqual(['Interview'])
       expect(listCuts(docId)).toEqual(beforeCuts)
-      // History says it under the Restore pressed (ADR 0237 C-4); the recovery strip's restore
-      // still says it as a notice.
-      expect(route === 'History' ? why : harness.studio().notice?.text).toMatch(/retained Cut refers to source Material/i)
+      act(() => { why = harness?.studio().restoreCut(beforeCuts[0]!.id) ?? null })
+      expect(why).toBeNull()
+      const { links, passageLinks } = harness.studio().activeDocument!
+      expect(dependency === 'exact' ? passageLinks?.[0]?.material.state : links?.[0]?.materialId).toBe(dependency === 'exact' ? 'attached' : materialId)
 
       await act(async () => { await harness?.studio().save() })
-      const bundle = await exportLibraryToKtb(harness.repository, {
-        now: '2026-08-13T10:41:00.000Z', appVersion: 'test', listCuts, store: testStore,
+      const bundle = await exportProjectToKtb(harness.repository, {
+        project: harness.studio().activeProject!, now: '2026-08-13T10:41:00.000Z', appVersion: 'test', listCuts, store: testStore,
       })
       await expect(importKtbIntoLibrary(serializeKtb(bundle), new MemoryDocuments(), { store: testStore })).resolves.toMatchObject({ imported: 1 })
     },

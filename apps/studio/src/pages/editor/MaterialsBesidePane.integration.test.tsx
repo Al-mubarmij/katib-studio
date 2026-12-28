@@ -337,7 +337,7 @@ describe('the Materials button in the status bar (ADR 0244 §3)', () => {
     ])
     const paste = [...menu!.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((row) => row.textContent === 'Paste text')!
     browserClick(paste)
-    expect(studio().activeDocument?.materials).toHaveLength(1)
+    expect(studio().projectMaterials).toHaveLength(1)
     await lazyViewReady(() => document.body, '.mr-page')
     expect(paneTitle()).toBe('Untitled material')
 
@@ -408,7 +408,8 @@ describe('the pane stays with its document (ADR 0244 §3)', () => {
       await studio().refreshLibrary(); await studio().createDocument(format.id, OWN.id); await studio().refreshLibrary()
     })
     expect(studio().activeDocument!.id).not.toBe(firstDocId)
-    // The new document has its own materials, none yet, and no pane.
+    // The new document has the project's materials, and no pane until one is opened there.
+    expect(studio().projectMaterials.map(({ title }) => title)).toEqual(['INSAG-7 report'])
     expect(pane()).toBeNull()
 
     await act(async () => {
@@ -434,7 +435,7 @@ describe('the pane is read, and edited as an act (ADR 0244 §3)', () => {
       page.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText' }))
     })
 
-    expect(studio().activeDocument!.materials!.find((m) => m.id === id)?.body).toBe('What the source actually said.')
+    expect(studio().projectMaterials.find((m) => m.id === id)?.body).toBe('What the source actually said.')
   })
 
   it('removes the material from its ⋮, closing the pane, and one undo brings both back', async () => {
@@ -447,7 +448,7 @@ describe('the pane is read, and edited as an act (ADR 0244 §3)', () => {
     act(() => browserClick(removeRow))
     await vi.waitFor(async () => {
       await act(() => new Promise((resolve) => setTimeout(resolve, 5)))
-      expect(studio().activeDocument!.materials!.some((m) => m.id === id)).toBe(false)
+      expect(studio().projectMaterials.some((m) => m.id === id)).toBe(false)
     })
     expect(pane()).toBeNull()
     expect(materialsChip().getAttribute('aria-pressed')).toBe('false')
@@ -625,7 +626,7 @@ describe('adding a material: one "+" and a drop, each opening in the pane (ADR 0
     if (!row) throw new Error(`no "${label}" on the "+"`)
     return row
   }
-  const materials = () => studio().activeDocument!.materials ?? []
+  const materials = () => studio().projectMaterials
   const lastMaterial = () => materials()[materials().length - 1]!
   const notes = () => new File(['What the source said.'], 'notes.txt', { type: 'text/plain' })
   /** The file work (reading it, keeping its bytes) runs on the task queue: wait for the pane. */

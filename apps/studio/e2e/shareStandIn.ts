@@ -20,7 +20,7 @@ import type { BrowserContext, Route, WebSocketRoute } from '@playwright/test'
 import type { DatabaseSync as Database } from 'node:sqlite'
 import { HOME_CREATE_KEY, type DocTakes, type StudioDocument } from '@katib/core'
 import { canvasSchema, PARAGRAPH_BREAK } from '@katib/core/canvasSchema'
-import { buildProjectSeed, may, SHARED_PROJECT_PROTOCOL } from '@katib/core/sharedProject'
+import { buildProjectSeed, may, MIN_SHARED_PROJECT_PROTOCOL, SHARED_PROJECT_PROTOCOL, UPDATE_REQUIRED_CLOSE_CODE } from '@katib/core/sharedProject'
 import { admitToProject, handleProjectRequest, keyedProjectId, PROJECT_HEADERS, type ProjectRoomNamespace } from '../../share/src/projectRoutes'
 import { handleRoomCatchUpRequest } from '../../share/src/catchUpRoutes'
 import { handleRoomDeleteRequest } from '../../share/src/deletedMaterialRoutes'
@@ -96,6 +96,7 @@ export class ShareStandIn {
   /** Browsers the server cannot be reached from: their requests fail as a network does, and
    *  their sockets are closed and refused (`cut`). */
   private readonly unreachable = new Set<BrowserContext>()
+  private readonly versions = new Map<BrowserContext, number>()
   /** How long a studio's `POST /api/projects` waits before the server answers it (`holdCreates`). */
   private createDelayMs = 0
   /** How long a material's file sent by a studio waits before the server takes it (`holdFiles`). */
@@ -146,6 +147,13 @@ export class ShareStandIn {
   cut(context: BrowserContext): void {
     this.unreachable.add(context)
     for (const socket of this.socketsOf.get(context) ?? []) socket.close(1006, '')
+  }
+
+  /** This browser runs a studio that speaks an earlier protocol, or this one again (`null`): its project
+   *  sockets are answered as the Worker answers one (C9-2). */
+  older(context: BrowserContext, protocol: number | null): void {
+    if (protocol === null) this.versions.delete(context)
+    else this.versions.set(context, protocol)
   }
 
   /** The network is back for this browser. */
@@ -263,6 +271,11 @@ export class ShareStandIn {
       .filter((version) => version.docId === documentId)
       .sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)))
       .map(({ label }) => String(label))
+  }
+
+  /** Every record the project's object holds of these kinds, as it stands now (C9-2). */
+  recordsOf<Kept>(projectId: string, collection: string): Kept[] {
+    return Object.values(this.room(projectId).core.exportContent()?.collections[collection] ?? {}) as unknown as Kept[]
   }
 
   /** Whether anything the server keeps of the project says `words`: any row of its database, any
@@ -533,6 +546,11 @@ export class ShareStandIn {
     const headers = new Headers()
     if (signedIn) headers.set(PERSON_HEADER, signedIn.id)
     const url = new URL(socket.url().replace(/^ws/, 'http'))
+    const version = this.versions.get(context)
+    if (version !== undefined && version < MIN_SHARED_PROJECT_PROTOCOL) {
+      await socket.close({ code: UPDATE_REQUIRED_CLOSE_CODE, reason: 'Update required' })
+      return
+    }
     const admitted = await admitToProject(new Request(url, { headers }), url, projectId, {
       sessions: this.sessions(),
       projects: new D1ProjectStore(this.db),

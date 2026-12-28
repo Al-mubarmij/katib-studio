@@ -79,7 +79,7 @@ async function openThePage(storage: StudioStorage = createMemoryStorage(), doc: 
   return harness
 }
 
-const materials = (h: Harness) => h.studio().activeDocument?.materials ?? []
+const materials = (h: Harness) => h.studio().projectMaterials
 const bytesOf = async (h: Harness, key: string): Promise<number[]> =>
   [...new Uint8Array((await h.storage.materialFiles.get(key))?.bytes ?? new ArrayBuffer(0))]
 

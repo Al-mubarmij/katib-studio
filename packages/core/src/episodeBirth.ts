@@ -19,7 +19,8 @@
  *
  * Pure: every id and time is given. Fetched with a podcast, never at the start.
  */
-import type { MaterialItem, Section, SectionLink, StudioDocument } from './document'
+import { copyParts, type Carried } from './copyParts'
+import type { Section, SectionLink, StudioDocument } from './document'
 import type { SourceVersionStamp } from './derivedDocument'
 import { seasonOf } from './episodes'
 import type { Format } from './types'
@@ -43,38 +44,6 @@ export interface StartEpisodeOptions {
   mintId: () => string
 }
 
-type Carried = Pick<StudioDocument, 'materials' | 'passageLinks' | 'links' | 'heldBeats' | 'breathMarks'>
-
-/** Some parts of a document copied under new ids, with what is about their words. */
-function copyParts(doc: StudioDocument, parts: readonly Section[], mintId: () => string): Carried & { sections: Section[] } {
-  // A Short's mark and a kept read are the document's own; the rest of a part is its words.
-  const sections = parts.map(({ reel: _reel, read: _read, ...section }) => ({ ...structuredClone(section), id: mintId() }))
-  const moved = new Map(parts.map(({ id }, at) => [id, sections[at]!.id]))
-  const mine = <T extends { sectionId: string }>(rows: readonly T[] | undefined): T[] =>
-    (rows ?? []).flatMap((row) => (moved.has(row.sectionId) ? [{ ...structuredClone(row), id: mintId(), sectionId: moved.get(row.sectionId)! }] : []))
-  // Only the materials these words point at come with them.
-  const materials = new Map<string, MaterialItem>()
-  const materialFor = (id: string): string => {
-    const known = materials.get(id)
-    if (known) return known.id
-    const found = (doc.materials ?? []).find((material) => material.id === id)
-    if (!found) return id
-    const copy = { ...structuredClone(found), id: mintId() }
-    materials.set(id, copy)
-    return copy.id
-  }
-  const passageLinks = (doc.passageLinks ?? []).flatMap((link) =>
-    mine([link.manuscript]).map((manuscript) => ({
-      ...structuredClone(link),
-      id: mintId(),
-      material: { ...link.material, id: mintId(), materialId: materialFor(link.material.materialId) },
-      manuscript,
-    })),
-  )
-  const links = mine(doc.links).map((link) => ({ ...link, materialId: materialFor(link.materialId) }))
-  return { sections, passageLinks, links, heldBeats: mine(doc.heldBeats), breathMarks: mine(doc.breathMarks), materials: [...materials.values()] }
-}
-
 /** Lists of two copies as one, and no key for an empty one. */
 function gathered(copies: readonly Carried[]): Carried {
   const out: Carried = {}
@@ -82,7 +51,6 @@ function gathered(copies: readonly Carried[]): Carried {
     const all = copies.flatMap((copy) => (copy[key] ?? []) as NonNullable<Carried[K]>[number][])
     if (all.length > 0) out[key] = all as Carried[K]
   }
-  gather('materials')
   gather('passageLinks')
   gather('links')
   gather('heldBeats')

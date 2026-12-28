@@ -1,11 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   addHeldBeat,
-  addMaterial,
-  addMaterialSource,
   addPromiseSetup,
-  blankMaterial,
-  blankMaterialSource,
   blankSection,
   clockTempos,
   createDocument,
@@ -39,10 +35,7 @@ import {
   materialSourceTexts,
   migrateLegacyMaterials,
   migrateLegacyNotes,
-  moveMaterialSource,
-  removeMaterialSource,
   sourcesOf,
-  updateMaterialSource,
   reelRuntimeMinutes,
   sectionFrontTimeSeconds,
   reelSections,
@@ -55,13 +48,13 @@ import {
   toggleSectionThread,
   setSectionRole,
   setSectionStage,
-  updateMaterial,
   updateHeldBeat,
   updateSection,
   type MaterialItem,
   type Section,
   type StudioDocument,
 } from './document'
+import { addMaterial, addMaterialSource, blankMaterial, blankMaterialSource, moveMaterialSource, removeMaterialSource, updateMaterialSource, updateMaterial } from './materialActs'
 import { removeMaterial } from './materialRemoval'
 import { toMarkdown, toPlainText } from './textExports'
 import { ARABIC_SPEAKING_BAND } from './pace'
@@ -325,13 +318,11 @@ describe('duplicateDocument', () => {
     expect(copy.updatedAt).toBe(NOW)
   })
 
-  it('carries materials over as independent copies (nothing lost)', () => {
+  it('names the project’s materials and copies none (ADR 0259 point 2)', () => {
     const materials: MaterialItem[] = [{ id: 'm1', title: 'Src', sources: [{ id: 's1', text: 'https://x' }], body: 'note' }]
     const src = { ...makeSource(), materials }
     const copy = duplicateDocument(src, dupeOpts())
-    expect(copy.materials).toEqual([{ ...materials[0], id: 'owned-0' }])
-    expect(copy.materials).not.toBe(materials)
-    expect(copy.materials?.[0]).not.toBe(materials[0])
+    expect(copy.materials).toEqual([])
     expect(copy.ancestry).toEqual({
       kind: 'duplicate',
       sourceDocumentId: src.id,

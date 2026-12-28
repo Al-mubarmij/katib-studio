@@ -16,7 +16,7 @@ beforeAll(async () => void (await fetchTypeData(['format.note', 'format.x-thread
 const page = (formatId: string, sections: Section[], more: Partial<StudioDocument> = {}): StudioDocument => ({ ...createDocument(formatFor(formatId), { title: 'A line' }), id: `page-${formatId}`, projectId: 'home', sections, ...more })
 const home: Project = withProjectType(createProject({ id: 'home', now: NOW, title: 'Notebook' }), HOME_TYPE_ID)
 const studioWith = (doc: StudioDocument, more: Partial<StudioValue> = {}) =>
-  ({ activeDocument: doc, activeFormat: formatFor(doc.formatId), activeProject: home, projects: [home], showNotice: vi.fn(), ...more }) as unknown as StudioValue
+  ({ activeDocument: doc, activeFormat: formatFor(doc.formatId), activeProject: home, projects: [home], projectMaterials: doc.materials ?? [], documents: [], materialSeam: { store: {} }, cuts: () => [], versions: () => [], showNotice: vi.fn(), ...more }) as unknown as StudioValue
 
 describe('the picture a page is seen with', () => {
   const picture = (id: string) => ({ id, title: `${id}.jpg`, body: '', sources: [], file: { key: `file-${id}`, name: `${id}.jpg`, type: 'image/jpeg', size: 9 } })
@@ -136,6 +136,60 @@ describe('Move to a project…', () => {
     expect(landed().comments).toHaveLength(1)
     expect(landed().ancestry).toBeUndefined()
     expect(studio().deleteDocument).toHaveBeenCalledWith([doc.id], expect.anything())
+  })
+  it('takes the materials it names and no others: its Cuts’ and versions’ where they go too, and their files to the account', async () => {
+    const material = (id: string) => ({ id, title: id, body: '', sources: [], file: { key: `file-${id}`, name: `${id}.mp3`, type: 'audio/mpeg', size: 3 } })
+    const link = (materialId: string) => ({ id: `l-${materialId}`, materialId, sectionId: 'a', createdAt: NOW })
+    const doc = page('format.note', [part('a', 'one')], { links: [link('call')] })
+    const get = vi.fn(() => Promise.resolve(null))
+    const kept = {
+      projectMaterials: ['call', 'cut', 'older', 'another'].map(material),
+      cuts: () => [{ section: part('b', ''), links: [link('cut')] }],
+      versions: () => [{ snapshot: { ...doc, links: [link('older')] } }],
+      materialSeam: { store: { get } },
+    }
+    vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new Error('offline'))))
+    const here = moving(doc, video)
+    Object.assign(here.studio(), kept)
+    await here.move('film')
+    expect(here.landed().materials?.map(({ id }) => id)).toEqual(['call', 'cut', 'older'])
+    expect(get).not.toHaveBeenCalled()
+    // A copy has no Cuts and no versions, so what only they name stays where it is.
+    const { move, landed, studio } = moving(doc, { ...video, sharedId: 'room' }, { ...home, sharedId: 'mine' })
+    Object.assign(studio(), kept)
+    await move('film')
+    expect(landed().materials?.map(({ id }) => id)).toEqual(['call'])
+    expect(landed().links?.map(({ materialId }) => materialId)).toEqual(['call'])
+    expect(new Set(get.mock.calls.map(([key]: unknown[]) => key))).toEqual(new Set(['file-call']))
+    expect(studio().showNotice).toHaveBeenLastCalledWith(expect.objectContaining({ text: 'A file did not come with it. It is still in the Notebook.' }))
+    vi.unstubAllGlobals()
+  })
+  it('of several moved from a list with none of them open, what they name goes to the project and what was stored on them stays the Notebook’s too', async () => {
+    const material = (id: string) => ({ id, title: id, body: '', sources: [] })
+    const link = (materialId: string) => ({ id: `l-${materialId}`, materialId, sectionId: 'a', createdAt: NOW })
+    const one = { ...page('format.note', [part('a', 'one')], { links: [link('shared'), link('kept')] }), id: 'one' }
+    const two = { ...page('format.note', [part('a', 'two')], { links: [link('old')], materials: [material('old')] }), id: 'two' }
+    const holds = { ...page('format.note', [part('a', 'three')], { materials: [material('kept')] }), id: 'three' }
+    const own = { ...home, sharedMaterials: [material('shared'), material('unnamed')] }
+    const all: Record<string, StudioDocument> = { one, two, three: holds }
+    let landed: StudioDocument | undefined
+    const save = vi.fn(() => Promise.resolve())
+    const studio = studioWith(one, {
+      activeDocument: null,
+      projects: [own, video],
+      documents: [one, two, { ...holds, keepsMaterials: true }] as never,
+      refreshProjects: () => Promise.resolve(),
+      readDocument: (id) => Promise.resolve(all[id]),
+      changeDocument: (id, change) => {
+        all[id] = change(all[id]!)
+        return Promise.resolve(true)
+      },
+      createDocument: (async (_format: string, projectId: string, _title: string, shape: (made: StudioDocument) => Promise<StudioDocument>) => void (landed = await shape({ ...one, projectId }))) as never,
+    })
+    await moveNotes(() => studio, { documents: { get: () => Promise.resolve(landed) }, projects: { save } } as unknown as StudioStorage, ['one', 'two'], { projectId: 'film' })
+    expect(landed!.materials!.map(({ id }) => id).sort()).toEqual(['kept', 'shared'])
+    expect(all.two).toMatchObject({ projectId: 'film', materials: [{ id: 'old' }] })
+    expect(save).toHaveBeenCalledWith(expect.objectContaining({ id: 'home', sharedMaterials: [material('shared'), material('unnamed'), material('old')] }))
   })
   it('what is out is Published in a Campaign, on the day it went', async () => {
     const doc = page('format.x-post', [part('a', 'one', 'words')], { publishedAt: new Date(2026, 11, 26, 12).toISOString() })

@@ -62,6 +62,7 @@ import {
 import {
   graphemeBoundaries,
   hasGraphemeBoundary,
+  isolateAuto,
   sourcesOf,
   type MarkedPassage,
   type MaterialItem,
@@ -69,7 +70,8 @@ import {
   type MaterialSource,
 } from '@katib/core'
 import { MATERIAL_KINDS } from '@katib/packs'
-import { Bidi, autoDir } from '@katib/ui'
+import { Bidi, autoDir, cn } from '@katib/ui'
+import type { PageNaming } from '@/features/session/materialsHere'
 import { ChoiceRow } from '../InspectorTab'
 import {
   ChevronDownIcon,
@@ -90,6 +92,7 @@ import type { MenuBarItem } from '../MenuBar'
 import type { DraggedSource } from '../sourceDrag'
 import { useType } from '../typeParts'
 import { FactsDot } from '@/shared/FactsDot'
+import { withEveryPage, type PageOf } from './everyPage'
 import { fileFacts } from './fileFacts'
 import { InsertPassageButton } from './InsertPassageButton'
 import { materialName } from './materialName'
@@ -177,6 +180,9 @@ export interface MaterialReaderProps {
   onRemove: (materialId: string) => void | Promise<boolean>
   /** Ask to delete it for good (C9-4); left out where the person may not, who has no such act. */
   onDeleteForGood?: (materialId: string) => void
+  /** What the project's other pages link and mark in its materials, and the way to one of them. */
+  elsewhere?: readonly PageNaming[]
+  onOpenPage?: (pageId: string, sectionId: string, words?: { start: number; end: number }) => void
   /** What a material that keeps its file can do with it (ADR 0244 §1). */
   fileActs: MaterialFileActs
   /** Bumped when a link starts, so the body takes the caret. */
@@ -598,9 +604,11 @@ function MarkedPassages({
   onInsertPassage,
   insertUnavailableReason,
   documentWord,
+  pageOf,
 }: {
   material: MaterialItem
   documentWord: string
+  pageOf: PageOf
   marked: readonly MarkedPassage[]
   links: readonly MaterialPassageLink[]
   onUnmarkPassage: MaterialReaderProps['onUnmarkPassage']
@@ -620,15 +628,6 @@ function MarkedPassages({
     }
   }
   const groups = [...byKeyword.entries()].sort(([a], [b]) => a.localeCompare(b))
-  // A marked passage the writer has ALSO linked into the writing says so, read from the
-  // links rather than stored twice.
-  const linked = new Set(
-    marked
-      .filter((passage) =>
-        links.some((link) => link.material.start === passage.material.start && link.material.end === passage.material.end),
-      )
-      .map((passage) => passage.id),
-  )
   return (
     <section className="mr-marks">
       <h3 className="w-card-title mr-marks__title">
@@ -644,8 +643,7 @@ function MarkedPassages({
               <li key={passage.id} className="mr-mark" data-marked-passage-id={passage.id}>
                 <Bidi className="w-prose mr-mark__quote">“{passage.material.quote}”</Bidi>
                 <p className="w-meta mr-mark__state">
-                  {passage.material.state === 'attached' ? 'Attached' : 'Detached'}
-                  {linked.has(passage.id) ? ` · Linked to the ${documentWord}` : ''}
+                  {markState(passage, links, documentWord, pageOf)}
                 </p>
                 <div className="mr-mark__actions">
                   <button
@@ -680,6 +678,24 @@ function MarkedPassages({
   )
 }
 
+/** Where a link's words are: "In the script", or the page of that name. */
+export const inPage = (page: string | undefined, documentWord: string): string => (page ? `In “${isolateAuto(page)}”` : `In the ${documentWord}`)
+
+/** A marked passage's state, "Linked to the script" with it where the writing links the same words. */
+export function markState(passage: MarkedPassage, links: readonly MaterialPassageLink[], documentWord: string, pageOf: PageOf): string {
+  const state = passage.material.state === 'attached' ? 'Attached' : 'Detached'
+  const linked = links.find((link) => link.material.start === passage.material.start && link.material.end === passage.material.end)
+  if (!linked) return state
+  const page = pageOf(linked.id)
+  return `${state} · Linked to ${page ? `“${isolateAuto(page)}”` : `the ${documentWord}`}`
+}
+
+/** The state of a link's two ends: "Source attached · Script attached". */
+export function linkState(link: MaterialPassageLink, documentWord: string): string {
+  const end = (word: string, { state }: { state: string }) => `${word.charAt(0).toLocaleUpperCase()}${word.slice(1)} ${state === 'attached' ? 'attached' : 'detached'}`
+  return `${end('source', link.material)} · ${end(documentWord, link.manuscript)}`
+}
+
 /* ---- the passage links this Material already owns ---------------------------- */
 
 function PassageLinks({
@@ -690,9 +706,11 @@ function PassageLinks({
   selection,
   onRepinPassage,
   documentWord,
+  pageOf,
 }: {
   material: MaterialItem
   documentWord: string
+  pageOf: PageOf
   links: readonly MaterialPassageLink[]
   onJumpPassage: (link: MaterialPassageLink) => void
   onUnlinkPassage: (linkId: string) => void
@@ -701,8 +719,6 @@ function PassageLinks({
   onRepinPassage?: (linkId: string, materialId: string, start: number, end: number) => void
 }) {
   const edits = useWrites()
-  // The word at the head of a sentence: "Script attached", "Message detached".
-  const Word = documentWord.charAt(0).toLocaleUpperCase() + documentWord.slice(1)
   if (links.length === 0) return null
   const label = materialName(material)
   return (
@@ -718,22 +734,21 @@ function PassageLinks({
               <Bidi className="w-prose">“{link.material.quote}”</Bidi>
             </p>
             <p className="mr-link__quote">
-              <span className="w-label">In the {documentWord}</span>
+              <span className="w-label">{inPage(pageOf(link.id), documentWord)}</span>
               <Bidi className="w-prose">“{link.manuscript.quote}”</Bidi>
             </p>
             {/* Both ends detach on their own, and a detached one says so (ADR 0020). */}
             <p className="w-meta mr-link__state">
-              {link.material.state === 'attached' ? 'Source attached' : 'Source detached'} ·{' '}
-              {link.manuscript.state === 'attached' ? `${Word} attached` : `${Word} detached`}
+              {linkState(link, pageOf(link.id) ? 'page' : documentWord)}
             </p>
             <div className="mr-link__actions">
               <button
                 type="button"
                 className="ed-control"
-                aria-label={`Go to the ${documentWord} words linked from “${link.material.quote}”, link ${index + 1}`}
+                aria-label={`Go to the ${pageOf(link.id) ? 'page' : documentWord} words linked from “${link.material.quote}”, link ${index + 1}`}
                 onClick={() => onJumpPassage(link)}
               >
-                Go to the {documentWord}
+                Go to the {pageOf(link.id) ? 'page' : documentWord}
               </button>
               {onRepinPassage && link.material.state === 'detached' && (
                 <button
@@ -748,7 +763,7 @@ function PassageLinks({
               <button
                 type="button"
                 className="ed-control"
-                aria-label={`Unlink “${link.material.quote}” in ${label} from the ${documentWord}, link ${index + 1}`}
+                aria-label={`Unlink “${link.material.quote}” in ${label} from the ${pageOf(link.id) ? 'page' : documentWord}, link ${index + 1}`}
                 {...edits.press(() => onUnlinkPassage(link.id))}
               >
                 Unlink
@@ -1074,7 +1089,7 @@ function MaterialBody({
   actsShown,
   onRepinPassage,
 }: {
-  reader: MaterialReaderProps
+  reader: MaterialReaderProps & { pageOf: PageOf }
   state: ReaderState
   idPrefix: string
   /** The element that scrolls the text, which the acts at a selection stand in. */
@@ -1138,6 +1153,7 @@ function MaterialBody({
       <MarkedPassages
         material={material}
         documentWord={documentWord}
+        pageOf={reader.pageOf}
         marked={markedPassages}
         links={passageLinks}
         onUnmarkPassage={onUnmarkPassage}
@@ -1148,6 +1164,7 @@ function MaterialBody({
       <PassageLinks
         material={material}
         documentWord={documentWord}
+        pageOf={reader.pageOf}
         links={passageLinks}
         onJumpPassage={reader.onJumpPassage}
         onUnlinkPassage={reader.onUnlinkPassage}
@@ -1247,7 +1264,8 @@ export type MaterialViewProps = MaterialReaderProps & {
   phone?: PhoneMaterialSeam
 }
 
-function DeskMaterialView(props: MaterialViewProps) {
+function DeskMaterialView(given: MaterialViewProps) {
+  const props = withEveryPage(given)
   const edits = useWrites()
   const { material, onEdit, reveal, sectionLinks = [], onJumpSection, onUnlinkSection, sourceJumpLinkId = null, onSourceJumpHandled } =
     props
@@ -1298,26 +1316,37 @@ function DeskMaterialView(props: MaterialViewProps) {
             Linked to {sectionLinks.length} {sectionLinks.length === 1 ? 'section' : 'sections'}
           </h3>
           <ul className="mr-section-links__list">
-            {sectionLinks.map((link) => (
+            {sectionLinks.map((link) => {
+              const page = props.pageOf(link.linkId)
+              return (
               <li key={link.linkId} className="mr-section-link">
                 <button
                   type="button"
-                  className="mr-section-link__open"
-                  {...autoDir(link.title)}
+                  className={cn('mr-section-link__open', page && 'mr-section-link__open--elsewhere')}
+                  {...(page ? undefined : autoDir(link.title))}
                   onClick={() => onJumpSection?.(link.sectionId)}
                 >
-                  {link.title}
+                  {page ? (
+                    <>
+                      <Bidi>{page}</Bidi>
+                      <FactsDot />
+                      <Bidi>{link.title}</Bidi>
+                    </>
+                  ) : (
+                    link.title
+                  )}
                 </button>
                 <button
                   type="button"
                   className="mr-section-link__remove"
-                  aria-label={`Unlink ${materialName(material)} from ${link.title}`}
+                  aria-label={`Unlink ${materialName(material)} from ${page ? `${page}, ` : ''}${link.title}`}
                   {...edits.press(() => onUnlinkSection?.(link.linkId))}
                 >
                   <span aria-hidden="true">×</span>
                 </button>
               </li>
-            ))}
+              )
+            })}
           </ul>
         </section>
       )}
@@ -1343,7 +1372,8 @@ export interface PaneMaterialProps extends MaterialReaderProps {
 }
 
 /** One material in the pane beside the writing (ADR 0031, ADR 0244 §3), named by the pane. */
-export function PaneMaterial(props: PaneMaterialProps) {
+export function PaneMaterial(given: PaneMaterialProps) {
+  const props = withEveryPage(given)
   const edits = useWrites()
   const { material, onEdit, passageTarget, onClose, onOpenFull, takeFocus, onFocusTaken, reveal } = props
   const bodyRef = useRef<HTMLDivElement>(null)

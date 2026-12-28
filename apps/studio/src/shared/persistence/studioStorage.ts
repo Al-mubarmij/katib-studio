@@ -527,6 +527,8 @@ export interface StudioStorage {
     manuscript: (documentId: string) => LiveManuscript | null
     /** A document in a shared project, read now. */
     read: (documentId: string) => StudioDocument | null
+    /** A shared project's own record, read now. */
+    readProject: (projectId: string) => Project | null
     subscribe: (listener: (change: LiveChange) => void) => () => void
     /** Opens a shared project through the server, as this person (`name`, their account's); with
      *  `userId` null, by its link with no account (S-13): at the link's role, for this tab's
@@ -656,6 +658,7 @@ export function noSharedProjects(signedIn: () => CommentAuthor | null = () => nu
     moveSection: () => false,
     manuscript: () => null,
     read: () => null,
+    readProject: () => null,
     subscribe: () => () => {},
     open: () => Promise.resolve({ ok: false, reason: 'failed' }),
     withoutAccount: () => false,

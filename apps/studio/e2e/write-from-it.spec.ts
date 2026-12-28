@@ -11,6 +11,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { answer, CAME, COUNT, countedShort, LANGUAGES, newCount, shot, SHORT, storedDocuments, writeFromIt } from './countSeed'
 import { extractZip, newProject } from './helpers'
 import { openLibrary } from './library'
+import { stored } from './oldMaterialsHelpers'
 
 test.use({ viewport: { width: 1440, height: 900 }, serviceWorkers: 'block' })
 
@@ -124,7 +125,17 @@ for (const language of LANGUAGES) {
     await expect(page.locator('.mr-pane .proof__came')).toHaveText('4')
     await shot(page, `${language}-15-a-podcast`, ['paper'])
     await saved(page)
-    const kept = async (on: Page) => (await storedDocuments(on)).map(({ formatId, materials, passageLinks }) => [formatId, materials?.map(({ title, body, proof }) => [title, body, proof]), passageLinks?.map(({ material, manuscript }) => [material.quote, manuscript.quote])]).sort((a, b) => String(a[0]).localeCompare(String(b[0])))
+    // Each page with the materials its words are linked to, which are its project's (ADR 0259 point 4).
+    const kept = async (on: Page) => {
+      const { documents, projects } = await stored(on)
+      return documents
+        .map(({ formatId, projectId, materials = [], passageLinks = [] }) => {
+          const all = [...materials, ...(projects.find(({ id }) => id === projectId)?.sharedMaterials ?? [])]
+          const named = all.filter(({ id }) => passageLinks.some(({ material }) => material.materialId === id))
+          return [formatId, named.map(({ title, body, proof }) => [title, body, proof]), passageLinks.map(({ material, manuscript }) => [material.quote, manuscript.quote])]
+        })
+        .sort((a, b) => String(a[0]).localeCompare(String(b[0])))
+    }
     const was = await kept(page)
     expect(was.map(([formatId]) => formatId)).toEqual(['format.count', 'format.podcast-ideas', 'format.podcast-questions', 'format.podcast-solo', 'format.podcast-template'])
     expect(JSON.stringify(was)).toContain('"qnpd-heeee-he"')

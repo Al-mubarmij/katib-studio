@@ -3,8 +3,8 @@
  * page, which of its texts, and the line around it; and other words put at the places the writer ticked.
  *
  * WHAT IS SEARCHED is every text a page holds: its title and headings, its words, what is written for
- * whoever works from it, what is published beside it, its translations, its comments and its
- * materials; and the project's Brief. An answer (`RangeComment.verdict`) keeps the words
+ * whoever works from it, what is published beside it, its translations and its comments; and the project's
+ * Brief, its materials, once each, and what was cut from its pages. An answer (`RangeComment.verdict`) keeps the words
  * it was given for, which are a record and are neither found nor changed.
  *
  * ONE MATCHER. Words are matched as Find matches them (`findSearchSpans`). What is here before it only
@@ -37,7 +37,7 @@ export type TextKind =
   | 'shot' | 'onScreen' | 'quoteCard' | 'short' | 'teaser'
   | 'translation' | 'translationNote'
   | 'pile' | 'example'
-  | 'comment' | 'material' | 'brief'
+  | 'comment' | 'material' | 'cut' | 'brief'
 
 /** Where a text is kept: names of fields, and `{ id }` for the one of a list with that id. */
 type Path = readonly (string | { id: string })[]
@@ -47,7 +47,7 @@ interface Text {
   path: Path
   text: string
   sectionId?: string
-  /** The language of a translation, the person of a comment, the title of a material, the pile of an example. */
+  /** The language of a translation, the person of a comment, the title of a material or a cut, the pile of an example. */
   of?: string
   /** Found, and never replaced. */
   fixed?: true
@@ -128,16 +128,9 @@ export function textsOf(doc: StudioDocument): Text[] {
   // What was counted is other people's words, and stays as they wrote it (ADR 0261).
   each('pile', ['piles'], ['name'])
   for (const { id, pile, aside } of countedOf(doc)) if (!aside) add('example', ['counted', { id }, 'text'], { of: doc.piles?.find((one) => one.id === pile)?.name, fixed: true })
-  texts.push(...materialTexts(doc.materials ?? []))
   return texts
 }
 
-const materialTexts = (materials: readonly MaterialItem[]): Text[] =>
-  materials.flatMap(({ id, title, body }) =>
-    [{ at: 'title', text: title }, { at: 'body', text: body }].flatMap(({ at, text }): Text[] =>
-      text?.trim() ? [{ kind: 'material', path: ['materials', { id }, at], text, of: title, fixed: true }] : [],
-    ),
-  )
 
 const pages = new WeakMap<StudioDocument, Searched>()
 /** A page as it is searched, made once for as long as the page stays the same. */
@@ -147,11 +140,32 @@ export function searchedPage(doc: StudioDocument): Searched {
   return held
 }
 
-/** The id the Brief goes by, which is no page. */
+/** The ids the materials and the Brief go by, which are no pages. */
+export const MATERIALS = 'the-materials'
 export const BRIEF = 'the-brief'
 export const searchedBrief = (fields: Readonly<Record<string, string>>): Searched => ({
   id: BRIEF,
   texts: Object.entries(fields).flatMap(([id, text]): Text[] => (text.trim() ? [{ kind: 'brief', path: ['fields', id], text, of: id }] : [])),
+})
+
+/** The project's materials, each once (`projectMaterials.ts`), as they are searched. */
+export const searchedMaterials = (materials: readonly MaterialItem[]): Searched => ({
+  id: MATERIALS,
+  texts: materials.flatMap(({ id, title, body }) =>
+    [{ at: 'title', text: title }, { at: 'body', text: body }].flatMap(({ at, text }): Text[] =>
+      text?.trim() ? [{ kind: 'material', path: ['materials', { id }, at], text, of: title, fixed: true }] : [],
+    ),
+  ),
+})
+
+/** What was cut from a page, as it is searched. It is found and put back, and never changed where it is kept. */
+export const searchedCuts = (pageId: string, cuts: readonly { id: string; title: string; section: Pick<Section, 'body'> }[]): Searched => ({
+  id: pageId,
+  texts: cuts.flatMap(({ id, title, section: { body } }) =>
+    [{ at: 'title', text: title }, { at: 'body', text: body }].flatMap(({ at, text }): Text[] =>
+      text.trim() ? [{ kind: 'cut', path: ['cuts', { id }, at], text, of: title, fixed: true }] : [],
+    ),
+  ),
 })
 
 /* ---- What is looked for ------------------------------------------------------------------ */

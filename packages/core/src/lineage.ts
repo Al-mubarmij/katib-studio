@@ -218,30 +218,37 @@ export interface DocumentMaterialUsage {
  * two lists can never disagree about a single link.
  */
 export function materialUsageForDocument(doc: StudioDocument): DocumentMaterialUsage {
+  return materialUsage(doc.materials ?? [], [doc])
+}
+
+/** The same of these materials in several pages (ADR 0259 point 2): the project's, in all of them. */
+export function materialUsage(
+  list: readonly MaterialItem[],
+  pages: readonly (Pick<StudioDocument, 'links' | 'passageLinks'> & { sections: readonly { id: string }[] })[],
+): DocumentMaterialUsage {
+  const byId = new Map(list.map((material) => [material.id, [] as string[]]))
+  for (const page of pages) noteUsage(page, byId)
+  const materials = list.map(({ id, title }): MaterialUsage => {
+    const sectionIds = byId.get(id) ?? []
+    return { materialId: id, title, sectionIds, used: sectionIds.length > 0 }
+  })
+  const used = materials.filter((entry) => entry.used).length
+  return { materials, used, unused: materials.length - used }
+}
+
+function noteUsage(doc: Parameters<typeof materialUsage>[1][number], byId: Map<string, string[]>): void {
   const live = new Set(doc.sections.map((section) => section.id))
-  const byId = new Map((doc.materials ?? []).map((material) => [material.id, [] as string[]]))
   const note = (materialId: string, sectionId: string): void => {
     if (!live.has(sectionId)) return
     const bucket = byId.get(materialId)
     if (!bucket || bucket.includes(sectionId)) return
     bucket.push(sectionId)
   }
-  for (const link of documentLinks(doc)) note(link.materialId, link.sectionId)
+  for (const link of doc.links ?? []) note(link.materialId, link.sectionId)
   for (const link of doc.passageLinks ?? []) {
     if (link.material.state !== 'attached' || link.manuscript.state !== 'attached') continue
     note(link.material.materialId, link.manuscript.sectionId)
   }
-  const materials: MaterialUsage[] = (doc.materials ?? []).map((material) => {
-    const sectionIds = byId.get(material.id) ?? []
-    return {
-      materialId: material.id,
-      title: material.title,
-      sectionIds,
-      used: sectionIds.length > 0,
-    }
-  })
-  const used = materials.filter((entry) => entry.used).length
-  return { materials, used, unused: materials.length - used }
 }
 
 /* ---- the silent capture on paste ---------------------------------------- */

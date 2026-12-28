@@ -40,6 +40,7 @@ _A pattern record (ADR 0237), written from `TEMPLATE.md` for Turn into, Copy, Op
 | 2 | Project, New project, Projects | A page of a project, one there is or a new one. | ADR 0262 |
 | 3 | Move to a project… | It says where. The window is named without the dots. | ADR 0262 |
 | 3 | Move | The window's own act. | ADR 0237 |
+| 3 | A file did not come with it. It is still in the Notebook. | Said where a source's file could not be fetched or sent with the note that names it. | ADR 0259 |
 | 3 | Cancel | The studio's word for closing a window with nothing done. | ADR 0237 |
 | 4 | Copy post [its number], Copy post, Copy caption, Copy words | A thread is pasted a post at a time, and the button goes on to the next. | ADR 0262 |
 | 4 | More options | The name of the arrow beside Copy, read out. | WCAG 4.1.2 |

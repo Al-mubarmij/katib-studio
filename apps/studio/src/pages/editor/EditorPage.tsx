@@ -60,7 +60,7 @@ import {
   plansLengths,
   briefField,
   readBackConfirmedOn,
-  materialUsageForDocument,
+  materialUsage as usageOf,
   clockTempos,
   formatMinutes,
   paceBasis,
@@ -208,6 +208,7 @@ import {
   buildPhoneProjectScreen,
   buildProjectTree,
   defaultExpanded,
+  cutsNodeId,
   deliverablesNodeId,
   documentBranchIds,
   documentListId,
@@ -240,6 +241,7 @@ import {
   type DocksGivingWay,
   type TabletPanel,
 } from './materials/besideWidth'
+import { useNamedElsewhere, withUnnamed } from './materials/everywhere'
 import { roleInLists } from './InspectorTab'
 
 /**
@@ -1305,6 +1307,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     joinSectionWithNext,
     removeSection,
     setStatus,
+    projectMaterials,
     addMaterial,
     materialSeam,
     editMaterial,
@@ -1653,16 +1656,6 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
           .reduce((total, beat) => total + beat.durationSeconds, 0),
     }
   }, [activeDocument, activeFormat, spokenTempo])
-  // Which research has made it into the writing and which has not — the other half of
-  // the Outline's Source column, read from the SAME links from the other end (ADR 0008: a complementary
-  // pair ships together). Derived, never ticked.
-  const materialUsage = useMemo(
-    () =>
-      activeDocument
-        ? materialUsageForDocument(activeDocument)
-        : { materials: [], used: 0, unused: 0 },
-    [activeDocument],
-  )
   // The JOB'S brief (ADR 0037 §1). It is resolved in the provider — the project's own
   // record, or the one still sitting on a document from before the brief moved up — so
   // this page reads one value and never has to know which of the two it came from.
@@ -2176,7 +2169,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   // Resolved from the LIVE record every render, never held as a copy: removing a source
   // while its surface is showing must empty that surface, not leave a ghost of it.
   const materialById = (id: string | null) =>
-    id === null ? null : ((activeDocument?.materials ?? []).find((m) => m.id === id) ?? null)
+    id === null ? null : (projectMaterials.find((m) => m.id === id) ?? null)
   const activeMaterial = materialById(activeMaterialId)
   /** The material a right-click just picked (ADR 0040 second addendum) — resolved live,
    *  the same reason `activeMaterial` above is, so removing it clears the pick rather
@@ -2184,7 +2177,9 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   const pickedMaterial = materialById(pickedMaterialId)
 
   /** One Material's reading surface fills the middle — an ordinary project view. */
+  const [materialWords, setMaterialWords] = useState<{ start: number; end: number; token: number } | null>(null)
   const openMaterial = useCallback((materialId: string) => {
+    setMaterialWords(null)
     setActiveMaterialId(materialId)
     setProjectView('material')
     setActiveDeliverableId(null)
@@ -2193,7 +2188,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   /** The material the pane shows, resolved live: one removed takes the pane with it. */
   const besideMaterial = besideOpen ? materialById(besideMaterialId) : null
   /** Opened with nothing to read: the pane shows its way to add one (the owner, 2026-09-26). */
-  const besideEmpty = besideOpen && besideMaterialId === null && (activeDocument?.materials ?? []).length === 0
+  const besideEmpty = besideOpen && besideMaterialId === null && projectMaterials.length === 0
   // Something of the type's own in the same pane (a guest's answers), by its id: there while the
   // open document has it, so it stays from episode to episode.
   const [chosenPane, setOwnPane] = useState<string | null>(null)
@@ -2235,7 +2230,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     (link: MaterialPassageLink): boolean => {
       const { materialId, start, end, state } = link.material
       if (state !== 'attached') return false
-      if (!(activeDocumentRef.current?.materials ?? []).some((material) => material.id === materialId)) return false
+      if (!studioRef.current.projectMaterials.some((material) => material.id === materialId)) return false
       showBeside(materialId, { start, end })
       return true
     },
@@ -2282,7 +2277,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
       closeBeside()
       return
     }
-    const materials = activeDocumentRef.current?.materials ?? []
+    const materials = studioRef.current.projectMaterials
     const last = materials.find((material) => material.id === besideMaterialId) ?? materials[0]
     if (last) {
       showBeside(last.id)
@@ -2859,6 +2854,13 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   // On a phone, the list the project's screen has pushed (Deliverables, Shorts to cut, Cuts,
   // Materials), by its row's id. It stays under a page opened from it, so Back returns to it.
   const [phoneList, setPhoneList] = useState<string | null>(null)
+  // Which materials have made it into the writing, of any page (ADR 0259 point 2), and which have not: the
+  // other half of the Outline's Source column, read from the same links from the other end (ADR 0008).
+  // Derived, never ticked. The other pages are read while their answer shows.
+  const goesOut = projectView === 'publish' || projectView === 'packaging'
+  const elsewhere = useNamedElsewhere(goesOut || besideMaterial !== null || projectView === 'material' || expandedNodes.has(MATERIALS_ID) || phoneList === MATERIALS_ID, studio)
+  const materialUsage = useMemo(() => usageOf(projectMaterials, activeDocument ? [activeDocument, ...(elsewhere ?? [])] : []), [projectMaterials, activeDocument, elsewhere])
+  const goingOut = useMemo(() => (goesOut && activeDocument ? withUnnamed(activeDocument, activeProject?.sharedMaterials, elsewhere) : activeDocument), [goesOut, activeDocument, activeProject?.sharedMaterials, elsewhere])
   /** Which right-click menu is open: a row's command runs after the menu closes, and still
    *  reads the menu it came from here (`contextMenuAt` below keeps it current). */
   const openContextMenuKind = useRef<ContextMenuKind | null>(null)
@@ -3214,16 +3216,18 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
    * of those resets, which is what puts it last in the same pass, the ordering `revealSection`'s own
    * effect already relies on.
    */
-  const [pendingView, setPendingView] = useState<{ view: ProjectViewId; id: string | null } | null>(null)
+  const [pendingView, setPendingView] = useState<{ view: ProjectViewId | 'cuts'; id: string | null; words?: { start: number; end: number } } | null>(null)
+  /** The cut to show in its tray, asked for once. */
+  const [shownCut, setShownCut] = useState<{ id: string } | null>(null)
   const showViewOf = useCallback(
-    (documentId: string, view: ProjectViewId, id: string | null = null) => {
-      const show = () => setPendingView({ view, id })
-      if (documentId === activeDocId) show()
+    (documentId: string, view: ProjectViewId | 'cuts', id: string | null = null, words?: { start: number; end: number }) => {
+      const show = () => setPendingView({ view, id, words })
+      // A material is the project's, and is read from whichever page is open (ADR 0259 point 2).
+      if (documentId === activeDocId || view === 'material') show()
       else void openDocument(documentId).then(show)
     },
     [activeDocId, openDocument],
   )
-  const openMaterialInDocument = useCallback((documentId: string, materialId: string) => showViewOf(documentId, 'material', materialId), [showViewOf])
   const [partNotes, setPartNotes] = useState<Readonly<Record<string, string>>>({})
   const [waiting, setWaiting] = useState<CatchUpInTree | null>(null)
   const sectionMenuRef = useRef<(sectionId: string, button: HTMLElement) => void>(() => undefined)
@@ -3493,6 +3497,8 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
         join(part.withFind)
         setProjectView(part.FIND)
         setFindView(part.FIND)
+        // Left for the project's screen it is still the view, and is shown again.
+        if (isCompactRef.current) setPhoneScreen('document')
       }),
     [onDemand],
   )
@@ -4178,7 +4184,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
             // A shared document's versions are mostly the server's, which the panel reads
             // when it opens: the row shows no count it could not stand behind (S-7).
             versionCount: liveRole === null ? historyVersions.length : 0,
-            materials: activeDocument.materials ?? [],
+            materials: projectMaterials,
             activeMaterialId,
             materialUsage,
             activeView: chosenView,
@@ -4222,6 +4228,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
       activeDeliverableId,
       activeMaterialId,
       materialUsage,
+      projectMaterials,
     ],
   )
   const treeRows = useMemo(
@@ -5563,14 +5570,26 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
    */
   useEffect(() => {
     if (!pendingView) return
-    const { view, id } = pendingView
-    if (view === 'material' && !activeDocument?.materials?.some((item) => item.id === id)) return
+    const { view, id, words } = pendingView
+    if (view === 'material' && !projectMaterials.some((item) => item.id === id)) return
     setPendingView(null)
+    if (view === 'cuts') {
+      if (id) setShownCut({ id })
+      if (isCompact && activeDocId) {
+        setPhoneList(cutsNodeId(activeDocId))
+        setPhoneScreen('project')
+      } else openNavigatorPanel('cuts')
+      return
+    }
     setProjectView(view)
     setActiveDeliverableId(view === 'material' ? null : id)
-    if (view === 'material') setActiveMaterialId(id)
+    if (view === 'material') {
+      setActiveMaterialId(id)
+      besideRevealTokenRef.current += 1
+      setMaterialWords(words ? { ...words, token: besideRevealTokenRef.current } : null)
+    }
     if (view === 'deliverables' && activeDocId) setExpandedNodes((current) => new Set(current).add(deliverablesNodeId(activeDocId)))
-  }, [pendingView, activeDocId, activeDocument])
+  }, [pendingView, activeDocId, projectMaterials, isCompact, openNavigatorPanel])
 
   /** The prep sheet over the Brief, and the way back to it (ADR 0257 VD-20). After the resets above,
    *  for their reason: it shows the Brief again once its document has opened. */
@@ -5819,14 +5838,15 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
    */
   const showProjectView = useCallback(
     (view: CommandableProjectView) => {
-      if (projectView === view) {
+      if (projectView === view && !(isCompact && phoneScreen === 'project')) {
         setProjectView(null)
         return
       }
       setProjectView(view)
       setActiveDeliverableId(null)
+      if (isCompact) setPhoneScreen('document')
     },
-    [projectView],
+    [projectView, isCompact, phoneScreen],
   )
 
   /**
@@ -7294,7 +7314,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
                 [MATERIALS_ID]: (
                   <Suspense fallback={null}>
                     <PhoneMaterials
-                      materials={activeDocument?.materials ?? []}
+                      materials={projectMaterials}
                       usage={materialUsage}
                       documentWord={documentWord}
                       back={{ ...phoneBackToProject.back, onBack: () => setPhoneList(null) }}
@@ -7379,6 +7399,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
             renaming={renamingDocument === 'row' ? { documentId: activeDocument.id, name: activeDocument.title, onDone: endRename } : undefined}
             cuts={documentCuts}
             onRestoreCut={restoreCutAndShow}
+            shownCut={shownCut}
           />
         )}
 
@@ -7576,7 +7597,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
             otherRows={typeParts?.pane?.rows(typeActs, activeFormat, studio)}
             documentWord={documentWord}
             material={besideMaterial}
-            materials={activeDocument?.materials ?? []}
+            materials={projectMaterials}
             onShow={showBeside}
             addRows={addMaterialRows}
             onEdit={editMaterial}
@@ -7600,6 +7621,8 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
             onLinkPassage={completePassageLink}
             onJumpPassage={jumpToLinkedPassage}
             onUnlinkPassage={unlinkMaterialPassage}
+            elsewhere={elsewhere ?? undefined}
+            onOpenPage={locateSectionInDocument}
             onClose={closeBeside}
             onOpenFull={openMaterial}
             focusToken={readerFocusToken}
@@ -7729,9 +7752,9 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
               transitionReadLens('manuscript')
               locateSectionInDocument(documentId, sectionId)
             }}
-            onOpenPassage={(documentId, materialId) => {
+            onOpenPassage={(_, materialId) => {
               transitionReadLens('manuscript')
-              openMaterialInDocument(documentId, materialId)
+              showViewOf(activeDocument.id, 'material', materialId)
             }}
             openDocumentId={activeDocument.id}
             /* The open document's keywords as they stand, so an undo of a rename, or a
@@ -7767,8 +7790,8 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
                 read: loadTheJob,
                 names: projectTerms,
                 language: projectLanguage.language,
-                onOpenMaterial: (documentId, materialId, entry) =>
-                  prep.leaveFor(entry, placeOf(documentId, 'material', materialId), () => openMaterialInDocument(documentId, materialId)),
+                onOpenMaterial: (materialId, entry) =>
+                  prep.leaveFor(entry, placeOf(activeDocument.id, 'material', materialId), () => showViewOf(activeDocument.id, 'material', materialId)),
                 onOpenName: (id, entry) =>
                   prep.leaveFor(entry, placeOf(activeDocument.id, 'terms', id), () => {
                     setOpenTerm({ id })
@@ -7781,7 +7804,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
           />
         ) : projectView === 'packaging' && packagingProfile && packaging ? (
           <PackagingView
-            document={activeDocument}
+            document={goingOut!}
             format={activeFormat}
             profile={packagingProfile}
             packaging={packaging}
@@ -7903,6 +7926,9 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
             onLinkPassage={completePassageLink}
             onJumpPassage={jumpToLinkedPassage}
             onUnlinkPassage={unlinkMaterialPassage}
+            elsewhere={elsewhere ?? undefined}
+            onOpenPage={locateSectionInDocument}
+            reveal={materialWords}
             onRepinPassage={(linkId, materialId, start, end) => reattachMaterialPassage(linkId, 'material', materialId, start, end)}
             onRemove={removeMaterial}
             onDeleteForGood={askForGood}
@@ -7949,7 +7975,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
           // deliverables — the Campaign does. Requiring both meant a campaign project
           // opened Hand off onto the empty project-node placeholder.
           <PublishView
-            document={activeDocument}
+            document={goingOut!}
             format={activeFormat}
             project={activeProject}
             onChangeProject={changeProject}

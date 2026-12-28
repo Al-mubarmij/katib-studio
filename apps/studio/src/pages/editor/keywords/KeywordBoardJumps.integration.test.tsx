@@ -12,6 +12,7 @@ import {
 import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
 import { createBrowserStorage } from '@/shared/persistence/studioStorage'
 import { lazyViewReady } from '@/testLazyReady'
+import { summarise } from '@/shared/persistence/librarySummaries'
 import { EditorPage } from '../EditorPage'
 
 /**
@@ -36,17 +37,7 @@ declare global {
 class MemoryDocuments implements DocumentRepository {
   readonly docs = new Map<string, StudioDocument>()
   list(): Promise<DocumentSummary[]> {
-    return Promise.resolve(
-      [...this.docs.values()].map((doc) => ({
-        id: doc.id,
-        title: doc.title,
-        formatId: doc.formatId,
-        status: doc.status,
-        updatedAt: doc.updatedAt,
-        wordCount: 0,
-        projectId: doc.projectId,
-      })),
-    )
+    return Promise.resolve([...this.docs.values()].map(summarise))
   }
   get(id: string): Promise<StudioDocument | undefined> {
     return Promise.resolve(this.docs.get(id))
@@ -251,21 +242,23 @@ describe('the Keywords board on the real page (ADR 0229)', () => {
     expect(located?.textContent).toBe('Subject')
   })
 
-  it('takes a passage row to that source’s own page, in that source’s document', async () => {
+  it('takes a passage row to that source’s own page, from the document that is open', async () => {
     await openTheJob()
     await openTheBoard()
 
     act(() => placeRow('Go to this passage: Launch email · Interview 1 · “price”').click())
     await settle()
 
-    expect(studio().activeDocument?.id).toBe('email')
+    // The materials are the project's, so no other document is opened for one (ADR 0259).
+    expect(studio().activeDocument?.id).toBe('message')
     // The source's own page is what the middle is showing, with its own list of the
     // words on it (ADR 0228) — the board hands over rather than repeating that reading.
     expect(manuscriptShowing()).toBe(false)
     // The page is fetched the first time a material opens (ADR 0129's budget).
     await lazyViewReady(() => host, '.mr-view')
     expect(host?.querySelector('.mr-view')).toBeTruthy()
-    expect(host?.textContent).toContain('1 keyword in this source')
+    // The mark is the closed document's, read a moment after the page opens.
+    await vi.waitFor(() => expect(host?.textContent).toContain('1 keyword in this source'))
   })
 
   it('stays put for a row in the document already open', async () => {

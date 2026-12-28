@@ -394,6 +394,12 @@
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+/* One on another page is named with it, and is not cut before its own name. */
+.mr-section-link__open--elsewhere {
+  max-inline-size: none;
+  white-space: normal;
+  text-align: start;
+}
 .mr-section-link__open:hover {
   color: var(--w-ink-primary);
 }

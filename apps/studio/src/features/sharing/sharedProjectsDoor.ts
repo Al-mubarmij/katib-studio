@@ -118,6 +118,7 @@ export function withSharedProjects(own: StudioStorage, load: LoadSharedProjectsD
       moveSection: (documentId, sectionId, before) => shared?.live.moveSection(documentId, sectionId, before) ?? false,
       manuscript: (documentId) => shared?.live.manuscript(documentId) ?? null,
       read: (documentId) => shared?.live.read(documentId) ?? null,
+      readProject: (projectId) => shared?.live.readProject(projectId) ?? null,
       subscribe: (listener) => {
         listeners.add(listener)
         return () => {

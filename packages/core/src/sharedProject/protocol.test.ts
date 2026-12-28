@@ -272,6 +272,8 @@ const SPOKEN: readonly { readonly protocol: number; readonly schemaVersion: numb
   // Which steps were made with the connection down, and the page kept when they took out
   // somebody else's words (C9-1, ADR 0259).
   { protocol: 7, schemaVersion: 3, schema: 'c2c4f9b5865234c1a409e9ed79eaee03593a3c5e811947e0b6c578d93056c6e6', wire: 'afe515915949e0b2ba3c20f237cff65b79172742428a26fcdb653c8e1f803892' },
+  // The same shape; a link names a material of the project, whichever page stores it (C9-2, ADR 0259).
+  { protocol: 8, schemaVersion: 3, schema: 'c2c4f9b5865234c1a409e9ed79eaee03593a3c5e811947e0b6c578d93056c6e6', wire: 'afe515915949e0b2ba3c20f237cff65b79172742428a26fcdb653c8e1f803892' },
 ]
 
 describe('the protocol (G-1): a change to the schema or a frame is a new protocol', () => {
@@ -326,10 +328,10 @@ describe('the protocol (G-1): a change to the schema or a frame is a new protoco
     expect(protocolAnswer(null)).toBe(protocolAnswer('1'))
     expect(protocolAnswer('1')).toBe('update-required')
     // And from 5 (S-17) a studio that cannot read a suggestion is told to update.
-    // and from 6 (VD-18) one that would drop which Arabic a paragraph is in. A studio on 6 is
-    // served beside 7 (C9-1): it only says nothing of its offline steps, and is told nothing.
-    expect(protocolAnswer('6')).toBe('serve')
-    expect(MIN_SHARED_PROJECT_PROTOCOL).toBe(6)
+    // and from 6 (VD-18) one that would drop which Arabic a paragraph is in, and from 8 (C9-2) one
+    // that shows a link to a material another page stores as one whose material is gone.
+    expect(MIN_SHARED_PROJECT_PROTOCOL).toBe(8)
+    expect(protocolAnswer('7')).toBe('update-required')
     expect(protocolAnswer('4')).toBe('update-required')
     expect(protocolAnswer('5')).toBe('update-required')
     expect(protocolAnswer(String(MIN_SHARED_PROJECT_PROTOCOL - 1))).toBe('update-required')

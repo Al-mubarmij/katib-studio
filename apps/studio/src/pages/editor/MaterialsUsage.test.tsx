@@ -154,7 +154,7 @@ describe('Used or Unused is the tree row\'s note, not a second line in the pane 
   it('keeps the pane\'s header to the material\'s name and its acts, with no list and no filter', async () => {
     await openScript()
     act(() => void studio().addMaterial())
-    const material = studio().activeDocument!.materials![0]!
+    const material = studio().projectMaterials[0]!
     act(() => {
       bridge?.readBeside?.(material.id)
     })
@@ -174,7 +174,7 @@ describe('the tree\'s material child rows carry the SAME mark (ADR 0040 second a
     act(() => void studio().addMaterial())
     // The branch's own click reveals its child rows.
     browserClick(treeRow('Materials'))
-    const material = studio().activeDocument!.materials![0]!
+    const material = studio().projectMaterials[0]!
     act(() => studio().linkMaterial(material.id, studio().activeDocument!.sections[0]!.id))
 
     const notes = all('.pt-row .pt-note').map((el) => el.textContent)

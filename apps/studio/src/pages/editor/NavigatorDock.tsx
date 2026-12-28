@@ -136,6 +136,8 @@ interface NavigatorDockProps {
 
   // Cuts (removed sections, kept so nothing is lost)
   cuts: Cut[]
+  /** One of them to show, asked for from Find in project. */
+  shownCut?: { id: string } | null
   /** Put a cut back; why it could not come back, for its row in the tray, or null. */
   onRestoreCut: (cutId: string) => string | null
 }
@@ -257,6 +259,7 @@ export function NavigatorDock({
   addMaterialMenu,
   renaming,
   cuts,
+  shownCut,
   onRestoreCut,
 }: NavigatorDockProps) {
   const tree = (
@@ -329,7 +332,7 @@ export function NavigatorDock({
             onClose={() => onClosePanel(panel)}
           >
             <Suspense fallback={null}>
-              <CutsTab cuts={cuts} onRestore={onRestoreCut} />
+              <CutsTab cuts={cuts} shown={shownCut} onRestore={onRestoreCut} />
             </Suspense>
           </DockSection>
         ))}

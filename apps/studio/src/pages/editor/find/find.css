@@ -144,6 +144,12 @@ button.fp-row__go {
   display: block;
 }
 
+.fp-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--w-space-2);
+}
+
 .fp-title,
 .fp-words {
   margin-block: 0 var(--w-space-3);
@@ -224,6 +230,20 @@ button.fp-row__go {
 .fp-phone-go:focus-visible {
   outline: 2px solid var(--w-focus-ring);
   outline-offset: -2px;
+}
+
+/* A cut, whole, as its page's own Cuts shows it. */
+.fp-phone-cut {
+  padding-inline: var(--w-gutter-phone);
+  font-family: var(--w-font-reading);
+  font-size: var(--w-text-body);
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.fp-phone-cut > p {
+  margin-block: 0 var(--w-space-4);
+  text-align: start;
+  white-space: pre-line;
 }
 
 /* ---- press states (ADR 0146; census: app/pressStates.test.ts) ----------- */

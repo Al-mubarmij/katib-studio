@@ -67,6 +67,9 @@ import { useLongPress } from '@/shared/phone/useLongPress'
 import { DocumentNameField } from '../DocumentNameField'
 import { KeywordField } from '../KeywordField'
 import {
+  inPage,
+  linkState,
+  markState,
   materialEditable,
   MaterialPage,
   useReaderState,
@@ -77,6 +80,7 @@ import {
   type PhoneMaterialSeam,
   type ReaderState,
 } from './MaterialReader'
+import { withEveryPage, type PageOf } from './everyPage'
 import { fileFacts } from './fileFacts'
 import { materialName } from './materialName'
 import { materialRows } from './PaneSwitch'
@@ -400,11 +404,11 @@ function PhonePage({ reader, state, idPrefix }: { reader: MaterialReaderProps; s
 
 /* ---- a material's own page (mocks 63, 63b) ----------------------------------------------- */
 
-type PhonePageProps = MaterialViewProps & { phone: PhoneMaterialSeam }
+type PhonePageProps = MaterialViewProps & { phone: PhoneMaterialSeam; pageOf: PageOf }
 
 /** Drawn by the editor page in the desk page's place, with the desk page's own props. */
 export function PhoneMaterialPage(props: MaterialViewProps) {
-  return props.phone ? <MaterialScreen {...props} phone={props.phone} /> : null
+  return props.phone ? <MaterialScreen {...withEveryPage(props)} phone={props.phone} /> : null
 }
 
 function MaterialScreen(props: PhonePageProps) {
@@ -677,6 +681,7 @@ function SourcesSheet({
         <LinkRows
           links={page.passageLinks}
           documentWord={page.documentWord}
+          pageOf={page.pageOf}
           limit={limit}
           selection={state.selection}
           onJump={(link) => {
@@ -692,6 +697,7 @@ function SourcesSheet({
         />
         <SectionRows
           links={page.sectionLinks ?? []}
+          pageOf={page.pageOf}
           limit={limit}
           onJump={(sectionId) => {
             onClose()
@@ -873,14 +879,6 @@ function useDragToMove(move: (delta: number) => boolean): (event: ReactPointerEv
   }
 }
 
-/** A marked passage's state, in the desk's words: Attached or Detached, and "Linked to the
- *  script" when the writing links the same words. */
-function markState(passage: MarkedPassage, links: readonly MaterialPassageLink[], documentWord: string): string {
-  const state = passage.material.state === 'attached' ? 'Attached' : 'Detached'
-  const linked = links.some((link) => link.material.start === passage.material.start && link.material.end === passage.material.end)
-  return linked ? `${state} · Linked to the ${documentWord}` : state
-}
-
 /**
  * The passages marked in this source, by keyword as the desk groups them: under each keyword a
  * row per passage, its words (two lines, then cut) and its state. A tap is "Go to the words":
@@ -892,7 +890,7 @@ function MarkedRows({
   limit,
   onGo,
 }: {
-  reader: MaterialReaderProps
+  reader: MaterialReaderProps & { pageOf: PageOf }
   limit: string | null
   onGo: (passage: MarkedPassage) => void
 }) {
@@ -932,7 +930,7 @@ function MarkedRows({
                 key={passage.id}
                 title={`“${passage.material.quote}”`}
                 titleWraps
-                detail={markState(passage, passageLinks, documentWord)}
+                detail={markState(passage, passageLinks, documentWord, reader.pageOf)}
                 onPress={attached ? () => onGo(passage) : undefined}
                 trailing={<MoreButton place="row" items={items} label={`More actions for “${passage.material.quote}”`} hint="More actions" />}
               />
@@ -944,17 +942,10 @@ function MarkedRows({
   )
 }
 
-/** The link's two ends' states, in the desk's words ("Source attached · Script attached"). */
-function linkState(link: MaterialPassageLink, documentWord: string): string {
-  const Word = documentWord.charAt(0).toLocaleUpperCase() + documentWord.slice(1)
-  const source = link.material.state === 'attached' ? 'Source attached' : 'Source detached'
-  const writing = link.manuscript.state === 'attached' ? `${Word} attached` : `${Word} detached`
-  return `${source} · ${writing}`
-}
-
 function LinkRows({
   links,
   documentWord,
+  pageOf,
   limit,
   selection,
   onJump,
@@ -963,6 +954,7 @@ function LinkRows({
 }: {
   links: readonly MaterialPassageLink[]
   documentWord: string
+  pageOf: PageOf
   limit: string | null
   selection: PageSelection | null
   onJump: (link: MaterialPassageLink) => void
@@ -999,9 +991,9 @@ function LinkRows({
               <button type="button" className="phone-item__main phone-material-link__main" onClick={() => onJump(link)}>
                 <span className="phone-material-link__label">In this source</span>
                 <Bidi className="phone-material-link__quote">“{link.material.quote}”</Bidi>
-                <span className="phone-material-link__label">In the {documentWord}</span>
+                <span className="phone-material-link__label">{inPage(pageOf(link.id), documentWord)}</span>
                 <Bidi className="phone-material-link__quote">“{link.manuscript.quote}”</Bidi>
-                <span className="phone-material-link__state">{linkState(link, documentWord)}</span>
+                <span className="phone-material-link__state">{linkState(link, pageOf(link.id) ? 'page' : documentWord)}</span>
               </button>
               <span className="phone-item__trailing">
                 <MoreButton place="row" items={items} label={`More actions for “${link.material.quote}”`} hint="More actions" />
@@ -1016,11 +1008,13 @@ function LinkRows({
 
 function SectionRows({
   links,
+  pageOf,
   limit,
   onJump,
   onUnlink,
 }: {
   links: readonly { linkId: string; sectionId: string; title: string }[]
+  pageOf: PageOf
   limit: string | null
   onJump: (sectionId: string) => void
   onUnlink: (linkId: string) => void
@@ -1036,6 +1030,7 @@ function SectionRows({
           <ListRow
             key={link.linkId}
             title={link.title}
+            detail={pageOf(link.linkId)}
             onPress={() => onJump(link.sectionId)}
             trailing={
               <MoreButton
@@ -1059,7 +1054,7 @@ type PhoneBesideProps = ReadBesidePaneProps & { phone: PhoneBesideSeam }
 /** Drawn by the editor page in the desk pane's place, with the desk pane's own props; up only
  *  while the document's page shows and no other sheet is. */
 export function PhoneMaterialBeside(props: ReadBesidePaneProps) {
-  return props.phone?.shown ? <BesideScreen {...props} phone={props.phone} /> : null
+  return props.phone?.shown ? <BesideScreen {...(props.material ? withEveryPage({ ...props, material: props.material }) : props)} phone={props.phone} /> : null
 }
 
 function BesideScreen(props: PhoneBesideProps) {

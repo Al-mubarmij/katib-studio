@@ -223,7 +223,7 @@ test.describe('the rest, on the phone’s own window', () => {
       await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
       await page.locator('.phone-document-bar').getByRole('button', { name: /^Back to/ }).tap()
       await page.locator('.phone-project-screen .phone-item').filter({ hasText: 'Materials' }).locator('.phone-item__main').tap()
-      await line(page.locator('.phone-materials'), words.material).locator('.phone-item__main').tap()
+      await line(page.locator('.phone-materials'), words.material).locator('.phone-item__main').first().tap()
       await expect(page.locator('.phone-material .mr-page')).toBeVisible()
       await selectWordsIn(page, '.phone-material .mr-page', phrase)
       await page.getByRole('button', { name: 'Insert into the writing' }).tap()

@@ -39,6 +39,9 @@ export function summarise(doc: StudioDocument): DocumentSummary {
     // Carried for the same reason: the project tree says how much of each page is approved.
     // And which pages have a question in them, for Catch up to read (ADR 0259 point 7).
     ...(doc.comments?.length ? { approved: partsApproved(doc), asks: asksSomething(doc) } : {}),
+    // And which pages the project's materials are read from, and what each is used in (ADR 0259 point 2).
+    ...(doc.materials?.length ? { keepsMaterials: true as const } : {}),
+    ...(doc.links?.length || doc.passageLinks?.length || doc.markedPassages?.length || doc.comments?.some(({ material }) => material) ? { namesMaterials: true as const } : {}),
   }
 }
 

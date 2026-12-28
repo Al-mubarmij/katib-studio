@@ -3,8 +3,6 @@ import {
   addHeldBeat,
   addPromiseSetup,
   addRangeComment,
-  addMaterial,
-  addMaterialPassageLink,
   createBreathMark,
   createDoNotTranslate,
   createPronunciationAnchor,
@@ -15,6 +13,7 @@ import {
   withTranslatorNotes,
   type StudioDocument,
 } from './document'
+import { addMaterial, addMaterialPassageLink } from './materialActs'
 import { deliverablesOf } from './documentDeliverables'
 import { linkMaterialToSection, documentLinks } from './lineage'
 import { translationStaleness } from './translations'

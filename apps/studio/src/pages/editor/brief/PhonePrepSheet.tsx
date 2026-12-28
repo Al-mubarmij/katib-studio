@@ -58,7 +58,7 @@ export function PhonePrepSheet({ back, ...props }: PrepSheetProps & { back: TopB
         </div>
       )),
     materials: () =>
-      sheet.materials.map(({ material, documentId, sources, passages }) => {
+      sheet.materials.map(({ material, sources, passages }) => {
         const kind = kindOf(material)
         const key = `material:${material.id}`
         const title = material.title.trim() || words.untitledMaterial
@@ -70,7 +70,7 @@ export function PhonePrepSheet({ back, ...props }: PrepSheetProps & { back: TopB
               titleWraps
               detail={facts(title, [...(kind ? [kind] : []), ...sources].join(' · '))}
               {...at(key)}
-              onPress={() => seam.onOpenMaterial(documentId, material.id, key)}
+              onPress={() => seam.onOpenMaterial(material.id, key)}
             />
             {passages.map(({ id, quote, keywords }) => (
               <ListRow
@@ -80,7 +80,7 @@ export function PhonePrepSheet({ back, ...props }: PrepSheetProps & { back: TopB
                 titleWraps
                 detail={facts(quote, keywords.join(' · '))}
                 {...at(`passage:${id}`)}
-                onPress={() => seam.onOpenMaterial(documentId, material.id, `passage:${id}`)}
+                onPress={() => seam.onOpenMaterial(material.id, `passage:${id}`)}
               />
             ))}
           </PlainList>

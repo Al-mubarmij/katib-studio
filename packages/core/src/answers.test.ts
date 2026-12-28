@@ -168,7 +168,7 @@ describe('a copy of the page', () => {
     const copy = duplicateDocument(answered, { id: 'copy', now: DAY, title: 'Copy', sectionId: () => `n${(made += 1)}`, ownedId: () => `m${(made += 1)}` } as never)
     expect(approvedOf(copy)).toEqual([2, 2])
     expect(copy.comments![0]!.verdict!.covers[0]!.id).toBe(copy.sections[0]!.id)
-    expect(answersToPicture(copy, copy.materials![0]!)).toMatchObject([{ is: 'approved', comment: { author: NOURA } }])
+    expect(answersToPicture(copy, doc.materials![0]!)).toMatchObject([{ is: 'approved', comment: { author: NOURA } }])
   })
 
   it('a picture replaced by another is not the one approved', () => {

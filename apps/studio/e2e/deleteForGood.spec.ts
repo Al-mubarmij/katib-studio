@@ -112,6 +112,7 @@ for (const language of ['en', 'ar'] as const) {
     test('leaves a second tab of the project, with a page typed in and not saved', async ({ context, page }) => {
       await writeOwnProject(page, language)
       await page.locator('.project-card', { hasText: words.project }).locator('.project-open').click()
+      await expect(writing(page)).toContainText(words.quote)
       const other = await context.newPage()
       await openLibrary(other)
       await other.locator('.project-card', { hasText: words.project }).locator('.project-open').click()

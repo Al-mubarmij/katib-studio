@@ -12,7 +12,7 @@ export interface PrepFrom {
   /** Every document of the project, in its order, as far as they have been read. */
   documents: readonly TermRenameInput[]
   names: readonly LexiconEntry[]
-  project: Pick<Project, 'title' | 'metadata'> | null
+  project: (Pick<Project, 'title' | 'metadata'> & Partial<Pick<Project, 'sharedMaterials'>>) | null
 }
 
 /** What a material is, in a language; nothing where the writer has not said. */
@@ -34,7 +34,7 @@ export function prepFileOf({ profile, brief, documents, names, project }: PrepFr
   return {
     // The title goes out with its numbers as the project chose, as every file's does (VD-19).
     title: any ? inShownNumerals({ ...any, title }, outgoingOf(project).numerals).title : title,
-    sheet: prepSheet({ fields: profile.fields, brief, documents, names, words }),
+    sheet: prepSheet({ fields: profile.fields, brief, documents, shared: project?.sharedMaterials, names, words }),
     parts: profile.prepSheet,
     words,
     kindOf: ({ kind }) => kindIn(kind, words.language.code),

@@ -86,8 +86,8 @@ describe('an episode started from the template', () => {
     expect(intro.marks).toHaveLength(1)
     expect(doc.heldBeats![0]).toMatchObject({ sectionId: intro.id, seconds: 10 })
     expect(doc.breathMarks![0]).toMatchObject({ sectionId: intro.id, position: 4 })
-    expect(doc.materials!.map(({ title }) => title)).toEqual(['Bible'])
-    expect(doc.links![0]).toMatchObject({ sectionId: intro.id, materialId: doc.materials![0]!.id })
+    expect(doc.materials ?? []).toEqual([])
+    expect(doc.links![0]).toMatchObject({ sectionId: intro.id, materialId: 'm' })
     expect('comments' in doc).toBe(false)
   })
 
@@ -116,7 +116,7 @@ describe('an episode started from an idea', () => {
     expect(doc.fromIdea).toBe('one')
     expect(doc.passageLinks).toHaveLength(1)
     expect(doc.passageLinks![0]!.manuscript).toMatchObject({ sectionId: doc.sections[1]!.id, quote: 'who' })
-    expect(doc.passageLinks![0]!.material.materialId).toBe(doc.materials![0]!.id)
+    expect(doc.passageLinks![0]!.material.materialId).toBe('m')
     expect(ideas).toEqual(before)
   })
 

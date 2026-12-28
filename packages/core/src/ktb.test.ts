@@ -18,12 +18,12 @@ import {
   createShotRow,
   editScreenNote,
   editShotRow,
-  markPassage,
   withDeliverables,
   withStatus,
   type MaterialItem,
   type Section,
 } from './document'
+import { markPassage } from './materialActs'
 import { withAnswer } from './answers'
 import { withQuestion } from './catchUp'
 import { insertPassageIntoSection } from './exactQuotes'
@@ -125,8 +125,8 @@ function makeBundle(): KtbBundle {
 }
 
 describe('constants', () => {
-  it('exposes the v1 format version, mime, and extension', () => {
-    expect(KTB_FORMAT_VERSION).toBe(1)
+  it('exposes the newest format version, mime, and extension', () => {
+    expect(KTB_FORMAT_VERSION).toBe(2)
     expect(KTB_MIME).toBe('application/vnd.katib.project+json')
     expect(KTB_EXTENSION).toBe('.ktb')
   })
@@ -465,8 +465,8 @@ describe('parseKtb validation', () => {
   })
 
   it('throws KtbFormatError on an unknown future version (does not silently accept)', () => {
-    const text = JSON.stringify({ ktbFormatVersion: 2, project: {}, documents: [] })
-    expect(() => parseKtb(text)).toThrow(KtbFormatError)
+    const text = JSON.stringify({ ktbFormatVersion: 3, project: {}, documents: [] })
+    expect(() => parseKtb(text)).toThrow(/reads up to version 2, but the file says 3/)
   })
 
   it('throws KtbFormatError when the project is missing', () => {

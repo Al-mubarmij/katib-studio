@@ -2477,6 +2477,10 @@ export function createSharedProjectsDoor(
         return true
       },
       manuscript: binding,
+      readProject(projectId) {
+        const held = holderOfProject(projectId)
+        return held ? projectOf(held) : null
+      },
       read(documentId) {
         const held = holderOfId(documentId)
         return held ? read(held, documentId) : null

@@ -66,7 +66,7 @@ The item ADR 0023 logged as deferred, in those words, and ADR 0029 sequenced her
 - **The hook**, when one is written, as the new document's FIRST beat, under the target Format's OWN opening slot — role and label together. "Cold open" is the Short Format's word (ADR 0002), and calling the beat "Hook" printed "COLD OPEN Hook" over the hook text and "Hook" again over the marked section, which is the duplication ADR 0026 refused in the outline. A short with no hook written gets no empty beat, which is why the no-hook duration is exact.
 - **The title, the cover line and the caption** into the new document's own PACKAGING (ADR 0024) — the title as its chosen title candidate, the cover line as its chosen thumbnail-text candidate, the caption as its description. Each lands in the field of the same name and the same meaning, which is R9's own reason for adding the two fields in the first place.
 
-**What does not travel, deliberately:** the script's brief (it is the JOB's, and the new document is in the same job, so it already has it — §1), its comments, its research links, its held beats, its cuts and its versions. A promotion is not a duplicate — `duplicateDocument` is that, a different act with a different ancestry — and copying an anchored record onto words in a different document would make anchors pointing at nothing.
+**What does not travel, deliberately:** the script's brief (it is the JOB's, and the new document is in the same job, so it already has it — §1), its comments, its links to the job's materials, its held beats, its cuts and its versions. A promotion is not a duplicate — `duplicateDocument` is that, a different act with a different ancestry — and copying an anchored record onto words in a different document would make anchors pointing at nothing.
 
 **Nothing is removed.** The marked short stays marked, its plan stays written, and the script is not touched at all.
 
@@ -85,7 +85,7 @@ The item ADR 0023 logged as deferred, in those words, and ADR 0029 sequenced her
 ## Not included, deliberately
 
 - **Project-level Packaging.** ADR 0029 answered it and the answer is no. This does not re-open it.
-- **Project-shared Materials.** Still an open owner question, untouched.
+- **Project-shared Materials.** Decided and built since by ADR 0259 point 4, by this ADR's own read-time rule and without its lift: an older material is read as the project's from the page that stores it, and the first write does not move it.
 - **A second brief anywhere.** A document cannot have its own brief that differs from the job's; the field on disk is inert residue, not a per-document override.
 - **Keeping a promoted Short in step with its section.** Refused above, with the reason.
 - **Any other project type gaining `documentNodes` or a `job`-scoped item.** Both fields exist; only the Long-video and tutorial types declare them.

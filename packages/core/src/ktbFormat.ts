@@ -19,8 +19,9 @@ import type { DocTakes } from './takes'
 import type { DocumentVersion } from './version'
 import type { Lineage } from './lineage'
 
-/** The only `.ktb` format version this build reads/writes. v2 (ZIP) is a later step. */
-export const KTB_FORMAT_VERSION = 1
+/** The newest `.ktb` format this build reads. 2 is a file with a link across pages (`materialsInAFile.ts`);
+ *  every other file says 1. */
+export const KTB_FORMAT_VERSION = 2
 /** The v1 (single-JSON) media type. v2 will be `application/vnd.katib.project+zip`. */
 export const KTB_MIME = 'application/vnd.katib.project+json'
 /** The file extension for a saved project. */
@@ -65,7 +66,7 @@ export interface KtbMaterialFile {
  * history travels inside the file). `materials` is the project-shared bag.
  */
 export interface KtbBundle {
-  ktbFormatVersion: 1
+  ktbFormatVersion: 1 | 2
   app: 'katib-studio'
   /** The Katib version that wrote the file — informational; carried through untouched. */
   appVersion: string

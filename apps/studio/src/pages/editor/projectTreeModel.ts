@@ -394,6 +394,8 @@ export const documentNodeId = (docId: string): string => `doc:${docId}`
 const groupId = (docId: string, group: string): string => `doc:${docId}/${group}`
 /** The Deliverables node of one document — now a per-document group (ADR 0037 §2). */
 export const deliverablesNodeId = (docId: string): string => groupId(docId, 'deliverables')
+/** The row of what was cut from one document, and a phone's list of it. */
+export const cutsNodeId = (docId: string): string => groupId(docId, 'cuts')
 
 /** UI wording for the per-document groups. `reel` stays the code id; the label doesn't. */
 const GROUP_LABELS = {

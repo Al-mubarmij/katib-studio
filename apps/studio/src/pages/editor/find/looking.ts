@@ -61,21 +61,23 @@ export const withTick = (ticks: Ticks, places: readonly Place[], ticked: boolean
   return { ...ticks, except }
 }
 
-/** Looks in every page, and again when one of them changes. */
-export function useSearch(projectId: string | null, finder: Finder | null, pages: readonly StudioDocument[], others: readonly Searched[]) {
+/** Looks in every page, with what is listed before and after them, and again when one of them changes.
+ *  What takes time to read is a function, read in its turn. */
+export function useSearch(projectId: string | null, finder: Finder | null, pages: readonly StudioDocument[], before: readonly Searched[], after: readonly (Searched | (() => Searched))[]) {
   useEffect(() => {
     if (!finder) {
       if (looking(projectId).found) look(projectId, { found: null })
       return
     }
     const places: Place[] = []
-    const all = [...others, ...pages]
+    const all = [...before, ...pages, ...after]
     let next = 0
     let waits: ReturnType<typeof setTimeout>
     const slice = () => {
       const until = performance.now() + SLICE_MS
       while (next < all.length && places.length < MOST && performance.now() < until) {
-        const one = all[next++]!
+        const at = all[next++]!
+        const one = typeof at === 'function' ? at() : at
         places.push(...('texts' in one ? placesIn(one, finder, null, MOST - places.length) : placesIn(searchedPage(one), finder, formatFor(one.formatId), MOST - places.length)))
       }
       if (next < all.length && places.length < MOST) waits = setTimeout(slice)
@@ -83,7 +85,7 @@ export function useSearch(projectId: string | null, finder: Finder | null, pages
     }
     waits = setTimeout(slice)
     return () => clearTimeout(waits)
-  }, [projectId, finder, pages, others])
+  }, [projectId, finder, pages, before, after])
 }
 
 /** What of these changes is in a picture or a film. */

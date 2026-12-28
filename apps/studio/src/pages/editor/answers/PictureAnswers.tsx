@@ -6,21 +6,27 @@
 import { useEffect, useState } from 'react'
 import type { MaterialItem } from '@katib/core'
 import { alreadyApproved, answersToPicture } from '@katib/core/answers'
+import { isPicture } from '@katib/core/pictures'
 import { Bidi } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { useType } from '../typeParts'
 import { AnswerActs } from './AnswerActs'
-import { answeredWhen, giveAnswer, pictureOf } from './answering'
+import { useNamedElsewhere } from '../materials/everywhere'
+import { answeredWhen, giveAnswer } from './answering'
 import { STANDS } from './SectionAnswers'
 import './answers.css'
 
 export function PictureAnswers({ material }: { material: MaterialItem }) {
   const studio = useStudio()
-  const { activeDocument: page, liveRole, liveMe } = studio
+  const { activeDocument: open, liveRole, liveMe } = studio
   const acts = useType()?.acts
-  const picture = page && pictureOf(page, material.id)
-  const src = usePicture(picture ?? null)
-  if (!page || !picture || !acts) return null
+  const picture = isPicture(material) ? material : null
+  const src = usePicture(picture)
+  const elsewhere = useNamedElsewhere(picture !== null, studio)
+  if (!open || !picture || !acts) return null
+  // What was said of it on any page: a page sent to approve keeps the answer on the page it went with.
+  const said = [open, ...(elsewhere ?? [])].flatMap(({ comments = [] }) => comments.filter((one) => one.material?.materialId === picture.id))
+  const page = { ...open, materials: [picture], comments: said }
   const answers = answersToPicture(page, picture)
   const on = { materialId: picture.id }
   return (

@@ -34,6 +34,7 @@ const ASKS = /\buseWrites\(|\bwritesUnder\(|\broleLimit\(|\bcommentChangeLimit\(
 
 /** Files that take a change and draw no control for it: who greys it instead. */
 const GREYED_BY_ITS_CALLER: Record<string, string> = {
+  'pages/editor/find/cuts.ts': 'what is done with a cut that was found; FindFacts.tsx and PhoneFind.tsx draw the button',
   'pages/editor/motifUses.ts': 'the hooks behind a motif’s fields; motifsGroup.tsx and phoneMotifs.tsx draw them',
   'pages/editor/podcast/show.ts': 'the season’s acts; the table, the facts and the phone’s screens draw them',
   'pages/editor/podcast/useRun.ts': 'the run of show’s acts; the table and the phone’s sheet draw them',

@@ -1211,7 +1211,8 @@ function parseMaterial(material: unknown, materialPath: string): MaterialItem {
   return migrateLegacyMaterial(legacy as unknown as MaterialItem & LegacyMaterialFields)
 }
 
-function parseVersionSnapshot(value: unknown, path: string, expectedDocumentId: string): StudioDocument {
+/** `elsewhere` is every material of a format 2 file; a file of format 1 has a page's links end on the page. */
+function parseVersionSnapshot(value: unknown, path: string, expectedDocumentId: string, elsewhere: readonly MaterialItem[] = []): StudioDocument {
   if (!isPlainObject(value)) invalidArchiveField(path)
   const id = requiredString(value.id, `${path}.id`)
   if (id !== expectedDocumentId) invalidArchiveField(`${path}.id`)
@@ -1318,17 +1319,18 @@ function parseVersionSnapshot(value: unknown, path: string, expectedDocumentId: 
       }
     })
   }
+  const reach = [...(snapshot.materials ?? []), ...elsewhere.filter(({ id }) => !snapshot.materials?.some((own) => own.id === id))]
   const passageLinks = parsePassageLinks(
     value.passageLinks,
     `${path}.passageLinks`,
     snapshot.sections,
-    snapshot.materials ?? [],
+    reach,
   )
   if (passageLinks !== undefined && passageLinks.length > 0) snapshot.passageLinks = passageLinks
   const markedPassages = parseMarkedPassages(
     value.markedPassages,
     `${path}.markedPassages`,
-    snapshot.materials ?? [],
+    reach,
   )
   if (markedPassages !== undefined && markedPassages.length > 0) snapshot.markedPassages = markedPassages
   if (value.promises !== undefined) {
@@ -1495,7 +1497,7 @@ function parseVersionSnapshot(value: unknown, path: string, expectedDocumentId: 
   for (const link of snapshot.links ?? []) {
     if (
       linkIds.has(link.id) ||
-      !materialIds.has(link.materialId) ||
+      !reach.some(({ id }) => id === link.materialId) ||
       !sectionIds.has(link.sectionId)
     ) {
       invalidArchiveField(`${path}.links`)
@@ -1522,7 +1524,7 @@ function parseVersionSnapshot(value: unknown, path: string, expectedDocumentId: 
   }
   if (rangeCommentIntegrity(snapshot).length > 0) invalidArchiveField(`${path}.comments`)
   if (breathMarkIntegrity(snapshot).length > 0) invalidArchiveField(`${path}.breathMarks`)
-  if (materialPassageLinkIntegrity(snapshot).length > 0) invalidArchiveField(`${path}.passageLinks`)
+  if (materialPassageLinkIntegrity({ ...snapshot, materials: reach }).length > 0) invalidArchiveField(`${path}.passageLinks`)
   return snapshot
 }
 
@@ -1821,15 +1823,15 @@ export function validateKtbAggregate(bundle: KtbBundle): KtbBundle {
     } else delete project.deletedMaterials
   }
 
+  const elsewhere = bundle.ktbFormatVersion === 2 ? acrossPages([project.sharedMaterials, ...bundle.documents.map((document) => document?.materials)]) : []
   const documentIds = new Set<string>()
   const sectionIds = new Set<string>()
   const sectionIdsByDocument = new Map<string, Set<string>>()
-  const materialIdsByDocument = new Map<string, Set<string>>()
   const materialsByDocument = new Map<string, Map<string, MaterialItem>>()
   for (let index = 0; index < bundle.documents.length; index += 1) {
     const raw = bundle.documents[index]
     if (!raw || typeof raw.id !== 'string') invalidArchiveField(`documents[${index}]`)
-    const document = parseVersionSnapshot(raw, `documents[${index}]`, raw.id)
+    const document = parseVersionSnapshot(raw, `documents[${index}]`, raw.id, elsewhere)
     bundle.documents[index] = document
     if (documentIds.has(document.id)) invalidArchiveField(`documents[${index}].id`)
     documentIds.add(document.id)
@@ -1844,8 +1846,7 @@ export function validateKtbAggregate(bundle: KtbBundle): KtbBundle {
       claim(section.id, `documents[${index}].sections`)
     }
     sectionIdsByDocument.set(document.id, new Set(document.sections.map((section) => section.id)))
-    materialIdsByDocument.set(document.id, new Set((document.materials ?? []).map((material) => material.id)))
-    materialsByDocument.set(document.id, new Map((document.materials ?? []).map((material) => [material.id, material])))
+    materialsByDocument.set(document.id, new Map([...elsewhere, ...(document.materials ?? [])].map((material) => [material.id, material])))
     for (const material of document.materials ?? []) claim(material.id, `documents[${index}].materials`)
     for (const link of document.links ?? []) claimLineageIdentity(document.id, link, `documents[${index}].links`)
     for (const promise of document.promises ?? []) claim(promise.id, `documents[${index}].promises`)
@@ -1962,7 +1963,7 @@ export function validateKtbAggregate(bundle: KtbBundle): KtbBundle {
         claimBreathMarkIdentity(docId, mark, `cuts.${docId}.breathMarks`)
       }
       for (const link of cut.links ?? []) {
-        if (link.sectionId !== cut.section.id || !materialIdsByDocument.get(docId)?.has(link.materialId) || cutLinkIds.has(link.id)) invalidArchiveField(`cuts.${docId}.links`)
+        if (link.sectionId !== cut.section.id || !materialsByDocument.get(docId)?.has(link.materialId) || cutLinkIds.has(link.id)) invalidArchiveField(`cuts.${docId}.links`)
         cutLinkIds.add(link.id)
         claimLineageIdentity(docId, link, `cuts.${docId}.links`)
       }
@@ -2009,8 +2010,8 @@ export function validateKtbAggregate(bundle: KtbBundle): KtbBundle {
         if (link.manuscript.sectionId !== cut.section.id) invalidArchiveField(`cuts.${docId}.passageLinks.manuscript.sectionId`)
         // A detached source end may outlive its material (ADR 0244 §6): removing a
         // material detaches the links a Cut holds to it, the same as the live document's.
-        const sourceGone = link.material.state === 'detached' && !materialIdsByDocument.get(docId)?.has(link.material.materialId)
-        if (!sourceGone && !materialIdsByDocument.get(docId)?.has(link.material.materialId)) invalidArchiveField(`cuts.${docId}.passageLinks.material.materialId`)
+        const sourceGone = link.material.state === 'detached' && !materialsByDocument.get(docId)?.has(link.material.materialId)
+        if (!sourceGone && !materialsByDocument.get(docId)?.has(link.material.materialId)) invalidArchiveField(`cuts.${docId}.passageLinks.material.materialId`)
         const materialText = materialsByDocument.get(docId)?.get(link.material.materialId)?.body
         if (
           (materialText === undefined && !sourceGone) || durableTextRangeIntegrity(link.material, materialText).length > 0 ||
@@ -2051,8 +2052,12 @@ export function validateKtbAggregate(bundle: KtbBundle): KtbBundle {
   return gone ? withoutMaterials(bundle, gone) : bundle
 }
 
+/** Every material of a format 2 file, which a link on any page may name. */
+const acrossPages = (lists: readonly unknown[]): MaterialItem[] =>
+  lists.flatMap((list, at) => (Array.isArray(list) ? list.map((material, index) => parseMaterial(material, `materials[${at}][${index}]`)) : []))
+
 /** Strictly parse history because import re-keys every nested snapshot before writing. */
-function parseVersions(value: unknown, documentIds: ReadonlySet<string>): Record<string, DocumentVersion[]> {
+function parseVersions(value: unknown, documentIds: ReadonlySet<string>, elsewhere: readonly MaterialItem[]): Record<string, DocumentVersion[]> {
   if (value === undefined) return {}
   if (!isPlainObject(value)) invalidArchiveField('versions')
   const versionsByDocument: Record<string, DocumentVersion[]> = {}
@@ -2085,7 +2090,7 @@ function parseVersions(value: unknown, documentIds: ReadonlySet<string>): Record
         // carries it, so what changed survives export and re-import.
         note: optionalString(record.note, `${versionPath}.note`) ?? '',
         ...(parentId === undefined ? {} : { parentId }),
-        snapshot: parseVersionSnapshot(record.snapshot, `${versionPath}.snapshot`, docId),
+        snapshot: parseVersionSnapshot(record.snapshot, `${versionPath}.snapshot`, docId, elsewhere),
       }
     })
   }
@@ -2095,7 +2100,7 @@ function parseVersions(value: unknown, documentIds: ReadonlySet<string>): Record
 /**
  * Parse + VALIDATE `.ktb` v1 file text into a `KtbBundle`. Throws `KtbFormatError`
  * on: text that is not JSON; a top level that is not an object; a
- * `ktbFormatVersion` that is missing or not exactly `1` (the forward-compat gate —
+ * `ktbFormatVersion` that is missing or is neither `1` nor `2` (the forward-compat gate —
  * an unknown FUTURE version is rejected, never silently accepted); a missing
  * `project` or `documents`. The optional arrays are tolerant: an absent
  * `materials` defaults to `[]`, an absent `versions` to `{}`, and an absent
@@ -2123,9 +2128,10 @@ export function parseKtb(text: string): KtbBundle {
   if (!isPlainObject(raw)) {
     throw new KtbFormatError('Not a valid .ktb file: expected a JSON object at the top level.')
   }
-  if (raw.ktbFormatVersion !== KTB_FORMAT_VERSION) {
+  const format = raw.ktbFormatVersion
+  if (format !== 1 && format !== KTB_FORMAT_VERSION) {
     throw new KtbFormatError(
-      `Unsupported .ktb format version: this build reads version ${KTB_FORMAT_VERSION}, ` +
+      `Unsupported .ktb format version: this build reads up to version ${KTB_FORMAT_VERSION}, ` +
         `but the file says ${JSON.stringify(raw.ktbFormatVersion)}.`,
     )
   }
@@ -2154,14 +2160,16 @@ export function parseKtb(text: string): KtbBundle {
     } as unknown as StudioDocument
   })
 
+  const elsewhere = format === 2 ? acrossPages([raw.project.sharedMaterials, ...raw.documents.map((document) => isPlainObject(document) && document.materials)]) : []
+
   return {
-    ktbFormatVersion: KTB_FORMAT_VERSION,
+    ktbFormatVersion: format,
     app: 'katib-studio',
     appVersion: typeof raw.appVersion === 'string' ? raw.appVersion : '',
     project: raw.project as unknown as Project,
     documents,
     materials: Array.isArray(raw.materials) ? (raw.materials as unknown as MaterialItem[]) : [],
-    versions: parseVersions(raw.versions, documentIds),
+    versions: parseVersions(raw.versions, documentIds, elsewhere),
     cuts: parseCuts(raw.cuts),
     takes: parseTakes(raw.takes),
     savedLines: parseSavedLines(raw.savedLines),

@@ -120,7 +120,7 @@ export function useHanded(
     }
   }, [makeFiles, doc, language])
 
-  const proofs = useMemo(() => projectDocuments.flatMap(({ id }) => resolveDocument(id)?.materials?.filter(({ proof }) => proof) ?? []), [projectDocuments, resolveDocument])
+  const proofs = useMemo(() => [...new Map(projectDocuments.flatMap(({ id }) => resolveDocument(id)?.materials?.flatMap((one) => (one.proof ? [[one.id, one] as const] : [])) ?? [])).values()], [projectDocuments, resolveDocument])
   const [count, setCount] = useState<typeof CountFile | null>()
   const counted = proofs.length > 0
   useEffect(() => {

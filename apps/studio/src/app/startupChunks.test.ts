@@ -206,11 +206,11 @@ const ON_DEMAND: readonly { surface: string; module: string; row: string | null 
     row: 'Acts on words in a source chunk (gzip, on demand)',
   },
   {
-    // MB-1 (ADR 0244 §6): removing a material, and what let go of it, fetched with the
-    // first removal; the provider it would sit in is the entry chunk.
-    surface: 'removing a material (MB-1, ADR 0244)',
-    module: 'apps/studio/src/features/session/materialRemoval.ts',
-    row: 'Material removal chunk (gzip, on demand)',
+    // C9-2 (ADR 0259 point 4): the project's materials, and every act on one, a removal with them.
+    // Fetched as a project opens; the provider it would sit in is the entry chunk.
+    surface: 'the materials of the project that is open (C9-2, ADR 0259)',
+    module: 'apps/studio/src/features/session/materialsHere.ts',
+    row: "The project's materials chunk (gzip, on demand)",
   },
   {
     // MB-1 (ADR 0244 §1): the store of the files materials keep, fetched the first time a
@@ -673,6 +673,12 @@ const CORE_CHUNKS: readonly { row: string; module: string; takes: string; home?:
   // A project without what was deleted for good (C9-4), shared by the window, this device's stores,
   // the open pages and a project read from a file.
   { row: 'Without the deleted materials chunk (gzip, on demand)', module: 'deleteForGood', takes: 'withoutMaterials' },
+  // The one list of a project's materials and what goes home where (C9-2), shared by the studio's own,
+  // the files, the pages sent and what is deleted for good; the acts on a material; and parts put into
+  // another page with what is about them, shared by a cut that is found and a page that is duplicated.
+  { row: 'One list of materials for the project chunk (gzip, on demand)', module: 'projectMaterials', takes: 'projectMaterials' },
+  { row: 'What is done to a material chunk (gzip, on demand)', module: 'materialActs', takes: 'addMaterial' },
+  { row: 'Parts put into another page chunk (gzip, on demand)', module: 'copyParts', takes: 'withParts' },
   // What an answer covers and whose stand (C9-5), shared by the page's parts, the pages sent and
   // what comes home from them; and the deliverables' words in each language, which a page sent has too.
   // Every place a word stands in a project (C10-6), read by its view and by the act that writes there.

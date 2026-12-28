@@ -11,6 +11,8 @@ import { stageOf } from '@katib/core/episodes'
 import { dayOf, hourOf, inOrder, makesOf, type DayWords } from '@katib/core/posts'
 import { BRIEF, canTick, rowOfPlace, type Place, type TextKind } from '@katib/core/projectPlaces'
 import { formatFor } from '@katib/packs'
+import type { Cut } from '@/shared/persistence/cutsStore'
+import { relativeTime } from '@/shared/when'
 import type { MadeAgain } from './looking'
 
 /** What a text that is no part's own words is called, in the words of the screen it is written on. */
@@ -70,6 +72,8 @@ export interface Known {
   field: (id: string) => string | undefined
   /** What the note beside a part is called. */
   note: string | undefined
+  /** The cut a place is in, where it is in one. */
+  cut: (place: Place) => Cut | undefined
 }
 
 export const stageIn = (page: StudioDocument) => {
@@ -83,8 +87,10 @@ export function groupsOf(places: readonly Place[], known: Known): Group[] {
   const { pages } = known
   const on = new Map<string, Place[]>()
   const sources: PlaceRow[] = []
+  const cuts: PlaceRow[] = []
   for (const place of places) {
-    if (place.text.kind === 'material') sources.push({ ...PLAIN, place, name: place.text.of?.trim() || 'Untitled', facts: [titleOf(pages.get(place.pageId))] })
+    if (place.text.kind === 'material') sources.push({ ...PLAIN, place, name: place.text.of?.trim() || 'Untitled' })
+    else if (place.text.kind === 'cut') cuts.push({ ...PLAIN, place, name: place.text.of?.trim() || 'Untitled section', facts: [titleOf(pages.get(place.pageId)), `Cut ${relativeTime(known.cut(place)?.cutAt ?? '')}`] })
     else if (on.has(place.pageId)) on.get(place.pageId)!.push(place)
     else on.set(place.pageId, [place])
   }
@@ -104,6 +110,7 @@ export function groupsOf(places: readonly Place[], known: Known): Group[] {
     ...here.filter((page) => !stageIn(page)).map((page) => ({ id: page.id, name: titleOf(page), typed: page.title.trim() !== '', rows: on.get(page.id)!.map((place) => ofPart(place, page, known)) })),
     ...[...out].map(([name, rows]) => ({ id: `out ${name}`, name, typed: false, rows })),
     { id: 'materials', name: 'Materials', typed: false, rows: sources },
+    { id: 'cuts', name: 'Cuts', typed: false, rows: cuts },
   ].filter(({ rows }) => rows.length > 0)
 }
 

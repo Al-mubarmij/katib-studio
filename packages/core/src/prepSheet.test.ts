@@ -40,7 +40,7 @@ describe('what the sheet gathers', () => {
 
   it('has a material once, with its sources and the marks of every document that has it, in the order of its text', () => {
     const { materials } = make()
-    expect(materials.map(({ material, documentId }) => [material.id, documentId])).toEqual([['m1', 'one']])
+    expect(materials.map(({ material }) => material.id)).toEqual(['m1'])
     expect(materials[0]!.sources).toEqual(['https://example.com/port', 'Archive, box 4'])
     expect(materials[0]!.passages.map(({ id }) => id)).toEqual(['p1', 'p2', 'p3'])
   })

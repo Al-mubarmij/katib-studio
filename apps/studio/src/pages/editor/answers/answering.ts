@@ -42,5 +42,3 @@ export function giveAnswer({ applyDocumentOperation, keepVersion, liveMe, liveRo
 
 /** When, and that it was by link: the name there is one somebody typed, never an account's. */
 export const answeredWhen = ({ createdAt, fromSentPage }: RangeComment): string => `${answeredAt(createdAt)}${fromSentPage ? ', by link' : ''}`
-
-export const pictureOf = (doc: StudioDocument, id: string) => doc.materials?.find((material) => material.id === id && material.file?.type.startsWith('image/'))

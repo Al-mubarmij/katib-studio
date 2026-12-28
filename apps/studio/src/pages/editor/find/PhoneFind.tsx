@@ -2,25 +2,29 @@
  * FIND IN PROJECT ON A PHONE (ADR 0258 point 13): a screen with the search over its list. A tap ticks a
  * place, and the arrow after it goes there; a place that is out has no box, and a tap goes to it. The two
  * acts are the bar at the foot, and the new words are typed in a sheet, with each way a number is
- * written under them.
+ * written under them. A cut opens whole, with the page it came from and the act that puts it back or into
+ * the writing at the foot, the form a material's words have.
  *
  * Precedent: `reference/patterns/words-found-across-the-project.md`, in the forms of
  * `reference/patterns/the-instruments-on-a-phone.md` and `reference/patterns/search-on-a-phone.md`.
  */
 import { useState } from 'react'
-import { Bidi } from '@katib/ui'
+import { Bidi, autoDir } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { ChevronRightIcon } from '@/shared/icons'
 import { PhoneField } from '@/shared/phone/controls'
 import { DockedToolbar } from '@/shared/phone/DockedToolbar'
-import { Facts, ListRow, PlainList } from '@/shared/phone/rows'
+import { useHistoryLayer } from '@/shared/phone/historyStack'
+import { Facts, ListGroup, ListRow, PlainList } from '@/shared/phone/rows'
 import { SearchBand } from '@/shared/phone/SearchBand'
 import { Sheet } from '@/shared/phone/Sheet'
 import type { TopBarBack } from '@/shared/phone/TopBar'
 import { useWrites } from '@/shared/projectLimit'
+import { splitBody } from '../canvas/sync'
 import { EmptyLine, InstrumentScreen, PlainHeading } from '../deliverables/phoneInstrument'
 import { useType } from '../typeParts'
 import { Picker } from '../typeViews/Picker'
+import { usePutCut } from './cuts'
 import { goToPlace } from './goToPlace'
 import { Line } from './Line'
 import type { PlaceRow } from './placeRows'
@@ -40,6 +44,10 @@ export function PhoneFind({ back }: { back: TopBarBack }) {
   /** The new words as they were when the sheet opened, which Cancel goes back to. */
   const [replacing, setReplacing] = useState<Pick<Find, 'to' | 'said'> | null>(null)
   const [drawn, more] = useDrawn(find.typed)
+  /** The cut that shows whole, by its place. */
+  const [whole, setWhole] = useState<PlaceRow | null>(null)
+  useHistoryLayer(whole !== null, () => setWhole(null))
+  const putCut = usePutCut(acts)
   const go = ({ place }: PlaceRow) => acts && goToPlace(acts, place, find.pageOf(place.pageId))
   const open = () => {
     // What the last act said stands at the foot, where the new words are typed.
@@ -51,6 +59,28 @@ export function PhoneFind({ back }: { back: TopBarBack }) {
     setReplacing(null)
   }
   const tickable = find.rows.some(({ can }) => can)
+
+  const cut = whole && find.cutOf(whole.place)
+  if (cut) {
+    const { label, put } = putCut(cut)
+    return (
+      <InstrumentScreen title={whole.name} back={{ accessibleName: 'Back to Find in project', onBack: () => setWhole(null) }} helpTopic="find-in-project">
+        <div className="fp-phone-cut">
+          {splitBody(cut.section.body)
+            .filter(({ text }) => text.trim() !== '')
+            .map(({ text }, at) => (
+              <p key={at} {...autoDir(text)}>
+                {text}
+              </p>
+            ))}
+        </div>
+        <ListGroup>
+          <ListRow title={whole.facts[0]} detail={whole.facts[1]} chevron onPress={() => go(whole)} />
+        </ListGroup>
+        <DockedToolbar label={whole.name} end={{ label, onPress: put, disabled: limit !== null, reason: limit ?? undefined }} />
+      </InstrumentScreen>
+    )
+  }
 
   let left = drawn
   return (
@@ -95,7 +125,7 @@ export function PhoneFind({ back }: { back: TopBarBack }) {
                     extra={<Under row={row} />}
                     checked={can ? ticked : undefined}
                     checkAt="leading"
-                    onPress={() => (can && limit === null ? find.tick([place], !ticked) : go(row))}
+                    onPress={() => (can && limit === null ? find.tick([place], !ticked) : find.cutOf(place) ? setWhole(row) : go(row))}
                     trailing={
                       can && limit === null ? (
                         <button type="button" className="fp-phone-go" aria-label={`Open “${name}”`} onClick={() => go(row)}>

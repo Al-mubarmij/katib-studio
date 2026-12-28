@@ -323,11 +323,11 @@ function AppShellInner() {
   // reads, so it is one row per material the writer actually has.
   const materialRows = useMemo(
     () =>
-      (studio.activeDocument?.materials ?? []).map((m) => ({
+      studio.projectMaterials.map((m) => ({
         id: m.id,
         title: m.title,
       })),
-    [studio.activeDocument],
+    [studio.projectMaterials],
   )
 
   // Remember the writer's last selection in the writing surface, so "Save this line"

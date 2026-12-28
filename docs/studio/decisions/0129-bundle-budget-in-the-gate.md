@@ -848,3 +848,11 @@ The first download stands at **342.1 of 347 kB**, and "every JS chunk" at 489.9 
 ### Addendum, 2026-12-28: points, and several notes in the Teleprompter (NB-5, ADR 0262)
 
 The first download stays at **342.15 of 347 kB**, and "every JS chunk" stands at 489.1 of 490. New rows, each fetched on its press: one line at a time (1.6 kB, its styles 850 B), several notes in the Teleprompter (3.35 kB), and the window for the same project opened twice (1.4 kB), which was already fetched only then and left the total. The phone studio goes to 161 kB. What the Notebook's lists share goes to 6.2 kB, the read lenses to 21, and the Notebook's Help to 1.95; the other rows that move do so by 5 to 50 bytes. The notes chosen in the Library must not import `typeParts.ts`: it is the editor's, and one import of it from there cut the editor's chunk in two and added 11 kB to the total.
+
+### Addendum, 2026-12-28: materials are the project's (C9-2, ADR 0259 point 4)
+
+The first download stands at **341.92 of 347 kB**, less than before. What does things to a material (linking a passage, moving a link back to its words, taking one out) left `core/document.ts` for `materialActs.ts`, fetched when a project opens. "every JS chunk" stands at **489.5 of 490 kB** and "every CSS file" at **40.91 of 41**.
+
+Four rows, outside the total, each fetched with a project: `The project's materials` at **4.2 kB**, which reads them as one list and does every act on one, in place of `Material removal`; `One list of materials for the project` at **2.2 kB**; `What is done to a material` at **1.6 kB**; and `Parts put into another page` at **620 B**, which a cut and a script share.
+
+Rows that move for what they do: Find in project from **8.75** to **9.4 kB**, for materials, titles, the Brief and Cuts, and on a phone from **2.1** to **2.35 kB**; the Material reader from **7.95** to **8.5 kB**, for the other pages that use one; moving a note to a project from **5.65** to **6.3 kB**, since the materials it names and their files go too; words that need a source from **0.9** to **1.15 kB**, for a source on another page. The others move by 150 bytes or less, for the names of the chunks they load, and are set to what was measured.

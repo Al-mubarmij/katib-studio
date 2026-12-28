@@ -166,7 +166,7 @@ const PROJECT_TREE: HelpPage = {
         },
         {
           term: 'Materials',
-          note: 'Your research, one row per source, each marked Used or Unused. Click one to read it at full size, or right-click it to read it beside the script.',
+          note: 'The project’s research, one row per source whichever document it came in from, each marked Used or Unused. Click one to read it at full size, or right-click it to read it beside the script.',
         },
         { term: 'Packaging', note: 'The words around the video: title, description, tags, chapters.' },
         { term: 'Deliverables', note: 'What the edit needs, derived from the script you already wrote.' },
@@ -339,7 +339,7 @@ const RESEARCH: HelpPage = {
   blocks: [
     {
       kind: 'para',
-      text: 'A source lives under Materials: a title, its text and, below it, every place it came from. Add one with the + on the Materials row, from a file, from a web address or by pasting its text, or drop a file on that row or on the pane. A file is kept as it is, and opens or downloads from the ⋮ beside its title. A web address is kept as a link, and opens in a new tab from the same ⋮. A browser page cannot read another site’s text, so the text is pasted if it is wanted. A source you add opens in the pane beside the manuscript; click its row in the tree to read it at full size.',
+      text: 'A source lives under Materials: a title, its text and, below it, every place it came from. Every document of the project has all of them. Add one with the + on the Materials row, from a file, from a web address or by pasting its text, or drop a file on that row or on the pane. A file is kept as it is, and opens or downloads from the ⋮ beside its title. A web address is kept as a link, and opens in a new tab from the same ⋮. A browser page cannot read another site’s text, so the text is pasted if it is wanted. A source you add opens in the pane beside the manuscript; click its row in the tree to read it at full size.',
     },
     {
       kind: 'para',
@@ -678,8 +678,8 @@ const FIND_IN_PROJECT: HelpPage = {
   blocks: [
     {
       kind: 'para',
-      text: 'Edit ▸ Find in project lists the places in every page, its title and its notes, in the Brief, in comments and in Materials. Arabic is found by its letters, as Find does. A number is found in any digits, and in words.',
-      phone: 'Find in project is in the project’s menu and in a page’s. It lists the places in every page, its title and its notes, in the Brief, in comments and in Materials. Arabic is found by its letters, as Find does. A number is found in any digits, and in words.',
+      text: 'Edit ▸ Find in project lists the places in every page, its title, its sections’ titles and its notes, in the Brief, in comments, in Materials and in Cuts. Arabic is found by its letters, as Find does. A number is found in any digits, and in words.',
+      phone: 'Find in project is in the project’s menu and in a page’s. It lists the places in every page, its title, its sections’ titles and its notes, in the Brief, in comments, in Materials and in Cuts. Arabic is found by its letters, as Find does. A number is found in any digits, and in words.',
     },
     {
       kind: 'facts',
@@ -688,7 +688,8 @@ const FIND_IN_PROJECT: HelpPage = {
         { term: 'Put on hold', note: 'Every page with a ticked place moves to On hold at once, before you have the new words. It is there for pages that have that stage.' },
         { term: 'A number and its noun', note: 'Type the new number and the noun after it follows: 89 ريالًا becomes 109 ريالات. Each way the number is written has its own line under Replace with, and you can type over it.' },
         { term: 'To make again', note: 'After Replace, the words that stand in a picture or a film are listed with who makes it. Copy takes the list as text.' },
-        { term: 'What is never replaced', note: 'A comment, which is what somebody said, and a material, which is what a source says. The words an answer was given for are not searched.' },
+        { term: 'What was cut', note: 'Press a cut to read it whole. Insert into the writing puts it in the document that is open, and its own document keeps it under Cuts. A cut of the open document goes back where it was, with Restore.' },
+        { term: 'What is never replaced', note: 'A comment, which is what somebody said, a material, which is what a source says, and what was cut. The words an answer was given for are not searched.' },
         { term: 'Taking it back', note: 'One Undo takes back every change, on every page, and each page keeps a version from before. A place somebody changed since the list was made is left as it is, and the studio tells you its page.' },
       ],
     },

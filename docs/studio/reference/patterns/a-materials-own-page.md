@@ -114,6 +114,8 @@ _Today, from `MaterialReader.tsx` 298-1109 and 1117-1269._
 | 6 | Linked to [n] section | The coarse Section links' heading, one section (the audit's D2) | ADR 0020 |
 | 6 | Linked to [n] sections | The same, more than one | ADR 0020 |
 | 6 | Unlink [the material's name] from [the section's title] | The chip's remove, named for a screen reader | ADR 0020 |
+| 6 | Unlink [the material's name] from [the page, ][the section's title] | The same, for a section of another page of the project | ADR 0259 point 4 |
+| 6 | Go to the page | A link made on another page, and the page it opens; [the page] stands by it in place of "the script" (`linking-a-passage-to-the-writing.md` row 4) | ADR 0259 point 4 |
 | 6 | × | The chip's remove, drawn; hidden from a screen reader, which reads the name above | ADR 0020 |
 | 3, a web address | Web address | A material added from a web address keeps its address above the page, a field typed or pasted in place and read left to right in either language; the word is its accessible name, the one the `+`'s own row uses ("From a web address…", `adding-a-material.md` Differences row "1, 2, 3"), where Scrivener asks for "a URL". Nothing is fetched: a browser page cannot read another site's text, so the page's text is pasted if it is wanted | ADR 0244 §2 |
 | 8, a web address | Open in new tab | The ⋮'s first row on a material added from a web address: its page opens in a new tab, cut from the studio (Figma's "Open in new tab", `a-document-in-the-project-tree.md` row 2). An address a browser cannot open as a web page offers no row | ADR 0244 §2 |

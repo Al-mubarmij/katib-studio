@@ -10,7 +10,7 @@
 import { Suspense, useCallback, useEffect, useId, useRef, useState } from 'react'
 import { documentIsPredominantlyArabic, writtenSections, type MaterialItem, type StudioDocument } from '@katib/core'
 import { HANDOFF_PAGE_LIMITS } from '@katib/core/handoffPage'
-import { picturesSeen } from '@katib/core/pictures'
+import { isPicture, picturesSeen } from '@katib/core/pictures'
 import { asksOf, pagesTogetherHtml, type PagesTogether } from '@katib/core/pagesTogether'
 import { outgoingOf } from '@katib/core/shownNumerals'
 import { formatFor } from '@katib/packs'
@@ -19,17 +19,24 @@ import { useStudio } from '@/features/session/StudioProvider'
 import { NOT_UPDATED, SendPageWindow, type PageToSend, type SendPageWindowProps } from '../publish/SendPageWindow'
 import type { SentPage } from '../publish/sentPages'
 import { useType, type AskedParts, type OwnPage, type OwnStanding } from '../typeParts'
-import { pictureOf } from './answering'
 import { pictureAddress } from './pictureAddress'
 import { NOTHING_LEFT, TOO_LONG } from './sendingWords'
 import './answers.css'
 
 const NOT_READ = 'One of the pictures could not be read.'
 
-/** One that a post is seen with goes with the post. */
-const picturesOf = (doc: StudioDocument) => {
-  const seen = picturesSeen(doc)
-  return (doc.materials ?? []).filter(({ id, file }) => pictureOf(doc, id) && !seen.some(({ key }) => key === file!.key))
+/** These pages with every material of the project: one that was asked about may be on none of them yet. */
+const withAll = (pages: readonly StudioDocument[], all: readonly MaterialItem[]) => pages.map((page) => ({ ...page, materials: [...all] }))
+
+/** The project's pictures, each once, on the first page that has it or else the open one. One that a post is
+ *  seen with goes with the post. */
+const picturesOf = (pages: readonly StudioDocument[], all: readonly MaterialItem[], openId: string) => {
+  const seen = new Set(pages.flatMap(picturesSeen).map(({ key }) => key))
+  const having = (id: string) => pages.find(({ materials }) => materials?.some((one) => one.id === id)) ?? pages.find((page) => page.id === openId)
+  return all.flatMap((material) => {
+    const document = isPicture(material) && !seen.has(material.file!.key) ? having(material.id) : undefined
+    return document ? [{ document: withAll([document], all)[0]!, material, key: `picture ${material.id}` }] : []
+  })
 }
 
 /** `own` is the first page the open type makes to send (`TypeParts.sends`), beside one to approve. */
@@ -44,7 +51,7 @@ export default function SendPages({ own: ownFirst, onClose }: { own: boolean; on
   useEffect(() => {
     latest.current = studio
   })
-  const { activeDocument, activeProject, documents, projectLanguage, liveMe, loadTheJob, materialSeam } = studio
+  const { activeDocument, activeProject, projectMaterials, documents, projectLanguage, liveMe, loadTheJob, materialSeam } = studio
   const [kind, setKind] = useState(
     () => (ownFirst ? sends?.[0] : sends?.find(({ view, formatId }) => (view ? type?.acts.view === view : type?.acts.view === null && activeDocument?.formatId === formatId)))?.id ?? 'approve',
   )
@@ -97,7 +104,7 @@ export default function SendPages({ own: ownFirst, onClose }: { own: boolean; on
     })
   const listed = asked?.listed(job, project, projectLanguage.language) ?? []
   const pages = job.filter((doc) => !asked?.is(doc))
-  const pictures = job.flatMap((doc) => picturesOf(doc).map((material) => ({ doc, material, key: `${doc.id} ${material.id}` })))
+  const pictures = picturesOf(job, projectMaterials, openId)
   const isWritten = (doc: StudioDocument) => writtenSections(doc).length > 0 || picturesSeen(doc).length > 0
   const some = listed.some(({ document }) => chosen.has(document.id))
 
@@ -129,7 +136,7 @@ export default function SendPages({ own: ownFirst, onClose }: { own: boolean; on
   const page = async (): Promise<PageToSend | string> => {
     const now = (await loadTheJob()).map(({ document }) => document)
     const pages = now.filter(({ id }) => chosen.has(id))
-    const wanted = now.flatMap((document) => picturesOf(document).flatMap((material) => (chosen.has(`${document.id} ${material.id}`) ? [{ document, material }] : [])))
+    const wanted = picturesOf(now, latest.current.projectMaterials, openId).filter(({ key }) => chosen.has(key))
     if (asked && pages.some(asked.is)) return askedPage(asked, [...pages.map((document) => ({ document })), ...wanted], now)
     const [first] = [...pages, ...wanted.map(({ document }) => document)]
     const language = languageFor(first ? [first] : [])
@@ -140,17 +147,18 @@ export default function SendPages({ own: ownFirst, onClose }: { own: boolean; on
       return { html: pagesTogetherHtml(together, marks), lang: language.code, dir: language.dir, asks: marks }
     })
   }
+  const all = withAll(job, projectMaterials)
   const again: SendPageWindowProps['own'] = asked
     ? {
         update: async (row) => {
-          const now = (await loadTheJob()).map(({ document }) => document)
+          const now = withAll((await loadTheJob()).map(({ document }) => document), latest.current.projectMaterials)
           const things = asked.held(row, now)
           const made = (row.posts?.creator ? !now.some(({ id }) => id === row.posts!.creator!.id) : things.length === 0) ? NOTHING_LEFT : await askedPage(asked, things, now, row)
           if (typeof made === 'string') return made
           const writtenAt = await (await import('../publish/pagesClient')).updatePage(row.id, row.ownerKey, made.html, made.pictures)
           return writtenAt === null ? NOT_UPDATED : { ...row, asks: made.asks, posts: { ...made.posts!, writtenAt } }
         },
-        changed: (row) => asked.changed(row, job, project, languageOf(asked.held(row, job), job, row)),
+        changed: (row) => asked.changed(row, all, project, languageOf(asked.held(row, all), job, row)),
       }
     : undefined
 

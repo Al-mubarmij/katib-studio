@@ -45,8 +45,9 @@ export interface TypeActs {
   showOver: (id: string | null) => void
   /** To a part's heading, or to words of its text, in this document or another. */
   goToSection: (documentId: string, sectionId: string, words?: { start: number; end: number }) => void
-  /** To a view of this document or another: a material by its id, or a deliverable by its. */
-  goToView: (documentId: string, view: ProjectViewId, id?: string) => void
+  /** To a view of this document or another: a material by its id, at words of its text, or a deliverable by
+   *  its; or to what was cut from the document, at one of its cuts. */
+  goToView: (documentId: string, view: ProjectViewId | 'cuts', id?: string, words?: { start: number; end: number }) => void
   /** Words just put into the open document, a part's own or its title: they come into view, and the
    *  caret stands after them. */
   landed: (sectionId: string, words: { start: number; end: number; title?: boolean }) => void

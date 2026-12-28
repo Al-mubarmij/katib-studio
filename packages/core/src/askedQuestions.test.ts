@@ -1,7 +1,8 @@
 /** An interview's questions and the show's (ADR 0238 P-2a). */
 import { describe, expect, it } from 'vitest'
 import { askedAsWritten, askedIn, askQuestion, asksQuestions, keepQuestions, placeForQuestion, questionsAt, questionsIn } from './askedQuestions'
-import { addMaterialPassageLink, updateSection, type StudioDocument } from './document'
+import { updateSection, type StudioDocument } from './document'
+import { addMaterialPassageLink } from './materialActs'
 import { parseKtb, serializeKtb } from './ktb'
 import { joinSectionWithNext } from './sectionJoin'
 import { splitSectionAt } from './sectionSplit'

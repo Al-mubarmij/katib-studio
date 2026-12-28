@@ -12,7 +12,7 @@
  */
 import { pictureKeyOf, type MaterialItem, type SeenPicture, type StudioDocument, type Verdict } from './document'
 
-const isPicture = ({ file }: MaterialItem): boolean => file?.type.startsWith('image/') === true
+export const isPicture = ({ file }: MaterialItem): boolean => file?.type.startsWith('image/') === true
 
 /** Every picture a page's materials keep. */
 export const picturesAmong = (doc: Pick<StudioDocument, 'materials'>): MaterialItem[] => (doc.materials ?? []).filter(isPicture)

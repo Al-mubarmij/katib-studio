@@ -16,6 +16,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -27,15 +28,10 @@ import type { PieceFrom } from './startProject'
 import {
   addHeldBeat as addHeldBeatPure,
   addRangeComment as addRangeCommentPure,
-  addMaterialPassageLink as addMaterialPassageLinkPure,
-  addMaterial as addMaterialPure,
-  addMaterialSource as addMaterialSourcePure,
-  blankMaterialSource,
   addPromiseSetup,
   addSavedLine as addSavedLinePure,
   addTakeForSection,
   anchorForSection,
-  blankMaterial,
   blankSection,
   chooseTakeForSection,
   clockTempos,
@@ -54,7 +50,6 @@ import {
   emptyTakes,
   fileDocumentInProject,
   formatHeldSeconds,
-  hasLink,
   insertSectionAt,
   DEFAULT_PROJECT_ID,
   isDefaultProject,
@@ -64,11 +59,9 @@ import {
   namedByFirstLine,
   isolateAuto,
   keptTakesFor,
-  linkMaterialToSection,
   setSectionRole as setSectionRolePure,
   setSectionStage as setSectionStagePure,
   linksForSection,
-  matchPastedText,
   createScreenNote as createScreenNotePure,
   deleteScreenNote as deleteScreenNotePure,
   createShotRow as createShotRowPure,
@@ -148,10 +141,7 @@ import {
   heldBeatIntegrity,
   heldBeatsForSection,
   rangeCommentsForSection,
-  reanchorDurableTextRange,
   passageLinksForSection,
-  moveMaterialSource as moveMaterialSourcePure,
-  removeMaterialSource as removeMaterialSourcePure,
   removePromise as removePromisePure,
   removeSavedLine as removeSavedLinePure,
   removeSection as removeSectionPure,
@@ -165,9 +155,6 @@ import {
   removeRangeCommentsForSection,
   removeLinksForSection,
   removePassageLinksForSection,
-  removeMaterialPassageLink as removeMaterialPassageLinkPure,
-  markPassage as markPassagePure,
-  unmarkPassage as unmarkPassagePure,
   renameProject as renameProjectPure,
   withProjectNamed,
   reopenPromise as reopenPromisePure,
@@ -205,10 +192,6 @@ import {
   withProjectConstraints,
   withReviewList,
   toggleSectionReel,
-  unlinkFromDocument,
-  reattachMaterialPassageEndpoint as reattachMaterialPassageEndpointPure,
-  updateMaterial as updateMaterialPure,
-  updateMaterialSource as updateMaterialSourcePure,
   updateSection,
   updateHeldBeat as updateHeldBeatPure,
   updateRangeComment as updateRangeCommentPure,
@@ -242,10 +225,10 @@ import {
   type StudioDocument,
   type Take,
   type TwoClocks,
-  type MaterialItem,
   type insertPassageIntoSection as InsertPassageIntoSection,
   withAnswersOf,
   withStatus,
+  type MaterialItem,
 } from '@katib/core'
 import {
   fetchTypeData,
@@ -287,10 +270,11 @@ import { errorNotice, partNotLoaded, infoNotice, type Notice } from './notice'
 import { loadFailureNotice, newVersionNotice } from './loadFailure'
 import { hearDimmedReasons } from '@/shared/dimmedReason'
 import type { MaterialFileSeam } from './materialFileActs'
-import type { MaterialRemovalSeam } from './materialRemoval'
+import type { MaterialActs, MaterialsDoor, MaterialsHere, PageNaming } from './materialsHere'
+import type * as MaterialsPart from './materialsHere'
 
 /** What the on-demand acts on materials need from the studio: their files, their removal. */
-export type MaterialSeam = MaterialFileSeam & MaterialRemovalSeam
+export type MaterialSeam = MaterialFileSeam
 import { NoticeToast } from '@/shared/NoticeToast'
 import { useCompactShell } from '@/shared/useCompactShell'
 import type { PagesActed } from './pagesAct'
@@ -753,7 +737,12 @@ export interface StudioValue {
   closeDocument: () => void
 
   // Active document
+  /** The open page, with its own materials and those it names. */
   activeDocument: StudioDocument | null
+  /** Every material of its project (ADR 0259 point 2), for a surface to list or choose from. */
+  projectMaterials: readonly MaterialItem[]
+  /** What the project's other pages link and mark in its materials, read when it is asked for. */
+  materialsNamedElsewhere: () => Promise<PageNaming[]>
   activeFormat: Format | null
 
   // Editing (in memory; dirty until saved)
@@ -1466,6 +1455,17 @@ const StudioContext = createContext<StudioValue | null>(null)
 
 const nowIso = () => new Date().toISOString()
 
+const NO_MATERIALS: readonly MaterialItem[] = []
+
+/** `materialsHere.ts`, once a project has been opened. */
+let materialsPart: typeof MaterialsPart | null = null
+export const loadMaterialsPart = (): Promise<unknown> =>
+  import('./materialsHere').then(
+    (part) => (materialsPart = part),
+    // The page is read as it is stored, and the next project opened asks again.
+    () => null,
+  )
+
 /**
  * Keep a writer-authored Section title intact inside an English plain-text notice.
  * Promoted to packages/core/src/bidiIsolate.ts's isolateAuto (P10 item 3, ADR 0094) -
@@ -1556,6 +1556,8 @@ interface CommitOptions {
   move?: SectionMoved
   /** See `EditSnapshot.also`. */
   also?: EditSnapshot['also']
+  /** A material the act takes out of the project (`materialsHere.ts`). */
+  gone?: string
 }
 
 /** What moved in a shared document, one part or a row's parts, and what it stood before and stands
@@ -1753,6 +1755,22 @@ export function StudioProvider({
   useEffect(() => {
     projectsRef.current = projects
   }, [projects])
+
+  // THE PROJECT'S MATERIALS (ADR 0259 point 2; `materialsHere.ts`): made with the first project opened.
+  const materialsRef = useRef<MaterialsHere | null>(null)
+  const materialsDoorRef = useRef<MaterialsDoor | null>(null)
+  const [materialsRead, setMaterialsRead] = useState(0)
+  const [materials, setMaterials] = useState<MaterialsHere | null>(null)
+  const withMaterials = useCallback(() => {
+    if (materialsRef.current || !materialsPart) return
+    materialsRef.current = materialsPart.materialsHere(() => materialsDoorRef.current!)
+    setMaterials(materialsRef.current)
+  }, [])
+  /** The open page with every material there is, for an act on it. */
+  const wholePage = useCallback(() => {
+    const page = activeDocRef.current
+    return page && (materialsRef.current?.wholeOf(page) ?? page)
+  }, [])
 
   /**
    * A project's documents, in the order the PROJECT itself lists them — the answer to
@@ -1988,8 +2006,10 @@ export function StudioProvider({
     [repository],
   )
 
+  const projectWritesRef = useRef(0)
   const writeProject = useCallback(
     (project: Project) => {
+      projectWritesRef.current += 1
       projectsRef.current = projectsRef.current.map((candidate) =>
         candidate.id === project.id ? project : candidate,
       )
@@ -2071,9 +2091,15 @@ export function StudioProvider({
    * of them from meeting a "Blank project" or a "Video script" that is neither.
    */
   const typeDataOf = useCallback(
-    (project: Project | null | undefined, documents: readonly { formatId: string }[] = []) =>
-      fetchTypeData([project ? projectTypeIdOf(project) : null, ...documents.map((document) => document.formatId)]),
-    [],
+    (project: Project | null | undefined, documents: readonly { formatId: string }[] = []) => {
+      const data = fetchTypeData([project ? projectTypeIdOf(project) : null, ...documents.map((document) => document.formatId)])
+      if (materialsPart) {
+        withMaterials()
+        return data
+      }
+      return Promise.all([data, loadMaterialsPart().then(withMaterials)]).then(() => undefined)
+    },
+    [withMaterials],
   )
   /** The same for a list just read, while a project is open: only that project's own. */
   const typeDataHere = useCallback(
@@ -2254,6 +2280,8 @@ export function StudioProvider({
    */
   const commitSnapshot = useCallback(
     (before: SnapshotInput, given: SnapshotInput, options: CommitOptions = {}) => {
+      // A material goes where it is kept, and the page's own words and links to the page.
+      ;[before, given, options] = materialsRef.current?.homed(before, given, options) ?? [before, given, options]
       const { coalesceKey, record = true, historyNavigation = false, move, also } = options
       // A note's name is its first line, whatever changed it; the page writes it for what is typed there.
       const next = record && given.doc !== before.doc && namedByFirstLine(formatFor(given.doc.formatId), projectOf(given.doc)) ? { ...given, doc: named(given.doc, formatFor(given.doc.formatId)) } : given
@@ -2278,9 +2306,15 @@ export function StudioProvider({
         // canvas's current typing group and abandon any canvas redo branch, so typing before
         // this step and the step itself cannot collapse into one ProseMirror event.
         if (top !== earlier) canvasHistoryRef.current?.startBranch()
+        // A run of typing in one field: back to before its first letter, and forward to its last.
+        if (top && top === earlier && also) {
+          const first = top.also
+          top.also = (back) => (back && first ? first : also)(back)
+        }
         // A shared document's step remembers what it moved to, so its undo can set back only
-        // that (a run of typing folded into one step moves to its latest).
-        if (top && live.saveState(next.doc.id) !== null) {
+        // that (a run of typing folded into one step moves to its latest). A step that changed
+        // the project's record does too, whoever's it is: other acts change that record meanwhile.
+        if (top && (live.saveState(next.doc.id) !== null || next.project)) {
           ownChangesRef.current.set(top, {
             from: { ...top, ...next, cuts: next.cuts ?? listCuts(next.doc.id), project: next.project ?? projectOf(next.doc) },
             to: top,
@@ -2836,21 +2870,29 @@ export function StudioProvider({
   const refreshProjects = useCallback(async () => {
     try {
       await recoverBeforeReading()
+      const writes = projectWritesRef.current
       const stored = await projectsRepo.list()
       const summaries = await repository.list()
       const supplied = withDefaultProject(stored, nowIso())
       const reconciled = reconcileProjectDocumentOrder(supplied, summaries)
+      // A shared project's record can change while this reads, so what is kept of the reading is the order.
+      const now = (one: Project) => {
+        const held = live.readProject(one.id)
+        return held ? { ...held, documentIds: one.documentIds } : one
+      }
       for (let index = 0; index < reconciled.length; index += 1) {
-        if (reconciled[index] !== supplied[index]) await projectsRepo.save(reconciled[index]!)
+        if (reconciled[index] !== supplied[index]) await projectsRepo.save(now(reconciled[index]!))
       }
       await typeDataHere(summaries, reconciled)
-      setProjects(reconciled)
+      // Something was written since it was read: it is read again, and what is on the page stays.
+      if (writes !== projectWritesRef.current) return await refreshProjectsRef.current()
+      setProjects(reconciled.map(now))
     } catch (error) {
       setProjects(withDefaultProject([], nowIso()))
       console.error('The projects could not be read', error)
       tellLoadFailure(error, errorNotice('Sorry, your projects could not be loaded.'), () => void refreshProjectsRef.current())
     }
-  }, [projectsRepo, repository, recoverBeforeReading, tellLoadFailure, typeDataHere])
+  }, [projectsRepo, repository, live, recoverBeforeReading, tellLoadFailure, typeDataHere])
   useEffect(() => {
     refreshProjectsRef.current = refreshProjects
   }, [refreshProjects])
@@ -2892,6 +2934,7 @@ export function StudioProvider({
       live.subscribe((change) => {
         switch (change.kind) {
           case 'document': {
+            materialsRef.current?.heard(change.documentId)
             if (activeDocRef.current?.id !== change.documentId) return
             const next = live.read(change.documentId)
             if (!next) return
@@ -2908,6 +2951,10 @@ export function StudioProvider({
             return
           }
           case 'projects':
+            // At once, so what is changed next is changed on what somebody else just wrote; then with the
+            // library, which says which documents there are.
+            projectsRef.current = projectsRef.current.map((one) => live.readProject(one.id) ?? one)
+            setProjects(projectsRef.current)
             void refreshProjects()
             return
           case 'takes': {
@@ -3064,7 +3111,10 @@ export function StudioProvider({
         title: named.title && disambiguateDocumentTitle(named.title, format.label, siblingTitles),
       }
       const filed = fileDocumentInProject(deduped, projectId)
-      const doc = shape ? await shape(filed) : filed
+      // What it is given is a page of the project like any other, and what it adds goes home (ADR 0259 point 2).
+      const shaped = shape && (await shape(materialsRef.current?.wholeOf(filed) ?? filed))
+      const homed = shaped && (materialsRef.current?.closed(() => shaped)(filed) ?? shaped)
+      const doc = homed ? (materialsRef.current?.arrived(homed) ?? homed) : filed
       if (keep) await repository.save(doc)
       return doc
     },
@@ -3601,17 +3651,29 @@ export function StudioProvider({
       void storage.recordings.open().then((kept) => kept.remove(({ documentId }) => ids.includes(documentId))).catch(() => {}),
     [storage],
   )
-  const eraseDocumentPermanently = useCallback((id: string) => {
+  const eraseDocument = useCallback(async (id: string) => {
     try {
       const record = listTrash().find((item) => item.id === id)
       if (!record) return
+      // Its materials are the project's, which has them on its own record before the page is gone.
+      if (record.document.materials?.length && projectOf(record.document)) {
+        await loadMaterialsPart()
+        const project = projectOf(record.document)!
+        const next = materialsPart!.withMaterialsOf(project, record.document)
+        if (next !== project) {
+          projectsRef.current = projectsRef.current.map((one) => (one.id === next.id ? next : one))
+          await projectsRepo.save(next)
+          setProjects(projectsRef.current)
+        }
+      }
       eraseTrashPermanently(id)
       setTrashedDocuments(trashSummaries())
       forgetRecordings([id])
     } catch {
       setNotice(errorNotice('Sorry, that document could not be erased. It remains in Trash.'))
     }
-  }, [eraseTrashPermanently, listTrash, trashSummaries, forgetRecordings])
+  }, [eraseTrashPermanently, listTrash, trashSummaries, forgetRecordings, projectOf, projectsRepo])
+  const eraseDocumentPermanently = useCallback((id: string) => void eraseDocument(id), [eraseDocument])
 
   const requestDeleteDocument = useCallback(
     (id: string) => {
@@ -4235,13 +4297,13 @@ export function StudioProvider({
    */
   const applyEdit = useCallback(
     (updater: (doc: StudioDocument) => StudioDocument, options?: CommitOptions) => {
-      const cur = activeDocRef.current
+      const cur = wholePage()
       if (!cur) return
       const next = updater(cur)
       if (next === cur) return
       commitEdit(cur, { ...next, updatedAt: nowIso() }, options)
     },
-    [commitEdit],
+    [commitEdit, wholePage],
   )
 
   const editSection = useCallback(
@@ -4480,13 +4542,16 @@ export function StudioProvider({
   const [changeClosed] = useState(() => savesInTurn<StudioDocument>((id, change) => saveClosedRef.current(id, change), () => refreshLibraryRef.current()))
   const changeDocument = useCallback(
     async (id: string, change: (doc: StudioDocument) => StudioDocument, coalesceKey?: string): Promise<boolean> => {
-      if (activeDocRef.current?.id !== id) return changeClosed(id, change)
+      if (activeDocRef.current?.id !== id) return changeClosed(id, materialsRef.current?.closed(change) ?? change)
       applyEdit(change, { coalesceKey })
       return true
     },
     [changeClosed, applyEdit],
   )
-  const keepVersion = useCallback((doc: StudioDocument, label: string, id?: string) => appendVersion({ ...makeVersion(doc, nowIso(), label), ...(id && { id }) }), [appendVersion])
+  const keepVersion = useCallback(
+    (doc: StudioDocument, label: string, id?: string) => appendVersion({ ...makeVersion(materialsRef.current?.stored(doc) ?? doc, nowIso(), label), ...(id && { id }) }),
+    [appendVersion],
+  )
   const moveDocument = useCallback((id: string, toId: string) => changeProject((project) => reorderProjectDocuments(project, id, toId)), [changeProject])
   const setSequenceStep = useCallback(
     async (id: string, patch: { gapDays?: number | null; reason?: string | null }) => {
@@ -4557,6 +4622,20 @@ export function StudioProvider({
     )
     return loaded.filter((row): row is TermRenameInput => row !== null)
   }, [repository, documentsInProjectOrder])
+
+  /** The same, for whoever reads them or sends them: each page with the materials it names. */
+  const readTheJob = useCallback(async () => {
+    const here = materialsRef.current
+    const job = await loadTheJob()
+    return here ? job.map((row) => ({ ...row, document: here.restingOf(row.document) })) : job
+  }, [loadTheJob])
+  const readPage = useCallback(
+    async (id: string) => {
+      const page = await readDocument(id)
+      return page && (materialsRef.current?.restingOf(page) ?? page)
+    },
+    [readDocument],
+  )
 
   const changeEveryDocumentInTheJob = useCallback(
     async (job: JobWideChange): Promise<JobWideOutcome> => {
@@ -4632,11 +4711,11 @@ export function StudioProvider({
   const readJobKeywords = useCallback(async (): Promise<JobKeywordRow[]> => {
     try {
       const { jobKeywordPlaces } = await import('./jobWideActs')
-      return jobKeywordPlaces(await loadTheJob())
+      return jobKeywordPlaces(await readTheJob())
     } catch {
       return []
     }
-  }, [loadTheJob])
+  }, [readTheJob])
 
   /**
    * Keep a line. The memory is a side store like the Cuts tray — NOT part of the
@@ -5178,8 +5257,9 @@ export function StudioProvider({
    * Cuts out of the tray: one step. Answers with why when it cannot, and then nothing has changed.
    */
   const putSectionBack = useCallback(
-    (doc: StudioDocument, parts: readonly (Pick<Cut, 'section' | 'atIndex'> & Partial<Cut>)[]): string | null => {
-      const beforeCuts = listCuts(doc.id)
+    (page: StudioDocument, parts: readonly (Pick<Cut, 'section' | 'atIndex'> & Partial<Cut>)[]): string | null => {
+      const beforeCuts = listCuts(page.id)
+      const doc = wholePage() ?? page
       let back = doc
       let stopped: string | null = null
       const bring = (records: string, held: boolean, next: StudioDocument) => {
@@ -5189,7 +5269,7 @@ export function StudioProvider({
       // Back where it was, when the Cut recorded a position; at the end when it did not,
       // which is every Cut taken before this was recorded (N10).
       let at = outsideRows(doc.sections, formatFor(doc.formatId), parts[0]!.atIndex ?? doc.sections.length)
-      for (const { section, heldBeats = [], comments = [], breathMarks = [], links = [], passageLinks = [], deliverables } of parts) {
+      for (const { section, heldBeats = [], comments = [], breathMarks = [], links = [], passageLinks = [], deliverables } of parts.map((part) => materialsRef.current?.readCut(page, part) ?? part)) {
         back = insertSectionAt(back, section, at)
         at += 1
         bring('Held Beat', heldBeats.length > 0, restoreHeldBeats(back, section.id, heldBeats))
@@ -5215,7 +5295,7 @@ export function StudioProvider({
       setNotice(infoNotice('Section and its attached records restored from Cuts.'))
       return null
     },
-    [commitSnapshot, bumpCuts, listCuts, replaceCutsVerifiedAtomic],
+    [commitSnapshot, bumpCuts, listCuts, replaceCutsVerifiedAtomic, wholePage],
   )
 
   /** Everything one removal took, in its order, less what is on the page. */
@@ -5628,95 +5708,79 @@ export function StudioProvider({
     [applyEdit],
   )
 
-  const addMaterial = useCallback(
-    (seed?: { address: string }): string | null => {
-      if (!activeDocRef.current) return null
-      const material: MaterialItem = { ...blankMaterial(), ...(seed ? { address: seed.address } : {}) }
-      applyEdit((cur) => addMaterialPure(cur, material))
-      return material.id
-    },
-    [applyEdit],
-  )
+  // What the project's materials read and change, as it is after every drawing (`materialsHere.ts`).
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- it only writes the ref, and calls none of these
+  useLayoutEffect(() => {
+    materialsDoorRef.current = {
+      page: () => activeDocRef.current,
+      projectOf,
+      pagesOf: documentsInProjectOrder,
+      deletedOf: (projectId) => ({ pages: deletedDocumentsOf(projectId), inTrash: live.deletedDocuments(projectId) === null }),
+      read: (id) => repository.get(id),
+      changePage: changeClosed,
+      changeInTrash: (id, change) => storage.trash.rewriteTrash((record) => (record.id === id ? { ...record, document: change(record.document) } : record)),
+      writeProject,
+      changed: () => setMaterialsRead((read) => read + 1),
+      apply: applyEdit,
+      commit: commitSnapshot,
+      takes: () => takesRef.current,
+      cuts: { list: listCuts, replace: replaceCutsVerifiedAtomic, bump: bumpCuts },
+      say: setNotice,
+    }
+  })
+  // Read again with every change to the project's pages: only what is new of them.
+  useEffect(() => {
+    void materials?.refresh()
+  }, [materials, documents, projects, trashedDocuments, activeProjectId])
 
-  /**
-   * Commit `next` with every Cut in the tray rewritten by `rewrite`, both stores as one
-   * snapshot, so one ⌘Z brings both back. `false`, with nothing committed, when the Cuts
-   * could not be written. The path a change to a material takes when a Cut holds links
-   * into it: its text edited (`commitMaterialBody`), or it removed (`materialRemoval.ts`).
-   */
-  const commitWithCuts = useCallback(
-    (cur: StudioDocument, next: StudioDocument, rewrite: (cut: Cut) => Cut, coalesceKey?: string): boolean => {
-      const beforeCuts = listCuts(cur.id)
-      const afterCuts = beforeCuts.map(rewrite)
-      try {
-        replaceCutsVerifiedAtomic(cur.id, afterCuts)
-      } catch {
-        return false
+  /** The page as whoever reads it has it, and every material there is to choose from. */
+  const { pageHere, projectMaterials } = useMemo(
+    () => {
+      const page = activeDocument && materials ? materials.restingOf(activeDocument) : activeDocument
+      return { pageHere: page, projectMaterials: (activeDocument && materials?.list(activeDocument)) ?? page?.materials ?? NO_MATERIALS }
+    },
+    // The list is read through the module, which says with `materialsRead` that it is another; the project's
+    // own part of it is in `projects`.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [activeDocument, materials, materialsRead, projects],
+  )
+  const materialsNamedElsewhere = useCallback(async () => (await materialsRef.current?.namedElsewhere()) ?? [], [])
+
+  // The acts on materials are in `materialsHere.ts`, which is here with every project that is open.
+  const materialActs = useMemo(() => {
+    const act =
+      <K extends keyof MaterialActs>(name: K) =>
+      (...args: Parameters<MaterialActs[K]>): ReturnType<MaterialActs[K]> | null => {
+        const acts = materialsRef.current?.acts
+        if (!acts) setNotice(partNotLoaded())
+        return acts ? (acts[name] as (...given: Parameters<MaterialActs[K]>) => ReturnType<MaterialActs[K]>)(...args) : null
       }
-      const filed = takesRef.current
-      commitSnapshot(
-        { doc: cur, takes: filed, cuts: beforeCuts },
-        { doc: next, takes: filed, cuts: afterCuts },
-        { coalesceKey },
-      )
-      bumpCuts()
-      return true
-    },
-    [bumpCuts, commitSnapshot, listCuts, replaceCutsVerifiedAtomic],
-  )
+    return {
+      addMaterial: act('addMaterial'),
+      editMaterial: act('editMaterial'),
+      removeMaterial: async (id: string) => (await act('removeMaterial')(id)) ?? false,
+      addMaterialSource: act('addMaterialSource'),
+      editMaterialSource: act('editMaterialSource'),
+      removeMaterialSource: act('removeMaterialSource'),
+      moveMaterialSource: act('moveMaterialSource'),
+      linkMaterial: act('linkMaterial'),
+      unlinkMaterial: act('unlinkMaterial'),
+      capturePaste: act('capturePaste'),
+      linkMaterialPassage: act('linkMaterialPassage'),
+      unlinkMaterialPassage: act('unlinkMaterialPassage'),
+      markMaterialPassage: act('markMaterialPassage'),
+      unmarkMaterialPassage: act('unmarkMaterialPassage'),
+      insertMaterialPassage: act('insertMaterialPassage'),
+      reattachMaterialPassage: act('reattachMaterialPassage'),
+    }
+  }, [])
 
-  /**
-   * Commit `next`, in which material `id` has the new `body`, with the Cuts' passage links
-   * into that body re-anchored in the same step: the one path a material's text takes when
-   * it changes, typed (`editMaterial`) or read from a new version of its file.
-   */
-  const commitMaterialBody = useCallback(
-    (cur: StudioDocument, next: StudioDocument, id: string, body: string, coalesceKey?: string) => {
-      const committed = commitWithCuts(
-        cur,
-        next,
-        (cut) => ({
-          ...cut,
-          passageLinks: cut.passageLinks?.map((link) =>
-            link.material.materialId === id
-              ? { ...link, material: { ...reanchorDurableTextRange(link.material, body), materialId: id } }
-              : link,
-          ),
-        }),
-        coalesceKey,
-      )
-      if (!committed) setNotice(errorNotice('This Material was not edited because its Cut links could not be preserved.'))
-    },
-    [commitWithCuts],
-  )
-
-  const editMaterial = useCallback(
-    (id: string, patch: { title?: string; body?: string; address?: string }) => {
-      // Materials are typed into field by field, so each field coalesces on its own.
-      const fields = (['title', 'body', 'address'] as const).filter(
-        (f) => patch[f] !== undefined,
-      )
-      const coalesceKey = fields.length === 1 ? `material:${id}:${fields[0]}` : undefined
-      const cur = activeDocRef.current
-      if (!cur) return
-      const next = updateMaterialPure(cur, id, patch)
-      if (next === cur) return
-      if (patch.body === undefined) {
-        applyEdit(() => next, { coalesceKey })
-        return
-      }
-      commitMaterialBody(cur, next, id, patch.body, coalesceKey)
-    },
-    [applyEdit, commitMaterialBody],
-  )
-
-  // ---- A material's kept file, and its removal (ADR 0244 §1, §6) ----------
-  // The acts are in `materialFileActs.ts` and `materialRemoval.ts`, fetched the first time
-  // one runs (ADR 0129's budget: this file is the entry chunk). This hands them what they
-  // need.
+  // ---- A material's kept file (ADR 0244 §1) -------------------------------
+  // The acts are in `materialFileActs.ts`, fetched the first time one runs (ADR 0129's
+  // budget: this file is the entry chunk). This hands them what they need.
   const materialSeam = useMemo<MaterialSeam>(
     () => ({
-      current: () => activeDocRef.current,
+      current: () => wholePage(),
       sharedProjectId: (documentId) => live.sharedIdOf(documentId),
       store: materialFiles,
       say: setNotice,
@@ -5724,246 +5788,10 @@ export function StudioProvider({
       keepFailed: (err) =>
         setNotice(errorNotice(isQuotaExceededError(err) ? quotaExceededMessage('this change') : 'Sorry, your changes could not be saved.')),
       apply: (next) => applyEdit(() => next),
-      commitBody: commitMaterialBody,
-      cuts: listCuts,
-      commitWithCuts,
+      commitBody: (...args) => materialsRef.current?.commitBody(...args),
     }),
-    [applyEdit, commitMaterialBody, commitWithCuts, listCuts, live, materialFiles],
+    [applyEdit, live, materialFiles, wholePage],
   )
-  const removeMaterial = useCallback(
-    async (id: string): Promise<boolean> => {
-      const acts = await import('./materialRemoval').catch(() => setNotice(partNotLoaded()))
-      return acts ? acts.removeMaterial(materialSeam, id) : false
-    },
-    [materialSeam],
-  )
-
-  // ---- One material's own sources (ADR 0170) ------------------------------
-  // Four pure core ops behind four actions, all through `applyEdit`'s one door — so a
-  // source row added, retyped, removed or moved is undone by the same ⌘Z the writing
-  // is, and travels with export and history like every other document fact.
-
-  const addMaterialSource = useCallback(
-    (materialId: string) => {
-      applyEdit((cur) => addMaterialSourcePure(cur, materialId, blankMaterialSource()))
-    },
-    [applyEdit],
-  )
-
-  const editMaterialSource = useCallback(
-    (materialId: string, sourceId: string, text: string) => {
-      // One row's typing coalesces with ITSELF and nothing else — keyed by the row's
-      // own id, the same per-field rule `editMaterial` above follows.
-      applyEdit((cur) => updateMaterialSourcePure(cur, materialId, sourceId, text), {
-        coalesceKey: `material:${materialId}:source:${sourceId}`,
-      })
-    },
-    [applyEdit],
-  )
-
-  const removeMaterialSource = useCallback(
-    (materialId: string, sourceId: string) => {
-      applyEdit((cur) => removeMaterialSourcePure(cur, materialId, sourceId))
-    },
-    [applyEdit],
-  )
-
-  const moveMaterialSource = useCallback(
-    (materialId: string, sourceId: string, delta: number) => {
-      applyEdit((cur) => moveMaterialSourcePure(cur, materialId, sourceId, delta))
-    },
-    [applyEdit],
-  )
-
-  // ---- Sources: which material a section rests on (lineage.ts) ------------
-  // A link is DOCUMENT data, so it goes through the same one door every other edit
-  // does: one undo step, dirty until saved, and it travels with export and history.
-
-  const linkMaterial = useCallback(
-    (materialId: string, sectionId: string) => {
-      applyEdit((cur) =>
-        linkMaterialToSection(cur, materialId, sectionId, {
-          id: crypto.randomUUID(),
-          now: nowIso(),
-        }),
-      )
-    },
-    [applyEdit],
-  )
-
-  const unlinkMaterial = useCallback(
-    (linkId: string) => {
-      applyEdit((cur) => unlinkFromDocument(cur, linkId))
-    },
-    [applyEdit],
-  )
-
-  /**
-   * PASTE-BASED MATERIAL ATTRIBUTION — a low-friction, cautious association.
-   * The canvas hands over what was pasted; if its text matches one of this document's
-   * own Materials, it records a Material↔Section link (see `matchPastedText`). A browser
-   * cannot tell us where clipboard text came from, so this is not proof of origin.
-   *
-   * It says so once, quietly, in the passing status line — silent means "no dialog, no
-   * decision to make", not "something happened behind your back". Nothing recognised
-   * means nothing happens; a wrong association would make the record less useful.
-   *
-   * The document canvas observes `handlePaste` and returns false so the editor still
-   * performs its ordinary insertion.
-   */
-  const capturePaste = useCallback(
-    (sectionId: string, pasted: string) => {
-      const doc = activeDocRef.current
-      if (!doc) return
-      const materials = doc.materials ?? []
-      const match = matchPastedText(materials, pasted)
-      if (!match) return
-      if (hasLink(documentLinks(doc), match.materialId, sectionId)) return
-      const title = materials.find((m) => m.id === match.materialId)?.title.trim()
-      linkMaterial(match.materialId, sectionId)
-      setNotice(infoNotice(`Linked to source: ${isolateNoticeText(title || 'Untitled material')}`))
-    },
-    [linkMaterial],
-  )
-
-  const linkMaterialPassage = useCallback((
-    materialId: string,
-    materialStart: number,
-    materialEnd: number,
-    sectionId: string,
-    manuscriptStart: number,
-    manuscriptEnd: number,
-  ) => {
-    const cur = activeDocRef.current
-    if (!cur) return null
-    const linkId = crypto.randomUUID()
-    const next = addMaterialPassageLinkPure(
-      cur,
-      materialId,
-      materialStart,
-      materialEnd,
-      sectionId,
-      manuscriptStart,
-      manuscriptEnd,
-      {
-        linkId,
-        materialAnchorId: crypto.randomUUID(),
-        manuscriptAnchorId: crypto.randomUUID(),
-        now: nowIso(),
-      },
-    )
-    // Refused without a notice: the reader's own control is greyed until words are
-    // selected (ADR 0047; `notices-that-pass.md` step 6).
-    if (next === cur) return null
-    commitEdit(cur, { ...next, updatedAt: nowIso() })
-    setNotice(infoNotice('Link recorded; source not checked.'))
-    return linkId
-  }, [commitEdit])
-
-  const unlinkMaterialPassage = useCallback((linkId: string) => {
-    applyEdit((cur) => removeMaterialPassageLinkPure(cur, linkId))
-  }, [applyEdit])
-
-  /**
-   * MARKING A PASSAGE IS AN EDIT, NOT AN AUTOSAVE (ADR 0011, ADR 0228). It rides the
-   * same `applyEdit` door every other record here does: the writer presses "+ keyword"
-   * and names the word, the mark lands on the undo stack, and the durable checkpoint is
-   * still the explicit save. Nothing is written from the selection alone.
-   */
-  const markMaterialPassage = useCallback(
-    (materialId: string, start: number, end: number, keyword: string) => {
-      const cur = activeDocRef.current
-      if (!cur) return
-      const next = markPassagePure(cur, materialId, start, end, keyword, {
-        passageId: crypto.randomUUID(),
-        anchorId: crypto.randomUUID(),
-        now: nowIso(),
-      })
-      // Refused without a notice, as the link above is.
-      if (next === cur) return
-      applyEdit(() => next)
-    },
-    [applyEdit],
-  )
-
-  const unmarkMaterialPassage = useCallback((passageId: string, keyword: string) => {
-    applyEdit((cur) => unmarkPassagePure(cur, passageId, keyword))
-  }, [applyEdit])
-
-  /**
-   * THE SOURCE'S OWN WORDS, PUT INTO THE WRITING WITH THEIR CITATION (ADR 0230).
-   *
-   * The writer presses one control on a passage while reading, and the words land where
-   * the caret is, verbatim, already linked to where they came from.
-   *
-   * `insert` is core's `insertPassageIntoSection`, which the page fetches with the rest of what
-   * it knows of exact quotes (ADR 0257 VD-5; ADR 0129).
-   *
-   * ONE COMMIT, so ⌘Z takes the words and the link back together. Core writes both
-   * halves into one document (`insertPassageIntoSection`) and this hands that single
-   * document to `commitEdit` the way `linkMaterialPassage` above does; two commits would
-   * let a writer undo the words and keep a citation pointing at nothing. And a commit is
-   * not a checkpoint: nothing reaches disk until the writer saves (ADR 0011).
-   *
-   * Core refuses rather than guesses — no words after trimming, a range neither text
-   * carries, a Material or Section that is gone — and a refusal leaves the document
-   * exactly as it was, so the notice is the only thing that happens.
-   */
-  const insertMaterialPassage = useCallback((
-    materialId: string,
-    start: number,
-    end: number,
-    target: { sectionId: string; at: number; replaceTo?: number },
-    insert: typeof InsertPassageIntoSection,
-  ): { sectionId: string; start: number; end: number } | null => {
-    const cur = activeDocRef.current
-    if (!cur) return null
-    const landed = insert(
-      cur,
-      {
-        materialId, materialStart: start, materialEnd: end,
-        sectionId: target.sectionId, at: target.at,
-        ...(target.replaceTo === undefined ? {} : { replaceTo: target.replaceTo }),
-      },
-      {
-        linkId: crypto.randomUUID(),
-        materialAnchorId: crypto.randomUUID(),
-        manuscriptAnchorId: crypto.randomUUID(),
-        now: nowIso(),
-      },
-    )
-    // Refused without a notice: Insert into the writing is greyed with its reason until
-    // there are words and a place for them (ADR 0047).
-    if (!landed) return null
-    commitEdit(cur, { ...landed.doc, updatedAt: nowIso() })
-    // Both names read off the document the writer now has, the same way `capturePaste`
-    // above names a matched source; a title the writer never typed reads as the studio's
-    // own word for it, never as an id (ADR 0013).
-    const section = landed.doc.sections.find((candidate) => candidate.id === target.sectionId)
-    const material = (landed.doc.materials ?? []).find((candidate) => candidate.id === materialId)
-    setNotice(infoNotice(
-      `Inserted into ${isolateNoticeText(section?.title.trim() || 'Untitled section')}, ` +
-      `linked to ${isolateNoticeText(material?.title.trim() || 'Untitled material')}.`,
-    ))
-    return { sectionId: target.sectionId, start: landed.start, end: landed.end }
-  }, [commitEdit])
-
-  const reattachMaterialPassage = useCallback((
-    linkId: string,
-    endpoint: 'material' | 'manuscript',
-    ownerId: string,
-    start: number,
-    end: number,
-  ) => {
-    const cur = activeDocRef.current
-    if (!cur) return
-    const next = reattachMaterialPassageEndpointPure(cur, linkId, endpoint, ownerId, start, end)
-    // Refused without a notice: the reader's own control is greyed until words are
-    // selected (ADR 0047; `notices-that-pass.md` step 6).
-    if (next === cur) return
-    commitEdit(cur, { ...next, updatedAt: nowIso() })
-    setNotice(infoNotice('Link reattached; source not checked.'))
-  }, [commitEdit])
 
   // ---- Takes (surface brief 001) ------------------------------------------
   /**
@@ -6076,18 +5904,19 @@ export function StudioProvider({
       if (!target || route !== 'provider') return
       // What goes on the other pile: RIGHT NOW, in the step's own place in the timeline.
       const here = { ...target, doc: current, takes: takesRef.current, cuts: listCuts(current.id), project: projectOf(current) }
-      let { doc, takes: filed, cuts: filedCuts, project: filedProject } = target
+      let { doc, takes: filed, cuts: filedCuts } = target
       // In a shared document, only the step's own change moves (S-6b): everyone else's since
       // stays, and the snapshot put on the other pile moves that same change back again.
-      const change = live.saveState(current.id) !== null ? ownChangesRef.current.get(target) : undefined
+      const own = ownChangesRef.current.get(target)
+      const change = live.saveState(current.id) !== null ? own : undefined
       if (change) {
         const { from, to, move } = change
         filed = rebaseChange(here.takes, from.takes, to.takes)
         filedCuts = rebaseChange(here.cuts, from.cuts, to.cuts)
-        filedProject = here.project && from.project && to.project ? rebaseChange(here.project, from.project, to.project) : here.project
-        ownChangesRef.current.set(here, { from: to, to: from, move })
         if (move) moveLive(current.id, move[0], move[back ? 1 : 2])
       }
+      if (own) ownChangesRef.current.set(here, { ...own, from: own.to, to: own.from })
+      const filedProject = here.project && own?.from.project && own.to.project ? rebaseChange(here.project, own.from.project, own.to.project) : here.project
       try {
         if (JSON.stringify(here.cuts) !== JSON.stringify(filedCuts)) {
           replaceCutsVerifiedAtomic(doc.id, filedCuts)
@@ -6128,9 +5957,9 @@ export function StudioProvider({
         setTakes(filed)
         writeTakes(doc.id, filed)
       }
-      // Undoing over a brief edit puts the project back too — by reference, so a step
-      // that never touched the project writes nothing.
-      if (filedProject !== null && filedProject !== projectOf(doc)) writeProject(filedProject)
+      // Undoing over a brief edit puts back what it changed in the project; a step that never
+      // touched the project writes nothing.
+      if (filedProject !== here.project) writeProject(filedProject!)
       target.also?.(back)
       bumpCuts()
       syncUndoFlags()
@@ -6149,12 +5978,12 @@ export function StudioProvider({
         },
         travel,
         open: (change, also) => {
-          const doc = activeDocRef.current!
+          const doc = wholePage()!
           const filed = takesRef.current
           const next = change(doc)
           commitSnapshot({ doc, takes: filed }, { doc: next === doc ? doc : { ...next, updatedAt: nowIso() }, takes: filed }, { also })
         },
-        closed: changeClosed,
+        closed: (id, change) => changeClosed(id, materialsRef.current?.closed(change) ?? change),
         brief: (change) => {
           const project = activeDocRef.current && projectOf(activeDocRef.current)
           if (project) writeProject(withProjectBrief(project, change(projectBriefOf(project) ?? projectBriefRef.current)))
@@ -6164,7 +5993,7 @@ export function StudioProvider({
         versions: listVersions,
         keep: (doc) => appendVersion(makeVersion(doc, doc.updatedAt)),
       }, turned),
-    [nextStep, travel, commitSnapshot, changeClosed, projectOf, writeProject, pages, repository, listVersions, appendVersion],
+    [nextStep, travel, commitSnapshot, changeClosed, projectOf, writeProject, pages, repository, listVersions, appendVersion, wholePage],
   )
 
   /**
@@ -6359,52 +6188,14 @@ export function StudioProvider({
   const saveAfterAPause = useCallback(() => void saveForRef.current('pause'), [])
 
   /**
-   * Reconcile every Cut that will survive a document restore with the restored
-   * Material bag before either half of the transaction is written. A Cut may own
-   * its removed manuscript section, but its source endpoints still belong to the
-   * live document's Materials. Missing owners therefore make the whole restore
-   * unsafe; changed Material prose re-anchors the stored endpoints in place.
-   */
-  const reconcileRetainedCuts = useCallback(
-    (restored: StudioDocument, retained: readonly Cut[]): Cut[] | null => {
-      const materials = new Map((restored.materials ?? []).map((material) => [material.id, material]))
-      const reconciled: Cut[] = []
-      for (const cut of retained) {
-        if (cut.docId !== restored.id) return null
-        if ((cut.links ?? []).some((link) => !materials.has(link.materialId))) return null
-        const passageLinks = []
-        for (const link of cut.passageLinks ?? []) {
-          const material = materials.get(link.material.materialId)
-          if (!material || link.manuscript.sectionId !== cut.section.id) return null
-          passageLinks.push({
-            ...link,
-            material: {
-              ...reanchorDurableTextRange(link.material, material.body),
-              materialId: material.id,
-            },
-          })
-        }
-        reconciled.push({
-          ...cut,
-          ...(cut.passageLinks === undefined ? {} : { passageLinks }),
-        })
-      }
-      return reconciled
-    },
-    [],
-  )
-
-  /**
-   * Restore one document snapshot after verified reconciliation/removal of its Cuts. Answers
+   * Restore one document snapshot after verified removal of the Cuts it holds again. Answers
    * with what stopped it, or null once the snapshot is on the page: Version history says it
    * on its own line where Restore was pressed (ADR 0237 C-4), the recovery strip in a notice.
    */
   const restoreDocumentWithCuts = useCallback(
     (cur: StudioDocument, restored: StudioDocument): string | null => {
       const beforeCuts = listCuts(cur.id)
-      const afterCuts = reconcileRetainedCuts(restored, cutsOffThePage(restored, beforeCuts))
-      if (!afterCuts)
-        return 'Restore was stopped because a retained Cut refers to source Material that is not present in that snapshot. The current document and Cuts were kept.'
+      const afterCuts = cutsOffThePage(restored, beforeCuts)
       const cutsChanged = JSON.stringify(afterCuts) !== JSON.stringify(beforeCuts)
       if (cutsChanged) {
         try {
@@ -6421,7 +6212,7 @@ export function StudioProvider({
       if (cutsChanged) bumpCuts()
       return null
     },
-    [bumpCuts, commitSnapshot, reconcileRetainedCuts, listCuts, replaceCutsVerifiedAtomic],
+    [bumpCuts, commitSnapshot, listCuts, replaceCutsVerifiedAtomic],
   )
 
   const onRestore = useCallback(() => {
@@ -6494,7 +6285,10 @@ export function StudioProvider({
       // A phone's saved changes waiting for their version are kept first, so the history
       // holds them before the document steps back.
       phoneVersionsRef.current?.keepWaiting()
-      const stopped = restoreDocumentWithCuts(cur, withAnswersOf(cur, v.snapshot))
+      // The words and their links come back. The materials, and what is marked in them, are the
+      // project's, and stay as they are.
+      const { materials, markedPassages } = cur
+      const stopped = restoreDocumentWithCuts(cur, { ...withAnswersOf(cur, v.snapshot), materials, markedPassages })
       if (stopped !== null) return stopped
       // Sit on the restored node so the next save BRANCHES from it, not from the newest
       // save — this is "branch from any past node".
@@ -6835,7 +6629,9 @@ export function StudioProvider({
     banner,
     view,
     closeDocument,
-    activeDocument,
+    activeDocument: pageHere,
+    projectMaterials,
+    materialsNamedElsewhere,
     activeFormat,
     editSection,
     applyDocumentOperation,
@@ -6892,11 +6688,11 @@ export function StudioProvider({
     renameTermEverywhere,
     renameKeywordEverywhere,
     readJobKeywords,
-    loadTheJob,
+    loadTheJob: readTheJob,
     projectTerms,
     jobConstraints,
     setJobConstraint,
-    readDocument,
+    readDocument: readPage,
     readBackup,
     addTranslation,
     removeTranslation,
@@ -6921,23 +6717,8 @@ export function StudioProvider({
     detachPronunciationAnchor,
     addBreathMark,
     removeBreathMark,
-    addMaterial,
+    ...materialActs,
     materialSeam,
-    editMaterial,
-    removeMaterial,
-    addMaterialSource,
-    editMaterialSource,
-    removeMaterialSource,
-    moveMaterialSource,
-    linkMaterial,
-    unlinkMaterial,
-    capturePaste,
-    linkMaterialPassage,
-    unlinkMaterialPassage,
-    markMaterialPassage,
-    unmarkMaterialPassage,
-    insertMaterialPassage,
-    reattachMaterialPassage,
     undo,
     redo,
     canUndo: undoFlags.canUndo,

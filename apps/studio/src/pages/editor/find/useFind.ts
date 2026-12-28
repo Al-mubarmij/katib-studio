@@ -6,13 +6,14 @@
 import { useMemo } from 'react'
 import { isolateAuto, projectBriefOf, projectTypeIdOf, type StudioDocument } from '@katib/core'
 import { dayWordsIn } from '@katib/core/posts'
-import { BRIEF, canReplace, changesAt, finderFor, putAt, searchedBrief, writingsOf, type PageChange, type Place } from '@katib/core/projectPlaces'
+import { BRIEF, canReplace, changesAt, finderFor, putAt, searchedBrief, searchedCuts, searchedMaterials, writingsOf, type PageChange, type Place } from '@katib/core/projectPlaces'
 import { briefFieldFor, briefProfileFor, findPublishRecipe, formatFor, projectTypeFor } from '@katib/packs'
 import { errorNotice, infoNotice } from '@/features/session/notice'
 import type { PagesActed } from '@/features/session/pagesAct'
 import { useStudio } from '@/features/session/StudioProvider'
 import { documentsNodes } from '../projectTreeModel'
 import { useHeldPages } from '../typeViews/heldPages'
+import { cutOf, useCuts } from './cuts'
 import { EVERY, isTicked, look, looking, madeAgain, MOST, NONE, useSearch, withTick, type Looking } from './looking'
 import { againRows, groupsOf, stageIn, titleOf, type Known } from './placeRows'
 
@@ -27,12 +28,13 @@ function called(pages: readonly StudioDocument[]): [string, string] {
 }
 
 export function useFind() {
-  const { activeProject, projectBrief, projectLanguage, actOnPages, showNotice } = useStudio()
+  const { activeProject, projectBrief, projectLanguage, projectMaterials, actOnPages, showNotice } = useStudio()
   const { projectId, pages, ready } = useHeldPages(everyPage)
   const now = looking(projectId)
   const { typed, to, ticks, found, last } = now
   const see = (next: Partial<Looking>) => look(projectId, next)
 
+  const cutsOn = useCuts()
   const type = useMemo(() => projectTypeFor(activeProject ? projectTypeIdOf(activeProject) : null), [activeProject])
   const profile = useMemo(() => briefProfileFor(type.briefProfileId), [type])
   const known = useMemo(
@@ -42,17 +44,22 @@ export function useFind() {
       brief: profile?.label ?? 'Brief',
       field: (id) => (profile ? briefFieldFor(profile, id)?.label : undefined),
       note: findPublishRecipe(type.publishRecipeId)?.sectionNote?.label,
+      cut: (place) => cutOf(cutsOn, place),
     }),
-    [pages, projectLanguage.language, activeProject, profile, type],
+    [pages, projectLanguage.language, activeProject, profile, type, cutsOn],
   )
   const pageOf = (id: string) => known.pages.get(id)
 
   const finder = useMemo(() => finderFor(typed), [typed])
-  const others = useMemo(
+  const before = useMemo(
     () => [searchedBrief(profile ? ((activeProject && projectBriefOf(activeProject)) ?? projectBrief).fields : {})],
     [profile, activeProject, projectBrief],
   )
-  useSearch(projectId, finder, pages, others)
+  const after = useMemo(
+    () => [searchedMaterials(projectMaterials), ...pages.map(({ id }) => () => searchedCuts(id, cutsOn(id)))],
+    [projectMaterials, pages, cutsOn],
+  )
+  useSearch(projectId, finder, pages, before, after)
 
   // The project's own rows of the tree, to look in one of them alone.
   const nodes = useMemo(() => documentsNodes(type), [type])
@@ -62,11 +69,12 @@ export function useFind() {
     { id: 'documents', label: 'Documents' },
     ...nodes.map(({ id, label }) => ({ id, label })),
     { id: 'materials', label: 'Materials' },
+    { id: 'cuts', label: 'Cuts' },
   ]
   const scope = scopes.some(({ id }) => id === now.scope) ? now.scope : ''
   const groups = useMemo(() => {
     const scopeOf = ({ pageId, text }: Place) =>
-      text.kind === 'material' ? 'materials' : pageId === BRIEF ? 'brief' : (nodes.find(({ formatIds }) => formatIds.includes(known.pages.get(pageId)?.formatId ?? ''))?.id ?? 'documents')
+      text.kind === 'material' ? 'materials' : text.kind === 'cut' ? 'cuts' : pageId === BRIEF ? 'brief' : (nodes.find(({ formatIds }) => formatIds.includes(known.pages.get(pageId)?.formatId ?? ''))?.id ?? 'documents')
     return groupsOf((found?.places ?? []).filter((place) => scope === '' || scopeOf(place) === scope), known)
   }, [found, scope, known, nodes])
   const rows = useMemo(() => groups.flatMap((group) => group.rows), [groups])
@@ -157,6 +165,7 @@ export function useFind() {
     /** What somebody has to make again after the last replacing, while it stands. */
     again: last?.stands ? againRows(last.again, known) : [],
     selected: rows.find(({ place }) => place.id === now.selected) ?? null,
+    cutOf: known.cut,
     pageOf,
   }
 }

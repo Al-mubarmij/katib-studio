@@ -19,7 +19,7 @@
  * Precedent: research/trash-and-version-history-patterns.md — Notion's Trash, the
  * searchable, restorable tray this tab transcribes.
  */
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { type DocTakes, type Section, type Take } from '@katib/core'
 import { autoDir } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
@@ -32,6 +32,8 @@ import { relativeTime } from '@/shared/when'
 interface CutsTabProps {
   /** The active document's cuts, newest first. */
   cuts: Cut[]
+  /** The one to bring into sight. */
+  shown?: { id: string } | null
   /** Put one back; why it could not come back, or null. */
   onRestore: (cutId: string) => string | null
 }
@@ -49,7 +51,16 @@ export function takeSectionLabel(take: Take, takes: DocTakes, sections: Section[
   return section ? `from “${section.title.trim() || 'Untitled section'}”` : 'from a removed section'
 }
 
-export function CutsTab({ cuts, onRestore }: CutsTabProps) {
+export function CutsTab({ cuts, shown, onRestore }: CutsTabProps) {
+  const list = useRef<HTMLUListElement>(null)
+  useEffect(() => {
+    const at = shown ? cuts.findIndex(({ id }) => id === shown.id) : -1
+    const row = list.current?.children[at]
+    row?.scrollIntoView({ block: 'nearest' })
+    row?.querySelector('button')?.focus({ preventScroll: true })
+    // Once for each time it is asked.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shown])
   const edits = useWrites()
   const [query, setQuery] = useState('')
   /** A Restore that did not go through: the cut, and why, said under its row (ADR 0237 C-4). */
@@ -105,7 +116,7 @@ export function CutsTab({ cuts, onRestore }: CutsTabProps) {
             (filtered.length === 0 ? (
               <p className="w-empty ed-cuts-empty">No cuts match your search.</p>
             ) : (
-              <ul className="ed-cuts-list">
+              <ul className="ed-cuts-list" ref={list}>
                 {filtered.map((cut) => (
                   <li key={cut.id} className="ed-cuts-item">
                     <div className="w-row-title ed-cuts-title" {...autoDir(cut.title.trim() || 'Untitled section')}>

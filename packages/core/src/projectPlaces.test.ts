@@ -15,6 +15,8 @@ import {
   putAt,
   rowOfPlace,
   searchedBrief,
+  searchedCuts,
+  searchedMaterials,
   searchedPage,
   textsOf,
   theWayBack,
@@ -63,13 +65,20 @@ describe('every text a page holds is searched', () => {
     expect(at(find(full, '89'))).toEqual([
       'title: 89', 'heading: 89', 'words: 89', 'meaning: 89', 'handoffNote: 89', 'mustSay: 89', 'soundCue: 89', 'words: ٨٩', 'comment: 89', 'comment: 89',
       'titleOption: 89', 'thumbnailText: 89', 'description: 89', 'tags: 89', 'pinnedComment: 89', 'chapter: 89', 'sponsor: 89', 'shot: 89', 'onScreen: 89', 'quoteCard: 89', 'short: 89', 'teaser: 89',
-      'translation: 89', 'translationNote: 89', 'material: 89', 'material: 89',
+      'translation: 89', 'translationNote: 89',
     ])
   })
-  it('a comment and a material are found and never replaced; everything else is, and nothing beside it moves', () => {
-    expect(find(full, '89').filter((place) => !canReplace(place)).map(({ text }) => text.kind)).toEqual(['comment', 'comment', 'material', 'material'])
+  it('the project’s materials once each, and what was cut from a page: found, and never ticked', () => {
+    const materials = placesIn(searchedMaterials([...full.materials!, { id: 'e', title: 'Empty', sources: [], body: '' }]), finderFor('89')!, null)
+    const cuts = placesIn(searchedCuts('page', [{ id: 'c1', title: 'Headline', section: { body: 'قهوتك تنتظر طلبك' } }, { id: 'c2', title: 'تنتظر', section: { body: '' } }]), finderFor('تنتظر')!, null)
+    expect(materials.map(({ pageId, text, line }) => [pageId, text.of, line])).toEqual([['the-materials', 'Prices 89', 'Prices 89'], ['the-materials', 'Prices 89', 'The box is 89.']])
+    expect(cuts.map(({ pageId, text, line }) => [pageId, text.of, line])).toEqual([['page', 'Headline', 'قهوتك تنتظر طلبك'], ['page', 'تنتظر', 'تنتظر']])
+    expect([...materials, ...cuts].filter(canTick)).toEqual([])
+  })
+  it('a comment is found and never replaced; everything else is, and nothing beside it moves', () => {
+    expect(find(full, '89').filter((place) => !canReplace(place)).map(({ text }) => text.kind)).toEqual(['comment', 'comment'])
     const { held, missed } = replaced(full, '89', '95')
-    expect(at(find(held, '89'))).toEqual(['comment: 89', 'comment: 89', 'material: 89', 'material: 89'])
+    expect(at(find(held, '89'))).toEqual(['comment: 89', 'comment: 89'])
     expect(missed).toBe(0)
     expect(find(held, '95')).toHaveLength(22)
     expect(held.sections[1]!.body).toBe('٩٥ ريالًا')

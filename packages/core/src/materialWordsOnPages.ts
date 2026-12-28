@@ -44,8 +44,8 @@ function wordsOf(text: string): Word[] {
 const runAt = (words: readonly Word[], at: number) => words.slice(at, at + RUN).map(({ text }) => text).join(' ')
 
 /** The words of these materials, with the passages of them that the pages took by a link. */
-export function wordsOfMaterials(documents: readonly StudioDocument[], ids: ReadonlySet<string>): MaterialWords {
-  const materials = documents.flatMap((document) => document.materials ?? []).filter((material: MaterialItem) => ids.has(material.id))
+export function wordsOfMaterials(documents: readonly StudioDocument[], ids: ReadonlySet<string>, all: readonly MaterialItem[] = []): MaterialWords {
+  const materials = [...documents.flatMap((document) => document.materials ?? []), ...all].filter((material: MaterialItem) => ids.has(material.id))
   return {
     texts: [...new Set(materials.map(({ body }) => body))],
     quotes: documents.flatMap((document) =>

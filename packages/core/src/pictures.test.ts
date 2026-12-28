@@ -40,11 +40,12 @@ describe('the picture a page is seen with (C10-10, ADR 0258)', () => {
     expect(withoutMaterials(setPicture(doc, 'on', 'door'), goneMaterials([{ id: 'door' }])).sections[1]).toEqual(post().sections[1])
   })
 
-  it('goes with a copy, on the copy’s own materials', () => {
+  it('goes with a copy, which names the same materials and copies none', () => {
     let next = 0
     const copy = duplicateDocument(setPicture(setPicture(post(), '', 'door'), 'on', 'cup'), { id: 'copy', now: '', sectionId: () => `s${(next += 1)}`, ownedId: () => `m${(next += 1)}` })
-    expect(copy.materials!.map(({ id }) => id)).not.toContain('door')
-    expect([pictureIn(copy, '')?.title, pictureIn(copy, copy.sections[1]!.id)?.title]).toEqual(['door.png', 'cup.png'])
+    expect(copy.materials).toEqual([])
+    const read = { ...copy, materials: post().materials }
+    expect([pictureIn(read, '')?.title, pictureIn(read, copy.sections[1]!.id)?.title]).toEqual(['door.png', 'cup.png'])
   })
 
   it('stays with the first of two parts that are joined, or comes from the second', () => {

@@ -67,6 +67,7 @@ import type { BackupDirectoryHandle } from './backupFolderStore'
 import { suggestedKtbFileName } from './ktbFileName'
 import { downloadFile } from '@/shared/download'
 import { cutsForAFile } from '../cutsForAFile'
+import { settledForAFile } from '@katib/core/materialsInAFile'
 import type { Cut } from './cutsStore'
 import { type ImportJournal } from './ktbImportJournal'
 import { type StudioStorage } from './studioStorage'
@@ -266,7 +267,7 @@ export async function exportProjectToKtb(
     if (documentTakes.anchors.length > 0 || documentTakes.takes.length > 0) takes[document.id] = documentTakes
   }
   const materialFiles = await keptFilesOf(opts.store, documents, versions, [project])
-  return validateKtbAggregate({
+  return validateKtbAggregate(settledForAFile({
     ktbFormatVersion: 1,
     app: 'katib-studio',
     appVersion: opts.appVersion,
@@ -278,7 +279,7 @@ export async function exportProjectToKtb(
     takes,
     savedLines: readLines().filter((line) => documentIds.has(line.docId)),
     ...(materialFiles ? { materialFiles } : {}),
-  })
+  }))
 }
 
 /** A whole project as it was read from somewhere other than this browser's stores. */
@@ -315,7 +316,7 @@ export async function ktbFromProjectContent(
   }
   const materialFiles = await keptFilesOf({ materialFiles: opts.materialFiles }, documents, versions, [content.project])
   const project = structuredClone(content.project)
-  return validateKtbAggregate({
+  return validateKtbAggregate(settledForAFile({
     ktbFormatVersion: 1,
     app: 'katib-studio',
     appVersion: opts.appVersion,
@@ -327,7 +328,7 @@ export async function ktbFromProjectContent(
     takes,
     savedLines: content.savedLines.filter((line) => documentIds.has(line.docId)),
     ...(materialFiles ? { materialFiles } : {}),
-  })
+  }))
 }
 
 /**
@@ -378,7 +379,7 @@ export async function exportLibraryToKtb(
   }
 
   const materialFiles = await keptFilesOf(opts.store, documents, versions, opts.projects ?? [])
-  return {
+  return settledForAFile({
     ktbFormatVersion: 1,
     app: 'katib-studio',
     appVersion: opts.appVersion,
@@ -391,7 +392,7 @@ export async function exportLibraryToKtb(
     savedLines: readLines(),
     projects: [...(opts.projects ?? [])],
     ...(materialFiles ? { materialFiles } : {}),
-  }
+  })
 }
 
 /** Turn a project title into a safe `<name>.ktb` filename (keeps EN + AR letters/digits). */
@@ -684,6 +685,13 @@ export interface RemappedDocument {
   mapVersionId: (oldId: string) => string | undefined
 }
 
+/** An old id's new one, the same each time it is met. */
+const freshIds = (newId: () => string, given: Map<string, string>) => (oldId: string): string => {
+  const fresh = given.get(oldId) ?? newId()
+  given.set(oldId, fresh)
+  return fresh
+}
+
 /**
  * Re-key one imported document tree with FRESH ids. This is the heart of the
  * non-destructive guarantee: because the new document id never matches an existing
@@ -699,6 +707,8 @@ export function remapImportedDocument(
   versions: DocumentVersion[],
   newId: () => string,
   projectIds: ReadonlyMap<string, string> = new Map(),
+  /** The whole file's: a page's link may name a material of another page, or the project's own. */
+  materialIds: Map<string, string> = new Map(),
 ): RemappedDocument {
   const newDocId = newId()
   const sectionIdMap = new Map<string, string>()
@@ -716,7 +726,6 @@ export function remapImportedDocument(
   // The Material↔Section links ride the SAME two maps, for the same reason the section map is
   // shared with the version snapshots: a link must still point at the section it was
   // made against, and it must be the same link in the document and in its history.
-  // Materials keep their own ids through an import, so that end needs no mapping.
   const linkIdMap = new Map<string, string>()
   const mapLinkId = (oldId: string): string => {
     const existing = linkIdMap.get(oldId)
@@ -725,14 +734,7 @@ export function remapImportedDocument(
     linkIdMap.set(oldId, fresh)
     return fresh
   }
-  const materialIdMap = new Map<string, string>()
-  const mapMaterialId = (oldId: string): string => {
-    const existing = materialIdMap.get(oldId)
-    if (existing) return existing
-    const fresh = newId()
-    materialIdMap.set(oldId, fresh)
-    return fresh
-  }
+  const mapMaterialId = freshIds(newId, materialIds)
   const promiseIdMap = new Map<string, string>()
   const mapPromiseId = (oldId: string): string => {
     const existing = promiseIdMap.get(oldId)
@@ -1142,7 +1144,7 @@ export async function importKtbIntoLibrary(
   const read = validateKtbAggregate(parseKtb(text))
   // A material deleted for good on this device does not come back in a file downloaded before (C9-4).
   const bundle = opts.store.viewState ? withoutMaterials(read, deletedOnThisDevice(opts.store.viewState)) : read
-  const materialsIn = ({ documents }: KtbBundle) => documents.reduce((sum, document) => sum + (document.materials?.length ?? 0), 0)
+  const materialsIn = ({ documents, project }: KtbBundle) => documents.reduce((sum, document) => sum + (document.materials?.length ?? 0), project.sharedMaterials.length)
   const leftOut = materialsIn(read) - materialsIn(bundle)
   const existingDocuments = await repository.list()
   const existingLoadedDocuments = (
@@ -1254,6 +1256,8 @@ export async function importKtbIntoLibrary(
   const incoming = projectRepository ? [bundle.project] : []
   const projectIds = new Map<string, string>()
   const created: Project[] = []
+  const materialIds = new Map<string, string>()
+  const mapMaterialId = freshIds(newId, materialIds)
   for (const incomingProject of incoming) {
     // A shared project's link to the server (`sharedId`, S-5) stays with the copy that was
     // shared: an imported copy is a new project on this machine, never the server's.
@@ -1265,7 +1269,7 @@ export async function importKtbIntoLibrary(
       ...notHome(project),
       id: freshId,
       documentIds: [],
-      sharedMaterials: project.sharedMaterials.map((material) => ({ ...material, id: newId() })),
+      sharedMaterials: project.sharedMaterials.map((material) => ({ ...material, id: mapMaterialId(material.id) })),
     })
   }
 
@@ -1298,6 +1302,7 @@ export async function importKtbIntoLibrary(
       history,
       newId,
       projectIds,
+      materialIds,
     )
     const { document, versions } = remapped
     documentIds.set(doc.id, document.id)

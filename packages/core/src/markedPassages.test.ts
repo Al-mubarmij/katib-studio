@@ -1,14 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import {
-  documentKeywords,
-  duplicateDocument,
-  jobKeywords,
-  markPassage,
-  markedPassagesForMaterial,
-  unmarkPassage,
-  updateMaterial,
-  type StudioDocument,
-} from './document'
+import { documentKeywords, duplicateDocument, jobKeywords, type StudioDocument } from './document'
+import { markPassage, markedPassagesForMaterial, unmarkPassage, updateMaterial } from './materialActs'
 import { markedPassageIntegrity } from './ktb'
 
 const NOW = '2026-09-11T00:00:00.000Z'
@@ -87,19 +79,8 @@ describe('a passage carries a keyword (ADR 0228)', () => {
     expect(jobKeywords([])).toEqual([])
   })
 
-  it('gives a duplicate its own mark identities, pointed at the copy’s own material', () => {
-    const marked = mark()
-    let n = 0
-    const copy = duplicateDocument(marked, {
-      now: NOW, id: 'copy', sectionId: () => 'copy-section', ownedId: () => `id-${++n}`,
-      markedPassageId: () => 'copy-p', markedPassageAnchorId: () => 'copy-a',
-    })
-    expect(copy.markedPassages?.[0]).toMatchObject({
-      id: 'copy-p',
-      keywords: ['Water'],
-      material: { id: 'copy-a', materialId: copy.materials?.[0]?.id },
-    })
-    expect(copy.materials?.[0]?.id).not.toBe('m')
+  it('a duplicate brings no second mark: the passage is marked in the material, for every page (ADR 0259 point 2)', () => {
+    expect(duplicateDocument(mark(), { now: NOW, id: 'copy', sectionId: () => 'copy-section' }).markedPassages).toBeUndefined()
   })
 
   it('reports a mark whose material is gone, and a repeated id', () => {

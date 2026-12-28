@@ -1,7 +1,8 @@
 /** Exact quotes (ADR 0257 VD-5): what a link knows of its words, and what leaves them alone. */
 import { describe, expect, it } from 'vitest'
 import { runChecks } from './checks'
-import { addMaterialPassageLink, addRangeComment, duplicateDocument, updateMaterial, updateSection, type StudioDocument } from './document'
+import { addRangeComment, duplicateDocument, updateSection, type StudioDocument } from './document'
+import { addMaterialPassageLink, updateMaterial } from './materialActs'
 import { applyArabicOperation, exactQuotesIn, replaceAll, withoutDiacritics } from './editsInPlace'
 import { changedOnCard, compareQuote, findChangedQuotes, findingsOutsideQuotes, insertPassageIntoSection, markQuoteEdited, readQuote, restoreQuote, setExactQuote } from './exactQuotes'
 import { findMatches } from './findReplace'

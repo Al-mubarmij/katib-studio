@@ -5,24 +5,25 @@
 import { describe, expect, it } from 'vitest'
 import type { StudioDocument } from '@katib/core'
 import { dayWordsIn } from '@katib/core/posts'
-import { changesAt, finderFor, placesIn, putAt, searchedBrief, searchedPage, type Place } from '@katib/core/projectPlaces'
+import { changesAt, finderFor, placesIn, putAt, searchedBrief, searchedCuts, searchedMaterials, searchedPage, type Place } from '@katib/core/projectPlaces'
 import { formatFor } from '@katib/packs'
 import { priceRecords } from '../../../../e2e/priceNight'
+import type { Cut } from '@/shared/persistence/cutsStore'
 import { EVERY, isTicked, madeAgain, NONE, withTick } from './looking'
 import { againRows, groupsOf, type Known } from './placeRows'
 
 const { documents } = priceRecords('ar')
-const known = (pages: readonly StudioDocument[] = documents): Known => ({ pages: new Map(pages.map((page) => [page.id, page])), days: dayWordsIn('en', null), brief: 'Brief', field: (id) => (id === 'mandatories' ? 'Must say' : undefined), note: undefined })
+const known = (pages: readonly StudioDocument[] = documents): Known => ({ pages: new Map(pages.map((page) => [page.id, page])), days: dayWordsIn('en', null), brief: 'Brief', field: (id) => (id === 'mandatories' ? 'Must say' : undefined), note: undefined, cut: ({ text }) => ({ id: 'k', cutAt: new Date(Date.now() - 86_400_000).toISOString(), title: text.of }) as Cut })
 const finder = finderFor('89')!
-const found = (pages: readonly StudioDocument[] = documents): Place[] => [...placesIn(searchedBrief({ mandatories: '89' }), finder, null), ...pages.flatMap((page) => placesIn(searchedPage(page), finder, formatFor(page.formatId)))]
+const found = (pages: readonly StudioDocument[] = documents): Place[] => [...placesIn(searchedBrief({ mandatories: '89' }), finder, null), ...pages.flatMap((page) => placesIn(searchedPage(page), finder, formatFor(page.formatId))), ...placesIn(searchedMaterials(pages.flatMap(({ materials = [] }) => materials)), finder, null), ...placesIn(searchedCuts('email', [{ id: 'k', title: 'العنوان', section: { body: 'بـ89 ريالًا' } }]), finder, null)]
 const groups = groupsOf(found(), known())
 const group = (id: string) => groups.find((one) => one.id === id)!.rows
 const where = (id: string, page: string) => group(id).filter(({ place }) => place.pageId === page).map(({ where: is, row }) => [is, row].filter(Boolean).join(', '))
 
 describe('the places of a project, in their groups', () => {
-  it('waiting apart from published, a page with no stage under its own name, then the Brief and the materials', () => {
+  it('waiting apart from published, a page with no stage under its own name, then the materials and the cuts', () => {
     expect(groups.map(({ id, name }) => [id, name])).toEqual([
-      ['waiting', 'Waiting'], ['brief', 'Brief'], ['message', 'الرسالة'], ['email', 'رسالة الثلاثاء'], ['ad', 'إعلان البحث'], ['out Published', 'Published'], ['materials', 'Materials'],
+      ['waiting', 'Waiting'], ['brief', 'Brief'], ['message', 'الرسالة'], ['email', 'رسالة الثلاثاء'], ['ad', 'إعلان البحث'], ['out Published', 'Published'], ['materials', 'Materials'], ['cuts', 'Cuts'],
     ])
     expect([...new Set(group('waiting').map(({ place }) => place.pageId))]).toEqual(['tomorrow', 'why', 'film', 'week', 'boxes', 'cup'])
   })
@@ -39,8 +40,12 @@ describe('the places of a project, in their groups', () => {
     expect(group('waiting')[0]!.facts).toEqual(['Instagram · Post', 'Sat Mar 13', 'Approved'])
     expect(group('out Published')[0]!.facts).toEqual(['Instagram · Carousel', 'Mon Mar 8, 20:00'])
   })
+  it('a cut is told by the page it came from and when; a material needs no more than its name', () => {
+    expect(group('cuts').map(({ name, facts, where: is }) => [name, facts, is])).toEqual([['العنوان', ['رسالة الثلاثاء', 'Cut yesterday'], '']])
+    expect(group('materials').map(({ facts }) => facts)).toEqual([[]])
+  })
   it('what is out, a comment and a material have no box', () => {
-    expect(groups.flatMap(({ rows }) => rows).filter(({ can }) => !can).map(({ place }) => `${place.pageId} ${place.text.kind}`)).toEqual(['tomorrow comment', 'old words', 'cup material'])
+    expect(groups.flatMap(({ rows }) => rows).filter(({ can }) => !can).map(({ place }) => `${place.pageId} ${place.text.kind}`)).toEqual(['tomorrow comment', 'old words', 'the-materials material', 'email cut'])
   })
 })
 

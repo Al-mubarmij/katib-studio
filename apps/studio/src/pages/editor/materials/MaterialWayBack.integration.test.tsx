@@ -160,7 +160,7 @@ async function openALinkedPassage(): Promise<{ sectionId: string; materialId: st
   const sectionId = studio().activeDocument!.sections[0]!.id
   act(() => studio().editSection(sectionId, { body: SECTION_BODY }))
   act(() => void studio().addMaterial())
-  const materialId = studio().activeDocument!.materials![0]!.id
+  const materialId = studio().projectMaterials[0]!.id
   act(() => studio().editMaterial(materialId, { title: 'INSAG-7 report', body: SOURCE_BODY }))
   act(() => {
     studio().linkMaterialPassage(materialId, 4, 14, sectionId, 4, 11)

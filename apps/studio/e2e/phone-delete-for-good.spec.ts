@@ -17,7 +17,7 @@ for (const language of ['en', 'ar'] as const) {
     await openProjectByTouch(page, words.project)
     await toProjectScreen(page)
     await openProjectRow(page, 'Materials')
-    await page.getByRole('button', { name: `More actions for ${words.material}` }).tap()
+    await page.getByRole('button', { name: `More actions for ${words.material}` }).first().tap()
     await shot(page, `${language}-menu`)
     await page.getByRole('menuitem', { name: rowFor(language) }).tap()
     const window = asks(page)

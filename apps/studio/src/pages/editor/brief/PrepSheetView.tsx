@@ -43,14 +43,14 @@ export function PrepSheetView(props: PrepSheetProps) {
         </div>
       )),
     materials: () =>
-      sheet.materials.map(({ material, documentId, sources, passages }) => {
+      sheet.materials.map(({ material, sources, passages }) => {
         const kind = kindOf(material)
         const title = material.title.trim() || words.untitledMaterial
         const key = `material:${material.id}`
         return (
           <div key={material.id} dir={side(title).dir}>
             <h3 className="w-row-title tm-places__document" lang={side(title).lang}>
-              <button type="button" className="dl-locator" {...at(key)} onClick={() => seam.onOpenMaterial(documentId, material.id, key)}>
+              <button type="button" className="dl-locator" {...at(key)} onClick={() => seam.onOpenMaterial(material.id, key)}>
                 {title}
               </button>
             </h3>
@@ -81,7 +81,7 @@ export function PrepSheetView(props: PrepSheetProps) {
                     className="ed-findings-row w-value tm-place"
                     {...side(quote)}
                     {...at(`passage:${passage}`)}
-                    onClick={() => seam.onOpenMaterial(documentId, material.id, `passage:${passage}`)}
+                    onClick={() => seam.onOpenMaterial(material.id, `passage:${passage}`)}
                   >
                     “{quote.trim()}”
                     <br />

@@ -19,7 +19,8 @@ const DELIVERABLE: Partial<Record<TextKind, string>> = {
 export function goToPlace(acts: TypeActs, { pageId, text, start, found }: Place, page: StudioDocument | undefined) {
   if (pageId === BRIEF) return acts.goToView(acts.studio().activeDocument!.id, 'brief')
   const { kind, sectionId, path } = text
-  if (kind === 'material') return acts.goToView(pageId, 'material', (path[1] as { id: string }).id)
+  if (kind === 'material') return acts.goToView(acts.studio().activeDocument!.id, 'material', (path[1] as { id: string }).id, path[2] === 'body' ? { start, end: start + found.length } : undefined)
+  if (kind === 'cut') return acts.goToView(pageId, 'cuts', (path[1] as { id: string }).id)
   if (PACKAGING.has(kind)) return acts.goToView(pageId, 'packaging')
   if (DELIVERABLE[kind]) return acts.goToView(pageId, 'deliverables', DELIVERABLE[kind])
   const at = sectionId ?? page?.sections[0]?.id

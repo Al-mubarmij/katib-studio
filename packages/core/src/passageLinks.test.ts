@@ -1,19 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import {
-  addMaterialPassageLink,
   addRangeComment,
   duplicateDocument,
-  markPassage,
   materialPassageLinkIntegrity,
   passageLinksForMaterial,
   passageLinksForSection,
-  reattachMaterialPassageEndpoint,
-  removeMaterialPassageLink,
   restorePassageLinks,
-  updateMaterial,
   updateSection,
   type StudioDocument,
 } from './document'
+import { addMaterialPassageLink, markPassage, reattachMaterialPassageEndpoint, removeMaterialPassageLink, updateMaterial } from './materialActs'
 import { markedPassageIntegrity } from './ktb'
 import { insertPassageIntoSection } from './exactQuotes'
 import { removeMaterial } from './materialRemoval'
@@ -86,7 +82,7 @@ describe('exact Material passage links', () => {
     expect(linked.passageLinks?.[0]?.material.quote).toBe('e\u0301 👩🏽‍💻')
   })
 
-  it('duplicates all owned identities and owners and leaves ordinary exports unchanged', () => {
+  it('duplicates all owned identities, on the same material, and leaves ordinary exports unchanged', () => {
     const linked = add()
     let n = 0
     const copy = duplicateDocument(linked, {
@@ -95,7 +91,7 @@ describe('exact Material passage links', () => {
       passageManuscriptAnchorId: () => 'copy-sa',
     })
     expect(copy.passageLinks?.[0]).toMatchObject({
-      id: 'copy-link', material: { id: 'copy-ma', materialId: copy.materials?.[0]?.id },
+      id: 'copy-link', material: { id: 'copy-ma', materialId: 'm' },
       manuscript: { id: 'copy-sa', sectionId: 'copy-section' },
     })
     expect(toPlainText(linked)).toBe(toPlainText(doc()))

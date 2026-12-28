@@ -7,7 +7,8 @@ _A pattern record (ADR 0237), written from `TEMPLATE.md` for social media in the
   - Scrivener, "Use Scrivener's Project Search", https://www.literatureandlatte.com/blog/use-scriveners-project-search-to-find-anything-in-your-projects (from search text): every page of the project is searched; the results list the pages; a press opens one with the words lit; "Project Replace" is its own act.
   - Visual Studio Code, search and replace across files, from a course's summary: the change is shown at each place before it is made.
   - The studio's own: Rename in every document and its list of places (ADR 0225), and finding Arabic words by their letters ([find-in-arabic-text.md](find-in-arabic-text.md)).
-- **Date:** 2026-12-26, built 2026-12-27
+  - The studio's own Cuts, a tray for each page with Restore (ADR 0011), and the passage of a material put into the writing ([linking-a-passage-to-the-writing.md](linking-a-passage-to-the-writing.md)).
+- **Date:** 2026-12-26, built 2026-12-27; materials and cuts 2026-12-28 (ADR 0259 point 4)
 
 ## Elements
 
@@ -36,6 +37,8 @@ _A pattern record (ADR 0237), written from `TEMPLATE.md` for social media in the
 - The boxes are ticked when the list comes. A group has one box for all of it. A number inside a longer one starts without a tick.
 - The arrows go from place to place and choose, Space ticks, Return opens the page (Scrivener's results list).
 - On a phone the search is over the list, a tap ticks, the arrow at the end of a row opens, the two acts are the bar at the foot, and Replace… opens a sheet with the new words.
+- Every material of the project is searched, whichever page it came in on, once; pressed, it opens with the words lit. A section's title is a place, so a minute kept as a title is found.
+- What was cut is found last, in every page's Cuts, with the page and how long ago. It has no tick: it is not in the writing. Pressed, it shows whole, with the way to its page's Cuts and the one act: into the writing after the section the caret is in, or, for a cut of the open page, back where it was. The page it came from keeps its cut.
 - Seen, On screen or Said in the film, and who makes it again, have a line of their own there, never cut short.
 
 ## Differences
@@ -59,3 +62,9 @@ _A pattern record (ADR 0237), written from `TEMPLATE.md` for social media in the
 | 6 | Copy | Takes those lines, to send to whoever makes them. | ADR 0258 point 13 |
 | 6 | Put [n] on hold | The act that comes before the rewriting. | ADR 0258 point 13 |
 | 6 | Put on hold | The same, greyed while no ticked place can wait. | ADR 0258 point 13 |
+| 3 | Materials | A group by this name after the pages, the project's own row of the tree. | ADR 0259 point 4 |
+| 3 | Cuts | The last group, by the name each page's tray has. | ADR 0259 point 4 |
+| 3 | [the page] · Cut [how long ago] | Where a cut came from, in the words of its row in the tray. | ADR 0259 point 4 |
+| 4 | Open | The page's Cuts, where the cut stands. | ADR 0259 point 4 |
+| 4 | Insert into the writing | A cut of another page, by the word a passage of a material has (`linking-a-passage-to-the-writing.md`). | ADR 0259 point 4 |
+| 4 | Restore | A cut of the open page, by the tray's own word. | ADR 0259 point 4 |

@@ -1,6 +1,7 @@
 /** Words that need a source, and what each line rests on (ADR 0257 VD-15). */
 import { describe, expect, it } from 'vitest'
-import { addMaterialPassageLink, duplicateDocument, reattachMaterialPassageEndpoint, updateSection, type MaterialItem, type StudioDocument } from './document'
+import { duplicateDocument, updateSection, type MaterialItem, type StudioDocument } from './document'
+import { addMaterialPassageLink, reattachMaterialPassageEndpoint } from './materialActs'
 import { parseKtb, serializeKtb } from './ktb'
 import { DEFAULT_PUBLISH_CHROME, DEFAULT_PUBLISH_LANGUAGE } from './publishChrome'
 import { joinSectionWithNext } from './sectionJoin'

@@ -33,8 +33,9 @@ describe('several pages made one', () => {
     const [{ body, marks }] = made.sections as [StudioDocument['sections'][number]]
     expect(marks!.map(({ start, end }) => body.slice(start, end))).toEqual(['key'])
     expect(made.comments!.map(({ anchor }) => [anchor.state, body.slice(anchor.start, anchor.end), anchor.sectionId === made.sections[0]!.id])).toEqual([['attached', 'door', true]])
-    expect(made.materials!.map(({ title }) => title)).toEqual(['Door'])
-    expect(made.picture).toBe(made.materials![0]!.id)
+    // It is the project's, and named, not copied (ADR 0259 point 4).
+    expect(made.picture).toBe('p1')
+    expect(made.materials ?? []).toEqual([])
   })
 
   it('shares no id with the pages it was made from, and leaves an empty one out', () => {

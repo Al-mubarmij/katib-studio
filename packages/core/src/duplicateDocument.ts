@@ -4,7 +4,7 @@
  */
 import type { BreathMark } from './breathMarks'
 import { briefOf } from './brief'
-import { answerMovedTo, type HeldBeat, type KeptPromise, type MarkedPassage, type MaterialItem, type MaterialPassageLink, type RangeComment, type Section, type SectionLink, type StoryPromise, type StudioDocument } from './document'
+import { answerMovedTo, type HeldBeat, type KeptPromise, type MaterialPassageLink, type RangeComment, type Section, type SectionLink, type StoryPromise, type StudioDocument } from './document'
 import { deliverablesOf } from './documentDeliverables'
 import { remapDeliverables, remapLineage, remapPackaging } from './newIds'
 import { packagingOf } from './packaging'
@@ -24,7 +24,7 @@ export interface DuplicateDocumentOptions {
    * file uses. Pass one to keep a test deterministic.
    */
   linkId?: (oldId: string) => string
-  /** Mints fresh ids for copied Materials and Promises. */
+  /** Mints fresh ids for copied Promises, and what else the page owns. */
   ownedId?: () => string
   /** Remints a Held Beat id. Receives the old id so side records can share the map. */
   heldBeatId?: (oldId: string) => string
@@ -34,9 +34,6 @@ export interface DuplicateDocumentOptions {
   passageLinkId?: (oldId: string) => string
   passageMaterialAnchorId?: (oldId: string) => string
   passageManuscriptAnchorId?: (oldId: string) => string
-  /** Remints a marked passage and its anchor (ADR 0228), the same shape as the link's pair. */
-  markedPassageId?: (oldId: string) => string
-  markedPassageAnchorId?: (oldId: string) => string
   /** Remints a breath mark's id (ADR 0091 piece 2). Receives the old id, like `heldBeatId`. */
   breathMarkId?: (oldId: string) => string
 }
@@ -45,15 +42,19 @@ export interface DuplicateDocumentOptions {
  * Make a copy of a document — the familiar Finder / Word / Google Drive "Duplicate".
  * Returns a NEW document with brand-new ids (top-level AND every section, since ids
  * are stable from birth and must be unique — ADR 0011), its title suffixed "(copy)",
- * and everything else (formatId, status, notes, materials, promises, section
+ * and everything else (formatId, status, notes, promises, section
  * title/body/role) carried over — nothing is lost.
+ *
+ * THE MATERIALS ARE THE PROJECT'S (ADR 0259 point 4): the copy's links, pictures and
+ * answers name the same ones, and none is copied. A passage marked with a keyword is
+ * marked in the material, for every page, so the copy brings no second mark.
  *
  * Every promise's setup/payoff pointer AND every Material↔Section link is re-pointed through
  * the SAME old-id → new-id map the sections were copied with, so a copy's promises and
  * links point at the copy's own sections instead of at the original's (which would leave
  * every one of them reading as "the section is gone").
  *
- * PURE: deep-copies `sections`, `materials` and `promises` (new arrays + new objects)
+ * PURE: deep-copies `sections` and `promises` (new arrays + new objects)
  * and never mutates the input, so the source document is untouched.
  */
 export function duplicateDocument(doc: StudioDocument, opts: DuplicateDocumentOptions): StudioDocument {
@@ -64,13 +65,6 @@ export function duplicateDocument(doc: StudioDocument, opts: DuplicateDocumentOp
     idMap.set(s.id, id)
     return { ...s, id }
   })
-  const materialIdMap = new Map<string, string>()
-  const materials: MaterialItem[] = (doc.materials ?? []).map((m) => {
-    const id = mintOwnedId()
-    materialIdMap.set(m.id, id)
-    return { ...m, id }
-  })
-  for (const section of sections) if (section.picture !== undefined) section.picture = materialIdMap.get(section.picture) ?? section.picture
   const promises: StoryPromise[] = (doc.promises ?? []).map((p) => {
     const next: StoryPromise = {
       ...p,
@@ -96,7 +90,7 @@ export function duplicateDocument(doc: StudioDocument, opts: DuplicateDocumentOp
     sectionId: idMap.get(beat.sectionId) ?? beat.sectionId,
   }))
   const comments: RangeComment[] = (doc.comments ?? []).map((comment) => ({
-    ...answerMovedTo(structuredClone(comment), (id) => (comment.material ? materialIdMap : idMap).get(id) ?? id),
+    ...answerMovedTo(structuredClone(comment), (id) => (comment.material ? id : (idMap.get(id) ?? id))),
     id: opts.commentId?.(comment.id) ?? mintOwnedId(),
     anchor: {
       ...comment.anchor,
@@ -115,7 +109,6 @@ export function duplicateDocument(doc: StudioDocument, opts: DuplicateDocumentOp
     material: {
       ...link.material,
       id: opts.passageMaterialAnchorId?.(link.material.id) ?? mintOwnedId(),
-      materialId: materialIdMap.get(link.material.materialId) ?? link.material.materialId,
     },
     manuscript: {
       ...link.manuscript,
@@ -123,29 +116,16 @@ export function duplicateDocument(doc: StudioDocument, opts: DuplicateDocumentOp
       sectionId: idMap.get(link.manuscript.sectionId) ?? link.manuscript.sectionId,
     },
   }))
-  // The marks travel with the copy the links do, and for the same reason: the copy holds
-  // its own Materials, so the reading a writer did of them is the copy's reading too
-  // (ADR 0228). Fresh ids on both the record and its anchor — two documents must never
-  // hold one mark's identity.
-  const markedPassages: MarkedPassage[] = (doc.markedPassages ?? []).map((passage) => ({
-    ...structuredClone(passage),
-    id: opts.markedPassageId?.(passage.id) ?? mintOwnedId(),
-    material: {
-      ...passage.material,
-      id: opts.markedPassageAnchorId?.(passage.material.id) ?? mintOwnedId(),
-      materialId: materialIdMap.get(passage.material.materialId) ?? passage.material.materialId,
-    },
-  }))
   // The Material↔Section links move the same way the promises above do: each one keeps the
-  // material it points at (materials are copied with their own ids) and is re-pointed at
-  // the COPY's section through the same map. Fresh link ids, because a copy shares no id
+  // material it points at and is re-pointed at the COPY's
+  // section through the same map. Fresh link ids, because a copy shares no id
   // with its source; each old link is visited once, so a plain generator is enough.
   const mintLinkId = opts.linkId ?? newId
   const links = remapLineage(
     doc.links ?? [],
     (id) => idMap.get(id) ?? id,
     (oldId) => mintLinkId(oldId),
-  ).map((link) => ({ ...link, materialId: materialIdMap.get(link.materialId) ?? link.materialId }))
+  )
   const title = doc.title ? `${doc.title} (copy)` : 'Untitled (copy)'
   const copy: StudioDocument = {
     id: opts.id,
@@ -154,7 +134,7 @@ export function duplicateDocument(doc: StudioDocument, opts: DuplicateDocumentOp
     status: doc.status,
     sections,
     notes: doc.notes,
-    materials,
+    materials: [],
     promises,
     ancestry: {
       kind: 'duplicate',
@@ -169,7 +149,7 @@ export function duplicateDocument(doc: StudioDocument, opts: DuplicateDocumentOp
   if (doc.finalFor !== undefined) copy.finalFor = doc.finalFor
   // The copy of an episode is a new one: in its season, and at no stage and with no number yet.
   if (doc.season !== undefined) copy.season = doc.season
-  if (doc.picture !== undefined) copy.picture = materialIdMap.get(doc.picture) ?? doc.picture
+  if (doc.picture !== undefined) copy.picture = doc.picture
   if (doc.episodeType !== undefined) copy.episodeType = doc.episodeType
   if (doc.guestIds !== undefined) copy.guestIds = [...doc.guestIds]
   if (doc.importRecord !== undefined) copy.importRecord = structuredClone(doc.importRecord)
@@ -206,7 +186,6 @@ export function duplicateDocument(doc: StudioDocument, opts: DuplicateDocumentOp
   if (comments.length > 0) copy.comments = comments
   if (breathMarks.length > 0) copy.breathMarks = breathMarks
   if (passageLinks.length > 0) copy.passageLinks = passageLinks
-  if (markedPassages.length > 0) copy.markedPassages = markedPassages
   // Nothing linked, no key — a copy of an unlinked document is byte-identical to one
   // made before links existed (the same no-residue rule the field itself carries).
   if (links.length > 0) copy.links = links

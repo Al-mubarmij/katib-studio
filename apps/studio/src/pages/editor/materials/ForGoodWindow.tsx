@@ -49,7 +49,7 @@ export interface ForGoodWindowProps {
 }
 
 export default function ForGoodWindow({ asked, onAsk, onGoTo }: ForGoodWindowProps) {
-  const { activeDocument, activeProject, loadTheJob, liveRole, liveMe, refreshProjects, backupFolderStatus, notice, showNotice } = useStudio()
+  const { activeDocument, activeProject, projectMaterials, loadTheJob, liveRole, liveMe, refreshProjects, backupFolderStatus, notice, showNotice } = useStudio()
   const { versions, trash, live, viewState, projects } = useStudioStorage()
   const shared = liveRole !== null
   const [held, setHeld] = useState<readonly StudioDocument[] | null>(null)
@@ -78,11 +78,11 @@ export default function ForGoodWindow({ asked, onAsk, onGoTo }: ForGoodWindowPro
   }, [activeDocument])
   const documents = useMemo(() => held?.map((document) => (document.id === page?.id ? page : document)) ?? null, [held, page])
 
-  const material = documents?.flatMap((document) => document.materials ?? []).find(({ id }) => id === materialId)
+  const material = projectMaterials.find(({ id }) => id === materialId)
   const name = gone?.name ?? (material ? materialName(material) : '')
   const deletion = useMemo(() => {
     if (!documents || !activeProject || materialId === null) return null
-    const liveMaterials = [...documents.flatMap((document) => document.materials ?? []), ...(activeProject.sharedMaterials ?? [])]
+    const liveMaterials = [...documents.flatMap((document) => document.materials ?? []), ...projectMaterials]
     const ofProject = (document: StudioDocument) => projectIdOf(document) === activeProject.id
     // The server asks its own versions which files are still named.
     const kept = shared
@@ -94,10 +94,10 @@ export default function ForGoodWindow({ asked, onAsk, onGoTo }: ForGoodWindowPro
           .filter(ofProject)
           .flatMap((document) => document.materials ?? [])
     return deletionOf(materialId, liveMaterials, kept)
-  }, [documents, activeProject, materialId, shared, versions, trash])
+  }, [documents, activeProject, projectMaterials, materialId, shared, versions, trash])
   const words = useMemo(
-    () => gone?.words ?? (documents && deletion ? wordsOfMaterials(documents, goneMaterials(deletion).ids) : null),
-    [gone, documents, deletion],
+    () => gone?.words ?? (documents && deletion ? wordsOfMaterials(documents, goneMaterials(deletion).ids, projectMaterials) : null),
+    [gone, documents, deletion, projectMaterials],
   )
   const places = useMemo(() => (documents && words ? placesOfWords(documents, words) : null), [documents, words])
 

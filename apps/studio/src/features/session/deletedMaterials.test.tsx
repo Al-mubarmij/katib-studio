@@ -10,7 +10,6 @@ import { captureDurableTextRange, serializeKtb, type DocumentVersion, type Mater
 import { deletionOf, goneMaterials, withoutMaterials } from '@katib/core/deleteForGood'
 import { StudioProvider, useStudio, type StudioValue } from './StudioProvider'
 import { deleteOnThisDevice, finishDeleting } from './deletedMaterials'
-import { removeMaterial } from './materialRemoval'
 import { createMemoryStorage, type StudioStorage } from '@/shared/persistence/studioStorage'
 import { exportProjectToKtb, importKtbIntoLibrary, rewriteProjectBackups } from '@/shared/persistence/ktbArchive'
 import type { BackupDirectoryHandle } from '@/shared/persistence/backupFolderStore'
@@ -125,7 +124,7 @@ describe('a material deleted for good', () => {
     expect((await storage.documents.get('a'))?.sections[0]?.body).toBe('Rest well.')
     expect(storage.versions.listVersions('a')[0]?.label).toBe('Before the call')
     // The page on the screen lost it too, and is not unsaved for it.
-    expect(JSON.stringify(studio().activeDocument)).not.toContain(SAID)
+    await vi.waitFor(() => expect(JSON.stringify(studio().activeDocument)).not.toContain(SAID))
     expect(studio().dirty).toBe(false)
     const file = serializeKtb(await exportProjectToKtb(storage.documents, { store: storage, now: AT, appVersion: 'test', project: (await storage.projects.list())[0]! }))
     expect(file).not.toContain(SAID)
@@ -136,7 +135,7 @@ describe('a material deleted for good', () => {
     const storage = await filled()
     await open(storage)
     act(() => studio().editSection('s-a', { body: 'Rest well, sleep well.' }))
-    act(() => { removeMaterial(studio().materialSeam, 'm-maha') })
+    act(() => { void studio().removeMaterial('m-maha') })
     await act(async () => { await deleteOnThisDevice(storage, deleted(PROJECT)); await studio().refreshProjects() })
     await settle()
     for (let step = 0; step < 4; step += 1) {

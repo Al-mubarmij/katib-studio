@@ -9,9 +9,11 @@ import { documentWordFor, formatFor, projectTypeFor } from '@katib/packs'
 import { autoDir } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { ListGroup, ListRow } from '@/shared/phone/rows'
+import { useWrites } from '@/shared/projectLimit'
 import { Row } from '../typeViews/facts'
 import { useType, type TypePage } from '../typeParts'
 import { useFetched } from '../useFetched'
+import { usePutCut } from './cuts'
 import { goToPlace } from './goToPlace'
 import { titleOf } from './placeRows'
 import { useFind } from './useFind'
@@ -31,6 +33,8 @@ function useLength(page: StudioDocument | undefined, section: Section | undefine
 export function FindFacts({ push }: { push?: (page: TypePage) => void }) {
   const find = useFind()
   const type = useType()
+  const edits = useWrites()
+  const putCut = usePutCut(type?.acts)
   const row = find.selected
   const page = row ? find.pageOf(row.place.pageId) : undefined
   const section = page?.sections.find(({ id }) => id === row?.place.text.sectionId)
@@ -48,7 +52,9 @@ export function FindFacts({ push }: { push?: (page: TypePage) => void }) {
   const facts = page && format ? rows.map(({ Row: Fact }, at) => <Fact key={at} document={page} format={format} section={null} tempo={0} push={push} />) : null
   if (push) return page ? <ListGroup heading={titleOf(page)} typedHeading>{facts}</ListGroup> : null
   const { place, where, name } = row
-  const words = place.text.text
+  const cut = find.cutOf(place)
+  const act = cut && putCut(cut)
+  const words = cut?.section.body.trim() || (place.text.kind === 'material' ? place.line : place.text.text)
   const heading = [where || name, row.row].filter(Boolean).join(', ')
   return (
     <>
@@ -74,9 +80,16 @@ export function FindFacts({ push }: { push?: (page: TypePage) => void }) {
             <span className="w-value ed-insp-val">{length}</span>
           </Row>
         ) : null}
-        <button type="button" className="ed-control" onClick={() => type && goToPlace(type.acts, place, page)}>
-          Open
-        </button>
+        <div className="fp-acts">
+          <button type="button" className="ed-control" onClick={() => type && goToPlace(type.acts, place, page)}>
+            Open
+          </button>
+          {act ? (
+            <button type="button" className="ed-control" {...edits.press(act.put)}>
+              {act.label}
+            </button>
+          ) : null}
+        </div>
       </section>
     </>
   )

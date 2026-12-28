@@ -56,7 +56,7 @@ export interface PrepSheetSeam {
   names: readonly LexiconEntry[]
   /** The project's language, where it has set one. */
   language: string | null
-  onOpenMaterial: (documentId: string, materialId: string, entry: string) => void
+  onOpenMaterial: (materialId: string, entry: string) => void
   onOpenName: (id: string, entry: string) => void
   onOpenKeywords: (entry: string) => void
   onOpenPlace: (place: SaidPlace, entry: string) => void
