@@ -6,7 +6,7 @@ export const NOTEBOOK_HELP: HelpPage = {
   title: 'The Notebook',
   summary: 'A page to write on with nothing chosen first.',
   section: 'Writing',
-  keywords: ['note', 'notes', 'notebook', 'idea', 'draft', 'quick', 'tweet', 'new', 'search', 'find', 'old', 'loose', 'inbox', 'thread', 'post', 'X', 'Instagram', 'TikTok', 'Snapchat', 'turn into', 'copy', 'publish', 'published', 'move', 'old line', 'put here', 'random', 'merge', 'select', 'several'],
+  keywords: ['note', 'notes', 'notebook', 'idea', 'draft', 'quick', 'tweet', 'new', 'search', 'find', 'old', 'loose', 'inbox', 'thread', 'post', 'X', 'Instagram', 'TikTok', 'Snapchat', 'turn into', 'copy', 'publish', 'published', 'move', 'old line', 'put here', 'random', 'merge', 'select', 'several', 'day', 'date', 'calendar', 'plan', 'schedule'],
   blocks: [
     {
       kind: 'para',
@@ -45,6 +45,14 @@ export const NOTEBOOK_HELP: HelpPage = {
         { term: 'Open an old note', note: 'It opens one from another day, picked at random. It is in the menu over the list.' },
         { term: 'Select notes', note: 'In the same menu. Mark the notes, then merge them, move them or put them in the Trash together. At a desk you can hold Command, Ctrl or Shift and press them.' },
         { term: 'Merge', note: 'One new note, in the order you marked them. The ones it was made from go to the Trash, and Undo brings them back.' },
+      ],
+    },
+    {
+      kind: 'facts',
+      items: [
+        { term: 'Choose a day', note: 'In More on the page, and in the menu of its row. Take off this day is beside it.' },
+        { term: 'Calendar', note: 'It is under the list once a note has a day, and goes with the last one. What you published stands on the day it went out, and No day holds the rest.' },
+        { term: 'Another day', note: 'At a desk, drag a note to it. On a phone, hold the note and choose the day.' },
       ],
     },
   ],

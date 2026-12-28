@@ -9,7 +9,7 @@ import { useType, type TypeRowProps } from '../typeParts'
 import { Row } from '../typeViews/facts'
 import { MenuButton } from '../typeViews/MenuButton'
 import { NAME_FIRST } from './commands'
-import { toSameIdea } from './month'
+import { toSameIdea } from './monthActs'
 import { kindRows, newPost } from './startPost'
 
 export function StartPostRow({ format, section, push }: TypeRowProps) {

@@ -4,7 +4,7 @@
  * A mouse lifts a post once it moves; a finger lifts it by holding still for the platforms' own
  * half second (`shared/phone/useLongPress.ts`), so a finger that moves at once still scrolls. A post
  * held and let go where it was opens its menu. The day under the pointer is the one marked
- * `data-day`, and `none` is the place for posts with no day. Escape puts the post back.
+ * `data-day`, and `none` is the place for posts with no day. One marked `data-fixed` stays on its day. Escape puts the post back.
  *
  * One listener on the view, for every post marked `data-post` in it, however many there are.
  *
@@ -49,7 +49,7 @@ export function useDayDrag({ root, movable, scroller, onDrop, onHold }: Options)
   useEffect(() => {
     const view = root.current
     if (!view) return
-    let start: { id: string; x: number; y: number; finger: boolean } | null = null
+    let start: { id: string; x: number; y: number; finger: boolean; fixed: boolean } | null = null
     let held: Drag | null = null
     let moved = false
     let timer: ReturnType<typeof setTimeout> | null = null
@@ -98,9 +98,9 @@ export function useDayDrag({ root, movable, scroller, onDrop, onHold }: Options)
       dragged.current = false
       moved = false
       end()
-      const id = (event.target as Element).closest<HTMLElement>('[data-post]')?.dataset.post
+      const { post: id, fixed } = (event.target as Element).closest<HTMLElement>('[data-post]')?.dataset ?? {}
       if (!id || event.button !== 0 || !event.isPrimary) return
-      start = { id, x: event.clientX, y: event.clientY, finger: event.pointerType !== 'mouse' }
+      start = { id, x: event.clientX, y: event.clientY, finger: event.pointerType !== 'mouse', fixed: fixed !== undefined }
       if (start.finger)
         timer = setTimeout(() => {
           dragged.current = true
@@ -113,9 +113,9 @@ export function useDayDrag({ root, movable, scroller, onDrop, onHold }: Options)
       const far = Math.hypot(x - start.x, y - start.y) > (start.finger ? SLOP.finger : SLOP.mouse)
       if (held) {
         moved ||= far
-        if (now.current.movable) put({ ...held, x, y, over: dayAt(x, y) })
+        if (now.current.movable && !start.fixed) put({ ...held, x, y, over: dayAt(x, y) })
       } else if (far && start.finger) end()
-      else if (far && now.current.movable) {
+      else if (far && now.current.movable && !start.fixed) {
         dragged.current = true
         moved = true
         lift(x, y)

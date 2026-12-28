@@ -4,7 +4,7 @@
  *
  * Precedent: `reference/patterns/several-rows-chosen.md`.
  */
-import { lazy, Suspense, useId, useRef, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useStudio } from '@/features/session/StudioProvider'
 import { partNotLoaded } from '@/features/session/notice'
 import { sayDimmedReason } from '@/shared/dimmedReason'
@@ -32,20 +32,29 @@ export function useSeveral(choosing: Choosing, out: boolean): { acts: SeveralAct
   latest.current = studio
   const [moving, setMoving] = useState<readonly string[] | null>(null)
   const { ids, end } = choosing
-  const now = () => latest.current
-  const run = (act: () => Promise<void>) => {
-    end()
-    void act().catch(() => now().showNotice(partNotLoaded()))
-  }
-  const none = ids.length === 0 ? 'No note is selected.' : null
-  return {
-    acts: [
+  const [now, run] = useMemo(() => {
+    const now = () => latest.current
+    return [
+      now,
+      (act: () => Promise<void>) => {
+        end()
+        void act().catch(() => now().showNotice(partNotLoaded()))
+      },
+    ]
+  }, [end])
+  // The same ones until what is chosen changes, so typing draws no list again.
+  const acts = useMemo((): SeveralAct[] => {
+    const none = ids.length === 0 ? 'No note is selected.' : null
+    return [
       ...(out
         ? []
         : [{ id: 'merge', label: 'Merge', why: ids.length < 2 ? 'Select two notes or more.' : null, run: () => run(async () => (await import('./several')).mergeNotes(now, ids)) }]),
       { id: 'move', label: 'Move', why: none, run: () => setMoving(ids) },
       { id: 'trash', label: 'Trash', why: none, run: () => run(async () => (await import('./several')).trashNotes(now, ids)) },
-    ],
+    ]
+  }, [ids, out, now, run])
+  return {
+    acts,
     asking: moving ? (
       <Suspense fallback={null}>
         <MoveWindow onClose={() => setMoving(null)} onMove={(to) => run(async () => (await import('./moveNote')).moveNotes(now, storage, moving, to))} />

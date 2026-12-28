@@ -8,7 +8,7 @@
 import { useEffect, useRef } from 'react'
 import { Bidi } from '@katib/ui'
 import { monthOf } from '@katib/core/posts'
-import { inView, type Month } from './month'
+import { inView, type Month } from './monthActs'
 import { WholePost } from './WholePost'
 
 export function MonthFeed({ month, onPress }: { month: Month; onPress: (id: string) => void }) {

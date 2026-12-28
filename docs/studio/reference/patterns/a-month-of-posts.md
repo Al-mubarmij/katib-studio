@@ -58,6 +58,7 @@ _A pattern record (ADR 0237), written from `TEMPLATE.md` for social media in the
 | 5 | Post | The word on the button beside a plus sign, as New episode has it. | ADR 0258 |
 | 8 | [arrow] No day yet [n] | The heading with its count, which opens and shuts. | ADR 0258 |
 | 8 | No day yet | A post has a day, and the hour apart from it. | ADR 0258 |
+| 8 | No day | In the Notebook, whose notes mostly have none. | ADR 0262 point 7 |
 | 2 | Previous month | The control to the month before, named for a screen reader and on hover. | ADR 0046 |
 | 2 | Next month | The same, to the month after. | ADR 0046 |
 | 2 | bar title | On a phone the month and year are the bar's title, with the two controls beside More. | ADR 0258 |
@@ -65,6 +66,7 @@ _A pattern record (ADR 0237), written from `TEMPLATE.md` for social media in the
 | 4 | Idea | The same over the pillars, and the row of the Inspector that carries it. | ADR 0258 |
 | 5 | New post | The phone's round button, and the menu that lists the kinds. | ADR 0258 |
 | 5 | New post on [day] | The plus sign on a day, for a screen reader. | ADR 0046 |
+| 5 | New note on [day] | The same, in the Notebook. | ADR 0262 point 7 |
 | 5 | Start post | The same act from a pillar of the Message, which the post then carries. | ADR 0258 |
 | 5 | No posts on this day. | A phone's day, tapped, with nothing on it. | ADR 0258 |
 | 6 | press | One press selects the card and shows its facts; Return or a second press opens it. The studio's table of episodes works this way ([episodes-in-a-table.md](episodes-in-a-table.md)). On a phone a tap opens it. | ADR 0046 |

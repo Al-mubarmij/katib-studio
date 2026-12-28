@@ -4,7 +4,8 @@ import type { StudioDocument } from '@katib/core'
 import { useStudio } from '@/features/session/StudioProvider'
 import { PictureRow } from '../pictures/PictureRow'
 import type { TypePage, TypeRowProps } from '../typeParts'
-import { useMonth, type Month } from './month'
+import { useMonth } from './month'
+import type { Month } from './monthActs'
 import { pictureOfFrame, placesIn } from './postPictures'
 
 const nameOf = (doc: StudioDocument) => (pictureOfFrame(doc)?.cover ? 'Cover' : 'Picture')

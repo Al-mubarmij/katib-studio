@@ -33,6 +33,9 @@ export function summarise(doc: StudioDocument): DocumentSummary {
     ...(doc.fromIdea === undefined ? {} : { fromIdea: doc.fromIdea }),
     // Carried for the same reason: the Notebook's lists part what is out from what is not (ADR 0262).
     ...(doc.publishedAt === undefined ? {} : { publishedAt: doc.publishedAt }),
+    // And which of them have a day, without which it has no Calendar.
+    ...(doc.day === undefined ? {} : { day: doc.day }),
+    ...(doc.hour === undefined ? {} : { hour: doc.hour }),
     // Carried for the same reason: the project tree says how much of each page is approved.
     // And which pages have a question in them, for Catch up to read (ADR 0259 point 7).
     ...(doc.comments?.length ? { approved: partsApproved(doc), asks: asksSomething(doc) } : {}),

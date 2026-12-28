@@ -209,3 +209,23 @@ export const seedFour = (page: Page, language: NoteLanguage) => {
     [{ id: 'film', title: 'The move', type: 'project.long-video' }],
   )
 }
+
+/** Three with a day, as drawing 05 has them, one that went out today and two that never had one (jobs 10
+ *  and 11). The clock stands at `NOW`. */
+export const NOW = new Date(2026, 11, 28, 10, 15)
+export const DAYS = {
+  en: { sunday: 'What people leave behind when they move', film: 'My mother’s voice notes', books: 'Second-hand books, somebody else’s shopping list', out: 'The neighbour’s car alarm knows my schedule.', none: 'Why is it always a “quick” call' },
+  ar: { sunday: 'ما يتركه الناس وراءهم حين ينتقلون', film: 'رسائل أمي الصوتية', books: 'كتب مستعملة وقائمة مشتريات لشخص آخر', out: 'منبّه سيارة الجيران يعرف مواعيدي.', none: 'لماذا هي دائمًا مكالمة «سريعة»' },
+} as const
+export async function seedDays(page: Page, language: NoteLanguage, planned = true): Promise<void> {
+  const w = DAYS[language]
+  const on = (day: string, hour?: string) => (planned ? { day, ...(hour && { hour }) } : {})
+  await seedPages(page, [
+    { id: 'd1', body: w.sunday, ago: 0.02, format: 'format.x-thread', more: { ...on('2026-12-29', '09:00'), sections: [{ id: 'd1-s', role: 'hook', title: '', body: w.sunday }] } },
+    { id: 'd2', body: w.film, ago: 1, format: 'format.tiktok-video', more: { ...on('2026-12-31'), sections: [{ id: 'd2-s', role: 'caption', title: '', body: w.film }] } },
+    { id: 'd3', body: w.books, ago: 2, more: on('2027-01-02') },
+    { id: 'd4', body: w.out, ago: 0.2, out: 0.1, format: 'format.x-post', more: { sections: [{ id: 'd4-s', role: 'words', title: '', body: w.out }] } },
+    { id: 'd5', body: w.none, ago: 4 },
+    { id: 'd6', body: 'Tomatoes, lemons, the good bread', ago: 40 },
+  ])
+}

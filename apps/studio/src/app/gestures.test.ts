@@ -104,7 +104,7 @@ interface Offence {
  */
 const EXCEPTIONS: readonly { path: string; reason: string }[] = [
   {
-    path: 'apps/studio/src/pages/editor/calendar/CalendarView.tsx',
+    path: 'apps/studio/src/pages/editor/calendar/DeskCalendar.tsx',
     reason: "one press selects a post and shows its facts, and the card stays; a second opens it (ADR 0258). Return and the card's menu open it too. `e2e/calendar.spec.ts` makes the second press.",
   },
   {

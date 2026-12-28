@@ -2,58 +2,65 @@
  * THE NOTEBOOK ON A PHONE (ADR 0262, drawing 01): a screen pushed from the Library's first row. The
  * Library's own search over it, then the notes by day as the phone's plain rows, and the round button,
  * which starts a note. A row's acts are a project row's: a held finger opens its menu, a swipe moves the
- * note to the Trash, and the notice offers Undo. What went out is a screen of its own under it (drawing 05).
+ * note to the Trash, and the notice offers Undo (`PhoneNoteRow.tsx`). What went out is a screen of its own
+ * under it, and so are the days, once a note has one (`PhoneNoteDays.tsx`; drawing 05).
  *
  * Precedent: `reference/patterns/a-notebook-and-its-notes.md`, with
  * `reference/patterns/rows-and-lists-on-a-phone.md` for the rows and
  * `reference/patterns/several-rows-chosen.md` for the choosing.
  */
-import { Fragment, memo, useMemo, useState, type ReactNode } from 'react'
-import { Bidi } from '@katib/ui'
+import { lazy, Suspense, useMemo, useState, type ReactNode } from 'react'
 import { chromeCount } from '@katib/core'
 import { useStudio } from '@/features/session/StudioProvider'
-import { ContextMenu } from '@/pages/editor/ContextMenu'
-import type { MenuBarItem } from '@/pages/editor/MenuBar'
-import { byDay, byMonth, factsOf } from '@/pages/editor/notes/noteDays'
+import { byDay, byMonth } from '@/pages/editor/notes/noteDays'
 import { listMenu } from '@/pages/editor/notes/listMenu'
-import { howMany, NEW_NOTE, PUBLISHED } from '@/pages/editor/notes/noteWords'
-import { Mark, SeveralBar, useSeveral } from '@/pages/editor/notes/SeveralBar'
+import { CALENDAR, howMany, PUBLISHED } from '@/pages/editor/notes/noteWords'
+import { SeveralBar, useSeveral } from '@/pages/editor/notes/SeveralBar'
 import { useChoosing } from '@/pages/editor/notes/useChoosing'
-import { useNotes, type NoteRow } from '@/pages/editor/notes/useNotes'
+import { useNotes } from '@/pages/editor/notes/useNotes'
 import { CreateButton } from '@/pages/phone/CreateButton'
 import { MoreButton } from '@/pages/phone/MoreButton'
 import { TrashIcon } from '@/shared/icons'
 import { FolderIcon, MergeIcon } from '@/shared/phone/icons'
-import { FactsDot, ListRow, PlainList } from '@/shared/phone/rows'
-import { SwipeRow } from '@/shared/phone/SwipeRow'
+import { ListRow, PlainList } from '@/shared/phone/rows'
 import { TopBar } from '@/shared/phone/TopBar'
 import { useHistoryLayer } from '@/shared/phone/historyStack'
-import { useLongPress } from '@/shared/phone/useLongPress'
-import '@/pages/editor/notes/choosing.css'
+import { PhoneNoteRow } from './PhoneNoteRow'
 import './phoneLibrary.css'
 
-/** Which of the two was up, for a page opened from it to go back to. */
-let wasOut = false
+const PhoneNoteDays = lazy(() => import('./PhoneNoteDays'))
+
+/** Which of its screens was up, for a page opened from it to go back to. */
+type Screen = 'notes' | 'published' | 'calendar'
+let was: Screen = 'notes'
 
 export function PhoneNotebook({ search, results, searching, onBack, onNew }: { search: ReactNode; results: ReactNode; searching: boolean; onBack: () => void; onNew: () => void }) {
   const studio = useStudio()
   const { openDocument, deleteDocument } = studio
   const { notes, published } = useNotes()
-  const [asked, setAsked] = useState(wasOut)
-  const out = asked && published.length > 0
+  const [asked, setAsked] = useState(was)
+  const planned = useMemo(() => notes.filter(({ day }) => day !== undefined).length, [notes])
+  const out = asked === 'published' && published.length > 0
+  const inMonth = asked === 'calendar' && planned > 0
   const listed = out ? published : notes
   const choosing = useChoosing(listed, null)
   const { acts, asking } = useSeveral(choosing, out)
   const several = choosing.way !== null && !searching
-  const show = (next: boolean) => {
+  const show = (next: Screen) => {
     choosing.end()
-    wasOut = next
+    was = next
     setAsked(next)
   }
-  useHistoryLayer(out, () => show(false))
+  useHistoryLayer(out || inMonth, () => show('notes'))
   useHistoryLayer(several, choosing.end)
   const order = useMemo(() => new Map(choosing.ids.map((id, at) => [id, at + 1])), [choosing.ids])
   const days = useMemo(() => (out ? byMonth(published, new Date()) : byDay(notes, new Date())), [notes, published, out])
+  if (inMonth)
+    return (
+      <Suspense fallback={null}>
+        <PhoneNoteDays back={{ accessibleName: 'Back to the Notebook', onBack: () => show('notes') }} />
+      </Suspense>
+    )
   return (
     <main className="library library--phone">
       {several ? (
@@ -69,14 +76,15 @@ export function PhoneNotebook({ search, results, searching, onBack, onNew }: { s
       ) : (
         <TopBar
           title={out ? PUBLISHED : 'Notebook'}
-          back={out ? { accessibleName: 'Back to the Notebook', onBack: () => show(false) } : { accessibleName: 'Back to the Library', onBack }}
+          back={out ? { accessibleName: 'Back to the Notebook', onBack: () => show('notes') } : { accessibleName: 'Back to the Library', onBack }}
           actions={listed.length > 0 ? <MoreButton items={() => listMenu(studio, choosing, (id) => void openDocument(id))} menuLabel="Notebook" /> : null}
         />
       )}
       {several ? null : search}
-      {results === null && !out && !several && published.length > 0 ? (
+      {results === null && !out && !several && planned + published.length > 0 ? (
         <PlainList className="phone-library__list">
-          <ListRow title={PUBLISHED} count={chromeCount(published.length)} chevron onPress={() => show(true)} />
+          {planned > 0 ? <ListRow title={CALENDAR} count={chromeCount(planned)} chevron onPress={() => show('calendar')} /> : null}
+          {published.length > 0 ? <ListRow title={PUBLISHED} count={chromeCount(published.length)} chevron onPress={() => show('published')} /> : null}
         </PlainList>
       ) : null}
       {results ??
@@ -98,42 +106,4 @@ export function PhoneNotebook({ search, results, searching, onBack, onNew }: { s
   )
 }
 
-const TRASH = 'Move to trash'
 const ICONS = { merge: <MergeIcon size={24} />, move: <FolderIcon size={24} />, trash: <TrashIcon size={24} /> }
-
-interface PhoneNoteRowProps {
-  note: NoteRow
-  /** A tap chooses it, and this is which of the chosen it is, from 1. */
-  marks: boolean
-  order: number | undefined
-  onToggle: (id: string) => void
-  onOpen: (id: string) => Promise<void>
-  onTrash: (id: string) => Promise<void>
-}
-
-const PhoneNoteRow = memo(function PhoneNoteRow({ note, marks, order, onToggle, onOpen, onTrash }: PhoneNoteRowProps) {
-  const [row, setRow] = useState<HTMLLIElement | null>(null)
-  const [held, setHeld] = useState(false)
-  const holdRef = useLongPress(() => !marks && setHeld(true))
-  const trash = () => void onTrash(note.id)
-  const items: MenuBarItem[] = [{ kind: 'action', id: 'note-trash', label: TRASH, run: trash }]
-  return (
-    <SwipeRow className="phone-item phone-item--2 phone-project phone-note" fullSwipe acts={marks ? [] : [{ id: 'trash', label: TRASH, onAct: trash, destructive: true }]} rowRef={setRow}>
-      <button type="button" className="phone-item__main" ref={holdRef} aria-pressed={marks ? order !== undefined : undefined} onClick={() => (marks ? onToggle(note.id) : void onOpen(note.id))}>
-        {marks ? <Mark at={order} /> : null}
-        <span className="phone-item__text">
-          <Bidi className="phone-item__line1 phone-note__name">{note.title || NEW_NOTE}</Bidi>
-          <span className="phone-item__line2">
-            {factsOf(note, new Date()).map((fact, index) => (
-              <Fragment key={fact}>
-                {index > 0 ? <FactsDot /> : null}
-                {fact}
-              </Fragment>
-            ))}
-          </span>
-        </span>
-      </button>
-      {held ? <ContextMenu label="Note" items={items} x={0} y={0} lift={row} destructive={['note-trash']} onClose={() => setHeld(false)} /> : null}
-    </SwipeRow>
-  )
-})

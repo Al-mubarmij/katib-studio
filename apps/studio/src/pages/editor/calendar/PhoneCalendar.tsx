@@ -24,7 +24,8 @@ import { useType } from '../typeParts'
 import { Picker } from '../typeViews/Picker'
 import { useDayDrag } from './dayDrag'
 import { DayPrompt } from './DayField'
-import { countsOf, inView, NEW_BIO, useMonth, type NewBio, type Post } from './month'
+import { useMonth } from './month'
+import { countsOf, inView, NEW_BIO, type NewBio, type Post } from './monthActs'
 import { WEEK_STARTS } from './PostFacts'
 import { bioMenu, postMenu } from './postMenu'
 import { greyed, kindRows, newPost } from './startPost'
@@ -233,7 +234,7 @@ export function PhoneCalendar({ back }: { back: TopBarBack }) {
       </p>
       {held ? <ContextMenu label={nameOf(held.post)} items={'title' in held.post ? postMenu(month, held.post, edits, () => setPrompt(held)) : bioMenu(month, held.post, edits, () => setPrompt(held))} x={0} y={0} lift={held.row} onClose={() => setHeld(null)} /> : null}
       {prompt ? (
-        <DayPrompt at={prompt} label={`Day of “${nameOf(prompt.post)}”`} value={prompt.post.day ?? day} onPick={(to) => move(prompt.post, to, prompt.post.day)} onDone={() => setPrompt(null)} />
+        <DayPrompt at={prompt} label={`Day of “${nameOf(prompt.post)}”`} value={prompt.post.day} onPick={(to) => move(prompt.post, to, prompt.post.day)} onDone={() => setPrompt(null)} />
       ) : null}
       <CreateButton label="New post" menuTitle={words.day(day)} items={() => greyed(kindRows((formatId) => acts && void newPost(studio, acts.goToSection, formatId, { day, idea: look.idea }), true), edits)} />
     </InstrumentScreen>

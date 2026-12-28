@@ -78,6 +78,8 @@ export interface DayWords {
   rtl: boolean
   /** "March 2027". */
   month: (month: string) => string
+  /** "March", of a day. */
+  inMonth: (day: Day) => string
   /** "Sunday 14 March". */
   day: (day: Day) => string
   /** "14 Mar", for a day out of its month and the first of one. */
@@ -112,6 +114,7 @@ export function dayWordsIn(language: string | null | undefined, project: Carrier
   return {
     rtl: arabic,
     month: (of) => month(`${of}-01`),
+    inMonth: write({ month: 'long' }),
     day: write({ weekday: 'long', day: 'numeric', month: 'long' }),
     short: write({ day: 'numeric', month: 'short' }),
     dated: write({ day: 'numeric', month: 'short', year: 'numeric' }),

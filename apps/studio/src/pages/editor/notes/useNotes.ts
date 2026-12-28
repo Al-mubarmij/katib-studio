@@ -14,6 +14,9 @@ export interface NoteRow {
   /** What it is, where it is not a note. */
   kind: string | null
   publishedAt?: string
+  /** The day and the hour the writer gave it. */
+  day?: string
+  hour?: string
 }
 
 /** The kinds' names are with the data of the platforms, which a Notebook of notes alone never fetches. */
@@ -32,16 +35,16 @@ export function useNotes(): { notes: readonly NoteRow[]; published: readonly Not
   const openId = open?.id ?? null
   const title = open?.title ?? ''
   const formatId = open?.formatId ?? NOTE_FORMAT_ID
-  const publishedAt = open?.publishedAt
+  const { publishedAt, day, hour } = open ?? {}
   const kinds = useKinds(documents)
   const lists = useMemo(() => {
-    const now = documents.map((one) => (one.id === openId && (one.formatId !== formatId || one.publishedAt !== publishedAt) ? { ...one, formatId, publishedAt } : one))
+    const now = documents.map((one) => (one.id === openId && (one.formatId !== formatId || one.publishedAt !== publishedAt || one.day !== day || one.hour !== hour) ? { ...one, formatId, publishedAt, day, hour } : one))
     const rows = (out: boolean) =>
-      notesOf(now, projects, out).map(({ id, title, updatedAt, formatId, publishedAt }): NoteRow => ({ id, title, updatedAt, kind: formatId === NOTE_FORMAT_ID ? null : (findFormat(formatId)?.label ?? null), ...(publishedAt && { publishedAt }) }))
+      notesOf(now, projects, out).map(({ id, title, updatedAt, formatId, publishedAt, day, hour }): NoteRow => ({ id, title, updatedAt, kind: formatId === NOTE_FORMAT_ID ? null : (findFormat(formatId)?.label ?? null), ...(publishedAt && { publishedAt }), ...(day && { day }), ...(hour && { hour }) }))
     return { notes: rows(false), published: rows(true) }
     // `kinds`: a name that was not here is.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [documents, projects, openId, formatId, publishedAt, kinds])
+  }, [documents, projects, openId, formatId, publishedAt, day, hour, kinds])
   const [notes, published] = useMemo(() => {
     const asItReads = (rows: readonly NoteRow[]) => {
       const at = rows.findIndex(({ id }) => id === openId)

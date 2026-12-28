@@ -395,6 +395,10 @@ const FROM_PATTERN: readonly string[] = [
   'pages/library/PhoneLibrary.tsx',
   // The Notebook (ADR 0262): its sidebar, and its screen on a phone.
   'pages/library/PhoneNotebook.tsx',
+  'pages/library/PhoneNoteRow.tsx',
+  'pages/library/PhoneNoteDays.tsx',
+  'pages/editor/notes/ChooseDay.tsx',
+  'pages/editor/notes/noteDay.tsx',
   'pages/editor/notes/NotebookSidebar.tsx',
   'pages/editor/notes/SeveralBar.tsx',
   'pages/editor/oldLines/Lines.tsx',
@@ -480,6 +484,7 @@ const FROM_PATTERN: readonly string[] = [
   // A Campaign's month of posts (ADR 0258), from `a-month-of-posts.md`: the desk's and a phone's, a
   // post's facts on each, moving one by hand and by the device's date picker, and starting one.
   'pages/editor/calendar/CalendarView.tsx',
+  'pages/editor/calendar/DeskCalendar.tsx',
   'pages/editor/calendar/PhoneCalendar.tsx',
   'pages/editor/calendar/PostFacts.tsx',
   'pages/editor/calendar/PhonePostFacts.tsx',

@@ -12,7 +12,8 @@ import { MenuBar } from '../MenuBar'
 import { useType } from '../typeParts'
 import { MenuButton } from '../typeViews/MenuButton'
 import { copy, copyLabel, forX, NOTHING, openInX, outOf, publish, useNext, whyNotX } from './noteActs'
-import { OPEN_IN_X, published, turnMenu } from './noteRows'
+import { DAY, OPEN_IN_X, published, turnMenu } from './noteRows'
+import { CHOOSE_DAY } from './noteWords'
 import './bar.css'
 
 export function NotebookBar() {
@@ -30,6 +31,7 @@ export function NotebookBar() {
     return [
       ...(forX(studio.activeFormat) ? [{ kind: 'action', id: 'x', label: OPEN_IN_X, ...(why && { disabled: true, disabledReason: why }), run: () => openInX(acts.studio()) } as const] : []),
       { kind: 'action', id: 'published', label: published(studio), run: () => void publish(acts, studio.activeDocument?.publishedAt === undefined) } as const,
+      ...(studio.activeDocument?.publishedAt === undefined ? [{ kind: 'action', id: 'day', label: CHOOSE_DAY, run: () => acts.showOver(DAY) } as const] : []),
     ]
   }
   return (

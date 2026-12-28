@@ -10,7 +10,7 @@ import { insertSectionAt } from '@katib/core'
 import { bioOf, MESSAGE_PAGE, placeOf, POST_FORMATS, PROFILE_PAGE } from '@katib/packs/posts'
 import type { TypeParts } from '../typeParts'
 import { partOn, partRows, type Context } from './partRows'
-import { toSameIdea } from './month'
+import { toSameIdea } from './monthActs'
 import { newPost } from './startPost'
 
 /** Why a post cannot start from this pillar, or null where it can. */

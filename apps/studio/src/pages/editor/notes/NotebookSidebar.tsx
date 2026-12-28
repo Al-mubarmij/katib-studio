@@ -24,9 +24,11 @@ import { useKebabMenu } from '@/shared/overflowCollapse'
 import { dropKeyboard, holdKeyboard } from '@/shared/phone/heldKeyboard'
 import { Tooltip } from '@/shared/Tooltip'
 import { ContextMenu } from '../ContextMenu'
+import { useType } from '../typeParts'
 import { byDay, byMonth, factsOf, midnight, type NoteDay } from './noteDays'
 import { listMenu } from './listMenu'
-import { howMany, NEW_NOTE, PUBLISHED } from './noteWords'
+import { useDayRows } from './noteDay'
+import { CALENDAR, CALENDAR_VIEW, howMany, NEW_NOTE, PUBLISHED } from './noteWords'
 import { Mark, SeveralBar, severalRows, useSeveral, type SeveralAct } from './SeveralBar'
 import { useChoosing, type Choosing } from './useChoosing'
 import { useNotes, type NoteRow } from './useNotes'
@@ -41,12 +43,17 @@ export function NotebookSidebar() {
   const openShared = useOpenSharedProject(account)
   const search = useWritingSearch()
   const { notes, published, openId } = useNotes()
+  const page = useType()?.acts
+  const planned = useMemo(() => notes.filter(({ day }) => day !== undefined).length, [notes])
+  const inMonth = page?.view === CALENDAR_VIEW
   const [out, setOut] = useState(false)
   const showsOut = out && published.length > 0
   const listed = showsOut ? published : notes
   const choosing = useChoosing(listed, openId)
   const { acts, asking } = useSeveral(choosing, showsOut)
   const more = useKebabMenu(true)
+  const { changeDocument, showNotice, deleteDocument } = studio
+  const changes = useMemo(() => ({ changeDocument, showNotice }), [changeDocument, showNotice])
   const show = (next: boolean) => {
     choosing.end()
     setOut(next)
@@ -58,7 +65,8 @@ export function NotebookSidebar() {
     show(false)
     void startNote().catch(dropKeyboard)
   }
-  const open = useCallback((id: string) => void openDocument(id), [openDocument])
+  const showView = page?.showView
+  const open = useCallback((id: string) => (id === openId ? showView?.(null) : void openDocument(id)), [openDocument, openId, showView])
   const openHit = (id: string) => {
     const sharedId = documents.some((document) => document.id === id) ? undefined : search.sharedIdOf(id)
     if (sharedId === undefined) open(id)
@@ -168,18 +176,28 @@ export function NotebookSidebar() {
             )}
           </div>
         ) : (
-          <NoteDays key={String(showsOut)} notes={listed} by={showsOut ? byMonth : byDay} openId={openId} choosing={choosing} acts={acts} onOpen={open} onTrash={studio.deleteDocument} />
+          <NoteDays key={String(showsOut)} notes={listed} by={showsOut ? byMonth : byDay} openId={inMonth ? null : openId} choosing={choosing} acts={acts} onOpen={open} onTrash={deleteDocument} studio={changes} />
         )}
       </div>
       {asking}
       {choosing.way && !search.active ? (
         <SeveralBar acts={acts} />
-      ) : published.length > 0 && !showsOut && !search.active ? (
-        <button type="button" className="nb-side__out" onClick={() => show(true)}>
-          <span>{PUBLISHED}</span>
-          <span className="w-meta">{chromeCount(published.length)}</span>
-        </button>
-      ) : null}
+      ) : showsOut || search.active ? null : (
+        <div className="nb-side__foot">
+          {planned > 0 || inMonth ? (
+            <button type="button" className="nb-side__out" aria-current={inMonth ? 'page' : undefined} onClick={() => page?.showView(CALENDAR_VIEW)}>
+              <span>{CALENDAR}</span>
+              {planned > 0 ? <span className="w-meta">{chromeCount(planned)}</span> : null}
+            </button>
+          ) : null}
+          {published.length > 0 ? (
+            <button type="button" className="nb-side__out" onClick={() => show(true)}>
+              <span>{PUBLISHED}</span>
+              <span className="w-meta">{chromeCount(published.length)}</span>
+            </button>
+          ) : null}
+        </div>
+      )}
     </section>
   )
 }
@@ -192,13 +210,16 @@ interface NoteDaysProps {
   acts: readonly SeveralAct[]
   onOpen: (id: string) => void
   onTrash: (id: string) => Promise<void>
+  studio: Parameters<typeof useDayRows>[0]
 }
 
 /** The notes under their days. Drawn again only when a row of them changes. */
-const NoteDays = memo(function NoteDays({ notes, by, openId, choosing, acts, onOpen, onTrash }: NoteDaysProps) {
+const NoteDays = memo(function NoteDays({ notes, by, openId, choosing, acts, onOpen, onTrash, studio }: NoteDaysProps) {
   const list = useRef<HTMLDivElement>(null)
   const [at, setAt] = useState<string | null>(null)
   const [menu, setMenu] = useState<{ id: string; x: number; y: number } | null>(null)
+  const day = useDayRows(studio)
+  const held = menu && notes.find(({ id }) => id === menu.id)
   const today = midnight(new Date())
   const days = useMemo(() => by(notes, new Date()), [notes, by])
   const stop = [at, openId, notes[0]?.id].find((id) => id !== null && notes.some((note) => note.id === id))
@@ -251,7 +272,7 @@ const NoteDays = memo(function NoteDays({ notes, by, openId, choosing, acts, onO
       {menu ? (
         <ContextMenu
           label={order.has(menu.id) ? howMany(choosing.ids.length) : 'Note'}
-          items={order.has(menu.id) ? severalRows(acts) : [{ kind: 'action', id: 'note-trash', label: 'Move to trash', run: () => void onTrash(menu.id) }]}
+          items={order.has(menu.id) ? severalRows(acts) : [...(held ? day.rows(held, menu) : []), { kind: 'action', id: 'note-trash', label: 'Move to trash', run: () => void onTrash(menu.id) }]}
           destructive={['note-trash', 'notes-trash']}
           x={menu.x}
           y={menu.y}
@@ -259,6 +280,7 @@ const NoteDays = memo(function NoteDays({ notes, by, openId, choosing, acts, onO
           onClose={() => setMenu(null)}
         />
       ) : null}
+      {day.asking}
     </div>
   )
 })

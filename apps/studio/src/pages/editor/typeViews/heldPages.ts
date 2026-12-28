@@ -33,11 +33,14 @@ const listen = (tell: () => void) => {
   return () => void listeners.delete(tell)
 }
 
+/** Which drawing of them this is: whatever reads them is drawn again with each. */
+export const useChanged = () => useSyncExternalStore(listen, () => turn)
+
 /** The pages `wanted` answers yes to, by their Format or their row, in the project's order. `wanted` is a function
  *  that stays the same from one drawing to the next. */
 export function useHeldPages(wanted: (formatId: string, row: DocumentSummary) => boolean) {
   const { documents, activeDocument, activeProject, readDocument, changeDocument, showNotice } = useStudio()
-  const now = useSyncExternalStore(listen, () => turn)
+  const now = useChanged()
   const projectId = activeProject?.id ?? null
   const order = activeProject?.documentIds
   const openId = activeDocument?.id

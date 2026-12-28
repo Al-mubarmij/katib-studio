@@ -14,7 +14,8 @@ import { useWrites } from '@/shared/projectLimit'
 import type { TypePage, TypeRowProps } from '../typeParts'
 import { Row, StageSelect } from '../typeViews/facts'
 import { DayField, HourField } from './DayField'
-import { actsOn, useMonth, type Month, type Post } from './month'
+import { actsOn, useMonth } from './month'
+import type { Month, Post } from './monthActs'
 import './calendar.css'
 
 /** Who answered it, fetched with the first post somebody has. */

@@ -120,7 +120,8 @@ export async function alsoFor(acts: TypeActs, formatId: string): Promise<void> {
   if (!to) return
   await acts.studio().createDocument(formatId, projectIdOf(doc), undefined, (made) => {
     const mint = () => crypto.randomUUID()
-    const { comments: _comments, publishedAt: _out, ...copy } = duplicateDocument(turned(doc, from, to), { id: made.id, now: made.createdAt, sectionId: mint })
+    // The day is the first one's; this one has none until its writer gives it one.
+    const { comments: _comments, publishedAt: _out, day: _day, hour: _hour, ...copy } = duplicateDocument(turned(doc, from, to), { id: made.id, now: made.createdAt, sectionId: mint })
     return { ...copy, title: doc.title, status: made.status, ancestry: { kind: 'derived', sourceDocumentId: rootOf(doc), sourceTitle: doc.title, derivedAt: made.createdAt } }
   })
   if (acts.studio().activeDocument?.id !== doc.id) beside()

@@ -40,6 +40,9 @@ export interface DocumentSummary {
   fromIdea?: string
   /** When a page of the Notebook went out, carried so its list can be drawn without the pages. */
   publishedAt?: string
+  /** The day and the hour it is for, carried for the Notebook's Calendar and its row. */
+  day?: string
+  hour?: string
   /** Which of its parts are approved (`partsApproved`), carried for the project tree to count. */
   approved?: PartApproval[]
   /** It holds a question, or a request for a change (`asksSomething`), so Catch up reads it. */

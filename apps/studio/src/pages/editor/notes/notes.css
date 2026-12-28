@@ -48,15 +48,18 @@
   color: var(--w-ink-secondary);
 }
 /* What went out, at the foot of the list. */
-.nb-side__out {
+.nb-side__foot:not(:empty) {
   flex: none;
+  border-block-start: 1px solid var(--w-line-hairline);
+}
+.nb-side__out {
   display: flex;
+  inline-size: 100%;
   align-items: center;
   justify-content: space-between;
   gap: var(--w-space-2);
-  padding: var(--w-space-3);
+  padding: var(--w-space-2) var(--w-space-3);
   border: 0;
-  border-block-start: 1px solid var(--w-line-hairline);
   background: none;
   font-family: var(--w-font-ui);
   font-size: var(--w-text-body-sm);
@@ -65,6 +68,10 @@
 }
 .nb-side__out:hover {
   background-color: var(--w-surface-sunken);
+}
+.nb-side__out[aria-current] {
+  background-color: var(--w-press-surface);
+  box-shadow: inset 3px 0 0 var(--w-accent-nile);
 }
 .nb-side__out:focus-visible {
   outline: 2px solid var(--w-focus-ring);

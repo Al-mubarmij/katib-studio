@@ -14,12 +14,14 @@ import { partRows } from '../calendar/partRows'
 import type { MenuBarItem, MenuBarMenu } from '../MenuBar'
 import type { TypeActs, TypeParts } from '../typeParts'
 import { alsoFor, copy, copyLabel, forX, KINDS, newProjects, NOTHING, openInX, otherAs, outOf, publish, turn, whyNotX } from './noteActs'
-import { NOTE, OPEN_OLD, NO_OTHER } from './noteWords'
+import { takeOffDay } from './noteDay'
+import { CHOOSE_DAY, NOTE, OPEN_OLD, NO_OTHER, TAKE_OFF } from './noteWords'
 import { hasOld, oldNote } from './openOld'
 
 type Studio = ReturnType<typeof useStudio>
 
 export const MOVE = 'move'
+export const DAY = 'day'
 const TURN_INTO = 'Turn into'
 const ALSO_FOR = 'Also for'
 const MOVE_TO = 'Move to a project…'
@@ -47,6 +49,14 @@ export const noteCommands = (at: (studio: Studio) => number): NonNullable<TypePa
       run: () => openInX(studio()),
     },
     { ...on, id: 'type.document.published', label: () => published(studio()), run: () => void publish(acts, studio().activeDocument?.publishedAt === undefined) },
+    { ...on, id: 'type.document.day', label: CHOOSE_DAY, visible: () => on.visible() && !studio().activeDocument?.publishedAt, run: () => acts.showOver(DAY) },
+    {
+      ...on,
+      id: 'type.document.no-day',
+      label: TAKE_OFF,
+      visible: () => on.visible() && !studio().activeDocument?.publishedAt && studio().activeDocument?.day !== undefined,
+      run: () => void takeOffDay(studio(), studio().activeDocument!),
+    },
     ...[{ id: NOTE_FORMAT_ID, label: NOTE }, ...kinds].map(({ id, label }) => ({
       ...on,
       id: `type.document.into.${id}`,

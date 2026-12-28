@@ -76,10 +76,10 @@ export function PickerRow({ label, htmlFor, children }: { label: string; htmlFor
 }
 
 /** The picker of Move to…, opened at a point. Each day picked is the post's at once; it is done when
- *  the picker is left. */
-export function DayPrompt({ at, value, label, onPick, onDone }: { at: { x: number; y: number }; value: Day; label: string; onPick: (day: Day) => void; onDone: () => void }) {
+ *  the picker is left. With no day yet it opens empty, at today, so today can be picked. */
+export function DayPrompt({ at, value, label, onPick, onDone }: { at: { x: number; y: number }; value: Day | null; label: string; onPick: (day: Day) => void; onDone: () => void }) {
   const input = useRef<HTMLInputElement>(null)
-  const [typed, setTyped] = useState<string>(value)
+  const [typed, setTyped] = useState<string>(value ?? '')
   // Before the press that asked for it is over, or the browser will not open its picker.
   useLayoutEffect(() => {
     const field = input.current

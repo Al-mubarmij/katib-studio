@@ -11,7 +11,8 @@ import { ChoiceRow, OptionList, PhoneField, SwitchRow } from '@/shared/phone/con
 import { ListGroup } from '@/shared/phone/rows'
 import type { TypePage } from '../typeParts'
 import { DayField, HourField, PickerRow } from './DayField'
-import { actsOn, useMonth, type Month, type Post } from './month'
+import { actsOn, useMonth } from './month'
+import type { Month, Post } from './monthActs'
 import { isAnswered, makesLabel } from './PostFacts'
 import { PostPicture } from './PostPictureRow'
 

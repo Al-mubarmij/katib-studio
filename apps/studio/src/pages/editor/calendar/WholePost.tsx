@@ -10,7 +10,7 @@ import type { Project, StudioDocument } from '@katib/core'
 import { previewFrameFor, formatFor } from '@katib/packs'
 import { autoDir } from '@katib/ui'
 import { Facts } from '@/shared/phone/rows'
-import type { Post } from './month'
+import type { Post } from './monthActs'
 import { PostFeed } from './PostFeed'
 import './wholePost.css'
 

@@ -5,6 +5,7 @@ import { withPaste } from '../calendar/picturePaste'
 import { placeAt } from '../calendar/postPictures'
 import { readout, row } from '../calendar/rowActs'
 import type { TypeParts, TypeRowProps } from '../typeParts'
+import { DAY_ROW } from './dayRow'
 import { BESIDE, othersOf } from './noteActs'
 import { postPage } from './postPage'
 
@@ -43,6 +44,7 @@ export const PARTS: TypeParts = {
     { at: 'section-end', Row: CopyRow },
     { at: 'card', Row: LayoutRow },
     { at: 'card', Row: CountsRow },
+    DAY_ROW,
   ],
   row,
   readout: (doc, format, tempo) => (format.plainWords?.first ? `${doc.sections.length} ${doc.sections.length === 1 ? 'post' : 'posts'}` : readout(doc, format, tempo)),
