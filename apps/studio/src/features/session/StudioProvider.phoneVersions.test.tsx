@@ -11,7 +11,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { listFormats } from '@katib/packs'
 import {
-  DEFAULT_PROJECT_ID,
+  createProject,
   HISTORY_EVERY_MS,
   type DocumentRepository,
   type DocumentSummary,
@@ -79,6 +79,9 @@ const projectRepository: ProjectRepository = {
   },
 }
 
+/** A project of the writer's own, where words wait for Save (the Notebook saves as it changes, ADR 0262). */
+const OWN = createProject({ id: 'own', now: '2026-01-01T00:00:00.000Z' })
+
 let root: Root | null = null
 let container: HTMLElement | null = null
 let latest: StudioValue | null = null
@@ -104,6 +107,7 @@ async function mount() {
     return null
   }
   repository = new MemoryDocuments()
+  projects.set(OWN.id, OWN)
   container = document.createElement('div')
   document.body.append(container)
   root = createRoot(container)
@@ -125,7 +129,7 @@ async function openADocument(): Promise<{ docId: string; sectionId: string }> {
   const format = listFormats()[0]
   if (!format) throw new Error('no formats')
   await act(async () => {
-    await studio().createDocument(format.id, DEFAULT_PROJECT_ID)
+    await studio().createDocument(format.id, OWN.id)
   })
   const doc = studio().activeDocument
   const first = doc?.sections[0]
@@ -217,7 +221,7 @@ describe("a phone's versions keep the shared project's rule (ADR 0247 point 7)",
     await mount()
     const { docId, sectionId } = await openADocument()
     act(() => studio().editSection(sectionId, { body: 'Written, and left at once.' }))
-    await act(() => studio().createDocument(listFormats()[0]!.id, DEFAULT_PROJECT_ID))
+    await act(() => studio().createDocument(listFormats()[0]!.id, OWN.id))
     await wait(0)
     expect(studio().activeDocument?.id).not.toBe(docId)
     expect(repository.docs.get(docId)?.sections[0]?.body).toBe('Written, and left at once.')

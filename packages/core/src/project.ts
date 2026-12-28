@@ -111,12 +111,10 @@ export function reorderProjectDocuments(project: Project, fromId: string, toId: 
   return { ...project, documentIds }
 }
 
-/* ---- The default project: where everything lives until it doesn't -----------
+/* ---- The default project: the writer's own notes (ADR 0262) -----------------
  *
- * Surface brief 003's first law is ZERO-STATE INVISIBILITY: with only the default
- * project the library must look EXACTLY as it did before projects existed — no group
- * headers, no project chrome at all. That is only possible if "no project" is a real,
- * named place rather than a special case scattered through the UI, so:
+ * It was the hidden shelf called Writing, and is the Notebook: a place above the projects
+ * that everybody has, first in the Library.
  *
  *  - every document with no `projectId` (which is every document written before this
  *    feature) belongs to the default project. That IS the migration: a read-time
@@ -124,15 +122,24 @@ export function reorderProjectDocuments(project: Project, fromId: string, toId: 
  *    whole thing is reversible by deleting one field;
  *  - the default project need not be STORED at all. `withDefaultProject` supplies it,
  *    so a library that has never heard of projects still has one;
- *  - it can be renamed like any other project (that stores a record), but it can
- *    never be deleted — it is the home unfiled work falls back to.
+ *  - it is never renamed, shared or deleted: it is the home unfiled work falls back to.
+ *
+ * On the account it has an id of its own there, and is known by its type, which only it has
+ * (`isHomeProject`).
  */
 
 /** The id of the project every unfiled document belongs to. Never minted, never deleted. */
 export const DEFAULT_PROJECT_ID = 'default'
 
-/** What the default project is called until the writer renames it. Plain writer language. */
-export const DEFAULT_PROJECT_TITLE = 'Writing'
+/** What the default project is called, whatever a record written before ADR 0262 calls it. */
+export const DEFAULT_PROJECT_TITLE = 'Notebook'
+
+/** The type of the default project, here and on the account. Its record is in the packs. */
+export const HOME_TYPE_ID = 'project.home'
+
+/** The key, and the id, it has on the account: one for each person, whichever device sends it first
+ *  (the server makes a project's own id of the person's and this). */
+export const HOME_CREATE_KEY = 'katib-home-project-1'
 
 /** True for the one project that always exists and can never be deleted. */
 export function isDefaultProject(id: string): boolean {
@@ -152,7 +159,18 @@ export function defaultProject(now = ''): Project {
     updatedAt: now,
     documentIds: [],
     sharedMaterials: [],
+    metadata: { [PROJECT_TYPE_KEY]: HOME_TYPE_ID },
   }
+}
+
+/** The default project, kept in this browser or on the account. */
+export const isHomeProject = (project: Pick<Project, 'metadata'>): boolean => projectTypeIdOf(project) === HOME_TYPE_ID
+
+/** A project made from the default one's record, by a copy or a file: one of the writer's own, of no type. */
+export function notHome(project: Project): Project {
+  if (!isHomeProject(project)) return project
+  const { [PROJECT_TYPE_KEY]: _type, ...metadata } = project.metadata!
+  return { ...project, metadata }
 }
 
 /**
@@ -166,8 +184,9 @@ export function projectIdOf(doc: { projectId?: string }): string {
 }
 
 /**
- * The full project list as the library must see it: the default project FIRST (taken
- * from the store if the writer has renamed it, otherwise supplied), then every other
+ * The full project list as the library must see it: the default project FIRST (from the
+ * store where it has a record, otherwise supplied; its name and type are always the
+ * studio's), then every other
  * stored project oldest-first, so a project keeps its place in the list once created.
  * Pure — the input array is never mutated.
  */
@@ -177,7 +196,11 @@ export function withDefaultProject(stored: readonly Project[], now = ''): Projec
     .filter((p) => !isDefaultProject(p.id))
     .slice()
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id))
-  return [storedDefault ?? defaultProject(now), ...rest]
+  const home = defaultProject(now)
+  return [
+    storedDefault ? withProjectType(storedDefault.title === home.title ? storedDefault : { ...storedDefault, title: home.title }, HOME_TYPE_ID) : home,
+    ...rest,
+  ]
 }
 
 /* ---- The project's TYPE: which production kind it is (ADR 0023) --------------
@@ -365,41 +388,6 @@ export const PROJECT_NAMED_KEY = 'nameChosen'
  */
 export function projectIsNamed(project: { metadata?: Record<string, unknown> }): boolean {
   return project.metadata?.[PROJECT_NAMED_KEY] === true
-}
-
-/**
- * Is this project worth drawing a shelf for? (N10)
- *
- * Every project the writer MADE is, always — including an empty one, because it is a
- * place to move things to and the only place its own delete lives. That reasoning was
- * already written into the library and it is unchanged here.
- *
- * The DEFAULT project is the one case it does not cover, and the library was applying it
- * to that too. The default project is not a shelf the writer made; it is the fallback an
- * unfiled document resolves to (`projectIdOf`), it cannot be deleted, and nobody chooses
- * to move something into it. Empty, it drew a full card — a name, "No documents", an
- * "Open" into nothing, a "Save a copy" of nothing, and an empty-state box saying
- * "Nothing in here yet." — for a container the writer never asked for.
- *
- * So the rule is the one ADR 0023 already set for the project tree, applied one level up:
- * **never show a container with nothing behind it.** There, a project with no type shows
- * only the nodes it really has; here, the fallback shelf appears once it holds something.
- *
- * Renaming it counts as making it. A writer who names the default project has claimed it,
- * and from then on it behaves like any other — `projectIsNamed` is the same record that
- * decides whether the studio asks for a name at all, so there is one answer to "is this
- * the writer's project" and not two.
- *
- * It lives in core rather than in the library view because it is a fact about a project,
- * and any other surface that lists projects must get the same answer.
- */
-export function projectIsWorthShowing(
-  project: { id: string; metadata?: Record<string, unknown> },
-  held: number,
-): boolean {
-  if (held > 0) return true
-  if (!isDefaultProject(project.id)) return true
-  return projectIsNamed(project)
 }
 
 /**

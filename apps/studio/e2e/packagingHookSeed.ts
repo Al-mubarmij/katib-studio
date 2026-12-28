@@ -5,6 +5,7 @@
  */
 import { expect, type Page } from '@playwright/test'
 import { putRecord } from './libraryLoadHelpers'
+import { openLibrary, reloadInLibrary } from './library'
 
 export type HookLanguage = 'en' | 'ar'
 
@@ -93,7 +94,7 @@ export function hookParts(language: HookLanguage, { takes = true, hook = {} }: H
 
 export async function writeHookProject(page: Page, language: HookLanguage, options: HookOptions = {}): Promise<void> {
   const words = HOOK[language]
-  await page.goto('/')
+  await openLibrary(page)
   await expect(page.locator('body')).not.toBeEmpty()
   const { sections, takes } = hookParts(language, options)
   await putRecord(page, 'documents', {
@@ -105,7 +106,7 @@ export async function writeHookProject(page: Page, language: HookLanguage, optio
     metadata: { projectTypeId: 'project.long-video', ...(language === 'ar' ? { language: 'ar' } : {}) },
   })
   await page.evaluate((filed) => localStorage.setItem('katib.takes.v1', JSON.stringify({ 'hook-doc': filed })), takes)
-  await page.reload()
+  await reloadInLibrary(page)
 }
 
 /** The writer's own speaking pace, as Preferences keeps it, for the next load of the page. */

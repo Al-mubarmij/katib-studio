@@ -8,6 +8,7 @@
  */
 import { expect, test, type Page } from '@playwright/test'
 import { putRecord } from './libraryLoadHelpers'
+import { openLibrary } from './library'
 
 test.use({ serviceWorkers: 'block' })
 
@@ -34,7 +35,7 @@ const whole = (page: Page) => page.evaluate(() => [...document.querySelectorAll(
 
 async function open(page: Page, lang: Lang): Promise<void> {
   const { title, sections } = WORK[lang]
-  await page.goto('/')
+  await openLibrary(page)
   await expect(page.locator('body')).not.toBeEmpty()
   await putRecord(page, 'documents', {
     id: 'flood', projectId: 'flood-project', title, formatId: 'format.long-video', status: 'draft', notes: '',
@@ -44,7 +45,7 @@ async function open(page: Page, lang: Lang): Promise<void> {
     id: 'flood-project', title, createdAt: NOW, updatedAt: NOW, documentIds: ['flood'], sharedMaterials: [],
     metadata: { projectTypeId: 'project.long-video', language: [lang] },
   })
-  await page.goto('/')
+  await openLibrary(page)
   await page.getByText(title, { exact: true }).first().click()
   await blocks(page).first().waitFor()
   await page.waitForTimeout(600)

@@ -22,6 +22,7 @@ import {
   newProjectByTouch,
   openStudio,
 } from './phoneHelpers'
+import { openLibrary } from './library'
 
 const [MEDIUM, EXPANDED] = TABLET_SIZES
 
@@ -42,7 +43,7 @@ for (const size of TABLET_SIZES) {
     test('a held press on a project opens its menu, as the ⋮ does', async ({ page }) => {
       await openStudio(page)
       await newProjectByTouch(page)
-      await page.goto('/')
+      await openLibrary(page)
       const open = page.getByRole('button', { name: /^Open YouTube video/ }).first()
       await expect(open).toBeVisible()
       await longPress(page, open)

@@ -7,10 +7,13 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { DEFAULT_PROJECT_ID, type DocumentRepository, type DocumentSummary, type StudioDocument } from '@katib/core'
+import { createProject, type DocumentRepository, type DocumentSummary, type StudioDocument } from '@katib/core'
 import { createBrowserStorage } from '@/shared/persistence/studioStorage'
 import { writeBackup } from '@/shared/persistence/crashBackup'
 import { StudioProvider, useStudio, type StudioValue } from './StudioProvider'
+
+/** A project of the writer's own, where words wait for Save (the Notebook saves as it changes, ADR 0262). */
+const OWN = createProject({ id: 'own', now: '2026-01-01T00:00:00.000Z' })
 
 class Documents implements DocumentRepository {
   readonly docs = new Map<string, StudioDocument>()
@@ -25,7 +28,7 @@ const page = (id: string, title: string, body: string): StudioDocument => ({
   title,
   formatId: 'format.message',
   status: 'draft',
-  projectId: DEFAULT_PROJECT_ID,
+  projectId: OWN.id,
   sections: [{ id: 's1', title: 'Hook', body }],
   createdAt: '2026-01-01T00:00:00.000Z',
   updatedAt: '2026-01-01T00:00:00.000Z',
@@ -57,7 +60,7 @@ beforeEach(async () => {
   root = createRoot(document.createElement('div'))
   act(() =>
     root.render(
-      <StudioProvider storage={createBrowserStorage({ documents, projects: { list: () => Promise.resolve([]), save: () => Promise.resolve(), delete: () => Promise.resolve() } })}>
+      <StudioProvider storage={createBrowserStorage({ documents, projects: { list: () => Promise.resolve([OWN]), save: () => Promise.resolve(), delete: () => Promise.resolve() } })}>
         <Probe />
       </StudioProvider>,
     ),

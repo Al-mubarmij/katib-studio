@@ -16,10 +16,9 @@ import type { EditorView } from 'prosemirror-view'
 import { TextSelection } from 'prosemirror-state'
 import { listFormats } from '@katib/packs'
 import {
-  DEFAULT_PROJECT_ID,
+  createProject,
   type DocumentRepository,
   type DocumentSummary,
-  type Project,
   type ProjectRepository,
   type StudioDocument,
 } from '@katib/core'
@@ -82,6 +81,7 @@ class Documents implements DocumentRepository {
         status: document.status,
         updatedAt: document.updatedAt,
         wordCount: 0,
+        projectId: document.projectId,
       })),
     )
   }
@@ -89,9 +89,13 @@ class Documents implements DocumentRepository {
     return Promise.resolve(this.docs.get(id))
   }
 }
-const noProjects: ProjectRepository = {
-  list: () => Promise.resolve([] as Project[]),
-  save: () => Promise.resolve(),
+/** A project of the writer's own: the Notebook has a page of its own (ADR 0262). */
+const OWN = createProject({ id: 'own', now: '2026-01-01T00:00:00.000Z' })
+const kept = new Map([[OWN.id, OWN]])
+afterEach(() => void kept.set(OWN.id, OWN))
+const oneProject: ProjectRepository = {
+  list: () => Promise.resolve([...kept.values()]),
+  save: (project) => Promise.resolve(void kept.set(project.id, project)),
   delete: () => Promise.resolve(),
 }
 
@@ -156,7 +160,7 @@ function mount(repository: Documents, options: { strict?: boolean; contextMenu?:
   host = document.createElement('div')
   document.body.append(host)
   root = createRoot(host)
-  const testStorage = createBrowserStorage({ documents: repository, projects: noProjects })
+  const testStorage = createBrowserStorage({ documents: repository, projects: oneProject })
   const page = (
     <PreferencesProvider storage={testStorage}>
       <StudioProvider storage={testStorage}>
@@ -181,7 +185,7 @@ async function openTwoSectionsWithAComment(options: { contextMenu?: ContextMenuS
   const format = listFormats()[0]
   if (!format) throw new Error('A format is required')
   await act(async () => {
-    await studio().createDocument(format.id, DEFAULT_PROJECT_ID)
+    await studio().refreshLibrary(); await studio().createDocument(format.id, OWN.id); await studio().refreshLibrary()
   })
   const first = studio().activeDocument!.sections[0]!.id
   act(() => studio().editSection(first, { body: 'A line worth a note.' }))
@@ -1023,6 +1027,8 @@ describe('a picked comment lets go (rows 9, 10, 35 and 38)', () => {
         const { from, to } = view.state.selection
         view.someProp('handleTextInput', (f) => f(view, from, to, '@', () => view.state.tr.insertText('@', from, to)))
       })
+      // The menu is fetched with the first character that opens one.
+      for (let n = 0; n < 100 && !atMenu(); n += 1) await settle()
       expect(atMenu()).not.toBeNull()
 
       escape(writing())
@@ -1216,7 +1222,7 @@ describe('the frames as a browser gives them (Strict Mode, a frame per paint)', 
     const format = listFormats()[0]
     if (!format) throw new Error('A format is required')
     await act(async () => {
-      await studio().createDocument(format.id, DEFAULT_PROJECT_ID)
+      await studio().refreshLibrary(); await studio().createDocument(format.id, OWN.id); await studio().refreshLibrary()
     })
     const first = studio().activeDocument!.sections[0]!.id
     act(() => studio().editSection(first, { body: 'A line worth a note.' }))

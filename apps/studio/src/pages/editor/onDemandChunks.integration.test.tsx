@@ -15,10 +15,9 @@ import type { EditorView } from 'prosemirror-view'
 import { TextSelection } from 'prosemirror-state'
 import { listFormats } from '@katib/packs'
 import {
-  DEFAULT_PROJECT_ID,
+  createProject,
   type DocumentRepository,
   type DocumentSummary,
-  type Project,
   type ProjectRepository,
   type StudioDocument,
 } from '@katib/core'
@@ -74,6 +73,7 @@ class Documents implements DocumentRepository {
         status: document.status,
         updatedAt: document.updatedAt,
         wordCount: 0,
+        projectId: document.projectId,
       })),
     )
   }
@@ -81,9 +81,13 @@ class Documents implements DocumentRepository {
     return Promise.resolve(this.docs.get(id))
   }
 }
-const noProjects: ProjectRepository = {
-  list: () => Promise.resolve([] as Project[]),
-  save: () => Promise.resolve(),
+/** A project of the writer's own: the Notebook has a page of its own (ADR 0262). */
+const OWN = createProject({ id: 'own', now: '2026-01-01T00:00:00.000Z' })
+const kept = new Map([[OWN.id, OWN]])
+afterEach(() => void kept.set(OWN.id, OWN))
+const oneProject: ProjectRepository = {
+  list: () => Promise.resolve([...kept.values()]),
+  save: (project) => Promise.resolve(void kept.set(project.id, project)),
   delete: () => Promise.resolve(),
 }
 
@@ -136,7 +140,7 @@ async function openAPage(): Promise<string> {
   host = document.createElement('div')
   document.body.append(host)
   root = createRoot(host)
-  const storage = createBrowserStorage({ documents: new Documents(), projects: noProjects })
+  const storage = createBrowserStorage({ documents: new Documents(), projects: oneProject })
   act(() => {
     root?.render(
       <PreferencesProvider storage={storage}>
@@ -154,7 +158,7 @@ async function openAPage(): Promise<string> {
   const format = listFormats()[0]
   if (!format) throw new Error('A format is required')
   await act(async () => {
-    await studio().createDocument(format.id, DEFAULT_PROJECT_ID)
+    await studio().refreshLibrary(); await studio().createDocument(format.id, OWN.id); await studio().refreshLibrary()
   })
   const first = studio().activeDocument!.sections[0]!.id
   act(() => studio().editSection(first, { body: 'A line worth a note.' }))

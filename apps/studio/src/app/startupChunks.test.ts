@@ -49,6 +49,10 @@ const ON_DEMAND: readonly { surface: string; module: string; row: string | null 
   // what a type puts into the editor's openings (`pages/editor/typeParts.ts`).
   { surface: 'the Campaign’s records', module: 'packages/packs/src/campaign.ts', row: "The Campaign's records chunk (gzip, on demand)" },
   { surface: 'the Campaign’s Calendar', module: 'apps/studio/src/pages/editor/calendar/campaignParts.ts', row: "The Campaign's Calendar chunk (gzip, on demand)" },
+  { surface: 'the Notebook’s records', module: 'packages/packs/src/notebook.ts', row: "The Notebook's records and its Help chunk (gzip, on demand)" },
+  { surface: 'the Notebook’s parts', module: 'apps/studio/src/pages/editor/notes/notebookParts.ts', row: "The Notebook's parts chunk (gzip, on demand)" },
+  { surface: 'the “@” and “/” menus', module: 'apps/studio/src/pages/editor/canvas/AtMenu.tsx', row: 'The “@” and “/” menus chunk (gzip, on demand)' },
+  { surface: 'a note’s page', module: 'apps/studio/src/pages/editor/notes/noteParts.ts', row: "A note's page, and what its lists share chunks (gzip, on demand)" },
   { surface: 'the podcast’s records', module: 'packages/packs/src/podcast.ts', row: "The podcast's records chunk (gzip, on demand)" },
   { surface: 'a count’s records', module: 'packages/packs/src/count.ts', row: "A count's records and its Help chunk (gzip, on demand)" },
   { surface: 'a count’s page', module: 'apps/studio/src/pages/editor/count/countParts.ts', row: "A count's page chunk (gzip, on demand)" },
@@ -750,8 +754,6 @@ const ALWAYS_LOADED_GLOBS = [
   // What a role keeps a person from (ADR 0236 §1.8): the editor's controls and the phone's shared
   // ones both take it, so the bundler gives it a file of its own.
   'dist/assets/projectLimit-*.js',
-  // How a typed word matches a row: the "@" menu's, and the command palette's, which comes on its press.
-  'dist/assets/fuzzyMatch-*.js',
 ]
 
 /** Comments can hold example imports; the bundler does not read them and neither do we. */
@@ -938,7 +940,7 @@ describe('the startup path holds only what a writer needs before choosing anythi
     const css = budget.find((entry) => entry.name === 'every CSS file (gzip)')
     const cssPaths = Array.isArray(css?.path) ? css.path : [css?.path]
     expect(cssPaths[0], 'the CSS total must sum every built stylesheet').toBe('dist/assets/*.css')
-    const lateStyles = ["Catch up's list, styles (gzip, on demand)", "Whom a comment asks, and the answers' notes, styles (gzip, on demand)", 'A day, in the words of a project, styles (gzip, on demand)', "Find in project's styles (gzip, on demand)", 'Send a page, styles (gzip, on demand)', "Answers' styles (gzip, on demand)", "The Calendar's styles (gzip, on demand)", "What types' views share, styles (gzip, on demand)", "The podcast's styles (gzip, on demand)", 'The pane a type shows its own things in, styles (gzip, on demand)', 'A post as its feed draws it, styles (gzip, on demand)', "A post's slides, shots and stories on the page, styles (gzip, on demand)", "A guest in an episode's rows, styles (gzip, on demand)", "The guest's sheet, styles (gzip, on demand)", "The run of show's styles (gzip, on demand)", "A count's styles (gzip, on demand)", 'A count beside the writing, styles (gzip, on demand)', 'A post among others, styles (gzip, on demand)', "The bios of a Campaign's accounts, styles (gzip, on demand)", 'What a post and an account are drawn with, styles (gzip, on demand)', "A post's picture, styles (gzip, on demand)"]
+    const lateStyles = ["Catch up's list, styles (gzip, on demand)", "Whom a comment asks, and the answers' notes, styles (gzip, on demand)", 'A day, in the words of a project, styles (gzip, on demand)', "Find in project's styles (gzip, on demand)", 'Send a page, styles (gzip, on demand)', "Answers' styles (gzip, on demand)", "The Calendar's styles (gzip, on demand)", "What types' views share, styles (gzip, on demand)", "The podcast's styles (gzip, on demand)", 'The pane a type shows its own things in, styles (gzip, on demand)', 'A post as its feed draws it, styles (gzip, on demand)', "A post's slides, shots and stories on the page, styles (gzip, on demand)", "A guest in an episode's rows, styles (gzip, on demand)", "The guest's sheet, styles (gzip, on demand)", "The run of show's styles (gzip, on demand)", "A count's styles (gzip, on demand)", 'A count beside the writing, styles (gzip, on demand)', 'A post among others, styles (gzip, on demand)', "The bios of a Campaign's accounts, styles (gzip, on demand)", 'What a post and an account are drawn with, styles (gzip, on demand)', "A post's picture, styles (gzip, on demand)", "The Notebook's styles (gzip, on demand)"]
     const styles = budget.filter(({ name }) => lateStyles.includes(name))
     expect(styles.map(({ limit }) => Boolean(limit))).toEqual(lateStyles.map(() => true))
     const phonePaths = [...(Array.isArray(phone?.path) ? phone.path : [phone?.path]), ...styles.map(({ path }) => path)]

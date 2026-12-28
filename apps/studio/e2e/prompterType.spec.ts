@@ -9,6 +9,7 @@ import { mkdirSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import { PIECE, writePiece } from './readAloudEngine'
 import { ARABIC_WITH_LATIN, clockOf, ENGLISH_WITH_ARABIC, lineWith, LONG, NASKH, PACED, NEWSREADER, placeOf, PLEX, runOf, SECTIONS, VOCALISED, worn } from './prompterTypeSeed'
+import { reloadInLibrary } from './library'
 
 // Firefox's fresh profile raises "A new version of Katib Studio is ready." over the settings, as
 // `sameProjectTwice.spec.ts` says; it is not this unit's.
@@ -88,7 +89,7 @@ test('Arabic in Naskh at 56 beside English in Plex Sans at 48, and both are ther
   await both()
   await closeSettings(page)
   await shot(page, 'naskh-56-plex-48')
-  await page.reload()
+  await reloadInLibrary(page)
   if (!(await page.locator('.tp-scroll').isVisible())) {
     if (await page.locator('.project-card').first().isVisible()) await openAgain(page)
     else await page.getByRole('button', { name: 'Teleprompter' }).click()

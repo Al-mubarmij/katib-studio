@@ -10,7 +10,7 @@
  * `node:sqlite`.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { Project, StudioDocument } from '@katib/core'
+import { HOME_CREATE_KEY, type Project, type StudioDocument } from '@katib/core'
 import { FakeProjectServer } from '@/features/sharing/testing/fakeProjectServer'
 import type { SharedProjectsDoor } from '@/features/sharing/sharedProjectsEngine'
 import { createMemoryStorage, type StudioStorage } from '@/shared/persistence/studioStorage'
@@ -131,7 +131,7 @@ describe.skipIf(!hasSqlite)('the move at sign-in (ACCT-3)', () => {
     expect(own.trash.listTrash().map((record) => record.document.id)).toEqual(['d1'])
   }, 30_000)
 
-  it('takes the default project to the account under an id of its own, and lets its writing go here', async () => {
+  it('takes the Notebook to the account under the one id every device of the person gives it, and lets its writing go here (ADR 0262)', async () => {
     const own = createMemoryStorage()
     await own.documents.save(document('d-loose', 'كتابة من قبل المشاريع.'))
     const { made, Sockets } = theServer()
@@ -140,7 +140,7 @@ describe.skipIf(!hasSqlite)('the move at sign-in (ACCT-3)', () => {
     const moved = await studio.live.moveToAccount('default', PERSON)
     expect(moved).toEqual({ ok: true, sharedId: 'srv-1' })
     const key = made.bodies[0]!.createKey as string
-    expect(key).toMatch(/^[0-9a-f-]{36}$/)
+    expect(key).toBe(HOME_CREATE_KEY)
     expect(Object.keys((made.bodies[0]!.collections as Record<string, Record<string, unknown>>).project ?? {})).toEqual([key])
     expect(made.server!.core.currentDocument('d-loose')!.doc.textContent).toContain('كتابة من قبل المشاريع.')
     expect(await own.documents.list()).toEqual([])

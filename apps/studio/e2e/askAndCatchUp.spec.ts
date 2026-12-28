@@ -8,6 +8,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { shot as picture, writing } from './approveHelpers'
 import { CASE, catchUpRow, comeIn, day, expectClean, group, LANGUAGES, openCard, openedBefore, question, records, row, said, sharedCase, tree } from './askHelpers'
+import { openLibrary, reloadInLibrary } from './library'
 import { putRecord } from './libraryLoadHelpers'
 import { selectWordsIn } from './phoneHelpers'
 
@@ -204,13 +205,13 @@ for (const language of LANGUAGES) {
 
   test(`${language}: somebody who writes alone has a row while a question of theirs is open`, async ({ page }) => {
     test.setTimeout(120_000)
-    await page.goto('/')
+    await openLibrary(page)
     await expect(page.locator('body')).not.toBeEmpty()
     // A type with no campaign in it: the list is every type's.
     const made = records(language, { type: 'project.long-video' })
     for (const document of made.documents) await putRecord(page, 'documents', { ...document })
     await putRecord(page, 'projects', { ...made.project })
-    await page.reload()
+    await reloadInLibrary(page)
     await page.locator('.project-card', { hasText: w.project }).locator('.project-open').click()
     await expect(writing(page)).toBeVisible()
     await expect(tree(page)).toBeVisible()

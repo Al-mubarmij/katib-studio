@@ -11,6 +11,7 @@ import type { Project, StudioDocument } from '@katib/core'
 import { toCalendar } from './calendarSeed'
 import { putRecord } from './libraryLoadHelpers'
 import { PagesStandIn, SERVER } from './pagesStandIn'
+import { openLibrary, reloadInLibrary } from './library'
 
 export type Language = 'en' | 'ar'
 export const LANGUAGES = ['en', 'ar'] as const
@@ -109,12 +110,12 @@ export async function noura(browser: Browser, pages: PagesStandIn, language: Lan
   await pages.attach(context)
   const page = await context.newPage()
   page.setDefaultTimeout(15_000)
-  await page.goto('/')
+  await openLibrary(page)
   await expect(page.locator('body')).not.toBeEmpty()
   const { project, documents } = monthRecords(language)
   for (const document of documents) await putRecord(page, 'documents', { ...document })
   await putRecord(page, 'projects', { ...project })
-  await page.reload()
+  await reloadInLibrary(page)
   return page
 }
 

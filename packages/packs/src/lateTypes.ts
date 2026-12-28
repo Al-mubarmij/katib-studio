@@ -12,7 +12,7 @@
  * document on the page, and every registry's finder reads `arrivedTypes()` beside its own
  * table, so nothing past that point can meet a type half there.
  */
-import type { Format, PublishRecipe } from '@katib/core'
+import { DEFAULT_PROJECT_TITLE, HOME_TYPE_ID, type Format, type PublishRecipe } from '@katib/core'
 import type { BriefProfile } from './briefProfiles'
 import type { DeliverablesProfile } from './deliverableSpecs'
 import type { HelpPage } from './helpPage'
@@ -82,6 +82,16 @@ export const LATE_TYPES: readonly LateType[] = [
     startsBlank: [{ id: 'format.count', label: 'Count' }],
     fetch: () => import('./count'),
   },
+  {
+    // The place above the projects (ADR 0262). It is nobody's to start: everybody has it.
+    id: HOME_TYPE_ID,
+    label: DEFAULT_PROJECT_TITLE,
+    blurb: 'Everything you write with nothing chosen.',
+    hidden: true,
+    owns: /^format\.note\b/,
+    startsBlank: [],
+    fetch: () => import('./notebook'),
+  },
 ]
 
 let arrived: readonly TypeData[] = []
@@ -104,6 +114,5 @@ export function fetchTypeData(ids: Iterable<string | null | undefined>): Promise
   return Promise.all(missing.map((late) => late.fetch())).then((modules) => addTypeData(modules.map(({ TYPE_DATA }) => TYPE_DATA)))
 }
 
-/** The records of every type a writer may start, for a list of all of them (Help, an import). */
-export const fetchOfferedTypeData = (): Promise<void> | undefined =>
-  fetchTypeData(LATE_TYPES.flatMap(({ id, hidden }) => (hidden ? [] : id)))
+/** Every late type's records, for a list of all of them (Help, an import). */
+export const fetchOfferedTypeData = (): Promise<void> | undefined => fetchTypeData(LATE_TYPES.map(({ id }) => id))

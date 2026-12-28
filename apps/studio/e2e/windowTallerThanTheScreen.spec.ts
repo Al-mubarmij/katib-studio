@@ -8,6 +8,7 @@
  */
 import { expect, test } from '@playwright/test'
 import { projectSeed, ShareStandIn, STAND_IN_BROWSER } from './shareStandIn'
+import { openLibrary } from './library'
 
 const SHORT = { width: 1280, height: 640 }
 const CONTENT = {
@@ -25,7 +26,7 @@ for (const language of ['en', 'ar'] as const) {
     await server.attach(context)
     await server.createProject(ana, projectSeed(words))
     const page = await context.newPage()
-    await page.goto('/')
+    await openLibrary(page)
     await expect(page.getByText(words.project, { exact: true }).first()).toBeVisible()
     await page.getByRole('button', { name: 'Open user menu' }).click()
     await page.getByRole('menuitem', { name: 'Manage account' }).click()

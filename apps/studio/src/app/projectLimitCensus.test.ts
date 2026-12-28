@@ -70,6 +70,7 @@ const THE_READERS_FIELDS: Record<string, string> = {
   'pages/editor/deliverables/DubbingScriptView.tsx': 'which language’s script to read',
   'pages/editor/materials/MaterialReader.tsx': 'a material’s name, opened by its greyed row and `edits.twice`',
   'pages/editor/find/FindView.tsx': 'the words to find, and where to look',
+  'pages/editor/notes/NotebookSidebar.tsx': 'the words to search for',
   'pages/editor/podcast/EpisodesView.tsx': 'which season and stage to see',
   'pages/editor/publish/PublishView.tsx': 'what goes in the folder this person downloads',
   'pages/editor/publish/SendPageWindow.tsx': 'the page this person sends',

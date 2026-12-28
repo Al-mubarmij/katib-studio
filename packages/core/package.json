@@ -6,6 +6,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./joinHomes": "./src/joinHomes.ts",
     "./answers": "./src/answers.ts",
     "./catchUp": "./src/catchUp.ts",
     "./pagesTogether": "./src/pagesTogether.ts",

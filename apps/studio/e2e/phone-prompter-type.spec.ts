@@ -9,6 +9,7 @@ import { openDocumentMore, writing } from './phoneDocument'
 import { expectInsideWindow, expectNoSidewaysScroll, openProjectByTouch } from './phoneHelpers'
 import { PIECE, writePiece } from './readAloudEngine'
 import { ARABIC_WITH_LATIN, clockOf, lineWith, LONG, NASKH, NEWSREADER, placeOf, PLEX, runOf, SECTIONS, VOCALISED, worn } from './prompterTypeSeed'
+import { reloadInLibrary } from './library'
 
 // Firefox's fresh profile raises "A new version of Katib Studio is ready." over the settings, as
 // `sameProjectTwice.spec.ts` says; it is not this unit's.
@@ -89,7 +90,7 @@ for (const language of ['en', 'ar'] as const) {
     await shot(page, `${language}-prompter`)
     await screenOf(page).getByRole('button', { name: 'Next section', exact: true }).tap()
     await shot(page, `${language}-prompter-second`)
-    await page.reload()
+    await reloadInLibrary(page)
     await expect(writing(page).or(page.locator('.project-card, .phone-item').first()).first()).toBeVisible()
     if (!(await writing(page).isVisible())) await openProjectByTouch(page, PIECE[language].project)
     await openPrompter(page)

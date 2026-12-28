@@ -16,6 +16,7 @@ import { ASKING, GUESTS, guestDocuments, LANGUAGES, seasonProject, SHOW, writeSe
 import { manuscript } from './rolesSeed'
 import { ShareStandIn, STAND_IN_BROWSER } from './shareStandIn'
 import { carry } from './sourceDragSeed'
+import { openLibrary } from './library'
 
 const SHOTS = process.env.PODCAST_SHOTS
 async function shot(page: Page, name: string): Promise<void> {
@@ -59,7 +60,7 @@ async function openEpisode(page: Page, language: ShowLanguage, on: readonly stri
 }
 /** The studio opened again, on what was saved. */
 async function comeBack(page: Page, language: ShowLanguage) {
-  await page.goto('/')
+  await openLibrary(page)
   await page.getByText(SHOW[language].show, { exact: true }).first().click()
   await episodes(page).getByRole('button', { name: ASKING[language].title }).click()
   await expect(titles(page)).toHaveCount(7)

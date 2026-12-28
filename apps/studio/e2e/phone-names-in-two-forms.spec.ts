@@ -15,6 +15,7 @@ import { storedJob } from './namesPageSeed'
 import { openDocumentMore, tapWords } from './phoneDocument'
 import { PHONE_SIZES, bar, expectNoSidewaysScroll, expectRows, expectTargets, isMacDevice, openInstrument, openProjectByTouch, rows, toProjectScreen } from './phoneHelpers'
 import { FORMS, inTwoForms, pageText, writeFormsProject, type FormsLanguage } from './twoFormsSeed'
+import { reloadInLibrary } from './library'
 
 const SHOTS = process.env.VD4_SHOTS
 
@@ -115,7 +116,7 @@ for (const size of PHONE_SIZES) {
         await expect(answers(page)).toHaveCount(0)
         // A phone saves by itself.
         await page.waitForTimeout(3_000)
-        await page.reload()
+        await reloadInLibrary(page)
         await expect(page.locator('.phone-project, .phone-document-bar .phone-bar').first()).toBeVisible()
         if ((await page.locator('.phone-project').count()) > 0) await openProjectByTouch(page, words.project)
         await openReview(page)

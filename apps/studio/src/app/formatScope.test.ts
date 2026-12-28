@@ -126,6 +126,8 @@ const DELIVERABLES_BY_FORMAT: Record<string, readonly string[]> = {
   'format.podcast-ideas': ['deliverable.translations', 'deliverable.handoff'],
   'format.podcast-questions': ['deliverable.translations', 'deliverable.handoff'],
   'format.podcast-guest': ['deliverable.translations', 'deliverable.handoff'],
+  // A note (ADR 0262). Written, so the same two if a video's job ever held one.
+  'format.note': ['deliverable.translations', 'deliverable.handoff'],
   // The campaign's web page (ADR 0210). Written, not shot or spoken, so the same two —
   // and the row is here rather than derived for the reason the header gives: when a
   // Format's scope changes, a person should have to look.

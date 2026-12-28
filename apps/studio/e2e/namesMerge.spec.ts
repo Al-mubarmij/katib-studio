@@ -25,6 +25,7 @@
 import { mkdirSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import { NAMES, NOTES, expectReadsFromTheLeft, storedJob, twoEntries, writeNamesProject, type NamesLanguage, type StoredName } from './namesPageSeed'
+import { reloadInLibrary } from './library'
 
 const SHOTS = process.env.VD3_SHOTS
 
@@ -130,7 +131,7 @@ for (const language of ['en', 'ar'] as const) {
       await expect(note(page)).toHaveValue(both)
       await page.keyboard.press('ControlOrMeta+s')
       await expect.poll(async () => (await storedJob(page)).names.length).toBe(2)
-      await page.reload()
+      await reloadInLibrary(page)
       await reopenList(page, language)
       expect(await listed(page)).toEqual([words.word, words.absent])
       await openName(page, words.word)
@@ -285,7 +286,7 @@ for (const language of ['en', 'ar'] as const) {
         { id: expect.any(String) as unknown as string, word: words.alias, note: notes.alias },
         { id: 'the-absent', word: words.absent },
       ])
-      await page.reload()
+      await reloadInLibrary(page)
       await reopenList(page, language)
       expect(await listed(page)).toEqual([words.word, words.alias, words.absent])
       await openName(page, words.alias)

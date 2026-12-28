@@ -12,6 +12,7 @@ import { expect, type Page } from '@playwright/test'
 import type { MaterialPassageLink } from '@katib/core'
 import { putRecord } from './libraryLoadHelpers'
 import { caretBefore } from './readAloudEngine'
+import { openLibrary, reloadInLibrary } from './library'
 
 const QUOTE = { en: 'For ten years they kept charts that were wrong', ar: 'عشر سنوات وهم يكتبون الجداول خطأ' }
 
@@ -92,7 +93,7 @@ export function pieceDocument(language: PieceLanguage) {
 /** The project written straight into this browser, and the Library read again. */
 export async function writePiece(page: Page, language: PieceLanguage): Promise<void> {
   const words = PIECE[language]
-  await page.goto('/')
+  await openLibrary(page)
   await expect(page.locator('body')).not.toBeEmpty()
   await putRecord(page, 'documents', {
     id: DOCUMENT, projectId: 'undo-project', title: words.project, formatId: 'format.long-video', status: 'draft', notes: '', createdAt: NOW, updatedAt: NOW, ...pieceDocument(language),
@@ -106,7 +107,7 @@ export async function writePiece(page: Page, language: PieceLanguage): Promise<v
     ([id, value]) => localStorage.setItem('katib.takes.v1', JSON.stringify({ [id]: value })),
     [DOCUMENT, { anchors: [{ id: 'anchor', sectionId: 's1', text, currentId: null }], takes: [{ id: 'take', anchorId: 'anchor', text: words.take, preview: words.take, name: '', note: '', createdAt: NOW, state: 'kept' }] }] as const,
   )
-  await page.reload()
+  await reloadInLibrary(page)
 }
 
 export interface Reading {

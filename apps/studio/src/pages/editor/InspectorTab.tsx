@@ -2054,7 +2054,7 @@ export function InspectorTab({
         {section ? (
           <>
             <div className="w-subject ed-insp-section-name">
-              <Bidi>{row ? row.words : section.title || 'Untitled section'}</Bidi>
+              <Bidi>{row ? row.words : partTitle(section, activeDocument?.sections ?? [], format) || 'Untitled section'}</Bidi>
             </div>
             <SectionRoleRow section={section} format={format} />
             <SectionStageRow section={section} format={format} />

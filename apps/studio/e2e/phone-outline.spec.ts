@@ -16,6 +16,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 import { withKeyboard } from './onScreenKeyboard'
 import { documentBar, openArabicProject, openDocumentMore, openTutorialScript, writing } from './phoneDocument'
 import { boxOf, dragDown, expectInsideWindow, longPress, MIN_TARGET, PHONE_SIZES } from './phoneHelpers'
+import { reloadInLibrary } from './library'
 
 const SHOTS = `${process.env.P2_SHOTS ?? 'e2e-shots'}/P2A`
 
@@ -343,7 +344,7 @@ for (const size of PHONE_SIZES) {
       expect(moved.y).toBeLessThan(140)
       expect(moved.x + moved.width).toBeGreaterThan(size.width - 40)
       // Remembered: the studio opened again, the script opened again from the Library.
-      await page.reload()
+      await reloadInLibrary(page)
       await page.getByRole('button', { name: 'Open Tutorial project' }).tap()
       const onPage = await writing(page)
         .waitFor({ state: 'visible', timeout: 8000 })

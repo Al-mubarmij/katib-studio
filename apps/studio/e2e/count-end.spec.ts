@@ -7,6 +7,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { answer, bringIn, COUNT, example, LANGUAGES, newCount, paste, shot, SHORT, storedCount } from './countSeed'
 import { newProject } from './helpers'
+import { openLibrary } from './library'
 
 test.use({ viewport: { width: 1440, height: 900 }, serviceWorkers: 'block' })
 
@@ -98,7 +99,7 @@ for (const language of LANGUAGES) {
     // Saved, left and gone back to: everything is as it was, and nothing is asked twice.
     await page.keyboard.press('ControlOrMeta+s')
     await expect.poll(async () => (await storedCount(page))?.counted?.filter((one) => one.answer).length).toBe(9)
-    await page.goto('/')
+    await openLibrary(page)
     await page.locator('.project-card .project-open').click()
     await expect(page.getByRole('textbox', { name: s.write })).toHaveValue(s.sentence)
     await expect(flats).toContainText(s.once)
@@ -128,7 +129,7 @@ for (const language of LANGUAGES) {
 
 test('beside a video there is no line of the Promise over a count', async ({ page }) => {
   page.setDefaultTimeout(15_000)
-  await page.goto('/')
+  await openLibrary(page)
   await newProject(page)
   const strip = page.locator('.promise-strip')
   await expect(strip).toBeVisible()

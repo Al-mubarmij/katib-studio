@@ -33,6 +33,7 @@ import {
   signInFromTheLink,
   type Language,
 } from './libraryLoadHelpers'
+import { openLibrary, reloadInLibrary } from './library'
 
 const SHOTS = new URL('../e2e-shots/L13/', import.meta.url)
 
@@ -82,10 +83,10 @@ async function backToTheLibrary(page: Page): Promise<void> {
 
 /** This browser, signed out, on the library with a project of its own. */
 async function withOwnProject(page: Page, language: Language): Promise<void> {
-  await page.goto('/')
+  await openLibrary(page)
   await expect(page.getByRole('button', { name: 'New project' }).first()).toBeVisible({ timeout: 20_000 })
   await seedThisBrowser(page, [ownProject(language)])
-  await page.reload()
+  await reloadInLibrary(page)
   await expect(card(page, WORDS[language].own.project)).toBeVisible({ timeout: 20_000 })
 }
 
@@ -143,13 +144,13 @@ export function libraryLoadChecks(): void {
         // Once: the studio opens the database again by itself, and nothing is said. Before L13
         // the failed open was kept, so the library stayed unread until a reload.
         await failNextOpens(page, 1)
-        await page.reload()
+        await reloadInLibrary(page)
         await expect(card(page, words.own.project)).toBeVisible()
         await expectReadQuietly(page)
 
         // Every open fails: the writer is told, with something to do.
         await failNextOpens(page, 50)
-        await page.reload()
+        await reloadInLibrary(page)
         const told = messages(page).filter({ hasText: COULD_NOT_LOAD })
         await expect(told).toHaveCount(1)
         await expect(told).toHaveText(/^Sorry, your (documents|projects) could not be loaded\.$/)
@@ -161,7 +162,7 @@ export function libraryLoadChecks(): void {
         await failNextOpens(page, 0)
         await again.click()
         await expect(told).toHaveCount(0)
-        await page.reload()
+        await reloadInLibrary(page)
         await expect(card(page, words.own.project)).toBeVisible()
         await expectReadQuietly(page)
       })
@@ -173,7 +174,7 @@ export function libraryLoadChecks(): void {
         // L13 either one made the whole library unreadable.
         await putRecord(page, 'documents', { id: 'd-bad', title: words.own.document, projectId: 'p-own' })
         await putRecord(page, 'projects', { id: 'p-bad', title: words.own.heading })
-        await page.reload()
+        await reloadInLibrary(page)
 
         await expect(card(page, words.own.project)).toBeVisible()
         await expectReadQuietly(page)
@@ -188,14 +189,14 @@ export function libraryLoadChecks(): void {
         await withOwnProject(page, language)
 
         await page.evaluate(() => localStorage.setItem('katib.trash.v1', '{not json'))
-        await page.reload()
+        await reloadInLibrary(page)
         await expect(card(page, words.own.project)).toBeVisible()
         await expectReadQuietly(page)
         await expect(messages(page)).toHaveCount(0)
 
         await page.evaluate(() => localStorage.removeItem('katib.trash.v1'))
         await refuseLocalStorageFromNowOn(page)
-        await page.reload()
+        await reloadInLibrary(page)
         await expect(card(page, words.own.project)).toBeVisible()
         await expectReadQuietly(page)
         await expect(messages(page)).toHaveCount(0)
@@ -208,13 +209,13 @@ export function libraryLoadChecks(): void {
         // The other tab's studio is one version on. Before L13 its open waited for good,
         // because this tab held its connection ("blocked").
         const other = await context.newPage()
-        await other.goto('/')
+        await openLibrary(other)
         await expect(card(other, words.own.project)).toBeVisible()
         expect(await openNewerDatabase(other, 4)).toBe('opened')
         await other.close()
 
         // This tab is the older one now. Its next read says so, with the reload.
-        await page.reload()
+        await reloadInLibrary(page)
         const ready = messages(page).filter({ hasText: 'A new version of Katib Studio is ready.' })
         await expect(ready).toHaveCount(1)
         await expect(page.getByRole('button', { name: 'Reload to update' })).toBeVisible()

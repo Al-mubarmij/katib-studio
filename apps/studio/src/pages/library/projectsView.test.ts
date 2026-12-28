@@ -28,48 +28,12 @@ describe('frontDoorProjects (the front door\'s own list)', () => {
     expect(frontDoorProjects(withDefaultProject([], NOW), [], TYPE)).toEqual([])
   })
 
-  it('shows the fallback project once it actually holds writing', () => {
-    const rows = frontDoorProjects(
-      withDefaultProject([], NOW),
-      [doc(undefined, '2026-08-19T09:00:00.000Z')],
-      TYPE,
-    )
-    expect(rows.map((row) => row.project.id)).toEqual(['default'])
-    expect(rows[0]?.documentCount).toBe(1)
-  })
-
-  /**
-   * THE ORPHAN CASE (acceptance walkthrough, 2026-08-20).
-   *
-   * A document whose `projectId` names a project that no longer exists must still be
-   * counted somewhere, or it is on no row at all — which is exactly what happened when a
-   * project was deleted while its documents sat in Trash and one was then restored: the
-   * studio held it and showed it nowhere. Core's `groupDocumentsByProject` has always
-   * ended `byId.get(projectIdOf(doc)) ?? fallback`; this list re-derived membership
-   * without that half. It goes through the shared function now.
-   */
-  it('counts a document whose project is GONE into the fallback, never into nowhere', () => {
-    const rows = frontDoorProjects(
-      withDefaultProject([], NOW),
-      [doc('deleted-project', '2026-08-19T09:00:00.000Z')],
-      TYPE,
-    )
-    expect(rows.map((row) => row.project.id)).toEqual(['default'])
-    expect(rows[0]?.documentCount).toBe(1)
-    // And it dates the row from the document, so the orphan is findable by recency too.
-    expect(rows[0]?.lastWorkedAt).toBe('2026-08-19T09:00:00.000Z')
-  })
-
-  it('does not double-count an orphan against the project that still exists', () => {
+  it('never lists the Notebook: it stands above the projects, whatever it holds (ADR 0262)', () => {
     const rome = createProject({ id: 'rome', now: NOW, title: "Rome's roads" })
-    const rows = frontDoorProjects(
-      withDefaultProject([rome], NOW),
-      [doc('rome', NOW), doc('deleted-project', NOW)],
-      TYPE,
-    )
-    const byId = new Map(rows.map((row) => [row.project.id, row.documentCount]))
-    expect(byId.get('rome')).toBe(1)
-    expect(byId.get('default')).toBe(1)
+    // Its own notes, and a document whose project is gone, which core files with them.
+    const documents = [doc(undefined, '2026-08-19T09:00:00.000Z'), doc('deleted-project', NOW), doc('rome', NOW)]
+    const rows = frontDoorProjects(withDefaultProject([rome], NOW), documents, TYPE)
+    expect(rows.map((row) => [row.project.id, row.documentCount])).toEqual([['rome', 1]])
   })
 
   it('carries the production kind and the count on each row', () => {
@@ -123,31 +87,6 @@ describe('frontDoorProjects (the front door\'s own list)', () => {
     const made = createProject({ id: 'made', now: NOW, title: 'Made on purpose' })
     expect(frontDoorProjects([made], [], TYPE).map((r) => r.project.id)).toEqual(['made'])
   })
-
-  /**
-   * THE FALLBACK'S WHOLE RETIREMENT, as one transition (ADR 0049 §2). Nothing on disk is
-   * rewritten and nothing is hidden while the writer's work is still in there — the row
-   * is on the front door, which is how they find it and open it. The moment the last
-   * document is moved out, the row goes, and the writer never had to be told a migration
-   * happened, because none did.
-   */
-  it('drops the fallback the moment its last document leaves', () => {
-    const rome = createProject({ id: 'rome', now: NOW, title: "Rome's roads" })
-    const before = frontDoorProjects(
-      withDefaultProject([rome], NOW),
-      [doc(undefined, '2026-08-19T09:00:00.000Z')],
-      TYPE,
-    )
-    expect(before.map((row) => row.project.id)).toContain('default')
-
-    // The same document, now filed in a real project. Nothing else changed.
-    const after = frontDoorProjects(
-      withDefaultProject([rome], NOW),
-      [doc('rome', '2026-08-19T09:00:00.000Z')],
-      TYPE,
-    )
-    expect(after.map((row) => row.project.id)).toEqual(['rome'])
-  })
 })
 
 describe('offerableProjects (what a surface may offer as a destination)', () => {
@@ -158,16 +97,8 @@ describe('offerableProjects (what a surface may offer as a destination)', () => 
     expect(offerableProjects(withDefaultProject([], NOW), [])).toEqual([])
   })
 
-  it('offers the fallback only while it really holds documents', () => {
-    const holding = offerableProjects(withDefaultProject([rome], NOW), [
-      doc(undefined, '2026-08-19T00:00:00.000Z'),
-    ])
-    expect(holding.map((p) => p.id)).toContain('default')
-
-    const emptied = offerableProjects(withDefaultProject([rome], NOW), [
-      doc('rome', '2026-08-19T00:00:00.000Z'),
-    ])
-    expect(emptied.map((p) => p.id)).toEqual(['rome'])
+  it('never offers the Notebook (ADR 0262)', () => {
+    expect(offerableProjects(withDefaultProject([rome], NOW), [doc(undefined, '2026-08-19T00:00:00.000Z')]).map((p) => p.id)).toEqual(['rome'])
   })
 
   it('puts the most recently worked-on project first, so a default can just take the head', () => {

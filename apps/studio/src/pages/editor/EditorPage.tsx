@@ -112,7 +112,8 @@ import {
   type StudioDocument,
   type TextMarkKind,
   chromeCount,
-  isDefaultProject,
+  isHomeProject,
+  namedByFirstLine,
   derivedStampOf,
   sourceNeedsOf,
   type ArabicStemLexicon,
@@ -159,7 +160,6 @@ import {
   arabicOperationDone,
   arabicOperationFoundNothing,
   FINDING_MOVED_ON,
-  DEFAULT_PROJECT_KEPT_WHY,
   HANDOFF_LABEL,
   HANDOFF_NO_RECIPE_WHY,
   NO_BRIEF_WHY,
@@ -1395,6 +1395,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     // hand-off's first Delivery language.
     projectLanguage,
     openedAsProject,
+    homeShown,
   } = useStudio()
   const scriptVariety = scriptVarietyOf(projectLanguage)
   // The one storage door (T1-8, ADR 0235 §4) — the writer's own view state (docked
@@ -1438,7 +1439,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     [activeProject],
   )
   // A Format whose page is its own brings its parts too (`Format.ownPage`), whatever the project.
-  const ownParts = useTypeParts(activeProjectType.partsId, activeFormat?.ownPage)
+  const ownParts = useTypeParts(activeProjectType.partsId, activeFormat?.ownPage, activeFormat?.drawnBy)
   const [over, showOver] = useState<string | null>(null)
   const [joined, setJoined] = useState<readonly ((parts: TypeParts | null) => TypeParts)[]>([])
   const typeParts = useMemo(() => ownParts === undefined ? ownParts : joined.reduce<TypeParts | null>((parts, join) => join(parts), ownParts), [joined, ownParts])
@@ -1457,6 +1458,9 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
    * where this page is not mounted at all.
    */
   const activeProjectTitle = activeProject?.title ?? DEFAULT_PROJECT_TITLE
+  /** THE NOTEBOOK (ADR 0262): a page in it stands by itself, and a note's name is its first line. */
+  const inHome = activeProject !== null && isHomeProject(activeProject)
+  const asNote = namedByFirstLine(activeFormat, activeProject)
   // Where this project publishes, as DATA declared by its type (ADR 0024) AND by the open
   // document's own Format (ADR 0169). Null for a project type with no declared
   // destination — such a project shows no Packaging node, because there would be no
@@ -1810,7 +1814,12 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   // the shelf starts closed and comes up when it is asked for — the writing checks and
   // the rhythm strip are things you pull, never things that lead (Charter).
   const [showNavigator, setShowNavigatorChoice] = useState(true)
-  const [showProperties, setShowPropertiesChoice] = useState(true)
+  const [propertiesChoice, setShowPropertiesChoice] = useState(true)
+  // The Notebook opens as its list and its page (ADR 0262, drawing 02); Properties comes when asked for.
+  const [propertiesAtHome, setPropertiesAtHome] = useState(false)
+  const showProperties = inHome ? propertiesAtHome : propertiesChoice
+  const inHomeRef = useRef(inHome)
+  inHomeRef.current = inHome
   const [showShelf, setShowShelfChoice] = useState(false)
   /**
    * THE ARRANGEMENT (ADR 0247 points 1, 3 and 8). The desk from 840 with a mouse; a tablet's
@@ -1833,9 +1842,11 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   // On a phone, opening a project shows its own screen (the phone design's §1.4); a link to a
   // comment names a place in a document and lands there, the project's screen under it, and
   // so does a search result (`ProjectScreen`'s `onLand`).
-  const [phoneScreen, setPhoneScreen] = useState<'project' | 'document'>(() =>
+  const [stackScreen, setPhoneScreen] = useState<'project' | 'document'>(() =>
     !isCompact || pendingComment ? 'document' : 'project',
   )
+  // The way back from what the Notebook holds is its list, which the Library has: it has no project's screen.
+  const phoneScreen = inHome ? 'document' : stackScreen
   const phoneScreenRef = useRef(phoneScreen)
   phoneScreenRef.current = phoneScreen
   const [touchSheet, setTouchSheet] = useState<'properties' | 'shelf' | 'outline' | 'wordCount' | null>(null)
@@ -1967,7 +1978,8 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
       return
     }
     if (show) setTabletLast('properties')
-    setShowPropertiesChoice(show)
+    if (inHomeRef.current) setPropertiesAtHome(show)
+    else setShowPropertiesChoice(show)
     setPropertiesKept((kept) => show && (kept || givingWayRef.current.properties))
   }, [])
   /** The Shelf's show and hide: its sheet on a phone; from 600 it docks under the page. */
@@ -3272,7 +3284,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   const OwnView = showsTypeView ? typeParts?.views?.[projectView]?.View : undefined
   // The type's parts could not be fetched: said as any part that was not is, with the writing
   // (on a phone the project's screen) in the place of a view of theirs.
-  const typePartsLost = ownParts === null && (activeProjectType.partsId ?? activeFormat?.ownPage) !== undefined
+  const typePartsLost = ownParts === null && (activeProjectType.partsId ?? activeFormat?.ownPage ?? activeFormat?.drawnBy) !== undefined
   useEffect(() => {
     if (typePartsLost) showNotice(partNotLoaded())
   }, [typePartsLost, showNotice])
@@ -3944,7 +3956,8 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   const projectDocuments = useMemo(() => {
     if (!activeDocument) return []
     const projectId = projectIdOf(activeDocument)
-    const members = documents.filter((doc) => projectIdOf(doc) === projectId)
+    // The Notebook's list has the others, and there may be a thousand.
+    const members = documents.filter((doc) => (inHome ? doc.id === activeDocument.id : projectIdOf(doc) === projectId))
     const order = activeProject?.documentIds ?? []
     return [...members]
       .sort((left, right) => {
@@ -3965,7 +3978,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
         formatId: doc.formatId,
         ...standingWith(documentStanding.get(doc.id), doc.id === activeDocument.id ? openApproved : doc.approved, doc.formatId),
       }))
-  }, [documents, activeDocument, activeProject, documentStanding, openApproved])
+  }, [documents, activeDocument, activeProject, inHome, documentStanding, openApproved])
   /**
    * The job's sequence, derived (ADR 0205): its steps in the project's own document
    * order, each one's declared gap, and the day that follows from them. The OPEN
@@ -4019,7 +4032,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     const order = activeProject?.documentIds ?? []
     const aside = new Set(liveDocument.setAsideIds)
     return documents
-      .filter((doc) => projectIdOf(doc) === projectId)
+      .filter((doc) => (inHome ? doc.id === activeDocument.id : projectIdOf(doc) === projectId))
       .filter(
         (doc) =>
           !aside.has(doc.id) &&
@@ -4053,7 +4066,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
           doc.id !== activeDocument.id &&
           (crashBackup.readBackup(doc.id)?.backedUpAt ?? '') > doc.updatedAt,
       }))
-  }, [documents, activeDocument, activeProject, liveDocument, crashBackup])
+  }, [documents, activeDocument, activeProject, inHome, liveDocument, crashBackup])
   /** What the folder is of: the whole job, or the open document alone where the recipe makes a
    *  folder of one (ADR 0238); then the files the type makes for it. */
   const openId = activeDocument?.id
@@ -6514,7 +6527,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   // trailing first: the panel toggles go before any view switcher, and the Navigator
   // toggle (the bar's leading corner, outside this cluster) and the readouts never
   // collapse — they are structurally different citizens (ADR 0137).
-  const statusClusterEntries: StatusClusterEntry[] = [
+  const statusClusterAll: StatusClusterEntry[] = [
     { kind: 'toggle', label: 'Focus', Icon: FocusIcon, pressed: focusLens, disabled: activeFormat?.ownPage !== undefined, disabledReason: NO_WRITING_PAGE_WHY, press: pressFocusLens },
     { kind: 'toggle', label: 'Outline', Icon: OutlineIcon, disabled: activeFormat?.ownPage !== undefined, disabledReason: NO_WRITING_PAGE_WHY, pressed: manuscriptOnScreen && outlineLens, press: () => pressReadLens('outline', outlineLens) },
     // The type's own ways to read the page.
@@ -6572,6 +6585,8 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     },
     { kind: 'toggle', label: 'Properties', Icon: PanelRightIcon, pressed: propertiesShown, press: () => setShowProperties(!propertiesShown) },
   ]
+  // What can never apply to what the Notebook holds is not in its bar: the page is as quiet as a note.
+  const statusClusterEntries = inHome ? statusClusterAll.filter((entry) => entry.kind === 'separator' || !entry.disabled) : statusClusterAll
   const statusCollapsible = statusClusterEntries.filter((e) => e.kind === 'toggle').length
   // The whole FOOTER is the measured root: the readouts shrink first (their own
   // min-inline-size/ellipsis rule), and the moment the bar's rigid content no longer
@@ -6752,7 +6767,9 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   const phoneBackToProject = {
     back: toFind
       ? { accessibleName: 'Back to Find in project', onBack: () => setProjectView(findView) }
-      : { accessibleName: `Back to “${activeProjectTitle}”`, onBack: () => setPhoneScreen('project') },
+      : inHome
+        ? { accessibleName: homeShown ? 'Back to the Notebook' : 'Back to the Library', onBack: closeDocument }
+        : { accessibleName: `Back to “${activeProjectTitle}”`, onBack: () => setPhoneScreen('project') },
   }
   // Every project view draws its own bar on a phone, every deliverable's screen among them (ADR
   // 0247 P2G, P3A to P3F; the phone design's §7.1 to §7.18), and the status readout is not over them.
@@ -6761,7 +6778,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
    * THE DOCUMENT'S SCREEN ON A PHONE (the phone design's §6.2): one bar in the state the page
    * is in, over a page that scrolls the window.
    */
-  const documentTitle = activeDocument.title.trim() || 'Untitled'
+  const documentTitle = activeDocument.title.trim() || (asNote ? '' : 'Untitled')
   const phoneNameField =
     renamingDocument === 'bar' ? (
       <DocumentNameField className="phone-bar__title phone-bar__name-input" name={activeDocument.title} onDone={endRename} />
@@ -6883,7 +6900,6 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
           trash={
             liveRole === null && activeProject
               ? {
-                  reason: isDefaultProject(activeProject.id) ? DEFAULT_PROJECT_KEPT_WHY : null,
                   run: () => {
                     const projectId = activeProject.id
                     closeDocument()
@@ -6969,7 +6985,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
           {...(isCompact
             ? {}
             : {
-                primary: {
+                primary: inHome ? undefined : {
                   label: HANDOFF_LABEL,
                   onPress: handoff.onOpen,
                   disabled: !handoff.available.enabled,
@@ -6980,13 +6996,13 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
                 subtitle: projectState,
                 onWordCount: openWordCount,
                 moreWith: buildMore
-                  ? (locals) => buildMore(navigatorShown ? 'page-beside-sidebar' : 'sidebar-and-page', locals)
+                  ? (locals) => buildMore(navigatorShown && !inHome ? 'page-beside-sidebar' : 'sidebar-and-page', locals)
                   : undefined,
               })}
         />
       )}
       <ScreenLayer onBack={closeDocument} />
-      {isCompact && phoneScreen === 'document' ? <ScreenLayer onBack={() => setPhoneScreen('project')} /> : null}
+      {isCompact && !inHome && phoneScreen === 'document' ? <ScreenLayer onBack={() => setPhoneScreen('project')} /> : null}
       {toFind && projectView === null ? <ScreenLayer onBack={phoneBackToProject.back.onBack} /> : null}
       {backToTerm && projectView === null && !backToPrep ? <ScreenLayer onBack={backToTerm.onBack} /> : null}
       {isCompact && backToPrep && projectView !== 'terms' ? <ScreenLayer onBack={backToPrep.onBack} /> : null}
@@ -7155,18 +7171,18 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
       {touchShell ? touchBar : (
       <ProjectBar
         key={projectAsked}
-        projectTitle={activeProjectTitle}
-        typeLabel={activeProjectType.documents.length > 0 ? activeProjectType.label : null}
+        projectTitle={inHome ? null : activeProjectTitle}
+        typeLabel={inHome ? (activeFormat?.label ?? null) : activeProjectType.documents.length > 0 ? activeProjectType.label : null}
         back={backTarget}
-        handoff={handoff}
+        handoff={inHome ? undefined : handoff}
         // The open document's name after the project's, while the writing fills the middle;
         // a click renames it there, as File ▸ Rename… does (`ProjectBarDocument`).
         openDocument={
           chosenView === null
             ? {
-                name: renamingDocument === 'bar' ? activeDocument.title : activeDocument.title.trim() || 'Untitled',
+                name: renamingDocument === 'bar' ? activeDocument.title : activeDocument.title.trim() || (asNote ? '' : 'Untitled'),
                 renaming: renamingDocument === 'bar',
-                onRename: () => setRenamingDocument('bar'),
+                onRename: asNote ? undefined : () => setRenamingDocument('bar'),
                 onDone: endRename,
               }
             : undefined
@@ -7283,6 +7299,8 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
         {!isCompact && navigatorShown && (
           <NavigatorDock
             touch={touchShell}
+            Own={typeParts?.Sidebar}
+            tree={!asNote || (activeDocument.materials ?? []).length > 0 || navigatorPanels.length > 0}
             overPage={navigatorOverPage}
             resizes={!isCompact && !navigatorOverPage}
             treeHold={tablet ? treeHold : undefined}

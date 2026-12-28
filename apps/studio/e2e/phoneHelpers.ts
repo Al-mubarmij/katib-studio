@@ -11,6 +11,7 @@
  * computed style, words from the accessibility tree.
  */
 import { expect, type Locator, type Page } from '@playwright/test'
+import { openLibrary } from './library'
 
 /** The two phone windows ADR 0247 names. */
 export const PHONE_SIZES = [
@@ -233,7 +234,8 @@ export async function dragUp(page: Page, locator: Locator, dy: number): Promise<
 
 /** A fresh studio: the library, with nothing in it. */
 export async function openStudio(page: Page, query = ''): Promise<void> {
-  await page.goto(`/${query}`)
+  if (query === '') await openLibrary(page)
+  else await page.goto(`/${query}`)
   await expect(page.getByRole('button', { name: 'New project' })).toBeVisible()
 }
 
@@ -269,7 +271,7 @@ export async function writeAndSave(page: Page, text: string): Promise<void> {
 }
 
 /**
- * A new project by touch: New project (the phone's create button, or from 600 the library's
+ * A new project by touch: New project (on the phone's Projects heading, ADR 0262, or from 600 the library's
  * own button) opens the New project window (ADR 0243); the kind's row, the language when one is
  * named (the window's Language row, the owner's ruling of 2026-09-26), then Create. The one way
  * every check makes a project by touch, so a change to the window changes one place.
@@ -286,9 +288,7 @@ export async function makeProjectByTouch(page: Page, kind: string, language?: st
   // by its class; from 600 by its name.
   const window = isPhone(page) ? page.locator('.phone-new-project[role="dialog"]') : page.getByRole('dialog', { name: 'New project' })
   if (isPhone(page)) {
-    // On a phone the create button's menu comes first, a sheet titled "New" (§4.1), and the
-    // window's kinds and languages are option lists, each its name over its line (§4.3).
-    await page.getByRole('menu', { name: 'New' }).getByRole('menuitem', { name: 'New project…' }).tap()
+    // On a phone the window's kinds and languages are option lists, each its name over its line (§4.3).
     const option = (list: Locator, label: string) =>
       list.locator('label.phone-option').filter({ has: page.locator('.phone-item__line1', { hasText: new RegExp(`^${label}$`) }) })
     await option(window, kind).tap()
@@ -368,7 +368,7 @@ export function isPhone(page: Page): boolean {
  */
 export async function projectNamed(page: Page, title: string): Promise<void> {
   await newProjectByTouch(page)
-  await page.goto('/')
+  await openLibrary(page)
   // The new project still carries the name the studio gave it ("YouTube video — [date]").
   const row = page
     .locator('.phone-project')

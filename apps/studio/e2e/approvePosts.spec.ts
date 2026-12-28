@@ -13,6 +13,7 @@ import { storedPost } from './calendarSeed'
 import { card, openSending, sideways, treeRow, violations } from './postingSheetHelpers'
 import { manuscript } from './rolesSeed'
 import { ShareStandIn, STAND_IN_BROWSER } from './shareStandIn'
+import { reloadInLibrary } from './library'
 
 test.use({ viewport: { width: 1440, height: 900 }, serviceWorkers: 'block' })
 const PHONE = { viewport: { width: 390, height: 844 } }
@@ -151,7 +152,7 @@ for (const language of LANGUAGES) {
     await expect(answers(writer)).toContainText(w.lina)
     expect((await storedPost(writer, 'p10')).episodeStage).toBe('review')
     writer.on('dialog', (dialog) => void dialog.accept())
-    await writer.reload()
+    await reloadInLibrary(writer)
     await writer.locator('.project-card').locator('.project-open').click()
     await expect(writer.locator('.ProseMirror').first()).toBeVisible()
     await expect(writer.getByText(/“.*” is approved\./)).toBeVisible({ timeout: 30_000 })

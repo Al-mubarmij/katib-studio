@@ -15,6 +15,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { copyHolds, hideThePage } from './accountHelpers'
 import { expectInsideWindow, newProjectByTouch, openProjectByTouch, openProjectLink, openStudio, topBarOf, writeAndSave } from './phoneHelpers'
 import { projectSeed, ShareStandIn, STAND_IN_BROWSER } from './shareStandIn'
+import { openLibrary } from './library'
 
 const CONTENT = {
   en: { language: 'English', project: 'Episode 12', document: 'Episode 12 script', heading: 'The cold open', body: 'Three things changed this week.', more: ' And one did not.' },
@@ -63,7 +64,7 @@ for (const language of ['en', 'ar'] as const) {
       await expect(page.getByRole('alertdialog')).toHaveCount(0)
 
       // The Library's Preferences, signed in.
-      await page.goto('/')
+      await openLibrary(page)
       await expect(page.getByRole('button', { name: 'Open user menu' })).toBeVisible()
       await topBarOf(page).getByRole('button', { name: 'More' }).tap()
       await page.getByRole('menu', { name: 'More' }).getByRole('menuitem', { name: 'Preferences…' }).tap()
@@ -104,7 +105,7 @@ for (const language of ['en', 'ar'] as const) {
         { from: words.body, to: words.body + words.more },
       )
 
-      await page.goto('/')
+      await openLibrary(page)
       await openProjectByTouch(page, 'YouTube video')
       await expect(page.locator('.ProseMirror').first()).toContainText(words.more.trim())
       await expect(page.locator('.ed-banner')).toHaveCount(0)

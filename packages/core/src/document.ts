@@ -1132,7 +1132,7 @@ export function createDocument(format: Format, opts: CreateDocumentOptions = {})
   const brief = opts.content?.brief
   return {
     id: opts.id ?? newId(),
-    title: opts.title ?? (format.ownPage ? '' : `Untitled ${format.label}`),
+    title: opts.title ?? (format.ownPage || format.drawnBy ? '' : `Untitled ${format.label}`),
     formatId: format.id,
     status: 'draft',
     sections,

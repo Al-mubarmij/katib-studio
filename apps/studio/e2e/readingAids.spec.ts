@@ -10,6 +10,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { caretBefore, endStretch, expectSaying, markedWords, placeEngine, sayWord, said, strayCancels } from './readAloudEngine'
 import { AIDED, ENGLISH, HEADING, LONGER, PROJECT, QUOTED, TWICE, WITH_AIDS, WRITTEN, lineTexts, writeAidedPiece } from './readingAidsSeed'
 import { NASKH, worn } from './prompterTypeSeed'
+import { openLibrary } from './library'
 
 // As `prompterType.spec.ts` says: a fresh Firefox profile raises the new-version notice.
 test.use({ serviceWorkers: 'block' })
@@ -98,7 +99,7 @@ test('the row stands under Diacritics, only for a script the guide has a vocalis
   expect((await labels.allInnerTexts()).slice(-2)).toEqual(['Diacritics', 'Reading aids'])
   await expect(choice(page, 'Reading aids').getByRole('radio', { name: 'Hide' })).toBeChecked()
   await shot(page, 'settings')
-  await page.goto('/')
+  await openLibrary(page)
   await open(page, { guide: false })
   await prompter(page)
   await gear(page).click()

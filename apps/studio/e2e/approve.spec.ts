@@ -9,6 +9,7 @@ import { addTo, BOX, campaign, card, comeIn, LANGUAGES, note, section, shot, tea
 import { SERVER } from './pagesStandIn'
 import { toCalendar } from './calendarSeed'
 import { CAROUSEL, carouselRecords } from './carouselSeed'
+import { reloadInLibrary } from './library'
 
 test.use({ serviceWorkers: 'block' })
 const DESK = { viewport: { width: 1440, height: 900 } }
@@ -226,7 +227,7 @@ for (const language of LANGUAGES) {
       await shot(tareq, `${language}-by-link`, ['ink'])
 
       // Home, on each idea's own page.
-      await noura.reload()
+      await reloadInLibrary(noura)
       await expect(noura.getByText('3 new answers.', { exact: true })).toBeVisible({ timeout: 30_000 })
       await treeRow(noura, w.ideas[0][0]).click()
       await expect(card(noura).getByRole('listitem')).toContainText(w.boss)

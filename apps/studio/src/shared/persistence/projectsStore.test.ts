@@ -62,12 +62,12 @@ for (const [name, make] of ADAPTERS) {
       expect(all[0]?.title).toBe('New name')
     })
 
-    it('stores a renamed DEFAULT project, and the reader prefers it', async () => {
+    it('stores the DEFAULT project record, and the reader gives it its one name (ADR 0262)', async () => {
       await repo.save(createProject({ id: DEFAULT_PROJECT_ID, now: NOW, title: 'Longform' }))
       const projects = withDefaultProject(await repo.list(), NOW)
       expect(projects).toHaveLength(1)
       expect(projects[0]?.id).toBe(DEFAULT_PROJECT_ID)
-      expect(projects[0]?.title).toBe('Longform')
+      expect(projects[0]?.title).toBe('Notebook')
     })
 
     it('deletes a project record', async () => {

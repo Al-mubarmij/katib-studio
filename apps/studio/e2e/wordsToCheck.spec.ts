@@ -25,6 +25,7 @@ import { caretBefore } from './readAloudEngine'
 import { projectSeed, ShareStandIn, STAND_IN_BROWSER, type StandInPerson } from './shareStandIn'
 import { stored } from './shownNumeralsSeed'
 import { bodyOf, CHECK, LANGUAGES, rulesOf, writeCheckProjects, type CheckLanguage, type CheckOptions } from './wordsToCheckSeed'
+import { openLibrary, reloadInLibrary } from './library'
 
 const SHOTS = process.env.VD17_SHOTS
 
@@ -122,7 +123,7 @@ for (const language of LANGUAGES) {
       await lines(page).first().getByRole('button', { name: 'Ignore this finding' }).click()
       await expect(lines(page)).toHaveCount(w.said.length - 1)
       await save(page)
-      await page.reload()
+      await reloadInLibrary(page)
       await open(page, w.project)
       await review(page)
       await expect(lines(page)).toHaveCount(w.said.length - 1)
@@ -220,7 +221,7 @@ for (const language of LANGUAGES) {
         const context = await browser.newContext({ baseURL: baseURL!, viewport: { width: 1440, height: 900 } })
         const fresh = await context.newPage()
         await noPicker(fresh)
-        await fresh.goto('/')
+        await openLibrary(fresh)
         await fresh.getByRole('button', { name: /Add a Project Copy/ }).click()
         const input = fresh.locator('input[type="file"][accept=".ktb"]')
         await input.waitFor({ state: 'attached' })

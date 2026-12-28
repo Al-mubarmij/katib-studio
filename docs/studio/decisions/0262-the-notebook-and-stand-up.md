@@ -13,7 +13,7 @@ The owner, 2026-12-26: "i like for example, write tweets and make sm without a f
 
 ## Decision
 
-1. **The Notebook is a place above the projects, not a type.** It is the first thing in the Library, on the desk and on a phone. In the code it is the project that was kept hidden as Writing, so search, Trash, the account and versions hold it with no second path. It cannot be deleted or shared; a note is shared by moving it to a project.
+1. **The Notebook is a place above the projects, not a type.** It is the first thing in the Library, on the desk and on a phone. In the code it is the project that was kept hidden as Writing, so search, Trash, the account and versions hold it with no second path. It cannot be deleted or shared; a note is shared by moving it to a project. Catch up (ADR 0259 point 7) is for a project with other people in it, so the Notebook has none, and its notes are not read for one.
 2. **A note opens empty with the caret in it, and nothing is asked.** Its first line is its name. Somebody new sees the Library with the Notebook first; after that the studio opens where they left it. On a phone the round button starts a note, and New project stands in the Library's More and on the Projects heading.
 3. **The Notebook saves as it changes, everywhere,** signed in or not, at the desk as on a phone. A writer's own project at the desk without an account keeps its Save (ADR 0011).
 4. **Turn into changes the note in place,** and back: a post or a thread for a platform, a film, a joke, or a project. A thread's posts are the note's paragraphs, joined and parted on the page and counted by the platform's rules. Another platform's version is Also for, beside the first.
@@ -28,7 +28,7 @@ The owner, 2026-12-26: "i like for example, write tweets and make sm without a f
 
 | Unit | What a writer has when it lands | State |
 |---|---|---|
-| NB-1 | The Notebook: opens, writes, finds, on a phone and at the desk | planned |
+| NB-1 | The Notebook: opens, writes, finds, on a phone and at the desk | landed 2026-12-28 |
 | NB-2 | Turn into, and Published | planned |
 | NB-3 | Put here, Open an old note, Merge | planned |
 | NB-4 | Days and the Calendar | planned |

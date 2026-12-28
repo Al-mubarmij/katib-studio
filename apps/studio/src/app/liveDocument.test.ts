@@ -50,6 +50,10 @@ const NO_LIVE_DOCUMENT: readonly { id: string; because: string }[] = [
       'are cut from nothing, so every document it holds is its own and goes over.',
   },
   {
+    id: 'project.home',
+    because: 'The Notebook hands nothing off (ADR 0262): a note goes out by itself or moves to a project.',
+  },
+  {
     id: 'project.podcast',
     because:
       'A show’s episodes stand beside each other and none is an alternative to another ' +

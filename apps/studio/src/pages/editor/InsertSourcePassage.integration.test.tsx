@@ -21,11 +21,10 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { listFormats } from '@katib/packs'
 import {
-  DEFAULT_PROJECT_ID,
+  createProject,
   insertPassageIntoSection,
   type DocumentRepository,
   type DocumentSummary,
-  type Project,
   type ProjectRepository,
   type StudioDocument,
 } from '@katib/core'
@@ -61,6 +60,7 @@ class Documents implements DocumentRepository {
         status: document.status,
         updatedAt: document.updatedAt,
         wordCount: 0,
+        projectId: document.projectId,
       })),
     )
   }
@@ -69,9 +69,13 @@ class Documents implements DocumentRepository {
   }
 }
 
-const noProjects: ProjectRepository = {
-  list: () => Promise.resolve([] as Project[]),
-  save: () => Promise.resolve(),
+/** A project of the writer's own: the Notebook has a page of its own (ADR 0262). */
+const OWN = createProject({ id: 'own', now: '2026-01-01T00:00:00.000Z' })
+const kept = new Map([[OWN.id, OWN]])
+afterEach(() => void kept.set(OWN.id, OWN))
+const oneProject: ProjectRepository = {
+  list: () => Promise.resolve([...kept.values()]),
+  save: (project) => Promise.resolve(void kept.set(project.id, project)),
   delete: () => Promise.resolve(),
 }
 
@@ -120,7 +124,7 @@ async function openAScript(): Promise<void> {
   root = createRoot(host)
   act(() => {
     root?.render(
-      <StudioProvider storage={createBrowserStorage({ documents: new Documents(), projects: noProjects })}>
+      <StudioProvider storage={createBrowserStorage({ documents: new Documents(), projects: oneProject })}>
         <Probe />
         <EditorPage />
       </StudioProvider>,
@@ -129,7 +133,7 @@ async function openAScript(): Promise<void> {
   const format = listFormats()[0]
   if (!format) throw new Error('A format is required')
   await act(async () => {
-    await studio().createDocument(format.id, DEFAULT_PROJECT_ID)
+    await studio().refreshLibrary(); await studio().createDocument(format.id, OWN.id); await studio().refreshLibrary()
   })
 }
 

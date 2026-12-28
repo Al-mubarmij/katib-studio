@@ -4,7 +4,7 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
-  DEFAULT_PROJECT_ID,
+  createProject,
   ARABIC_SPEAKING_BAND,
   type DocumentRepository,
   type DocumentSummary,
@@ -58,8 +58,11 @@ class MemoryDocuments implements DocumentRepository {
   delete(id: string): Promise<void> { this.docs.delete(id); return Promise.resolve() }
 }
 
+/** A project of the writer's own: the Notebook has a page of its own (ADR 0262). */
+const OWN = createProject({ id: 'own', now: '2026-01-01T00:00:00.000Z' })
+
 class MemoryProjects implements ProjectRepository {
-  readonly items = new Map<string, Project>()
+  readonly items = new Map<string, Project>([[OWN.id, OWN]])
   list(): Promise<Project[]> { return Promise.resolve([...this.items.values()]) }
   save(project: Project): Promise<void> { this.items.set(project.id, project); return Promise.resolve() }
   delete(id: string): Promise<void> { this.items.delete(id); return Promise.resolve() }
@@ -147,7 +150,7 @@ const ARABIC = 'لم يكن المفاعل مستقرا حين بدأ الاخت
 /** Open a document of one Format and write one body into its first section. */
 async function openScript(formatId: string, body: string) {
   mount()
-  await act(async () => { await studio().createDocument(formatId, DEFAULT_PROJECT_ID) })
+  await act(async () => { await studio().refreshLibrary(); await studio().createDocument(formatId, OWN.id); await studio().refreshLibrary() })
   const first = studio().activeDocument?.sections[0]
   if (!first) throw new Error('the seeded document has no section')
   act(() => studio().editSection(first.id, { body }))

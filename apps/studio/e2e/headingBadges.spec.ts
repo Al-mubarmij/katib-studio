@@ -4,6 +4,7 @@
  */
 import { expect, test } from '@playwright/test'
 import { putRecord } from './libraryLoadHelpers'
+import { openLibrary, reloadInLibrary } from './library'
 
 const NOW = '2026-12-20T09:00:00.000Z'
 
@@ -12,7 +13,7 @@ for (const [language, title] of [
   ['ar', 'الفيضان'],
 ] as const) {
   test(`a section's badges stand clear of its title and of each other, ${language}`, async ({ page }) => {
-    await page.goto('/')
+    await openLibrary(page)
     await expect(page.locator('body')).not.toBeEmpty()
     await putRecord(page, 'documents', {
       id: 'badges', projectId: 'badges-project', title: 'Badges', formatId: 'format.long-video', status: 'draft', notes: '', createdAt: NOW, updatedAt: NOW,
@@ -27,7 +28,7 @@ for (const [language, title] of [
       id: 'badges-project', title: 'Badges', createdAt: NOW, updatedAt: NOW, documentIds: ['badges'], sharedMaterials: [],
       metadata: { projectTypeId: 'project.long-video' },
     })
-    await page.reload()
+    await reloadInLibrary(page)
     await page.locator('.project-card', { hasText: 'Badges' }).locator('.project-open').click()
     const heading = page.locator('.pc-section').first().locator('.pc-heading-text')
     await expect(heading.locator('.pc-promise')).toBeVisible()

@@ -38,14 +38,15 @@ import {
   topBarOf,
   writeAndSave,
 } from './phoneHelpers'
+import { openLibrary } from './library'
 
 const rowNamed = (page: Page, title: string) => page.locator('.phone-project').filter({ hasText: title }).first()
 const trashRow = (page: Page) => page.locator('.phone-library__trash')
 const trashedNamed = (page: Page, title: string) => page.locator('.phone-trash-row').filter({ hasText: title })
-/** The create button's New menu (mock 05b). */
-async function openNewMenu(page: Page): Promise<Locator> {
-  await page.getByRole('button', { name: 'New project' }).tap()
-  const menu = page.getByRole('menu', { name: 'New' })
+/** The Library's More, which New project and the imports lead (ADR 0262). */
+async function openLibraryMore(page: Page): Promise<Locator> {
+  await topBarOf(page).getByRole('button', { name: 'More' }).tap()
+  const menu = page.getByRole('menu')
   await expect(menu).toBeVisible()
   return menu
 }
@@ -54,7 +55,7 @@ for (const size of PHONE_SIZES) {
   test.describe(`the library at ${size.width}×${size.height}`, () => {
     test.use({ viewport: size })
 
-    test('first open (mock 02): the library is the first screen, with no brand block, no search, no header and no Trash', async ({ page }) => {
+    test('first open (mock 02): the library is the first screen, with no brand block, no search and no Trash', async ({ page }) => {
       await openStudio(page)
       const bar = topBarOf(page)
       await expect(bar.getByRole('heading', { level: 1, name: 'Library' })).toBeVisible()
@@ -65,7 +66,6 @@ for (const size of PHONE_SIZES) {
       await expect(tutorial).toBeVisible()
       expect((await boxOf(tutorial)).height).toBeGreaterThanOrEqual(47.5)
       await expect(page.getByRole('searchbox')).toHaveCount(0)
-      await expect(page.locator('.phone-library__head')).toHaveCount(0)
       await expect(trashRow(page)).toHaveCount(0)
       // The line and the tutorial stand in the middle of the room under the bar.
       const line = await boxOf(page.getByText('No projects yet.', { exact: true }))
@@ -73,9 +73,9 @@ for (const size of PHONE_SIZES) {
       await expectInsideWindow(page, [bar, tutorial])
     })
 
-    test('the create button (§3.6) opens its New menu as a sheet: New project… | the two ways to bring work in, each with its glyph', async ({ page }) => {
+    test('the create button (§3.6) starts a note; New project and the two ways to bring work in lead the More (ADR 0262)', async ({ page }) => {
       await openStudio(page)
-      const create = page.getByRole('button', { name: 'New project' })
+      const create = page.getByRole('button', { name: 'New note' })
       const box = await boxOf(create)
       // Material's medium FAB, 16px in from the trailing edge, above the bottom safe area.
       expect(box.width).toBeGreaterThanOrEqual(56)
@@ -83,17 +83,8 @@ for (const size of PHONE_SIZES) {
       expect(size.width - (box.x + box.width)).toBeGreaterThanOrEqual(15.5)
       expect(size.width - (box.x + box.width)).toBeLessThanOrEqual(24.5)
       expect(size.height - (box.y + box.height)).toBeGreaterThanOrEqual(15.5)
-      await expect(create).toHaveAttribute('aria-haspopup', 'menu')
-      const menu = await openNewMenu(page)
-      await expect(page.getByRole('dialog', { name: 'New' })).toBeVisible()
-      await expect(menu.getByRole('menuitem')).toHaveText([
-        'New project…',
-        'Add a Project Copy (.ktb)…',
-        'Import older writing (.txt, .md, .docx)…',
-      ])
-      // A band parts New project… from the two imports; each row leads with its glyph.
-      await expect(menu.locator('.ed-menu-sep')).toHaveCount(1)
-      await expect(menu.locator('[role="menuitem"] .ed-menu-icon svg')).toHaveCount(3)
+      const menu = await openLibraryMore(page)
+      expect((await menu.getByRole('menuitem').allTextContents()).slice(0, 3)).toEqual(['New project…', 'Add a Project Copy (.ktb)…', 'Import older writing (.txt, .md, .docx)…'])
       await expectRows(menu.getByRole('menuitem'))
       await expect(menu.getByText(/Ctrl|⌘/)).toHaveCount(0)
       // New project… opens the window, a full-height sheet.
@@ -106,17 +97,16 @@ for (const size of PHONE_SIZES) {
       expect(Math.abs(sheet.y + sheet.height - size.height)).toBeLessThanOrEqual(1)
       await page.keyboard.press('Escape')
       await expect(window).toBeHidden()
-      // The browser's own Back closes the New menu too, and stays in the studio.
-      await openNewMenu(page)
+      // The browser's own Back closes the More too, and stays in the studio.
+      await openLibraryMore(page)
       await page.goBack()
-      await expect(page.getByRole('menu', { name: 'New' })).toBeHidden()
+      await expect(page.getByRole('menu')).toBeHidden()
       await expect(topBarOf(page).getByRole('heading', { name: 'Library' })).toBeVisible()
     })
 
-    test('a first project: New project, New project…, then Create', async ({ page }) => {
+    test('a first project: New project, then Create', async ({ page }) => {
       await openStudio(page)
-      const menu = await openNewMenu(page)
-      await menu.getByRole('menuitem', { name: 'New project…' }).tap()
+      await page.getByRole('button', { name: 'New project' }).tap()
       await page.getByRole('dialog', { name: 'New project' }).getByRole('button', { name: 'Create' }).tap()
       // The new project opens on its own screen (§4.3), its document marked.
       await openTheDocument(page)
@@ -125,7 +115,7 @@ for (const size of PHONE_SIZES) {
     test('Import older writing (§4.4) is a window: Cancel, Import dimmed until files are chosen, and Project, Format, Files', async ({ page }) => {
       await openStudio(page)
       await projectNamed(page, CONTENT.en.title)
-      const menu = await openNewMenu(page)
+      const menu = await openLibraryMore(page)
       await menu.getByRole('menuitem', { name: 'Import older writing (.txt, .md, .docx)…' }).tap()
       const window = page.getByRole('dialog', { name: 'Import older writing' })
       await expect(window).toBeVisible()
@@ -181,14 +171,13 @@ for (const size of PHONE_SIZES) {
             /^YouTube video [^·]+$/,
           )
         }
-        // Signed out there is no list header; the Trash is the list's last row, 48 tall.
-        await expect(page.locator('.phone-library__head')).toHaveCount(0)
+        // The Trash is the list's last row, 48 tall.
         const trash = trashRow(page)
         await expect(page.locator('.phone-library__list > li').last()).toHaveClass(/phone-library__trash/)
         await expect(trash.getByRole('button', { name: /^Trash, / })).toBeVisible()
         expect((await boxOf(trash)).height).toBeLessThanOrEqual(48.5)
-        await expectTargets(page.locator('.phone-library__list'))
-        await expectNoOverlap([topBarOf(page), search, rows.first(), page.getByRole('button', { name: 'New project' })])
+        for (const list of await page.locator('.phone-library__list').all()) await expectTargets(list)
+        await expectNoOverlap([topBarOf(page), search, rows.first(), page.getByRole('button', { name: 'New note' })])
         await expectInsideWindow(page, [rows.first(), trash])
       })
 
@@ -330,12 +319,12 @@ for (const size of PHONE_SIZES) {
         await rowNamed(page, words.title).locator('.phone-item__main').tap()
         await openTheDocument(page)
         await writeAndSave(page, words.text)
-        await page.goto('/')
+        await openLibrary(page)
         await projectNamed(page, words.second)
         const search = page.getByRole('searchbox', { name: 'Search all your writing' })
         await search.tap()
         await expect(page.getByRole('button', { name: 'Cancel' })).toBeVisible()
-        await expect(page.getByRole('button', { name: 'New project' })).toHaveCount(0)
+        await expect(page.getByRole('button', { name: 'New note' })).toHaveCount(0)
         await search.fill(words.word)
         const results = page.getByRole('list', { name: `Search results for ${words.word}` })
         await expect(results).toBeVisible()
@@ -351,7 +340,7 @@ for (const size of PHONE_SIZES) {
       })
     }
 
-    test('the top bar holds the title and More; signed out, Sign in is More\'s first row (§1.6)', async ({ page }) => {
+    test('the top bar holds the title and More; signed out, Sign in is after More\'s ways to a project (§1.6)', async ({ page }) => {
       await openStudio(page, '?preview=shared')
       const bar = topBarOf(page)
       await expect(page.getByRole('button', { name: /^Menu$/ })).toHaveCount(0)
@@ -363,6 +352,9 @@ for (const size of PHONE_SIZES) {
       await more.tap()
       const menu = page.getByRole('menu', { name: 'More' })
       await expect(menu.getByRole('menuitem')).toHaveText([
+        'New project…',
+        'Add a Project Copy (.ktb)…',
+        'Import older writing (.txt, .md, .docx)…',
         'Sign in…',
         'Preferences…',
         'Open the tutorial project',
@@ -409,13 +401,11 @@ test.describe('the pictures, beside the design\'s mocks', () => {
       await rowNamed(page, words.title).getByRole('button', { name: /^More actions for/ }).tap()
       await shoot('05-row-menu', page.getByRole('menu'))
       await page.keyboard.press('Escape')
-      const menu = await openNewMenu(page)
-      await shoot('05b-new-menu', menu)
-      await menu.getByRole('menuitem', { name: 'New project…' }).tap()
+      await page.getByRole('button', { name: 'New project' }).tap()
       const window = page.getByRole('dialog', { name: 'New project' })
       await shoot('06-new-project', window)
       await window.getByRole('button', { name: 'Cancel' }).tap()
-      const again = await openNewMenu(page)
+      const again = await openLibraryMore(page)
       await again.getByRole('menuitem', { name: 'Import older writing (.txt, .md, .docx)…' }).tap()
       const importing = page.getByRole('dialog', { name: 'Import older writing' })
       await shoot('82-import-older-writing', importing)

@@ -564,22 +564,15 @@ describe('the destination "Import older writing" offers', () => {
     return { projects, documents }
   }
 
-  it('starts on a real project, never on the fallback — even when the fallback is newer', async () => {
+  it('starts on a real project, and does not offer the Notebook (ADR 0262)', async () => {
     const seeded = midMigration()
     const select = await openTheImportPanel(seeded.projects, seeded.documents)
     expect(select).not.toBeNull()
-    // "Writing" holds the most recently touched document, so a plain recency rule would
-    // have picked it. The rule skips it on purpose: the fallback takes no new intake.
     expect(select?.value).toBe('rome')
-    // It is still OFFERED, because it still holds the writer's work and hiding it would
-    // be the dishonest half of the retirement.
-    expect([...(select?.options ?? [])].map((option) => option.textContent)).toEqual([
-      'Writing',
-      'Rome’s roads',
-    ])
+    expect([...(select?.options ?? [])].map((option) => option.textContent)).toEqual(['Rome’s roads'])
   })
 
-  it('drops the fallback from the list for good once its last document has moved out', async () => {
+  it('offers the one project there is', async () => {
     const projects = new Projects()
     const documents = new Documents()
     void projects.save(
@@ -596,7 +589,7 @@ describe('the destination "Import older writing" offers', () => {
     expect([...(select?.options ?? [])].map((option) => option.value)).toEqual(['rome'])
   })
 
-  it('says a project is needed rather than filing a back catalogue into "Writing"', async () => {
+  it('says a project is needed rather than filing a back catalogue into the Notebook', async () => {
     const select = await openTheImportPanel()
     expect(select).toBeNull()
     expect(document.querySelector('.library-import')?.textContent).toContain('Make a project first')
@@ -613,7 +606,7 @@ describe('the destination "Import older writing" offers', () => {
  * keep working for the writing already on disk from before the guard existed.
  */
 describe('a document whose project is gone', () => {
-  it('lands on the fallback row rather than vanishing from the front door', async () => {
+  it('is counted in the Notebook rather than vanishing from the front door', async () => {
     const projects = new Projects()
     const documents = new Documents()
     void projects.save(
@@ -636,9 +629,7 @@ describe('a document whose project is gone', () => {
 
     const rowFor = (title: string) =>
       projectRows().find((li) => li.querySelector('.project-name')?.textContent === title)
-    // The fallback row appears BECAUSE it now holds the orphan — the same
-    // `projectIsWorthShowing` rule, fed the resolved count.
-    expect(rowFor('Writing')?.querySelector('.project-count')?.textContent).toBe('1 document')
+    expect(document.querySelector('.library__home-words .w-meta')?.textContent).toBe('1 note')
     // …and the project that does exist is not charged for it.
     expect(rowFor('Rome’s roads')?.querySelector('.project-count')?.textContent).toBe('1 document')
   })
@@ -697,19 +688,11 @@ describe('the front door’s own delete guard', () => {
     expect(tooltipTextOf(del)).toBeNull()
   })
 
-  it('still refuses the fallback project, and says why', async () => {
-    const projects = new Projects()
+  it('the Notebook has no menu to delete it from (ADR 0262)', async () => {
     const documents = new Documents()
-    void documents.save({
-      ...createDocument(formatFor('format.long-video'), { id: 'loose', now: '2026-08-19T00:00:00.000Z' }),
-      projectId: 'a-project-that-was-deleted',
-    })
-    await openTheFrontDoor(projects, documents)
-    const del = await deleteRowFor('Writing')
-    expect(del.getAttribute('aria-disabled')).toBe('true')
-    expect(tooltipTextOf(del)).toBe(
-      'This is where writing with no project of its own lives — it cannot be deleted.',
-    )
+    void documents.save(createDocument(formatFor('format.long-video'), { id: 'loose', now: '2026-08-19T00:00:00.000Z' }))
+    await openTheFrontDoor(new Projects(), documents)
+    expect(document.querySelector('[aria-label="More actions for Notebook"]')).toBeNull()
   })
 
   it('offers Delete for real on an empty project the writer made', async () => {

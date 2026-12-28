@@ -5,6 +5,7 @@
  */
 import { expect, type Page } from '@playwright/test'
 import { putRecord } from './libraryLoadHelpers'
+import { openLibrary, reloadInLibrary } from './library'
 
 export type SpeakersLanguage = 'en' | 'ar'
 
@@ -67,7 +68,7 @@ export function speakerDeliverables(language: SpeakersLanguage, sectionId: strin
 
 export async function writeSpeakersProject(page: Page, language: SpeakersLanguage, { named = true } = {}): Promise<void> {
   const words = SPEAKERS[language]
-  await page.goto('/')
+  await openLibrary(page)
   await expect(page.locator('body')).not.toBeEmpty()
   await putRecord(page, 'documents', {
     id: 'speakers-doc', projectId: 'speakers-project', title: words.project, formatId: 'format.long-video', status: 'draft', notes: '', createdAt: NOW, updatedAt: NOW,
@@ -81,5 +82,5 @@ export async function writeSpeakersProject(page: Page, language: SpeakersLanguag
       ...(language === 'ar' ? { language: ['ar'] } : {}),
     },
   })
-  await page.reload()
+  await reloadInLibrary(page)
 }

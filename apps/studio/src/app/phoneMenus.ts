@@ -44,7 +44,7 @@ import type { BuiltContextMenu, ContextMenuSeam, EditorScreen, ProjectScreenMenu
 import type { MenuBarAction, MenuBarItem } from '@/pages/editor/MenuBar'
 import { ADD_MATERIAL_ROW, LOCAL_ACTS, type LibraryMenu, type LibraryMenus, type LocalActs } from '@/pages/phone/localActs'
 import { BookIcon, PlusIcon } from '@/shared/icons'
-import { DocumentIcon, FolderIcon } from '@/shared/phone/icons'
+import { DocumentIcon } from '@/shared/phone/icons'
 import { NO_LIVE_DOCUMENT_WHY, NO_PREVIEW_FRAME_WHY } from '@/shared/commandFacts'
 import {
   commandEnabled,
@@ -144,9 +144,11 @@ type Entry =
   /** A band between groups. */
   | 'break'
 
-/** The Library's More (§1.6, §4.1). The two ways to bring work in are the create button's
- *  (`NEW`, below). */
+/** The Library's More (§1.6, §4.1). New project and the two ways to bring work in lead it: the round button
+ *  starts a note (ADR 0262). */
 const LIBRARY: readonly Entry[] = [
+  { ids: ['file.newProject', 'file.importProject', 'file.importWriting'] },
+  'break',
   { local: LOCAL_ACTS.signIn },
   { ids: ['file.preferences'] },
   'break',
@@ -158,19 +160,6 @@ const LIBRARY: readonly Entry[] = [
 
 /** The Trash's More (§4.2). */
 const TRASH: readonly Entry[] = [{ local: LOCAL_ACTS.emptyTrash }, 'break', 'help']
-
-/** The Library's create button's menu, a sheet titled "New" (§4.1, mock 05b; Drive's New): a
- *  new project, then the two ways to bring work in (ADR 0247 point 4). No Studio help: it is a
- *  menu of things to make, not a screen's More. */
-const NEW: readonly Entry[] = [{ ids: ['file.newProject'] }, 'break', { ids: ['file.importProject', 'file.importWriting'] }]
-
-/** The glyph a row of the New menu leads with (mock 05b): a folder for a project, a page for
- *  what comes in from a file. */
-const NEW_GLYPHS: Readonly<Record<string, typeof FolderIcon>> = {
-  'file.newProject': FolderIcon,
-  'file.importProject': DocumentIcon,
-  'file.importWriting': DocumentIcon,
-}
 
 /** The project's More (§1.6; Part 5). "Hand off" is the bar's primary act, not a row; where
  *  the type has no hand-off, the screen hands in its dimmed row, whose reason is then the
@@ -443,14 +432,9 @@ export function buildPhoneMore(screen: PhoneScreen, ctx: CommandContext, locals:
   return build(TABLES[screen], { commands: resolveCommands(ctx), ctx, screen, locals }, '')
 }
 
-/** One of the Library's three menus on a phone (`LibraryMenu`): its More, the Trash's More,
- *  or its create button's New menu, each row with its glyph. */
+/** One of the Library's two menus on a phone (`LibraryMenu`): its More, or the Trash's. */
 export function buildPhoneLibraryMenu(menu: LibraryMenu, ctx: CommandContext, locals: LocalActs = []): MenuBarItem[] {
-  if (menu !== 'new') return buildPhoneMore(menu, ctx, locals)
-  return build(NEW, { commands: resolveCommands(ctx), ctx, screen: 'library', locals }, 'new/').map((row) => {
-    const glyph = row.kind === 'action' ? NEW_GLYPHS[row.id] : undefined
-    return glyph ? { ...row, icon: createElement(glyph, { size: 20 }) } : row
-  })
+  return buildPhoneMore(menu, ctx, locals)
 }
 
 /** The project screen's two menus besides its More (Part 5): the create button's Add menu,

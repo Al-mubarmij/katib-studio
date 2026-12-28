@@ -2,16 +2,17 @@
 import { expect, type Page } from '@playwright/test'
 import { putRecord } from './libraryLoadHelpers'
 import { priceRecords, type PriceSeed } from './priceNight'
+import { openLibrary, reloadInLibrary } from './library'
 
 /** Writes the campaign and opens it. */
 export async function openPriceNight(page: Page, language: 'ar' | 'en', seed: PriceSeed = {}, records = priceRecords(language, seed)): Promise<void> {
   page.setDefaultTimeout(15_000)
-  await page.goto('/')
+  await openLibrary(page)
   await expect(page.locator('body')).not.toBeEmpty()
   const { project, documents } = records
   for (const document of documents) await putRecord(page, 'documents', { ...document })
   await putRecord(page, 'projects', { ...project })
-  await page.reload()
+  await reloadInLibrary(page)
 }
 
 /** Edit ▸ Find in project, at the desk. */

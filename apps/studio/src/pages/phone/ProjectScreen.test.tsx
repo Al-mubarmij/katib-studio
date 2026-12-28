@@ -253,7 +253,7 @@ describe("the project's bar (Part 5, mock 09): Hand off, its primary act, and th
     const start = vi.fn()
     const trash = vi.fn()
     const more = vi.fn((locals: readonly MenuBarAction[]) => [...locals])
-    mountBar({ handOff: handOffAct(vi.fn()), more, rename: { reason: null, start }, trash: { reason: null, run: trash } })
+    mountBar({ handOff: handOffAct(vi.fn()), more, rename: { reason: null, start }, trash: { run: trash } })
     act(() => document.querySelector<HTMLButtonElement>('button[aria-label="More"]')?.click())
     const locals = more.mock.calls[0]![0]
     expect(locals.map((row) => row.label)).toEqual(['Rename…', 'Move to trash'])

@@ -14,6 +14,7 @@
  * the shared door is loaded on demand (`load`), ADR 0188's idiom, so nothing of it reaches a
  * writer who never opens one. Building this door calls nothing on the writer's.
  */
+import { wholeOf } from '@katib/core'
 import type { LiveChange, StudioStorage } from '@/shared/persistence/studioStorage'
 import type { SharedProjectsDoor } from './sharedProjectsEngine'
 
@@ -44,6 +45,7 @@ export function withSharedProjects(own: StudioStorage, load: LoadSharedProjectsD
     documents: {
       list: () => door().documents.list(),
       get: (id) => door().documents.get(id),
+      whole: () => wholeOf(door().documents),
       save: (doc) => door().documents.save(doc),
       delete: (id) => door().documents.delete(id),
     },

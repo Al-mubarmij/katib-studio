@@ -4,7 +4,7 @@ import { FailedLine } from '@/shared/NoticeToast'
 
 interface SearchResultsProps {
   query: string
-  hits: SearchHit[]
+  hits: readonly SearchHit[]
   /** Why the documents could not be searched, said in the status line's place (ADR 0237 C-4;
    *  `notices-that-pass.md` step 6: the error where the act was made), or null. */
   failure?: string | null

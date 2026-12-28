@@ -1,4 +1,4 @@
-import { Suspense, lazy, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
+import { Suspense, lazy, type ComponentType, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { type Cut } from '@/shared/persistence/cutsStore'
 import { type KebabMenu } from '@/shared/overflowCollapse'
 import { ChevronLeftIcon, ChevronRightIcon, CloseIcon } from '@/shared/icons'
@@ -72,6 +72,10 @@ const CutsTab = lazy(() => import('./CutsTab').then((m) => ({ default: m.CutsTab
 interface NavigatorDockProps {
   /** Under 840: the phone's project screen or the tablet's sidebar (the head comment). */
   touch?: boolean
+  /** What the project's type puts in place of the dock's own name and header (`TypeParts.Sidebar`), and
+   *  whether the project's tree still stands under it. */
+  Own?: ComponentType
+  tree?: boolean
   /** A tablet's sidebar head: the project's name and its More (the tablet design's Part 4.3). */
   head?: ReactNode
   /**
@@ -224,6 +228,8 @@ export const NAVIGATOR_ID = 'ed-navigator'
 
 export function NavigatorDock({
   touch = false,
+  Own,
+  tree: showsTree = true,
   head,
   overPage = false,
   resizes = !touch,
@@ -273,7 +279,12 @@ export function NavigatorDock({
   )
   return (
     <aside id={NAVIGATOR_ID} className={overPage ? 'ed-dock ed-dock--left ed-dock--over-page' : 'ed-dock ed-dock--left'} aria-label="Navigator">
-      {touch ? head : (
+      {Own ? (
+        // A finger held on a row asks for its menu here as in the tree.
+        <div className="ed-dock-own" ref={treeHold}>
+          <Own />
+        </div>
+      ) : touch ? head : (
         <header className="ed-dock-head">
           <span className="w-card-title ed-dock-title">Navigator</span>
           <button
@@ -290,7 +301,7 @@ export function NavigatorDock({
       {/* The stack. Every open section is here at once, each scrolling its own body;
           when the floors together outgrow the dock, THIS column scrolls, which is what
           keeps a section from being squeezed out of existence at a short height. */}
-      <div className="ed-nav-sections">
+      {showsTree ? <div className="ed-nav-sections">
         {touch ? (
           <section className="ed-nav-section ed-nav-section--tree">
             <div className="ed-nav-section__body" ref={treeHold}>
@@ -322,7 +333,7 @@ export function NavigatorDock({
             </Suspense>
           </DockSection>
         ))}
-      </div>
+      </div> : null}
 
       {!resizes ? null : (
         <Resizer

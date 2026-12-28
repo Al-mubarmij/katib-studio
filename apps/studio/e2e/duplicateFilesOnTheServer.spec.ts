@@ -17,6 +17,7 @@ import { expect, test, type Browser, type BrowserContext, type Page } from '@pla
 import { LIMITS_ON_USE } from '@katib/core/sharedProject'
 import { ownProjects } from './accountHelpers'
 import { projectSeed, ShareStandIn, STAND_IN_BROWSER, type StandInPerson } from './shareStandIn'
+import { openLibrary } from './library'
 
 const DESK = { width: 1440, height: 900 }
 const CONTENT = {
@@ -52,7 +53,7 @@ async function openProject(context: BrowserContext, id: string, language: Langua
 /** A page of `context` on the library. */
 async function library(context: BrowserContext): Promise<Page> {
   const page = await context.newPage()
-  await page.goto('/')
+  await openLibrary(page)
   await expect(page.getByRole('button', { name: 'Open user menu' })).toBeVisible()
   return page
 }

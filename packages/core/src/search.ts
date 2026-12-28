@@ -5,7 +5,7 @@
  * (the state layer loads them from the repository).
  */
 import { type StudioDocument } from './document'
-import { findSearchSpans, normalizeSearchText, searchSnippetBounds } from './searchNormalization'
+import { findSearchSpans, foldedText, normalizeSearchText, searchSnippetBounds } from './searchNormalization'
 
 export interface SearchHit {
   docId: string
@@ -34,6 +34,7 @@ export function searchDocuments(docs: StudioDocument[], query: string): SearchHi
 
   for (const doc of ordered) {
     for (const section of doc.sections) {
+      if (!foldedText(section.body).includes(q)) continue
       for (const match of findSearchSpans(section.body, q, { limit: 5 })) {
         const { start, end } = searchSnippetBounds(section.body, match, SNIPPET_PAD)
         const prefix = start > 0 ? '…' : ''

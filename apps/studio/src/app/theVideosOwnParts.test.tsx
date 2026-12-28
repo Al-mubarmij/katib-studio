@@ -147,6 +147,18 @@ const EXPECTED: Record<string, TypeRow> = {
     placeholder: false,
     word: 'script',
   },
+  // The Notebook (ADR 0262): a note is words, with nothing of a video's.
+  'project.home': {
+    speaks: false,
+    reel: false,
+    prompter: false,
+    frame: false,
+    heldBeats: false,
+    nodes: [],
+    pinsPromise: false,
+    placeholder: false,
+    word: 'note',
+  },
   // A count is asked and answered (ADR 0261): nothing is spoken or shot, and its question is its brief.
   'project.count': {
     speaks: false,

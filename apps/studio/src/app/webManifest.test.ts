@@ -30,6 +30,10 @@ describe('the PWA manifest (ADR 0113)', () => {
     for (const icon of anyIcons) expect(icon.type).toBe('image/png')
   })
 
+  it('starts a note from the icon (ADR 0262)', () => {
+    expect(studioWebManifest.shortcuts).toEqual([{ name: 'New note', url: '/?new=note' }])
+  })
+
   it('carries a dedicated maskable icon for Android\'s adaptive-icon safe zone', () => {
     const icons = studioWebManifest.icons ?? []
     const maskable = icons.filter((icon) => icon.purpose === 'maskable')

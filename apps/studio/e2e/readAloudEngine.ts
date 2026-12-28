@@ -12,6 +12,7 @@
  */
 import { expect, type Page } from '@playwright/test'
 import { putRecord } from './libraryLoadHelpers'
+import { openLibrary, reloadInLibrary } from './library'
 
 export type ReadAloudLanguage = 'en' | 'ar'
 
@@ -290,7 +291,7 @@ export async function writePiece(
   options: { sections?: readonly { title: string; body: string }[]; formatId?: string; more?: object } = {},
 ): Promise<void> {
   const words = PIECE[language]
-  await page.goto('/')
+  await openLibrary(page)
   await expect(page.locator('body')).not.toBeEmpty()
   const now = new Date().toISOString()
   const sections = (options.sections ?? words.sections).map((section, index) => ({ id: `s${index + 1}`, ...section }))
@@ -319,7 +320,7 @@ export async function writePiece(
     sharedMaterials: [],
     metadata: { projectTypeId: 'project.long-video', ...(language === 'ar' ? { language: 'ar' } : {}) },
   })
-  await page.reload()
+  await reloadInLibrary(page)
 }
 
 /** The writing from the caret on, without what is only drawn there: a breath mark, someone's caret and name. */

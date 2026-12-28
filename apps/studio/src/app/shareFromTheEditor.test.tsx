@@ -10,7 +10,6 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { WAIT_MS } from '@/testWaits'
 import {
-  DEFAULT_PROJECT_ID,
   type DocumentRepository,
   type DocumentSummary,
   type Project,
@@ -136,7 +135,7 @@ async function openEditor(server: FakeSharingServer) {
     ),
   )
   await act(async () => {
-    await latest!.createDocument('format.long-video', DEFAULT_PROJECT_ID)
+    await latest!.createProjectOfType('project.long-video')
   })
   await lazyViewReady(() => host)
   await until(() => server.calls.some((call) => call.path === '/api/switch'), 'the switch asked')

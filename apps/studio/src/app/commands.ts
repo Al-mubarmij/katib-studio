@@ -123,6 +123,10 @@ export interface CommandContext {
   /** This person's role in the shared project the open document is in (ADR 0236 §1.8);
    *  absent or `null` for the writer's own, where every command is theirs. */
   projectRole?: ProjectRole | null
+  /** The open document is in the project everybody has, which cannot be shared, named or deleted
+   *  (`isHomeProject`, ADR 0262), and whether its name is its own first line. */
+  atHome?: boolean
+  namedByItsWords?: boolean
   /** The open shared project was opened by its link with no account (S-13). */
   projectWithoutAccount?: boolean
   /** A shared project's page's own rows (S-17): View ▸ Mode and the suggestions' rows in Edit,
@@ -955,7 +959,7 @@ const REGISTRY: CommandEntry[] = [
     label: 'Share…',
     menu: ['File'],
     group: 'share',
-    visible: (c) => c.accountsShown,
+    visible: (c) => c.accountsShown && c.atHome !== true,
     ...NEEDS_PROJECT,
     run: (c) => c.openShare(),
   },
@@ -988,7 +992,8 @@ const REGISTRY: CommandEntry[] = [
     label: 'Rename…',
     menu: ['File'],
     group: 'document',
-    ...NEEDS_PROJECT,
+    enabled: (c) => NEEDS_PROJECT.enabled(c) && c.namedByItsWords !== true,
+    whyDisabled: (c) => (c.namedByItsWords ? 'Its first line is its name.' : NEEDS_PROJECT.whyDisabled()),
     run: (c) => c.editor?.rename(),
   },
   /**
@@ -1343,7 +1348,7 @@ const REGISTRY: CommandEntry[] = [
     label: 'Move to trash',
     menu: ['File'],
     group: 'project-trash',
-    visible: (c) => c.savesAsItChanges === true && c.projectRole === 'owner' && c.moveProjectToTrash !== undefined,
+    visible: (c) => c.savesAsItChanges === true && c.atHome !== true && c.projectRole === 'owner' && c.moveProjectToTrash !== undefined,
     ...NEEDS_PROJECT,
     run: (c) => c.moveProjectToTrash?.(),
   },

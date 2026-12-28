@@ -7,6 +7,7 @@
  */
 import { expect, type Page } from '@playwright/test'
 import { putRecord } from './libraryLoadHelpers'
+import { openLibrary, reloadInLibrary } from './library'
 
 export type VarietyLanguage = 'en' | 'ar'
 export const LANGUAGES = ['en', 'ar'] as const
@@ -30,7 +31,7 @@ const NOW = '2026-12-24T09:00:00.000Z'
 
 export async function writePassages(page: Page, language: VarietyLanguage, more: object = {}): Promise<void> {
   const { project, section } = PASSAGES[language]
-  await page.goto('/')
+  await openLibrary(page)
   await expect(page.locator('body')).not.toBeEmpty()
   await putRecord(page, 'documents', {
     id: 'variety-doc', projectId: 'variety-project', title: project, formatId: 'format.long-video', status: 'draft', notes: '', materials: [], createdAt: NOW, updatedAt: NOW,
@@ -40,7 +41,7 @@ export async function writePassages(page: Page, language: VarietyLanguage, more:
     id: 'variety-project', title: project, createdAt: NOW, updatedAt: NOW, documentIds: ['variety-doc'], sharedMaterials: [],
     metadata: { projectTypeId: 'project.long-video', ...(language === 'ar' ? { language: ['ar'] } : {}) },
   })
-  await page.reload()
+  await reloadInLibrary(page)
 }
 
 /** What each paragraph on the page says of itself: the Arabic it was given, whether it is not to be

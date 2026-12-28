@@ -2,7 +2,7 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
-  DEFAULT_PROJECT_ID,
+  createProject,
   type DocumentRepository,
   type DocumentSummary,
   type Project,
@@ -61,8 +61,11 @@ class MemoryDocuments implements DocumentRepository {
   }
 }
 
+/** A project of the writer's own: the Notebook has a page of its own (ADR 0262). */
+const OWN = createProject({ id: 'own', now: '2026-01-01T00:00:00.000Z' })
+
 class MemoryProjects implements ProjectRepository {
-  readonly items = new Map<string, Project>()
+  readonly items = new Map<string, Project>([[OWN.id, OWN]])
   list(): Promise<Project[]> {
     return Promise.resolve([...this.items.values()])
   }
@@ -82,7 +85,7 @@ function doc(over: Partial<StudioDocument> & Pick<StudioDocument, 'id' | 'title'
   return {
     formatId: 'format.message',
     status: 'draft',
-    projectId: DEFAULT_PROJECT_ID,
+    projectId: OWN.id,
     sections: [],
     createdAt: '2026-01-01T00:00:00Z',
     updatedAt: '2026-01-01T00:00:00Z',

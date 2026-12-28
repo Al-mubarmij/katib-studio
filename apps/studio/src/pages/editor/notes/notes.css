@@ -1,0 +1,200 @@
+/*
+ * THE NOTEBOOK (ADR 0262; drawings 01 and 02): a note's page, and its list beside the page on the desk
+ * and in a tablet's sidebar. A phone's list wears the phone's own rows (`PhoneNotebook.tsx`).
+ */
+
+/* ---- the page: words, with no heading over them ---- */
+.pc-section.nt-note > .pc-heading-line,
+.pc-section.nt-note > .pc-heading {
+  display: none;
+}
+/* A note's lines stand closer than a script's paragraphs: many are one line long. */
+.pc-section.nt-note .pc-para:has(+ .pc-para) {
+  padding-block-end: 0.3em;
+}
+.pc-section.nt-note .pc-para + .pc-para {
+  margin-block-start: 0.3em;
+}
+.ed-root .pc-editor[contenteditable] > .pc-section.nt-note:first-of-type {
+  margin-block-start: 0;
+}
+
+/* ---- the list ---- */
+.nb-side {
+  flex: 1;
+  min-block-size: 0;
+  display: flex;
+  flex-direction: column;
+}
+/* The project's own tree under it, for writing here that has parts and sources of its own. */
+.ed-dock-own:has(+ .ed-nav-sections) > .nb-side {
+  flex: 1 1 55%;
+}
+.ed-dock-own + .ed-nav-sections {
+  flex: 1 1 45%;
+  border-block-start: 1px solid var(--w-line-hairline);
+}
+.nb-side__search {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--w-space-2);
+  margin: var(--w-space-3);
+  padding-inline: var(--w-space-2);
+  border: 1px solid var(--w-line-control);
+  border-radius: var(--w-radius-control);
+}
+.nb-side__search:focus-within {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 1px;
+}
+.nb-side__glyph {
+  flex: none;
+  display: inline-flex;
+  color: var(--w-ink-secondary);
+}
+.nb-side__field {
+  flex: 1;
+  min-inline-size: 0;
+  padding-block: var(--w-space-2);
+  padding-inline: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  appearance: none;
+  font-family: var(--w-font-ui);
+  font-size: var(--w-text-body-sm);
+  color: var(--w-ink-primary);
+}
+.nb-side__field:placeholder-shown {
+  text-overflow: ellipsis;
+}
+.nb-side__field::placeholder {
+  color: var(--w-ink-secondary);
+}
+.nb-side__field::-webkit-search-cancel-button,
+.nb-side__field::-webkit-search-decoration {
+  appearance: none;
+}
+.nb-side__clear {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--w-space-6);
+  block-size: var(--w-space-6);
+  padding: 0;
+  border: 0;
+  border-radius: var(--w-radius-control);
+  background: none;
+  color: var(--w-ink-secondary);
+  cursor: pointer;
+}
+.nb-side__clear:hover {
+  color: var(--w-ink-primary);
+}
+.nb-side__list {
+  flex: 1;
+  min-block-size: 0;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+.nb-side__said {
+  margin: 0;
+  padding: var(--w-space-3);
+  font-family: var(--w-font-ui);
+  font-size: var(--w-text-body-sm);
+  color: var(--w-ink-secondary);
+}
+
+.nb-day__name {
+  margin: 0;
+  padding-block: var(--w-space-3) var(--w-space-2);
+  padding-inline: var(--w-space-3);
+  font-family: var(--w-font-ui);
+  font-size: var(--w-text-caption);
+  line-height: var(--w-leading-caption);
+  font-weight: var(--w-weight-semibold);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--w-ink-secondary);
+}
+.nb-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+/* Rows out of sight cost nothing: a thousand notes open as ten do. */
+.nb-row {
+  border-block-start: 1px solid var(--w-line-hairline);
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 58px;
+}
+.nb-row__open {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  inline-size: 100%;
+  box-sizing: border-box;
+  padding-block: var(--w-space-2);
+  padding-inline: var(--w-space-3);
+  border: 0;
+  border-inline-start: 2px solid transparent;
+  background: none;
+  font-family: var(--w-font-ui);
+  text-align: start;
+  color: var(--w-ink-primary);
+  cursor: pointer;
+}
+.nb-row__open:hover {
+  background-color: var(--w-surface-sunken);
+}
+.nb-row__open:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: -2px;
+}
+.nb-row.is-open .nb-row__open {
+  border-inline-start-color: var(--w-accent-nile);
+  background-color: var(--w-press-surface);
+}
+/* The name stands on the side its words are read from; what is under it on the interface's. */
+.nb-row__name {
+  display: block;
+  inline-size: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--w-text-body-sm);
+  line-height: 1.6;
+  text-align: start;
+}
+.nb-row__fact {
+  display: block;
+  inline-size: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--w-text-caption);
+  line-height: 1.5;
+  color: var(--w-ink-secondary);
+}
+
+/* A tablet's sidebar takes a finger. */
+.ed-root--touch .nb-side__search {
+  min-block-size: var(--w-touch-target);
+}
+.ed-root--touch .nb-side__field {
+  font-size: var(--w-text-body);
+}
+.ed-root--touch .nb-side__new,
+.ed-root--touch .nb-side__clear {
+  inline-size: var(--w-touch-target);
+  block-size: var(--w-touch-target);
+}
+.ed-root--touch .nb-side > .ed-dock-head {
+  block-size: 48px;
+}
+.ed-root--touch .nb-row__open {
+  min-block-size: 60px;
+  justify-content: center;
+}

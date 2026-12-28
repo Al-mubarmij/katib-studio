@@ -15,6 +15,7 @@ import { readFile, writeFile } from 'node:fs/promises'
 import { expect, test, type Page } from '@playwright/test'
 import { keptHere, ownDocumentsHold, ownProjects, storedZipFiles } from './accountHelpers'
 import { projectSeed, ShareStandIn, STAND_IN_BROWSER } from './shareStandIn'
+import { openLibrary } from './library'
 
 const DESK = { width: 1440, height: 900 }
 const CONTENT = {
@@ -49,7 +50,7 @@ for (const language of ['en', 'ar'] as const) {
       await server.attach(context)
       const id = await server.createProject(ana, projectSeed(words))
       const page = await context.newPage()
-      await page.goto('/')
+      await openLibrary(page)
       await expect(page.getByText(words.project, { exact: true }).first()).toBeVisible()
 
       const account = await openAccountWindow(page)
@@ -71,7 +72,7 @@ for (const language of ['en', 'ar'] as const) {
       await fresh.addInitScript(() => {
         delete (window as unknown as Record<string, unknown>).showOpenFilePicker
       })
-      await fresh.goto('/')
+      await openLibrary(fresh)
       await fresh.getByRole('button', { name: /Add a Project Copy/ }).click()
       const input = fresh.locator('input[type="file"][accept=".ktb"]')
       await input.waitFor({ state: 'attached' })
@@ -98,13 +99,13 @@ for (const language of ['en', 'ar'] as const) {
       const shared = await server.createProject(ana, projectSeed({ ...words, project: words.second }, { project: 'project-second', document: 'doc-second' }))
       await server.share(shared, ana, bo, 'editor')
       const page = await context.newPage()
-      await page.goto('/')
+      await openLibrary(page)
       await expect(page.getByText(words.project, { exact: true }).first()).toBeVisible()
       await expect(page.getByText(words.second, { exact: true }).first()).toBeVisible()
       // Both projects are kept on this device before the account goes (ACCT-6).
       await expect.poll(async () => (await keptHere(page)).copies.map((copy) => copy.sharedId).sort()).toEqual([alone, shared].sort())
       const other = await context.newPage()
-      await other.goto('/')
+      await openLibrary(other)
       await expect(other.getByText(words.project, { exact: true }).first()).toBeVisible()
 
       const account = await openAccountWindow(page)

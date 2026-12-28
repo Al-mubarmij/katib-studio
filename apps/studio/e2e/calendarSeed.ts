@@ -6,6 +6,7 @@
 import { expect, type Page } from '@playwright/test'
 import type { Project, StudioDocument } from '@katib/core'
 import { putRecord } from './libraryLoadHelpers'
+import { openLibrary, reloadInLibrary } from './library'
 
 const NOW = '2026-12-01T09:00:00.000Z'
 export const LANGUAGES = ['en', 'ar'] as const
@@ -102,12 +103,12 @@ export function cafeRecords(language: CalendarLanguage, { more = 0, metadata = {
 
 /** Writes the campaign and opens the Library. */
 export async function writeCafe(page: Page, language: CalendarLanguage, cafe: Cafe = {}): Promise<void> {
-  await page.goto('/')
+  await openLibrary(page)
   await expect(page.locator('body')).not.toBeEmpty()
   const { project, documents } = cafeRecords(language, cafe)
   for (const document of documents) await putRecord(page, 'documents', { ...document })
   await putRecord(page, 'projects', { ...project })
-  await page.reload()
+  await reloadInLibrary(page)
 }
 
 /** One document's record, as the store has it. */

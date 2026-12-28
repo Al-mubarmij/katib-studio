@@ -368,6 +368,9 @@ export interface Format {
    * page asks for one. Pack data (ADR 0002).
    */
   ownPage?: string
+  /** Its own drawing of the page, wherever such a document is opened (`apps/studio`'s
+   *  `partsOfTypes.ts`): a note has no headings. Pack data (ADR 0002). */
+  drawnBy?: string
   /** Which core editor surface a new document of this Format mounts. */
   editorSurface: EditorSurface
   /** The empty structure a new document of this Format starts from. */

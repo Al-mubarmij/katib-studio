@@ -16,13 +16,14 @@
  */
 import { test, expect, type Page } from '@playwright/test'
 import { newProject } from './helpers'
+import { openLibrary } from './library'
 
 const AR_TITLE = 'مشروع عن الأندلس'
 
 /** The front door, with one project on it and its heading control in hand. */
 async function frontDoor(page: Page) {
   await newProject(page)
-  await page.goto('/')
+  await openLibrary(page)
   const card = page.locator('.project-card').first()
   await expect(card).toBeVisible()
   return { card, open: card.locator('.project-open') }

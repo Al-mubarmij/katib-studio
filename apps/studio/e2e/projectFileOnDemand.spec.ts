@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { expect, test, type Page } from '@playwright/test'
 import { newProject, typeInCanvas } from './helpers'
+import { openLibrary, reloadInLibrary } from './library'
 
 /**
  * THE PROJECT FILE ARRIVES WHEN A FILE IS BEING MADE OR READ (ADR 0190) — the real
@@ -83,7 +84,7 @@ test('an interrupted Add-a-Copy is still finished on the next open', async ({ pa
       }),
     )
   })
-  await page.reload()
+  await reloadInLibrary(page)
   // The reload lands on the Library, which is where the lifecycle recovery runs.
   await expect(page.getByRole('button', { name: /Add a Project Copy/ })).toBeVisible()
   await expect
@@ -104,7 +105,7 @@ test('Add a Project Copy reads a real file back in', async ({ page }) => {
   await page.getByRole('menuitem', { name: /Download a copy/ }).click()
   const saved = await (await download).path()
 
-  await page.goto('/')
+  await openLibrary(page)
   const fetched = trackArchiveRequests(page)
   await page.getByRole('button', { name: /Add a Project Copy/ }).click()
   // The fallback path puts a hidden `.ktb` input on the page; handing it the file is

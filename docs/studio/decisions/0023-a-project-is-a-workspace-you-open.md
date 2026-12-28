@@ -1,6 +1,6 @@
 # ADR 0023 — A project is a workspace you open and work inside
 
-**Status:** Accepted (2026-08-16).
+**Status:** Accepted (2026-08-16). Amended by ADR 0262 (2026-12-28): the default project, Writing, is the Notebook, a place above the projects.
 
 **Supersedes, narrowly:**
 - **One rule of ADR 0012/0016** — "a project is a shelf in the LIBRARY, never something you are inside while writing" ([`commands.ts:159`](../../../apps/studio/src/app/commands.ts)) — replaced by "a project is a workspace you open and work inside." **Everything else in ADR 0012 and ADR 0016 stands unchanged:** `document.projectId` remains the sole owner of membership, `Project.documentIds` remains validated display order, lifecycle transitions still protect visible dirty work, Rename stays metadata-only, Duplicate/Trash/Move are untouched, and one `.ktb` is still one selected Project copy with its validation, remint, journal and readback intact.
@@ -28,7 +28,7 @@ Two things were true at once and could not both stay true.
 
 `File ▸ New project ▸ <type>` works from anywhere, including inside another project. The old greyed-out-in-the-editor rule was a consequence of the shelf model and goes with it.
 
-The library's own **zero-state rule is untouched**: with one project it still shows no project chrome. What changed is the editor, which now always names the project you are inside — and because `projectIdOf` resolves an unfiled document to the default project, that name is always real ("Writing"), never a blank.
+The library's own **zero-state rule is untouched**: with one project it still shows no project chrome. What changed is the editor, which now always names the project you are inside — and because `projectIdOf` resolves an unfiled document to the default project, that name is always real, never a blank. The default project was called Writing until 2026-12-28. It is the Notebook now (ADR 0262): the Library's first row and not one of its projects, with a list by day where a project has its name and tree, and the documents that were in Writing are in it as they were.
 
 ### 2. A project has a TYPE, and the type is data
 

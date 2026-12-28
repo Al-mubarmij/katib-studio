@@ -14,6 +14,7 @@ import { projectTypeFor } from '@katib/packs'
 import { ownProjects } from './accountHelpers'
 import { newProjectByTouch } from './phoneHelpers'
 import { ShareStandIn, STAND_IN_BROWSER, type StandInPerson } from './shareStandIn'
+import { openLibrary } from './library'
 
 const VIDEO = projectTypeFor('project.long-video')
 const WORDS = {
@@ -35,7 +36,7 @@ async function phone(browser: Browser, testInfo: TestInfo, server: ShareStandIn,
   server.signIn(context, person)
   await server.attach(context)
   const page = await context.newPage()
-  await page.goto('/')
+  await openLibrary(page)
   await expect(page.getByRole('button', { name: 'Open user menu' })).toBeVisible()
   return { context, page }
 }

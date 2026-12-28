@@ -17,11 +17,12 @@
  */
 import { expect, test } from '@playwright/test'
 import { newProject } from './helpers'
+import { openLibrary } from './library'
 
 test('the mechanism, with its control: aria-label names the wrapped bracket; a raw ">" fails the same assertion', async ({
   page,
 }) => {
-  await page.goto('/')
+  await openLibrary(page)
   await page.evaluate(() => {
     const host = document.createElement('p')
     host.id = 'sep-control'

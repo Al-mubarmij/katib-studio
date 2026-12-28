@@ -28,6 +28,7 @@ import { documentBar, openArabicProject, openDocumentMore, openTutorialScript, w
 import { bar, expectNoSidewaysScroll, openInstrument, openProjectByTouch, PHONE_SIZES, runPaletteCommand, swipeRow, toProjectScreen, topBarOf } from './phoneHelpers'
 import { PagesStandIn, SERVER as PAGES_SERVER } from './pagesStandIn'
 import { projectSeed, SERVER, ShareStandIn, STAND_IN_BROWSER } from './shareStandIn'
+import { openLibrary } from './library'
 
 const WORDS = {
   en: {
@@ -256,7 +257,7 @@ for (const language of ['en', 'ar'] as const) {
           db.close()
           return JSON.stringify(all).includes(query)
         }, words.query)).toBe(true)
-        await page.goto('/')
+        await openLibrary(page)
         const search = page.getByRole('searchbox', { name: 'Search all your writing' })
         await expect(search).toBeVisible()
         await search.tap()
@@ -403,7 +404,7 @@ for (const language of ['en', 'ar'] as const) {
           await page.route(`${SERVER}/api/switch`, (route) => route.fulfill({ contentType: 'application/json', body: JSON.stringify({ signIn: 'open', google: true }) }))
           await refuse(/\/api\/auth\/sign-in\/social$/, 'POST')
           await refuse(/\/api\/auth\/email-otp\/send-verification-otp$/, 'POST')
-          await page.goto('/')
+          await openLibrary(page)
           await topBarOf(page).getByRole('button', { name: 'More' }).tap()
           await page.getByRole('menu', { name: 'More' }).getByRole('menuitem', { name: 'Sign in…' }).tap()
           const sheet = page.getByRole('dialog', { name: 'Sign in to Katib Studio' })
@@ -454,7 +455,7 @@ for (const language of ['en', 'ar'] as const) {
               (url) => url.origin === SERVER && path.test(url.pathname),
               (route) => (route.request().method() === method ? route.fulfill({ status: 500, contentType: 'application/json', body: '{}' }) : route.fallback()),
             )
-          await page.goto('/')
+          await openLibrary(page)
           await topBarOf(page).getByRole('button', { name: 'Open user menu' }).tap()
           await page.getByRole('menuitem', { name: 'Manage account' }).tap()
           await expect(page.getByRole('dialog', { name: 'Account' })).toBeVisible()

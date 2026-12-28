@@ -5,6 +5,7 @@
  */
 import { test, expect } from '@playwright/test'
 import { newProject, focusCanvas } from './helpers'
+import { openLibrary } from './library'
 
 const LONG_AR = 'حلقة تجريبية طويلة العنوان جداً عن تاريخ الأندلس والحضارة الإسلامية في المغرب والمشرق'
 
@@ -12,7 +13,7 @@ test('a long Arabic title flows through the chrome isolated, on the correct visu
   page,
 }) => {
   await newProject(page)
-  await page.goto('/')
+  await openLibrary(page)
   // Rename through the card's ⋯ menu (ADR 0138) — the card's own quiet corner control,
   // revealed on hover, opening the shared menu with the Rename… row.
   const card = page.locator('.project-card').first()

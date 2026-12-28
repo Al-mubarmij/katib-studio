@@ -9,6 +9,7 @@ import { expect, type Page } from '@playwright/test'
 import type { Project, StudioDocument } from '@katib/core'
 import { CAFE, toCalendar, type CalendarLanguage } from './calendarSeed'
 import { putRecord } from './libraryLoadHelpers'
+import { openLibrary, reloadInLibrary } from './library'
 
 export const CAROUSEL = {
   ar: {
@@ -81,10 +82,10 @@ export async function openCarousel(page: Page, language: CalendarLanguage, seed:
 }
 
 export async function writeCarousel(page: Page, language: CalendarLanguage, seed: Seed = {}): Promise<void> {
-  await page.goto('/')
+  await openLibrary(page)
   await expect(page.locator('body')).not.toBeEmpty()
   const { project, documents } = carouselRecords(language, seed)
   for (const document of documents) await putRecord(page, 'documents', { ...document })
   await putRecord(page, 'projects', { ...project })
-  await page.reload()
+  await reloadInLibrary(page)
 }

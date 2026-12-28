@@ -21,6 +21,7 @@ import { MOTIF, secondsOf, writeMotifProject, type MotifLanguage } from './motif
 import { selectedWords } from './namesPageSeed'
 import { caretBefore } from './readAloudEngine'
 import { projectSeed, ShareStandIn, STAND_IN_BROWSER, type StandInPerson } from './shareStandIn'
+import { openLibrary, reloadInLibrary } from './library'
 
 const SHOTS = process.env.VD16_SHOTS
 
@@ -128,7 +129,7 @@ for (const language of ['en', 'ar'] as const) {
       await expect(field(motif(page), 'At least')).toHaveValue('1:30')
       await page.keyboard.press('ControlOrMeta+s')
       await expect(page.getByText(/Saved/).first()).toBeVisible()
-      await page.reload()
+      await reloadInLibrary(page)
       await open(page, language)
       expect(await named(motif(page))).toEqual(names)
       await expect(field(motif(page), 'At least')).toHaveValue('1:30')
@@ -273,7 +274,7 @@ for (const language of ['en', 'ar'] as const) {
         const context = await browser.newContext({ baseURL: baseURL!, viewport: { width: 1440, height: 900 } })
         const fresh = await context.newPage()
         await noPicker(fresh)
-        await fresh.goto('/')
+        await openLibrary(fresh)
         await fresh.getByRole('button', { name: /Add a Project Copy/ }).click()
         const input = fresh.locator('input[type="file"][accept=".ktb"]')
         await input.waitFor({ state: 'attached' })

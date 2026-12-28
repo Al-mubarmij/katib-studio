@@ -645,7 +645,7 @@ describe('grouping survives a .ktb round-trip', () => {
     }
 
     const parsed = parseKtb(serializeKtb(bundle))
-    expect(parsed.projects?.map((p) => p.title)).toEqual(['Writing', 'The Column'])
+    expect(parsed.projects?.map((p) => p.title)).toEqual(['Notebook', 'The Column'])
 
     const groups = groupDocumentsByProject(parsed.documents, parsed.projects ?? [])
     expect(groups[0]?.documents.map((d) => d.id)).toEqual(['doc-unfiled'])

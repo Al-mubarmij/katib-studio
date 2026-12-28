@@ -25,6 +25,7 @@ import { CHANGED, EDITED, QUOTES, RESTORE, firstParagraph, paragraphText, quoted
 import { expectReadsFromTheLeft, selectedWords, storedJob } from './namesPageSeed'
 import { caretBefore } from './readAloudEngine'
 import { projectSeed, ShareStandIn, STAND_IN_BROWSER, type StandInPerson } from './shareStandIn'
+import { openLibrary, reloadInLibrary } from './library'
 
 const SHOTS = process.env.VD5_SHOTS
 
@@ -186,7 +187,7 @@ for (const language of ['en', 'ar'] as const) {
       await act(changed(page), EDITED).click()
       await expect(changed(page)).toHaveCount(0)
       await save(page)
-      await page.reload()
+      await reloadInLibrary(page)
       await open(page, language)
       await review(page)
       await expect(chip(page, 'All')).toBeVisible()
@@ -385,7 +386,7 @@ for (const language of ['en', 'ar'] as const) {
       await fresh.addInitScript(() => {
         delete (window as unknown as Record<string, unknown>).showOpenFilePicker
       })
-      await fresh.goto('/')
+      await openLibrary(fresh)
       await fresh.getByRole('button', { name: /Add a Project Copy/ }).click()
       const input = fresh.locator('input[type="file"][accept=".ktb"]')
       await input.waitFor({ state: 'attached' })

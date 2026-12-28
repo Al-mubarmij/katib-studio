@@ -10,16 +10,17 @@
  *  · THE SEARCH BAND (§3.7), once the Library holds writing. While it is on, the create button
  *    goes, and the results take the list's place: a row per match, 64px, the document's title,
  *    then its project and the matching words, the words matched in the ink's semibold.
- *  · THE LIST HEADER, only for a signed-in writer once the shared list is here: "PROJECTS 3"
- *    and "Shared with me" as a toggle.
+ *  · THE NOTEBOOK (ADR 0262), first, pushing its own screen (`PhoneNotebook.tsx`).
+ *  · THE LIST HEADER: "PROJECTS 3", "Shared with me" as a toggle for a signed-in writer once the
+ *    shared list is here, and New project.
  *  · THE PROJECTS, one plain list of 64px rows (`PhoneProjectRow.tsx`), and the Trash as its
  *    last row (48px, a glyph, its count, a chevron), which pushes the Trash as a screen whose
  *    one history entry the browser's Back pops. No Trash row on the true first run.
- *  · THE CREATE BUTTON (§3.6), "New project", whose menu is a sheet titled "New": "New
- *    project…" | "Add a Project Copy (.ktb)…", "Import older writing (.txt, .md, .docx)…"
- *    (ADR 0247 point 4). Import older writing is a window (§4.4, `PhoneImportWindow.tsx`).
- *  · THE FIRST RUN (mock 02): no search, no header, no Trash row; "No projects yet." and the
- *    tutorial project as a plain button, centred.
+ *  · THE CREATE BUTTON (§3.6) starts a note, with the keyboard up (ADR 0262). New project stands on
+ *    the Projects heading, and in the More with "Add a Project Copy (.ktb)…" and "Import older
+ *    writing (.txt, .md, .docx)…", a window (§4.4, `PhoneImportWindow.tsx`).
+ *  · THE FIRST RUN (mock 02): no search, no Trash row; the Notebook, then "No projects yet." and the
+ *    tutorial project as a plain button.
  *
  * THE TRASH (§4.2, mock 07): its top bar ‹ "Trash" and More ("Empty trash", red, which asks in
  * an alert; "Studio help"); plain rows of 64, the name and "Project · trashed 2 days ago"; a
@@ -37,7 +38,8 @@
  * `reference/patterns/search-on-a-phone.md`, `reference/patterns/rows-and-lists-on-a-phone.md`,
  * `reference/patterns/a-shared-item-in-the-file-list.md` (Shared with me), and for the Trash
  * `reference/patterns/deleting-a-shared-item.md` (Drive's Trash, Notes' Recently Deleted); for
- * the projects the account would not take, `reference/patterns/moving-work-to-the-account.md`.
+ * the projects the account would not take, `reference/patterns/moving-work-to-the-account.md`; for
+ * the Notebook, `reference/patterns/a-notebook-and-its-notes.md`.
  */
 import { useState, type ComponentType, type ReactNode } from 'react'
 import type { SearchHit } from '@katib/core'
@@ -46,7 +48,9 @@ import { TUTORIAL_PROJECT_TYPE } from '@katib/packs'
 import { AccountCorner } from '@/features/account/react/AccountCorner'
 import { useAccountContext } from '@/features/account/react/AccountContext'
 import { useStudio } from '@/features/session/StudioProvider'
-import { TrashIcon } from '@/shared/icons'
+import { NotebookIcon, PlusIcon, TrashIcon } from '@/shared/icons'
+import { Tooltip } from '@/shared/Tooltip'
+import { dropKeyboard, holdKeyboard } from '@/shared/phone/heldKeyboard'
 import { Alert } from '@/shared/phone/Alert'
 import { FailedLine } from '@/shared/NoticeToast'
 import { FactsDot, ListRow, PlainList } from '@/shared/phone/rows'
@@ -62,6 +66,7 @@ import { MoreButton } from '@/pages/phone/MoreButton'
 import { LOCAL_ACTS, type LibraryMenus } from '@/pages/phone/localActs'
 import { relativeTime } from '@/shared/when'
 import { PhoneImportWindow, type PhoneImportProps } from './PhoneImportWindow'
+import { PhoneNotebook } from './PhoneNotebook'
 import { PhoneProjectRow, PhoneSharedRow } from './PhoneProjectRow'
 import { type ProjectRowProps } from './ProjectRow'
 import { type SharedProjectCardProps } from './SharedProjectCard'
@@ -84,6 +89,8 @@ export interface PhoneSearch {
 export interface PhoneLibraryProps {
   /** The Library's menus from the registry (the shell's); none until the shell hands them in. */
   menus?: LibraryMenus
+  /** "14 notes", or null while the Notebook holds none. */
+  home: string | null
   /** The search, once the Library holds writing: its words and what changes them. */
   search: { value: string; onChange: (value: string) => void } | null
   /** While a search is on, its results, which take the projects' place. */
@@ -112,6 +119,7 @@ export interface PhoneLibraryProps {
 
 export default function PhoneLibrary({
   menus,
+  home,
   search,
   results,
   sharedFilter,
@@ -127,16 +135,34 @@ export default function PhoneLibrary({
   trashProps,
   importWriting,
 }: PhoneLibraryProps) {
-  const { loadingLibrary, openNewProjectWindow, createProjectOfType } = useStudio()
+  const { loadingLibrary, openNewProjectWindow, createProjectOfType, startNote, openHome, homeShown, closeHome } = useStudio()
   const account = useAccountContext()
   // While the search is on, the create button goes (§4.1).
   const [searching, setSearching] = useState(false)
   const back = () => setShowTrash(false)
   useHistoryLayer(showTrash, back)
+  useHistoryLayer(homeShown, closeHome)
 
   // The drill-down replaces the list, as on the desk, and keeps exactly one `main` live.
   if (showTrash) {
     return <TrashPage {...trashProps} screen={(trash) => <PhoneTrash {...trash} menus={menus} onBack={back} />} />
+  }
+
+  const newNote = () => {
+    holdKeyboard()
+    void startNote().catch(dropKeyboard)
+  }
+  const searchBand = search ? (
+    <SearchBand
+      label="Search all your writing"
+      placeholder="Search all your writing…"
+      value={search.value}
+      onChange={search.onChange}
+      onActiveChange={setSearching}
+    />
+  ) : null
+  if (homeShown) {
+    return <PhoneNotebook search={searchBand} results={results ? <PhoneSearchResults {...results} /> : null} searching={searching} onBack={closeHome} onNew={newNote} />
   }
 
   // The Library's own act in its More: "Sign in…", while signed out.
@@ -157,29 +183,40 @@ export default function PhoneLibrary({
           </>
         }
       />
-      {search ? (
-        <SearchBand
-          label="Search all your writing"
-          placeholder="Search all your writing…"
-          value={search.value}
-          onChange={search.onChange}
-          onActiveChange={setSearching}
-        />
-      ) : null}
+      {searchBand}
+      {results ? null : (
+        <PlainList className="phone-library__list phone-library__home">
+          <ListRow
+            glyph={<NotebookIcon size={24} />}
+            title="Notebook"
+            detail={home ?? undefined}
+            chevron
+            label={home ? `Notebook, ${home}` : 'Notebook'}
+            onPress={() => void openHome()}
+          />
+        </PlainList>
+      )}
       {results ? (
         <PhoneSearchResults {...results} />
       ) : (
         <section className="phone-library__projects" aria-label="Projects">
-          {sharedFilter ? (
-            <div className="phone-library__head">
-              <h2 className="phone-library__label">
-                Projects <span className="phone-library__count">{projectCount}</span>
-              </h2>
-              <button type="button" className="phone-library__filter" aria-pressed={sharedFilter.on} onClick={sharedFilter.toggle}>
-                Shared with me
-              </button>
-            </div>
-          ) : null}
+          <div className="phone-library__head">
+            <h2 className="phone-library__label">
+              Projects {projectCount > 0 ? <span className="phone-library__count">{projectCount}</span> : null}
+            </h2>
+            <span className="phone-library__acts">
+              {sharedFilter ? (
+                <button type="button" className="phone-library__filter" aria-pressed={sharedFilter.on} onClick={sharedFilter.toggle}>
+                  Shared with me
+                </button>
+              ) : null}
+              <Tooltip label="New project">
+                <button type="button" className="phone-library__new" aria-haspopup="dialog" aria-label="New project" onClick={openNewProjectWindow}>
+                  <PlusIcon size={20} />
+                </button>
+              </Tooltip>
+            </span>
+          </div>
           {listStatus ??
             (!loadingLibrary && rows.length === 0 ? (
               <div className="phone-library__empty">
@@ -221,11 +258,7 @@ export default function PhoneLibrary({
           <PlainList className="phone-library__list">{hereOnly}</PlainList>
         </section>
       ) : null}
-      {searching ? null : menus ? (
-        <CreateButton label="New project" items={() => menus('new')} menuTitle="New" />
-      ) : (
-        <CreateButton label="New project" onPress={openNewProjectWindow} />
-      )}
+      {searching ? null : <CreateButton label="New note" onPress={newNote} />}
       <PhoneImportWindow {...importWriting} />
       {offlineBanner}
     </main>
@@ -324,7 +357,7 @@ function PhoneTrash({
   const close = () => setAsking(null)
   // "Empty trash" is there while the Trash holds something, as the desk's button is.
   const emptyTrash: MenuBarAction[] =
-    entries.length > 0
+    empty !== null
       ? [{ kind: 'action', id: LOCAL_ACTS.emptyTrash, label: 'Empty trash', run: () => setAsking({ kind: 'empty' }) }]
       : []
   const one = asking?.kind === 'forever' ? asking.entry : null
@@ -346,7 +379,7 @@ function PhoneTrash({
                 key={`${entry.kind}-${entry.id}`}
                 entry={entry}
                 onRestore={() => restore(entry)}
-                onDeleteForever={() => setAsking({ kind: 'forever', entry })}
+                onDeleteForever={entry.onAccount ? undefined : () => setAsking({ kind: 'forever', entry })}
               />
             ))}
           </PlainList>
@@ -365,7 +398,7 @@ function PhoneTrash({
             destructive: true,
             onPress: () => {
               close()
-              empty()
+              empty?.()
             },
           },
         ]}
@@ -392,15 +425,19 @@ function PhoneTrash({
 }
 
 /** One thing in the Trash (§4.2): its name, what it is and when it went; Restore on a swipe. */
-function PhoneTrashRow({ entry, onRestore, onDeleteForever }: { entry: TrashEntry; onRestore: () => void; onDeleteForever: () => void }) {
+function PhoneTrashRow({ entry, onRestore, onDeleteForever }: { entry: TrashEntry; onRestore: () => void; onDeleteForever?: () => void }) {
   const [row, setRow] = useState<HTMLLIElement | null>(null)
   const [held, setHeld] = useState(false)
   const holdRef = useLongPress(() => setHeld(true))
   const noun = entry.kind === 'document' ? 'Document' : 'Project'
   const items: MenuBarItem[] = [
     { kind: 'action', id: 'trash-restore', label: 'Restore', run: onRestore },
-    { kind: 'separator', id: 'trash-sep' },
-    { kind: 'action', id: 'trash-forever', label: 'Delete forever', run: onDeleteForever },
+    ...(onDeleteForever
+      ? ([
+          { kind: 'separator', id: 'trash-sep' },
+          { kind: 'action', id: 'trash-forever', label: 'Delete forever', run: onDeleteForever },
+        ] as const)
+      : []),
   ]
   const destructive = ['trash-forever']
   return (

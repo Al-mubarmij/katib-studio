@@ -89,7 +89,7 @@ export function useWriteFromIt(doc: StudioDocument, found: Found) {
     become: async (typeId: string, languageId: string) => {
       const parts = await Promise.resolve(fetchTypeData([typeId]))
         .then(() => projectTypeFor(typeId).partsId)
-        .then((id) => (id === undefined ? null : partsOf(id, undefined)))
+        .then((id) => (id === undefined ? null : partsOf(id, undefined, undefined)))
         .catch(() => studio.showNotice(partNotLoaded()))
       if (parts === undefined || !project) return
       let landed: Landed | null | undefined

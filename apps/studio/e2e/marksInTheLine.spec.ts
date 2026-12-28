@@ -5,6 +5,7 @@
  */
 import { expect, test, type Page } from '@playwright/test'
 import { putRecord } from './libraryLoadHelpers'
+import { openLibrary, reloadInLibrary } from './library'
 
 const NOW = '2026-12-24T09:00:00.000Z'
 const WORDS = {
@@ -16,7 +17,7 @@ async function openWith(page: Page, language: 'en' | 'ar', marks: 'guide' | 'bre
   const { body, word, respelling } = WORDS[language]
   const start = body.indexOf(word)
   const end = start + word.length
-  await page.goto('/')
+  await openLibrary(page)
   await expect(page.locator('body')).not.toBeEmpty()
   await putRecord(page, 'documents', {
     id: 'marks-one', projectId: 'marks-project', title: 'Marks', formatId: 'format.long-video', status: 'draft', notes: '', createdAt: NOW, updatedAt: NOW,
@@ -33,7 +34,7 @@ async function openWith(page: Page, language: 'en' | 'ar', marks: 'guide' | 'bre
         }),
   })
   await putRecord(page, 'projects', { id: 'marks-project', title: 'Marks', createdAt: NOW, updatedAt: NOW, documentIds: ['marks-one'], sharedMaterials: [], metadata: { projectTypeId: 'project.long-video' } })
-  await page.reload()
+  await reloadInLibrary(page)
   await page.locator('.project-card').first().click()
   await expect(page.locator(marks === 'guide' ? '.ed-pronunciation-marker' : '.ed-breath-marker')).toHaveCount(1)
 }

@@ -178,23 +178,17 @@ function groups(items: readonly MenuBarItem[]): string[][] {
 }
 
 describe("the Library's More (the phone design's §1.6)", () => {
-  it('holds Sign in… (signed out), Preferences, the tutorial, the palette, About and Studio help, in the desk\'s words', () => {
+  it('holds New project and the two ways to bring work in (ADR 0262), Sign in… (signed out), Preferences, the tutorial, the palette, About and Studio help, in the desk\'s words', () => {
     const more = buildPhoneMore('library', LIBRARY(), [local(LOCAL_ACTS.signIn, 'Sign in…')])
     expect(groups(more)).toEqual([
+      ['New project…', 'Add a Project Copy (.ktb)…', 'Import older writing (.txt, .md, .docx)…'],
       ['Sign in…', 'Preferences…'],
       ['Open the tutorial project', 'Command palette'],
       ['About Katib Studio', 'Studio help'],
     ])
   })
 
-  it('leaves the two ways to bring work in to the create button\'s New menu, each with its glyph (§4.1, mock 05b)', () => {
-    const more = labels(buildPhoneMore('library', LIBRARY()))
-    expect(more).not.toContain('Add a Project Copy (.ktb)…')
-    expect(more).not.toContain('Import older writing (.txt, .md, .docx)…')
-    const made = buildPhoneLibraryMenu('new', LIBRARY())
-    expect(groups(made)).toEqual([['New project…'], ['Add a Project Copy (.ktb)…', 'Import older writing (.txt, .md, .docx)…']])
-    expect(actions(made).every(({ row }) => row.icon !== undefined)).toBe(true)
-    // The Library's and the Trash's More come through the same door.
+  it('comes through the Library\'s one door with the Trash\'s', () => {
     expect(labels(buildPhoneLibraryMenu('library', LIBRARY()))).toEqual(labels(buildPhoneMore('library', LIBRARY())))
   })
 

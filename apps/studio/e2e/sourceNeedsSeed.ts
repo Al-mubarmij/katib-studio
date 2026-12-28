@@ -9,6 +9,7 @@
 import { expect, type Page } from '@playwright/test'
 import type { MaterialItem, MaterialPassageLink } from '@katib/core'
 import { putRecord } from './libraryLoadHelpers'
+import { openLibrary, reloadInLibrary } from './library'
 
 export const CLAIMS = {
   en: {
@@ -87,7 +88,7 @@ export function claimsDocument(language: ClaimsLanguage, sectionId: string, { ki
 
 export async function writeClaimsProject(page: Page, language: ClaimsLanguage, options?: ClaimsOptions): Promise<void> {
   const words = CLAIMS[language]
-  await page.goto('/')
+  await openLibrary(page)
   await expect(page.locator('body')).not.toBeEmpty()
   await putRecord(page, 'documents', {
     id: 'claims-one', projectId: 'claims-project', title: words.project, formatId: 'format.long-video', status: 'draft', notes: '', createdAt: NOW, updatedAt: NOW,
@@ -97,7 +98,7 @@ export async function writeClaimsProject(page: Page, language: ClaimsLanguage, o
     id: 'claims-project', title: words.project, createdAt: NOW, updatedAt: NOW, documentIds: ['claims-one'], sharedMaterials: [],
     metadata: { projectTypeId: 'project.long-video', ...(language === 'ar' ? { language: 'ar' } : {}) },
   })
-  await page.reload()
+  await reloadInLibrary(page)
 }
 
 /** The page's paragraphs as the writer reads them, without what the studio stands beside the words. */

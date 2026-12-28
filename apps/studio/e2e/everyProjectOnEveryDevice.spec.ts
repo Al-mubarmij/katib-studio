@@ -13,6 +13,7 @@ import { mkdirSync } from 'node:fs'
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test'
 import { keptCopies, WORDS_ON_EVERY_DEVICE } from './accountHelpers'
 import { projectSeed, ShareStandIn, STAND_IN_BROWSER, type StandInPerson } from './shareStandIn'
+import { openLibrary } from './library'
 
 const DESK = { width: 1440, height: 900 }
 const SHOTS = new URL('../e2e-shots/ACCT-6/', import.meta.url)
@@ -29,7 +30,7 @@ async function desk(browser: Browser, server: ShareStandIn, person: StandInPerso
   server.signIn(context, person)
   await server.attach(context)
   const page = await context.newPage()
-  await page.goto('/')
+  await openLibrary(page)
   await expect(page.getByRole('button', { name: 'Open user menu' })).toBeVisible()
   return { context, page }
 }
@@ -70,12 +71,12 @@ for (const language of ['en', 'ar'] as const) {
 
       // The plane: no connection, and the studio opened again.
       server.cut(context)
-      await page.goto('/')
+      await openLibrary(page)
       await expect(page.getByRole('button', { name: one.project, exact: true })).toBeVisible()
       await shot(page, `${language}-offline-library`, browserName)
       await opensWith(page, one.project, one.body)
       await shot(page, `${language}-offline-first`, browserName)
-      await page.goto('/')
+      await openLibrary(page)
       await opensWith(page, two.project, two.body)
       await context.close()
     })
@@ -93,7 +94,7 @@ for (const language of ['en', 'ar'] as const) {
       await expect(page.getByRole('button', { name: three.project, exact: true })).toBeVisible()
 
       server.cut(context)
-      await page.goto('/')
+      await openLibrary(page)
       await opensWith(page, three.project, three.body)
       await shot(page, `${language}-made-elsewhere-offline`, browserName)
       await context.close()

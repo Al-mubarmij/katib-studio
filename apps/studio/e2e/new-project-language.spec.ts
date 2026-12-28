@@ -17,6 +17,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { seedStructure, wordInLanguage } from '@katib/core'
 import { PROJECT_LANGUAGE_CHOICES, formatFor, landingSeed, listOfferedProjectTypes, projectTypeFor } from '@katib/packs'
+import { openLibrary } from './library'
 
 const LANGUAGES = PROJECT_LANGUAGE_CHOICES.map((choice) => choice.label)
 const TYPES = listOfferedProjectTypes().map((type) => type.label)
@@ -108,7 +109,7 @@ test.describe('the New project window, on the desk, by keyboard', () => {
   test('the library\'s New project: the kinds, the first picked, and the Language on the device\'s English; Arabic, then Create, makes an Arabic project', async ({
     page,
   }) => {
-    await page.goto('/')
+    await openLibrary(page)
     const window = await openFromLibrary(page)
     // The kinds, the first picked, with the keyboard on it.
     const kinds = window.getByRole('radio')
@@ -148,7 +149,7 @@ test.describe('the New project window, on the desk, by keyboard', () => {
   test('File ▸ New project… opens the same window on the last choice; the arrows pick the kind and Enter on it makes it in English', async ({
     page,
   }) => {
-    await page.goto('/')
+    await openLibrary(page)
     const first = await openFromLibrary(page)
     await tab(page)
     await typeLanguage(page, first, 'Arabic', 'ar')
@@ -185,7 +186,7 @@ test.describe('the New project window, on the desk, by keyboard', () => {
   })
 
   test('Escape closes the window and makes nothing; the keyboard goes back to New project', async ({ page }) => {
-    await page.goto('/')
+    await openLibrary(page)
     const window = await openFromLibrary(page)
     await tab(page)
     await typeLanguage(page, window, 'Arabic', 'ar')
@@ -199,7 +200,7 @@ test.describe('the New project window, on the desk, by keyboard', () => {
   })
 
   test('after it is made, File ▸ Language and the status bar still change it', async ({ page }) => {
-    await page.goto('/')
+    await openLibrary(page)
     await openFromLibrary(page)
     await page.keyboard.press('Enter')
     await expect(page.locator('.ProseMirror').first()).toBeVisible()
@@ -222,7 +223,7 @@ test.describe('on a device whose first language is Arabic', () => {
 
   test('the window opens on Arabic, and Enter makes an Arabic project', async ({ page }) => {
     expect(await page.evaluate(() => navigator.languages[0])).toMatch(/^ar/)
-    await page.goto('/')
+    await openLibrary(page)
     const window = await openFromLibrary(page)
     await expect(languagePopUp(window)).toHaveValue('ar')
     await page.keyboard.press('Enter')

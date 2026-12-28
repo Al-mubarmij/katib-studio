@@ -16,6 +16,7 @@
  */
 import { expect, type Page } from '@playwright/test'
 import { putRecord } from './libraryLoadHelpers'
+import { openLibrary, reloadInLibrary } from './library'
 
 /** The Cuts tray's key (`shared/persistence/cutsStore.ts`). */
 const CUTS_KEY = 'katib.cuts.v1'
@@ -85,7 +86,7 @@ export interface TwoDocuments {
  * reload. Each document's one section carries `keyword`.
  */
 export async function writeTwoDocumentProject(page: Page, words: TwoDocuments): Promise<void> {
-  await page.goto('/')
+  await openLibrary(page)
   await expect(page.locator('body')).not.toBeEmpty()
   const now = new Date().toISOString()
   const ids = ['doc-two-1', 'doc-two-2'] as const
@@ -112,7 +113,7 @@ export async function writeTwoDocumentProject(page: Page, words: TwoDocuments): 
     sharedMaterials: [],
     metadata: { projectTypeId: 'project.long-video' },
   })
-  await page.reload()
+  await reloadInLibrary(page)
 }
 
 /** What the page throws from now on. Safari also counts a refused request as one: the studio's question

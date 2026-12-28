@@ -10,8 +10,7 @@
  * from a finger held on the row, as the row's menu (§3.3): the row lifted over the dimmed screen
  * and the menu beside it. Move to trash acts at once, and the provider's notice offers Undo,
  * since the project goes to the Trash with its work. A swipe towards the leading edge shows
- * "Move to trash", and a full swipe runs it. The fallback project, which can never go, keeps its
- * row's Move to trash dimmed with its reason and takes no swipe.
+ * "Move to trash", and a full swipe runs it.
  *
  * "Rename…" edits the name in the row, in place, with the keyboard up and its Done key.
  *
@@ -140,7 +139,6 @@ function ProjectRowFrame({ title, facts, rename, renameLabel, onOpen, acts, full
 
 export function PhoneProjectRow({
   row,
-  deleteBlockedReason,
   autoRename = false,
   onOpen,
   onRename,
@@ -159,8 +157,6 @@ export function PhoneProjectRow({
       kind: 'action',
       id: 'project-trash',
       label: 'Move to trash',
-      disabled: deleteBlockedReason !== null,
-      disabledReason: deleteBlockedReason ?? undefined,
       run: onDelete,
     },
   ]
@@ -172,7 +168,7 @@ export function PhoneProjectRow({
       renameLabel="Project name"
       onOpen={onOpen}
       fullSwipe
-      acts={deleteBlockedReason === null ? [{ id: 'trash', label: 'Move to trash', onAct: onDelete, destructive: true }] : []}
+      acts={[{ id: 'trash', label: 'Move to trash', onAct: onDelete, destructive: true }]}
       menuItems={menuItems}
       destructive={['project-trash']}
     />

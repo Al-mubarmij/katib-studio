@@ -17,6 +17,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { extractZip } from './helpers'
 import { ARABIC, documentOf, ENGLISH, bodyOf, fromTheLeft, LANGUAGES, OPENING, PROJECTS, SHOWN, stored, writeProject, type NumeralsLanguage } from './shownNumeralsSeed'
 import { projectSeed, ShareStandIn, STAND_IN_BROWSER } from './shareStandIn'
+import { reloadInLibrary } from './library'
 
 const SHOTS = process.env.VD19_SHOTS
 
@@ -86,7 +87,7 @@ for (const language of LANGUAGES) {
       await expect(dates(page).locator('option:checked')).toHaveText('Gregorian')
       await expect(numerals(page).locator('option:checked')).toHaveText('By the words around')
       await expect.poll(() => stored(page, 'projects', 'numerals-project')).toContain('"numerals":"context"')
-      await page.reload()
+      await reloadInLibrary(page)
       await openCard(page, language)
       await handOff(page)
       await expect(numerals(page).locator('option:checked')).toHaveText('By the words around')

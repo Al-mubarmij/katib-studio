@@ -15,6 +15,7 @@
  */
 import { expect, test, type Page } from '@playwright/test'
 import { focusCanvas, newProject, typeInCanvas } from './helpers'
+import { openLibrary } from './library'
 
 /** How many text nodes a translating browser would rewrite, having rewritten them. */
 const translateThePage = (page: Page): Promise<number> =>
@@ -50,7 +51,7 @@ const translateThePage = (page: Page): Promise<number> =>
 
 test.describe('a translating browser', () => {
   test('is told not to translate the studio, by the three marks browsers read', async ({ page }) => {
-    await page.goto('/')
+    await openLibrary(page)
     const marks = await page.evaluate(() => ({
       attribute: document.documentElement.getAttribute('translate'),
       className: document.documentElement.classList.contains('notranslate'),

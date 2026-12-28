@@ -61,15 +61,8 @@ import {
   shotListRows,
   type Deliverables,
 } from './documentDeliverables'
-import {
-  MARK_HIGHLIGHT_HEX,
-  MARK_HIGHLIGHT_INK_HEX,
-  MARK_TEXT_COLOR_HEX,
-  escapeHtml,
-  runsToHtml,
-  fileNameStem,
-  type ExportedFile,
-} from './export'
+import { MARK_HIGHLIGHT_HEX, MARK_HIGHLIGHT_INK_HEX, MARK_TEXT_COLOR_HEX, escapeHtml, runsToHtml } from './export'
+import { fileNameStem, type ExportedFile } from './exportPresets'
 import { marksOf, textRuns } from './textMarks'
 import {
   bodyParagraphRanges,

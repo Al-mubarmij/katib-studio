@@ -10,6 +10,7 @@ import { mkdirSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import type { MaterialPassageLink, StudioDocument } from '@katib/core'
 import { putRecord } from './libraryLoadHelpers'
+import { openLibrary, reloadInLibrary } from './library'
 
 export const MAHA = {
   en: {
@@ -63,7 +64,7 @@ export function post(language: Language, sectionId = 's1'): Partial<StudioDocume
 /** The project as a writer's own on this device, its recording kept, and its library on the screen. */
 export async function writeOwnProject(page: Page, language: Language): Promise<void> {
   const words = MAHA[language]
-  await page.goto('/')
+  await openLibrary(page)
   await expect(page.locator('body')).not.toBeEmpty()
   const document = (id: string, title: string, sectionId: string, parts: object) => ({
     id, projectId: 'campaign', title, formatId: 'format.long-video', status: 'draft', notes: '', createdAt: NOW, updatedAt: NOW,
@@ -89,7 +90,7 @@ export async function writeOwnProject(page: Page, language: Language): Promise<v
     await new Promise((resolve) => { tx.oncomplete = resolve })
     db.close()
   }, { key: KEY, voice: VOICE })
-  await page.reload()
+  await reloadInLibrary(page)
 }
 
 /** Which of these words anything in this browser still says: its two stores, every row and file. */

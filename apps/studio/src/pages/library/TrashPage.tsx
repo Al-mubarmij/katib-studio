@@ -40,7 +40,7 @@
  * is the orphan the front door's old delete guard was written against (ADR 0049). Restore
  * the project and the document comes back with it.
  */
-import { useMemo, type ComponentType, type ReactNode } from 'react'
+import { useEffect, useMemo, type ComponentType, type ReactNode } from 'react'
 import { useStudio } from '@/features/session/StudioProvider'
 import { EmptyTrash, SharedTrashRetention, TrashCard, type TrashEntry, type TrashRowProps } from './TrashCard'
 import './library.css'
@@ -58,8 +58,8 @@ export interface TrashContents {
   entries: readonly TrashEntry[]
   restore: (entry: TrashEntry) => void
   deleteForever: (entry: TrashEntry) => void
-  /** Everything in it, deleted forever. */
-  empty: () => void
+  /** Everything in it that can be, deleted forever; null while nothing can. */
+  empty: (() => void) | null
   /** It holds a shared project, which the server deletes after 30 days. */
   holdsShared: boolean
 }
@@ -80,19 +80,27 @@ export interface TrashPageProps {
   screen?: (contents: TrashContents) => ReactNode
   /** The owner's shared projects in the Trash (S-12); none when signed out. */
   sharedTrash?: readonly TrashedSharedProject[]
+  /** The notes deleted from the Notebook on the account (ADR 0262). */
+  deletedNotes?: readonly TrashEntry[]
   onRestoreShared?: (sharedId: string) => void
   onDeleteSharedForever?: (sharedId: string) => void
 }
 
-export function TrashPage({ bar, className, row, screen, sharedTrash = [], onRestoreShared, onDeleteSharedForever }: TrashPageProps) {
+const NONE: readonly TrashEntry[] = []
+
+export function TrashPage({ bar, className, row, screen, sharedTrash = [], deletedNotes = NONE, onRestoreShared, onDeleteSharedForever }: TrashPageProps) {
   const {
     trashedDocuments,
     trashedProjects,
     restoreDocument,
+    restoreDeletedDocument,
+    reachHome,
     eraseDocumentPermanently,
     restoreProject,
     eraseProjectPermanently,
   } = useStudio()
+  // The account's Notebook may not have been opened yet, and what was deleted from it is here.
+  useEffect(() => void reachHome(), [reachHome])
 
   /** Everything in Trash, newest first, as one flat list. */
   const entries = useMemo<TrashEntry[]>(() => {
@@ -104,14 +112,16 @@ export function TrashPage({ bar, className, row, screen, sharedTrash = [], onRes
         .filter((document) => !inTrashProjects.has(document.projectId ?? ''))
         .map((document): TrashEntry => ({ kind: 'document', id: document.id, title: document.title, deletedAt: document.deletedAt })),
       ...sharedTrash.map((project): TrashEntry => ({ kind: 'shared', id: project.id, title: project.name, deletedAt: new Date(project.trashedAt).toISOString() })),
+      ...deletedNotes,
     ]
     // One order for every kind — when it was thrown away, most recent first, the same
     // sort both Trash stores already apply within themselves.
     return rows.sort((a, b) => b.deletedAt.localeCompare(a.deletedAt))
-  }, [trashedDocuments, trashedProjects, sharedTrash])
+  }, [trashedDocuments, trashedProjects, sharedTrash, deletedNotes])
 
   const restore = (entry: TrashEntry) => {
     if (entry.kind === 'project') void restoreProject(entry.id)
+    else if (entry.onAccount) void restoreDeletedDocument(entry.id)
     else if (entry.kind === 'document') void restoreDocument(entry.id)
     else onRestoreShared?.(entry.id)
   }
@@ -121,8 +131,9 @@ export function TrashPage({ bar, className, row, screen, sharedTrash = [], onRes
     else onDeleteSharedForever?.(entry.id)
   }
 
-  const empty = () => entries.forEach(deleteForever)
-  if (screen) return screen({ entries, restore, deleteForever, empty, holdsShared: sharedTrash.length > 0 })
+  const goes = entries.filter((entry) => !entry.onAccount)
+  const empty = () => goes.forEach(deleteForever)
+  if (screen) return screen({ entries, restore, deleteForever, empty: goes.length > 0 ? empty : null, holdsShared: sharedTrash.length > 0 })
 
   return (
     <main className={className ? `library ${className}` : 'library'}>
@@ -134,10 +145,10 @@ export function TrashPage({ bar, className, row, screen, sharedTrash = [], onRes
         ) : (
           <>
             {sharedTrash.length > 0 && <SharedTrashRetention />}
-            <EmptyTrash onEmpty={empty} />
+            {goes.length > 0 ? <EmptyTrash onEmpty={empty} /> : null}
             <ul className="doc-list">
               {entries.map((entry) => (
-                <TrashCard key={`${entry.kind}-${entry.id}`} entry={entry} row={row} onRestore={() => restore(entry)} onDeleteForever={() => deleteForever(entry)} />
+                <TrashCard key={`${entry.kind}-${entry.id}`} entry={entry} row={row} onRestore={() => restore(entry)} onDeleteForever={entry.onAccount ? undefined : () => deleteForever(entry)} />
               ))}
             </ul>
           </>

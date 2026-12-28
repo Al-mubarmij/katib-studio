@@ -26,22 +26,6 @@ const RENAME_SHORTCUT = formatShortcut('F2')
 
 export interface ProjectRowProps {
   row: ProjectRowModel
-  /**
-   * Why this project cannot be moved to the Trash, or null when it can be.
-   *
-   * It was `canDelete: boolean`, and the button simply VANISHED when it was false —
-   * against ADR 0047's law that a control which does not apply is greyed and says why,
-   * never hidden. The rule survives the move into the ⋯ menu: the Move to trash row stays
-   * in the menu, greyed (`aria-disabled`), carrying this sentence as its reason.
-   *
-   * A sentence rather than a flag, because there used to be three genuinely different
-   * reasons. Since ADR 0141 there is ONE — the fallback project, which can never go.
-   * The other two (live documents, documents in Trash) described a studio in which
-   * deleting a project was permanent; Delete now moves the project to Trash with its
-   * work, so a project holding anything is deletable and this row is live for it. The
-   * sentence shape stays: a second reason is a data change here, not a rewrite.
-   */
-  deleteBlockedReason: string | null
   /** Open for editing the moment it appears (a project the writer just made). */
   autoRename?: boolean
   /** Go INSIDE the project and land on its first document (ADR 0023). */
@@ -217,7 +201,6 @@ export function CardMenu({ title, items, ref }: { title: string; items: MenuBarI
  */
 export function ProjectRow({
   row,
-  deleteBlockedReason,
   autoRename = false,
   onOpen,
   onRename,
@@ -269,8 +252,6 @@ export function ProjectRow({
       kind: 'action',
       id: 'project-trash',
       label: 'Move to trash',
-      disabled: deleteBlockedReason !== null,
-      disabledReason: deleteBlockedReason ?? undefined,
       run: onDelete,
     },
   ]

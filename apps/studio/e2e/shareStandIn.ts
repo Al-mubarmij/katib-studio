@@ -18,10 +18,10 @@
  */
 import type { BrowserContext, Route, WebSocketRoute } from '@playwright/test'
 import type { DatabaseSync as Database } from 'node:sqlite'
-import type { DocTakes, StudioDocument } from '@katib/core'
+import { HOME_CREATE_KEY, type DocTakes, type StudioDocument } from '@katib/core'
 import { canvasSchema, PARAGRAPH_BREAK } from '@katib/core/canvasSchema'
 import { buildProjectSeed, may, SHARED_PROJECT_PROTOCOL } from '@katib/core/sharedProject'
-import { admitToProject, handleProjectRequest, PROJECT_HEADERS, type ProjectRoomNamespace } from '../../share/src/projectRoutes'
+import { admitToProject, handleProjectRequest, keyedProjectId, PROJECT_HEADERS, type ProjectRoomNamespace } from '../../share/src/projectRoutes'
 import { handleRoomCatchUpRequest } from '../../share/src/catchUpRoutes'
 import { handleRoomDeleteRequest } from '../../share/src/deletedMaterialRoutes'
 import { handleRoomHistoryRequest } from '../../share/src/historyRoutes'
@@ -89,7 +89,9 @@ export class ShareStandIn {
   private readonly studio: string
   private ids = 0
   /** Each project's id by its sender and create key, as the Worker makes it once (ACCT-3). */
-  private readonly projectIds = idsByCreateKey(() => `shared-${(this.ids += 1)}`)
+  private readonly mintedIds = idsByCreateKey(() => `shared-${(this.ids += 1)}`)
+  /** The Notebook's is worked out from its one key, as every studio works it out too (ADR 0262). */
+  private readonly projectIds = (userId: string, createKey: string) => (createKey === HOME_CREATE_KEY ? keyedProjectId : this.mintedIds)(userId, createKey)
   private closed = false
   /** Browsers the server cannot be reached from: their requests fail as a network does, and
    *  their sockets are closed and refused (`cut`). */

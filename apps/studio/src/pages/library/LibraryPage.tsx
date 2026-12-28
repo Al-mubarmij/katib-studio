@@ -33,18 +33,14 @@
 import { Suspense, lazy, startTransition, useEffect, useMemo, useRef, useState, type ComponentType } from 'react'
 import { createPortal } from 'react-dom'
 import {
-  isDefaultProject,
   projectIdOf,
   projectTypeIdOf,
-  searchDocuments,
   type Project,
-  type SearchHit,
 } from '@katib/core'
 import { projectTypeFor } from '@katib/packs'
 import { autoDir } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
-import { DEFAULT_PROJECT_KEPT_WHY } from '@/shared/commandFacts'
-import { CloseIcon, KatibSymbolIcon, PlusIcon, SearchIcon, TrashIcon } from '@/shared/icons'
+import { ChevronRightIcon, CloseIcon, KatibSymbolIcon, NotebookIcon, PlusIcon, SearchIcon, TrashIcon } from '@/shared/icons'
 import type { LibraryMenus } from '@/pages/phone/localActs'
 import { AccountCorner } from '@/features/account/react/AccountCorner'
 import { useAccountContext } from '@/features/account/react/AccountContext'
@@ -63,7 +59,9 @@ import type { UnsyncedProject } from '@/pages/share/OfflineChangesWindow'
 import { OfflineChangesBanner } from './OfflineChangesBanner'
 import { cardFacts, frontDoorProjects, libraryEntries, offerableProjects } from './projectsView'
 import { useCopiesHere } from './useCopiesHere'
+import { isHomeListing, useHome } from './useHome'
 import { useOfferedFormats } from './useOfferedFormats'
+import { useWritingSearch } from './useWritingSearch'
 import './library.css'
 
 // The phone's library (ADR 0247 point 4), its own chunk: fetched only under 600px, so the
@@ -88,11 +86,6 @@ const SearchResults = lazy(() => import('./SearchResults').then((m) => ({ defaul
  *  on screen until it has arrived (the Trash card's press is a transition), so the fetch is never
  *  seen. */
 const TrashPage = lazy(() => import('./TrashPage').then((m) => ({ default: m.TrashPage })))
-
-/** Wait for a pause in typing before hitting the search index. */
-const SEARCH_DEBOUNCE_MS = 250
-/** Below this, there isn't enough of a query to search on — show the normal library. */
-const SEARCH_MIN_CHARS = 2
 
 /**
  * What the Trash card says it holds. "Empty" rather than "0 items" for the same reason
@@ -161,11 +154,12 @@ export function LibraryPage({ onShare, onReviewOfflineChanges, menus }: LibraryP
     trashedDocuments,
     loadingLibrary,
     openDocument,
-    searchLibrary,
     projects,
     activeProject,
     openNewProjectWindow,
     openProject,
+    openHome,
+    signedIn,
     renameProject,
     deleteProject,
     duplicateProject,
@@ -206,72 +200,15 @@ export function LibraryPage({ onShare, onReviewOfflineChanges, menus }: LibraryP
   // below is unchanged. Compact is the studio's one width source (ADR 0247 point 8).
   const phone = useCompactShell()
 
-  const [searchInput, setSearchInput] = useState('')
-  const [searchResults, setSearchResults] = useState<SearchHit[] | null>(null)
-  /** Why the search found nothing, said in the results' status line (ADR 0237 C-4), or null. */
-  const [searchFailure, setSearchFailure] = useState<string | null>(null)
-  const [isSearching, setIsSearching] = useState(false)
-  // Tags each search dispatch so a slow, stale response can never clobber a
-  // faster, newer one that already landed.
-  const latestSearchId = useRef(0)
-
-  const trimmedQuery = searchInput.trim()
-  const isSearchActive = trimmedQuery.length >= SEARCH_MIN_CHARS
-
-  // The shared projects' documents, as this device's copies hold them (S-12): a hit in one of them
-  // opens through the server, at that document (S-6b). Read with each search, for the person
-  // signed in; `searchedShared` maps each such document to its project on the server.
-  const searchPerson = useRef<string | null>(null)
-  const searchedShared = useRef(new Map<string, string>())
-  // The results are a live query too (`storeChanges.ts`): while they show, a document written
-  // here or in another tab, or a copy of a project on the account, searches again, quietly.
-  const [writingChanged, setWritingChanged] = useState(0)
-  useEffect(() => {
-    if (!isSearchActive) return
-    return storage.changes.watch((change) => {
-      if (change.store === 'documents' || change.store === 'sharedCopies') setWritingChanged((count) => count + 1)
-    })
-  }, [isSearchActive, storage])
-  const searchedFor = useRef('')
-  useEffect(() => {
-    if (trimmedQuery.length < SEARCH_MIN_CHARS) {
-      searchedFor.current = ''
-      setIsSearching(false)
-      setSearchResults(null)
-      setSearchFailure(null)
-      return
-    }
-
-    // A new query says it is searching; the same one searched again keeps its results meanwhile.
-    if (searchedFor.current !== trimmedQuery) setIsSearching(true)
-    searchedFor.current = trimmedQuery
-    const timerId = window.setTimeout(() => {
-      const searchId = ++latestSearchId.current
-      const personId = searchPerson.current
-      void Promise.all([
-        searchLibrary(trimmedQuery),
-        personId === null ? Promise.resolve([]) : storage.live.copiedDocuments(personId).catch(() => []),
-      ]).then(([{ hits, failure }, copied]) => {
-        if (searchId !== latestSearchId.current) return // a newer query already superseded this one
-        setSearchFailure(failure)
-        const found = new Set(hits.map((hit) => hit.docId))
-        const shared = copied.filter(({ document }) => !found.has(document.id))
-        searchedShared.current = new Map(shared.map(({ sharedId, document }) => [document.id, sharedId]))
-        setSearchResults([...hits, ...searchDocuments(shared.map(({ document }) => document), trimmedQuery)])
-        setIsSearching(false)
-      })
-    }, SEARCH_DEBOUNCE_MS)
-
-    return () => window.clearTimeout(timerId)
-  }, [trimmedQuery, searchLibrary, storage, writingChanged])
+  // THE SEARCH over all the writer's work, the Library's and the Notebook's one (`useWritingSearch`).
+  const { input: searchInput, setInput: setSearchInput, query: trimmedQuery, active: isSearchActive, hits: searchResults, failure: searchFailure, searching: isSearching, sharedIdOf: searchedIn } = useWritingSearch()
 
   // The results of this screen's acts (create, import, download, delete, and whatever the
   // ⌘K palette reaches) show in the studio's one toast, which the provider mounts above
   // every page (C-027; ADR 0237 C-4).
 
   // Every project the studio holds, most recently worked on first, each with its
-  // production kind, what it holds and when it was last written in. The empty fallback
-  // project is left out until it holds something — `projectIsWorthShowing`, unchanged.
+  // production kind, what it holds and when it was last written in. The Notebook stands above them.
   const rows = useMemo(
     () =>
       frontDoorProjects(projects, documents, (project) =>
@@ -302,14 +239,23 @@ export function LibraryPage({ onShare, onReviewOfflineChanges, menus }: LibraryP
   }, [room, storage.viewState, showNotice])
   const person = account.status.kind === 'signed-in' ? account.status.person : null
   const myId = person?.id ?? null
-  searchPerson.current = myId
   // THIS DEVICE'S COPIES (S-12, ACCT-6), read live (`useCopiesHere`): each card's type when the
   // list names none, what each project holds for its card's facts (ACCT-3), the work waiting in
   // each, and, with no connection, the cards themselves, as the list last named them: each opens
   // and edits from its copy (`working-offline-on-a-shared-item.md`).
   const copiesHere = useCopiesHere(storage.sharedCopies, myId)
   const copyListings = useMemo(() => [...copiesHere.values()].flatMap((copy) => (copy.listing ? [copy.listing] : [])), [copiesHere])
-  const listings = serverListings ?? (account.offline ? copyListings : null)
+  const allListings = serverListings ?? (account.offline ? copyListings : null)
+  const listings = useMemo(() => allListings?.filter((listing) => !isHomeListing(listing)) ?? null, [allListings])
+  const home = useHome(allListings, copiesHere)
+  // Pressed while it is not known yet who is signed in, it opens once it is: the notes may be the account's.
+  const [toHome, setToHome] = useState(false)
+  const known = account.known && signedIn === (account.status.kind === 'signed-in')
+  useEffect(() => {
+    if (!toHome || !known) return
+    setToHome(false)
+    void openHome()
+  }, [toHome, known, openHome])
   const [sharedWithMeOnly, setSharedWithMeOnly] = useState(false)
   const allEntries = useMemo(
     () => libraryEntries(rows, accountsShown ? { listings, myId } : null, sharedWithMeOnly && listings !== null),
@@ -391,7 +337,7 @@ export function LibraryPage({ onShare, onReviewOfflineChanges, menus }: LibraryP
   const openHit = (documentId: string) => {
     const summary = documents.find((document) => document.id === documentId)
     const project = summary ? projects.find((candidate) => candidate.id === projectIdOf(summary)) : undefined
-    const sharedId = project?.sharedId ?? searchedShared.current.get(documentId)
+    const sharedId = project?.sharedId ?? searchedIn(documentId)
     if (accountsShown && sharedId !== undefined) openSharedProject(sharedId, documentId)
     else void openDocument(documentId)
   }
@@ -425,7 +371,7 @@ export function LibraryPage({ onShare, onReviewOfflineChanges, menus }: LibraryP
   const importDefaultProjectId = useMemo(() => {
     const here = activeProject?.id
     if (here && importDestinations.some((project) => project.id === here)) return here
-    return importDestinations.find((project) => !isDefaultProject(project.id))?.id ?? null
+    return importDestinations[0]?.id ?? null
   }, [importDestinations, activeProject])
 
   /**
@@ -455,23 +401,9 @@ export function LibraryPage({ onShare, onReviewOfflineChanges, menus }: LibraryP
     const loose = trashedDocuments.filter(
       (document) => !inTrashProjects.has(document.projectId ?? ''),
     ).length
-    return trashedProjects.length + loose + sharedTrash.length
-  }, [trashedDocuments, trashedProjects, sharedTrash])
+    return trashedProjects.length + loose + sharedTrash.length + home.deleted.length
+  }, [trashedDocuments, trashedProjects, sharedTrash, home.deleted])
 
-  /**
-   * Why a project cannot be deleted, or null when it can be (ADR 0047 — the row is
-   * always rendered and says why it is greyed, rather than vanishing).
-   *
-   * There is exactly ONE reason left. Until ADR 0141 there were three, and the other two
-   * — live documents, and documents sitting in Trash — were not really reasons at all:
-   * they described a studio in which deleting a project was PERMANENT, so a project
-   * holding anything had to be refused. Delete now moves the project to Trash with its
-   * work, so there is nothing left to protect against, and the writer who wants a real
-   * project gone can finally have it gone. The default project stays, because there is
-   * nowhere for the writing inside it to go.
-   */
-  const deleteBlockedReason = (project: Project): string | null =>
-    isDefaultProject(project.id) ? DEFAULT_PROJECT_KEPT_WHY : null
   // A shared project's acts, from its card (S-12): the same ones the Share dialog runs.
   const actions = useSharedProjectActions()
   const thenReread = (done: Promise<boolean>) =>
@@ -504,7 +436,7 @@ export function LibraryPage({ onShare, onReviewOfflineChanges, menus }: LibraryP
 
   // Nothing written yet means nothing to search, so the field is not offered. A shared project's
   // writing counts (S-12): it is searched in this device's copy of it.
-  const hasWriting = !loadingLibrary && (documents.length > 0 || (listings?.length ?? 0) > 0)
+  const hasWriting = !loadingLibrary && (documents.length > 0 || (allListings?.length ?? 0) > 0)
 
   // THE LAUNCHER'S "NEW" CONTROL (§G16; owner register row 35). Every surveyed card-grid
   // launcher puts "new" in a FIXED corner/header control, never a tile inside the grid,
@@ -568,7 +500,7 @@ export function LibraryPage({ onShare, onReviewOfflineChanges, menus }: LibraryP
       <Suspense fallback={null}>
         <SearchResults
           query={trimmedQuery}
-          hits={searchResults ?? []}
+          hits={searchResults}
           failure={searchFailure}
           isSearching={isSearching}
           onOpen={openHit}
@@ -609,7 +541,6 @@ export function LibraryPage({ onShare, onReviewOfflineChanges, menus }: LibraryP
           <Row
             key={project.id}
             row={entry.row}
-            deleteBlockedReason={deleteBlockedReason(project)}
             autoRename={project.id === justCreatedProjectId}
             onOpen={() => openEntry(project)}
             onRename={(title) => void renameProject(project.id, title)}
@@ -657,6 +588,7 @@ export function LibraryPage({ onShare, onReviewOfflineChanges, menus }: LibraryP
   const showsTrash = rows.length > 0 || trashCount > 0
   const trashProps = {
     sharedTrash,
+    deletedNotes: home.deleted,
     onRestoreShared: (sharedId: string) => thenReread(actions.restore(sharedId)),
     onDeleteSharedForever: (sharedId: string) => thenReread(actions.deleteForever(sharedId)),
   }
@@ -683,10 +615,11 @@ export function LibraryPage({ onShare, onReviewOfflineChanges, menus }: LibraryP
         <PhoneLibrary
           {...{ menus, offlineBanner, listStatus, listRows, showsTrash, showTrash, setShowTrash, trashProps }}
           onThisDevice={onThisDevice.length > 0 ? (Row, Shared) => listRows(Row, Shared, onThisDevice) : null}
+          home={home.facts}
           search={hasWriting ? { value: searchInput, onChange: setSearchInput } : null}
           results={
             isSearchActive
-              ? { query: trimmedQuery, hits: searchResults ?? [], failure: searchFailure, searching: isSearching, onOpen: openHit, projectOf: projectNameOf }
+              ? { query: trimmedQuery, hits: searchResults, failure: searchFailure, searching: isSearching, onOpen: openHit, projectOf: projectNameOf }
               : null
           }
           sharedFilter={listings !== null ? { on: sharedWithMeOnly, toggle: () => setSharedWithMeOnly((on) => !on) } : null}
@@ -789,6 +722,22 @@ export function LibraryPage({ onShare, onReviewOfflineChanges, menus }: LibraryP
         searchSection
       ) : (
         <>
+          {/* THE NOTEBOOK, above the projects (ADR 0262): the Trash's own card, first on the page. */}
+          <section className="library__section library__home">
+            <button type="button" className="library-entry" onClick={() => setToHome(true)} aria-label={home.facts ? `Notebook, ${home.facts}` : 'Notebook'}>
+              <span className="library-entry__glyph library__home-glyph" aria-hidden="true">
+                <NotebookIcon size={20} />
+              </span>
+              <span className="library__home-words">
+                <span className="w-subject library-entry__name">Notebook</span>
+                {home.facts ? <span className="w-meta">{home.facts}</span> : null}
+              </span>
+              <span className="library-entry__count" aria-hidden="true">
+                <ChevronRightIcon size={16} />
+              </span>
+            </button>
+          </section>
+
           <section className="library__section">
             {projectsHead}
 
@@ -829,18 +778,18 @@ export function LibraryPage({ onShare, onReviewOfflineChanges, menus }: LibraryP
             <section className="library__section library__trash">
               <button
                 type="button"
-                className="trash-card"
+                className="library-entry trash-card"
                 onClick={() => startTransition(() => setShowTrash(true))}
                 aria-label={`Trash, ${trashCountLabel(trashCount)}`}
               >
-                <span className="trash-card__glyph" aria-hidden="true">
+                <span className="library-entry__glyph" aria-hidden="true">
                   <TrashIcon size={18} />
                 </span>
-                <span className="w-subject trash-card__name">Trash</span>
+                <span className="w-subject library-entry__name">Trash</span>
                 {/* A plain counted fact, never a badge or a coloured dot (ADR 0004) —
                     and it says "Empty" rather than "0", which is the honest reading
                     of a bin with nothing in it. */}
-                <span className="w-meta trash-card__count">{trashCountLabel(trashCount)}</span>
+                <span className="w-meta library-entry__count">{trashCountLabel(trashCount)}</span>
               </button>
             </section>
           )}

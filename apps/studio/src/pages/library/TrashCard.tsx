@@ -48,6 +48,9 @@ export interface TrashEntry {
   title: string
   /** ISO time it went to the Trash; empty for a record written before the field existed. */
   deletedAt: string
+  /** A note deleted from the Notebook on the account, which keeps it: it can be put back and not
+   *  deleted forever, as any document of a project there. */
+  onAccount?: boolean
 }
 
 interface TrashCardProps {

@@ -10,6 +10,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { answer, CAME, COUNT, countedShort, LANGUAGES, newCount, shot, SHORT, storedDocuments, writeFromIt } from './countSeed'
 import { extractZip, newProject } from './helpers'
+import { openLibrary } from './library'
 
 test.use({ viewport: { width: 1440, height: 900 }, serviceWorkers: 'block' })
 
@@ -103,7 +104,7 @@ for (const language of LANGUAGES) {
     await sheet.close()
 
     // One project, of the new kind.
-    await page.goto('/')
+    await openLibrary(page)
     await expect(page.locator('.project-card')).toHaveCount(1)
     await expect(page.locator('.project-card')).toContainText('YouTube video')
   })
@@ -137,7 +138,7 @@ for (const language of LANGUAGES) {
     await fresh.addInitScript(() => {
       delete (globalThis as unknown as Record<string, unknown>).showOpenFilePicker
     })
-    await fresh.goto('/')
+    await openLibrary(fresh)
     await fresh.getByRole('button', { name: /Add a Project Copy/ }).click()
     const input = fresh.locator('input[type="file"][accept=".ktb"]')
     await input.waitFor({ state: 'attached' })
@@ -146,7 +147,7 @@ for (const language of LANGUAGES) {
     expect(await kept(fresh)).toEqual(was)
     await elsewhere.close()
 
-    await page.goto('/')
+    await openLibrary(page)
     await page.locator('.project-card').hover()
     await page.getByRole('button', { name: /^More actions for/ }).press('Enter')
     await page.getByRole('menuitem', { name: 'Duplicate', exact: true }).press('Enter')
@@ -174,7 +175,7 @@ for (const language of LANGUAGES) {
   test(`${language}: a count beside a video goes into its script, and into another project`, async ({ page }) => {
     test.setTimeout(120_000)
     page.setDefaultTimeout(15_000)
-    await page.goto('/')
+    await openLibrary(page)
     await page.getByRole('button', { name: 'New project' }).click()
     const kinds = page.getByRole('dialog', { name: 'New project' })
     await kinds.getByRole('radio', { name: 'Podcast' }).check()

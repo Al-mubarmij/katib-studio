@@ -80,6 +80,8 @@ import { useSourceNeeds } from '../useSourceNeeds'
  * export re-maps to a default for `React.lazy`, the shape the app shell already ships
  * (`research/code-splitting-and-bundle-budgets.md` §2).
  */
+// The "@" and "/" menus, with the first of either character that opens one (ADR 0129, 2026-12-28).
+const AtMenu = lazy(() => import('./AtMenu').then((m) => ({ default: m.AtMenu })))
 const OutlineView = lazy(() => import('../readLenses').then((m) => ({ default: m.OutlineView })))
 const ReelsLens = lazy(() => import('../readLenses').then((m) => ({ default: m.ReelsLens })))
 const TeleprompterLens = lazy(() =>
@@ -122,7 +124,6 @@ import {
   type ParagraphChange,
   type ParagraphState,
 } from './useProseCanvas'
-import { AtMenu } from './AtMenu'
 import { type AtMenuBox } from './atTrigger'
 import { FormattingToolbar, type KeyboardBar, type KeyboardFormatSheet } from './FormattingToolbar'
 import { swatchToApply, type SwatchMemory } from './swatches'
@@ -515,6 +516,7 @@ export function ProseCanvas({
     applyDocumentOperation,
     projectLanguage,
     activeProject,
+    freshNote,
   } = useStudio()
   const contentLanguage = projectLanguage.language
 
@@ -890,6 +892,8 @@ export function ProseCanvas({
    */
   const atMenuBox = useRef<AtMenuBox>({ onKey: null, onEntryCommit: null })
   const [atMenuOpen, setAtMenuOpen] = useState<AtMenuOpen | null>(null)
+  const [atMenuAsked, setAtMenuAsked] = useState(false)
+  if (atMenuOpen && !atMenuAsked) setAtMenuAsked(true)
 
   // The entry's commit callback rides the same box the navigation keys do (unit 2):
   // the plugin calls it after taking its ghost out of the writing, and the shell's
@@ -963,7 +967,9 @@ export function ProseCanvas({
     // not what is on screen, in which case there is nothing to land in yet.
     // Not on a phone, where a document opens to be read, as Notes, Pages and Docs open one:
     // iOS raises no keyboard for a focus nobody tapped (`phone-keyboard-findings.md` §4.7).
-    autoFocus: !manuscriptHidden && !phone,
+    // A note just started is opened to be written in, and its press brought the keyboard (ADR 0262).
+    autoFocus: !manuscriptHidden && (!phone || freshNote() === source?.id),
+    oneField: activeFormat?.drawnBy !== undefined,
     registerSection,
     chrome,
     // ⌘Z reaches the canvas through the studio, not through a key bound in here, so
@@ -1267,7 +1273,8 @@ export function ProseCanvas({
           component itself, so nothing about the manuscript's own layout has to make room
           for it. It renders only when the shell handed rows down and only over live
           writing: under a read lens or a project view there is no caret to hang from. */}
-      {(atMenu || slashMenu) && !lensOn && !manuscriptHidden ? (
+      {(atMenu || slashMenu) && atMenuAsked && !lensOn && !manuscriptHidden ? (
+        <Suspense fallback={null}>
         <AtMenu
           open={atMenuOpen}
           // WHICH contents by WHICH character (ADR 0145 + row-51 addendum): `@` is the
@@ -1285,6 +1292,7 @@ export function ProseCanvas({
           onEntry={(item) => enterAtEntry(item.id)}
           onDismiss={leaveAtMenu}
         />
+        </Suspense>
       ) : null}
       {/* Not a control: this places the caret when the writer clicks the page's empty
           margin, resolved by ProseMirror itself (ADR 0028's smooth-page contract). The
@@ -1323,7 +1331,7 @@ export function ProseCanvas({
               there would fight it for control. Reuses `.w-visually-hidden`
               (`packages/ui/src/base.css`), the same technique `CharacterCount.tsx`'s
               live region uses, rather than a second copy (ADR 0046). */}
-          <h1 className="w-visually-hidden">{activeDocument?.title.trim() || 'Untitled'}</h1>
+          <h1 className="w-visually-hidden">{activeDocument?.title.trim() || (activeFormat?.drawnBy ? 'New note' : 'Untitled')}</h1>
 
           {/* The editor is HIDDEN, not unmounted, while a read lens is up: it keeps the
               writer's cursor and its undo history, so coming back from the Outline lands you
@@ -1399,7 +1407,7 @@ export function ProseCanvas({
             </Suspense>
           ) : null}
 
-          {!lensOn && (
+          {!lensOn && activeFormat?.drawnBy === undefined && (
             <button type="button" className="ed-add-section" dir={lineDirection} {...edits.press(() => addSectionHere())}>
               <span className="ed-add-section-icon" aria-hidden="true">
                 <PlusIcon />

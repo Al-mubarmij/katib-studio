@@ -7,6 +7,7 @@
  */
 import { expect, type Locator, type Page } from '@playwright/test'
 import { putRecord } from './libraryLoadHelpers'
+import { openLibrary, reloadInLibrary } from './library'
 
 export type Language = 'en' | 'ar'
 
@@ -36,7 +37,7 @@ export const sectionsOf = (language: Language) => [
 export const materials = Object.values(SOURCES).map(({ id, title, body }) => ({ id, title, body, sources: [] }))
 
 export async function openDragProject(page: Page, language: Language): Promise<void> {
-  await page.goto('/')
+  await openLibrary(page)
   await expect(page.locator('body')).not.toBeEmpty()
   await putRecord(page, 'documents', {
     id: 'drag-one', projectId: 'drag-project', title: TITLES[language].project, formatId: 'format.long-video', status: 'draft', notes: '', createdAt: NOW, updatedAt: NOW,
@@ -46,7 +47,7 @@ export async function openDragProject(page: Page, language: Language): Promise<v
     id: 'drag-project', title: TITLES[language].project, createdAt: NOW, updatedAt: NOW, documentIds: ['drag-one'], sharedMaterials: [],
     metadata: { projectTypeId: 'project.long-video', ...(language === 'ar' ? { language: 'ar' } : {}) },
   })
-  await page.reload()
+  await reloadInLibrary(page)
   await page.locator('.project-card', { hasText: TITLES[language].project }).locator('.project-open').click()
   await expect(page.locator('.ProseMirror').first()).toBeVisible()
 }

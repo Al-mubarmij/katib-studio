@@ -9,9 +9,9 @@
  * chevron in the accent inside a 48×48 target, named with the whole sentence, "Back to
  * [previous title]" (HIG Toolbars, "Use the standard Back and Close buttons"; no word "Back"
  * on screen). The Library, the root, has none. The title is the screen's name, isolated in its
- * own direction (a `<bdi>` inside a line that keeps the bar's): an Arabic title sits in the
- * same leading place and reads right to left inside its run, so it never drifts to the icons'
- * side (mock 46; a block that took the text's own direction drifted there). The
+ * own direction (a line no wider than its words): an Arabic title sits in the same leading
+ * place and reads right to left, so it never drifts to the icons' side (mock 46), and one too
+ * long for the bar is cut at its end, on its left. The
  * second line (13, the secondary ink) holds the screen's state words ("View only",
  * "Commenting", "Offline", "Unsaved changes"), joined by the caller; the two lines share the
  * 48px.
@@ -125,9 +125,7 @@ export function TopBar({
       {lead}
       {titleField ?? (
         <h1 className={cn('phone-bar__title', subtitle && 'phone-bar__title--two-lines')}>
-          <span className="phone-bar__title-line">
-            <Bidi>{title}</Bidi>
-          </span>
+          <Bidi className="phone-bar__title-line">{title}</Bidi>
           {subtitle ? <span className="phone-bar__state">{factsLine(subtitle)}</span> : null}
         </h1>
       )}

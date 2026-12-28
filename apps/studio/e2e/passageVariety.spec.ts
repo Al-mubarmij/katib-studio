@@ -18,6 +18,7 @@ import { extractZip } from './helpers'
 import { EGYPTIAN, IN_EGYPTIAN, LANGUAGES, NOTHING, PASSAGES, STANDARD, UNCHECKED, WORD, bodyOf, said, writePassages, type VarietyLanguage } from './passageVarietySeed'
 import { VOICES, caretBefore, endStretch, lastSaid, placeEngine, said as spoken } from './readAloudEngine'
 import { projectSeed, ShareStandIn, STAND_IN_BROWSER } from './shareStandIn'
+import { reloadInLibrary } from './library'
 
 const SHOTS = process.env.VD18_SHOTS
 
@@ -111,7 +112,7 @@ for (const language of LANGUAGES) {
       await doNotCheck(page)
       await expect(about(page, WORD)).toHaveCount(1)
       await save(page)
-      await page.reload()
+      await reloadInLibrary(page)
       await openCard(page, language)
       expect(await said(page)).toEqual([UNCHECKED, NOTHING, UNCHECKED])
       await review(page)
@@ -281,7 +282,7 @@ test('in a shared project the other person has it, and both go on writing', asyn
   // Mine is mine to undo, and leaves theirs.
   await undo(mine)
   await expect.poll(() => said(theirs)).toEqual([NOTHING, UNCHECKED, NOTHING])
-  await mine.reload()
+  await reloadInLibrary(mine)
   await expect(writing(mine)).toContainText('هناك')
   expect(await said(mine)).toEqual([NOTHING, UNCHECKED, NOTHING])
   await shot(theirs, 'shared')

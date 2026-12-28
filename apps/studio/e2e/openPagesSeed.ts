@@ -5,6 +5,7 @@
  */
 import { expect, type Page } from '@playwright/test'
 import { putRecord } from './libraryLoadHelpers'
+import { openLibrary, reloadInLibrary } from './library'
 
 const NOW = '2026-10-01T09:00:00.000Z'
 export const LANGUAGES = ['en', 'ar'] as const
@@ -18,7 +19,7 @@ const part = (id: string, title: string, body: string, role: string) => ({ id, t
 
 export async function writeCampaign(page: Page, language: CampaignLanguage, instead: { proposition?: string } = {}): Promise<void> {
   const words = { ...CAMPAIGN[language], ...instead }
-  await page.goto('/')
+  await openLibrary(page)
   await expect(page.locator('body')).not.toBeEmpty()
   const document = (id: string, title: string, formatId: string, sections: unknown[]) =>
     putRecord(page, 'documents', { id, projectId: 'open-pages', title, formatId, status: 'draft', notes: '', createdAt: NOW, updatedAt: NOW, sections })
@@ -28,7 +29,7 @@ export async function writeCampaign(page: Page, language: CampaignLanguage, inst
     id: 'open-pages', title: words.project, createdAt: NOW, updatedAt: NOW, documentIds: ['message', ...words.emails.map((_, i) => `email-${i}`)], sharedMaterials: [],
     metadata: { projectTypeId: 'project.campaign', nameChosen: true, ...(language === 'ar' ? { language: 'ar' } : {}) },
   })
-  await page.reload()
+  await reloadInLibrary(page)
 }
 
 /** The words the store holds for each document, by its title. */

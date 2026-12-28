@@ -15,6 +15,7 @@ import { extractZip } from './helpers'
 import { act, box, card, DAY, dayRecords, LANGUAGES, later, makeLink, newPages, openCalendar, openPost, OPENING, openSending, post, postRow, reader, sending, shot, sideways, treeRow, violations, writer } from './postingSheetHelpers'
 import { manuscript } from './rolesSeed'
 import { ShareStandIn, STAND_IN_BROWSER } from './shareStandIn'
+import { reloadInLibrary } from './library'
 
 test.use({ viewport: { width: 1440, height: 900 }, serviceWorkers: 'block' })
 const MINUTE = 60_000
@@ -62,7 +63,7 @@ for (const language of LANGUAGES) {
     await expect(post(page, 'open').locator('.said')).not.toContainText(w.waits)
     expect(await violations(page)).toEqual([])
     // Kept on this phone, and Back goes to the days.
-    await page.reload()
+    await reloadInLibrary(page)
     await expect(act(page, 'open', w.undo)).toBeVisible()
     await post(page, 'open').locator('.top a').click()
     await expect(postRow(page, 'open').locator('.state')).toHaveText(w.published)
@@ -124,7 +125,7 @@ for (const language of LANGUAGES) {
     await expect(card(hala, w.open.title)).toContainText('Published')
     // Closed without saving, it comes again.
     hala.on('dialog', (dialog) => void dialog.accept())
-    await hala.reload()
+    await reloadInLibrary(hala)
     await hala.locator('.project-card').locator('.project-open').click()
     await expect(hala.locator('.ProseMirror').first()).toBeVisible()
     await expect(hala.getByText(/“.*” is published\./)).toBeVisible({ timeout: 30_000 })

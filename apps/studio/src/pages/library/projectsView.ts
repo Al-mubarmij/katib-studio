@@ -12,7 +12,7 @@
  * Everything here is plain, honest text (ADR 0004): counts are words, never a badge,
  * a pill or a coloured dot.
  */
-import { groupDocumentsByProject, projectIsWorthShowing, type Project } from '@katib/core'
+import { groupDocumentsByProject, isHomeProject, type Project } from '@katib/core'
 
 /**
  * What a project row says about how much is in it.
@@ -105,17 +105,11 @@ function heldBy(
  * The projects a surface may OFFER as a place to put work, most recently worked on
  * first — the same set and the same order the front door lists, without the row model.
  *
- * `projectIsWorthShowing` (core) is the one answer to "is this a shelf the writer made",
- * so the fallback project appears here only while it actually holds documents, and
- * disappears again the moment its last document is moved out or deleted. That is what
- * makes the retirement honest rather than silent (ADR 0049 §2): nothing on disk is
- * rewritten and nothing is hidden while it still holds the writer's work — but the
- * fallback is never the place new work is steered into.
+ * The Notebook is not one of them (ADR 0262): it stands above them, and nothing is filed into it
+ * from a list of projects.
  *
  * `exclude` is for the destination lists — a caller drops the rows that make no sense
- * as a destination, above all the fallback, because nobody chooses to put something
- * INTO the container they never asked for (core's own reasoning on
- * `projectIsWorthShowing`).
+ * as a destination.
  *
  * Pure: neither input array is mutated.
  */
@@ -126,8 +120,7 @@ export function offerableProjects(
 ): Project[] {
   const held = heldBy(documents, projects)
   return projects
-    .filter((project) => projectIsWorthShowing(project, held.get(project.id)?.count ?? 0))
-    .filter((project) => !exclude(project))
+    .filter((project) => !isHomeProject(project) && !exclude(project))
     .sort((a, b) => {
       const left = held.get(a.id)?.last ?? a.updatedAt
       const right = held.get(b.id)?.last ?? b.updatedAt
@@ -150,9 +143,7 @@ export function offerableProjects(
  * it puts in front of you — Premiere's recents grid, Xcode's recents, Resolve's Project
  * Manager (`docs/studio/research/startup-and-project-models.md`).
  *
- * A project not worth showing is left out: `projectIsWorthShowing` (core) is the ONE
- * answer to "is this a shelf the writer made", so the empty fallback project stays
- * hidden here exactly as it did on the shelf list before it (N10).
+ * The Notebook is left out: it stands above the list (ADR 0262).
  *
  * Pure: neither input array is mutated, and the type label arrives as a lookup so this
  * module never has to know the pack registry exists.
@@ -165,6 +156,7 @@ export function frontDoorProjects(
   const held = heldBy(documents, projects)
 
   return projects
+    .filter((project) => !isHomeProject(project))
     .map((project) => {
       const own = held.get(project.id)
       return {
@@ -174,7 +166,6 @@ export function frontDoorProjects(
         lastWorkedAt: own?.last ?? project.updatedAt,
       }
     })
-    .filter((row) => projectIsWorthShowing(row.project, row.documentCount))
     .sort(
       (a, b) =>
         b.lastWorkedAt.localeCompare(a.lastWorkedAt) ||

@@ -74,6 +74,8 @@ export type SignInReason =
 
 export interface AccountState {
   status: AccountStatus
+  /** Who is signed in, or that nobody is, has been answered: what waits for it waits no more. */
+  known: boolean
   /** Signed in as the person last seen on this device, with the server out of reach (S-12). */
   offline: boolean
   /** Whether "Continue with Google" belongs in the sign-in window (`GET /api/switch`). */
@@ -180,6 +182,7 @@ export function useAccountState({
 
   const [status, setStatus] = useState<AccountStatus>(preview ? { kind: 'loading' } : { kind: 'hidden' })
   const [offline, setOffline] = useState(false)
+  const [known, setKnown] = useState(false)
   const [google, setGoogle] = useState(false)
   const [signInOpen, setSignInOpen] = useState(false)
   const [signInReason, setSignInReason] = useState<SignInReason | null>(null)
@@ -244,7 +247,7 @@ export function useAccountState({
     if (startedRef.current) return
     startedRef.current = true
     let cancelled = false
-    void start(() => cancelled)
+    void start(() => cancelled).finally(() => setKnown(true))
     return () => {
       cancelled = true
     }
@@ -313,6 +316,7 @@ export function useAccountState({
   return {
     status,
     offline,
+    known,
     google,
     signInOpen,
     accountOpen,

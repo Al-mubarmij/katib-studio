@@ -14,6 +14,7 @@ import { putRecord } from './libraryLoadHelpers'
 import { manuscript } from './rolesSeed'
 import { ShareStandIn, STAND_IN_BROWSER } from './shareStandIn'
 import { carry } from './sourceDragSeed'
+import { openLibrary, reloadInLibrary } from './library'
 
 const SHOTS = process.env.PODCAST_SHOTS
 async function shot(page: Page, name: string): Promise<void> {
@@ -347,7 +348,7 @@ test('Solo has no questions, a show with none can write one, and the project\'s 
   await writeSeason(page, 'ar', all)
   const project = seasonProject('ar', all)
   await putRecord(page, 'projects', { ...project, metadata: { ...project.metadata, numerals: 'arab' } })
-  await page.reload()
+  await reloadInLibrary(page)
   await title(page, SHOW.ar.show).click()
   await page.getByRole('grid', { name: 'Episodes' }).getByRole('button', { name: ASKING.ar.title }).click()
   await expect.poll(() => numbers(page)).toEqual(['١', '٢', '٣', '٤'])
@@ -390,11 +391,11 @@ test('the cost of a key in a long interview, beside a video and a Solo of the sa
     const long = { ...longDocument(kind === 'video' ? 'video' : 'interview'), ...(kind === 'solo' && { formatId: 'format.podcast-solo' }) }
     const own = { id: `long-${kind}`, projectId: `long-project-${kind}` }
     const project = { ...showProject('en'), id: own.projectId, title: `A long ${kind}`, documentIds: [own.id] }
-    await page.goto('/')
+    await openLibrary(page)
     await expect(page.locator('body')).not.toBeEmpty()
     await putRecord(page, 'documents', { ...long, ...own, title: `A long ${kind}` })
     await putRecord(page, 'projects', kind === 'video' ? { ...project, metadata: { projectTypeId: 'project.long-video', language: ['en'] } } : project)
-    await page.reload()
+    await reloadInLibrary(page)
     await title(page, `A long ${kind}`).click()
     if (kind !== 'video') await page.getByRole('grid', { name: 'Episodes' }).getByRole('button', { name: `A long ${kind}` }).click()
     await page.locator('.ProseMirror p').nth(34).click()

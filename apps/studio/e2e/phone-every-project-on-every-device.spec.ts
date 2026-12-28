@@ -12,6 +12,7 @@ import { mkdirSync } from 'node:fs'
 import { expect, test, type Browser, type BrowserContext, type Page, type TestInfo } from '@playwright/test'
 import { keptCopies, WORDS_ON_EVERY_DEVICE } from './accountHelpers'
 import { projectSeed, ShareStandIn, STAND_IN_BROWSER, type StandInPerson } from './shareStandIn'
+import { openLibrary } from './library'
 
 type Language = keyof typeof WORDS_ON_EVERY_DEVICE
 const SHOTS = new URL('../e2e-shots/ACCT-6/', import.meta.url)
@@ -27,7 +28,7 @@ async function phone(browser: Browser, testInfo: TestInfo, server: ShareStandIn,
   server.signIn(context, person)
   await server.attach(context)
   const page = await context.newPage()
-  await page.goto('/')
+  await openLibrary(page)
   await expect(page.getByRole('button', { name: 'Open user menu' })).toBeVisible()
   return { context, page }
 }
@@ -59,12 +60,12 @@ for (const language of ['en', 'ar'] as const) {
       await expect.poll(async () => (await keptCopies(page)).map((copy) => copy.sharedId).sort(), { timeout: 20_000 }).toEqual([first, second].sort())
 
       server.cut(context)
-      await page.goto('/')
+      await openLibrary(page)
       await expect(page.getByRole('button', { name: `Open ${one.project}` })).toBeVisible()
       await shot(page, `${language}-offline-library`, testInfo.project.name)
       await opensWith(page, one.project, one.body)
       await shot(page, `${language}-offline-first`, testInfo.project.name)
-      await page.goto('/')
+      await openLibrary(page)
       await opensWith(page, two.project, two.body)
       await context.close()
     })
@@ -81,7 +82,7 @@ for (const language of ['en', 'ar'] as const) {
       await expect.poll(async () => (await keptCopies(page)).map((copy) => copy.sharedId), { timeout: 20_000 }).toContain(made)
 
       server.cut(context)
-      await page.goto('/')
+      await openLibrary(page)
       await opensWith(page, three.project, three.body)
       await shot(page, `${language}-made-elsewhere-offline`, testInfo.project.name)
       await context.close()

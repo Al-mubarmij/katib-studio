@@ -21,6 +21,7 @@ import { expectGreyed } from './greyed'
 import { extractZip } from './helpers'
 import { projectSeed, ShareStandIn, STAND_IN_BROWSER, type StandInPerson } from './shareStandIn'
 import { SPEAKERS, bodyOf, offered, speakerDeliverables, writeSpeakersProject, type SpeakersLanguage } from './shotSpeakersSeed'
+import { openLibrary, reloadInLibrary } from './library'
 
 const SHOTS = process.env.VD13_SHOTS
 
@@ -82,7 +83,7 @@ async function elsewhere(browser: Browser, baseURL: string, file: string, langua
   const context = await browser.newContext({ baseURL, viewport: { width: 1440, height: 900 } })
   const fresh = await context.newPage()
   await noPicker(fresh)
-  await fresh.goto('/')
+  await openLibrary(fresh)
   await fresh.getByRole('button', { name: /Add a Project Copy/ }).click()
   const input = fresh.locator('input[type="file"][accept=".ktb"]')
   await input.waitFor({ state: 'attached' })
@@ -132,7 +133,7 @@ for (const language of ['en', 'ar'] as const) {
       await says(page, second, words.fresh, second)
       await page.keyboard.press('ControlOrMeta+s')
       await expect(page.getByText(/Saved/).first()).toBeVisible()
-      await page.reload()
+      await reloadInLibrary(page)
       await expect(page.locator('.project-card, .ProseMirror, .dl-view').first()).toBeAttached()
       if ((await page.locator('.project-card').count()) > 0) await open(page, language)
       await shotList(page)

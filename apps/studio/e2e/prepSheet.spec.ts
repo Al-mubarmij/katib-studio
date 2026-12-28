@@ -20,6 +20,7 @@ import { selectedWords } from './namesPageSeed'
 import { LANGUAGES, PREP, prepDocument, writeALargeLibrary, writeOnlyABrief, writeOthers, writePrep } from './prepSheetSeed'
 import { projectSeed, ShareStandIn, STAND_IN_BROWSER } from './shareStandIn'
 import { stored } from './shownNumeralsSeed'
+import { openLibrary } from './library'
 
 const SHOTS = process.env.VD20_SHOTS
 
@@ -287,7 +288,7 @@ test('a viewer of a shared project has all of it, and their own library stays th
   await keepThePaper(page)
   const sent: string[] = []
   page.on('websocket', (socket) => socket.on('framesent', ({ payload }) => sent.push(payload.toString())))
-  await page.goto('/')
+  await openLibrary(page)
   await expect(page.locator('body')).not.toBeEmpty()
   await writeOthers(page, 'ar')
   await page.goto(`/?project=${id}`)

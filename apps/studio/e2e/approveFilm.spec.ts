@@ -8,6 +8,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { addTo, BOX, card, comeIn, LANGUAGES, note, shot, team, writing } from './approveHelpers'
 import { toCalendar } from './calendarSeed'
 import { FILM, filmRecords } from './filmSeed'
+import { reloadInLibrary } from './library'
 
 test.use({ serviceWorkers: 'block' })
 const DESK = { viewport: { width: 1440, height: 900 } }
@@ -184,7 +185,7 @@ for (const language of LANGUAGES)
     await expect(reel.locator('.fold')).toContainText(language === 'ar' ? 'موافقة' : 'Approved')
 
     // Home, on every shot, the new one with them.
-    await noura.reload()
+    await reloadInLibrary(noura)
     await expect(noura.getByText('1 new answer.', { exact: true })).toBeVisible({ timeout: 30_000 })
     for (const id of ['b3', 'a5']) {
       await into(noura, id)

@@ -12,7 +12,7 @@
  */
 import { documentIsPredominantlyArabic, updateSection, type StudioDocument } from './document'
 import { doNotTranslateForSection, deliverablesOf } from './documentDeliverables'
-import type { ExportedFile } from './export'
+import type { ExportedFile } from './exportPresets'
 import { foldDigitsToWestern, isNumeralSystem, toNumerals, type NumeralSystem } from './numerals'
 import { bodyParagraphRanges, firstStrongDirection, paragraphDirectionAt, paragraphDirectionsOf, type ParagraphDirection } from './paragraphDirection'
 import type { OutgoingCalendar } from './publishChrome'

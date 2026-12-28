@@ -51,6 +51,49 @@
   outline-offset: -2px;
 }
 
+/* New project, on the heading of the list it adds to (ADR 0262). */
+.phone-library__acts {
+  display: flex;
+  align-items: center;
+}
+.phone-library__new {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--w-touch-target);
+  block-size: var(--w-touch-target);
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--w-accent-nile);
+  cursor: pointer;
+}
+.phone-library__new:active {
+  background: var(--w-press-surface);
+}
+.phone-library__new:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: -2px;
+}
+/* The Notebook stands on its own card, over the projects (drawing 01). */
+.phone-library__home {
+  margin: var(--w-space-2) var(--w-gutter-phone) var(--w-space-3);
+  border-radius: var(--w-radius-card);
+  background: var(--w-surface-card);
+  overflow: hidden;
+}
+.phone-library__home .phone-item__glyph {
+  color: var(--w-accent-nile);
+}
+/* A note's row costs nothing until it is seen. */
+.phone-note {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 64px;
+}
+.phone-note__name {
+  inline-size: 100%;
+}
+
 /* ---- What a list says in place of its rows: centred, 17 in the secondary ink ---- */
 .phone-library__nothing {
   margin: 0;
@@ -69,7 +112,8 @@
   align-items: center;
   justify-content: center;
   gap: var(--w-space-4);
-  min-block-size: calc(100dvh - 2 * var(--w-space-12) - 88px);
+  /* Under the bar, the search, the Notebook and the heading, over the round button. */
+  min-block-size: calc(100dvh - 21rem);
 }
 .phone-library__empty .phone-library__nothing {
   padding: 0;

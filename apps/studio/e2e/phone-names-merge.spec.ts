@@ -13,6 +13,7 @@ import { mkdirSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import { NAMES, NOTES, expectReadsFromTheLeft, storedJob, twoEntries, writeNamesProject, type NamesLanguage, type StoredName } from './namesPageSeed'
 import { PHONE_SIZES, bar, expectNoSidewaysScroll, expectRows, expectTargets, openInstrument, openProjectByTouch, rows, toProjectScreen } from './phoneHelpers'
+import { reloadInLibrary } from './library'
 
 const SHOTS = process.env.VD3_SHOTS
 
@@ -85,7 +86,7 @@ for (const size of PHONE_SIZES) {
           { id: 'the-alias', word: words.word, note: both, aliases: [words.alias] },
           { id: 'the-absent', word: words.absent },
         ])
-        await page.reload()
+        await reloadInLibrary(page)
         await expect.poll(async () => (await storedJob(page)).names.length).toBe(2)
       })
 

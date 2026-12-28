@@ -3,6 +3,7 @@
 import { readFileSync } from 'node:fs'
 import type { Page } from '@playwright/test'
 import { putRecord } from './libraryLoadHelpers'
+import { openLibrary, reloadInLibrary } from './library'
 
 const NOW = '2026-12-20T09:00:00.000Z'
 
@@ -30,7 +31,7 @@ export async function writeListsProject(page: Page, name: ProjectName): Promise<
   await page.addInitScript(() => {
     delete (window as unknown as Record<string, unknown>).showSaveFilePicker
   })
-  await page.goto('/')
+  await openLibrary(page)
   await page.locator('body *').first().waitFor()
   await putRecord(page, 'documents', {
     id: 'lists', projectId: 'lists-project', title: project, formatId: 'format.long-video', status: 'draft', notes: '', createdAt: NOW, updatedAt: NOW,
@@ -44,7 +45,7 @@ export async function writeListsProject(page: Page, name: ProjectName): Promise<
   await putRecord(page, 'projects', {
     id: 'lists-project', title: project, createdAt: NOW, updatedAt: NOW, documentIds: ['lists'], sharedMaterials: [], metadata: { projectTypeId: 'project.long-video', ...metadata },
   })
-  await page.reload()
+  await reloadInLibrary(page)
 }
 
 /** The studio's own words in a file: what is left of it without the writer's, tags and styles. */

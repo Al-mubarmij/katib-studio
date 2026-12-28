@@ -11,6 +11,7 @@ import { READ, withARead } from './podcastBreakSeed'
 import { LANGUAGES, SHOW, showDocuments, showProject, writeShow, type ShowLanguage } from './podcastSeed'
 import { manuscript } from './rolesSeed'
 import { ShareStandIn, STAND_IN_BROWSER } from './shareStandIn'
+import { openLibrary } from './library'
 
 const SHOTS = process.env.PODCAST_SHOTS
 async function shot(page: Page, name: string): Promise<void> {
@@ -216,7 +217,7 @@ for (const language of LANGUAGES) {
     const download = page.waitForEvent('download')
     await menu(page, 'File', /Download a copy/)
     const saved = await (await download).path()
-    await page.goto('/')
+    await openLibrary(page)
     await page.getByRole('button', { name: /Add a Project Copy/ }).click()
     await page.locator('input[type="file"][accept=".ktb"]').setInputFiles(saved)
     await expect(page.getByText(w.show, { exact: true })).toHaveCount(2)

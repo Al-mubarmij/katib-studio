@@ -6,6 +6,7 @@
 import { expect, type Page } from '@playwright/test'
 import { addMaterialPassageLink, setSequenceStep, setTargetMinutes, type StudioDocument } from '@katib/core'
 import { putRecord } from './libraryLoadHelpers'
+import { openLibrary, reloadInLibrary } from './library'
 
 export type ShowLanguage = 'en' | 'ar'
 export const LANGUAGES = ['en', 'ar'] as const
@@ -73,11 +74,11 @@ export const showProject = (language: ShowLanguage) => ({
 
 /** The show in this browser's own library, on the library's screen. */
 export async function writeShow(page: Page, language: ShowLanguage, more?: (documents: StudioDocument[]) => StudioDocument[]): Promise<void> {
-  await page.goto('/')
+  await openLibrary(page)
   await expect(page.locator('body')).not.toBeEmpty()
   for (const document of (more ?? ((all) => all))(showDocuments(language))) await putRecord(page, 'documents', { ...document })
   await putRecord(page, 'projects', showProject(language))
-  await page.reload()
+  await reloadInLibrary(page)
   await expect(page.getByText(SHOW[language].show, { exact: true }).first()).toBeVisible()
 }
 
@@ -138,11 +139,11 @@ export const seasonProject = (language: ShowLanguage, documents: readonly Studio
 
 /** A show's records in this browser's own library, on the library's screen. */
 export async function writeSeason(page: Page, language: ShowLanguage, documents = seasonDocuments(language)): Promise<void> {
-  await page.goto('/')
+  await openLibrary(page)
   await expect(page.locator('body')).not.toBeEmpty()
   for (const document of documents) await putRecord(page, 'documents', { ...document })
   await putRecord(page, 'projects', seasonProject(language, documents))
-  await page.reload()
+  await reloadInLibrary(page)
   await expect(page.getByText(SHOW[language].show, { exact: true }).first()).toBeVisible()
 }
 

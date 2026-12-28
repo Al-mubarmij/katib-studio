@@ -19,6 +19,7 @@ import { PHONE_SIZES, currentDocumentRow, expectNoSidewaysScroll, expectRows, ex
 import { withKeyboard } from './onScreenKeyboard'
 import { caretBefore } from './readAloudEngine'
 import { projectSeed, ShareStandIn, STAND_IN_BROWSER } from './shareStandIn'
+import { openLibrary } from './library'
 
 const SHOTS = process.env.VD5_SHOTS
 
@@ -144,7 +145,7 @@ for (const size of PHONE_SIZES) {
         await expect(line(review(page), /^Exact quotes/)).toHaveCount(0)
         // A phone saves by itself; the answer is there after a reload.
         await page.waitForTimeout(3_000)
-        await page.goto('/')
+        await openLibrary(page)
         await openProjectByTouch(page, words.project)
         await openFrom(page, 'Review writing', review(page))
         await expect(line(review(page), /^All/).first()).toBeVisible()

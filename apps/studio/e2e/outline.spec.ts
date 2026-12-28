@@ -15,6 +15,7 @@
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { openLibrary, reloadInLibrary } from './library'
 
 type Lang = 'en' | 'ar'
 
@@ -73,7 +74,7 @@ const caretSection = (page: Page) =>
 
 /** A new video project in the language, from the library; lands in its Script. */
 async function newProjectIn(page: Page, lang: Lang): Promise<void> {
-  await page.goto('/')
+  await openLibrary(page)
   await page.getByRole('button', { name: 'New project' }).click()
   const window = page.getByRole('dialog', { name: 'New project' })
   await window.getByRole('radio', { name: 'YouTube video', exact: true }).check()
@@ -360,7 +361,7 @@ for (const lang of ['en', 'ar'] as const) {
 
       // A reload, and a new project: the layout is the studio's, kept.
       page.on('dialog', (dialog) => void dialog.accept())
-      await page.reload()
+      await reloadInLibrary(page)
       await newProjectIn(page, lang)
       await railOutline(page).click()
       await expectOpen(page)

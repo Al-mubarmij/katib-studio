@@ -32,6 +32,7 @@ import {
   listenIn,
   spokenFor,
 } from './readAloudEngine'
+import { openLibrary, reloadInLibrary } from './library'
 
 const SHOTS = process.env.VD7_SHOTS
 const LANGUAGES: readonly ReadAloudLanguage[] = ['en', 'ar']
@@ -280,8 +281,8 @@ for (const language of LANGUAGES) {
       await page.keyboard.press('Escape')
       await expect(settings).toHaveCount(0)
       await expect(controls(page)).toBeVisible()
-      await page.goto('/')
-      await page.reload()
+      await openLibrary(page)
+      await reloadInLibrary(page)
       await page.locator('.project-card', { hasText: words.project }).locator('.project-open').click()
       await expect(page.locator('.ProseMirror').first()).toContainText(lines[0]!)
       await caretBefore(page, lines[0]!)
@@ -386,7 +387,7 @@ test('a second tab that starts to read pauses the first, and closing it leaves t
   await expect.poll(() => speaking(page)).toBe(true)
   const other = await context.newPage()
   await placeEngine(other)
-  await other.goto('/')
+  await openLibrary(other)
   await other.locator('.project-card', { hasText: PIECE.en.project }).locator('.project-open').click()
   await expect(other.locator('.ProseMirror').first()).toContainText(lines[0]!)
   // A tab that only opened the controls and said nothing cuts nobody off.

@@ -7,6 +7,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { CAME, COUNT, countedShort, LANGUAGES, shot, SHORT, storedDocuments, writeFromIt } from './countSeed'
 import { expectNoSidewaysScroll, expectRows, expectTargets, makeProjectByTouch } from './phoneHelpers'
+import { openLibrary } from './library'
 
 const violations = async (page: Page, of: string) =>
   (await new AxeBuilder({ page }).include(of).analyze()).violations.map(({ id, nodes }) => `${id}: ${nodes[0]?.html}`)
@@ -21,7 +22,7 @@ for (const [width, height] of [[375, 812], [320, 568]] as const)
       test(`${language}: a count becomes a video by the thumb`, async ({ page }) => {
         test.setTimeout(120_000)
         page.setDefaultTimeout(15_000)
-        await page.goto('/')
+        await openLibrary(page)
         await makeProjectByTouch(page, 'Count it yourself', language === 'ar' ? 'Arabic' : 'English')
         await countedShort(page, language)
         await page.getByRole('textbox', { name: s.write }).fill(s.sentence)
@@ -76,10 +77,10 @@ test.describe('to another project', () => {
     test.setTimeout(120_000)
     page.setDefaultTimeout(15_000)
     const w = COUNT.en
-    await page.goto('/')
+    await openLibrary(page)
     await makeProjectByTouch(page, 'Campaign', 'English')
     await expect.poll(async () => (await storedDocuments(page)).length).toBeGreaterThan(0)
-    await page.goto('/')
+    await openLibrary(page)
     await expect(page.getByText('Campaign').first()).toBeVisible()
     await makeProjectByTouch(page, 'Count it yourself', 'English')
     await countedShort(page, 'en')

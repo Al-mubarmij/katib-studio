@@ -15,6 +15,7 @@ import { wordInLanguage } from '@katib/core'
 import { landingSeed, projectTypeFor } from '@katib/packs'
 import { ownProjects } from './accountHelpers'
 import { projectSeed, ShareStandIn, STAND_IN_BROWSER, type StandInPerson } from './shareStandIn'
+import { openLibrary } from './library'
 
 const DESK = { width: 1440, height: 900 }
 const VIDEO = projectTypeFor('project.long-video')
@@ -47,7 +48,7 @@ async function desk(browser: Browser, server: ShareStandIn, person: StandInPerso
   server.signIn(context, person)
   await server.attach(context)
   const page = await context.newPage()
-  await page.goto('/')
+  await openLibrary(page)
   await expect(page.getByRole('button', { name: 'Open user menu' })).toBeVisible()
   return { context, page }
 }
@@ -74,7 +75,7 @@ async function makeProject(page: Page, language: Language): Promise<void> {
 
 /** The project's page, on the person's other device, from its library card. */
 async function expectOnTheOtherDevice(page: Page, name: string, words: string): Promise<void> {
-  await page.goto('/')
+  await openLibrary(page)
   const card = page.getByRole('button', { name, exact: true })
   await expect(card).toBeVisible()
   await card.click()

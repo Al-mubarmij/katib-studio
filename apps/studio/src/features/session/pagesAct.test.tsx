@@ -6,11 +6,14 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { DEFAULT_PROJECT_ID, projectBriefOf, type DocumentRepository, type DocumentSummary, type Project, type StudioDocument } from '@katib/core'
+import { createProject, projectBriefOf, type DocumentRepository, type DocumentSummary, type Project, type StudioDocument } from '@katib/core'
 import { canReplace, changesAt, finderFor, placesIn, putAt, searchedBrief, searchedPage, type PageChange } from '@katib/core/projectPlaces'
 import { createBrowserStorage, useStudioStorage, type StudioStorage } from '@/shared/persistence/studioStorage'
 import type { PagesActed } from './pagesAct'
 import { StudioProvider, useStudio, type StudioValue } from './StudioProvider'
+
+/** A project of the writer's own, where words wait for Save (the Notebook saves as it changes, ADR 0262). */
+const OWN = createProject({ id: 'own', now: '2026-01-01T00:00:00.000Z' })
 
 class Documents implements DocumentRepository {
   readonly docs = new Map<string, StudioDocument>()
@@ -32,7 +35,7 @@ const page = (id: string): StudioDocument => ({
   title: `Page ${id}`,
   formatId: 'format.message',
   status: 'draft',
-  projectId: DEFAULT_PROJECT_ID,
+  projectId: OWN.id,
   sections: [{ id: 's1', title: 'Hook', body: WAS[id]! }],
   createdAt: '2026-01-01T00:00:00.000Z',
   updatedAt: '2026-01-01T00:00:00.000Z',
@@ -80,7 +83,7 @@ beforeEach(async () => {
     door = useStudioStorage()
     return null
   }
-  const storage = createBrowserStorage({ documents, projects: { list: () => Promise.resolve([]), save: () => Promise.resolve(), delete: () => Promise.resolve() } })
+  const storage = createBrowserStorage({ documents, projects: { list: () => Promise.resolve([OWN]), save: () => Promise.resolve(), delete: () => Promise.resolve() } })
   root = createRoot(document.createElement('div'))
   act(() =>
     root.render(

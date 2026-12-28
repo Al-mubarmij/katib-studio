@@ -7,6 +7,7 @@
  */
 import { expect, test, type Page } from '@playwright/test'
 import { focusCanvas } from './helpers'
+import { openLibrary } from './library'
 
 const WORDS = {
   en: { language: 'English', first: 'The first line.', here: 'Written in the first tab.', there: 'Written in the second tab.', again: 'The first tab again.', thereAgain: 'The second tab again.' },
@@ -22,7 +23,7 @@ test.use({ serviceWorkers: 'block' })
 
 /** A new video project in `language`, open on the page. */
 async function newProjectIn(page: Page, language: 'en' | 'ar'): Promise<void> {
-  await page.goto('/')
+  await openLibrary(page)
   await page.getByRole('button', { name: 'New project' }).click()
   const window = page.getByRole('dialog', { name: 'New project' })
   await window.getByRole('combobox', { name: 'Language' }).selectOption({ label: WORDS[language].language })
@@ -57,7 +58,7 @@ for (const language of ['en', 'ar'] as const) {
 
     // The second tab opens the same project and is told; the first is not.
     const there = await page.context().newPage()
-    await there.goto('/')
+    await openLibrary(there)
     await there.locator('.project-card .project-open').first().click()
     await expect(page$(there)).toContainText(words.first)
     await expect(there.getByText(OPEN_ELSEWHERE)).toBeVisible()

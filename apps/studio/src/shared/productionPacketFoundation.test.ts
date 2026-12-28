@@ -61,6 +61,7 @@ const SETS_BY_FORMAT: Record<string, string[]> = {
   'format.instagram-carousel': ['publish.campaign'],
   'format.instagram-reel': ['publish.campaign'],
   'format.instagram-stories': ['publish.campaign'],
+  'format.note': [],
   'format.x-post': ['publish.campaign'],
   'format.x-thread': ['publish.campaign'],
   'format.tiktok-video': ['publish.campaign'],

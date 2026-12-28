@@ -11,6 +11,7 @@ import { LANGUAGES, SHOW, showDocuments, showProject, writeShow, type ShowLangua
 import { ShareStandIn, STAND_IN_BROWSER } from './shareStandIn'
 import { manuscript } from './rolesSeed'
 import { buildProjectSeed } from '@katib/core/sharedProject'
+import { openLibrary, reloadInLibrary } from './library'
 
 const SHOTS = process.env.PODCAST_SHOTS
 async function shot(page: Page, name: string): Promise<void> {
@@ -84,8 +85,10 @@ for (const language of LANGUAGES) {
     await shot(page, `${language}-interview`)
 
     await page.getByRole('menuitem', { name: 'File', exact: true }).click()
-    // Every page a show has one of is here, and a guest is New guest's (`guest.spec.ts`).
-    await expect(page.getByRole('menuitem', { name: /^Add document/ }).first()).toHaveAttribute('aria-disabled', 'true')
+    // The pages a show has one of, where this one has not, and a Count (ADR 0261). A guest is New guest's (`guest.spec.ts`).
+    await page.getByRole('menuitem', { name: /^Add document/ }).first().click()
+    await expect(page.getByRole('menuitem', { name: /^Add / }).filter({ hasNotText: /Add document|Project Copy/ })).toHaveText(['Add an Episode template', 'Add an Ideas page', 'Add a Questions page', 'Add a Count'])
+    await page.keyboard.press('Escape')
     await page.keyboard.press('Escape')
     // A new one has the template's parts round its own (`new-episode.spec.ts`).
     await page.getByRole('menuitem', { name: 'File', exact: true }).click()
@@ -125,7 +128,7 @@ test('a project file of a show comes back as one', async ({ page }) => {
   await page.getByRole('menuitem', { name: 'File', exact: true }).click()
   await page.getByRole('menuitem', { name: /Download a copy/ }).click()
   const saved = await (await download).path()
-  await page.goto('/')
+  await openLibrary(page)
   await page.getByRole('button', { name: /Add a Project Copy/ }).click()
   await page.locator('input[type="file"][accept=".ktb"]').setInputFiles(saved)
   await expect(page.getByText(SHOW.ar.show, { exact: true })).toHaveCount(2)
@@ -138,11 +141,11 @@ test('nobody else fetches it: not the start, not a video, not a blank project or
   page.on('request', (request) => void (OF_THE_PODCAST.test(new URL(request.url()).pathname) && fetched.push(request.url())))
   await newProject(page)
   await page.waitForTimeout(500)
-  await page.goto('/')
+  await openLibrary(page)
   const now = '2026-12-20T09:00:00.000Z'
   await putRecord(page, 'documents', { id: 'later', projectId: 'later', title: 'A map', formatId: 'format.map', status: 'draft', notes: '', materials: [], createdAt: now, updatedAt: now, sections: [{ id: 's', title: 'North', body: 'Hills.' }] })
   await putRecord(page, 'projects', { id: 'later', title: 'From a later studio', createdAt: now, updatedAt: now, documentIds: ['later'], sharedMaterials: [], metadata: { projectTypeId: 'project.atlas' } })
-  await page.reload()
+  await reloadInLibrary(page)
   await page.getByText('From a later studio', { exact: true }).click()
   await expect(headings(page)).toHaveText(['North'])
   expect(fetched).toEqual([])
@@ -158,10 +161,10 @@ test.describe('with the studio on this device', () => {
       const { active } = await navigator.serviceWorker.ready
       if (active && active.state !== 'activated') await new Promise((done) => active.addEventListener('statechange', done, { once: true }))
     })
-    await page.reload()
+    await reloadInLibrary(page)
     await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true)
     await page.context().setOffline(true)
-    await page.reload()
+    await reloadInLibrary(page)
     await expect(page.getByText(SHOW.en.show, { exact: true }).first()).toBeVisible()
     await openShow(page, 'en')
     await expect(row(page, 'Episodes')).toContainText('2')
@@ -172,14 +175,14 @@ test('a show whose own part does not arrive says so and opens on the next try', 
   await writeShow(page, 'en')
   // The library asked for it already, to name the card.
   await page.route(OF_THE_PODCAST, (route) => route.abort())
-  await page.reload()
+  await reloadInLibrary(page)
   await page.getByText(SHOW.en.show, { exact: true }).first().click()
   await expect(page.getByText(/could not load/i).first()).toBeVisible()
   await expect(page.getByRole('treeitem')).toHaveCount(0)
   await page.unroute(OF_THE_PODCAST)
   // Here WebKit goes on refusing what a test once blocked (`checksOnDemand.spec.ts`).
   if (browserName === 'webkit') return
-  await page.reload()
+  await reloadInLibrary(page)
   await openShow(page, 'en')
   await expect(row(page, 'Episodes')).toBeVisible()
 })

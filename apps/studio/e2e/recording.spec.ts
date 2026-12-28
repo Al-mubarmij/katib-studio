@@ -13,6 +13,7 @@ import { signOutFromMenu } from './accountHelpers'
 import { expectDotBesideWord, expectMicrophoneLetGo, keptSounds, microphonesHeld, played, refuseMicrophone, slowSounds, unplug, withMicrophone } from './microphone'
 import { DOCUMENT_ID, PIECE, caretBefore, writePiece, type ReadAloudLanguage } from './readAloudEngine'
 import { projectSeed, ShareStandIn, STAND_IN_BROWSER } from './shareStandIn'
+import { openLibrary } from './library'
 
 const SHOTS = process.env.VD9_SHOTS
 const DAY = Date.UTC(2026, 11, 23, 9, 0, 0)
@@ -154,7 +155,7 @@ for (const language of ['en', 'ar'] as const) {
 
     // A press on Play is never lost, however long the sound takes to come.
     await slowSounds(page)
-    await page.goto('/')
+    await openLibrary(page)
     await openHere(page, language)
     await pick(page, language, 0)
     await expect(section(page)).toContainText('0:09')
@@ -271,7 +272,7 @@ test('the microphone is let go on every way out, and only a kept recording is ke
   await expect(inspector(page)).toContainText('0:05')
   // Its own project's card, and out of the document.
   await record(page)
-  await page.goto('/')
+  await openLibrary(page)
   await expect(page.locator('.project-card')).toBeVisible()
 })
 
@@ -453,7 +454,7 @@ test('it moves with its section, comes back with one that was cut, and goes a da
   await expect(page.locator('.ed-statusbar')).toContainText('Saved ')
   await page.evaluate(() => localStorage.removeItem('katib.cuts.v1'))
   const back = async () => {
-    await page.goto('/')
+    await openLibrary(page)
     await openHere(page, 'en')
     await expect(inspector(page)).toContainText('Clear recording')
   }
@@ -511,7 +512,7 @@ test('it is in no file and no copy of the project, and goes with the project del
   expect(elsewhere).toEqual([])
 
   // To the Trash it stays, as the project can come back; deleted for good, it goes.
-  await page.goto('/')
+  await openLibrary(page)
   const card = page.locator('.project-card', { hasText: PIECE.en.project })
   await card.hover()
   await card.getByRole('button', { name: `More actions for ${PIECE.en.project}` }).click()
@@ -585,7 +586,7 @@ for (const language of ['en', 'ar'] as const) {
     await shot(watching.page, `${language}-viewer-kept`)
     expect(await keptSounds(watching.page)).toHaveLength(1)
 
-    await mine.page.goto('/')
+    await openLibrary(mine.page)
     await signOutFromMenu(mine.page)
     await expect(mine.page.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible()
     await expect.poll(async () => (await keptSounds(mine.page)).length).toBe(0)

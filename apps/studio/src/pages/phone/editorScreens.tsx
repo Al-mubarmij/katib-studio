@@ -118,9 +118,9 @@ export interface ProjectTopBarProps {
   handOff: { reason: string | null; run: () => void }
   /** Rename…: why it cannot run (a role's limit), or null; and its start. */
   rename: { reason: string | null; start: () => void }
-  /** A writer's own project's Move to trash: why it cannot go, or null; and its act. Absent
-   *  for a shared project, whose owner has the registry's row. */
-  trash?: { reason: string | null; run: () => void }
+  /** A writer's own project's Move to trash. Absent for a shared project, whose owner has
+   *  the registry's row. */
+  trash?: { run: () => void }
   /** The project's More, built with this screen's own rows. */
   more?: (locals: LocalActs) => MenuBarItem[]
 }
@@ -154,8 +154,6 @@ function projectLocals({
       kind: 'action',
       id: LOCAL_ACTS.trash,
       label: 'Move to trash',
-      disabled: trash.reason !== null || undefined,
-      disabledReason: trash.reason ?? undefined,
       run: trash.run,
     })
   return rows

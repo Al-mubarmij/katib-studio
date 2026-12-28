@@ -8,6 +8,7 @@ import { mkdirSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import { newProject, typeInCanvas } from './helpers'
 import { CAMPAIGN, LANGUAGES, stored, writeCampaign } from './openPagesSeed'
+import { reloadInLibrary } from './library'
 
 const row = (page: Page, title: string) => page.getByRole('treeitem').filter({ has: page.locator('.pt-label', { hasText: new RegExp(`^${title}$`) }) }).first()
 const words = (page: Page) => page.locator('.ProseMirror .pc-section').first().locator('.pc-para').first()
@@ -134,7 +135,7 @@ test('closing the tab warns of a page left open, and a reload offers its words b
   await row(page, emails[1]).click()
   await expect(row(page, emails[0])).toHaveAccessibleName(`${emails[0]} Unsaved`)
   const asked = new Promise<string>((resolve) => page.once('dialog', (dialog) => { resolve(dialog.type()); void dialog.accept() }))
-  await page.reload()
+  await reloadInLibrary(page)
   if (browserName === 'chromium') expect(await asked).toBe('beforeunload')
   await page.locator('.project-card', { hasText: CAMPAIGN.en.project }).locator('.project-open').click()
   await row(page, emails[0]).click()

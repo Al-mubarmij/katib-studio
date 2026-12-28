@@ -365,6 +365,15 @@ export function FullscreenExitIcon({ className, size = DEFAULT_ICON_SIZE }: Icon
   )
 }
 
+/** The Notebook: a bound book of plain pages, its rings at the side. */
+export function NotebookIcon({ className, size = DEFAULT_ICON_SIZE }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" strokeWidth="1.8" className={className} width={size} height={size} {...STROKE}>
+      <path d="M7 3h11a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1ZM10 3v18M4 7.5h3M4 12h3M4 16.5h3" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
 export function BookIcon({ className, size = DEFAULT_ICON_SIZE }: IconProps) {
   return (
     <svg viewBox="0 0 24 24" strokeWidth="1.8" className={className} width={size} height={size} {...STROKE}>

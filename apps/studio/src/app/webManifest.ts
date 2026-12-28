@@ -24,6 +24,8 @@ import type { ManifestOptions } from 'vite-plugin-pwa'
  *    owner-delivered package (ADR 0152 part c; supersedes ADR 0113's provisional
  *    letterform): two `any`-purpose sizes (the Chromium installability minimum)
  *    plus the dedicated `maskable` variant for Android's adaptive-icon safe zone.
+ *  - `shortcuts`: the icon's long press on Android, and its right click on a desk, starts a note
+ *    (ADR 0262; Apple Notes' and Google Keep's own icons do the same).
  */
 // Ink's page token's resolved value (`--w-surface-page` under `[data-theme='ink']`,
 // `packages/ui/src/tokens/warraq.css`) — a manifest is read by the browser's
@@ -50,4 +52,5 @@ export const studioWebManifest: Partial<ManifestOptions> = {
       purpose: 'maskable',
     },
   ],
+  shortcuts: [{ name: 'New note', url: '/?new=note' }],
 }

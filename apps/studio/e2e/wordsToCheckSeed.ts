@@ -10,6 +10,7 @@
 import { expect, type Page } from '@playwright/test'
 import type { WordingRule } from '@katib/core'
 import { putRecord } from './libraryLoadHelpers'
+import { openLibrary, reloadInLibrary } from './library'
 
 const CHANGED = '2026-02-12T09:00:00.000Z'
 
@@ -79,7 +80,7 @@ export const rulesOf = (language: CheckLanguage, { list = false, wording = false
 
 export async function writeCheckProjects(page: Page, language: CheckLanguage, options: CheckOptions = {}): Promise<void> {
   const w = CHECK[language]
-  await page.goto('/')
+  await openLibrary(page)
   await expect(page.locator('body')).not.toBeEmpty()
   const project = async (id: string, title: string, day: string, metadata: Record<string, unknown>, body: string): Promise<void> => {
     const at = `2026-12-${day}T09:00:00.000Z`
@@ -101,5 +102,5 @@ export async function writeCheckProjects(page: Page, language: CheckLanguage, op
     await project('check-older', w.older, '10', { reviewList: [rule(w.pilot)] }, w.second)
     await project('check-none', w.none, '21', {}, w.second)
   }
-  await page.reload()
+  await reloadInLibrary(page)
 }

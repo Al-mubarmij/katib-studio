@@ -65,12 +65,8 @@ for (const size of PHONE_SIZES) {
       test(`${language}: no screen, sheet or menu scrolls sideways`, async ({ page }) => {
         await openStudio(page)
         await expectNoSidewaysScroll(page, 'the library')
-        // The create button's New menu, then the New project window, a full-height sheet
-        // (ADR 0243; the phone design's §4.3).
+        // The New project window, a full-height sheet (ADR 0243; the phone design's §4.3).
         await page.getByRole('button', { name: 'New project' }).tap()
-        await expect(page.getByRole('menu', { name: 'New' })).toBeVisible()
-        await expectNoSidewaysScroll(page, 'the New menu')
-        await page.getByRole('menuitem', { name: 'New project…' }).tap()
         const newProjectSheet = page.getByRole('dialog', { name: 'New project' })
         await expect(newProjectSheet).toBeVisible()
         await expectNoSidewaysScroll(page, 'the New project window')

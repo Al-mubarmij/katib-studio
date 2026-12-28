@@ -1866,7 +1866,7 @@ describe('exportLibraryToKtb (projects)', () => {
       projects: withDefaultProject([createProject({ id: 'series', now: '2026-02-01T00:00:00.000Z', title: 'Series' })]),
     })
     expect(parseKtb(serializeKtb(bundle)).projects?.map((p) => p.title)).toEqual([
-      'Writing',
+      'Notebook',
       'Series',
     ])
   })

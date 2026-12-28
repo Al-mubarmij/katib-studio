@@ -139,20 +139,21 @@ export interface ProjectBarDocument {
   name: string
   /** The name is a field now. */
   renaming: boolean
-  /** Turn the name into the field. */
-  onRename: () => void
+  /** Turn the name into the field. Absent for a name that is the page's own first line. */
+  onRename?: () => void
   /** The writer answered: the new name, or null when they kept the old one. */
   onDone: (name: string | null) => void
 }
 
 interface ProjectBarProps {
-  projectTitle: string
+  /** The project's name, or null where the page stands by itself (the Notebook's, ADR 0262). */
+  projectTitle: string | null
   /** The project type's plain label ("YouTube video"), or null for a plain project. */
   typeLabel: string | null
   /** The way up one level, and what it is called — see `ProjectBarBack` above. */
   back: ProjectBarBack
   /** The way in to the export step — see `ProjectBarHandoff` above. */
-  handoff: ProjectBarHandoff
+  handoff?: ProjectBarHandoff
   /** The open document, while the writing fills the middle — see `ProjectBarDocument`. */
   openDocument?: ProjectBarDocument
   /** The video's live promise — its chosen title and the script's hook (ADR 0024). */
@@ -196,7 +197,7 @@ export function ProjectBar({
   askForName = false,
   onNameChosen,
 }: ProjectBarProps) {
-  const handoffGreyed = !handoff.available.enabled
+  const handoffGreyed = !handoff?.available.enabled
   /**
    * ONE rename behaviour, key handling included (F4). This used to take the hook's
    * state and then write its own Enter/Escape handler beside it, purely to learn that
@@ -205,13 +206,13 @@ export function ProjectBar({
    * and the field below wires straight onto `rename.onKeyDown` like every other.
    */
   const rename = useInlineRename(
-    projectTitle,
+    projectTitle ?? '',
     () => undefined,
     false,
     (kept, typed) => {
       // Escape is an answer too — the writer looked at the name and kept it. Asking
       // again on the next save would be a nag, and this studio does not nag.
-      onNameChosen?.(kept && typed ? typed : projectTitle)
+      onNameChosen?.(kept && typed ? typed : (projectTitle ?? ''))
     },
   )
   const edits = useWrites()
@@ -236,7 +237,7 @@ export function ProjectBar({
       </BackControl>
       <span className="ed-sep" aria-hidden="true" />
 
-      {rename.isEditing ? (
+      {projectTitle === null ? null : rename.isEditing ? (
         <input
           ref={rename.inputRef}
           className="ed-project-name-input"
@@ -258,9 +259,11 @@ export function ProjectBar({
           document's parent. */}
       {openDocument && (
         <>
-          <span className="ed-path-sep" aria-hidden="true">
-            /
-          </span>
+          {projectTitle === null ? null : (
+            <span className="ed-path-sep" aria-hidden="true">
+              /
+            </span>
+          )}
           {openDocument.renaming ? (
             <DocumentNameField
               className="ed-project-name-input ed-document-name-input"
@@ -268,15 +271,20 @@ export function ProjectBar({
               onDone={openDocument.onDone}
               onKeyAnswer={() => requestAnimationFrame(() => documentName.current?.focus())}
             />
+          ) : openDocument.onRename === undefined ? (
+            <span className="ed-document-name ed-document-name--line" title={openDocument.name} {...autoDir(openDocument.name)}>
+              {openDocument.name}
+            </span>
           ) : (
             <button
               ref={documentName}
               type="button"
               className="ed-document-name"
               title={openDocument.name}
+              {...autoDir(openDocument.name)}
               {...edits.press(openDocument.onRename)}
             >
-              <Bidi>{openDocument.name}</Bidi>
+              {openDocument.name}
             </button>
           )}
         </>
@@ -303,7 +311,7 @@ export function ProjectBar({
       {/* The visible word IS the accessible name (WCAG 2.5.3 needs nothing more), so the
           tooltip is free to describe rather than repeat — and to carry the greyed reason,
           which is the whole point of `aria-disabled` over the real attribute. */}
-      <Tooltip label={handoffGreyed ? handoff.available.whyDisabled : HANDOFF_TOOLTIP}>
+      {handoff ? <Tooltip label={handoff.available.enabled ? HANDOFF_TOOLTIP : handoff.available.whyDisabled}>
         <button
           type="button"
           className="ed-control ed-handoff"
@@ -318,7 +326,7 @@ export function ProjectBar({
         >
           {HANDOFF_LABEL}
         </button>
-      </Tooltip>
+      </Tooltip> : null}
     </header>
   )
 }

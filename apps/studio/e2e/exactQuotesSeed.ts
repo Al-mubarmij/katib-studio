@@ -11,6 +11,7 @@
 import { expect, type Page } from '@playwright/test'
 import type { MaterialPassageLink } from '@katib/core'
 import { putRecord } from './libraryLoadHelpers'
+import { openLibrary, reloadInLibrary } from './library'
 
 export const QUOTES = {
   en: {
@@ -107,7 +108,7 @@ export function quotedDocument(language: QuotesLanguage, sectionId: string, { ex
 
 export async function writeQuotesProject(page: Page, language: QuotesLanguage, options?: QuotesOptions): Promise<void> {
   const words = QUOTES[language]
-  await page.goto('/')
+  await openLibrary(page)
   await expect(page.locator('body')).not.toBeEmpty()
   const document = (id: string, title: string, parts: object) => ({
     id, projectId: 'names-project', title, formatId: 'format.long-video', status: 'draft', notes: '', createdAt: NOW, updatedAt: NOW, ...parts,
@@ -127,7 +128,7 @@ export async function writeQuotesProject(page: Page, language: QuotesLanguage, o
     id: 'names-project', title: words.project, createdAt: NOW, updatedAt: NOW, documentIds: ['names-one', 'names-two'], sharedMaterials: [],
     metadata: { projectTypeId: 'project.long-video', language: [language], lexicon: [{ id: 'the-word', word: words.listed }] },
   })
-  await page.reload()
+  await reloadInLibrary(page)
 }
 
 /** The first paragraph on the page, as the writer reads it. */

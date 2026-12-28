@@ -6,6 +6,7 @@
  */
 import { expect, test, type Page } from '@playwright/test'
 import { DUBBED, writeDubbedProject } from './dubbingSeed'
+import { reloadInLibrary } from './library'
 
 const treeRow = (page: Page, label: string) => page.getByRole('treeitem').filter({ has: page.locator('.pt-label', { hasText: new RegExp(`^${label}$`) }) })
 const field = (page: Page, section: string, paragraph: number) => page.getByRole('textbox', { name: `${section}, paragraph ${paragraph}, in this language`, exact: true })
@@ -53,7 +54,7 @@ for (const language of ['en', 'ar'] as const) {
 
     await page.keyboard.press('ControlOrMeta+s')
     await expect(page.getByText(/^Saved/).first()).toBeVisible()
-    await page.reload()
+    await reloadInLibrary(page)
     await translations(page, language)
     await page.getByRole('button', { name: 'Spanish', exact: true }).click()
     await expect(field(page, section, 4)).toHaveValue('no oímos nada')

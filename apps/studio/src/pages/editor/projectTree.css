@@ -31,6 +31,9 @@
  * share of the column, so in a dock too short for both of them each section keeps its
  * header and a part of its body, the VS Code sidebar's way.
  */
+.ed-dock-own {
+  display: contents;
+}
 .ed-nav-sections {
   flex: 1 1 auto;
   min-block-size: 0;

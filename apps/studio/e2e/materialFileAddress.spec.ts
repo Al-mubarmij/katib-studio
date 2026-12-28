@@ -14,6 +14,7 @@
  */
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
 import { projectSeed, SERVER, ShareStandIn, STAND_IN_BROWSER, type StandInPerson } from './shareStandIn'
+import { openLibrary } from './library'
 
 const DESK = { width: 1440, height: 900 }
 const CONTENT = { project: 'Episode 12', document: 'Episode 12 script', heading: 'The cold open', body: 'Three things changed this week.' }
@@ -25,7 +26,7 @@ async function signedInDesk(context: BrowserContext, server: ShareStandIn, perso
   server.signIn(context, person)
   await server.attach(context)
   const page = await context.newPage()
-  await page.goto('/')
+  await openLibrary(page)
   return page
 }
 

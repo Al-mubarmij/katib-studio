@@ -3,6 +3,7 @@ import {
   arabicLetterCounts,
   arabicScriptShare,
   findSearchSpans,
+  foldedText,
   normalizeSearchText,
   rawSpanForNormalizedRange,
 } from './searchNormalization'
@@ -18,6 +19,17 @@ describe('search-only mapped normalization', () => {
     ['A⁧إِنْسَان⁩ 42', 'aانسان 42'],
   ])('normalizes %j to %j', (raw, expected) => {
     expect(normalizeSearchText(raw).text).toBe(expected)
+  })
+
+  it('reads the same by itself as it does with its way back', () => {
+    const marks = String.fromCodePoint(0x64b, 0x651, 0x670, 0x640, 0x200f, 0x2067, 0x301)
+    const pieces = ['آأإٱا', 'ة ه ى ي', 'é e\u0301 İ Σ ΌΣΟΣ', '١٢٣ ۴۵۶', '👩‍👩‍👧 🇸🇩', 'किताब', 'ا\u0653 و\u0654', '한국 \u1112\u1161\u11ab', marks]
+    for (const one of pieces) {
+      for (const other of pieces) {
+        const raw = [...one].flatMap((character, n) => [character, [...other][n % [...other].length]]).join('') + other
+        expect(foldedText(raw)).toBe(normalizeSearchText(raw).text)
+      }
+    }
   })
 
   it('makes Latin case optional without changing Arabic equivalences', () => {

@@ -25,6 +25,7 @@ import { QUOTES, writeQuotesProject, type QuotesLanguage } from './exactQuotesSe
 import { TRANSLATED, quoteOptions, shownDay, translatedParts } from './quoteTranslationsSeed'
 import { caretBefore } from './readAloudEngine'
 import { projectSeed, ShareStandIn, STAND_IN_BROWSER, type StandInPerson } from './shareStandIn'
+import { openLibrary, reloadInLibrary } from './library'
 
 const SHOTS = process.env.VD6_SHOTS
 
@@ -164,7 +165,7 @@ for (const language of ['en', 'ar'] as const) {
       await expect(adding(card)).toBeFocused()
       await expect(adding(card).locator('option')).not.toContainText([words.language, words.other.language])
       await save(page)
-      await page.reload()
+      await reloadInLibrary(page)
       await open(page, language)
       const held = async (where: Page) => {
         const there = linkCard(where)
@@ -188,7 +189,7 @@ for (const language of ['en', 'ar'] as const) {
       await fresh.addInitScript(() => {
         delete (window as unknown as Record<string, unknown>).showOpenFilePicker
       })
-      await fresh.goto('/')
+      await openLibrary(fresh)
       await fresh.getByRole('button', { name: /Add a Project Copy/ }).click()
       const input = fresh.locator('input[type="file"][accept=".ktb"]')
       await input.waitFor({ state: 'attached' })

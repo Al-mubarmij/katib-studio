@@ -1,6 +1,7 @@
 /** A Campaign with a message, a web page and an ad, for the word each is called by. Not a `.spec` file. */
 import { expect, type Page } from '@playwright/test'
 import { putRecord } from './libraryLoadHelpers'
+import { openLibrary, reloadInLibrary } from './library'
 
 const NOW = '2026-12-20T09:00:00.000Z'
 
@@ -17,7 +18,7 @@ const TITLES = {
 
 export async function writeWordsProject(page: Page, language: 'en' | 'ar') {
   const { project, documents, body } = TITLES[language]
-  await page.goto('/')
+  await openLibrary(page)
   await expect(page.locator('body')).not.toBeEmpty()
   for (const [at, { formatId }] of DOCUMENT_WORDS.entries())
     await putRecord(page, 'documents', {
@@ -28,6 +29,6 @@ export async function writeWordsProject(page: Page, language: 'en' | 'ar') {
     id: 'words', title: project, createdAt: NOW, updatedAt: NOW, documentIds: DOCUMENT_WORDS.map((_, at) => `words-${at}`),
     sharedMaterials: [], metadata: { projectTypeId: 'project.campaign' },
   })
-  await page.reload()
+  await reloadInLibrary(page)
   return { project, documents }
 }

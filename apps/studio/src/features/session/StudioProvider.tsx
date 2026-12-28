@@ -56,7 +56,12 @@ import {
   formatHeldSeconds,
   hasLink,
   insertSectionAt,
+  DEFAULT_PROJECT_ID,
   isDefaultProject,
+  isHomeProject,
+  wholeOf,
+  named,
+  namedByFirstLine,
   isolateAuto,
   keptTakesFor,
   linkMaterialToSection,
@@ -318,6 +323,8 @@ export type StudioView = 'library' | 'editor'
 export interface AccountMoverHandle {
   made: (projectId: string) => void
   move: (projectId: string) => Promise<AccountMove>
+  /** The writer's Notebook on the account, opened from this device's copy: whether it was not open. */
+  home: () => Promise<boolean>
 }
 
 /** A search of the library: what it found, and the sentence its status line says when the
@@ -493,6 +500,18 @@ export interface StudioValue {
    * template, an idea's notes as its first topic (ADR 0238).
    */
   createDocument: (formatId: string, projectId: string, title?: string, shape?: DocumentShape) => Promise<void>
+  /** The Notebook (ADR 0262): a new note on the page, the place itself, and whether a phone shows its list. */
+  startNote: () => Promise<void>
+  openHome: () => Promise<void>
+  /** The account's Notebook, opened behind the Library: its list and what was deleted from it. */
+  reachHome: () => Promise<void>
+  homeShown: boolean
+  closeHome: () => void
+  /** On a phone, the Notebook's list stands under the note about to open. */
+  showHomeUnder: () => void
+  /** A note just started and not typed in yet: its page opens with the caret in it, on a phone too. */
+  freshNote: () => string | null
+  showHome: (shown: boolean) => void
   /**
    * Cut one marked short out into its own Short document, in the same project
    * (ADR 0037 §4). Nothing is removed from the script; the mark and its plan stay.
@@ -1717,6 +1736,8 @@ export function StudioProvider({
   // THE ONE MOVER (ACCT-2): set while someone is signed in (`useAccountMover`); every project
   // made here goes to it.
   const accountMoverRef = useRef<AccountMoverHandle | null>(null)
+  /** A note opened and not typed in (ADR 0262). It is in no store, so leaving it leaves nothing behind. */
+  const untouchedRef = useRef<string | null>(null)
 
   // The same trick for the library list, so the delete flow can read a document's
   // title without being re-created every time the list changes.
@@ -1829,8 +1850,9 @@ export function StudioProvider({
       setInheritedBrief(null)
       return
     }
-    // The project has its own; there is nothing to inherit and nothing to load.
-    if (projectsRef.current.some((p) => p.id === activeProjectId && projectBriefOf(p) !== null)) {
+    // The project has its own; there is nothing to inherit and nothing to load. The Notebook has
+    // none to have, and may hold a thousand notes.
+    if (projectsRef.current.some((p) => p.id === activeProjectId && (projectBriefOf(p) !== null || isHomeProject(p)))) {
       setInheritedBrief(null)
       return
     }
@@ -2090,7 +2112,12 @@ export function StudioProvider({
    * rule, not one per save. The timers are `phoneSaving.tsx`'s, drawn with the provider's
    * children under 600px.
    */
-  const savesOnItsOwn = useCompactShell()
+  const phone = useCompactShell()
+  const phoneRef = useRef(phone)
+  phoneRef.current = phone
+  /** THE NOTEBOOK SAVES AS IT CHANGES AT EVERY WIDTH, by the same save (ADR 0262 point 3). */
+  const inHome = !!activeProjectRecord && isHomeProject(activeProjectRecord)
+  const savesOnItsOwn = phone || inHome
   const savesOnItsOwnRef = useRef(savesOnItsOwn)
   useEffect(() => {
     savesOnItsOwnRef.current = savesOnItsOwn
@@ -2113,7 +2140,7 @@ export function StudioProvider({
       return true
     }
     // On a phone the same refusal is an alert, in the desk's words (the phone design's Part 9).
-    if (savesOnItsOwnRef.current) {
+    if (phoneRef.current) {
       setPhoneAlert({
         title: `Could not ${action}`,
         message: 'Your visible changes could not be protected. Your work is still here.',
@@ -2225,8 +2252,10 @@ export function StudioProvider({
    *    must not depend on remembering to save.
    */
   const commitSnapshot = useCallback(
-    (before: SnapshotInput, next: SnapshotInput, options: CommitOptions = {}) => {
+    (before: SnapshotInput, given: SnapshotInput, options: CommitOptions = {}) => {
       const { coalesceKey, record = true, historyNavigation = false, move, also } = options
+      // A note's name is its first line, whatever changed it; the page writes it for what is typed there.
+      const next = record && given.doc !== before.doc && namedByFirstLine(formatFor(given.doc.formatId), projectOf(given.doc)) ? { ...given, doc: named(given.doc) } : given
       const earlier = undoRef.current.past.at(-1)
       let top: EditSnapshot | undefined
       if (record) {
@@ -2275,6 +2304,7 @@ export function StudioProvider({
       }
       if (next.doc !== before.doc) {
         activeDocRef.current = next.doc
+        untouchedRef.current = null
         editSeqRef.current += 1
         setActiveDocument(next.doc)
         // A document in a shared project saves as it changes (ADR 0236 §1 point 5) and is
@@ -2694,7 +2724,7 @@ export function StudioProvider({
     registerStudioSw({
       onNeedRefresh: (update) => {
         // No notice on a phone: the new version takes over at the next open (Part 9).
-        if (savesOnItsOwnRef.current) return
+        if (phoneRef.current) return
         updateStudioRef.current = update
         setNotice(newVersionNotice(update))
       },
@@ -2841,6 +2871,21 @@ export function StudioProvider({
   const [accessEndedFor, setAccessEndedFor] = useState<string | null>(null)
   // Closing the open document (declared further down), for a project whose access ended (S-8).
   const closeActiveRef = useRef<() => void>(() => {})
+  // The page of a document that is gone: the project's next opens, as after the open one is moved to
+  // Trash (`deleteDocument`), and only a project with nothing else sends the writer out.
+  const leaveGone = useCallback(
+    (open: StudioDocument) => {
+      const next = documentsInProjectOrder(projectIdOf(open), open.id)[0]
+      activeDocRef.current = null
+      markDirty(false)
+      setBackup(null)
+      if (!next) return closeActiveRef.current()
+      void openDocumentRef.current(next.id).then(() => {
+        if (!activeDocRef.current) closeActiveRef.current()
+      })
+    },
+    [documentsInProjectOrder, markDirty],
+  )
   useEffect(
     () =>
       live.subscribe((change) => {
@@ -2853,9 +2898,14 @@ export function StudioProvider({
             setActiveDocument(next)
             return
           }
-          case 'documents':
+          case 'documents': {
+            // A note thrown away on the writer's other device leaves this one's page too (ADR 0262).
+            const open = activeDocRef.current
+            const there = open && projectsRef.current.find(({ id }) => id === projectIdOf(open))
+            if (open && there?.sharedId && isHomeProject(there) && untouchedRef.current !== open.id && !live.read(open.id)) leaveGone(open)
             void refreshLibrary()
             return
+          }
           case 'projects':
             void refreshProjects()
             return
@@ -2885,7 +2935,7 @@ export function StudioProvider({
           case 'synced': {
             const { review } = change
             // On a phone "Offline" leaving the bar says it; only conflicts are told (Part 9).
-            if (savesOnItsOwnRef.current && !change.conflicts) return
+            if (phoneRef.current && !change.conflicts) return
             setNotice(change.notice(review && (() => void compareWithPageRef.current(review))))
             return
           }
@@ -2893,21 +2943,9 @@ export function StudioProvider({
           case 'refused': {
             const text = refusalText(change.reason, change.role)
             if (text) setNotice(errorNotice(text))
-            // A new document the server did not add is gone from the project again (G-2). If
-            // it is open, the project's next document opens, as after the open one is moved to
-            // Trash (`deleteDocument`), and only a project with nothing else sends you out.
+            // A new document the server did not add is gone from the project again (G-2).
             const open = activeDocRef.current
-            if (change.documentId !== undefined && open?.id === change.documentId) {
-              const next = documentsInProjectOrder(projectIdOf(open), open.id)[0]
-              activeDocRef.current = null
-              markDirty(false)
-              setBackup(null)
-              if (!next) closeActiveRef.current()
-              else
-                void openDocumentRef.current(next.id).then(() => {
-                  if (!activeDocRef.current) closeActiveRef.current()
-                })
-            }
+            if (change.documentId !== undefined && open?.id === change.documentId) leaveGone(open)
             return
           }
           // The server ended this person's access (S-8): removed, or the project deleted
@@ -2931,7 +2969,7 @@ export function StudioProvider({
             return
         }
       }),
-    [live, refreshLibrary, refreshProjects, readTakes, readSavedLines, bumpCuts, bumpVersions, documentsInProjectOrder, markDirty],
+    [live, refreshLibrary, refreshProjects, readTakes, readSavedLines, bumpCuts, bumpVersions, leaveGone],
   )
   // Read on every render (a change of the saving state makes one): questions the door
   // answers from what it holds, with no I/O.
@@ -2998,6 +3036,7 @@ export function StudioProvider({
       // has, and the option exists so the tutorial project can be a REAL project.
       content?: DocumentSeedContent,
       shape?: DocumentShape,
+      keep = true,
     ): Promise<StudioDocument> => {
       const owner = projectsRef.current.find((candidate) => candidate.id === projectId)
       await typeDataOf(owner, [{ formatId }])
@@ -3025,7 +3064,7 @@ export function StudioProvider({
       }
       const filed = fileDocumentInProject(deduped, projectId)
       const doc = shape ? await shape(filed) : filed
-      await repository.save(doc)
+      if (keep) await repository.save(doc)
       return doc
     },
     [repository, documentsInProjectOrder, typeDataOf],
@@ -3076,6 +3115,47 @@ export function StudioProvider({
     },
     [makeDocument, refreshLibrary, refreshProjects, showNewDocument, protectVisibleWork],
   )
+
+  /* ---- the Notebook (ADR 0262) ------------------------------------------------- */
+  /** On a phone, its list stands over the Library; a note goes back to it. */
+  const [homeShown, showHome] = useState(false)
+  const closeHome = useCallback(() => showHome(false), [])
+  const showHomeUnder = useCallback(() => {
+    if (phoneRef.current) showHome(true)
+  }, [])
+  const freshNote = useCallback(() => untouchedRef.current, [])
+  /** The account's, opened where there is one, so what is written goes in it and the list has all of it. */
+  const reachHome = useCallback(async () => {
+    if (!(await accountMoverRef.current?.home().catch(() => false))) return
+    await refreshProjects()
+    await refreshLibrary()
+    // Read by the press under way, before the page is drawn again.
+    projectsRef.current = withDefaultProject(await projectsRepo.list())
+    documentsRef.current = await repository.list()
+  }, [refreshProjects, refreshLibrary, projectsRepo, repository])
+  // Its list is up when the account answers: what is there joins it.
+  useEffect(() => {
+    if (homeShown && signedIn) void reachHome()
+  }, [homeShown, signedIn, reachHome])
+  /** A new note, empty, on the page. */
+  const startNote = useCallback(async () => {
+    if (!protectVisibleWork('start a new note')) return
+    const { startANote } = await import('./notes')
+    await reachHome()
+    const doc = await startANote(projectsRef.current, makeDocument)
+    if (!doc) return setNotice(partNotLoaded())
+    untouchedRef.current = doc.id
+    if (phoneRef.current) showHome(true)
+    showNewDocument(doc)
+  }, [makeDocument, showNewDocument, protectVisibleWork, reachHome])
+  /** The Notebook: its list on a phone, and wider the note last written in, its list beside it. */
+  const openHome = useCallback(async () => {
+    if (phoneRef.current) return showHome(true)
+    const { newestNote } = await import('./notes')
+    await reachHome()
+    const last = newestNote(documentsRef.current, projectsRef.current)
+    await (last ? openDocumentRef.current(last.id) : startNote())
+  }, [startNote, reachHome])
 
   /**
    * Promote a marked short into its own Short DOCUMENT (ADR 0037 §4).
@@ -3333,7 +3413,7 @@ export function StudioProvider({
     () =>
       oneAtATime(async () => {
         const open = activeDocRef.current
-        if (!open || dirtyRef.current || live.saveState(open.id) !== null) return
+        if (!open || open.id === untouchedRef.current || dirtyRef.current || live.saveState(open.id) !== null) return
         const stored = await repository.get(open.id)
         if (activeDocRef.current !== open || dirtyRef.current) return
         if (stored) {
@@ -3393,6 +3473,7 @@ export function StudioProvider({
       if (!protectVisibleWork('move this document to Trash')) return
       try {
         const active = activeDocRef.current
+        if (active?.id === id && id === untouchedRef.current) return closeActive()
         const document = active?.id === id ? active : await repository.get(id)
         if (!document) {
           setNotice(errorNotice('Sorry, that document could not be moved to Trash. Your work was kept.'))
@@ -3419,7 +3500,9 @@ export function StudioProvider({
          * nothing in it.
          */
         if (wasOpen) {
-          const next = documentsInProjectOrder(from, id)[0]
+          // The Notebook's stand by day: the last written in is next, and a phone goes back to the list.
+          const home = projectsRef.current.some((project) => project.id === from && isHomeProject(project))
+          const next = home ? (phoneRef.current ? undefined : documentsRef.current.find((one) => one.id !== id && projectIdOf(one) === from)) : documentsInProjectOrder(from, id)[0]
           if (!next) closeActive()
           else {
             activeDocRef.current = null
@@ -3603,10 +3686,7 @@ export function StudioProvider({
   const searchLibrary = useCallback(
     async (query: string): Promise<LibrarySearch> => {
       try {
-        const summaries = await repository.list()
-        const loaded = await Promise.all(summaries.map((s) => repository.get(s.id)))
-        const docs = loaded.filter((d): d is StudioDocument => d !== undefined)
-        return { hits: searchDocuments(docs, query), failure: null }
+        return { hits: searchDocuments(await wholeOf(repository), query), failure: null }
       } catch {
         return { hits: [], failure: SEARCH_FAILED }
       }
@@ -3945,12 +4025,10 @@ export function StudioProvider({
   const renameProjectAction = useCallback(
     async (id: string, title: string) => {
       const existing = projectsRef.current.find((p) => p.id === id)
-      if (!existing) return
+      if (!existing || isHomeProject(existing)) return // the Notebook keeps its name
       const next = renameProjectPure(existing, title, nowIso())
       if (next === existing) return // unchanged or blank — a project always keeps a name
       try {
-        // Renaming the DEFAULT project is what first puts a record for it in the store.
-        // Until then it costs no storage at all.
         await projectsRepo.save(next)
         await refreshProjects()
       } catch {
@@ -4067,12 +4145,11 @@ export function StudioProvider({
   const restoreProjectRef = useRef<(id: string) => Promise<void>>(() => Promise.resolve())
   const deleteProjectAction = useCallback(
     async (id: string) => {
-      if (isDefaultProject(id)) return // the home for unfiled work; never removable
       // Read from the store, not the screen's lists: S-8 deletes a shared project's copy the
       // moment it has been written to this machine, before the lists have been read again.
       const stored = await projectsRepo.list().catch((): Project[] => [])
       const project = stored.find((candidate) => candidate.id === id) ?? projectsRef.current.find((candidate) => candidate.id === id)
-      if (!project) return
+      if (!project || isHomeProject(project)) return // the Notebook is never removable
       try {
         // The full records, not the summaries: Trash keeps a complete working copy, so
         // a document that cannot be read is skipped rather than half-moved.
@@ -4740,8 +4817,8 @@ export function StudioProvider({
     commitEdit(cur, { ...next, updatedAt: nowIso() })
     askToShareFor(cur.id, body)
     // A phone says nothing: the screen is the answer, the comment in the list and its words lit
-    // (the phone design's Part 9). `savesOnItsOwn` is the phone's size class.
-    if (!savesOnItsOwnRef.current) setNotice(infoNotice('Comment added to the selected words.'))
+    // (the phone design's Part 9).
+    if (!phoneRef.current) setNotice(infoNotice('Comment added to the selected words.'))
   }, [commitEdit, live, askToShareFor])
 
   const goToPerson = useCallback(
@@ -6106,6 +6183,8 @@ export function StudioProvider({
         setTakes(settled)
       }
       await storage.documents.save(stamped)
+      // Written here before the account's Notebook was: it goes to it (ADR 0262).
+      if (isDefaultProject(projectIdOf(stamped))) accountMoverRef.current?.made(DEFAULT_PROJECT_ID)
       // Record a restorable version, on every Save the writer presses, and on a phone's own
       // save by its rule (`SaveReason`). The new snapshot chains from the version we're
       // currently on, then becomes the current one — so a save after a restore branches from
@@ -6220,7 +6299,7 @@ export function StudioProvider({
       const full = isQuotaExceededError(failure)
       const names = left.length > 0 ? failed.map(({ title }) => `“${isolateNoticeText(title)}”`).join(', ') : null
       const tryAgain = { label: 'Try again', run: () => void saveRef.current() }
-      if (!savesOnItsOwnRef.current) {
+      if (!phoneRef.current) {
         raiseBanner('save', {
           ...errorNotice(full ? quotaExceededMessage(names ?? 'this change') : `Sorry, ${names ?? 'your changes'} could not be saved.`),
           action: tryAgain,
@@ -6245,8 +6324,15 @@ export function StudioProvider({
       clearBanner('save')
       phoneSaveFailedRef.current = false
     }
+    // The one page saved itself in a pause: its own row is all that changed, and a thousand notes are
+    // not read again under the hand (ADR 0262).
+    if (reason === 'pause' && saved && failed.length === 0 && left.length === 0) {
+      const row = readableSummary(saved)
+      if (row) setDocuments((rows) => withTyped([row, ...rows.filter(({ id }) => id !== row.id)]))
+      return
+    }
     await refreshLibrary()
-  }, [storage, pages, writePage, refreshLibrary, reportHeldBeatIntegrity, runBackupAfterSave, requestPersistOnce, live, raiseBanner, clearBanner, exportProject])
+  }, [storage, pages, withTyped, writePage, refreshLibrary, reportHeldBeatIntegrity, runBackupAfterSave, requestPersistOnce, live, raiseBanner, clearBanner, exportProject])
   /** Save, as the writer presses it: File ▸ Save, ⌘S, a notice's Try again. */
   const save = useCallback(() => saveFor('pressed'), [saveFor])
   useEffect(() => {
@@ -6668,6 +6754,14 @@ export function StudioProvider({
     refreshLibrary,
     refreshProjects,
     createDocument: createDocumentAction,
+    startNote,
+    openHome,
+    reachHome,
+    homeShown,
+    closeHome,
+    showHomeUnder,
+    freshNote,
+    showHome,
     promoteShort: promoteShortAction,
     repurposeTargets,
     newFromScript: newFromScriptAction,

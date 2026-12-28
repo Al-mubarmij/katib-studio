@@ -41,6 +41,7 @@ import {
   topBarOf,
 } from './phoneHelpers'
 import { documentTitle, openDocumentMore } from './phoneDocument'
+import { openLibrary } from './library'
 
 const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
@@ -257,7 +258,7 @@ for (const size of PHONE_SIZES) {
       await page.getByRole('button', { name: 'Add', exact: true }).tap()
       const add = page.getByRole('menu', { name: 'Add' })
       await expect(add).toBeVisible()
-      await expect(add.getByRole('menuitem')).toHaveText([/^Add a Short$/, /^Add document from "Script"/, /^Add a material/])
+      await expect(add.getByRole('menuitem')).toHaveText([/^Add a Short$/, /^Add a Count$/, /^Add document from "Script"/, /^Add a material/])
       await expectRows(add.getByRole('menuitem'))
       await add.getByRole('menuitem', { name: 'Add a Short' }).tap()
       await expect(page.locator('.ProseMirror').first()).toBeVisible()
@@ -272,6 +273,7 @@ for (const size of PHONE_SIZES) {
       await expect(more.getByRole('menuitem')).toHaveText([
         'Rename…',
         /^Language/,
+        'Find in project',
         'Download a copy (.ktb)…',
         'Show deleted documents',
         'Command palette',
@@ -393,10 +395,9 @@ for (const size of PHONE_SIZES) {
   })
 }
 
-/** A project of a kind, in a language, named, from the create button's New menu; it opens on its screen. */
+/** A project of a kind, in a language, named, from the Projects heading; it opens on its screen. */
 async function madeProject(page: Page, kind: string, language: 'English' | 'Arabic', title: string): Promise<void> {
   await page.getByRole('button', { name: 'New project' }).tap()
-  await page.getByRole('menu', { name: 'New' }).getByRole('menuitem', { name: 'New project…' }).tap()
   const sheet = page.locator('.phone-new-project[role="dialog"]')
   const option = (list: Locator, label: string) =>
     list.locator('label.phone-option').filter({ has: page.locator('.phone-item__line1', { hasText: new RegExp(`^${label}$`) }) })
@@ -447,10 +448,10 @@ test.describe("the pictures, beside the design's mocks", () => {
     await openStudio(page)
     await madeProject(page, 'YouTube video', 'Arabic', 'قهوة. kahve. koffie. coffee.')
     await shoot('08-project-ar')
-    await page.goto('/')
+    await openLibrary(page)
     await madeProject(page, 'Campaign', 'English', 'Wordtrail')
     await shoot('68-campaign-en')
-    await page.goto('/')
+    await openLibrary(page)
     await madeProject(page, 'Campaign', 'Arabic', 'وردتريل')
     await shoot('68-campaign-ar')
   })

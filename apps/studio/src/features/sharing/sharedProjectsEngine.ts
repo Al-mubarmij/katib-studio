@@ -66,8 +66,11 @@ import type { Node as PMNode } from 'prosemirror-model'
 import { TextSelection, type EditorState, type Plugin, type Transaction } from 'prosemirror-state'
 import { getVersion as collabVersion, sendableSteps } from 'prosemirror-collab'
 import {
+  HOME_CREATE_KEY,
   isDefaultProject,
+  isHomeProject,
   isolateAuto,
+  wholeOf,
   makeVersion,
   projectIdOf,
   withDefaultProject,
@@ -79,6 +82,7 @@ import {
   type SavedLine,
   type StudioDocument,
 } from '@katib/core'
+import { joinHomes } from '@katib/core/joinHomes'
 import { canvasSchema, holdsSuggestion } from '@katib/core/canvasSchema'
 import {
   answerText,
@@ -423,7 +427,7 @@ class Binding implements LiveManuscript {
     }
     this.lastState = next
     this.hooks.moved(this.documentId, next)
-    if (made.docChanged) this.hooks.changed(this.documentId)
+    if (next.doc !== made.before) this.hooks.changed(this.documentId)
     return next
   }
 
@@ -1731,6 +1735,8 @@ export function createSharedProjectsDoor(
       const document = await own.documents.get(summary.id)
       if (document) local.push(document)
     }
+    const there = isDefaultProject(project.id) ? projectOf(held) : null
+    const home = there && isHomeProject(there) ? there : null
     // A project this device sent itself (ACCT-2): the server holds what was sent, so a
     // document saved here since is newer, and goes to the server whole.
     const sentFromHere = movedHere().includes(project.id)
@@ -1742,11 +1748,19 @@ export function createSharedProjectsDoor(
         // The server's writing wins; the local copy's, where it differs, is kept as a version
         // of the document on this device, which its history lists beside the server's.
         if (writingOf(server) !== writingOf(document)) own.versions.appendVersion(makeVersion(document, document.updatedAt))
-      } else if (held.projectId === project.id && mayEditManuscript(held.client.role())) {
-        // Written on this machine and never on the server: it joins the shared project.
-        write(document, { manuscript: true })
+      } else if (held.projectId !== null && (held.projectId === project.id || home) && mayEditManuscript(held.client.role())) {
+        // Written on this machine and never on the server: it joins the shared project. The
+        // Notebook's has another id there, and another device may have begun it (ADR 0262).
+        write({ ...document, projectId: held.projectId }, { manuscript: true })
       } else {
         return NOT_ADOPTED
+      }
+    }
+    if (home && mayEditManuscript(held.client.role())) {
+      const joined = joinHomes(home, project)
+      if (joined !== home) {
+        send(held, projectChanges(held.client, joined, newKey(held), held.lastProject))
+        held.lastProject = joined
       }
     }
     if (!(await settled(held, ADOPT_SETTLE_MS))) return NOT_ADOPTED
@@ -1834,7 +1848,9 @@ export function createSharedProjectsDoor(
     if (sharedId === undefined) {
       // The seed's code is fetched the first time a project moves, as the first share's was.
       const { moveProjectToServer, projectDocumentIdsHere } = await import('./moveProjectToServer')
-      const createKey = createKeyOf(project.id)
+      // ONE NOTEBOOK A PERSON (ADR 0262): its key is the same on every device, so the first to send
+      // it makes it, and each that comes after finds it and adds what it holds (`adoptOpen`).
+      const createKey = isDefaultProject(project.id) ? HOME_CREATE_KEY : createKeyOf(project.id)
       const sent = await moveProjectToServer(project, await projectDocumentIdsHere(project, own), own, {
         toManuscript: (document): unknown => codec.toManuscript(document).toJSON(),
         sharer: person,
@@ -2286,6 +2302,15 @@ export function createSharedProjectsDoor(
         const projects = new Set(shared.map((held) => held.projectId))
         const kept = mine.filter((summary) => !ids.has(summary.id) && !(summary.projectId !== undefined && projects.has(summary.projectId)))
         return [...kept, ...shared.flatMap(summaries)].sort(newestFirst)
+      },
+      async whole() {
+        const mine = await wholeOf(own.documents)
+        const shared = liveHelds()
+        if (shared.length === 0) return mine
+        const ids = heldDocumentIds()
+        const projects = new Set(shared.map((held) => held.projectId))
+        const kept = mine.filter(({ id, projectId }) => !ids.has(id) && !(projectId !== undefined && projects.has(projectId)))
+        return [...kept, ...shared.flatMap((held) => projectDocumentIds(held.client).flatMap((id) => read(held, id) ?? []))]
       },
       async get(id) {
         const held = holderOfId(id)

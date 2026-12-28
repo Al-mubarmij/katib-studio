@@ -216,6 +216,16 @@ function normalizeGrapheme(grapheme: string): string {
   return normalized
 }
 
+const FOLDED = /[\p{Bidi_Control}\u0640\u0622\u0623\u0625\u0671\u0660-\u0669\u06f0-\u06f9]|(?=\p{Script_Extensions=Arabic})\p{M}/gu
+
+/** The normalized text by itself, with no way back to the original: what says at a tenth of the cost that
+ *  a page does not hold a word, before the pages that do are mapped (a thousand notes, ADR 0262). */
+export const foldedText = (raw: string): string =>
+  raw
+    .normalize('NFC')
+    .replace(FOLDED, (character) => decimalDigit(character) ?? ALEF_VARIANTS[character] ?? '')
+    .toLowerCase()
+
 /** Normalize text and retain a UTF-16 mapping back to every source grapheme. */
 export function normalizeSearchText(
   raw: string,

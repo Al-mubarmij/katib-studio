@@ -2,7 +2,7 @@
  * A PROJECT'S LANGUAGE IS CHOSEN WHEN THE PROJECT IS MADE, ON A PHONE (the owner's ruling of
  * 2026-09-26). The desk's half is `new-project-language.spec.ts`.
  *
- * The create button's New menu opens the New project window, a full-height sheet (the phone
+ * New project on the Projects heading opens the New project window, a full-height sheet (the phone
  * design's §4.3, mock 06; `reference/patterns/a-create-button-and-its-menu.md`,
  * `a-window-on-a-phone.md`): Cancel and Create in its top bar, the kinds as rows, each its name
  * over its line from the pack, with a tick on the picked one, and Language as one row showing the
@@ -39,10 +39,9 @@ const languageAnswer = (sheet: Locator) => languageRow(sheet).locator('.phone-ch
 const rowNamed = (list: Locator, label: string) =>
   list.locator('label.phone-option').filter({ has: list.page().locator('.phone-item__line1', { hasText: new RegExp(`^${label}$`) }) })
 
-/** The create button, its New menu, then the window it opens. */
+/** New project, on the Projects heading (ADR 0262), and the window it opens. */
 async function openSheet(page: Page): Promise<Locator> {
   await page.getByRole('button', { name: 'New project' }).tap()
-  await page.getByRole('menu', { name: 'New' }).getByRole('menuitem', { name: 'New project…' }).tap()
   const sheet = newProjectSheet(page)
   await expect(sheet).toBeVisible()
   await expect(sheet).toHaveAccessibleName('New project')

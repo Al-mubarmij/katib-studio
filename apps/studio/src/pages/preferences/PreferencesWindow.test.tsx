@@ -279,7 +279,7 @@ describe('Preferences while signed in (ACCT-5; ADR 0248 point 7)', () => {
     function SignIn() {
       const { setAccountMover } = useStudio()
       return (
-        <button type="button" className="sign-in-now" onClick={() => setAccountMover({ made: () => {}, move: () => Promise.reject(new Error('unused')) })}>
+        <button type="button" className="sign-in-now" onClick={() => setAccountMover({ made: () => {}, move: () => Promise.reject(new Error('unused')), home: () => Promise.resolve(false) })}>
           sign in
         </button>
       )

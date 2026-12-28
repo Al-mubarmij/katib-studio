@@ -12,6 +12,7 @@
 import { expect, type Page } from '@playwright/test'
 import { putRecord } from './libraryLoadHelpers'
 import type { StoredName } from './namesPageSeed'
+import { openLibrary, reloadInLibrary } from './library'
 
 export const FORMS = {
   en: {
@@ -71,7 +72,7 @@ export const formsNames = (language: FormsLanguage): StoredName[] => [
 
 export async function writeFormsProject(page: Page, language: FormsLanguage): Promise<void> {
   const words = FORMS[language]
-  await page.goto('/')
+  await openLibrary(page)
   await expect(page.locator('body')).not.toBeEmpty()
   const now = new Date().toISOString()
   const start = words.body.indexOf(words.bold)
@@ -106,7 +107,7 @@ export async function writeFormsProject(page: Page, language: FormsLanguage): Pr
     sharedMaterials: [],
     metadata: { projectTypeId: 'project.long-video', ...(language === 'ar' ? { language: 'ar' } : {}), lexicon: formsNames(language) },
   })
-  await page.reload()
+  await reloadInLibrary(page)
 }
 
 /** The page's words, its title and its paragraphs, as the writer reads them. */

@@ -10,6 +10,7 @@ import type { Project, StudioDocument } from '@katib/core'
 import { CAFE, toCalendar, type CalendarLanguage } from './calendarSeed'
 import { putRecord } from './libraryLoadHelpers'
 import { openProjectByTouch, openProjectRow, toProjectScreen } from './phoneHelpers'
+import { openLibrary, reloadInLibrary } from './library'
 
 export const FILM = {
   ar: {
@@ -96,12 +97,12 @@ export function filmRecords(language: CalendarLanguage, { empty = false, metadat
 }
 
 export async function writeFilm(page: Page, language: CalendarLanguage, seed: FilmSeed = {}): Promise<void> {
-  await page.goto('/')
+  await openLibrary(page)
   await expect(page.locator('body')).not.toBeEmpty()
   const { project, documents } = filmRecords(language, seed)
   for (const document of documents) await putRecord(page, 'documents', { ...document })
   await putRecord(page, 'projects', { ...project })
-  await page.reload()
+  await reloadInLibrary(page)
 }
 
 /** Writes the campaign and opens its reel, or its stories, at the desk. */

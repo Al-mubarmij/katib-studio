@@ -11,6 +11,7 @@ import { bar, chooseAnswer, expectNoSidewaysScroll, makeProjectByTouch, openInst
 import { readFolder } from './podcastFolder'
 import { LANGUAGES, SHOW } from './podcastSeed'
 import { step, WALK, wrongIn } from './podcastWalk'
+import { openLibrary } from './library'
 
 const SHOTS = process.env.PODCAST_SHOTS
 async function shot(page: Page, name: string): Promise<void> {
@@ -86,7 +87,7 @@ for (const language of LANGUAGES) {
     page.setDefaultTimeout(10_000)
 
     await step(1, async () => {
-      await page.goto('/')
+      await openLibrary(page)
       await makeProjectByTouch(page, 'Podcast', language === 'ar' ? 'Arabic' : 'English')
       await expect(project(page)).toContainText('Episode template')
       await expect(page.getByRole('button', { name: 'Hand off', exact: true })).toHaveAttribute('aria-disabled', 'true')
@@ -297,7 +298,7 @@ for (const language of LANGUAGES) {
     })
 
     await test.step('after a reload, it is as it was left', async () => {
-      await page.goto('/')
+      await openLibrary(page)
       await page.getByText(show, { exact: true }).first().tap()
       await expect(project(page)).toContainText('All episodes')
       await item(page, 'All episodes').tap()

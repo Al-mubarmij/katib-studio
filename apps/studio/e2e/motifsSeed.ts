@@ -8,6 +8,7 @@
  */
 import { expect, type Page } from '@playwright/test'
 import { putRecord } from './libraryLoadHelpers'
+import { openLibrary, reloadInLibrary } from './library'
 
 const LONG = {
   en: 'We walked past boats that nobody had painted since spring, counted nets on poles, asked two fishermen about winter, bought bread from an old woman who remembered every storm by name, and wrote each name down in pencil. Later my sister drew maps while I slept under coats, because rain had found its way into our tent and would not leave. By noon every road was mud. A clerk came with letters, read them aloud, folded them again and went home without a word about money.',
@@ -53,7 +54,7 @@ const NOW = '2026-12-20T09:00:00.000Z'
 
 export async function writeMotifProject(page: Page, language: MotifLanguage, extra: object = {}): Promise<void> {
   const words = MOTIF[language]
-  await page.goto('/')
+  await openLibrary(page)
   await expect(page.locator('body')).not.toBeEmpty()
   await putRecord(page, 'documents', {
     id: 'motif-one', projectId: 'motif-project', title: words.project, formatId: 'format.long-video', status: 'draft', notes: '', createdAt: NOW, updatedAt: NOW,
@@ -63,7 +64,7 @@ export async function writeMotifProject(page: Page, language: MotifLanguage, ext
     id: 'motif-project', title: words.project, createdAt: NOW, updatedAt: NOW, documentIds: ['motif-one'], sharedMaterials: [],
     metadata: { projectTypeId: 'project.long-video', ...(language === 'ar' ? { language: 'ar' } : {}) },
   })
-  await page.reload()
+  await reloadInLibrary(page)
 }
 
 /** "~01:05" in seconds. */

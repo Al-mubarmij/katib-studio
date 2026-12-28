@@ -9,6 +9,7 @@ import { expect, type Locator, type Page } from '@playwright/test'
 import type { Project, StudioDocument } from '@katib/core'
 import { CAFE, type CalendarLanguage } from './calendarSeed'
 import { putRecord } from './libraryLoadHelpers'
+import { openLibrary, reloadInLibrary } from './library'
 
 const RLM = '\u200F'
 const LRM = '\u200E'
@@ -83,12 +84,12 @@ export function captionRecords(language: CalendarLanguage): { project: Project; 
 
 /** Writes the campaign and opens the Library. */
 export async function writeCaptions(page: Page, language: CalendarLanguage): Promise<void> {
-  await page.goto('/')
+  await openLibrary(page)
   await expect(page.locator('body')).not.toBeEmpty()
   const { project, documents } = captionRecords(language)
   for (const document of documents) await putRecord(page, 'documents', { ...document })
   await putRecord(page, 'projects', { ...project })
-  await page.reload()
+  await reloadInLibrary(page)
 }
 
 /** What Copy puts on the clipboard, kept in the page: a check never writes over the Mac's own. */

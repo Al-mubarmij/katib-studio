@@ -9,6 +9,7 @@ import { MOTIF, writeMotifProject } from './motifsSeed'
 import { withKeyboard } from './onScreenKeyboard'
 import { openDocumentMore, writing } from './phoneDocument'
 import { boxOf, openProjectByTouch } from './phoneHelpers'
+import { reloadInLibrary } from './library'
 
 test.use({ serviceWorkers: 'block' })
 
@@ -20,7 +21,7 @@ const start = async (page: Page, language: 'en' | 'ar') => {
     const filed = { anchors: [{ id: 'gone', sectionId: 'no-such-section', text, currentId: null }], takes: [{ id: 'take', anchorId: 'gone', text, preview: text, name: '', note: '', createdAt: '2026-12-20T09:00:00.000Z', state: 'kept' }] }
     localStorage.setItem('katib.takes.v1', JSON.stringify({ 'motif-one': filed }))
   }, language === 'ar' ? 'قطار لا يصل أبدا' : 'A train that never comes')
-  await page.reload()
+  await reloadInLibrary(page)
   await openProjectByTouch(page, MOTIF[language].project)
   await expect(writing(page)).toContainText(MOTIF[language].second)
 }

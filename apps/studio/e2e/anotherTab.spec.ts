@@ -7,6 +7,7 @@
  */
 import { expect, test, type Page } from '@playwright/test'
 import { focusCanvas, newProject } from './helpers'
+import { openLibrary } from './library'
 
 const WORDS = {
   en: { line: 'Written in the other tab.', name: 'Renamed in the other tab' },
@@ -16,7 +17,7 @@ const WORDS = {
 /** A second tab of the same browser, on the front door. */
 async function anotherTab(page: Page): Promise<Page> {
   const there = await page.context().newPage()
-  await there.goto('/')
+  await openLibrary(there)
   await expect(there.locator('.project-card').first()).toBeVisible()
   return there
 }
@@ -50,7 +51,7 @@ for (const language of ['en', 'ar'] as const) {
 
     test('a project renamed, then moved to the Trash, in one tab does both on the other tab’s front door', async ({ page }) => {
       await newProject(page)
-      await page.goto('/')
+      await openLibrary(page)
       const there = await anotherTab(page)
 
       const open = page.locator('.project-card .project-open').first()

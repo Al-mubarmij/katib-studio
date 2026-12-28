@@ -13,6 +13,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { LIMITS_ON_USE } from '@katib/core/sharedProject/limits'
 import { signOutFromMenu } from './accountHelpers'
 import { projectSeed, ShareStandIn, STAND_IN_BROWSER } from './shareStandIn'
+import { openLibrary, reloadInLibrary } from './library'
 
 const DESK = { width: 1440, height: 900 }
 const CONTENT = {
@@ -56,14 +57,14 @@ for (const language of ['en', 'ar'] as const) {
 
       // With room: nothing is said, and the window gives the number.
       setBytes(12 * MB)
-      await page.goto('/')
+      await openLibrary(page)
       await expect(page.getByText(words.project, { exact: true }).first()).toBeVisible()
       await expect(page.getByText('Storage low', { exact: true })).toHaveCount(0)
       expect(await storageUsed(page)).toBe('12 MB of 1 GB')
 
       // Nine tenths held: "Storage low", once.
       setBytes(Math.round(LIMIT * 0.92))
-      await page.reload()
+      await reloadInLibrary(page)
       const low = page.getByText('Storage low', { exact: true })
       await expect(low).toBeVisible()
       const free = page.getByRole('button', { name: 'Free up space' })
@@ -71,7 +72,7 @@ for (const language of ['en', 'ar'] as const) {
       await shot(page, `${language}-storage-low`, browserName)
       await free.click()
       await expect(page.getByText('Nothing in Trash.', { exact: true })).toBeVisible()
-      await page.reload()
+      await reloadInLibrary(page)
       await expect(page.getByText(words.project, { exact: true }).first()).toBeVisible()
       expect(await storageUsed(page)).toBe('942 MB of 1 GB')
       await expect(low).toHaveCount(0)
@@ -79,12 +80,12 @@ for (const language of ['en', 'ar'] as const) {
 
       // At the limit: "Storage full", once, and it stays until dismissed.
       setBytes(LIMIT)
-      await page.reload()
+      await reloadInLibrary(page)
       const full = page.getByText('Storage full', { exact: true })
       await expect(full).toBeVisible()
       await expect(page.getByRole('button', { name: 'Free up space' })).toBeVisible()
       await shot(page, `${language}-storage-full`, browserName)
-      await page.reload()
+      await reloadInLibrary(page)
       await expect(page.getByText(words.project, { exact: true }).first()).toBeVisible()
       expect(await storageUsed(page)).toBe('1 GB of 1 GB')
       await expect(full).toHaveCount(0)

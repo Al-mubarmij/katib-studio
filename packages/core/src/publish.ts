@@ -82,7 +82,7 @@ import {
 import { materialCredit, openPromises, type Section, type StudioDocument } from './document'
 import { type DocTakes, isLabelledTake, sectionOptions, type Take } from './takes'
 import { hasKeyedStrings, isSpokenSurface, type Format } from './types'
-import { slugify } from './export'
+import { slugify } from './exportPresets'
 import { toAutocue, toMarkdown } from './textExports'
 import { partTitle, runOfShowCsv, runOfShowHtml } from './runOfShowFile'
 import { handoffNoteOf } from './handoffNotes'

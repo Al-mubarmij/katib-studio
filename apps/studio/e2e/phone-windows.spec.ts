@@ -33,6 +33,7 @@ import {
   topBarOf,
 } from './phoneHelpers'
 import { openDocumentMore } from './phoneDocument'
+import { openLibrary } from './library'
 
 // A page the studio's own service worker controls sends its requests past `page.route` and
 // `context.route` alike in WebKit, to the real server — `shareStandIn.ts`'s own finding, for
@@ -360,7 +361,7 @@ test.describe('the pictures, beside the design’s mocks', () => {
       await standIn(page, { signedIn: false })
       await openStudio(page)
       await projectNamed(page, CONTENT[language].title)
-      await page.goto('/')
+      await openLibrary(page)
 
       await fromLibraryMore(page, 'Preferences…')
       const prefs = page.locator('.phone-window--preferences')
@@ -400,7 +401,7 @@ test.describe('the pictures, beside the design’s mocks', () => {
       await standIn(page, { signedIn: true })
       await openStudio(page)
       await projectNamed(page, CONTENT[language].title)
-      await page.goto('/')
+      await openLibrary(page)
       await topBarOf(page).getByRole('button', { name: 'Open user menu' }).tap()
       await page.getByRole('menuitem', { name: 'Manage account' }).tap()
       await shoot('79-account', page.getByRole('dialog', { name: 'Account' }).locator('.phone-item').first())

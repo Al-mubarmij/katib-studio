@@ -59,7 +59,7 @@ for (const size of PHONE_SIZES) {
         const words = CONTENT[language]
         await openStudio(page)
         await projectNamed(page, words.title)
-        const create = page.getByRole('button', { name: 'New project' })
+        const create = page.getByRole('button', { name: 'New note' })
         const button = await boxOf(create)
         near(button.width, 56, 'the create button is 56 wide')
         near(button.height, 56, 'the create button is 56 tall')
@@ -135,7 +135,7 @@ test.describe('a phone held sideways, 844×390', () => {
     await expect(bar.getByRole('heading', { level: 1, name: 'Library' })).toBeVisible()
     near((await boxOf(bar)).height, 48, 'the Library bar')
     await expect(bar.getByRole('button', { name: 'More' })).toBeVisible()
-    const create = await boxOf(page.getByRole('button', { name: 'New project' }))
+    const create = await boxOf(page.getByRole('button', { name: 'New note' }))
     near(create.width, 56, 'the create button')
     near(844 - (create.x + create.width), 16, 'the create button 16 from the trailing edge')
     await expectInsideWindow(page, [bar])

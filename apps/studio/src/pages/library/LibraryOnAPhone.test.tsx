@@ -185,20 +185,18 @@ describe('the Library on a phone (ADR 0247 point 4; the phone design §4.1 to §
     expect(document.querySelector('.phone-bar h1')?.textContent).toBe('Library')
     expect(document.querySelector('.library__brand')).toBeNull()
     expect(document.querySelector('.library__header')).toBeNull()
-    // The first run (mock 02): no search, no header, no Trash row.
+    // The first run (mock 02): no search, no Trash row; the Notebook, and New project beside the heading.
     expect(document.querySelector('.phone-library__nothing')?.textContent).toBe('No projects yet.')
     expect(document.querySelector('.library--phone [role="search"]')).toBeNull()
-    expect(document.querySelector('.phone-library__head')).toBeNull()
     expect(document.querySelector('.phone-library__trash')).toBeNull()
     expect(document.querySelector('.phone-library__tutorial')?.textContent).toBe('Open the tutorial project')
     await expectAxeClean(host!)
   })
 
-  it('puts New project in the create button, which opens the New project window on the phone\'s window sheet', async () => {
+  it('puts New note in the create button, and New project beside the Projects heading, which opens the New project window on the phone\'s window sheet', async () => {
     const { projects } = await openTheLibrary()
-    const create = document.querySelector<HTMLButtonElement>('.phone-create')!
-    expect(create.getAttribute('aria-label')).toBe('New project')
-    expect(create.getAttribute('aria-haspopup')).toBe('dialog')
+    expect(document.querySelector('.phone-create')?.getAttribute('aria-label')).toBe('New note')
+    const create = document.querySelector<HTMLButtonElement>('.phone-library__head [aria-label="New project"]')!
     await click(create)
     const sheet = await waitFor(() => document.querySelector<HTMLElement>('[role="dialog"][aria-label="New project"]'))
     expect(sheet.classList.contains('phone-sheet--window')).toBe(true)
@@ -240,16 +238,15 @@ describe('the Library on a phone (ADR 0247 point 4; the phone design §4.1 to §
   it('lists each project as a two-line row that opens it, and the Trash as the last row', async () => {
     const { projects, documents } = seed()
     await openTheLibrary(projects, documents)
-    const rows = [...document.querySelectorAll<HTMLElement>('.phone-library__list > li')]
+    const rows = [...document.querySelectorAll<HTMLElement>('.phone-library__list:not(.phone-library__home) > li')]
     expect(rows).toHaveLength(2)
     expect(rows[0]?.classList.contains('phone-item--2')).toBe(true)
     expect(rows[0]?.querySelector('.phone-item__main')?.getAttribute('aria-label')).toBe('Open Rome’s roads')
     expect(rows[0]?.querySelector('.phone-project__facts')?.textContent).toContain(listOfferedProjectTypes()[0]!.label)
     expect(rows[1]?.classList.contains('phone-library__trash')).toBe(true)
     expect(rows[1]?.querySelector('.phone-item__main')?.getAttribute('aria-label')).toBe('Trash, Empty')
-    // The search band sits at the top of the list; signed out, there is no list header.
+    // The search band sits at the top of the list; the Notebook, then the Projects heading.
     expect(document.querySelector('.library--phone .phone-search[role="search"]')).not.toBeNull()
-    expect(document.querySelector('.phone-library__head')).toBeNull()
     await expectAxeClean(host!)
   })
 

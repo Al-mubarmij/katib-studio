@@ -11,6 +11,7 @@ import { readFolder } from './podcastFolder'
 import { SHOW, type ShowLanguage } from './podcastSeed'
 import { step, WALK, wrongIn } from './podcastWalk'
 import { sidebarHead, topBar } from './tabletHelpers'
+import { openLibrary } from './library'
 
 const SHOTS = process.env.PODCAST_SHOTS
 
@@ -83,7 +84,7 @@ export async function walkTheShow(page: Page, browser: Browser, language: ShowLa
   }
 
   await step(1, async () => {
-    await page.goto('/')
+    await openLibrary(page)
     await press(page.getByRole('button', { name: 'New project' }).first())
     const window_ = page.getByRole('dialog', { name: 'New project' })
     await expect(window_.getByRole('radio')).toHaveCount(3)
@@ -315,7 +316,7 @@ export async function walkTheShow(page: Page, browser: Browser, language: ShowLa
     await expect(on.getByRole('textbox', { name: 'What the show is' })).toHaveValue(w.about)
   }
   await test.step('after a reload, it is as it was left', async () => {
-    await page.goto('/')
+    await openLibrary(page)
     await asItWas(page)
   })
   await test.step('from its project file on a second device, the same', async () => {

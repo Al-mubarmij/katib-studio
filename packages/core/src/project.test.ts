@@ -8,9 +8,10 @@ import {
   fileDocumentInProject,
   groupDocumentsByProject,
   isDefaultProject,
+  isHomeProject,
+  notHome,
   projectIdOf,
   projectIsNamed,
-  projectIsWorthShowing,
   projectTypeIdOf,
   documentIsSetAside,
   documentReasonOf,
@@ -20,7 +21,6 @@ import {
   withDocumentSetAside,
   withLiveDocument,
   PROJECT_LIVE_DOCUMENT_KEY,
-  PROJECT_NAMED_KEY,
   reconcileProjectDocumentOrder,
   removeDocumentFromProject,
   renameProject,
@@ -31,6 +31,7 @@ import {
   withProjectType,
   type Project,
 } from './project'
+import { joinHomes } from './joinHomes'
 
 const NOW = '2026-08-12T00:00:00.000Z'
 
@@ -188,9 +189,9 @@ describe('withDefaultProject', () => {
     expect(list[0]?.title).toBe(DEFAULT_PROJECT_TITLE)
   })
 
-  it('prefers a STORED default (the writer renamed it) over the supplied one', () => {
-    const renamed: Project = { ...defaultProject(NOW), title: 'The Column' }
-    expect(withDefaultProject([renamed], NOW)[0]?.title).toBe('The Column')
+  it('keeps the record of a STORED default, under the one name it has (ADR 0262)', () => {
+    const renamed: Project = { ...defaultProject(NOW), title: 'The Column', updatedAt: 'kept' }
+    expect(withDefaultProject([renamed], NOW)[0]).toMatchObject({ title: DEFAULT_PROJECT_TITLE, updatedAt: 'kept' })
   })
 
   it('puts the default first, then the rest oldest-created first', () => {
@@ -351,39 +352,32 @@ describe('fileDocumentInProject (the "Move to" move)', () => {
   })
 })
 
-/* ---- which shelves the library draws (N10) ---------------------------------- */
+/* ---- the Notebook on the account (ADR 0262) ------------------------------------ */
 
-describe('projectIsWorthShowing', () => {
-  const DEFAULT = { id: DEFAULT_PROJECT_ID }
-  const MADE = { id: 'project-made' }
+describe('two devices, each with a Notebook of its own, meet on one account', () => {
+  const home = (metadata: Record<string, unknown>, sharedMaterials: Project['sharedMaterials'] = []): Project => ({
+    ...defaultProject(NOW),
+    sharedMaterials,
+    metadata: { ...defaultProject(NOW).metadata, ...metadata },
+  })
+  const source = (id: string) => ({ id, title: id }) as unknown as Project['sharedMaterials'][number]
 
-  it('draws any project that holds something', () => {
-    expect(projectIsWorthShowing(DEFAULT, 1)).toBe(true)
-    expect(projectIsWorthShowing(MADE, 1)).toBe(true)
+  it('keeps what only one of them holds, and the first one there where both say something else', () => {
+    const met = joinHomes(home({ language: 'ar', terms: [{ id: 'a' }] }, [source('m1')]), home({ language: 'en', terms: [{ id: 'a' }, { id: 'b' }], note: 'x' }, [source('m1'), source('m2')]))
+    expect(met.metadata).toMatchObject({ language: 'ar', terms: [{ id: 'a' }, { id: 'b' }], note: 'x' })
+    expect(met.sharedMaterials.map(({ id }) => id)).toEqual(['m1', 'm2'])
   })
 
-  it('draws an EMPTY project the writer made — it is a place to move things to', () => {
-    expect(projectIsWorthShowing(MADE, 0)).toBe(true)
+  it('does not bring back a source thrown away on the account, and changes nothing that is already there', () => {
+    const there = { ...home({}, [source('m1')]), deletedMaterials: [{ ...source('m2'), at: NOW }] } as unknown as Project
+    expect(joinHomes(there, home({}, [source('m2')]))).toBe(there)
   })
 
-  it('does not draw the empty fallback, which the writer never made', () => {
-    // It cannot be deleted and nobody chooses to move into it; empty, its card was a
-    // name, an Open into nothing and a Save-a-copy of nothing.
-    expect(projectIsWorthShowing(DEFAULT, 0)).toBe(false)
-  })
-
-  it('draws it once the writer NAMES it, because naming is claiming it', () => {
-    const named = { id: DEFAULT_PROJECT_ID, metadata: { [PROJECT_NAMED_KEY]: true } }
-    expect(projectIsWorthShowing(named, 0)).toBe(true)
-    // And the same record the studio uses to decide whether to ask for a name at all,
-    // so there is one answer to "is this the writer's project" rather than two.
-    expect(projectIsNamed(named)).toBe(true)
-  })
-
-  it('treats an unreadable metadata bag as "not named" rather than throwing', () => {
-    expect(
-      projectIsWorthShowing({ id: DEFAULT_PROJECT_ID, metadata: { nameChosen: 'yes' } }, 0),
-    ).toBe(false)
+  it('a copy or a file of it is an ordinary project', () => {
+    expect(isHomeProject(defaultProject(NOW))).toBe(true)
+    expect(isHomeProject(notHome(defaultProject(NOW)))).toBe(false)
+    const made = createProject({ id: 'p', now: NOW })
+    expect(notHome(made)).toBe(made)
   })
 })
 

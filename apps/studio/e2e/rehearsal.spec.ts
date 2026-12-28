@@ -11,6 +11,7 @@ import { expect, test, type BrowserContext, type Page } from '@playwright/test'
 import { countWords } from '@katib/core'
 import { projectSeed, ShareStandIn, STAND_IN_BROWSER } from './shareStandIn'
 import { PIECE, caretBefore, writePiece, type ReadAloudLanguage } from './readAloudEngine'
+import { openLibrary, reloadInLibrary } from './library'
 
 const SHOTS = process.env.VD8_SHOTS
 const LANGUAGES: readonly ReadAloudLanguage[] = ['en', 'ar']
@@ -172,7 +173,7 @@ for (const language of LANGUAGES) {
       await readThrough(page, 'Yes', [9, 8, 7])
       expect(await column(page)).toEqual(['0:09', '0:08', '0:07'])
       await save(page)
-      await page.reload()
+      await reloadInLibrary(page)
       await openProject(page, language)
       await expect(inspector(page)).toContainText('0:24')
       await page.getByRole('button', { name: 'Outline', exact: true }).first().click()
@@ -281,7 +282,7 @@ for (const language of LANGUAGES) {
       const fresh = await browser.newContext({ viewport: { width: 1280, height: 720 } })
       const other = await fresh.newPage()
       await withoutNativePickers(other)
-      await other.goto('/')
+      await openLibrary(other)
       await other.getByRole('button', { name: /Add a Project Copy/ }).click()
       const input = other.locator('input[type="file"][accept=".ktb"]')
       await input.waitFor({ state: 'attached' })

@@ -24,6 +24,7 @@
  */
 import { expect, test, type Page } from '@playwright/test'
 import { newProject, typeInCanvas } from './helpers'
+import { reloadInLibrary } from './library'
 
 /** Arrange a pending crash-restore and land back in the editor with the banner due.
  *
@@ -66,7 +67,7 @@ async function reopenWithPendingRestore(page: Page): Promise<void> {
 
   // No router means a reload always lands on the Library; reopen the same project —
   // the natural way a writer meets this banner after a real crash.
-  await page.reload()
+  await reloadInLibrary(page)
   await page.getByRole('button', { name: 'Open YouTube video' }).click()
 }
 

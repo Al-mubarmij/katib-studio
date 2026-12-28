@@ -14,6 +14,7 @@ import { expect, test, type Browser, type BrowserContext, type Page, type TestIn
 import { ownProjects, seedThisBrowser, signInWithCode, trashHere, type HereProject } from './accountHelpers'
 import { ShareStandIn, STAND_IN_BROWSER } from './shareStandIn'
 import { topBarOf } from './phoneHelpers'
+import { openLibrary, reloadInLibrary } from './library'
 
 const SHOTS = new URL('../e2e-shots/ACCT-3/', import.meta.url)
 type Language = 'en' | 'ar'
@@ -52,10 +53,10 @@ async function signedOutPhone(browser: Browser, testInfo: TestInfo, server: Shar
   const context = await browser.newContext({ ...testInfo.project.use, ...STAND_IN_BROWSER, locale: language === 'ar' ? 'ar-SA' : 'en-GB' })
   await server.attach(context)
   const page = await context.newPage()
-  await page.goto('/')
+  await openLibrary(page)
   await expect(topBarOf(page).getByRole('button', { name: 'More' })).toBeVisible()
   await seedThisBrowser(page, projects)
-  await page.reload()
+  await reloadInLibrary(page)
   return { context, page }
 }
 

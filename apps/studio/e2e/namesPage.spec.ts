@@ -23,6 +23,7 @@
 import { mkdirSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import { NAMES, selectedWords, writeNamesProject, type NamesLanguage } from './namesPageSeed'
+import { reloadInLibrary } from './library'
 
 const SHOTS = process.env.VD2_SHOTS
 
@@ -203,7 +204,7 @@ for (const language of ['en', 'ar'] as const) {
       await expect(count(page)).toHaveText('6 places in 2 documents')
       await page.keyboard.press('ControlOrMeta+s')
       await expect.poll(() => storedAliases(page)).toEqual([words.alias])
-      await page.reload()
+      await reloadInLibrary(page)
       await page.locator('.project-card', { hasText: words.project }).locator('.project-open').click()
       await treeRow(page, 'Names and terms').click()
       await page.getByRole('button', { name: `Open ${words.word}`, exact: true }).click()

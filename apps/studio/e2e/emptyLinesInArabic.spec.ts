@@ -6,13 +6,14 @@
  */
 import { expect, test } from '@playwright/test'
 import { DOCUMENTS, linesOf, writeEmptyLines } from './emptyLinesSeed'
+import { openLibrary, reloadInLibrary } from './library'
 
 for (const [name, seed] of Object.entries(DOCUMENTS)) {
   test(`${name}: every line with no letters stands at the writing's start`, async ({ page }) => {
-    await page.goto('/')
+    await openLibrary(page)
     await expect(page.locator('body')).not.toBeEmpty()
     await writeEmptyLines(page, seed)
-    await page.reload()
+    await reloadInLibrary(page)
     await page.locator('.project-card', { hasText: seed.project }).locator('.project-open').click()
     await expect(page.locator('.pc-section')).toHaveCount(3)
     await expect(page.locator('.pc-section .pc-held-beat')).toBeVisible()

@@ -4,6 +4,7 @@
 import { mkdirSync } from 'node:fs'
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { SHOW, standingDocuments, writeSeason, type ShowLanguage } from './podcastSeed'
+import { reloadInLibrary } from './library'
 
 const TYPED = { en: { intro: 'New every Thursday. ', idea: 'Call first. ' }, ar: { intro: 'حلقة جديدة كل خميس. ', idea: 'اتصل أولًا. ' } } as const
 
@@ -45,7 +46,7 @@ export async function startsWithUnsavedWords(page: Page, language: ShowLanguage,
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await shot('the-episode')
 
-  await page.reload()
+  await reloadInLibrary(page)
   await press(page.getByText(show, { exact: true }).first())
   await press(page.getByRole('grid', { name: 'Episodes' }).getByRole('button', { name: ideas[0], exact: true }))
   await expect(words).toContainText(intro.trim())

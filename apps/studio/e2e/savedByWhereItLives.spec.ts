@@ -14,6 +14,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { copyHolds, hideThePage } from './accountHelpers'
 import { newProject, typeInCanvas } from './helpers'
 import { projectSeed, ShareStandIn, STAND_IN_BROWSER } from './shareStandIn'
+import { reloadInLibrary } from './library'
 
 const DESK = { width: 1440, height: 900 }
 const CONTENT = {
@@ -65,7 +66,7 @@ for (const language of ['en', 'ar'] as const) {
         })
         .toBe(true)
 
-      await page.reload()
+      await reloadInLibrary(page)
       await expect(page.locator('.ProseMirror').first()).toContainText(words.more.trim())
       // Nothing is offered back: the account kept it.
       await expect(page.locator('.ed-banner')).toHaveCount(0)

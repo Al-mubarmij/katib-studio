@@ -42,7 +42,6 @@ afterEach(() => {
 
 interface RenderOptions {
   model?: ProjectRowModel
-  deleteBlockedReason?: string | null
   onOpen?: () => void
   onExport?: () => void
   onDuplicate?: () => void
@@ -55,7 +54,6 @@ function renderRow(onDelete: () => void, options: RenderOptions = {}) {
       <ul>
         <ProjectRow
           row={options.model ?? row}
-          deleteBlockedReason={options.deleteBlockedReason ?? null}
           onOpen={options.onOpen ?? (() => undefined)}
           onRename={options.onRename ?? (() => undefined)}
           onDelete={onDelete}
@@ -296,31 +294,8 @@ describe('the card\'s ⋯ menu', () => {
   })
 })
 
-/**
- * GREYED, NEVER HIDDEN (ADR 0047) — the rule moved into the menu WITH the act. The
- * Move to trash row stays in the menu on a project that cannot go, greyed, carrying the
- * true reason; the click is refused.
- */
-describe('the Move to trash row on a project that cannot go', () => {
-  const WHY = 'This is where writing with no project of its own lives — it cannot be deleted.'
-
-  it('stays in the menu, greyed, carrying the reason', () => {
-    renderRow(() => undefined, { deleteBlockedReason: WHY })
-    openMenu()
-    const trash = menuRow('Move to trash')
-    expect(trash.getAttribute('aria-disabled')).toBe('true')
-    expect(tooltipTextOf(trash)).toBe(WHY)
-  })
-
-  it('refuses the click', () => {
-    const onDelete = vi.fn()
-    renderRow(onDelete, { deleteBlockedReason: WHY })
-    openMenu()
-    act(() => menuRow('Move to trash').click())
-    expect(onDelete).not.toHaveBeenCalled()
-  })
-
-  it('carries no aria-disabled and no reason when the project CAN go', () => {
+describe('the Move to trash row', () => {
+  it('is never greyed: the one project that cannot go is not in the list (ADR 0262)', () => {
     renderRow(() => undefined)
     openMenu()
     const trash = menuRow('Move to trash')

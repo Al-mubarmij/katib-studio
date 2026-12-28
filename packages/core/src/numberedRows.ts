@@ -16,7 +16,7 @@ import type { PartApproval, Section, StudioDocument } from './document'
 import type { Format, SectionSlot } from './types'
 
 export type RowSlot = SectionSlot & Required<Pick<SectionSlot, 'rows'>>
-type Holder = Pick<Format, 'structureTemplate'> | null | undefined
+type Holder = (Pick<Format, 'structureTemplate'> & Partial<Pick<Format, 'drawnBy' | 'label'>>) | null | undefined
 type Role = Pick<Section, 'role'>
 
 /** Every part a row is made of, by its role: one, or one to a column of a table. */
@@ -96,6 +96,8 @@ export function partTitle(section: Section, sections: readonly Section[], format
   const slot = rowSlotOf(format, section)
   const title = section.title.trim()
   const own = format?.structureTemplate.find(({ role }) => role === section.role)
+  // The words of a page that draws no heading over them are the page's own.
+  if (title === '' && format?.drawnBy && sections[0]?.id === section.id) return format.label ?? ''
   if (!slot || !isOnlyItsKind(title, own!)) return title
   const word = rowWord(sections, slot)
   const row = `${slot.rows.across ? word : title || word} ${rowNumber(sections, section, format, slot)}`

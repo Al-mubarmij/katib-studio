@@ -182,11 +182,9 @@ describe('the first-save name, wired end to end', () => {
   })
 
   it('never asks for a plain document’s project — its title never matches a type’s label', async () => {
-    // A document made through plain File ▸ New (not a typed "New project ▸ …") files
-    // into the DEFAULT project, titled "Writing" (`DEFAULT_PROJECT_TITLE`) — nothing
-    // like the plain type's own label ("Blank project"). The ask must stay keyed off
-    // "still called what its TYPE called it," not off "has no type", or every plain
-    // project would be asked to be named on its very first save.
+    // A document filed in no project is in the Notebook (ADR 0262), which has one name and no field for
+    // it. The ask must stay keyed off "still called what its TYPE called it", or the first save there
+    // would ask for one.
     const documents = new MemoryDocuments()
     const projects = new CountingProjects()
     mount(documents, projects)
@@ -194,7 +192,7 @@ describe('the first-save name, wired end to end', () => {
     await act(async () => {
       await studio().createDocument(format.id, DEFAULT_PROJECT_ID)
     })
-    expect(nameLabel()).toBe('Writing')
+    expect(nameLabel()).toBeNull()
 
     await act(async () => {
       await studio().save()

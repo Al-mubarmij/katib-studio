@@ -74,6 +74,7 @@ import { lineDirectionKey } from './headingLine'
 import { passageLanguageKey } from './passageLanguage'
 import { buildCanvasPatch, planCanvasPatch, SYNC_META } from './patch'
 import { attrString, boundaryLength, canvasSchema, CANVAS_MARK_NAMES, writtenLength } from './schema'
+import { dropKeyboard, keyboardHeld } from '@/shared/phone/heldKeyboard'
 import { headingMarkersPlugin } from './headingMarkers'
 import { NO_COLOUR } from './swatches'
 import {
@@ -140,6 +141,8 @@ export interface ProseCanvasWiring {
    * as false while the manuscript is not the thing on screen.
    */
   autoFocus?: boolean
+  /** A page with no headings is a text field to a screen reader; with them it is read as a page. */
+  oneField?: boolean
   /**
    * `false`: the page cannot be typed into — a viewer's or a commenter's shared project
    * (S-6b; ADR 0236 §1.8), ProseMirror's own `editable` prop. Words can still be selected,
@@ -989,7 +992,7 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
       // Prose-favourable virtual-keyboard hints on the contenteditable root — see
       // CANVAS_EDITOR_ATTRIBUTES (ADR 0110 Phase 6a, AC-4.5). Mobile-only effect; desktop
       // physical typing and spellcheck/autocorrect are untouched.
-      attributes: { ...CANVAS_EDITOR_ATTRIBUTES },
+      attributes: { ...CANVAS_EDITOR_ATTRIBUTES, ...(wiringRef.current.oneField ? { role: 'textbox', 'aria-multiline': 'true' } : {}) },
       // A shared page in Viewing, or previewing its suggestions, takes no typing (S-17).
       editable: () => wiringRef.current.editable !== false && shared?.editable() !== false,
       ...(wiringRef.current.scrollMargin
@@ -1019,10 +1022,12 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
       dispatchTransaction: (tr: Transaction) => {
         const live = viewRef.current
         if (!live) return
+        const was = live.state.doc
         const next = shared ? shared.dispatch(tr) : live.state.apply(tr)
         live.updateState(next)
 
-        if (tr.docChanged) {
+        // A step added after this one can change what it did not (`TypeOnPage.settle`).
+        if (next.doc !== was) {
           // ONE walk of the document (ADR 0153, Unit 3): the outgoing sections and
           // what the guard remembers both derive from the same snapshot — this used to
           // be two independent `snapshotProse` passes over the identical document.
@@ -1087,12 +1092,19 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
       view.focus()
     } else if (wiringRef.current.autoFocus !== false) {
       const active = document.activeElement
-      const idle = active === null || active === document.body
+      const held = keyboardHeld()
+      const idle = held || active === null || active === document.body
       const at = firstBodyPos(view.state.doc)
       if (idle && at >= 0) {
         // A page that came back with its history has its caret too.
         if (!kept) view.dispatch(view.state.tr.setSelection(TextSelection.near(view.state.doc.resolve(at), 1)))
         view.focus()
+        const typed = held ? dropKeyboard() : ''
+        if (typed) {
+          const { tr } = view.state
+          typed.split('\n').forEach((line, n) => (n > 0 && tr.split(tr.selection.from), line && tr.insertText(line)))
+          view.dispatch(tr.scrollIntoView())
+        }
       }
     }
 

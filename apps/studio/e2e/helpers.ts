@@ -5,12 +5,13 @@
  */
 import { execFileSync } from 'node:child_process'
 import { expect, type Page } from '@playwright/test'
+import { openLibrary } from './library'
 
 /** Fresh project from the front door; lands in the editor with the canvas ready.
  * The way in is the launcher's corner "New project" control (§G16; ADR 0138 addendum),
  * which opens the New project window (ADR 0243): the kind, then Create. */
 export async function newProject(page: Page, kind = 'YouTube video'): Promise<void> {
-  await page.goto('/')
+  await openLibrary(page)
   await page.getByRole('button', { name: 'New project' }).click()
   const window = page.getByRole('dialog', { name: 'New project' })
   await window.getByRole('radio', { name: kind, exact: true }).check()

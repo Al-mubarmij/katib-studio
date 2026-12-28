@@ -351,6 +351,10 @@ const PATTERNS: SharedPattern[] = [
         why: "a search's results, its nothing-found line and the line that says it could not search, on a phone. It is read where it stands and changes in place; a notice would say it somewhere else and take it away.",
       },
       {
+        path: /^apps\/studio\/src\/pages\/editor\/notes\/NotebookSidebar\.tsx$/,
+        why: "a search's results beside the page, its nothing-found line and the line that says it could not search, as the Library's own. It is read where it stands and changes in place.",
+      },
+      {
         path: /^apps\/studio\/src\/pages\/library\/SearchResults\.tsx$/,
         why: "a search's results, its count, its nothing-found line and the line that says it could not search, on the desk. It is read where it stands and changes in place; a notice would say it somewhere else and take it away.",
       },

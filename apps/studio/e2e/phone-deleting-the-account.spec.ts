@@ -16,6 +16,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { keptHere, storedZipFiles } from './accountHelpers'
 import { expectInsideWindow, expectSignedOutOnPhone, topBarOf } from './phoneHelpers'
 import { projectSeed, ShareStandIn, STAND_IN_BROWSER } from './shareStandIn'
+import { openLibrary } from './library'
 
 const CONTENT = {
   en: { project: 'Episode 12', second: 'Launch plan', document: 'Episode 12 script', heading: 'The cold open', body: 'Three things changed this week.', files: ['projects/01-episode-12.ktb', 'projects/02-launch-plan.ktb'] },
@@ -43,7 +44,7 @@ for (const language of ['en', 'ar'] as const) {
       const shared = await server.createProject(ana, projectSeed({ ...words, project: words.second }, { project: 'project-second', document: 'doc-second' }))
       await server.share(shared, ana, bo, 'editor')
       const page = await context.newPage()
-      await page.goto('/')
+      await openLibrary(page)
       await expect(page.getByRole('button', { name: `Open ${words.project}` })).toBeVisible()
       await expect(page.getByRole('button', { name: `Open ${words.second}` })).toBeVisible()
       await expect.poll(async () => (await keptHere(page)).copies.map((copy) => copy.sharedId).sort()).toEqual([alone, shared].sort())

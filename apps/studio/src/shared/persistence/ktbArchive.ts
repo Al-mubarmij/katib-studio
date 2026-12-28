@@ -59,6 +59,7 @@ import {
   type StudioDocument,
   type Translation,
   answerMovedTo,
+  notHome,
 } from '@katib/core'
 import { withoutMaterials } from '@katib/core/deleteForGood'
 import { deletedOnThisDevice } from '../deletedOnThisDevice'
@@ -1260,9 +1261,9 @@ export async function importKtbIntoLibrary(
     const freshId = newId()
     projectIds.set(project.id, freshId)
     created.push({
-      ...project,
+      // The Notebook's own file comes back as a project: a person has one Notebook (ADR 0262).
+      ...notHome(project),
       id: freshId,
-      title: project.title,
       documentIds: [],
       sharedMaterials: project.sharedMaterials.map((material) => ({ ...material, id: newId() })),
     })

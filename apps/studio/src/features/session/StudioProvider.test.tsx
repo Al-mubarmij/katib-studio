@@ -1224,8 +1224,11 @@ describe('nothing else moved', () => {
   )
 
   it('protects dirty visible work before Open replaces it and shows it on reopen', async () => {
-    const first = createDocument(listFormats()[0]!, { id: 'first', now: '2026-08-13T00:00:00.000Z' })
-    const second = createDocument(listFormats()[0]!, { id: 'second', now: '2026-08-13T00:00:01.000Z' })
+    // In a project of the writer's own: the Notebook saves as it changes (ADR 0262).
+    const own = createProject({ id: 'own', now: '2026-08-13T00:00:00.000Z' })
+    const listed = vi.spyOn(noProjects, 'list').mockResolvedValue([own])
+    const first = { ...createDocument(listFormats()[0]!, { id: 'first', now: '2026-08-13T00:00:00.000Z' }), projectId: own.id }
+    const second = { ...createDocument(listFormats()[0]!, { id: 'second', now: '2026-08-13T00:00:01.000Z' }), projectId: own.id }
     harness = mountStudio(new MemoryDocuments())
     harness.repository.docs.set(first.id, first)
     harness.repository.docs.set(second.id, second)
@@ -1236,6 +1239,7 @@ describe('nothing else moved', () => {
     await act(async () => { await harness?.studio().openDocument(first.id) })
     expect(harness.studio().activeDocument?.sections[0]?.body).toBe('غير محفوظ unsaved')
     expect(harness.studio()).toMatchObject({ dirty: true, crashRestore: { available: false } })
+    listed.mockRestore()
   })
 
   it('keeps an active Rename dirty instead of silently saving unrelated visible prose', async () => {

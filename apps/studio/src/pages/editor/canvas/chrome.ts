@@ -483,7 +483,7 @@ export function chromePlugin(box: ChromeBox): Plugin {
         },
       }
     },
-    appendTransaction: (_steps, was, state) => box.current.own?.settle?.(was, state),
+    appendTransaction: (steps, was, state) => box.current.own?.settle?.(was, state, steps),
     props: {
       handleKeyDown: (view, event) => box.current.own?.keys?.(view, event),
       /**

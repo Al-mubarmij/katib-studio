@@ -750,7 +750,20 @@
   max-inline-size: 16rem;
 }
 
-.trash-card {
+/* ---- The Notebook, first on the page (ADR 0262): the Trash's card, its count under its name ---- */
+.library__home {
+  margin-block-end: var(--w-space-8);
+}
+.library-entry__glyph.library__home-glyph {
+  color: var(--w-accent-nile);
+}
+.library__home-words {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.library-entry {
   inline-size: 100%;
   display: flex;
   align-items: center;
@@ -766,24 +779,24 @@
   transition: border-color var(--w-motion-overlay) var(--w-motion-easing);
 }
 
-.trash-card:hover {
+.library-entry:hover {
   border-color: var(--w-line-strong);
 }
 
 /* The bin glyph — the same TrashIcon the card menus already use, decorative here
    because the button's own words carry the name (icon-systems.md). */
-.trash-card__glyph {
+.library-entry__glyph {
   flex: none;
   display: inline-flex;
   color: var(--w-ink-secondary);
 }
 
-.trash-card__name {
+.library-entry__name {
   font-family: var(--w-font-reading);
 }
 
 /* The count is plain words on the trailing edge, never a badge or a dot (ADR 0004). */
-.trash-card__count {
+.library-entry__count {
   margin-inline-start: auto;
   color: var(--w-ink-secondary);
 }
@@ -840,7 +853,7 @@
 .library__new:focus-visible,
 .library__import:focus-visible,
 .library__back:focus-visible,
-.trash-card:focus-visible,
+.library-entry:focus-visible,
 .icon-btn:focus-visible,
 .project-name-input:focus-visible {
   outline: 2px solid var(--w-focus-ring);
@@ -899,7 +912,7 @@
   .library__new,
   .library__import,
   .library__back,
-  .trash-card {
+  .library-entry {
     min-block-size: var(--w-touch-target);
   }
 }
@@ -914,7 +927,7 @@
 .icon-btn:active,
 .library-search__clear:active,
 .search-result__btn:active,
-.trash-card:active,
+.library-entry:active,
 .project-card:has(.project-open:active) {
   transform: translateY(var(--w-press-shift));
 }

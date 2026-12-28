@@ -393,6 +393,9 @@ const FROM_PATTERN: readonly string[] = [
   'shared/phone/StatusReadout.tsx',
   'shared/windowPages.tsx',
   'pages/library/PhoneLibrary.tsx',
+  // The Notebook (ADR 0262): its sidebar, and its screen on a phone.
+  'pages/library/PhoneNotebook.tsx',
+  'pages/editor/notes/NotebookSidebar.tsx',
   'pages/library/PhoneProjectRow.tsx',
   'pages/phone/CreateButton.tsx',
   'pages/phone/MoreButton.tsx',

@@ -157,10 +157,10 @@ describe('the project workspace — a project you are inside (ADR 0023)', () => 
   })
 
   it('names the project you are inside, not the document, and offers the way out', async () => {
-    await openDocument()
-    // An unfiled document belongs to the default project, so there is always a real
-    // project name in the chrome rather than a blank.
-    expect(host?.querySelector('.ed-project-name')?.textContent).toBe('Writing')
+    mount()
+    await act(async () => { await studio().createProjectOfType('project.long-video') })
+    await lazyViewReady(() => host)
+    expect(host?.querySelector('.ed-project-name')?.textContent).toBe(studio().activeProject!.title)
     // The leading slot goes up ONE level and names where that is (F6, C-045). From the
     // writing, one level up is the Library — so this is the same promise it always made,
     // now stated by a control that says the whole sentence to a screen reader and shows
@@ -407,7 +407,9 @@ describe('the project workspace — a project you are inside (ADR 0023)', () => 
   })
 
   it('no tree row names the project — the bar owns that fact (ADR 0049 §1, ADR 0013)', async () => {
-    await openDocument()
+    mount()
+    await act(async () => { await studio().createProjectOfType('project.long-video') })
+    await lazyViewReady(() => host)
     // A title nothing else in the studio could produce, so a hit is a real hit.
     const TITLE = 'Zzyzx reactor notebook'
     const project = studio().activeProject

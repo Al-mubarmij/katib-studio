@@ -12,6 +12,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { LIMITS_ON_USE } from '@katib/core/sharedProject/limits'
 import { expectInsideWindow, topBarOf } from './phoneHelpers'
 import { projectSeed, ShareStandIn, STAND_IN_BROWSER } from './shareStandIn'
+import { openLibrary } from './library'
 
 const CONTENT = {
   en: { project: 'Episode 12', document: 'Episode 12 script', heading: 'The cold open', body: 'Three things changed this week.' },
@@ -36,12 +37,12 @@ for (const language of ['en', 'ar'] as const) {
       await server.attach(context)
       const id = await server.createProject(ana, projectSeed(words))
       const page = await context.newPage()
-      await page.goto('/')
+      await openLibrary(page)
       await expect(page.getByRole('button', { name: `Open ${words.project}` })).toBeVisible()
       await expect(page.getByText('Storage low', { exact: true })).toHaveCount(0)
       // The project's own count is written as it is made; the ledger is set once that has landed.
       server.sqlite.prepare('UPDATE shared_project SET bytes = ? WHERE id = ?').run(Math.round(LIMITS_ON_USE.storageBytes * 0.92), id)
-      await page.goto('/')
+      await openLibrary(page)
       await expect(page.getByRole('button', { name: `Open ${words.project}` })).toBeVisible()
 
       const low = page.getByText('Storage low', { exact: true })
@@ -54,7 +55,7 @@ for (const language of ['en', 'ar'] as const) {
       await shot(page, `${language}-trash`, testInfo.project.name)
 
       // Read again: not said a second time, and the Account window has the row.
-      await page.goto('/')
+      await openLibrary(page)
       await expect(page.getByRole('button', { name: `Open ${words.project}` })).toBeVisible()
       await topBarOf(page).getByRole('button', { name: 'Open user menu' }).tap()
       await page.getByRole('menuitem', { name: 'Manage account' }).tap()

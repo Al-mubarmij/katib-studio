@@ -8,6 +8,7 @@
  */
 import { expect, type Page } from '@playwright/test'
 import { putRecord } from './libraryLoadHelpers'
+import { openLibrary, reloadInLibrary } from './library'
 
 export type PrepLanguage = 'en' | 'ar'
 export const LANGUAGES = ['en', 'ar'] as const
@@ -90,22 +91,22 @@ export async function writeOthers(page: Page, language: PrepLanguage): Promise<v
 
 export async function writePrep(page: Page, language: PrepLanguage, others = true): Promise<void> {
   const w = PREP[language]
-  await page.goto('/')
+  await openLibrary(page)
   await expect(page.locator('body')).not.toBeEmpty()
   await putRecord(page, 'documents', document('prep-doc', 'prep-project', w.script, NOW, prepDocument(language)))
   await putRecord(page, 'documents', document('prep-cut', 'prep-project', w.cut, NOW, { sections: [{ id: 'c1', title: w.section, body: w.opening }], materials: [{ id: 'm2', title: w.other, sources: [{ id: 'src2', text: w.otherSource }], body: '' }] }))
   await putRecord(page, 'projects', project('prep-project', w.project, ['prep-doc', 'prep-cut'], { brief: { fields: w.brief }, lexicon: lexiconOf(language), ...(language === 'ar' ? { language: ['ar'] } : {}) }))
   if (others) await writeOthers(page, language)
-  await page.reload()
+  await reloadInLibrary(page)
 }
 
 /** A project whose only content is a line of its brief, in a library with nothing else. */
 export async function writeOnlyABrief(page: Page): Promise<void> {
-  await page.goto('/')
+  await openLibrary(page)
   await expect(page.locator('body')).not.toBeEmpty()
   await putRecord(page, 'documents', document('bare-doc', 'bare-project', 'Bare script', NOW, { sections: [{ id: 'b1', title: 'Opening', body: 'Words.' }] }))
   await putRecord(page, 'projects', project('bare-project', 'Bare', ['bare-doc'], { brief: { fields: { angle: 'From the water' } } }))
-  await page.reload()
+  await reloadInLibrary(page)
 }
 
 /** `count` more documents of some 1,500 words, each in a project of its own, that say the name twice. */
@@ -133,5 +134,5 @@ export async function writeALargeLibrary(page: Page, count: number): Promise<voi
     },
     [count, filler] as const,
   )
-  await page.reload()
+  await reloadInLibrary(page)
 }

@@ -9,6 +9,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { answer, bringIn, copiedPage, COUNT, example, LANGUAGES, newCount, paste, says, shot, storedCount } from './countSeed'
 import { newProject } from './helpers'
+import { openLibrary } from './library'
 
 test.use({ viewport: { width: 1440, height: 900 }, serviceWorkers: 'block' })
 const SAMPLES = resolve(process.cwd(), '../../docs/studio/reference/two-instruments-design-2026-12-27/trial/samples')
@@ -80,7 +81,7 @@ for (const language of LANGUAGES) {
     await page.keyboard.press('ControlOrMeta+s')
     await expect.poll(async () => (await storedCount(page))?.counted?.filter((one) => one.answer).length).toBe(4)
     expect((await storedCount(page))!.counted!.length).toBe(82)
-    await page.goto('/')
+    await openLibrary(page)
     await page.locator('.project-card .project-open').click()
     const next = await example(page).textContent()
     expect(next).toBe(w.adverts[4])
@@ -152,7 +153,7 @@ const goneAndBack = async (page: Page) => {
   await page.close()
   const again = await context.newPage()
   again.setDefaultTimeout(15_000)
-  await again.goto('/')
+  await openLibrary(again)
   await again.locator('.project-card .project-open').click()
   await again.getByRole('button', { name: 'Restore', exact: true }).click()
   return again
@@ -187,7 +188,7 @@ test('a count beside a video: its own document, in a file and back, a duplicate,
   await page.addInitScript(() => {
     delete (window as unknown as Record<string, unknown>).showSaveFilePicker
   })
-  await page.goto('/')
+  await openLibrary(page)
   await newProject(page)
   await page.getByRole('menuitem', { name: 'File', exact: true }).click()
   await page.getByRole('menuitem', { name: /^Add document/ }).first().click()
@@ -224,7 +225,7 @@ test('a count beside a video: its own document, in a file and back, a duplicate,
   await fresh.addInitScript(() => {
     delete (window as unknown as Record<string, unknown>).showOpenFilePicker
   })
-  await fresh.goto('/')
+  await openLibrary(fresh)
   await fresh.getByRole('button', { name: /Add a Project Copy/ }).click()
   const input = fresh.locator('input[type="file"][accept=".ktb"]')
   await input.waitFor({ state: 'attached' })
@@ -257,7 +258,7 @@ test('a count beside a video: its own document, in a file and back, a duplicate,
   // A duplicate of the project goes on from the same place, and its answers are its own.
   await page.keyboard.press('ControlOrMeta+s')
   await expect(page.locator('.ed-statusbar')).toContainText(/Saved/)
-  await page.goto('/')
+  await openLibrary(page)
   await page.locator('.project-card').hover()
   await page.getByRole('button', { name: /^More actions for/ }).press('Enter')
   await page.getByRole('menuitem', { name: 'Duplicate' }).click()

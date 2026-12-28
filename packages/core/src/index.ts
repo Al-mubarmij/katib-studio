@@ -40,6 +40,7 @@ export * from './sequence'
 // open the library. Measured: 1.69 kB of first-load JS. Reached by its own path, the
 // catalogue chunks with the drawer that renders it (ADR 0187 §9, ADR 0129).
 export * from './export'
+export * from './exportPresets'
 // NOT re-exported here either: `./textExports` (`@katib/core/textExports`), the string
 // serializers. `./export` above is the registry the File menu reads at the start; the
 // serializers run only when a writer exports, and reached by their own path they load
@@ -93,6 +94,7 @@ export * from './motifs'
 export * from './sourcesTable'
 export * from './rehearsal'
 export * from './sentenceAbbreviations'
+export * from './note'
 export * from './openingLine'
 export * from './captions'
 export * from './captionNormsArabic'

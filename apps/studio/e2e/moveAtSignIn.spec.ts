@@ -16,6 +16,7 @@ import { mkdirSync } from 'node:fs'
 import { expect, test, type Browser, type BrowserContext, type Locator, type Page } from '@playwright/test'
 import { ownProjects, seedThisBrowser, signInWithCode, trashHere, type HereProject } from './accountHelpers'
 import { ShareStandIn, STAND_IN_BROWSER, type StandInPerson } from './shareStandIn'
+import { openLibrary, reloadInLibrary } from './library'
 
 const DESK = { width: 1440, height: 900 }
 const SHOTS = new URL('../e2e-shots/ACCT-3/', import.meta.url)
@@ -73,10 +74,10 @@ async function signedOutDesk(browser: Browser, server: ShareStandIn, projects: r
   const context = await browser.newContext({ ...STAND_IN_BROWSER, viewport: DESK, locale: language === 'ar' ? 'ar-SA' : 'en-GB' })
   await server.attach(context)
   const page = await context.newPage()
-  await page.goto('/')
+  await openLibrary(page)
   await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible()
   await seedThisBrowser(page, projects)
-  await page.reload()
+  await reloadInLibrary(page)
   return { context, page }
 }
 
@@ -86,7 +87,7 @@ async function signedInDesk(browser: Browser, server: ShareStandIn, person: Stan
   server.signIn(context, person)
   await server.attach(context)
   const page = await context.newPage()
-  await page.goto('/')
+  await openLibrary(page)
   await expect(page.getByRole('button', { name: 'Open user menu' })).toBeVisible()
   return { context, page }
 }
@@ -189,7 +190,7 @@ for (const language of ['en', 'ar'] as const) {
       expect(await ownProjects(page)).toEqual([big.title])
 
       // The next start: tried again, silently; it is still here, under its heading.
-      await page.reload()
+      await reloadInLibrary(page)
       await expect(localCard(page.getByRole('region', { name: 'On this device' }), big.title)).toBeVisible({ timeout: 30_000 })
       await page.waitForTimeout(3000)
       await expect(page.getByText(/upload/i)).toHaveCount(0)
@@ -261,7 +262,7 @@ for (const language of ['en', 'ar'] as const) {
       await expect.poll(() => server.ownedBy(ana).length, { timeout: 10_000 }).toBe(1)
       server.holdCreates(0)
       const again = await context.newPage()
-      await again.goto('/')
+      await openLibrary(again)
       await expect.poll(() => ownProjects(again), { timeout: 60_000 }).toEqual([])
       expect(server.ownedBy(ana).map((project) => project.name).sort()).toEqual(two.map((project) => project.title).sort())
       for (const project of two) await expect(card(again, project.title)).toBeVisible()

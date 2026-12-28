@@ -20,6 +20,7 @@ export function createIndexedDbRepository(): DocumentRepository {
     async list() {
       return readableSummaries(await readEachRecord(DOCUMENTS_STORE))
     },
+    whole: () => readEachRecord(DOCUMENTS_STORE),
     get(id) {
       return withDb((db) => db.get(DOCUMENTS_STORE, id))
     },

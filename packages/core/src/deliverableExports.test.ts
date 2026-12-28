@@ -43,7 +43,7 @@ import {
   setShortPlanField,
   type Deliverables,
 } from './documentDeliverables'
-import { exportMenuEntries } from './export'
+import { exportMenuEntries } from './exportPresets'
 import { ARABIC_SPEAKING_BAND } from './pace'
 import { formatFrontTime } from './packaging'
 import { paceBasis } from './targets'

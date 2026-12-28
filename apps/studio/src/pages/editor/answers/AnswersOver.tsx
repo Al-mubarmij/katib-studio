@@ -7,6 +7,7 @@
  * Precedent: `reference/patterns/an-approval.md`, a review's acts at the foot of a phone's page.
  */
 import { lazy, Suspense, useEffect, useRef } from 'react'
+import { isHomeProject } from '@katib/core'
 import { alreadyApproved, answerers, writtenSections } from '@katib/core/answers'
 import { infoNotice } from '@/features/session/notice'
 import { useStudio } from '@/features/session/StudioProvider'
@@ -29,15 +30,19 @@ const AFTER_A_CHANGE = 300
 
 export function AnswersOver({ page: onPhone }: { page: boolean }) {
   const acts = useType()?.acts
+  const { activeProject } = useStudio()
+  // The Notebook is its writer's alone and can hold a thousand notes, so its pages are not read for
+  // what waits on them (ADR 0262).
+  const alone = activeProject !== null && isHomeProject(activeProject)
   useAnswersComeHome()
-  useAnswersGivenHere()
+  useAnswersGivenHere(!alone)
   if (!acts) return null
   const { over, showOver } = acts
   const close = () => showOver(null)
   const [act, on] = over?.split(/:(.*)/s) ?? []
   return (
     <>
-      <CatchUp onPhone={onPhone} />
+      {alone ? null : <CatchUp onPhone={onPhone} />}
       {onPhone ? <Foot onAsk={() => showOver('change')} /> : null}
       {act === 'change' ? <RequestChangeWindow key={over} on={on} onClose={close} /> : null}
       {act === 'send' ? (
@@ -81,7 +86,7 @@ function Foot({ onAsk }: { onAsk: () => void }) {
 }
 
 /** The stage of a page a commenter answered, moved by a studio that may (`givenHere.ts`). */
-function useAnswersGivenHere(): void {
+function useAnswersGivenHere(withOthers: boolean): void {
   const studio = useStudio()
   const { live } = useStudioStorage()
   const latest = useRef<Studio>(studio)
@@ -89,7 +94,7 @@ function useAnswersGivenHere(): void {
     latest.current = studio
   })
   const projectId = studio.activeProject?.id
-  const mayWrite = studio.liveRole === 'editor' || studio.liveRole === 'owner'
+  const mayWrite = withOthers && (studio.liveRole === 'editor' || studio.liveRole === 'owner')
   // Again when a page joins them: a shared project's are listed a moment after it opens.
   const listed = studio.documents.length
   useEffect(() => {

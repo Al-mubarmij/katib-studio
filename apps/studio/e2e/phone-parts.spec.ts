@@ -59,11 +59,9 @@ for (const size of PHONE_SIZES) {
         expect(await back.textContent(), 'no word on Back').toBe('')
         const title = bar.locator('.phone-bar__title-line')
         near(await wordsStart(title), 52, 'the title 4px after Back')
-        // The words keep their own direction inside a line that keeps the bar's: an Arabic
-        // title still starts 4px after Back (mock 46), never at the icons' side.
-        const words = title.locator('bdi')
-        expect(await words.evaluate((element) => getComputedStyle(element).direction)).toBe(directionFor(language))
-        near((await boxOf(words)).x, 52, 'the title’s words at the leading side', 2)
+        // The title reads in its own direction in a line no wider than its words, so an Arabic one
+        // starts 4px after Back too (mock 46), never at the icons' side.
+        expect(await title.evaluate((element) => getComputedStyle(element).direction)).toBe(directionFor(language))
         const acts = bar.locator('.phone-bar__acts button')
         await expect(acts).toHaveCount(2)
         await expect(acts.nth(0)).toHaveAccessibleName('More')

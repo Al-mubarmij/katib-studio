@@ -183,14 +183,14 @@ describe('the landing page shows ONE Trash card, not a list of deleted things', 
     expect(document.querySelector('[aria-labelledby="trash-heading"]')).toBeNull()
     expect(rows()).toEqual([])
     // One card, naming itself and saying plainly how much is in it.
-    expect(trashCard()?.querySelector('.trash-card__name')?.textContent).toBe('Trash')
-    expect(trashCard()?.querySelector('.trash-card__count')?.textContent).toBe('1 item')
+    expect(trashCard()?.querySelector('.library-entry__name')?.textContent).toBe('Trash')
+    expect(trashCard()?.querySelector('.library-entry__count')?.textContent).toBe('1 item')
   })
 
   it('is a FIXED entry — it stays, saying "Empty", with nothing thrown away', async () => {
     const { projects, documents } = seed()
     await openTheFrontDoor(projects, documents)
-    expect(trashCard()?.querySelector('.trash-card__count')?.textContent).toBe('Empty')
+    expect(trashCard()?.querySelector('.library-entry__count')?.textContent).toBe('Empty')
   })
 
   it('is left off the true first run, when there is nothing at all to say', async () => {
@@ -206,7 +206,7 @@ describe('the landing page shows ONE Trash card, not a list of deleted things', 
     })
     await openTheFrontDoor(projects, documents)
     await deleteProjectFromCard('Rome’s roads')
-    expect(trashCard()?.querySelector('.trash-card__count')?.textContent).toBe('1 item')
+    expect(trashCard()?.querySelector('.library-entry__count')?.textContent).toBe('1 item')
   })
 
   it('is axe-clean with the card on the page', async () => {

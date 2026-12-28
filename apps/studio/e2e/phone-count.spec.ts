@@ -7,13 +7,14 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { answer, bringIn, copiedPage, COUNT, example, LANGUAGES, paste, says, shot, SHORT, storedCount, type CountLanguage } from './countSeed'
 import { expectInsideWindow, expectNoSidewaysScroll, expectTargets, makeProjectByTouch } from './phoneHelpers'
+import { openLibrary } from './library'
 
 const violations = async (page: Page) =>
   (await new AxeBuilder({ page }).include('.count').analyze()).violations.map(({ id, nodes }) => `${id}: ${nodes[0]?.html}`)
 
 async function newCount(page: Page, language: CountLanguage) {
   page.setDefaultTimeout(15_000)
-  await page.goto('/')
+  await openLibrary(page)
   await makeProjectByTouch(page, 'Count it yourself', language === 'ar' ? 'Arabic' : 'English')
   await expect(page.locator('.count--phone')).toBeVisible()
 }
@@ -231,7 +232,7 @@ test.describe('375×812', () => {
     await start(page, w)
     for (let n = 0; n < 45; n += 1) await answer(page, says(n) ? w.yes : w.no).tap()
     await expect.poll(async () => (await storedCount(page))?.counted?.filter((one) => one.answer).length).toBe(45)
-    await page.goto('/')
+    await openLibrary(page)
     await page.locator('.phone-project .phone-item__main').first().tap()
     await expect(example(page)).toHaveText(w.adverts[45]!)
   })

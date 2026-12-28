@@ -16,6 +16,7 @@ import { writing } from './phoneDocument'
 import { PHONE_SIZES, bar, docked, expectNoSidewaysScroll, expectRows, openInstrument, openProjectByTouch, toProjectScreen } from './phoneHelpers'
 import { HOOK, REFUSED, TIMES, hookPackaging, hookParts, setPace, writeHookProject, type HookLanguage, type HookOptions } from './packagingHookSeed'
 import { projectSeed, ShareStandIn, STAND_IN_BROWSER } from './shareStandIn'
+import { reloadInLibrary } from './library'
 
 const SHOTS = process.env.VD12_SHOTS
 
@@ -36,7 +37,7 @@ async function start(page: Page, language: HookLanguage, options?: HookOptions, 
   await writeHookProject(page, language, options)
   if (pace) {
     await setPace(page, pace)
-    await page.reload()
+    await reloadInLibrary(page)
   }
   await openProjectByTouch(page, HOOK[language].project)
   await expect(writing(page)).toContainText(HOOK[language].takes[0])

@@ -7,6 +7,7 @@
  */
 import { expect, type Locator, type Page } from '@playwright/test'
 import { putRecord } from './libraryLoadHelpers'
+import { openLibrary, reloadInLibrary } from './library'
 
 export type NumeralsLanguage = 'en' | 'ar'
 export const LANGUAGES = ['en', 'ar'] as const
@@ -47,7 +48,7 @@ export function documentOf(language: NumeralsLanguage, id = 's1') {
 
 export async function writeProject(page: Page, language: NumeralsLanguage): Promise<void> {
   const { project } = PROJECTS[language]
-  await page.goto('/')
+  await openLibrary(page)
   await expect(page.locator('body')).not.toBeEmpty()
   await putRecord(page, 'documents', {
     id: 'numerals-doc', projectId: 'numerals-project', title: project, formatId: 'format.long-video', status: 'draft', notes: '', materials: [], createdAt: NOW, updatedAt: NOW, ...documentOf(language),
@@ -56,7 +57,7 @@ export async function writeProject(page: Page, language: NumeralsLanguage): Prom
     id: 'numerals-project', title: project, createdAt: NOW, updatedAt: NOW, documentIds: ['numerals-doc'], sharedMaterials: [],
     metadata: { projectTypeId: 'project.long-video', ...(language === 'ar' ? { language: ['ar'] } : {}) },
   })
-  await page.reload()
+  await reloadInLibrary(page)
 }
 
 /** What the browser holds of a record, whole. */

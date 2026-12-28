@@ -12,6 +12,7 @@ import { expectGreyed, MAY_NOT } from './greyed'
 import { LANGUAGES, manyEpisodes, SEASON, seasonDocuments, seasonProject, SHOW, showDocuments, writeSeason, type ShowLanguage } from './podcastSeed'
 import { manuscript } from './rolesSeed'
 import { ShareStandIn, STAND_IN_BROWSER } from './shareStandIn'
+import { openLibrary } from './library'
 
 const SHOTS = process.env.PODCAST_SHOTS
 async function shot(page: Page, name: string): Promise<void> {
@@ -36,7 +37,7 @@ const openShow = async (page: Page, language: ShowLanguage) => {
   await expect(rows(page).first()).toBeVisible()
 }
 const reopen = async (page: Page, language: ShowLanguage) => {
-  await page.goto('/')
+  await openLibrary(page)
   await openShow(page, language)
 }
 const numbered = (titles: readonly string[], numbers: readonly (number | string)[]) => titles.map((title, at) => `${numbers[at]} ${title}`)
@@ -324,7 +325,7 @@ test('an episode\'s place in the show is in its project file', async ({ page }) 
   await page.getByRole('menuitem', { name: 'File', exact: true }).click()
   await page.getByRole('menuitem', { name: /Download a copy/ }).click()
   const saved = await (await download).path()
-  await page.goto('/')
+  await openLibrary(page)
   await page.getByRole('button', { name: /Add a Project Copy/ }).click()
   await page.locator('input[type="file"][accept=".ktb"]').setInputFiles(saved)
   await expect(page.getByText(SHOW.ar.show, { exact: true })).toHaveCount(2)
@@ -332,7 +333,7 @@ test('an episode\'s place in the show is in its project file', async ({ page }) 
     await page.getByText(SHOW.ar.show, { exact: true }).nth(at).click()
     await expect(rows(page).first()).toBeVisible()
     expect(await seen(page)).toEqual(numbered(SEASON.ar.titles, AS_PLANNED))
-    await page.goto('/')
+    await openLibrary(page)
   }
 })
 
@@ -356,7 +357,7 @@ test('the show\'s own part does not arrive: said, the writing is there, and it o
   // Here WebKit goes on refusing what a test once blocked (`checksOnDemand.spec.ts`).
   if (browserName === 'webkit') return
   await notice.getByRole('button', { name: 'Reload' }).click()
-  await expect(page.getByText(SHOW.en.show, { exact: true }).first()).toBeVisible()
-  if (!(await table(page).isVisible())) await page.getByText(SHOW.en.show, { exact: true }).first().click()
+  // The studio opens where it was: in the show, whose Episodes is pressed once more.
+  await page.getByRole('treeitem', { name: /^Episodes/ }).click()
   await expect(rows(page)).toHaveCount(9)
 })

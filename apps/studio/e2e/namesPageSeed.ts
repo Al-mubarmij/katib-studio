@@ -11,6 +11,7 @@
  */
 import { expect, type Locator, type Page } from '@playwright/test'
 import { putRecord } from './libraryLoadHelpers'
+import { openLibrary, reloadInLibrary } from './library'
 
 export const NAMES = {
   en: {
@@ -83,7 +84,7 @@ export const twoEntries = (language: NamesLanguage): StoredName[] => [
  *  library again. */
 export async function writeNamesProject(page: Page, language: NamesLanguage, lexicon?: StoredName[]): Promise<void> {
   const words = NAMES[language]
-  await page.goto('/')
+  await openLibrary(page)
   await expect(page.locator('body')).not.toBeEmpty()
   const now = new Date().toISOString()
   const document = (id: string, title: string, sections: { title: string; body: string }[], deliverables?: object) => ({
@@ -134,7 +135,7 @@ export async function writeNamesProject(page: Page, language: NamesLanguage, lex
       ],
     },
   })
-  await page.reload()
+  await reloadInLibrary(page)
 }
 
 /** What the browser has selected, and the text of its paragraph before it. */

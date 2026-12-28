@@ -12,12 +12,13 @@
  */
 import { test, expect } from '@playwright/test'
 import { newProject } from './helpers'
+import { openLibrary, reloadInLibrary } from './library'
 
 test('the service worker registers, activates, and controls the page after a reload', async ({
   page,
   browserName,
 }) => {
-  await page.goto('/')
+  await openLibrary(page)
   const state = await page.evaluate(async () => {
     const reg = await navigator.serviceWorker.ready
     const worker = reg.active
@@ -31,7 +32,7 @@ test('the service worker registers, activates, and controls the page after a rel
     return worker.state
   })
   expect(state).toBe('activated')
-  await page.reload()
+  await reloadInLibrary(page)
   const controlling = await page.evaluate(() => !!navigator.serviceWorker.controller)
   if (browserName === 'webkit') {
     // WebKit's controller timing under Playwright is its own; record the real answer
@@ -62,7 +63,7 @@ test('storage: Backups tells the truth about persistence (ADRs 0114, 0162)', asy
 })
 
 test('the web manifest is served and names the app', async ({ page, request }) => {
-  await page.goto('/')
+  await openLibrary(page)
   const href = await page.locator('link[rel="manifest"]').getAttribute('href')
   expect(href).toBeTruthy()
   const manifest = (await (await request.get(new URL(href!, page.url()).href)).json()) as {

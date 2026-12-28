@@ -456,7 +456,7 @@ const TABLE: StandingNoteRow[] = [
   },
   {
     file: 'apps/studio/src/pages/library/TrashCard.tsx',
-    line: 168,
+    line: 171,
     classes: 'w-note trash-retention',
     reason:
       'How long a shared project stays in the Trash, in Drive\'s words (`deleting-a-shared-item.md` row 13, S-12b) — the policy the server keeps, stated where the items it applies to are listed, and shown only while the Trash holds a shared project (`TrashPage.tsx`), the guard one level up this file names.',

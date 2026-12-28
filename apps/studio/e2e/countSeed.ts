@@ -4,6 +4,7 @@
  */
 import { mkdirSync } from 'node:fs'
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { openLibrary } from './library'
 
 export type CountLanguage = 'en' | 'ar'
 export const LANGUAGES: readonly CountLanguage[] = ['en', 'ar']
@@ -90,7 +91,7 @@ export async function shot(page: Page, name: string, themes: readonly string[] =
 /** New project ▸ Count it yourself, at the desk and on a tablet. */
 export async function newCount(page: Page, language: CountLanguage) {
   page.setDefaultTimeout(15_000)
-  await page.goto('/')
+  await openLibrary(page)
   await page.getByRole('button', { name: 'New project' }).click()
   const window = page.getByRole('dialog', { name: 'New project' })
   await expect(window.getByText('Start from material')).toBeVisible()

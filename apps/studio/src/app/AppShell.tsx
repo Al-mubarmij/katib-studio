@@ -1,6 +1,8 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   exportMenuEntries,
+  isHomeProject,
+  namedByFirstLine,
   openPromises,
   projectIdOf,
   projectTypeIdOf,
@@ -141,6 +143,7 @@ import {
 } from './commands'
 import { ENTRY_ACT_IDS, buildAtMenu, buildContextMenu, buildSlashMenu, buildToolbarOverflowMenu } from './contextMenus'
 import type * as PhoneMenus from './phoneMenus'
+import { useWhereTheyLeft } from './useWhereTheyLeft'
 
 /** Mac-style keyboard? Same test `commands.ts` uses — decides which key is "mod". */
 function onMac(): boolean {
@@ -413,6 +416,8 @@ function AppShellInner() {
   }, [account.accountOpen])
   // Share (S-5) — the same latch. Signed out, Share asks for sign-in first (S-4's window) and
   // opens once the person is in: the press is remembered until then, never stored anywhere.
+  // The Notebook is one person's: nothing in it is shared, and it has no Share (ADR 0262).
+  const atHome = studio.view === 'editor' && studio.activeProject !== null && isHomeProject(studio.activeProject)
   const accountsShown = account.status.kind === 'signed-in' || account.status.kind === 'signed-out'
   const [shareOpen, setShareOpen] = useState(false)
   // A comment that names someone outside the project opens Share too, in its invite view with
@@ -467,6 +472,8 @@ function AppShellInner() {
   // A project's link in the address (S-5): opened through the server when the person has
   // access (S-6a), and "You need access" when the server says they have none.
   const openSharedProject = useOpenSharedProject(account)
+  // Where they left it (ADR 0262), unless the address names something.
+  const onTheWayBack = useWhereTheyLeft(account, openSharedProject)
   // A comment email's link names a comment as well (S-9): the project opens on it.
   const projectLink = useProjectLink(account, undefined, (projectId, comment, withoutAccount) => openSharedProject(projectId, undefined, comment, withoutAccount))
   // Signing out leaves every shared project (S-6a): its connection was this person's, and
@@ -677,6 +684,8 @@ function AppShellInner() {
       signedIn: studio.signedIn,
       projectRole: studio.liveRole,
       projectWithoutAccount: studio.liveWithoutAccount,
+      atHome,
+      namedByItsWords: studio.activeDocument !== null && namedByFirstLine(studio.activeFormat, studio.activeProject),
       contributed: editorBridge?.typeRows ? [...(suggestionRows ?? []), ...editorBridge.typeRows] : suggestionRows,
       canUndo: studio.canUndo,
       canRedo: studio.canRedo,
@@ -772,6 +781,7 @@ function AppShellInner() {
       materialRows,
       shortPromotion,
       accountsShown,
+      atHome,
       requestShare,
       suggestionRows,
     ],
@@ -999,7 +1009,7 @@ function AppShellInner() {
                   <LastEditButton onOpen={() => ctx.editor?.versionHistory()} />
                 </Suspense>
                 <Suspense fallback={null}>{studio.liveRole !== null ? <PeopleHere /> : null}</Suspense>
-                <ShareButton onShare={requestShare} />
+                {atHome ? null : <ShareButton onShare={requestShare} />}
                 <AccountCorner />
               </>
             }
@@ -1023,12 +1033,14 @@ function AppShellInner() {
             <Suspense fallback={<p className="app-shell__view-loading">Opening…</p>}>
               <EditorPage onCommandBridge={setEditorBridge} contextMenu={contextMenuSeam} onOpenShared={openSharedProject} personId={signedInAs} />
             </Suspense>
+          ) : onTheWayBack ? (
+            <p className="app-shell__view-loading">Opening…</p>
           ) : (
             <LibraryPage
               onShare={shareCard}
               onReviewOfflineChanges={() => setOfflineListOpen(true)}
-              // The Library's menus on a phone (§4.1, §4.2): its More, the Trash's More and its
-              // create button's New menu, built as they open (`phoneMenus.ts`).
+              // The Library's menus on a phone (§4.1, §4.2): its More and the Trash's,
+              // built as they open (`phoneMenus.ts`).
               menus={phoneSeams?.library}
             />
           )}

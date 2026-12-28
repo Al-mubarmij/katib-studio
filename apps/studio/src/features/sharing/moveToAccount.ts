@@ -27,7 +27,7 @@
  * One project moves at a time. Loaded when a person signs in (`react/useAccountMover.ts`), never
  * for a writer who stays signed out.
  */
-import { isDefaultProject, projectIdOf, withDefaultProject } from '@katib/core'
+import { HOME_CREATE_KEY, isDefaultProject, projectIdOf, withDefaultProject } from '@katib/core'
 import type { AccountMove, StudioStorage } from '@/shared/persistence/studioStorage'
 import { limitMessage } from './sharingClient'
 
@@ -85,6 +85,32 @@ export async function projectsHere(storage: Pick<StudioStorage, 'projects' | 'do
     .sort((a, b) => a.updatedAt.localeCompare(b.updatedAt))
   const trashed = storage.projectTrash.listProjectTrash().filter((record) => record.state === 'trashed')
   return [...own.map((project) => project.id), ...trashed.map((record) => record.id)]
+}
+
+/**
+ * THE NOTEBOOK ON THE ACCOUNT (ADR 0262), opened from this device's copy of it, with or without a
+ * connection. False where it is open already and where there is no copy here yet: what is written before
+ * one comes goes to it by the mover, as any work made here does. Its id is the server's own sum
+ * (`keyedProjectId`, `apps/share`), so nothing is asked for to know it.
+ */
+export async function openHomeHere(
+  { live, sharedCopies }: Pick<StudioStorage, 'live' | 'sharedCopies'>,
+  person: { id: string; name: string },
+  isOpen: (sharedId: string) => boolean,
+): Promise<boolean> {
+  const id = await homeIdOf(person.id)
+  const open = isOpen(id)
+  if (!open && (!(await sharedCopies.get(person.id, id).catch(() => undefined)) || !(await live.open(id, person.id, person.name)).ok)) return false
+  live.keepOnly(id)
+  return !open
+}
+
+export async function homeIdOf(personId: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${personId}\n${HOME_CREATE_KEY}`))
+  const bytes = new Uint8Array(digest).slice(0, 16)
+  bytes[6] = (bytes[6]! & 0x0f) | 0x80
+  bytes[8] = (bytes[8]! & 0x3f) | 0x80
+  return [...bytes].map((byte) => byte.toString(16).padStart(2, '0')).join('').replace(/^(.{8})(.{4})(.{4})(.{4})/, '$1-$2-$3-$4-')
 }
 
 function readLists(viewState: StudioStorage['viewState'], key: string): Record<string, string[]> {

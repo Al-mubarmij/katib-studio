@@ -41,9 +41,8 @@ export const ADD_MATERIAL_ROW = 'phone-add/material'
 /** The acts a screen hands in, each a row already built by the screen. */
 export type LocalActs = readonly MenuBarAction[]
 
-/** The Library's menus on a phone: its More, the Trash's More, and its create button's New
- *  menu (§4.1, §4.2). */
-export type LibraryMenu = 'library' | 'trash' | 'new'
+/** The Library's menus on a phone: its More and the Trash's (§4.1, §4.2). */
+export type LibraryMenu = 'library' | 'trash'
 
 /** What builds one of them from the registry as it opens, with the screen's own acts; the
  *  shell's, since only the shell holds the command context. */

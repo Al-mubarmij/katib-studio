@@ -716,6 +716,7 @@ function telling(changes: StoreChanges, door: Omit<StudioStorage, 'changes'>): S
     documents: {
       list: () => documents.list(),
       get: (id) => documents.get(id),
+      ...(documents.whole && { whole: () => documents.whole!() }),
       save: after((doc: StudioDocument) => documents.save(doc), 'documents', true),
       delete: after((id: string) => documents.delete(id), 'documents', true),
     },

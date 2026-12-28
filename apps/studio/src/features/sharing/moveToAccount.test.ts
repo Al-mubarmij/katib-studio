@@ -12,7 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { LIMITS_ON_USE } from '@katib/core/sharedProject'
 import type { AccountMove } from '@/shared/persistence/studioStorage'
 import { createMemoryStorage } from '@/shared/persistence/studioStorage'
-import { createAccountMover, projectsHere, SOME_DID_NOT_MOVE, type AccountMoverDeps } from './moveToAccount'
+import { createAccountMover, homeIdOf, projectsHere, SOME_DID_NOT_MOVE, type AccountMoverDeps } from './moveToAccount'
 
 const ANA = { id: 'ana', name: 'Ana' }
 const WAITING_KEY = 'katib.moveToAccount.waiting'
@@ -297,5 +297,12 @@ describe('projectsHere', () => {
     await storage.projects.save(doomed)
     await storage.projectTrash.moveProjectToTrash(doomed, [], [], storage.documents, storage.projects, at(6))
     expect(await projectsHere(storage)).toEqual(['default', 'old', 'new', 'doomed'])
+  })
+})
+
+describe('homeIdOf', () => {
+  it('works out the id the server gives a person\'s Notebook, so any device knows it before it asks (`keyedProjectId`)', async () => {
+    expect(await homeIdOf('user-ana')).toBe('a34b57eb-2899-870f-a24e-c3c8814a9b0a')
+    expect(await homeIdOf('user-sam')).not.toBe(await homeIdOf('user-ana'))
   })
 })

@@ -10,6 +10,7 @@ import { answersHeld, approves, asksFor, client, count, fillWindow, fold, HOUR, 
 import { openDocumentMore } from './phoneDocument'
 import { expectTargets, openProjectByTouch, openProjectRow, runMore, toProjectScreen } from './phoneHelpers'
 import { card, openSending, sideways, violations } from './postingSheetHelpers'
+import { reloadInLibrary } from './library'
 
 const focusOn = (page: Page) => page.evaluate(() => window.dispatchEvent(new Event('focus')))
 
@@ -59,7 +60,7 @@ for (const language of LANGUAGES) {
     await post(lina, 4).locator('textarea').fill(w.asks)
     await shot(lina, `${language}-asking`)
     // The page is closed at a red light with the words half written, and opened again.
-    await lina.reload()
+    await reloadInLibrary(lina)
     await expect(lina.locator('.counts')).toBeVisible()
     await expect(post(lina, 4).locator('textarea')).toHaveValue(w.asks)
     await expect(post(lina, 4)).toBeInViewport()
@@ -90,7 +91,7 @@ for (const language of LANGUAGES) {
 
     // Tomorrow, on the same phone: where she stopped.
     await later(pages, 18 * HOUR, lina)
-    await lina.reload()
+    await reloadInLibrary(lina)
     await expect(lina.locator('.counts')).toBeVisible()
     await expect(count(lina, w.waiting)).toContainText('24')
     await expect(post(lina, 5)).toBeInViewport()

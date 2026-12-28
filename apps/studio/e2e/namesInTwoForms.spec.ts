@@ -22,6 +22,7 @@ import { mkdirSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import { expectReadsFromTheLeft, selectedWords, storedJob } from './namesPageSeed'
 import { FORMS, boldText, inTwoForms, pageText, writeFormsProject, type FormsLanguage } from './twoFormsSeed'
+import { reloadInLibrary } from './library'
 
 const SHOTS = process.env.VD4_SHOTS
 
@@ -151,7 +152,7 @@ for (const language of ['en', 'ar'] as const) {
       await shelf(page).locator('.ed-findings-item', { hasText: 'different forms' }).getByRole('button', { name: 'Ignore this finding' }).click()
       await expect(finding(page, words.word)).toHaveCount(0)
       await save(page)
-      await page.reload()
+      await reloadInLibrary(page)
       await open(page, language)
       await review(page)
       await expect(chip(page, 'Ignored')).toBeVisible()

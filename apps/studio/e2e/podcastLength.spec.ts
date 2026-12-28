@@ -10,6 +10,7 @@ import { buildProjectSeed } from '@katib/core/sharedProject'
 import { LANGUAGES, SHOW, showDocuments, showProject, withLengths, writeShow, type ShowLanguage } from './podcastSeed'
 import { ShareStandIn, STAND_IN_BROWSER } from './shareStandIn'
 import { manuscript } from './rolesSeed'
+import { openLibrary } from './library'
 
 const SHOTS = process.env.PODCAST_SHOTS
 async function shot(page: Page, name: string): Promise<void> {
@@ -158,7 +159,7 @@ for (const language of LANGUAGES) {
     await page.getByRole('menuitem', { name: /Download a copy/ }).click()
     const saved = await (await download).path()
     // Only the copy is left to be opened.
-    await page.goto('/')
+    await openLibrary(page)
     await page.getByRole('button', { name: /Add a Project Copy/ }).click()
     await page.locator('input[type="file"][accept=".ktb"]').setInputFiles(saved)
     await expect(page.getByText(SHOW[language].show, { exact: true })).toHaveCount(2)

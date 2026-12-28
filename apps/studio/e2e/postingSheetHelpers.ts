@@ -12,6 +12,7 @@ import type { Project, StudioDocument } from '@katib/core'
 import { holdClipboard } from './captionSeed'
 import { putRecord } from './libraryLoadHelpers'
 import { PagesStandIn, SERVER } from './pagesStandIn'
+import { openLibrary, reloadInLibrary } from './library'
 
 export type Language = 'en' | 'ar'
 export const LANGUAGES = ['en', 'ar'] as const
@@ -83,12 +84,12 @@ export async function writer(browser: Browser, pages: PagesStandIn, language: La
   const page = await context.newPage()
   page.setDefaultTimeout(15_000)
   await holdClipboard(page)
-  await page.goto('/')
+  await openLibrary(page)
   await expect(page.locator('body')).not.toBeEmpty()
   const { project, documents } = dayRecords(language)
   for (const document of documents) await putRecord(page, 'documents', { ...document })
   await putRecord(page, 'projects', { ...project })
-  await page.reload()
+  await reloadInLibrary(page)
   return page
 }
 

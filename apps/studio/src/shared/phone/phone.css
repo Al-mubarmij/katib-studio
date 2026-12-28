@@ -327,10 +327,13 @@
   line-height: 22px;
   color: var(--w-ink-primary);
 }
-/* The line keeps the bar's direction, so the title stays at the leading side whatever its
-   language; the `<bdi>` inside it isolates the words in their own. */
+/* The line is as wide as its words and stands at the bar's leading side whatever their language;
+   inside it they run in their own direction, so a long one is cut at its end. */
 .phone-bar__title-line {
   display: block;
+  align-self: flex-start;
+  max-inline-size: calc(100% + 6px);
+  box-sizing: border-box;
   overflow-x: clip;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -1820,4 +1823,20 @@ label.phone-pace:has(:focus-visible) {
 }
 .phone-item.lands-after::before {
   inset-block-end: -1px;
+}
+
+/* The keyboard kept for a page still coming (`heldKeyboard.ts`): there to have the focus, and not to be
+   seen. 16px, or iOS zooms in on it. */
+.phone-held-keyboard {
+  position: fixed;
+  inset-block-start: 50%;
+  inset-inline-start: 0;
+  inline-size: 1px;
+  block-size: 1px;
+  padding: 0;
+  border: 0;
+  outline: none;
+  opacity: 0;
+  resize: none;
+  font-size: 16px;
 }

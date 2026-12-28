@@ -50,10 +50,20 @@ export interface DocumentRepository {
   list(): Promise<DocumentSummary[]>
   /** One full document, or undefined if it does not exist. */
   get(id: string): Promise<StudioDocument | undefined>
+  /** Every document in full, in one read, for a search of all the writing. A store without it is asked
+   *  for each. */
+  whole?(): Promise<StudioDocument[]>
   /** Create-or-replace the whole document (explicit-save checkpoint — DEV-D-025). */
   save(doc: StudioDocument): Promise<void>
   /** Remove a document permanently. */
   delete(id: string): Promise<void>
+}
+
+/** Every document in full: in one read where the store has one, and one after another where it has not. */
+export async function wholeOf(documents: DocumentRepository): Promise<StudioDocument[]> {
+  if (documents.whole) return documents.whole()
+  const each = await Promise.all((await documents.list()).map(({ id }) => documents.get(id)))
+  return each.filter((doc) => doc !== undefined)
 }
 
 /**

@@ -11,6 +11,7 @@
 import { expect, type Page } from '@playwright/test'
 import { wordsMark, type StudioDocument } from '@katib/core'
 import { putRecord } from './libraryLoadHelpers'
+import { openLibrary, reloadInLibrary } from './library'
 
 export type DubbingLanguage = 'en' | 'ar'
 
@@ -127,7 +128,7 @@ export function dubbedParts(language: DubbingLanguage, { translated = true } = {
 
 export async function writeDubbedProject(page: Page, language: DubbingLanguage, options: { translated?: boolean; declared?: boolean } = {}): Promise<void> {
   const { project } = DUBBED[language]
-  await page.goto('/')
+  await openLibrary(page)
   await expect(page.locator('body')).not.toBeEmpty()
   await putRecord(page, 'documents', {
     id: 'dubbing-doc', projectId: 'dubbing-project', title: project, formatId: 'format.long-video', status: 'draft', notes: '', createdAt: NOW, updatedAt: NOW, ...dubbedParts(language, options),
@@ -136,7 +137,7 @@ export async function writeDubbedProject(page: Page, language: DubbingLanguage, 
     id: 'dubbing-project', title: project, createdAt: NOW, updatedAt: NOW, documentIds: ['dubbing-doc'], sharedMaterials: [],
     metadata: { projectTypeId: 'project.long-video', ...(language === 'ar' && options.declared !== false ? { language: ['ar'] } : {}) },
   })
-  await page.reload()
+  await reloadInLibrary(page)
 }
 
 /** The first section alone, for a shared project's stand-in, whose page has one. */

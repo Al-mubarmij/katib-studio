@@ -231,6 +231,9 @@ export interface TypeParts {
   }
   /** Under a material's kept file, where it is read. */
   Material?: ComponentType<{ material: MaterialItem; phone: boolean }>
+  /** What stands in the sidebar in place of the project's own name and tree (`NavigatorDock`), for a
+   *  type whose pages are too many and too small for a tree. */
+  Sidebar?: ComponentType
   /** What the project tree says beside a part of the show's pages, by the part's id. Drawn nowhere. */
   TreeNotes?: ComponentType<{ onNotes: (notes: Readonly<Record<string, string>>) => void }>
   /** Over the lists of a phone's project screen (`catchUp/CatchUpTop.tsx`); `onOpen` is a press on a
@@ -267,31 +270,32 @@ export interface TypeOnPage {
   keys?: (view: EditorView, event: KeyboardEvent) => boolean
   /** What is about to be put in, taken out or copied, answered here instead when it says so. */
   input?: (view: EditorView, event: KeyboardEvent | InputEvent | ClipboardEvent) => boolean
-  /** One more step after a change, where the caret stands in what is not drawn. */
-  settle?: (was: EditorState, state: EditorState) => Transaction | null
+  /** One more step after a change (`steps`): where the caret stands in what is not drawn, or where a
+   *  note's name follows its first line. */
+  settle?: (was: EditorState, state: EditorState, steps: readonly Transaction[]) => Transaction | null
 }
 
 /** Which type has which parts is a chunk of its own, so that the start holds nothing of them. */
-const fetchParts = (partsId?: string, page?: string) => import('./partsOfTypes').then((types) => types.partsOf(partsId, page))
+const fetchParts = (partsId?: string, page?: string, drawnBy?: string) => import('./partsOfTypes').then((types) => types.partsOf(partsId, page, drawnBy))
 
 /** The type's parts, and with them those of the open document's Format where it has a page of its own
- *  (`Format.ownPage`): undefined while they are on their way, null where there are none and where they
+ *  (`Format.ownPage`) or a drawing of its own (`Format.drawnBy`): undefined while they are on their way, null where there are none and where they
  *  could not be fetched (`EditorPage` says so). */
-export function useTypeParts(partsId: string | undefined, page: string | undefined): TypeParts | null | undefined {
+export function useTypeParts(partsId: string | undefined, page: string | undefined, drawnBy: string | undefined): TypeParts | null | undefined {
   const [held, setHeld] = useState<{ of: string; parts: TypeParts | null } | null>(null)
-  const of = partsId ?? page
-  const asked = `${partsId} ${page}`
+  const of = partsId ?? page ?? drawnBy
+  const asked = `${partsId} ${page} ${drawnBy}`
   useEffect(() => {
     let live = true
     if (of === undefined) return
-    void fetchParts(partsId, page).then(
+    void fetchParts(partsId, page, drawnBy).then(
       (parts) => live && setHeld({ of: asked, parts }),
       () => live && setHeld({ of: asked, parts: null }),
     )
     return () => {
       live = false
     }
-  }, [of, asked, partsId, page])
+  }, [of, asked, partsId, page, drawnBy])
   if (of === undefined) return null
   return held?.of === asked ? held.parts : undefined
 }

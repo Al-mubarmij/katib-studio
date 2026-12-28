@@ -36,7 +36,8 @@ export function useAccountMover(account: Pick<AccountState, 'status'>): void {
     let stopped = false
     let mover: AccountMover | null = null
     const early: string[] = []
-    const loading = import('../moveToAccount').then(({ createAccountMover, projectsHere }) => {
+    const code = import('../moveToAccount')
+    const loading = code.then(({ createAccountMover, projectsHere }) => {
       if (stopped) return null
       mover = createAccountMover({
         person: { id: personId, name: personName },
@@ -63,6 +64,10 @@ export function useAccountMover(account: Pick<AccountState, 'status'>): void {
       move: async (projectId) => {
         const loaded = await loading
         return loaded ? loaded.move(projectId) : { ok: false, reason: 'unreachable', message: 'The project could not be shared. Try again.' }
+      },
+      home: async () => {
+        const { openHomeHere } = await code
+        return openHomeHere(storage, { id: personId, name: personName }, (sharedId) => studioRef.current.projects.some((project) => project.sharedId === sharedId))
       },
     }
     studioRef.current.setAccountMover(handle)

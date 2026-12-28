@@ -10,6 +10,7 @@ import { readFileSync } from 'node:fs'
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
 import { asks, done, heldInBrowser, MAHA, post, rowFor, shot, toast, VOICE, writeOver, writeOwnProject } from './deleteForGoodHelpers'
 import { projectSeed, ShareStandIn, STAND_IN_BROWSER, type StandInPerson } from './shareStandIn'
+import { openLibrary, reloadInLibrary } from './library'
 
 const writing = (page: Page) => page.locator('.ProseMirror').first()
 
@@ -102,7 +103,7 @@ for (const language of ['en', 'ar'] as const) {
       expect(file).toContain(words.kept)
       for (const gone of [words.sentence, 'maha.m4a', Buffer.from(VOICE).toString('base64').slice(0, 12)]) expect(file).not.toContain(gone)
 
-      await page.reload()
+      await reloadInLibrary(page)
       await expect(page.locator('body')).not.toBeEmpty()
       await page.waitForTimeout(1_000)
       expect(await heldInBrowser(page, [words.sentence, VOICE])).toEqual([])
@@ -112,7 +113,7 @@ for (const language of ['en', 'ar'] as const) {
       await writeOwnProject(page, language)
       await page.locator('.project-card', { hasText: words.project }).locator('.project-open').click()
       const other = await context.newPage()
-      await other.goto('/')
+      await openLibrary(other)
       await other.locator('.project-card', { hasText: words.project }).locator('.project-open').click()
       await expect(writing(other)).toContainText(words.quote)
       await writing(other).locator('.pc-para').first().click()

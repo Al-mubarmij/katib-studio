@@ -32,6 +32,7 @@ import { newProject } from './helpers'
 import { refuseClipboard, refuseCutWrites, refuseDatabase, writeTwoDocumentProject } from './failingStorage'
 import { PagesStandIn, SERVER as PAGES_SERVER } from './pagesStandIn'
 import { projectSeed, SERVER, ShareStandIn, STAND_IN_BROWSER, type StandInPerson } from './shareStandIn'
+import { openLibrary } from './library'
 
 const DESK = { width: 1280, height: 720 }
 
@@ -228,7 +229,7 @@ for (const language of ['en', 'ar'] as const) {
       await writtenProject(page, language, words.body)
       await page.keyboard.press('Meta+s')
       await expect(page.locator('.ed-statusbar')).toContainText('Saved')
-      await page.goto('/')
+      await openLibrary(page)
       const field = page.getByRole('searchbox', { name: 'Search all your writing' })
       await expect(field).toBeVisible()
       await refuseDatabase(page, 'reads')
@@ -576,7 +577,7 @@ for (const language of ['en', 'ar'] as const) {
       await page.route(`${SERVER}/api/switch`, (route) => route.fulfill({ contentType: 'application/json', body: JSON.stringify({ signIn: 'open', google: true }) }))
       await refuse(page, /\/api\/auth\/sign-in\/social$/, 'POST')
       await refuse(page, /\/api\/auth\/email-otp\/send-verification-otp$/, 'POST')
-      await page.goto('/')
+      await openLibrary(page)
       await page.getByRole('button', { name: 'Sign in', exact: true }).click()
       const window = page.getByRole('dialog', { name: 'Sign in to Katib Studio' })
       await expect(window).toBeVisible()
@@ -622,7 +623,7 @@ for (const language of ['en', 'ar'] as const) {
       server.signIn(context, ana)
       await server.attach(context)
       const page = await context.newPage()
-      await page.goto('/')
+      await openLibrary(page)
       await page.getByRole('button', { name: 'Open user menu' }).click()
       await page.getByRole('menuitem', { name: 'Manage account' }).click()
       const account = page.getByRole('dialog', { name: 'Account' })

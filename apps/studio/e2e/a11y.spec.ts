@@ -8,6 +8,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { newProject } from './helpers'
+import { openLibrary } from './library'
 
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 
@@ -29,13 +30,13 @@ async function expectClean(page: Page, label: string, disable: string[] = []) {
 }
 
 test('library front door is axe-clean', async ({ page }) => {
-  await page.goto('/')
+  await openLibrary(page)
   await expect(page.getByRole('button', { name: 'New project' })).toBeVisible()
   await expectClean(page, 'library')
 })
 
 test('the New project window is axe-clean', async ({ page }) => {
-  await page.goto('/')
+  await openLibrary(page)
   await page.getByRole('button', { name: 'New project' }).click()
   await expect(page.getByRole('dialog', { name: 'New project' })).toBeVisible()
   await expectClean(page, 'the New project window')

@@ -10,6 +10,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { putRecord } from './libraryLoadHelpers'
 import { openStudio } from './phoneHelpers'
+import { openLibrary } from './library'
 
 test.use({ serviceWorkers: 'block' })
 
@@ -45,7 +46,7 @@ async function open(page: Page, lang: Lang): Promise<void> {
     id: 'flood-project', title, createdAt: NOW, updatedAt: NOW, documentIds: ['flood'], sharedMaterials: [],
     metadata: { projectTypeId: 'project.long-video', language: [lang] },
   })
-  await page.goto('/')
+  await openLibrary(page)
   await page.getByText(title, { exact: true }).first().tap()
   await page.locator('.phone-project-screen .phone-item').filter({ hasText: title }).first().tap()
   await page.locator('.pc-para').first().waitFor()

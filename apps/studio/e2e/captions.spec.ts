@@ -9,6 +9,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { CAFE, LANGUAGES, toCalendar, type CalendarLanguage } from './calendarSeed'
 import { CAPTIONS, copied, holdClipboard, pasted, sidesOf, writeCaptions } from './captionSeed'
+import { reloadInLibrary } from './library'
 
 const treeRow = (page: Page, label: string) => page.getByRole('treeitem').filter({ has: page.locator('.pt-label', { hasText: new RegExp(`^${label}$`) }) }).first()
 const feed = (page: Page, name: string) => page.getByRole('complementary', { name, exact: true })
@@ -156,7 +157,7 @@ for (const language of LANGUAGES) {
     await openPost(page, w.x.title)
     await expect(count(page, 'Words')).toHaveText(w.x.count)
     await expect(page.locator('.feed')).toHaveCount(0)
-    await page.reload()
+    await reloadInLibrary(page)
     await openProject(page, language)
     await openPost(page, w.x.title)
     await expect(count(page, 'Words')).toHaveText(w.x.count)

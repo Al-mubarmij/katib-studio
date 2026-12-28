@@ -13,6 +13,7 @@
 import { readFile } from 'node:fs/promises'
 import { expect, test, type Page } from '@playwright/test'
 import { newProject, typeInCanvas } from './helpers'
+import { openLibrary } from './library'
 
 const ENGLISH = 'A real opening line, typed by a real keyboard driver.'
 const ARABIC = 'سطر عربي كتبه الكاتب بيده.'
@@ -66,7 +67,7 @@ test('each text row of File ▸ Export downloads its file, and the serializers a
 test('importing older writing on the desk keeps each file, and the reading arrives on the click', async ({ page }) => {
   const fetched = trackRequests(page, FILE_IMPORTS_CHUNK)
   await newProject(page)
-  await page.goto('/')
+  await openLibrary(page)
   await page.getByRole('button', { name: 'Import older writing (.txt, .md, .docx)…' }).click()
   const area = page.getByRole('region', { name: 'Import older writing' })
   await expect(area).toBeVisible()
