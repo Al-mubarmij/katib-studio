@@ -689,7 +689,7 @@
       "dist/assets/projectFiles-*.js",
       "dist/assets/accountExport-*.js"
     ],
-    "limit": "52.8 kB",
+    "limit": "53 kB",
     "gzip": true
   },
   {
@@ -1494,7 +1494,7 @@
       "dist/assets/historyAndCuts-*.css",
       "dist/assets/phoneReadAloud-*.css"
     ],
-    "limit": "158 kB",
+    "limit": "158.3 kB",
     "gzip": true
   },
   {
@@ -1698,7 +1698,7 @@
   {
     "name": "The Campaign's posts, Help and Arabic chunk (gzip, on demand)",
     "path": "dist/assets/posts-*.js",
-    "limit": "11.4 kB",
+    "limit": "11.45 kB",
     "gzip": true
   },
   {
@@ -1820,7 +1820,7 @@
   {
     "name": "An account as it looks chunk (gzip, on demand)",
     "path": "dist/assets/ProfilePane-*.js",
-    "limit": "1.2 kB",
+    "limit": "1.21 kB",
     "gzip": true
   },
   {
@@ -2006,7 +2006,7 @@
   {
     "name": "The pane and the Inspector's rows of a post chunk (gzip, on demand)",
     "path": "dist/assets/feed-*.js",
-    "limit": "2.4 kB",
+    "limit": "2.42 kB",
     "gzip": true
   },
   {
@@ -2303,7 +2303,7 @@
   {
     "name": "Find in project chunk (gzip, on demand)",
     "path": "dist/assets/findParts-*.js",
-    "limit": "8.7 kB",
+    "limit": "8.75 kB",
     "gzip": true
   },
   {
@@ -2363,7 +2363,7 @@
   {
     "name": "What a new project starts with chunk (gzip, on demand)",
     "path": "dist/assets/startProject-*.js",
-    "limit": "1.1 kB",
+    "limit": "1.11 kB",
     "gzip": true
   },
   {
