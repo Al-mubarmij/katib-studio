@@ -36,10 +36,13 @@ describe('every structure a Format declares in a language of its own', () => {
       'format.count', // one sentence, on a page of its own
       'format.podcast-ideas', // a list of ideas
       'format.podcast-questions', // a list of questions
+      'format.profile', // a bio for each account, named after it
+      'format.replies', // what people write, and the reply
     ])
     const arabic = listFormats().filter((format) => format.structureIn?.ar)
     expect(arabic.map((format) => format.id).sort()).toEqual([
       'format.article',
+      'format.creator',
       'format.google-search-ad',
       'format.instagram-carousel',
       'format.instagram-post',

@@ -85,6 +85,11 @@ A Campaign could write a thread and a caption's lines, and nothing knew that a c
     - **It goes out as a page that is searched,** `replies.html` in Hand off, which works with no internet, and **Replies** in Send a page…, which stays the same as the writer's while it is open. Each wording has a Copy. The word somebody used finds it in what people write, in a wording and in the notes, however an Arabic word is spelled and whatever joins to its front. `replies.csv` has a row to a wording.
     - **Send a page… offers the pages a type makes** (`TypeParts.sends`), each where the project has something to make it of. The one the writer is on is chosen. Nothing comes back of Replies: Update sends it again to its address, and the row says how many replies have changed since.
     - **Stored:** nothing new in a project. What was sent stands with the link on the device (`SentPage.read`). Two people's changes meet as any page's do.
+19. **A creator's page is what somebody who posts for the brand on their own account is given:** the message, the facts, what not to say, how the advertisement is disclosed, and the code. Its name is theirs, and a campaign can have several.
+    - **A post says whose account it goes out on:** Creator, among its facts, once there is such a page. The page's Inspector lists those posts by day, with their stages. A creator's posts are not on the sheet to post from, since they are not the campaign's to post; `calendar.csv` has a column for whose they are, and a client's page says the name beside the place.
+    - **Send a page… has Creator page:** what the page says, then those posts and nothing else of the project, each with Approve and Request a change (point 15). The disclosure is in bold and the code has a Copy. The stage an answer moves is the one a client's moves. A post on hold and one with no words are left off. Update sends every post that is theirs now, and the row says how many posts have changed since, and whether the page has. `creator.html` and `creator.docx` are in Hand off, in the page's own folder.
+    - **The studio writes no notice of its own** and does not look for one. Which word a country asks for, and where, is the writer's to say.
+    - **Stored:** `creator` on a post, the id of the page. A page in the Trash leaves its posts the campaign's own until it is back, and a `.ktb` file or a copy gives the new page's id. Two people who choose at once: the last stands, and each has their own Undo. What a link was sent with stands with the link on the device (`SentPosts.creator`).
 
 ## Units
 
@@ -103,7 +108,7 @@ One commit each, with its log line and its walk in both languages at the desk, o
 | C10-9a | Point 16. **Landed 2026-12-28** |
 | C10-9b | Point 17. **Landed 2026-12-28.** The pages server is deployed before the app, with no migration |
 | C10-9c | Point 18. **Landed 2026-12-28.** The pages server is deployed before the app, with no migration |
-| C10-9d | The creator's page |
+| C10-9d | Point 19. **Landed 2026-12-28.** The pages server is deployed before the app, with no migration |
 | C10-10 | The real picture |
 
 Find in project comes before the posting sheet, unlike the design's order: it serves every project and depends on nothing after the month.

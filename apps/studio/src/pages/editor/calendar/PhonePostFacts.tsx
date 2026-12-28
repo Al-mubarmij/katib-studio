@@ -24,16 +24,22 @@ function usePost(id: string): { month: Month; post: Post | undefined } {
   return { month, post: month.posts.find((post) => post.id === id) }
 }
 
-function ChoicePage({ id, fact, pop }: { id: string; fact: 'stage' | 'idea'; pop: () => void }) {
+type Fact = 'stage' | 'idea' | 'creator'
+const FACTS: Record<Fact, string> = { stage: 'Stage', idea: 'Idea', creator: 'Creator' }
+
+function ChoicePage({ id, fact, pop }: { id: string; fact: Fact; pop: () => void }) {
   const { month, post } = usePost(id)
   if (!post) return null
+  const named = fact === 'creator' ? month.creators.map(({ id: one, name }) => ({ id: one, label: name })) : month.ideas.map((idea) => ({ id: idea, label: idea }))
   return (
     <OptionList
-      legend={fact === 'stage' ? 'Stage' : 'Idea'}
-      options={fact === 'stage' ? POST_STAGES : [{ id: '', label: NONE }, ...month.ideas.map((idea) => ({ id: idea, label: idea }))]}
-      value={fact === 'stage' ? post.stage.id : (post.idea ?? '')}
+      legend={FACTS[fact]}
+      options={fact === 'stage' ? POST_STAGES : [{ id: '', label: NONE }, ...named]}
+      value={fact === 'stage' ? post.stage.id : ((fact === 'creator' ? post.creator?.id : post.idea) ?? '')}
       onChoose={(chosen, how) => {
-        actsOn(month, post)[fact](chosen)
+        const acts = actsOn(month, post)
+        if (fact === 'stage') acts.stage(chosen)
+        else acts[fact](chosen || null)
         if (how === 'tap') pop()
       }}
     />
@@ -65,6 +71,7 @@ export function PhonePostRows({ month, post, push, alone = false }: { month: Mon
         <HourField id={`${key}-hour`} value={post.hour} words={month.words} onChange={acts.hour} />
       </PickerRow>
       <ChoiceRow label="Idea" answer={post.idea ?? NONE} onPress={() => push({ title: 'Idea', Page: ({ pop }) => <ChoicePage id={id} fact="idea" pop={pop} /> })} />
+      {month.creators.length > 0 ? <ChoiceRow label="Creator" answer={post.creator?.name ?? NONE} onPress={() => push({ title: 'Creator', Page: ({ pop }) => <ChoicePage id={id} fact="creator" pop={pop} /> })} /> : null}
       <ChoiceRow label="Stage" answer={post.stage.label} onPress={() => push({ title: 'Stage', Page: ({ pop }) => <ChoicePage id={id} fact="stage" pop={pop} /> })} />
       <ChoiceRow label={makes} answer={acts.typed.makes} onPress={() => push({ title: makes, Page: () => <MakesPage id={id} /> })} />
       <SwitchRow label="Pinned" checked={post.pinned} onChange={acts.pinned} />

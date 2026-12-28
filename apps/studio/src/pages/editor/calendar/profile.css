@@ -70,3 +70,8 @@
 .bio-pinned__post:hover {
   text-decoration: underline;
 }
+@media (pointer: coarse) {
+  .bio-pinned__post {
+    min-block-size: var(--w-touch-target);
+  }
+}

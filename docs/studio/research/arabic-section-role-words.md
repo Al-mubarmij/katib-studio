@@ -169,3 +169,17 @@ A Campaign's posts brought eleven parts of their own. X's and Path Social's page
 | To tap | الملصق | Good | Path Social's Arabic page on Instagram's stickers, pathsocial.com/ar (title: "Instagram الملصقات") |
 | On the picture | النص على الصورة | Composition | No Arabic source named it. It follows the hand-off's "الكلمات التي تُكتب على الصورة المصغّرة" |
 | Words | النص | Settled | An ordinary word |
+
+## The parts of a creator's page (ADR 0258 point 19)
+
+**Provenance:** Opus 5.6 · subagent · 2026-12-28
+
+No Arabic template of a creator's brief was found: Influencer Hero's page at an Arabic address is in English, with "Key Messaging Points" and "Don'ts" (influencer-hero.com/ar/blogs/influencer-marketing-brief-template).
+
+| Part | Arabic | Confidence | Source, checked 2026-12-28 |
+|---|---|---|---|
+| Message | الرسالة | Good | `brief-fields-and-document-to-form-import.md` («الرسالة الرئيسية»); the hand-off prints it already |
+| Facts | الحقائق | Composition | An ordinary word |
+| Not to say | ما لا يُقال | Composition | The other side of «ما يُقال», which a film's part has |
+| Disclosure | التنويه | Good | Al Eqtisadiah on the Saudi rule, aleqt.com/2022/08/01/article_2363606.html («وجوب التنويه قبل الإعلان»), and the word that is seen is «إعلان» |
+| Code | الكود | Settled in use, a loanword | «كود الخصم»: the search's own Arabic summary of Influencer Hero's page on discount codes |

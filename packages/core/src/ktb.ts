@@ -1246,7 +1246,7 @@ function parseVersionSnapshot(value: unknown, path: string, expectedDocumentId: 
   if (sequenceStep) snapshot.sequenceStep = sequenceStep
   // An episode's place in its show and a post's in its month, as written: `episodes.ts` and
   // `posts.ts` read past a damaged value.
-  for (const field of ['episodeStage', 'season', 'episodeNumber', 'episodeType', 'day', 'hour', 'makes', 'pinned'] as const) {
+  for (const field of ['episodeStage', 'season', 'episodeNumber', 'episodeType', 'day', 'hour', 'makes', 'pinned', 'creator'] as const) {
     if (['string', 'number', 'boolean'].includes(typeof value[field])) Object.assign(snapshot, { [field]: value[field] })
   }
   if (typeof value.fromIdea === 'string') snapshot.fromIdea = value.fromIdea

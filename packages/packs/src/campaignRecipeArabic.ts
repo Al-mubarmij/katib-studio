@@ -63,6 +63,10 @@ export const CAMPAIGN_PUBLISH_RECIPE_VOCAB_AR: PublishRecipeVocabOverlay = {
       label: 'الردود',
       note: 'ما يكتبه الناس، والردود الجاهزة للإرسال. يُبحث فيها من الهاتف وتُنسخ.',
     },
+    creator: {
+      label: 'صفحة صانع المحتوى',
+      note: 'الرسالة، والحقائق، وما لا يُقال، والتنويه، والكود، والمنشورات التي تُنشر في حسابه.',
+    },
     brief: {
       label: 'الموجز',
       // The campaign brief's own six lines, in the same shape the video brief's note takes.
@@ -87,6 +91,8 @@ export const CAMPAIGN_PUBLISH_RECIPE_VOCAB_AR: PublishRecipeVocabOverlay = {
     'publish.campaign.films-docx': 'ملف Word.',
     'publish.campaign.replies-html': 'صفحة للبحث.',
     'publish.campaign.replies-csv': 'جدول بيانات.',
+    'publish.campaign.creator-html': 'صفحة تُقرأ من الهاتف.',
+    'publish.campaign.creator-docx': 'ملف Word.',
   },
   // Same order and length as the English recipe's own two — applied positionally.
   neverIncluded: [
@@ -131,6 +137,8 @@ export const CAMPAIGN_PUBLISH_RECIPE_VOCAB_AR: PublishRecipeVocabOverlay = {
       'publish.campaign.posts-html': 'المنشورات-للنشر',
       'publish.campaign.replies-html': 'الردود',
       'publish.campaign.replies-csv': 'الردود',
+      'publish.campaign.creator-html': 'صانع-المحتوى',
+      'publish.campaign.creator-docx': 'صانع-المحتوى',
     },
   },
 }

@@ -19,7 +19,7 @@ import type { Asked } from './answers'
 import { sameWords, type Covered } from './document'
 import { escapeHtml } from './export'
 import { toNumerals, type NumeralSystem } from './numerals'
-import { linkDigits, linkPage, textAttrs } from './sheetOnALink'
+import { COPIED_STYLE, linkDigits, linkPage, textAttrs } from './sheetOnALink'
 import { aboutLine, sheetWords, type SheetLanguage } from './sheetPage'
 
 /** A part's words, by the part's own id, so that some of them can be commented on. */
@@ -62,6 +62,8 @@ export interface ApprovalSheet {
   language: SheetLanguage
   numerals: NumeralSystem
   things: readonly ApprovalThing[]
+  /** What is said over them all, with nothing to answer: `seen` is what must be, `copied` what is taken whole. */
+  told?: readonly (ApprovalText & { seen?: boolean; copied?: boolean })[]
 }
 
 /** The post a mark is of, whichever of its wordings. */
@@ -129,14 +131,20 @@ const STYLE = [
   'input,textarea{display:block;box-sizing:border-box;width:100%;min-height:48px;margin-block-start:.25rem;padding:.6rem .75rem;font:inherit;font-weight:400;color:inherit;background:#fff;border:2px solid #9c432c;border-radius:10px}',
   '.failed:not(:empty){margin-block-end:.75rem;color:#a3210f}',
 ]
+const TOLD_STYLE = ['.told{padding-block-end:.5rem}', '.told section{margin-block-start:1.25rem}', '.told .seen pre{font-weight:600}', ...COPIED_STYLE, '.told [data-text]{margin-block-start:.35rem;padding-block-end:.75rem}', '.told [data-text] header{margin:0}', '.told [data-text] h2{font-size:1rem;font-weight:400;color:#5f5b52}']
 
 export function approvalSheetHtml(sheet: ApprovalSheet): string {
-  const { language, numerals, things } = sheet
+  const { language, numerals, things, told = [] } = sheet
   const words = language.dir === 'rtl' ? WORDS.ar : WORDS.en
   const own = (text: string) => sheetWords(text, language)
   const shown = (count: number) => toNumerals(String(count), numerals)
   const part = ({ id, name, text }: ApprovalText, className = '', level = 3) =>
     `<section${className && ` class="${className}"`} data-section-id="${escapeHtml(id)}">${name ? `<h${level}>${escapeHtml(name)}</h${level}>` : ''}<pre class="script"${textAttrs(text, language.code)}>${escapeHtml(text)}</pre></section>`
+
+  const toldPart = ({ seen, copied, ...text }: (typeof told)[number]) =>
+    copied
+      ? `<section data-section-id="${escapeHtml(text.id)}" data-text><header><h2 id="told-${escapeHtml(text.id)}">${escapeHtml(text.name ?? '')}</h2></header><pre class="script"${textAttrs(text.text, language.code)}>${escapeHtml(text.text)}</pre></section>`
+      : part(text, seen ? 'seen' : '', 2)
 
   const look = (one: ApprovalLook): string => {
     if ('picture' in one) return `<img src="${escapeHtml(one.picture.src)}" alt="${escapeHtml(one.picture.alt)}">`
@@ -151,10 +159,11 @@ export function approvalSheetHtml(sheet: ApprovalSheet): string {
   return linkPage({
     title: sheet.project.trim(),
     language,
-    style: STYLE,
+    style: told.length > 0 ? [...STYLE, ...TOLD_STYLE] : STYLE,
     body: { approve: '', zone: sheet.zone, numerals: linkDigits(numerals) },
     main: [
       `<h1>${aboutLine([sheet.project.trim(), ...sheet.about].filter(Boolean).map(own), language.dir)}</h1>`,
+      ...(told.length > 0 ? [`<div class="told">${told.map(toldPart).join('')}</div>`] : []),
       ...things.map(({ on, when, place, title, named, out, look: looks }) => {
         const id = `post-${escapeHtml(thingOf(on))}`
         return [

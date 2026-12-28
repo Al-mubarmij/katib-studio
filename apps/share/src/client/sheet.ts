@@ -42,7 +42,7 @@ export const layReplies = (token: string): void => runReplies(followSheet, copyO
 /** `laid` puts the comments on its words where they belong, at the start and after an Update; `name` is the
  *  one typed for a comment, which is an answer's too. */
 export const layApproval = (token: string, page: Pick<ApprovalHost, 'laid' | 'name'>): void =>
-  runApprovalSheet(momentOnSheet, followSheet, {
+  runApprovalSheet(momentOnSheet, followSheet, copyOnSheet, {
     ...serverOf(token),
     answer: async (answer) => {
       const response = await say(token, answer)

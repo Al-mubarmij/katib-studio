@@ -18,6 +18,7 @@ import { updatePage } from '../publish/pagesClient'
 import { NOT_UPDATED } from '../publish/SendPageWindow'
 import type { SentPage } from '../publish/sentPages'
 import type { OwnPage, OwnStanding } from '../typeParts'
+import { creatorIn, creatorsIn } from './creators'
 import { postingSheetOf } from './postingSheet'
 
 const NONE = 'No post has a day yet.'
@@ -53,7 +54,8 @@ export function SheetChoices({ ref, onStanding }: { ref: Ref<OwnPage>; onStandin
     [language, activeProject],
   )
   const accounts = useMemo(() => {
-    const dated = job.filter((doc) => dayOf(doc))
+    const creators = creatorsIn(job)
+    const dated = job.filter((doc) => dayOf(doc) && !creatorIn(creators, doc))
     const bios = job.flatMap(({ sections }) => sections.flatMap((section) => (fromOf(section) && section.body.trim() ? (bioOf(section.role)?.id ?? []) : [])))
     return POST_PLATFORMS.flatMap(({ id, label }) => {
       const count = dated.filter(({ formatId }) => placeOf(formatId)?.platform.id === id).length

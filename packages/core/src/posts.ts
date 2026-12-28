@@ -6,7 +6,8 @@
  * writer's 14 March is 14 March for everybody who opens the project. Which time that is, the project
  * keeps once, and it is asked only for what today is.
  *
- * ON A POST: `day`, `hour`, `makes` (who makes its picture or films it), `pinned`, and its stage,
+ * ON A POST: `day`, `hour`, `makes` (who makes its picture or films it), `pinned`, `creator` (whose
+ * account it goes out on, by the id of their page), and its stage,
  * which is an episode's own field read by `episodes.ts`. ON A PART: `from`, the day a new bio takes the
  * old one's place. ON THE PROJECT, in its `metadata` beside its
  * language: the note a day carries, the day a week starts on and the time zone. Every one is absent
@@ -121,12 +122,13 @@ export function dayWordsIn(language: string | null | undefined, project: Carrier
 
 /* ---- a post ------------------------------------------------------------------------------ */
 
-type Post = Pick<StudioDocument, 'day' | 'hour' | 'makes' | 'pinned' | 'episodeStage'>
+type Post = Pick<StudioDocument, 'day' | 'hour' | 'makes' | 'pinned' | 'creator' | 'episodeStage'>
 
 export const dayOf = ({ day }: Post): Day | null => (isDay(day) ? day : null)
 export const hourOf = ({ hour }: Post): string | null => (typeof hour === 'string' && HOUR.test(hour) ? hour : null)
 export const makesOf = ({ makes }: Post): string => (typeof makes === 'string' ? makes : '')
 export const isPinned = ({ pinned }: Post): boolean => pinned === true
+export const creatorOf = ({ creator }: Post): string | null => (typeof creator === 'string' && creator !== '' ? creator : null)
 
 /** One field set, or taken away with null; the same document where nothing changes. */
 function withField<K extends keyof Post>(doc: StudioDocument, field: K, value: StudioDocument[K] | null): StudioDocument {
@@ -139,6 +141,7 @@ export const setDay = (doc: StudioDocument, day: Day | null): StudioDocument => 
 export const setHour = (doc: StudioDocument, hour: string | null): StudioDocument => withField(doc, 'hour', hour !== null && HOUR.test(hour) ? hour : null)
 export const setMakes = (doc: StudioDocument, makes: string): StudioDocument => withField(doc, 'makes', makes.trim() ? makes : null)
 export const setPinned = (doc: StudioDocument, pinned: boolean): StudioDocument => withField(doc, 'pinned', pinned || null)
+export const setCreator = (doc: StudioDocument, creator: string | null): StudioDocument => withField(doc, 'creator', creator || null)
 
 /** A post's stage, read by `episodes.ts`' `stageOf`; the first is what a post has until one is chosen,
  *  and keeps no key. */

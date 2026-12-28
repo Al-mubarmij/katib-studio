@@ -950,6 +950,23 @@ describe('a derived document through a Project Copy', () => {
     expect(kept!.snapshot.guestIds).toEqual([them.id])
   })
 
+  it('brings whose account a post goes out on, whose page has a new id here, and nobody where the file has no such page (ADR 0258)', async () => {
+    const dana = makeDoc({ id: 'dana-doc', title: 'Dana', materials: [] })
+    const [hers, lost] = ['Hers', 'Lost'].map((title, at) => ({ ...makeDoc({ id: `post-${at}`, title, materials: [] }), creator: at === 0 ? 'dana-doc' : 'not-in-the-file' })) as [StudioDocument, StudioDocument]
+    const project = { ...createProject({ id: 'project-cafe', now: '2026-12-28T00:00:00.000Z' }), documentIds: [hers.id, lost.id, dana.id] }
+    const documents = [hers, lost, dana].map((doc) => ({ ...doc, projectId: project.id, sections: [{ id: `${doc.id}-part`, title: '', body: 'Words.' }] }))
+    const version = { ...makeVersion(hers.id, 'v1'), snapshot: documents[0]! }
+    const bundle = serializeKtb({ ktbFormatVersion: 1, app: 'katib-studio', appVersion: '0.0.0', project, documents, materials: [], versions: { [hers.id]: [version] } } as unknown as Parameters<typeof serializeKtb>[0])
+    const repository = memoryRepo()
+    await importKtbIntoLibrary(bundle, repository, { store: testStore, newId: sequentialIds('creator') })
+    const imported = await Promise.all((await repository.list()).map(({ id }) => repository.get(id)))
+    const named = (title: string) => imported.find((doc) => doc?.title === title)!
+    expect(named('Dana').id).not.toBe('dana-doc')
+    expect(named('Hers').creator).toBe(named('Dana').id)
+    expect(testStore.versions.listVersions(named('Hers').id)[0]!.snapshot.creator).toBe(named('Dana').id)
+    expect('creator' in named('Lost')).toBe(false)
+  })
+
   it('keeps the section link but leaves its source pointer verbatim when the script section is already gone', async () => {
     const script = makeDoc({ id: 'script-doc', title: 'Script' })
     const letter = {

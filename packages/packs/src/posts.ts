@@ -276,7 +276,25 @@ export const bioOf = (role: string | undefined): { id: string; label: string } |
 /** What people write, a part to each, and under it a wording to a paragraph. */
 export const REPLIES_PAGE = page('format.replies', 'Replies', [], { word: 'page', starts: [{ title: '' }], partNotes: { blurb: 'It goes out with the replies.', hint: 'Who to call, and by when' } })
 
-export const CAMPAIGN_PAGES: readonly Format[] = [PROFILE_PAGE, REPLIES_PAGE]
+const CREATOR_PARTS: readonly Part[] = [
+  { role: 'message', label: 'Message', ar: 'الرسالة' },
+  { role: 'facts', label: 'Facts', ar: 'الحقائق' },
+  { role: 'not-to-say', label: 'Not to say', ar: 'ما لا يُقال' },
+  { role: 'disclosure', label: 'Disclosure', ar: 'التنويه' },
+  { role: 'code', label: 'Code', ar: 'الكود' },
+]
+/** What a creator is sent: what to say and not to say, and after it the posts that go out on their account
+ *  (`StudioDocument.creator`). It is called by their name. What is not to be said is written in it. */
+export const CREATOR_PAGE = page('format.creator', 'Creator page', CREATOR_PARTS.map(({ ar, ...slot }) => ({ ...slot, labels: { ar } })), {
+  word: 'page',
+  partsInLanguage: true,
+  structureIn: { ar: CREATOR_PARTS.map(({ role, ar }) => ({ role, title: ar })) },
+  checkIds: CHECKS.filter((id) => id !== 'must-not-say'),
+})
+/** On that page: the words that must be seen, and the ones to copy. */
+export const CREATOR_ROLES = { seen: 'disclosure', copied: 'code' }
+
+export const CAMPAIGN_PAGES: readonly Format[] = [PROFILE_PAGE, REPLIES_PAGE, CREATOR_PAGE]
 
 /** Their row of the tree, which opens the month. */
 export const CALENDAR_NODE: ProjectDocumentsNode = { id: 'calendar', label: 'Calendar', formatIds: POST_FORMAT_IDS, empty: 'No posts yet.', view: { id: 'type.calendar', all: 'Calendar' }, shut: true }
@@ -303,6 +321,19 @@ export const REPLIES_ITEM: PublishItem = {
   files: [
     { artifactId: 'publish.campaign.replies-html', filename: 'replies.html', note: 'The replies as a page to search.', made: true },
     { artifactId: 'publish.campaign.replies-csv', filename: 'replies.csv', note: 'The replies as a spreadsheet.', made: true },
+  ],
+}
+
+/** For each creator, theirs alone, in the folder of their own page. */
+export const CREATOR_ITEM: PublishItem = {
+  id: 'creator',
+  label: 'Creator page',
+  note: 'The message, the facts, what not to say, the disclosure and the code, and the posts that go out on the creator’s account.',
+  folder: '03-social',
+  nature: 'out',
+  files: [
+    { artifactId: 'publish.campaign.creator-html', filename: 'creator.html', note: 'The page to read on a phone.', made: true },
+    { artifactId: 'publish.campaign.creator-docx', filename: 'creator.docx', note: 'The page in Word.', made: true },
   ],
 }
 

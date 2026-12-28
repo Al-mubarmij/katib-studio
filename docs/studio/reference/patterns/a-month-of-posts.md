@@ -52,6 +52,7 @@ _A pattern record (ADR 0237), written from `TEMPLATE.md` for social media in the
 | 3 | Month or Feed | The name of the control for a screen reader. | ADR 0046 |
 | 6 | Same idea | What else carries the post's idea: [one-idea-on-several-platforms.md](one-idea-on-several-platforms.md). | ADR 0258 |
 | 6 | New bio | A day somebody changes a bio on, among its posts: [a-bio-and-the-day-it-changes.md](a-bio-and-the-day-it-changes.md). | ADR 0258 |
+| 6 | Creator | Whose account a post goes out on, where the campaign has a creator's page: [a-page-for-a-creator.md](a-page-for-a-creator.md). | ADR 0258 point 19 |
 | 4 | All platforms | The studio holds no channel or account of the writer's. | ADR 0258 |
 | 4 | All ideas | The same control over the Message's pillars, so an idea can be read through the month. | ADR 0258 |
 | 5 | Post | The word on the button beside a plus sign, as New episode has it. | ADR 0258 |

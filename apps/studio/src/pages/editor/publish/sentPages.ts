@@ -54,6 +54,8 @@ export interface SentPosts {
   at: string[]
   /** A short mark of all the page says of each. */
   shown: string[]
+  /** The creator it was made for, by their page, and a mark of what that said (ADR 0258 point 19). */
+  creator?: { id: string; told: string }
   /** When the server had that. */
   writtenAt: string
 }

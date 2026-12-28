@@ -27,6 +27,7 @@ import {
   isPinned,
   makesOf,
   monthOf,
+  setCreator,
   setDay,
   setFrom,
   setHour,
@@ -43,10 +44,11 @@ import {
   type Day,
   type WeekStart,
 } from '@katib/core/posts'
-import { bioOf, MESSAGE_PAGE, placeOf, POST_FORMAT_IDS, POST_STAGES, PROFILE_PAGE } from '@katib/packs/posts'
+import { bioOf, CREATOR_PAGE, MESSAGE_PAGE, placeOf, POST_FORMAT_IDS, POST_STAGES, PROFILE_PAGE } from '@katib/packs/posts'
 import { infoNotice } from '@/features/session/notice'
 import { useStudio } from '@/features/session/StudioProvider'
 import { currentWindowClass } from '@/shared/useCompactShell'
+import { creatorIn, creatorsIn, type Creator } from './creators'
 import type { ProjectViewId } from '../projectTreeModel'
 import { useType, type TypeActs } from '../typeParts'
 import { changed, useHeldPages } from '../typeViews/heldPages'
@@ -59,8 +61,9 @@ export interface Post {
   day: Day | null
   hour: string | null
   platform: string
-  /** "Instagram · Post". */
+  /** "Instagram · Post", and after it whose account it is where that is a creator's. */
   place: string
+  creator: Creator | null
   idea: string | null
   stage: NonNullable<Format['stages']>[number]
   pinned: boolean
@@ -103,7 +106,7 @@ export const countsOf = (posts: readonly Post[]): string[] => [
   }),
 ]
 
-const IS_HELD = new Set([...POST_FORMAT_IDS, MESSAGE_PAGE.id, PROFILE_PAGE.id])
+const IS_HELD = new Set([...POST_FORMAT_IDS, MESSAGE_PAGE.id, PROFILE_PAGE.id, CREATOR_PAGE.id])
 const isHeld = (formatId: string) => IS_HELD.has(formatId)
 
 /** The ideas a Message carries, by name, in its order. */
@@ -158,10 +161,12 @@ export function useMonth() {
   const see = (next: Partial<Look>) => seeIn(projectId, next)
 
   const ideas = useMemo(() => [...new Set(pages.filter(({ formatId }) => formatId === MESSAGE_PAGE.id).flatMap(ideasIn))], [pages])
+  const creators = useMemo(() => creatorsIn(pages), [pages])
   const posts = useMemo<Post[]>(
     () =>
       inOrder(pages.filter(({ formatId }) => placeOf(formatId))).map((doc) => {
         const { platform, kind } = placeOf(doc.formatId)!
+        const creator = creatorIn(creators, doc)
         return {
           id: doc.id,
           title: doc.title.trim() || 'Untitled',
@@ -169,14 +174,15 @@ export function useMonth() {
           day: dayOf(doc),
           hour: hourOf(doc),
           platform: platform.id,
-          place: `${platform.label} · ${kind}`,
+          place: [platform.label, kind, ...(creator ? [isolateAuto(creator.name)] : [])].join(' · '),
+          creator,
           idea: ideaOf(doc, ideas),
           stage: stageOf(doc, POST_STAGES),
           pinned: isPinned(doc),
           unsaved: unsaved.has(doc.id),
         }
       }),
-    [pages, ideas, unsaved],
+    [pages, ideas, creators, unsaved],
   )
   const bios = useMemo(() => newBios(pages, seen.platform), [pages, seen.platform])
   const words = useMemo(() => dayWordsIn(projectLanguage.language, activeProject), [projectLanguage.language, activeProject])
@@ -219,6 +225,7 @@ export function useMonth() {
     /** The bios that change, of the platform in view. An idea is a post's, and a bio is under none. */
     bios: seen.idea === null ? bios : [],
     ideas,
+    creators,
     words,
     today,
     notes: dayNotesOf(activeProject),
@@ -266,6 +273,7 @@ export const actsOn = (month: Month, { id, doc }: Pick<Post, 'id' | 'doc'>) => (
   hour: (hour: string | null) => month.change(id, (cur) => setHour(cur, hour), 'hour'),
   idea: (idea: string | null) => month.change(id, (cur) => withIdea(cur, idea, month.ideas)),
   stage: (stage: string) => month.change(id, (cur) => withStageChosen(setPostStage(cur, stage, POST_STAGES), POST_STAGES)),
+  creator: (creator: string | null) => month.change(id, (cur) => setCreator(cur, creator)),
   makes: (makes: string) => month.change(id, (cur) => setMakes(cur, makes), 'makes'),
   pinned: (pinned: boolean) => month.change(id, (cur) => setPinned(cur, pinned)),
   typed: { title: doc.title, makes: makesOf(doc) },

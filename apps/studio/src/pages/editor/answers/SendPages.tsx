@@ -20,11 +20,10 @@ import type { SentPage } from '../publish/sentPages'
 import { useType, type AskedParts, type OwnPage, type OwnStanding } from '../typeParts'
 import { pictureOf } from './answering'
 import { pictureAddress } from './pictureAddress'
+import { NOTHING_LEFT, TOO_LONG } from './sendingWords'
 import './answers.css'
 
-const TOO_LONG = 'These are too long to send together. Send fewer at once.'
 const NOT_READ = 'One of the pictures could not be read.'
-const NOTHING_LEFT = 'There is nothing left to send on this page.'
 
 const picturesOf = (doc: StudioDocument) => (doc.materials ?? []).filter(({ id }) => pictureOf(doc, id))
 
@@ -112,17 +111,18 @@ export default function SendPages({ own: ownFirst, onClose }: { own: boolean; on
     return size(page) > HANDOFF_PAGE_LIMITS.htmlBytes ? TOO_LONG : page
   }
   type Chosen = ReturnType<AskedParts['held']>[number]
-  const askedPage = (parts: AskedParts, things: readonly Chosen[], before?: SentPage) => {
+  const languageOf = (things: readonly Chosen[], job: readonly StudioDocument[], row?: SentPage) => languageFor([...things.map(({ document }) => document), ...job.filter(({ id }) => id === row?.posts?.creator?.id)])
+  const askedPage = (parts: AskedParts, things: readonly Chosen[], job: readonly StudioDocument[], before?: SentPage) => {
     const wanted = things.flatMap(({ document, material }) => (material ? [{ document, material }] : []))
-    const language = languageFor(things.map(({ document }) => document))
-    return withPictures(wanted, (srcs) => parts.page(things.map((thing) => (thing.material ? { ...thing, src: srcs[wanted.findIndex(({ material }) => material === thing.material)] } : thing)), project, language, liveMe?.name, before))
+    const language = languageOf(things, job, before)
+    return withPictures(wanted, (srcs) => parts.page(things.map((thing) => (thing.material ? { ...thing, src: srcs[wanted.findIndex(({ material }) => material === thing.material)] } : thing)), project, language, liveMe?.name, before, job))
   }
 
   const page = async (): Promise<PageToSend | string> => {
     const now = (await loadTheJob()).map(({ document }) => document)
     const pages = now.filter(({ id }) => chosen.has(id))
     const wanted = now.flatMap((document) => picturesOf(document).flatMap((material) => (chosen.has(`${document.id} ${material.id}`) ? [{ document, material }] : [])))
-    if (asked && pages.some(asked.is)) return askedPage(asked, [...pages.map((document) => ({ document })), ...wanted])
+    if (asked && pages.some(asked.is)) return askedPage(asked, [...pages.map((document) => ({ document })), ...wanted], now)
     const [first] = [...pages, ...wanted.map(({ document }) => document)]
     const language = languageFor(first ? [first] : [])
     const base: PagesTogether = { project: project.title, from: liveMe?.name, language, numerals: outgoingOf(project).numerals, pages: pages.map((document) => ({ document, format: formatFor(document.formatId) })), pictures: [] }
@@ -135,13 +135,14 @@ export default function SendPages({ own: ownFirst, onClose }: { own: boolean; on
   const again: SendPageWindowProps['own'] = asked
     ? {
         update: async (row) => {
-          const things = asked.held(row, (await loadTheJob()).map(({ document }) => document))
-          const made = things.length === 0 ? NOTHING_LEFT : await askedPage(asked, things, row)
+          const now = (await loadTheJob()).map(({ document }) => document)
+          const things = asked.held(row, now)
+          const made = (row.posts?.creator ? !now.some(({ id }) => id === row.posts!.creator!.id) : things.length === 0) ? NOTHING_LEFT : await askedPage(asked, things, now, row)
           if (typeof made === 'string') return made
           const writtenAt = await (await import('../publish/pagesClient')).updatePage(row.id, row.ownerKey, made.html)
           return writtenAt === null ? NOT_UPDATED : { ...row, asks: made.asks, posts: { ...made.posts!, writtenAt } }
         },
-        changed: (row) => asked.changed(row, job, project, languageFor(asked.held(row, job).map(({ document }) => document))),
+        changed: (row) => asked.changed(row, job, project, languageOf(asked.held(row, job), job, row)),
       }
     : undefined
 

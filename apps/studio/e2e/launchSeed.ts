@@ -83,6 +83,27 @@ export const REPLIES: Page_ = {
   ).map(([title, one, two, note = '']) => ['', [one, two].filter(Boolean).join('\n\n'), title, note ? { handoffNote: note } : {}] as const),
 }
 
+/** Dana, who posts four times in her own voice (job 33): her page, and three of her posts; the fourth is made hers
+ *  in the walk. Her words for the 13th say what is not so. */
+export const DANA: readonly Page_[] = [
+  {
+    id: 'dana', title: 'دانة', format: 'creator',
+    parts: [
+      ['message', 'ما نحمّصها إلا إذا طلبتها.', 'الرسالة'],
+      ['facts', 'نحمّصها كل أربعاء.\n\nتصل الرياض يوم الأحد.\n\n89 ريالًا في الشهر، والتوصيل علينا.\n\nالمحمصة في حي الملقا.\n\nتوقف الاشتراك متى ما تبي.', 'الحقائق'],
+      ['not-to-say', '«طازة كل يوم».\n\nأسماء محامص أخرى.\n\nأنها أرخص من غيرها.', 'ما لا يُقال'],
+      ['disclosure', '«إعلان»، في أول سطر من الكابشن وعلى الشاشة في أول ثانيتين.', 'التنويه'],
+      ['code', 'DANA10', 'الكود'],
+    ],
+  },
+  ...([
+    ['first', 'أول كيس', '2027-03-09', 'وصلني أول كيس من روى. كودكم DANA10.', 'approved'],
+    ['daily', 'يوم واحد', '2027-03-13', 'تجيك طازة كل يوم، تجنن.', 'draft'],
+    ['home', 'في البيت', '2027-03-20', 'قهوتي في البيت صارت غير.', 'draft'],
+  ] as const).map(([id, title, day, caption, stage]): Page_ => ({ id, title, format: 'tiktok-video', parts: [['seen', 'دانة في مطبخها.'], ['on-screen', 'إعلان'], ['said', ''], ['caption', `إعلان\n\n${caption}`]], rest: { day, hour: '20:00', creator: 'dana', ...(stage === 'draft' ? {} : { episodeStage: stage }) } })),
+  { id: 'opening', title: 'الافتتاح', format: 'instagram-stories', parts: [['seen', 'الباب يُفتح.'], ['on-screen', 'إعلان. نفتح اليوم'], ['said', ''], ['to-tap', 'رابط الطلب']], rest: { day: '2027-03-14', hour: '12:00' } },
+]
+
 export function launchRecords(language: LaunchLanguage, more: readonly Page_[] = [], metadata: Record<string, unknown> = {}): { project: Project; documents: StudioDocument[] } {
   const ideas = IDEAS[language]
   const message: Page_ = {

@@ -137,7 +137,7 @@ export interface AskedParts {
   listed: (job: readonly StudioDocument[], project: Project, language: string | null) => { document: StudioDocument; facts: string }[]
   /** Those ticked at first in the type's own view. */
   first: (job: readonly StudioDocument[]) => string[]
-  page: (chosen: readonly ChosenPage[], project: Project, language: { code: string; dir: 'ltr' | 'rtl' }, from: string | undefined, before?: SentPage) => PageToSend
+  page: (chosen: readonly ChosenPage[], project: Project, language: { code: string; dir: 'ltr' | 'rtl' }, from: string | undefined, before: SentPage | undefined, job: readonly StudioDocument[]) => PageToSend
   /** What one that was sent holds, as the work is now, and how much of it says something else. */
   held: (row: SentPage, job: readonly StudioDocument[]) => ChosenPage[]
   changed: (row: SentPage, job: readonly StudioDocument[], project: Project, language: { code: string; dir: 'ltr' | 'rtl' }) => string | undefined

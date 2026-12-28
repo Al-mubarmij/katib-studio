@@ -1349,6 +1349,12 @@ export async function importKtbIntoLibrary(
     // Its guests are documents of the show; one the file did not carry is nobody here.
     for (const held of [planned.document, ...planned.versions.map(({ snapshot }) => snapshot)]) {
       if (Array.isArray(held.guestIds)) held.guestIds = held.guestIds.flatMap((id) => remappedDocuments.get(id)?.documentId ?? [])
+      // Nor is the creator a post goes out with (ADR 0258).
+      if (held.creator !== undefined) {
+        const creator = remappedDocuments.get(held.creator)?.documentId
+        if (creator) held.creator = creator
+        else delete held.creator
+      }
     }
     if (ancestry?.kind === 'short') {
       const source = remappedDocuments.get(ancestry.sourceDocumentId)

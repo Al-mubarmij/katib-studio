@@ -4,7 +4,7 @@ import type { Project, StudioDocument } from '@katib/core'
 import { marksOfWordings } from '@katib/core/approvalSheet'
 import { runApprovalSheet, type ApprovalHost } from '@katib/core/approvalSheetPage'
 import type { NewAnswerRequest, ShownAnswer } from '@katib/core/handoffPage'
-import { followSheet, momentOnSheet } from '@katib/core/sheetFollow'
+import { copyOnSheet, followSheet, momentOnSheet } from '@katib/core/sheetFollow'
 import type { SentPage } from '../publish/sentPages'
 import { changed, coversOf, firstToAsk, heldBy, inPageOrder, pageToApprove } from './postsToApprove'
 
@@ -23,7 +23,7 @@ const MESSAGE = doc('message', 'message', [part('p', 'pillar', 'What it stands f
 
 const LANGUAGE = { en: { code: 'en', dir: 'ltr' }, ar: { code: 'ar', dir: 'rtl' } } as const
 const made = (docs: StudioDocument[], language: 'en' | 'ar' = 'en', before?: SentPage) => {
-  const page = pageToApprove(inPageOrder(docs.map((document) => ({ document }))), PROJECT, LANGUAGE[language], 'Sara', before)
+  const page = pageToApprove(inPageOrder(docs.map((document) => ({ document }))), PROJECT, LANGUAGE[language], 'Sara', before, { job: docs })
   return { ...page, asks: page.asks! }
 }
 const row = (page: ReturnType<typeof made>): SentPage => ({ id: 'l', url: '', ownerKey: '', forWhom: 'Lina', createdAt: '', expiresAt: '', broughtCommentIds: [], asks: page.asks, posts: { ...page.posts!, writtenAt: '' } })
@@ -152,7 +152,7 @@ describe('what it does', () => {
       document.documentElement.lang = page.documentElement.lang
       document.body.replaceWith(document.importNode(page.body, true))
       document.body.dataset.written = state.writtenAt
-      runApprovalSheet(momentOnSheet, followSheet, host)
+      runApprovalSheet(momentOnSheet, followSheet, copyOnSheet, host)
       await settle()
     }
     return { held, state, host, answer, open }

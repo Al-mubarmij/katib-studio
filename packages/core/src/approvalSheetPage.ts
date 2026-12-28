@@ -14,7 +14,7 @@
  * No string is read as markup (ADR 0254). Precedent: `docs/studio/reference/patterns/an-answer-on-each-post.md`.
  */
 import { HANDOFF_PAGE_LIMITS, type NewAnswerRequest, type ShownAnswer } from './handoffPage'
-import type { followSheet, momentOnSheet, SheetServer } from './sheetFollow'
+import type { copyOnSheet, followSheet, momentOnSheet, SheetServer } from './sheetFollow'
 
 export interface ApprovalHost extends SheetServer {
   /** `refused` is one the server will not have, however often it is sent. */
@@ -53,19 +53,19 @@ const WORDS = {
   en: {
     waiting: 'Waiting', approved: 'Approved', changes: 'Change requested', approve: 'Approve', request: 'Request a change', what: 'What to change',
     name: 'Your name', send: 'Send', cancel: 'Cancel', needName: 'Type your name first.', needBody: 'Write the comment first.',
-    asks: 'Changes', published: 'Published', changed: 'Changed since your answer', waits: 'Not sent yet', ended: 'This link has ended.', previous: 'Previous', next: 'Next', comma: ', ',
+    asks: 'Changes', published: 'Published', changed: 'Changed since your answer', waits: 'Not sent yet', ended: 'This link has ended.', previous: 'Previous', next: 'Next', copy: 'Copy', copied: 'Copied', selected: 'Selected', comma: ', ',
   },
   ar: {
     waiting: 'بانتظار ردّك', approved: 'موافقة', changes: 'طُلب تعديل', approve: 'موافقة', request: 'طلب تعديل', what: 'ما الذي تريد تعديله؟',
     name: 'اسمك', send: 'إرسال', cancel: 'إلغاء', needName: 'اكتب اسمك أولاً.', needBody: 'اكتب التعليق أولاً.',
-    asks: 'تعديل', published: 'نُشر', changed: 'تغيّر بعد ردّك', waits: 'لم يُرسل بعد', ended: 'انتهى هذا الرابط.', previous: 'السابق', next: 'التالي', comma: '، ',
+    asks: 'تعديل', published: 'نُشر', changed: 'تغيّر بعد ردّك', waits: 'لم يُرسل بعد', ended: 'انتهى هذا الرابط.', previous: 'السابق', next: 'التالي', copy: 'نسخ', copied: 'نُسخ', selected: 'حُدِّد النص', comma: '، ',
   },
 }
 
 /** After something folds, how long a press on what came under the finger does nothing. */
 const SETTLES = 600
 
-export function runApprovalSheet(moment: typeof momentOnSheet, follow: typeof followSheet, host: ApprovalHost): void {
+export function runApprovalSheet(moment: typeof momentOnSheet, follow: typeof followSheet, put: typeof copyOnSheet, host: ApprovalHost): void {
   const { body } = document
   const language = document.documentElement.lang || 'en'
   const words = language.startsWith('ar') ? WORDS.ar : WORDS.en
@@ -258,7 +258,22 @@ export function runApprovalSheet(moment: typeof momentOnSheet, follow: typeof fo
     const group = make('div', 'counts')
     group.setAttribute('role', 'group')
     group.append(...counts)
-    at(main(), 'h1').after(group)
+    // Over the posts, under what is told before them; with no post there is nothing to count.
+    ;(main().querySelector('.told') ?? at(main(), 'h1')).after(group)
+    group.hidden = things().length === 0
+    for (const box of main().querySelectorAll<HTMLElement>('[data-text]')) {
+      const text = at(box, 'pre')
+      text.id = `${at(box, 'h2').id}-text`
+      const button = buttonOf(words.copy, `copy ${box.dataset.sectionId}`, () => {
+        void put(text).then((done) => {
+          button.textContent = done ? words.copied : words.selected
+          say(button.textContent)
+          setTimeout(() => (button.textContent = words.copy), 2_000)
+        })
+      })
+      button.setAttribute('aria-describedby', text.id)
+      at(box, 'header').append(button)
+    }
     for (const thing of things()) {
       const { of = '' } = thing.dataset
       const title = at(thing, 'h2')

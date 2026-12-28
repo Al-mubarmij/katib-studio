@@ -15,6 +15,7 @@ import { dayOf, dayWordsIn, fromOf, hourOf, inOrder, isPinned, makesOf, timeZone
 import { bioOf, isFilmed, POST_STAGES } from '@katib/packs/posts'
 import { BIO_SAID, MAY_GO_OUT, PASTED, PICTURE_ROLE, STAGES_AR } from '@katib/packs/postingSheet'
 import { asItGoesOut, postText } from './asPasted'
+import { creatorIn, creatorsIn } from './creators'
 import { postSaid } from './postSaid'
 import { sheetNumerals } from './sheetWords'
 
@@ -31,14 +32,17 @@ const WORDS = {
 
 const rankOf = (role: string | undefined) => PASTED.findIndex((roles) => role !== undefined && roles.includes(role))
 
-/** `platforms` are the accounts chosen; none given is every one. */
+/** `posts` with the creators' pages: a post that goes out on a creator's account is theirs to post, and not on it.
+ *  `platforms` are the accounts chosen; none given is every one. */
 export function postingSheetOf(posts: readonly StudioDocument[], project: Pick<Project, 'id' | 'title' | 'metadata'> | null, language: PublishLanguage, platforms?: ReadonlySet<string>): PostingSheet {
   const arabic = language.dir === 'rtl'
   const words = arabic ? WORDS.ar : WORDS.en
   const numerals = sheetNumerals(project, arabic)
   const zone = timeZoneOf(project) ?? zoneHere()
 
+  const creators = creatorsIn(posts)
   const sheetPost = (written: StudioDocument): SheetPost[] => {
+    if (creatorIn(creators, written)) return []
     const day = dayOf(written)
     const doc = asItGoesOut(written, project)
     const post = postSaid(doc, project, arabic)

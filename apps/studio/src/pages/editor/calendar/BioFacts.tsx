@@ -61,25 +61,35 @@ export function BioRows({ document, format, section, push }: TypeRowProps & { se
 /** The posts pinned on one platform, in the order they go out. */
 export const pinnedOn = ({ posts }: Month, platform: string): Post[] => posts.filter((post) => post.pinned && post.platform === platform)
 
-/** The posts that stay at the top of the account. A press goes to one. */
+/** The posts that stay at the top of the account. */
 export function PinnedCard({ section, push }: TypeRowProps & { section: Section }) {
   const month = useMonth()
-  const pinned = pinnedOn(month, bioOf(section.role)!.id)
-  if (pinned.length === 0) return null
-  const day = (post: Post) => (post.day ? month.words.short(post.day) : '')
-  if (push)
+  return <PostsCard name="Pinned" month={month} posts={pinnedOn(month, bioOf(section.role)!.id)} facts={(post) => (post.day ? [month.words.short(post.day)] : [])} phone={push !== undefined} />
+}
+
+/** The posts that go out on a creator's account, beside the page the creator is sent. */
+export function CreatorPosts({ document, push }: TypeRowProps) {
+  const month = useMonth()
+  return <PostsCard name="Posts" month={month} posts={month.posts.filter(({ creator }) => creator?.id === document.id)} facts={(post) => [...(post.day ? [month.words.short(post.day)] : []), post.stage.label]} phone={push !== undefined} />
+}
+
+/** Some of the campaign's posts, in the order they go out. A press goes to one. */
+function PostsCard({ name, month, posts, facts, phone }: { name: string; month: Month; posts: readonly Post[]; facts: (post: Post) => string[]; phone: boolean }) {
+  if (posts.length === 0) return null
+  const day = (post: Post) => facts(post).join(' · ')
+  if (phone)
     return (
-      <ListGroup heading="Pinned">
-        {pinned.map((post) => (
+      <ListGroup heading={name}>
+        {posts.map((post) => (
           <ListRow key={post.id} title={post.title} value={day(post)} onPress={() => month.open(post.id)} />
         ))}
       </ListGroup>
     )
   return (
-    <section className="ed-insp-card" aria-label="Pinned">
-      <h3 className="w-card-title ed-insp-card-title">Pinned</h3>
+    <section className="ed-insp-card" aria-label={name}>
+      <h3 className="w-card-title ed-insp-card-title">{name}</h3>
       <ol className="bio-pinned">
-        {pinned.map((post) => (
+        {posts.map((post) => (
           <li key={post.id} className="w-value">
             <button type="button" className="w-value bio-pinned__post" onClick={() => month.open(post.id)}>
               <span {...autoDir(post.title)}>{post.title}</span>

@@ -1,10 +1,10 @@
 import { lazy } from 'react'
-import { REPLIES_PAGE } from '@katib/packs/posts'
+import { CREATOR_PAGE, REPLIES_PAGE } from '@katib/packs/posts'
 import type { TypeParts } from '../typeParts'
 import { bioDays } from './bioDays'
 import { CalendarView } from './CalendarView'
 import { commands } from './commands'
-import { BioRow, CopyRow, CountsRow, LayoutRow, pane, PinnedRow, shotPage, ShotRow } from './feed'
+import { BioRow, CopyRow, CountsRow, CreatorRow, LayoutRow, pane, PinnedRow, shotPage, ShotRow } from './feed'
 import { filmRows } from './filmRows'
 import { IdeaFacts } from './IdeaFacts'
 import { SAME_IDEA } from './month'
@@ -25,6 +25,7 @@ export const PARTS: TypeParts = {
     { at: 'section-end', Row: CopyRow },
     { at: 'section-end', Row: BioRow },
     { at: 'card', Row: PinnedRow },
+    { at: 'card', Row: CreatorRow },
     { at: 'card', Row: LayoutRow },
     { at: 'card', Row: CountsRow },
     { at: 'document', Row: PostRows },
@@ -49,5 +50,11 @@ export const PARTS: TypeParts = {
     formatId: REPLIES_PAGE.id,
     keptUnder: (projectId) => `replies:${projectId}`,
     Choices: lazy(() => import('./RepliesChoices').then(({ RepliesChoices }) => ({ default: RepliesChoices }))),
+  }, {
+    id: 'creator',
+    label: CREATOR_PAGE.label,
+    formatId: CREATOR_PAGE.id,
+    keptUnder: (projectId) => `creator:${projectId}`,
+    Choices: lazy(() => import('./CreatorChoices').then(({ CreatorChoices }) => ({ default: CreatorChoices }))),
   }],
 }

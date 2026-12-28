@@ -491,6 +491,8 @@ const FROM_PATTERN: readonly string[] = [
   'pages/editor/calendar/ProfilePane.tsx',
   // Which replies go on their page (C10-9c, ADR 0258), from `replies-ready-to-send.md`.
   'pages/editor/calendar/RepliesChoices.tsx',
+  // Which creator's page goes (C10-9d, ADR 0258), from `a-page-for-a-creator.md`.
+  'pages/editor/calendar/CreatorChoices.tsx',
   // What goes on a sheet to post from (C10-7, ADR 0258), from `a-sheet-to-post-from.md`.
   'pages/editor/calendar/SheetChoices.tsx',
   // The studio's windows on a phone (ADR 0247 P1E; the phone design's Part 8), each its own

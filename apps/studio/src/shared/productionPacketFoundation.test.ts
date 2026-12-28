@@ -55,6 +55,7 @@ const SETS_BY_FORMAT: Record<string, string[]> = {
   'format.sales-page': ['publish.campaign'],
   'format.profile': ['publish.campaign'],
   'format.replies': ['publish.campaign'],
+  'format.creator': ['publish.campaign'],
   // A Campaign's posts (ADR 0258) belong to its hand off and to no video's job.
   'format.instagram-post': ['publish.campaign'],
   'format.instagram-carousel': ['publish.campaign'],

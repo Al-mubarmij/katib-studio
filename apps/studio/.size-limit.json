@@ -202,6 +202,8 @@
       "!dist/assets/campaignParts-*.js",
       "!dist/assets/asPasted-*.js",
       "!dist/assets/PostFeed-*.js",
+      "!dist/assets/creatorFile-*.js",
+      "!dist/assets/CreatorChoices-*.js",
       "!dist/assets/sheetOnALink-*.js",
       "!dist/assets/RepliesChoices-*.js",
       "!dist/assets/repliesFile-*.js",
@@ -267,7 +269,7 @@
       "!dist/assets/HeldBeatForm-*.js",
       "!dist/assets/CommandPalette-*.js"
     ],
-    "limit": "491.1 kB",
+    "limit": "491.5 kB",
     "gzip": true
   },
   {
@@ -613,7 +615,7 @@
   {
     "name": "Shared project chunk (gzip, on demand)",
     "path": "dist/assets/sharedManuscript-*.js",
-    "limit": "26.05 kB",
+    "limit": "26.1 kB",
     "gzip": true
   },
   {
@@ -701,7 +703,7 @@
   {
     "name": "Editor's phone screens chunk (gzip, on demand)",
     "path": "dist/assets/editorScreens-*.js",
-    "limit": "4.95 kB",
+    "limit": "4.96 kB",
     "gzip": true
   },
   {
@@ -1655,7 +1657,7 @@
   {
     "name": "The Campaign's posts, Help and Arabic chunk (gzip, on demand)",
     "path": "dist/assets/posts-*.js",
-    "limit": "10.4 kB",
+    "limit": "11 kB",
     "gzip": true
   },
   {
@@ -1667,7 +1669,7 @@
   {
     "name": "The Campaign's Calendar chunk (gzip, on demand)",
     "path": "dist/assets/campaignParts-*.js",
-    "limit": "14.4 kB",
+    "limit": "14.7 kB",
     "gzip": true
   },
   {
@@ -1697,7 +1699,7 @@
   {
     "name": "The bios of a Campaign's accounts chunk (gzip, on demand)",
     "path": "dist/assets/BioFacts-*.js",
-    "limit": "1.55 kB",
+    "limit": "1.65 kB",
     "gzip": true
   },
   {
@@ -1737,6 +1739,18 @@
     "gzip": true
   },
   {
+    "name": "A creator's page chosen for one link chunk (gzip, on demand)",
+    "path": "dist/assets/CreatorChoices-*.js",
+    "limit": "1.7 kB",
+    "gzip": true
+  },
+  {
+    "name": "A creator's page for the folder chunk (gzip, on demand)",
+    "path": "dist/assets/creatorFile-*.js",
+    "limit": "1.55 kB",
+    "gzip": true
+  },
+  {
     "name": "A post as its feed draws it chunk (gzip, on demand)",
     "path": "dist/assets/PostFeed-*.js",
     "limit": "3.2 kB",
@@ -1763,7 +1777,7 @@
   {
     "name": "The bios of a Campaign's accounts, styles (gzip, on demand)",
     "path": "dist/assets/BioFacts-*.css",
-    "limit": "560 B",
+    "limit": "570 B",
     "gzip": true
   },
   {
@@ -1847,13 +1861,13 @@
   {
     "name": "A post's facts on a phone chunk (gzip, on demand)",
     "path": "dist/assets/PhonePostFacts-*.js",
-    "limit": "1.55 kB",
+    "limit": "1.65 kB",
     "gzip": true
   },
   {
     "name": "The Calendar's file for the folder chunk (gzip, on demand)",
     "path": "dist/assets/monthFile-*.js",
-    "limit": "2.5 kB",
+    "limit": "2.8 kB",
     "gzip": true
   },
   {
@@ -1913,7 +1927,7 @@
   {
     "name": "Answers coming home from a link chunk (gzip, on demand)",
     "path": "dist/assets/bringHome-*.js",
-    "limit": "1.6 kB",
+    "limit": "1.65 kB",
     "gzip": true
   },
   {
@@ -1955,19 +1969,19 @@
   {
     "name": "What goes on a sheet to post from chunk (gzip, on demand)",
     "path": "dist/assets/SheetChoices-*.js",
-    "limit": "2 kB",
+    "limit": "2.2 kB",
     "gzip": true
   },
   {
     "name": "Published coming home chunk (gzip, on demand)",
     "path": "dist/assets/sheetHome-*.js",
-    "limit": "1.9 kB",
+    "limit": "2.05 kB",
     "gzip": true
   },
   {
     "name": "The posts somebody approves chunk (gzip, on demand)",
     "path": "dist/assets/postsToApprove-*.js",
-    "limit": "5 kB",
+    "limit": "5.7 kB",
     "gzip": true
   },
   {

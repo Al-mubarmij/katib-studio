@@ -42,7 +42,8 @@ export async function bringHome(row: SentPage, studio: Pick<Studio, 'changeDocum
   const count = { answers: 0, comments: 0, moved: [] as Moved[] }
   const origin = { id: row.id, forWhom: row.forWhom }
   if (newAnswers.length + newComments.length > 0)
-    for (const documentId of new Set(asks.map((ask) => ask.documentId))) {
+    // A creator's own page is told and not asked, and can be commented on.
+    for (const documentId of new Set([...asks.map((ask) => ask.documentId), ...(row.posts?.creator ? [row.posts.creator.id] : [])])) {
       const marks = new Set(asks.filter((ask) => ask.documentId === documentId).map(({ on }) => on))
       // Only a comment does not say which document it is on.
       if (newComments.length === 0 && !newAnswers.some(({ on }) => marks.has(on))) continue
@@ -124,7 +125,7 @@ export async function bringProjectHome(store: KeyValueStore, studio: () => Studi
       if (own?.said) said.push(own.said)
       continue
     }
-    if (!row.asks?.some(({ documentId }) => mine.has(documentId))) continue
+    if (!row.asks?.some(({ documentId }) => mine.has(documentId)) && !mine.has(row.posts?.creator?.id ?? '')) continue
     const brought = await bringHome(row, studio())
     if (!brought) continue
     came.push(brought)

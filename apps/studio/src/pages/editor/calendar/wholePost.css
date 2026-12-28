@@ -29,8 +29,8 @@
   user-select: none;
   -webkit-touch-callout: none;
 }
-/* A press anywhere on the post is a press on its name; the steps of a film, its caption where it scrolls
-   and a carousel's strip lie over it. */
+/* A press anywhere on the post is a press on its name; the steps of a film and a carousel's strip
+   lie over it. */
 .post-whole__press::after {
   content: '';
   position: absolute;
@@ -50,13 +50,18 @@
   box-shadow: 0 0 0 1px var(--w-press-line);
 }
 .post-whole .feed-steps,
-.post-whole .feed-strip,
-.post-whole .feed-film__foot {
+.post-whole .feed-strip {
   position: relative;
   z-index: 1;
 }
-.post-whole .feed-film__foot {
-  position: absolute;
+/* Whole in a narrow column too: the frame grows, and its caption stands under the words on it. */
+.post-whole .feed-film {
+  grid-template-rows: 1fr auto;
+  row-gap: var(--w-space-4);
+}
+.post-whole .feed-film > * {
+  position: static;
+  max-block-size: none;
 }
 
 .post-days {

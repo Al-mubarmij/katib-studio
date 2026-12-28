@@ -6,22 +6,23 @@
  *
  * Drawn from `reference/social-media-in-the-campaign-2026-12-26/08-an-answer-on-each-post.png`.
  */
-import { deliverySectionTitle, formatLength, isUnasked, toNumerals, withRowsNamed, writtenSections, type MaterialItem, type Project, type Section, type StudioDocument } from '@katib/core'
+import { deliverySectionTitle, formatLength, isolateAuto, isUnasked, toNumerals, withRowsNamed, writtenSections, type MaterialItem, type Project, type Section, type StudioDocument } from '@katib/core'
 import { coveredNow, type Asked } from '@katib/core/answers'
-import { approvalSheetHtml, marksOfWordings, type ApprovalLook, type ApprovalText, type ApprovalThing } from '@katib/core/approvalSheet'
+import { approvalSheetHtml, marksOfWordings, type ApprovalLook, type ApprovalSheet, type ApprovalText, type ApprovalThing } from '@katib/core/approvalSheet'
 import { stageOf } from '@katib/core/episodes'
 import { zoneHere } from '@katib/core/postingSheet'
-import { dayOf, dayWordsIn, hourOf, inOrder, timeZoneOf } from '@katib/core/posts'
+import { creatorOf, dayOf, dayWordsIn, hourOf, inOrder, timeZoneOf } from '@katib/core/posts'
 import { momentOnSheet } from '@katib/core/sheetFollow'
 import { linkDigits } from '@katib/core/sheetOnALink'
 import type { SheetLanguage } from '@katib/core/sheetPage'
 import { tableOf, tableRows } from '@katib/core/tableRows'
 import { formatFor, previewFrameFor } from '@katib/packs'
-import { placeOf, POST_STAGES } from '@katib/packs/posts'
+import { CREATOR_ROLES, placeOf, POST_STAGES } from '@katib/packs/posts'
 import type { PageToSend } from '../publish/SendPageWindow'
 import type { SentPage } from '../publish/sentPages'
 import type { AskedParts } from '../typeParts'
 import { asItGoesOut, postText } from './asPasted'
+import { creatorIn, creatorsIn, type Creator } from './creators'
 import { postSaid } from './postSaid'
 import { countedInArabic, sheetNumerals } from './sheetWords'
 
@@ -88,7 +89,7 @@ function lookOf(doc: StudioDocument, project: Holder, arabic: boolean): Approval
 }
 
 /** One thing as the page has it, but for the mark of its words. */
-function thingOf(chosen: Chosen, project: Holder, language: SheetLanguage): Omit<ApprovalThing, 'on'> {
+function thingOf(chosen: Chosen, project: Holder, language: SheetLanguage, creators: readonly Creator[]): Omit<ApprovalThing, 'on'> {
   const arabic = language.dir === 'rtl'
   const { material, src = '' } = chosen
   if (material) return { when: '', place: '', title: material.title.trim(), named: true, look: [{ picture: { src, alt: material.title.trim() } }] }
@@ -100,20 +101,37 @@ function thingOf(chosen: Chosen, project: Holder, language: SheetLanguage): Omit
     return { when: '', place: '', title: doc.title.trim(), named: true, look: [{ texts: texts.map(({ name, ...text }) => (name && name !== doc.title.trim() ? { ...text, name } : text)) }] }
   }
   const days = dayWordsIn(language.code, project)
-  const [day, hour] = [dayOf(doc), hourOf(doc)]
+  const [day, hour, creator] = [dayOf(doc), hourOf(doc), creatorIn(creators, doc)]
   return {
     when: day ? [days.day(day), ...(hour ? [days.hour(hour)] : [])].join(arabic ? '، ' : ', ') : '',
-    place: post.place,
+    place: [post.place, ...(creator ? [creator.name] : [])].join(arabic ? '، ' : ', '),
     title: doc.title.trim() || post.said,
     ...(stageOf(doc, POST_STAGES).out && { out: true as const }),
     look: lookOf(doc, project, arabic),
   }
 }
 
+/** A creator's own page over the posts: every part of it that is written. */
+const toldOf = (page: StudioDocument, project: Holder, language: SheetLanguage): NonNullable<ApprovalSheet['told']> => {
+  const doc = asItGoesOut(page, project)
+  const format = formatFor(doc.formatId)
+  return writtenSections(doc).map((section) => ({
+    id: section.id,
+    name: deliverySectionTitle(section, format, language).trim(),
+    text: postText(doc, section),
+    ...(section.role === CREATOR_ROLES.seen && { seen: true }),
+    ...(section.role === CREATOR_ROLES.copied && { copied: true }),
+  }))
+}
+
+/** The posts a creator is asked about: every one that goes out on their account and has words, but one on hold. */
+export const postsOf = (creatorId: string, job: readonly StudioDocument[]): Chosen[] =>
+  inPageOrder(job.filter((doc) => isPost(doc) && creatorOf(doc) === creatorId && !stageOf(doc, POST_STAGES).held).map((document) => ({ document }))).filter((one) => coversOf(one).covers.length > 0)
+
 /** A short mark of what the page says of one thing, to know that the work says something else. */
-const markOf = (thing: Omit<ApprovalThing, 'on'>, { material }: Chosen): string => {
+const markOf = (said: unknown): string => {
   let [a, b] = [7, 11]
-  for (const char of JSON.stringify([thing, material?.file?.key], (key, value: unknown) => (key === 'src' ? undefined : value))) {
+  for (const char of JSON.stringify(said, (key, value: unknown) => (key === 'src' ? undefined : value))) {
     a = Math.imul(a ^ char.codePointAt(0)!, 0x9e3779b1)
     b = Math.imul(b ^ (a >>> 15), 0x85ebca77) + a
   }
@@ -125,13 +143,19 @@ const RANGE = {
   ar: { posts: (count: number, shown: string) => countedInArabic(count, shown, ['منشور واحد', 'منشوران', 'منشورات', 'منشورًا']), from: (first: string, last: string) => `من ${first} إلى ${last}`, by: (name: string) => `من ${name}`, comma: '، ' },
 }
 
-/** The page, what it asks, and what the studio keeps of it. `before` is the link it is sent to again. */
-export function pageToApprove(chosen: readonly Chosen[], project: Holder, language: SheetLanguage, from: string | undefined, before?: SentPage): PageToSend {
+/** Whose page it is, and the work it is of. On a creator's own page nothing says that a post is theirs. */
+interface Of {
+  job: readonly StudioDocument[]
+  creator?: StudioDocument
+}
+
+/** The page as `core/approvalSheet.ts` writes it: `at` are the marks of its things. */
+export function sheetToApprove(chosen: readonly Chosen[], project: Holder, language: SheetLanguage, from: string | undefined, at: readonly string[], { job, creator }: Of) {
   const arabic = language.dir === 'rtl'
   const words = arabic ? RANGE.ar : RANGE.en
   const numerals = sheetNumerals(project, arabic)
-  const { at, asks } = marksOfWordings(chosen.map(coversOf), before?.asks)
-  const things = chosen.map((one) => thingOf(one, project, language))
+  const creators = creator ? [] : creatorsIn(job)
+  const things = chosen.map((one) => thingOf(one, project, language, creators))
   const posts = chosen.filter(({ document, material }) => !material && isPost(document))
   const days = posts.flatMap(({ document }) => dayOf(document) ?? []).sort()
   const day = (one: string) => momentOnSheet(`${one}T12:00:00.000Z`, 'UTC', language.code, linkDigits(numerals), true)
@@ -139,9 +163,11 @@ export function pageToApprove(chosen: readonly Chosen[], project: Holder, langua
   // A day and its month stay on one line.
   const whole = (date: string) => day(date).replaceAll(' ', '\u00A0')
   const range = !first || !last ? [] : [first === last ? whole(first) : words.from(whole(first), whole(last))]
-  const html = approvalSheetHtml({
+  const told = creator && toldOf(creator, project, language)
+  const sheet: ApprovalSheet = {
     project: project.title,
     about: [
+      ...(creator?.title.trim() ? [creator.title.trim()] : []),
       ...(posts.length > 0 ? [[words.posts(posts.length, toNumerals(String(posts.length), numerals)), ...range].join(words.comma)] : []),
       ...(from?.trim() ? [words.by(from.trim())] : []),
     ],
@@ -149,13 +175,23 @@ export function pageToApprove(chosen: readonly Chosen[], project: Holder, langua
     language,
     numerals,
     things: things.map((thing, index) => ({ on: at[index]!, ...thing })),
-  })
-  return { html, lang: language.code, dir: language.dir, asks, posts: { projectId: project.id, at, shown: things.map((thing, index) => markOf(thing, chosen[index]!)) } }
+    ...(told && { told }),
+  }
+  return { sheet, shown: things.map((thing, index) => markOf([thing, chosen[index]!.material?.file?.key])), ...(told && { told: markOf(told) }) }
+}
+
+/** The page, what it asks, and what the studio keeps of it. `before` is the link it is sent to again. */
+export function pageToApprove(chosen: readonly Chosen[], project: Holder, language: SheetLanguage, from: string | undefined, before: SentPage | undefined, of: Of): PageToSend {
+  const { at, asks } = marksOfWordings(chosen.map(coversOf), before?.asks)
+  const creator = of.creator ?? of.job.find(({ id }) => id === before?.posts?.creator?.id)
+  const { sheet, shown, told } = sheetToApprove(chosen, project, language, from, at, { ...of, creator })
+  return { html: approvalSheetHtml(sheet), lang: language.code, dir: language.dir, asks, posts: { projectId: project.id, at, shown, ...(creator && { creator: { id: creator.id, told: told! } }) } }
 }
 
 /** What a link holds, out of the work as it is now; what has gone from it since, or has nothing in it, is
- *  not on it any more. */
+ *  not on it any more. A creator's holds whatever is theirs now. */
 export function heldBy({ asks = [], posts }: SentPage, job: readonly StudioDocument[]): Chosen[] {
+  if (posts?.creator) return postsOf(posts.creator.id, job)
   const held = (posts?.at ?? []).flatMap((on): Chosen[] => {
     const asked = asks.find((one) => one.on === on)
     const document = job.find(({ id }) => id === asked?.documentId)
@@ -166,25 +202,30 @@ export function heldBy({ asks = [], posts }: SentPage, job: readonly StudioDocum
   return inPageOrder(held.filter((one) => coversOf(one).covers.length > 0))
 }
 
-/** How many of a link's things the work says otherwise than the page does, in words. */
+/** How much of a link the work says otherwise than the page does, in words. */
 export function changed(row: SentPage, job: readonly StudioDocument[], project: Holder, language: SheetLanguage): string | undefined {
   const { asks = [], posts } = row
   if (!posts || job.length === 0) return undefined
-  const now = new Map(heldBy(row, job).map((one) => [`${one.document.id} ${one.material?.id ?? ''}`, markOf(thingOf(one, project, language), one)]))
-  const count = posts.at.filter((on, index) => {
+  const creator = job.find(({ id }) => id === posts.creator?.id)
+  const held = heldBy(row, job)
+  const { shown, told } = sheetToApprove(held, project, language, undefined, held.map(() => ''), { job, creator })
+  const now = new Map(held.map(({ document, material }, index) => [`${document.id} ${material?.id ?? ''}`, shown[index]]))
+  const was = new Map(posts.at.flatMap((on, index) => {
     const asked = asks.find((one) => one.on === on)
-    return asked && now.get(`${asked.documentId} ${asked.materialId ?? ''}`) !== posts.shown[index]
-  }).length
-  return count === 0 ? undefined : count === 1 ? '1 post changed since' : `${count} posts changed since`
+    return asked ? [[`${asked.documentId} ${asked.materialId ?? ''}`, posts.shown[index]]] : []
+  }))
+  const count = [...new Set([...was.keys(), ...now.keys()])].filter((key) => now.get(key) !== was.get(key)).length
+  const what = [...(count > 0 ? [count === 1 ? '1 post' : `${count} posts`] : []), ...(posts.creator && told !== posts.creator.told ? [count > 0 ? 'the page' : 'The page'] : [])]
+  return what.length === 0 ? undefined : `${what.join(' and ')} changed since`
 }
 
 /** The campaign's posts for a list to choose from, in the order they go out. */
 export const listed = (job: readonly StudioDocument[], project: Holder, language: string | null): { document: StudioDocument; facts: string }[] => {
-  const days = dayWordsIn(language, project)
+  const [days, creators] = [dayWordsIn(language, project), creatorsIn(job)]
   return inOrder(job.filter(isPost)).map((document) => {
     const { platform, kind } = placeOf(document.formatId)!
-    const day = dayOf(document)
-    return { document, facts: [...(day ? [days.short(day)] : []), `${platform.label} · ${kind}`].join(' · ') }
+    const [day, creator] = [dayOf(document), creatorIn(creators, document)]
+    return { document, facts: [...(day ? [days.short(day)] : []), platform.label, kind, ...(creator ? [isolateAuto(creator.name)] : [])].join(' · ') }
   })
 }
 
@@ -200,7 +241,7 @@ export const PARTS: AskedParts = {
   is: isPost,
   listed,
   first: firstToAsk,
-  page: (chosen, ...rest) => pageToApprove(inPageOrder(chosen), ...rest),
+  page: (chosen, project, language, from, before, job) => pageToApprove(inPageOrder(chosen), project, language, from, before, { job }),
   held: heldBy,
   changed,
 }

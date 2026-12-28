@@ -62,6 +62,18 @@ function DeskRows({ month, post }: { month: Month; post: Post }) {
           </button>
         </Row>
       ) : null}
+      {month.creators.length > 0 ? (
+        <Row label="Creator" htmlFor={`${id}-creator`}>
+          <select id={`${id}-creator`} className="w-value ed-insp-select" value={post.creator?.id ?? ''} {...edits.choose((event) => acts.creator(event.target.value || null))}>
+            <option value="">None</option>
+            {month.creators.map((one) => (
+              <option key={one.id} value={one.id}>
+                {one.name}
+              </option>
+            ))}
+          </select>
+        </Row>
+      ) : null}
       <Row label="Stage" htmlFor={`${id}-stage`}>
         <StageSelect id={`${id}-stage`} stages={POST_STAGES} value={post.stage.id} onChoose={acts.stage} />
       </Row>

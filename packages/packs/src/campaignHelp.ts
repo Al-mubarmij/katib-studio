@@ -6,7 +6,7 @@ export const CALENDAR_HELP: HelpPage = {
   title: 'A campaign’s posts',
   summary: 'The posts for Instagram, X, TikTok and Snapchat, each on the day it goes out.',
   section: 'The pipeline',
-  keywords: ['campaign', 'calendar', 'post', 'social', 'month', 'instagram', 'carousel', 'slide', 'designer', 'meaning', 'reel', 'film', 'shot', 'seconds', 'spoken', 'teleprompter', 'story', 'stories', 'tiktok', 'snapchat', 'spotlight', 'thread', 'caption', 'pillar', 'idea', 'schedule', 'csv', 'preview', 'feed', 'copy', 'hashtags', 'characters', 'alt text', 'publish', 'published', 'link', 'update', 'approve', 'approved', 'client', 'answer'],
+  keywords: ['campaign', 'calendar', 'post', 'social', 'month', 'instagram', 'carousel', 'slide', 'designer', 'meaning', 'reel', 'film', 'shot', 'seconds', 'spoken', 'teleprompter', 'story', 'stories', 'tiktok', 'snapchat', 'spotlight', 'thread', 'caption', 'pillar', 'idea', 'schedule', 'csv', 'preview', 'feed', 'copy', 'hashtags', 'characters', 'alt text', 'publish', 'published', 'link', 'update', 'approve', 'approved', 'client', 'answer', 'creator', 'influencer', 'disclosure', 'code'],
   blocks: [
     {
       kind: 'para',
@@ -100,6 +100,11 @@ export const CALENDAR_HELP: HelpPage = {
           term: 'Replies',
           note: 'What people write under your posts, a section to each, and under it a paragraph to each answer. Notes say who to call for the hard ones. File > Send a page…, then Replies, makes a link for whoever answers: they search by a word and copy. The file replies.html in Hand off does the same with no internet.',
           phone: { note: 'What people write under your posts, a section to each, and under it a paragraph to each answer. Notes in Properties say who to call for the hard ones. More, then Send a page…, then Replies, makes a link for whoever answers: they search by a word and copy. The file replies.html in Hand off does the same with no internet.' },
+        },
+        {
+          term: 'Creator page',
+          note: 'One page for somebody who posts for you on their own account: the message, the facts, what not to say, how the advertisement is disclosed, and their code. In a post’s facts, Creator says whose account it goes out on, and the Inspector of the creator’s page lists those posts. File > Send a page…, then Creator page, makes a link with that page and those posts and nothing else. The creator answers on each post as a client does. A post on a creator’s account is not on the page of whoever posts for you.',
+          phone: { note: 'One page for somebody who posts for you on their own account: the message, the facts, what not to say, how the advertisement is disclosed, and their code. In a post’s Properties, Creator says whose account it goes out on, and the Properties of the creator’s page list those posts. More, then Send a page…, then Creator page, makes a link with that page and those posts and nothing else. The creator answers on each post as a client does. A post on a creator’s account is not on the page of whoever posts for you.' },
         },
         {
           term: 'Week and time zone',

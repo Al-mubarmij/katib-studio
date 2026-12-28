@@ -217,7 +217,8 @@
   color: var(--w-ink-primary);
 }
 @media (pointer: coarse) {
-  .ed-document-name {
+  .ed-document-name,
+  .ed-insp-card .ed-control {
     min-block-size: var(--w-touch-target);
   }
 }

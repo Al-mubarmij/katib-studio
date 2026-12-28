@@ -6,6 +6,7 @@ import { previewFrameFor } from '@katib/packs'
 import { bioOf, placeOf } from '@katib/packs/posts'
 import type { ReadBesidePaneProps } from '../materials/ReadBesidePane'
 import type { TypeParts, TypeRowProps } from '../typeParts'
+import { isCreatorPage } from './creators'
 
 const FEED = 'feed'
 const FeedPane = lazy(() => import('./FeedPane').then((m) => ({ default: m.FeedPane })))
@@ -13,6 +14,7 @@ const PROFILE = 'profile'
 const ProfilePane = lazy(() => import('./ProfilePane').then((m) => ({ default: m.ProfilePane })))
 const BioRows = lazy(() => import('./BioFacts').then((m) => ({ default: m.BioRows })))
 const PinnedCard = lazy(() => import('./BioFacts').then((m) => ({ default: m.PinnedCard })))
+const CreatorPosts = lazy(() => import('./BioFacts').then((m) => ({ default: m.CreatorPosts })))
 const PostCounts = lazy(() => import('./PostCounts').then((m) => ({ default: m.PostCounts })))
 const LayoutCard = lazy(() => import('./PostCounts').then((m) => ({ default: m.LayoutCard })))
 const shotRows = () => import('./ShotRows')
@@ -76,6 +78,14 @@ export const PinnedRow = ({ section, ...props }: TypeRowProps) =>
   section && bioOf(section.role) ? (
     <Suspense fallback={null}>
       <PinnedCard {...props} section={section} />
+    </Suspense>
+  ) : null
+
+/** On a creator's page: the posts that go out on their account. */
+export const CreatorRow = (props: TypeRowProps) =>
+  isCreatorPage({ formatId: props.format.id }) ? (
+    <Suspense fallback={null}>
+      <CreatorPosts {...props} />
     </Suspense>
   ) : null
 

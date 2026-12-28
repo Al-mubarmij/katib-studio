@@ -894,13 +894,16 @@ export interface StudioDocument {
   episodeType?: 'trailer' | 'bonus'
   /**
    * A POST'S PLACE IN ITS MONTH (ADR 0258), read through `posts.ts`, never directly: the day and the
-   * hour in the project's own time, who makes its picture or films it, and whether it is pinned. Its
+   * hour in the project's own time, who makes its picture or films it, whether it is pinned, and the
+   * creator whose account it goes out on: the id of their page in the project, and absent where it goes
+   * on the project's own. An id whose page is in the Trash stays, so Restore brings it back. Its
    * stage is `episodeStage`, by its Format's own `stages`, as an episode's is.
    */
   day?: string
   hour?: string
   makes?: string
   pinned?: true
+  creator?: string
   /**
    * The idea an episode was started from: a section's id, in the show's Ideas. The idea is told
    * its episode by this and holds nothing itself, so an episode moved to the Trash leaves the
