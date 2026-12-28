@@ -624,7 +624,9 @@ export function createSharedProjectsDoor(
     const written = held.lastWritten.get(documentId)
     if (written && held.fresh.has(documentId)) return written
     const arrived = documentIn(held.client, documentId, state.doc)
-    const document = arrived && linksHeldInPlace(written, arrived)
+    const inPlace = arrived && linksHeldInPlace(written, arrived)
+    // One that names no project is in the one it was read from, never in the reader's Notebook.
+    const document = inPlace && held.projectId !== null && isDefaultProject(projectIdOf(inPlace)) ? { ...inPlace, projectId: held.projectId } : inPlace
     if (document) {
       held.lastWritten.set(documentId, document)
       held.fresh.add(documentId)

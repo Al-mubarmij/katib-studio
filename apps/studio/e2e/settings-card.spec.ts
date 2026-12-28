@@ -49,6 +49,8 @@ for (const [name, view] of Object.entries(VIEWS)) {
       await expect(gear).toBeFocused()
     }
     await page.setViewportSize({ width: 1280, height: 800 })
+    // The pointer stays where the last width had it, over what may now be another control and its tip.
+    await page.mouse.move(640, 300)
     await gear.click()
     await expect(card).toBeVisible()
     await page.getByText('Navigator', { exact: true }).click()

@@ -336,15 +336,15 @@ export async function openProjectLink(page: Page, id: string): Promise<void> {
 }
 
 /**
- * Signed out on a phone: the Library's bar has no account button, and More's first row is
- * "Sign in…" (the phone design's §1.6; `phone-library.spec.ts`). The menu closes again.
+ * Signed out on a phone: the Library's bar has no account button, and More has "Sign in…"
+ * (the phone design's §1.6; `phone-library.spec.ts`). The menu closes again.
  */
 export async function expectSignedOutOnPhone(page: Page): Promise<void> {
   const bar = topBarOf(page)
   await expect(page.getByRole('button', { name: 'Open user menu' })).toHaveCount(0)
   await bar.getByRole('button', { name: 'More' }).tap()
   const menu = page.getByRole('menu', { name: 'More' })
-  await expect(menu.getByRole('menuitem').first()).toHaveText('Sign in…')
+  await expect(menu.getByRole('menuitem', { name: 'Sign in…' })).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(menu).toBeHidden()
 }

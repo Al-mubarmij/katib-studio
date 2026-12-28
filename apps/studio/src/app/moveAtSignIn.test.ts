@@ -39,13 +39,14 @@ function document(id: string, body: string, projectId?: string): StudioDocument 
 }
 
 /** The server as the studio meets it: `POST /api/projects` makes the project's object from what
- *  was sent (or, `lose` times, makes it and loses the answer), and sockets reach that object. */
-function theServer(lose = 0) {
+ *  was sent (or, `lose` times, makes it and loses the answer), and sockets reach that object.
+ *  `unnamed`: its documents do not say which project they are in. */
+function theServer(lose = 0, unnamed = false) {
   const made: { server: FakeProjectServer | null; bodies: Record<string, unknown>[] } = { server: null, bodies: [] }
   let lost = 0
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
     if (new URL(url).pathname === '/api/projects' && init?.method === 'POST') {
-      const body = JSON.parse(init.body as string) as Record<string, unknown>
+      const body = JSON.parse(init.body as string, unnamed ? (key, value: unknown) => (key === 'projectId' ? undefined : value) : undefined) as Record<string, unknown>
       made.bodies.push(body)
       made.server ??= await FakeProjectServer.create('srv-1', ANA.userId, body)
       if (lost < lose) {
@@ -160,6 +161,20 @@ describe.skipIf(!hasSqlite)('the move at sign-in (ACCT-3)', () => {
     // Share, opened on the project before it moved, asks for it after.
     expect(await studio.live.moveToAccount('p1', PERSON)).toEqual({ ok: true, sharedId: 'srv-1' })
     expect(made.bodies).toHaveLength(1)
+  })
+
+  it('reads a document that names no project as one of the project it is in, never of the Notebook (ADR 0262)', async () => {
+    const own = createMemoryStorage()
+    const project: Project = { id: 'p1', title: 'الحلقة ١٢', createdAt: AT, updatedAt: AT, documentIds: ['d1'], sharedMaterials: [] }
+    await own.projects.save(project)
+    await own.documents.save(document('d1', 'ارتفع النهر في الليل.', 'p1'))
+    const { Sockets } = theServer(0, true)
+    const studio = door(own, Sockets)
+
+    expect(await studio.live.moveToAccount('p1', PERSON)).toEqual({ ok: true, sharedId: 'srv-1' })
+    const [there] = await studio.projects.list()
+    expect((await studio.documents.get('d1'))!.projectId).toBe(there!.id)
+    expect((await studio.documents.list())[0]!.projectId).toBe(there!.id)
   })
 
   it('sends a project whose answer was lost again with the same create key', async () => {

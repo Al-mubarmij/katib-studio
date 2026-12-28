@@ -39,8 +39,7 @@ test('a press that cannot fetch them says so, and the page is left as it was', a
   await page.keyboard.press('ControlOrMeta+s')
   await expect(page.getByText('Saved', { exact: false }).first()).toBeVisible()
   await page.getByRole('button', { name: 'Reload', exact: true }).click()
-  // The studio opens on the projects, as after any reload.
-  await page.locator('.project-card').first().click()
+  // The studio opens where its writer left it (ADR 0262).
   await expect(page.locator('.ProseMirror').first()).toContainText('just a very small test.')
   // Here WebKit goes on refusing what a test once blocked. From a server that failed once and then
   // answered, a reload brought the part in all three engines (measured 2026-12-24).

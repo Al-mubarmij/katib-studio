@@ -311,7 +311,7 @@ test('the File menu and the palette: an idea to write, an episode to start, and 
   await expect(headings(page)).toHaveCount(6)
 
   await page.keyboard.press('ControlOrMeta+k')
-  await page.getByRole('combobox').last().fill('new episode solo')
+  await page.locator('.cmdk-input').fill('new episode solo')
   await page.keyboard.press('Enter')
   await expect(headings(page)).toHaveText(['Intro', '', 'Break', 'Outro'])
 })

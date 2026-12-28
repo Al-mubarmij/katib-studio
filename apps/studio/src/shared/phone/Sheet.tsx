@@ -49,6 +49,7 @@ import { createPortal } from 'react-dom'
 import { Bidi, cn } from '@katib/ui'
 import { sayDimmedReason } from '@/shared/dimmedReason'
 import { ChevronLeftIcon, CloseIcon } from '@/shared/icons'
+import { lastFocusedElement } from '@/shared/focusHistory'
 import { Tooltip } from '@/shared/Tooltip'
 import { focusableWithin, useFocusTrap } from '@/shared/useFocusTrap'
 import { useHistoryLayer } from './historyStack'
@@ -177,9 +178,15 @@ function OpenSheet({
   // The keyboard lands inside a modal sheet, on its first control past the grabber and the
   // close (StudioWindow's rule: landing on the close means Enter dismisses what just
   // opened), and goes back to what opened it when it closes.
+  // The page behind may be inert before the sheet is here, and the keyboard already gone from what
+  // was pressed, so where it was is asked of the shell, as every window does (ADR 0189). A field
+  // left before that is not gone back to: it would bring up the keyboard nobody asked for.
   const openedByRef = useRef(openedBy)
   useEffect(() => {
-    const opener = openedByRef.current ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null)
+    const active = document.activeElement
+    const last = lastFocusedElement(sheetRef.current)
+    const before = active instanceof HTMLElement && active !== document.body ? active : last?.matches('input, textarea, [contenteditable]') ? null : last
+    const opener = openedByRef.current ?? before
     const sheet = sheetRef.current
     if (modal && sheet && focusOnOpen) {
       const body = sheet.querySelector<HTMLElement>('.phone-sheet__body')

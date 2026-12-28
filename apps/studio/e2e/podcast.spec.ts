@@ -111,7 +111,8 @@ for (const language of LANGUAGES) {
     const page = await context.newPage()
     await page.goto(`/?project=${id}`)
     await expect(page.getByRole('treeitem').first()).toBeVisible({ timeout: 30_000 })
-    expect(await topRows(page)).toEqual(['Brief', 'Episodes', 'Ideas', 'Guests', 'Questions', 'Episode template', 'Materials', 'Names and terms', 'Keywords'])
+    // Catch up stands first in a project somebody else is in (ADR 0259).
+    expect(await topRows(page)).toEqual(['Catch up', 'Brief', 'Episodes', 'Ideas', 'Guests', 'Questions', 'Episode template', 'Materials', 'Names and terms', 'Keywords'])
     await shot(page, `${language}-a-reader`)
     await context.close()
   })

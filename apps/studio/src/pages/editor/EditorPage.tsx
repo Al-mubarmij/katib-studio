@@ -7400,7 +7400,8 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
           entryActIds={contextMenu?.entryActIds}
           onEntryAct={runEntryAct}
           manuscriptHidden={projectView !== null}
-          onSelectSection={setPickedSectionId}
+          // Under a view that stands in the page's place, the row the writer is in is the part they are in.
+          onSelectSection={OwnLens ? undefined : setPickedSectionId}
           onAddSection={addSectionAndReveal}
           onEditRole={editSectionRole}
           onOpenAnchoredRecords={onOpenAnchoredRecords}
