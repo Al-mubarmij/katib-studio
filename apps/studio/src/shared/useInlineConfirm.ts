@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
-import { focusableWithin } from './focusableWithin'
+import { focusableWithin } from './useFocusTrap'
 
 /**
  * The studio's ONE inline danger-confirm — the GitHub/iOS pattern: a destructive

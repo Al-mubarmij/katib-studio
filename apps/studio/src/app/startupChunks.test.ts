@@ -377,6 +377,7 @@ const PH1_CHUNKS: readonly { row: string; glob: string; module: string; importer
   { row: 'Preferences on a phone chunk (gzip, on demand)', glob: 'dist/assets/PhonePreferencesWindow-*.js', module: 'apps/studio/src/pages/preferences/PhonePreferencesWindow.tsx', importer: 'apps/studio/src/pages/preferences/PreferencesWindow.tsx', reach: "import('./PhonePreferencesWindow')", phone: true },
   { row: 'Studio help on a phone chunk (gzip, on demand)', glob: 'dist/assets/PhoneHelpWindow-*.js', module: 'apps/studio/src/pages/help/PhoneHelpWindow.tsx', importer: 'apps/studio/src/pages/help/HelpWindow.tsx', reach: "import('./PhoneHelpWindow')", phone: true },
   { row: 'Account on a phone chunk (gzip, on demand)', glob: 'dist/assets/PhoneAccountWindow-*.js', module: 'apps/studio/src/pages/account/PhoneAccountWindow.tsx', importer: 'apps/studio/src/pages/account/AccountWindow.tsx', reach: "import('./PhoneAccountWindow')", phone: true },
+  { row: 'Command palette chunk (gzip, on demand)', glob: 'dist/assets/CommandPalette-*.js', module: 'apps/studio/src/app/CommandPalette.tsx', importer: 'apps/studio/src/app/AppShell.tsx', reach: "import('./CommandPalette')", phone: false },
   { row: 'Command palette on a phone chunk (gzip, on demand)', glob: 'dist/assets/PhoneCommandPalette-*.js', module: 'apps/studio/src/app/PhoneCommandPalette.tsx', importer: 'apps/studio/src/app/CommandPalette.tsx', reach: "import('./PhoneCommandPalette')", phone: true },
   { row: 'Long press chunk (gzip, on demand)', glob: 'dist/assets/useLongPress-*.js', module: 'apps/studio/src/shared/phone/useLongPress.ts', importer: 'apps/studio/src/pages/library/ProjectRow.tsx', reach: "import('@/shared/phone/useLongPress')", phone: true },
   // The deliverables on a phone (P3A): the desk's view fetches its phone screens the first
@@ -716,6 +717,8 @@ const ALWAYS_LOADED_GLOBS = [
   // What a role keeps a person from (ADR 0236 §1.8): the editor's controls and the phone's shared
   // ones both take it, so the bundler gives it a file of its own.
   'dist/assets/projectLimit-*.js',
+  // How a typed word matches a row: the "@" menu's, and the command palette's, which comes on its press.
+  'dist/assets/fuzzyMatch-*.js',
 ]
 
 /** Comments can hold example imports; the bundler does not read them and neither do we. */

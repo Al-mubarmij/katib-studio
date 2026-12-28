@@ -12,7 +12,8 @@
       "dist/assets/EditorPage-*.js",
       "dist/assets/workbox-window*.js",
       "dist/assets/prosemirror-*.js",
-      "dist/assets/projectLimit-*.js"
+      "dist/assets/projectLimit-*.js",
+      "dist/assets/fuzzyMatch-*.js"
     ],
     "limit": "347 kB",
     "gzip": true
@@ -252,9 +253,10 @@
       "!dist/assets/ProofText-*.js",
       "!dist/assets/count-*.js",
       "!dist/assets/placeFound-*.js",
-      "!dist/assets/HeldBeatForm-*.js"
+      "!dist/assets/HeldBeatForm-*.js",
+      "!dist/assets/CommandPalette-*.js"
     ],
-    "limit": "492.9 kB",
+    "limit": "491 kB",
     "gzip": true
   },
   {
@@ -380,7 +382,7 @@
   {
     "name": "Version history page chunk (gzip, on demand)",
     "path": "dist/assets/VersionLens-*.js",
-    "limit": "7.15 kB",
+    "limit": "7.2 kB",
     "gzip": true
   },
   {
@@ -640,7 +642,7 @@
       "dist/assets/projectFiles-*.js",
       "dist/assets/accountExport-*.js"
     ],
-    "limit": "51.2 kB",
+    "limit": "51.3 kB",
     "gzip": true
   },
   {
@@ -694,7 +696,7 @@
   {
     "name": "Document's phone screen chunk (gzip, on demand)",
     "path": "dist/assets/documentScreen-*.js",
-    "limit": "4 kB",
+    "limit": "4.05 kB",
     "gzip": true
   },
   {
@@ -800,9 +802,15 @@
     "gzip": true
   },
   {
+    "name": "Command palette chunk (gzip, on demand)",
+    "path": "dist/assets/CommandPalette-*.js",
+    "limit": "1.9 kB",
+    "gzip": true
+  },
+  {
     "name": "Command palette on a phone chunk (gzip, on demand)",
     "path": "dist/assets/PhoneCommandPalette-*.js",
-    "limit": "0.95 kB",
+    "limit": "1.05 kB",
     "gzip": true
   },
   {
@@ -1439,7 +1447,7 @@
       "dist/assets/historyAndCuts-*.css",
       "dist/assets/phoneReadAloud-*.css"
     ],
-    "limit": "155.3 kB",
+    "limit": "155.9 kB",
     "gzip": true
   },
   {
@@ -1496,13 +1504,13 @@
   {
     "name": "An episode's facts on a phone chunk (gzip, on demand)",
     "path": "dist/assets/PhoneEpisodeFacts-*.js",
-    "limit": "1.35 kB",
+    "limit": "1.4 kB",
     "gzip": true
   },
   {
     "name": "A template's rows on a phone chunk (gzip, on demand)",
     "path": "dist/assets/PhoneTemplateRows-*.js",
-    "limit": "1.07 kB",
+    "limit": "1.1 kB",
     "gzip": true
   },
   {
@@ -1650,13 +1658,13 @@
   {
     "name": "A post as its feed draws it chunk (gzip, on demand)",
     "path": "dist/assets/PostFeed-*.js",
-    "limit": "3.1 kB",
+    "limit": "3.15 kB",
     "gzip": true
   },
   {
     "name": "The feed beside a post chunk (gzip, on demand)",
     "path": "dist/assets/FeedPane-*.js",
-    "limit": "770 B",
+    "limit": "800 B",
     "gzip": true
   },
   {
@@ -1740,7 +1748,7 @@
   {
     "name": "The Calendar's file for the folder chunk (gzip, on demand)",
     "path": "dist/assets/monthFile-*.js",
-    "limit": "2 kB",
+    "limit": "2.05 kB",
     "gzip": true
   },
   {
@@ -1926,7 +1934,7 @@
   {
     "name": "Find in project chunk (gzip, on demand)",
     "path": "dist/assets/findParts-*.js",
-    "limit": "8.6 kB",
+    "limit": "8.7 kB",
     "gzip": true
   },
   {

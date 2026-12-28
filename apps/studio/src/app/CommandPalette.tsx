@@ -7,6 +7,7 @@ import {
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
 } from 'react'
+import { lastFocusedElement } from '@/shared/focusHistory'
 import { fuzzyMatchScore } from '@/shared/fuzzyMatch'
 import { useCompactShell } from '@/shared/useCompactShell'
 import { useFocusTrap } from '@/shared/useFocusTrap'
@@ -127,8 +128,9 @@ function DeskCommandPalette({ open, ctx, onClose }: CommandPaletteProps) {
 
   useEffect(() => {
     if (!open) return
-    previouslyFocused.current =
-      document.activeElement instanceof HTMLElement ? document.activeElement : null
+    // It arrives on the press, so the page may have lost the keyboard to the body already.
+    const holder = document.activeElement
+    previouslyFocused.current = holder instanceof HTMLElement && holder !== document.body ? holder : lastFocusedElement()
     setQuery('')
     setHighlighted(0)
     inputRef.current?.focus()

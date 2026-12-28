@@ -50,10 +50,9 @@ import {
   type ReactNode,
 } from 'react'
 import { cn } from '@katib/ui'
-import { focusableWithin } from './focusableWithin'
 import { lastFocusedElement } from './focusHistory'
 import { useCompactShell } from './useCompactShell'
-import { useFocusTrap } from './useFocusTrap'
+import { focusableWithin, useFocusTrap } from './useFocusTrap'
 
 // The phone's window sheet (`windowPages.tsx`), fetched when a window opens on a phone.
 const PhoneWindow = lazy(() => import('./windowPages'))

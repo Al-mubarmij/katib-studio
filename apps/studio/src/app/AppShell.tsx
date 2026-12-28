@@ -123,6 +123,8 @@ const MoveToTrashWindow = lazy(() =>
 const NewProjectWindow = lazy(() =>
   import('@/pages/library/NewProjectWindow').then((m) => ({ default: m.NewProjectWindow })),
 )
+/** The command palette, on ⌘K (ADR 0129). */
+const CommandPalette = lazy(() => import('./CommandPalette').then((m) => ({ default: m.CommandPalette })))
 /** Offline changes (S-12b): the question on signing out with them, and the list of them. */
 const SignOutWithChangesWindow = lazy(() =>
   import('@/pages/share/OfflineChangesWindow').then((m) => ({ default: m.SignOutWithChangesWindow })),
@@ -130,7 +132,6 @@ const SignOutWithChangesWindow = lazy(() =>
 const OfflineChangesWindow = lazy(() =>
   import('@/pages/share/OfflineChangesWindow').then((m) => ({ default: m.LiveOfflineChangesWindow })),
 )
-import { CommandPalette } from './CommandPalette'
 import {
   buildMenus,
   buildShortcutRows,
@@ -1032,7 +1033,11 @@ function AppShellInner() {
             />
           )}
         </div>
-        <CommandPalette open={paletteOpen} ctx={ctx} onClose={() => setPaletteOpen(false)} />
+        {paletteOpen && (
+          <Suspense fallback={null}>
+            <CommandPalette open ctx={ctx} onClose={() => setPaletteOpen(false)} />
+          </Suspense>
+        )}
         {preferencesEverOpened && (
           // Fallback null, like Help's: the window's own open transition is the visible
           // response and the chunk is small.
