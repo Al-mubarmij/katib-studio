@@ -153,3 +153,59 @@ export function inXsBox(url: string | undefined): string | null {
 }
 /** The one page kept, as its kind and its parts. */
 export const partsKept = async (page: Page, formatId: string) => (await storedDocuments(page)).filter((one) => one.formatId === formatId).map(({ sections }) => (sections ?? []).map(({ body }) => body))
+
+export interface Seeded {
+  id: string
+  body: string
+  /** How many days ago it was last written in, and how many it went out. */
+  ago: number
+  out?: number
+  format?: string
+  project?: string
+  title?: string
+  more?: Record<string, unknown>
+  section?: Record<string, unknown>
+}
+/** Pages kept on this device, and projects to hold them. */
+export async function seedPages(page: Page, pages: readonly Seeded[], projects: readonly { id: string; title: string; type: string }[] = []): Promise<void> {
+  await page.evaluate(async ({ pages, projects }) => {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open('katib-studio')
+      request.onsuccess = () => resolve(request.result)
+      request.onerror = () => reject(request.error ?? new Error('IndexedDB request failed'))
+    })
+    const write = db.transaction(['documents', 'projects'], 'readwrite')
+    const before = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString()
+    for (const { id, title, type } of projects)
+      write.objectStore('projects').put({ id, title, createdAt: before(90), updatedAt: before(90), documentIds: pages.filter(({ project }) => project === id).map((one) => one.id), sharedMaterials: [], metadata: { projectTypeId: type } })
+    for (const { id, body, ago, out, format = 'format.note', project = 'default', title = body.split('\n')[0], more, section } of pages)
+      write.objectStore('documents').put({ id, title, formatId: format, projectId: project, status: 'draft', createdAt: before(ago), updatedAt: before(ago), sections: [{ id: `${id}-s`, title: '', body, ...section }], ...(out !== undefined && { publishedAt: before(out) }), ...more })
+    await new Promise<void>((resolve, reject) => {
+      write.oncomplete = () => resolve()
+      write.onerror = () => reject(write.error ?? new Error('IndexedDB request failed'))
+    })
+    db.close()
+  }, { pages, projects })
+}
+
+/** Notes about one thing, written on different days, and three that are not (jobs 7 and 8). */
+export const FOUR = {
+  en: ['Sunday is moving day.', 'Things people leave behind: keys, a birthday candle, one shoe.', 'The lift stopped at the third floor with my bed in it.', 'The new street has one bakery.'],
+  ar: ['يوم الأحد أنتقل.', 'ما يتركه الناس وراءهم: مفاتيح، شمعة عيد ميلاد، فردة حذاء.', 'توقف المصعد في الطابق الثالث وسريري فيه.', 'في الشارع الجديد مخبز واحد.'],
+} as const
+export const seedFour = (page: Page, language: NoteLanguage) => {
+  const lines = FOUR[language]
+  const comment = { id: 'c1', body: 'which one?', createdAt: new Date().toISOString(), anchor: { sectionId: 'n1-s', start: 0, end: 6, quote: lines[1].slice(0, 6), before: '', after: '', state: 'attached' } }
+  return seedPages(
+    page,
+    [
+      { id: 'n0', body: lines[0], ago: 0.01 },
+      { id: 'n1', body: `${lines[1]}\n\n${FOUR[language === 'en' ? 'ar' : 'en'][1]}`, ago: 1, more: { comments: [comment] } },
+      { id: 'n2', body: lines[2], ago: 9, section: { marks: [{ kind: 'bold', start: 0, end: 5 }] } },
+      { id: 'n3', body: lines[3], ago: 40 },
+      { id: 'x1', body: 'Why is it always a “quick” call', ago: 3 },
+      { id: 'x2', body: 'Tomatoes, lemons, the good bread', ago: 60 },
+    ],
+    [{ id: 'film', title: 'The move', type: 'project.long-video' }],
+  )
+}

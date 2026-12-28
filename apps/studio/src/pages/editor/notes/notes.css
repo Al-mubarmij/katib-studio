@@ -34,65 +34,6 @@
   flex: 1 1 45%;
   border-block-start: 1px solid var(--w-line-hairline);
 }
-.nb-side__search {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: var(--w-space-2);
-  margin: var(--w-space-3);
-  padding-inline: var(--w-space-2);
-  border: 1px solid var(--w-line-control);
-  border-radius: var(--w-radius-control);
-}
-.nb-side__search:focus-within {
-  outline: 2px solid var(--w-focus-ring);
-  outline-offset: 1px;
-}
-.nb-side__glyph {
-  flex: none;
-  display: inline-flex;
-  color: var(--w-ink-secondary);
-}
-.nb-side__field {
-  flex: 1;
-  min-inline-size: 0;
-  padding-block: var(--w-space-2);
-  padding-inline: 0;
-  border: 0;
-  outline: none;
-  background: none;
-  appearance: none;
-  font-family: var(--w-font-ui);
-  font-size: var(--w-text-body-sm);
-  color: var(--w-ink-primary);
-}
-.nb-side__field:placeholder-shown {
-  text-overflow: ellipsis;
-}
-.nb-side__field::placeholder {
-  color: var(--w-ink-secondary);
-}
-.nb-side__field::-webkit-search-cancel-button,
-.nb-side__field::-webkit-search-decoration {
-  appearance: none;
-}
-.nb-side__clear {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  inline-size: var(--w-space-6);
-  block-size: var(--w-space-6);
-  padding: 0;
-  border: 0;
-  border-radius: var(--w-radius-control);
-  background: none;
-  color: var(--w-ink-secondary);
-  cursor: pointer;
-}
-.nb-side__clear:hover {
-  color: var(--w-ink-primary);
-}
 .nb-side__list {
   flex: 1;
   min-block-size: 0;
@@ -203,15 +144,8 @@
 }
 
 /* A tablet's sidebar takes a finger. */
-.ed-root--touch .nb-side__search {
-  min-block-size: var(--w-touch-target);
-}
-.ed-root--touch .nb-side__field {
-  font-size: var(--w-text-body);
-}
 .ed-root--touch .nb-side__new,
-.ed-root--touch .nb-side__back,
-.ed-root--touch .nb-side__clear {
+.ed-root--touch .nb-side__back {
   inline-size: var(--w-touch-target);
   block-size: var(--w-touch-target);
 }

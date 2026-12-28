@@ -1,7 +1,7 @@
 /**
  * THE KEYBOARD FOR A PAGE THAT IS STILL COMING (ADR 0262). iOS raises the keyboard only for a field
  * focused inside the press itself, and moves it to another field as it stands. So the press that starts
- * a note focuses a field of its own, out of sight, and the page takes the focus from it as it opens, with
+ * a note, or opens a search over the page, focuses a field of its own, out of sight, and the page takes the focus from it as it opens, with
  * whatever was typed meanwhile (`reference/phone-keyboard-findings.md` §4.7).
  */
 let field: HTMLTextAreaElement | null = null
@@ -10,11 +10,11 @@ let field: HTMLTextAreaElement | null = null
 const AT_MOST = 8000
 
 /** Inside a press: the keyboard comes up now. */
-export function holdKeyboard(): void {
+export function holdKeyboard(coming = 'New note'): void {
   dropKeyboard()
   const held = document.createElement('textarea')
   held.className = 'phone-held-keyboard'
-  held.setAttribute('aria-label', 'New note')
+  held.setAttribute('aria-label', coming)
   held.dir = 'auto'
   document.body.append(held)
   held.focus({ preventScroll: true })

@@ -1514,6 +1514,14 @@ const REGISTRY: CommandEntry[] = [
     ...NEEDS_PROJECT,
     run: (c) => c.editor?.findInProject?.(),
   },
+  {
+    id: 'edit.searchWriting',
+    label: 'Search all your writing',
+    menu: ['Edit'],
+    group: 'find',
+    ...NEEDS_PROJECT,
+    run: (c) => c.editor?.searchWriting?.(),
+  },
   ...FORMAT_COMMANDS,
   CLEAR_TEXT_FORMATTING_COMMAND,
   /**

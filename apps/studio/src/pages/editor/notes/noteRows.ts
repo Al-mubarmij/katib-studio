@@ -13,7 +13,9 @@ import type { useStudio } from '@/features/session/StudioProvider'
 import { partRows } from '../calendar/partRows'
 import type { MenuBarItem, MenuBarMenu } from '../MenuBar'
 import type { TypeActs, TypeParts } from '../typeParts'
-import { alsoFor, copy, copyLabel, forX, KINDS, newProjects, NOTE, NOTHING, openInX, otherAs, outOf, publish, turn, whyNotX } from './noteActs'
+import { alsoFor, copy, copyLabel, forX, KINDS, newProjects, NOTHING, openInX, otherAs, outOf, publish, turn, whyNotX } from './noteActs'
+import { NOTE, OPEN_OLD, NO_OTHER } from './noteWords'
+import { hasOld, oldNote } from './openOld'
 
 type Studio = ReturnType<typeof useStudio>
 
@@ -63,6 +65,19 @@ export const noteCommands = (at: (studio: Studio) => number): NonNullable<TypePa
       run: () => void alsoFor(acts, id),
     })),
     { ...on, id: 'type.document.move', label: MOVE_TO, visible: () => acts.view === null && studio().activeDocument !== null, run: () => acts.showOver(MOVE) },
+    {
+      id: 'type.view.old',
+      needs: 'view',
+      label: OPEN_OLD,
+      menu: ['View'],
+      group: 'lenses',
+      enabled: () => hasOld(studio()),
+      whyDisabled: () => NO_OTHER,
+      run: () => {
+        const id = oldNote(studio())
+        if (id !== undefined) void studio().openDocument(id)
+      },
+    },
     ...partRows(acts, studio),
   ]
 }

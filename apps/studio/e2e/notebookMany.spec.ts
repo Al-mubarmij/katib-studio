@@ -52,7 +52,20 @@ async function measured(page: Page, count: number) {
   await page.keyboard.press('ControlOrMeta+End')
   const { middle, longest } = await typing(page)
   const search = await until(page, () => page.getByRole('searchbox', { name: 'Search all your writing' }).fill('المدينة'), 'ul[aria-label^="Search results"] .nb-row')
-  return { library, list, search, key: middle, longest }
+  await page.getByRole('button', { name: 'Clear search' }).click()
+  // The search beside the page (NB-3): from its first word typed to its lines, and a letter more.
+  await page.getByRole('menubar').getByRole('menuitem', { name: 'Edit', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Search all your writing', exact: true }).click()
+  const beside = page.locator('.ol-dock').getByRole('searchbox')
+  await expect(beside).toBeFocused()
+  const lines = await until(page, () => beside.fill('stree'), '.ol-row')
+  const letter = await until(page, () => page.keyboard.type('t'), '.ol-lit')
+  // Choosing: one more, and every one.
+  const rows = page.locator('.nb-side .nb-row__open')
+  await rows.nth(1).click({ modifiers: ['ControlOrMeta'] })
+  const one = await until(page, () => rows.nth(3).click({ modifiers: ['ControlOrMeta'] }), '.nb-row:nth-child(1).is-chosen, .nb-row.is-chosen + .nb-row.is-chosen')
+  const all = await until(page, () => page.locator('.nb-side').getByRole('button', { name: 'All', exact: true }).click(), '.nb-side__list section:last-child li:last-child.is-chosen')
+  return { library, list, search, lines, letter, one, all, key: middle, longest }
 }
 
 test('a thousand notes are as quick as ten', async ({ browser }) => {
@@ -67,5 +80,5 @@ test('a thousand notes are as quick as ten', async ({ browser }) => {
   const [ten, thousand] = times as [(typeof times)[0], (typeof times)[0]]
   // What a person can feel: a key, 16 ms over; a screen, a fifth of a second over.
   expect(thousand.key).toBeLessThan(ten.key + 16)
-  for (const what of ['library', 'list', 'search'] as const) expect(thousand[what], what).toBeLessThan(ten[what] + 200)
+  for (const what of ['library', 'list', 'search', 'lines', 'letter', 'one', 'all'] as const) expect(thousand[what], what).toBeLessThan(ten[what] + 200)
 })

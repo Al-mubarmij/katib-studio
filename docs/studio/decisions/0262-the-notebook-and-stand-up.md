@@ -18,7 +18,7 @@ The owner, 2026-12-26: "i like for example, write tweets and make sm without a f
 3. **The Notebook saves as it changes, everywhere,** signed in or not, at the desk as on a phone. A writer's own project at the desk without an account keeps its Save (ADR 0011).
 4. **Turn into changes the note in place,** and back: a post or a thread for a platform, a film, a joke, or a project. A thread's posts are the note's paragraphs, joined and parted on the page and counted by the platform's rules. Another platform's version is Also for, beside the first.
 5. **The studio does not post.** Copy, Open in X, Mark as published and Choose a day. What is published leaves the list and stands under Published. There is no row of stages.
-6. **Everything written is found by a word,** published or not, with Arabic folded as Find does. Put here brings a line into the open page. Open an old note opens one at random, and Merge makes one page of several.
+6. **Everything written is found by a word,** published or not, with Arabic folded as Find does. At the desk and on a phone the search stands beside or over the open page, whichever project it is in. Put here brings a line in as a paragraph of its own, with its marks and links and nothing else of where it was, and the page it was on is not touched. Open an old note opens one at random, never the one open, one open a moment ago or one that is out. Several notes are chosen in the list: Merge makes one new note in the order they were chosen, and the ones it was made of go to the Trash, with one Undo for all of it; Move and Trash take several as they take one.
 7. **A day only when the writer gives one.** The Calendar's row comes with the first day and goes with the last. No streak, target or gap is shown.
 8. **Talking from points:** one line at a time on the screen, and several notes one after another.
 9. **Stand-up is a project type:** Jokes, Sets and Gigs. A joke is written as it is said, with other endings as takes on a line. A set orders the jokes themselves against its minutes. On stage shows their names. After the gig each joke takes the comic's own mark, Laugh, No laugh or Not told, and what was said new goes back into the joke. The marks are listed by night and never added up.
@@ -30,7 +30,7 @@ The owner, 2026-12-26: "i like for example, write tweets and make sm without a f
 |---|---|---|
 | NB-1 | The Notebook: opens, writes, finds, on a phone and at the desk | landed 2026-12-28 |
 | NB-2 | Turn into, and Published | landed 2026-12-28 |
-| NB-3 | Put here, Open an old note, Merge | planned |
+| NB-3 | Put here, Open an old note, Merge | landed 2026-12-28 |
 | NB-4 | Days and the Calendar | planned |
 | NB-5 | Points, and a batch on the teleprompter | planned |
 | SU-1 | Jokes, with takes on a line | planned |

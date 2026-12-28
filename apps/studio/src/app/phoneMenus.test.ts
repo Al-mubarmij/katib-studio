@@ -360,7 +360,7 @@ describe("the document's More (§6.9)", () => {
     expect(groups(more)).toEqual([
       ['Request edit access'],
       ['Read Aloud', 'Teleprompter', 'Preview'],
-      ['Find and replace', 'Find in project', 'Comments', 'Review writing', 'Word count'],
+      ['Find and replace', 'Find in project', 'Search all your writing', 'Comments', 'Review writing', 'Word count'],
       ['Properties', 'Reading View', 'View options'],
       ['Rename…', 'Version history', 'Export', 'Send a page…'],
       ['Command palette', 'Studio help'],

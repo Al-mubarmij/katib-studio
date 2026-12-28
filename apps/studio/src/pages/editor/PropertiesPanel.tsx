@@ -6,7 +6,7 @@ import {
   type RangeComment,
   type Section,
 } from '@katib/core'
-import { ChevronRightIcon } from '@/shared/icons'
+import { ChevronRightIcon, CloseIcon } from '@/shared/icons'
 import { InspectorTab } from './InspectorTab'
 import { Resizer } from './Resizer'
 import { type CanvasBodySelection } from './canvas/useProseCanvas'
@@ -40,7 +40,7 @@ const CommentsTab = lazy(() => import('./comments/CommentsTab').then((m) => ({ d
  * Precedent: research/inspector-and-properties-panels.md — After Effects' Properties
  * panel and Premiere's Effect Controls, the docked tab-strip-over-one-panel form.
  */
-export type PropertiesTab = 'inspector' | 'comments' | 'history' | 'craft'
+export type PropertiesTab = 'inspector' | 'comments' | 'history' | 'craft' | 'lines'
 
 /**
  * The strip: Inspector, Comments, Craft (ADR 0237 C-4; the comments record's Differences
@@ -131,7 +131,7 @@ interface PropertiesPanelProps {
    * (S-14, `version-history-in-a-document.md` Differences row 6). The frame, its width and
    * its divider stay the dock's.
    */
-  replacedBy?: { title: string; body: ReactNode }
+  replacedBy?: { title: string; body: ReactNode; onClose?: () => void }
 
   // The Comments tab (ADR 0237 C-4): the document's comments, the picked one, and the way
   // to its words; the page owns the pick, as it owns the margin's.
@@ -212,6 +212,11 @@ export function PropertiesPanel({
       <aside id={PROPERTIES_ID} className="ed-dock ed-dock--right" aria-label={replacedBy.title}>
         <header className="ed-dock-head">
           <span className="w-card-title ed-dock-title">{replacedBy.title}</span>
+          {replacedBy.onClose ? (
+            <button type="button" className="ed-dock-collapse" aria-label={`Close ${replacedBy.title.toLowerCase()}`} onClick={replacedBy.onClose}>
+              <CloseIcon size={16} />
+            </button>
+          ) : null}
         </header>
         {replacedBy.body}
         {resizer}

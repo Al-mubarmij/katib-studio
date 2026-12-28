@@ -394,6 +394,7 @@ import { savedEntry, serverEntry } from './versionHistoryModel'
 import type { VersionView } from './VersionLens'
 import { isShelfTab, type ShelfTab } from './shelfTabs'
 import { useArrangement, useMediaMatch } from '@/shared/useCompactShell'
+import { holdKeyboard } from '@/shared/phone/heldKeyboard'
 import { errorNotice, infoNotice, partNotLoaded } from '@/features/session/notice'
 import type { OutlineFilter } from './outlineFilter'
 import { loadSourceNeeds } from './useSourceNeeds'
@@ -951,6 +952,8 @@ export interface EditorCommandBridge {
   lockDraft: () => void
   findReplace: () => void
   findInProject?: () => void
+  /** Every line the writer has written, beside the page (`oldLines/`, ADR 0262). */
+  searchWriting?: () => void
   /** Read Aloud (View ▸ Read Aloud; ADR 0257 VD-7), and whether its controls are up. There only
    *  for a Format that states a pace to be spoken at (`statesAPace`, pack data). */
   readAloud?: false | { on: boolean; toggle: () => void }
@@ -3493,6 +3496,31 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
       }),
     [onDemand],
   )
+  /** Whether the Inspector was up when the search took its place: closing the search leaves it so. */
+  const beforeLines = useRef(false)
+  const dockNow = useRef({ tab: propertiesTab, shown: propertiesShown })
+  dockNow.current = { tab: propertiesTab, shown: propertiesShown }
+  const searchWriting = useCallback(
+    () => {
+      if (isCompact) holdKeyboard('Search all your writing')
+      onDemand(() => import('./oldLines/lineParts'), (part) => {
+        join(part.withLines)
+        if (isCompact) return showOver(part.LINES)
+        const { tab, shown } = dockNow.current
+        if (tab === 'lines' && shown) return part.focusSearch()
+        beforeLines.current = shown
+        // A version on the page goes back to the page itself.
+        if (tab === 'history') transitionReadLens('manuscript')
+        setShowProperties(true)
+        setPropertiesTab('lines')
+      })
+    },
+    [onDemand, isCompact, setShowProperties, transitionReadLens],
+  )
+  const closeLines = useCallback(() => {
+    setPropertiesTab('inspector')
+    if (!beforeLines.current || inspectorIsSheetRef.current) setShowProperties(false)
+  }, [setShowProperties])
 
   /**
    * Run one Arabic operation over the writer's selection, or over the whole script when
@@ -3857,6 +3885,8 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   // page come back.
   // Open on the desk: the list stands in the dock's place and the page shows a version.
   const versionsOpen = propertiesShown && propertiesTab === 'history' && !isCompact
+  /** The search of all the writing, in the dock's place too. */
+  const linesShown = propertiesTab === 'lines' && typeParts?.Dock ? { Dock: typeParts.Dock } : null
   const closeVersions = useCallback(() => {
     setPropertiesTab('inspector')
     transitionReadLens('manuscript')
@@ -6252,6 +6282,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
       lockDraft: openLockDraft,
       findReplace: openFind,
       findInProject,
+      searchWriting,
       readAloud: statesAPace(activeFormat) && { on: readingAloud, toggle: () => {
           // From a lens or a project view it goes back to the page first, as the lenses do
           // (ADR 0137); Find gives up its place over the page.
@@ -6423,6 +6454,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
       openLockDraft,
       openFind,
       findInProject,
+      searchWriting,
       activeFormat,
       readingAloud,
       activeDocId,
@@ -7992,7 +8024,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
           </Suspense>
         ) : null}
         {propertiesShown && !isCompact && (
-          <PanelFrame sheet={inspectorIsSheet ? { title: 'Properties', closeLabel: 'Hide properties', onClose: closeTouchSheet } : null}>
+          <PanelFrame sheet={inspectorIsSheet ? (linesShown ? { title: 'Search', closeLabel: 'Close search', onClose: closeLines } : { title: 'Properties', closeLabel: 'Hide properties', onClose: closeTouchSheet }) : null}>
           <PropertiesPanel
             withComments={!isCompact}
             activeTab={propertiesTab}
@@ -8054,7 +8086,14 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
                       </Suspense>
                     ),
                   }
-                : undefined
+                : linesShown
+                  ? {
+                      title: 'Search',
+                      body: <linesShown.Dock onClose={closeLines} over={inspectorIsSheet} />,
+                      // The sheet has its own.
+                      onClose: inspectorIsSheet ? undefined : closeLines,
+                    }
+                  : undefined
             }
           />
           </PanelFrame>

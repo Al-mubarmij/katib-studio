@@ -9,7 +9,7 @@
  * Precedent: `reference/patterns/turning-a-note-into-something.md`.
  */
 import { useSyncExternalStore } from 'react'
-import { capCount, capSentence, documentIsPredominantlyArabic, duplicateDocument, NOTE_FORMAT_ID, projectIdOf, type DocumentSummary, type Format, type Section, type StudioDocument } from '@katib/core'
+import { capCount, capSentence, duplicateDocument, NOTE_FORMAT_ID, projectIdOf, type DocumentSummary, type Format, type Section, type StudioDocument } from '@katib/core'
 import { setPicture } from '@katib/core/pictures'
 import { turnInto } from '@katib/core/turnInto'
 import { fetchTypeData, findFormat, listOfferedProjectTypes } from '@katib/packs'
@@ -20,14 +20,12 @@ import { currentWindowClass } from '@/shared/useCompactShell'
 import { asItGoesOut, postText, xCount } from '../calendar/asPasted'
 import { placesIn, shownIn } from '../calendar/postPictures'
 import type { TypeActs } from '../typeParts'
+import { stampFor } from './stamp'
 
 type Studio = ReturnType<typeof useStudio>
 
-export const NOTE = 'Note'
 /** The platforms with their kinds, as the menus list them. */
 export const KINDS = POST_PLATFORMS.map(({ label, kinds }) => ({ label, kinds: kinds.map(({ label: kind, format }) => ({ id: format.id, kind, label: format.label })) }))
-
-const stampFor = (doc: StudioDocument) => ({ mintId: () => crypto.randomUUID(), language: documentIsPredominantlyArabic(doc) ? 'ar' : null })
 
 /** What a project can be started as from a page: any that is not made out of a list of examples. */
 export const newProjects = () => listOfferedProjectTypes().filter(({ fromMaterial }) => !fromMaterial)

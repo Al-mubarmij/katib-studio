@@ -146,3 +146,13 @@ export function SourcesIcon({ className, size = DEFAULT_ICON_SIZE }: IconProps) 
     </svg>
   )
 }
+
+/** Two lines into one (lucide `merge`, path data as published): several notes made one, at the foot of
+ *  the Notebook's list (ADR 0262, drawing 10). */
+export function MergeIcon({ className, size = DEFAULT_ICON_SIZE }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" strokeWidth="1.6" className={className} width={size} height={size} {...STROKE}>
+      <path d="m8 6 4-4 4 4M12 2v10.3a4 4 0 0 1-1.172 2.872L4 22M20 22l-5-5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}

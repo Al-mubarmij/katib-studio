@@ -6,6 +6,7 @@ import { namedByFirstLine } from '@katib/core'
 import { partNotLoaded } from '@/features/session/notice'
 import { useStudio } from '@/features/session/StudioProvider'
 import { ChevronDownIcon } from '@/shared/icons'
+import { useStudioStorage } from '@/shared/persistence/studioStorage'
 import { Tooltip } from '@/shared/Tooltip'
 import { MenuBar } from '../MenuBar'
 import { useType } from '../typeParts'
@@ -17,12 +18,13 @@ import './bar.css'
 export function NotebookBar() {
   const studio = useStudio()
   const acts = useType()?.acts
+  const storage = useStudioStorage()
   const out = outOf(studio)
   const at = useNext(studio.activeDocument?.id, out)
   if (!acts || !namedByFirstLine(studio.activeFormat, studio.activeProject)) return null
   const empty = out.posts.length === 0
   const start = (typeId: string) =>
-    void import('./moveNote').then(({ moveNote }) => moveNote(acts, { typeId }), () => studio.showNotice(partNotLoaded()))
+    void import('./moveNote').then(({ moveNotes }) => moveNotes(acts.studio, storage, [studio.activeDocument!.id], { typeId }), () => studio.showNotice(partNotLoaded()))
   const ways = () => {
     const why = whyNotX(studio)
     return [

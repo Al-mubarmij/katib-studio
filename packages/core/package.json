@@ -32,6 +32,8 @@
     "./sheetPage": "./src/sheetPage.ts",
     "./startRow": "./src/startRow.ts",
     "./turnInto": "./src/turnInto.ts",
+    "./oldLines": "./src/oldLines.ts",
+    "./mergePages": "./src/mergePages.ts",
     "./tableRows": "./src/tableRows.ts",
     "./filmSheet": "./src/filmSheet.ts",
     "./arabicSpelling": "./src/arabicSpelling.ts",

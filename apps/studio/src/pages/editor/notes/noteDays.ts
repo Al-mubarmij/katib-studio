@@ -27,6 +27,11 @@ export function timeOf(iso: string, now: Date): string {
   return when(at, daysBefore(at, now) <= 1 ? TIME : at.getFullYear() === now.getFullYear() ? DAY : DAY_AND_YEAR)
 }
 
+/** The day, said on its own: the time of one of today's, "yesterday", or the day. */
+export const dayAlone = (iso: string, now: Date) => (daysBefore(new Date(iso), now) === 1 ? 'yesterday' : timeOf(iso, now))
+/** The day it went out: "today", "yesterday", "26 Dec". */
+export const outOn = (iso: string, now: Date) => (daysBefore(new Date(iso), now) <= 0 ? 'today' : dayAlone(iso, now))
+
 interface Noted {
   updatedAt: string
   kind: string | null
@@ -36,8 +41,7 @@ interface Noted {
 /** What a row says under its name: "9:20 AM · X · Thread", and of one that is out "X · Thread · 26 Dec". */
 export function factsOf({ updatedAt, kind, publishedAt }: Noted, now: Date): string[] {
   if (publishedAt === undefined) return [timeOf(updatedAt, now), ...(kind ? [kind] : [])]
-  const ago = daysBefore(new Date(publishedAt), now)
-  return [...(kind ? [kind] : []), ago <= 0 ? 'today' : ago === 1 ? 'yesterday' : timeOf(publishedAt, now)]
+  return [...(kind ? [kind] : []), outOn(publishedAt, now)]
 }
 
 /** What went out, the last out first, under its month. */

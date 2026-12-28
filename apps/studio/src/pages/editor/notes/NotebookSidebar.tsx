@@ -7,9 +7,10 @@
  *
  * One tab stop: the arrows move through the rows and Return opens one, as in any list.
  *
- * Precedent: `reference/patterns/a-notebook-and-its-notes.md`.
+ * Precedent: `reference/patterns/a-notebook-and-its-notes.md`, with
+ * `reference/patterns/several-rows-chosen.md` for the choosing.
  */
-import { Fragment, memo, useCallback, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
+import { Fragment, memo, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
 import { Bidi, autoDir, cn } from '@katib/ui'
 import { chromeCount, isHomeProject, projectIdOf } from '@katib/core'
 import { useAccountContext } from '@/features/account/react/AccountContext'
@@ -17,14 +18,21 @@ import { useStudio } from '@/features/session/StudioProvider'
 import { useOpenSharedProject } from '@/features/sharing/react/useOpenSharedProject'
 import { useWritingSearch } from '@/pages/library/useWritingSearch'
 import { FactsDot } from '@/shared/FactsDot'
-import { ChevronLeftIcon, CloseIcon, PlusIcon, SearchIcon } from '@/shared/icons'
+import { ChevronLeftIcon, CloseIcon, MoreIcon, PlusIcon, SearchIcon } from '@/shared/icons'
 import { FailedLine } from '@/shared/NoticeToast'
+import { useKebabMenu } from '@/shared/overflowCollapse'
 import { dropKeyboard, holdKeyboard } from '@/shared/phone/heldKeyboard'
 import { Tooltip } from '@/shared/Tooltip'
 import { ContextMenu } from '../ContextMenu'
 import { byDay, byMonth, factsOf, midnight, type NoteDay } from './noteDays'
-import { NEW_NOTE, PUBLISHED, useNotes, type NoteRow } from './useNotes'
+import { listMenu } from './listMenu'
+import { howMany, NEW_NOTE, PUBLISHED } from './noteWords'
+import { Mark, SeveralBar, severalRows, useSeveral, type SeveralAct } from './SeveralBar'
+import { useChoosing, type Choosing } from './useChoosing'
+import { useNotes, type NoteRow } from './useNotes'
 import './notes.css'
+import './choosing.css'
+import './searchField.css'
 
 export function NotebookSidebar() {
   const studio = useStudio()
@@ -35,11 +43,19 @@ export function NotebookSidebar() {
   const { notes, published, openId } = useNotes()
   const [out, setOut] = useState(false)
   const showsOut = out && published.length > 0
+  const listed = showsOut ? published : notes
+  const choosing = useChoosing(listed, openId)
+  const { acts, asking } = useSeveral(choosing, showsOut)
+  const more = useKebabMenu(true)
+  const show = (next: boolean) => {
+    choosing.end()
+    setOut(next)
+  }
 
   const newNote = () => {
     // An iPad's keyboard comes up in the press.
     holdKeyboard()
-    setOut(false)
+    show(false)
     void startNote().catch(dropKeyboard)
   }
   const open = useCallback((id: string) => void openDocument(id), [openDocument])
@@ -57,21 +73,52 @@ export function NotebookSidebar() {
 
   return (
     <section className="nb-side" aria-label="Notebook">
+      {choosing.way && !search.active ? (
+        <header className="ed-dock-head">
+          <span className="w-card-title ed-dock-title" role="status">
+            {howMany(choosing.ids.length)}
+          </span>
+          <button type="button" className="nb-side__word" onClick={choosing.all}>
+            All
+          </button>
+          <button type="button" className="nb-side__word" onClick={choosing.end}>
+            Cancel
+          </button>
+        </header>
+      ) : (
       <header className="ed-dock-head">
         {showsOut ? (
           <Tooltip label="Back to the notes">
-            <button type="button" className="ed-dock-collapse nb-side__back" aria-label="Back to the notes" onClick={() => setOut(false)}>
+            <button type="button" className="ed-dock-collapse nb-side__back" aria-label="Back to the notes" onClick={() => show(false)}>
               <ChevronLeftIcon size={16} />
             </button>
           </Tooltip>
         ) : null}
         <span className="w-card-title ed-dock-title">{showsOut ? PUBLISHED : 'Notebook'}</span>
+        {listed.length > 0 ? (
+          <Tooltip label="More actions">
+            <button
+              type="button"
+              ref={more.buttonRef}
+              className="ed-dock-collapse nb-side__new"
+              aria-label="More actions for the Notebook"
+              aria-haspopup="menu"
+              aria-expanded={more.at !== null}
+              onMouseDown={more.onKebabMouseDown}
+              onClick={more.onKebabClick}
+            >
+              <MoreIcon size={16} />
+            </button>
+          </Tooltip>
+        ) : null}
         <Tooltip label="New note">
           <button type="button" className="ed-dock-collapse nb-side__new" aria-label="New note" onClick={newNote}>
             <PlusIcon size={16} />
           </button>
         </Tooltip>
       </header>
+      )}
+      {more.at ? <ContextMenu label="Notebook" items={listMenu(studio, choosing, open)} x={more.at.x} y={more.at.y} onClose={more.close} /> : null}
       <div className="nb-side__search" role="search">
         <span aria-hidden="true" className="nb-side__glyph">
           <SearchIcon size={16} />
@@ -121,11 +168,14 @@ export function NotebookSidebar() {
             )}
           </div>
         ) : (
-          <NoteDays key={String(showsOut)} notes={showsOut ? published : notes} by={showsOut ? byMonth : byDay} openId={openId} onOpen={open} onTrash={studio.deleteDocument} />
+          <NoteDays key={String(showsOut)} notes={listed} by={showsOut ? byMonth : byDay} openId={openId} choosing={choosing} acts={acts} onOpen={open} onTrash={studio.deleteDocument} />
         )}
       </div>
-      {published.length > 0 && !showsOut && !search.active ? (
-        <button type="button" className="nb-side__out" onClick={() => setOut(true)}>
+      {asking}
+      {choosing.way && !search.active ? (
+        <SeveralBar acts={acts} />
+      ) : published.length > 0 && !showsOut && !search.active ? (
+        <button type="button" className="nb-side__out" onClick={() => show(true)}>
           <span>{PUBLISHED}</span>
           <span className="w-meta">{chromeCount(published.length)}</span>
         </button>
@@ -138,12 +188,14 @@ interface NoteDaysProps {
   notes: readonly NoteRow[]
   by: (notes: readonly NoteRow[], now: Date) => NoteDay<NoteRow>[]
   openId: string | null
+  choosing: Choosing
+  acts: readonly SeveralAct[]
   onOpen: (id: string) => void
   onTrash: (id: string) => Promise<void>
 }
 
 /** The notes under their days. Drawn again only when a row of them changes. */
-const NoteDays = memo(function NoteDays({ notes, by, openId, onOpen, onTrash }: NoteDaysProps) {
+const NoteDays = memo(function NoteDays({ notes, by, openId, choosing, acts, onOpen, onTrash }: NoteDaysProps) {
   const list = useRef<HTMLDivElement>(null)
   const [at, setAt] = useState<string | null>(null)
   const [menu, setMenu] = useState<{ id: string; x: number; y: number } | null>(null)
@@ -151,13 +203,31 @@ const NoteDays = memo(function NoteDays({ notes, by, openId, onOpen, onTrash }: 
   const days = useMemo(() => by(notes, new Date()), [notes, by])
   const stop = [at, openId, notes[0]?.id].find((id) => id !== null && notes.some((note) => note.id === id))
 
+  // What the rows ask is asked of the choosing as it is then, so a row is drawn again only when it changes.
+  const now = useRef({ choosing, onOpen })
+  now.current = { choosing, onOpen }
+  const order = useMemo(() => new Map(choosing.ids.map((id, at) => [id, at + 1])), [choosing.ids])
+  // One opened from elsewhere, by Open an old note or by a merge, is seen in its place.
+  useEffect(() => {
+    void list.current?.querySelector('.is-open')?.scrollIntoView({ block: 'nearest' })
+  }, [openId])
+
+  const press = useCallback((event: MouseEvent, id: string) => {
+    if (!now.current.choosing.press(id, event)) now.current.onOpen(id)
+  }, [])
   const step = useCallback((event: KeyboardEvent) => {
+    if (event.key === 'Escape' && now.current.choosing.way) {
+      event.stopPropagation()
+      return now.current.choosing.end()
+    }
     const rows = [...(list.current?.querySelectorAll<HTMLElement>('.nb-row__open') ?? [])]
     const from = rows.indexOf(document.activeElement as HTMLElement)
     const to = { ArrowDown: from + 1, ArrowUp: from - 1, Home: 0, End: rows.length - 1 }[event.key]
     if (from < 0 || to === undefined) return
     event.preventDefault()
-    rows[Math.max(0, Math.min(rows.length - 1, to))]?.focus()
+    const row = rows[Math.max(0, Math.min(rows.length - 1, to))]
+    row?.focus()
+    if (event.shiftKey && row) now.current.choosing.reach(row.dataset.note!)
   }, [])
   const showMenu = useCallback((event: MouseEvent, id: string) => {
     event.preventDefault()
@@ -173,16 +243,16 @@ const NoteDays = memo(function NoteDays({ notes, by, openId, onOpen, onTrash }: 
           <h3 className="nb-day__name">{day.label}</h3>
           <ul className="nb-rows">
             {day.notes.map((note) => (
-              <Row key={note.id} {...note} open={note.id === openId} stop={note.id === stop} today={today} onStep={step} onAt={setAt} onOpen={onOpen} onMenu={showMenu} />
+              <Row key={note.id} {...note} open={note.id === openId} stop={note.id === stop} marks={choosing.way === 'marks'} order={order.get(note.id)} today={today} onStep={step} onAt={setAt} onPress={press} onMenu={showMenu} />
             ))}
           </ul>
         </section>
       ))}
       {menu ? (
         <ContextMenu
-          label="Note"
-          items={[{ kind: 'action', id: 'note-trash', label: 'Move to trash', run: () => void onTrash(menu.id) }]}
-          destructive={['note-trash']}
+          label={order.has(menu.id) ? howMany(choosing.ids.length) : 'Note'}
+          items={order.has(menu.id) ? severalRows(acts) : [{ kind: 'action', id: 'note-trash', label: 'Move to trash', run: () => void onTrash(menu.id) }]}
+          destructive={['note-trash', 'notes-trash']}
           x={menu.x}
           y={menu.y}
           opensAtPointer
@@ -196,28 +266,35 @@ const NoteDays = memo(function NoteDays({ notes, by, openId, onOpen, onTrash }: 
 interface RowProps extends NoteRow {
   open: boolean
   stop: boolean
+  /** Every row has a mark to be chosen by. */
+  marks: boolean
+  /** Which of the chosen it is, from 1. */
+  order: number | undefined
   /** When today began: what a row says of its time changes with it. */
   today: number
   onStep: (event: KeyboardEvent) => void
   onAt: (id: string) => void
-  onOpen: (id: string) => void
+  onPress: (event: MouseEvent, id: string) => void
   onMenu: (event: MouseEvent, id: string) => void
 }
 
 /** One note's row, drawn again when something of it changes and not when another's does. */
-const Row = memo(function Row({ id, title, updatedAt, kind, publishedAt, open, stop, today, onStep, onAt, onOpen, onMenu }: RowProps) {
+const Row = memo(function Row({ id, title, updatedAt, kind, publishedAt, open, stop, marks, order, today, onStep, onAt, onPress, onMenu }: RowProps) {
   return (
-    <li className={cn('nb-row', open && 'is-open')}>
+    <li className={cn('nb-row', open && 'is-open', order !== undefined && 'is-chosen', marks && 'nb-row--marks')}>
       <button
         type="button"
         className="nb-row__open"
+        data-note={id}
         aria-current={open ? 'page' : undefined}
+        aria-pressed={marks || order !== undefined ? order !== undefined : undefined}
         tabIndex={stop ? 0 : -1}
         onKeyDown={onStep}
         onFocus={() => onAt(id)}
-        onClick={() => onOpen(id)}
+        onClick={(event) => onPress(event, id)}
         onContextMenu={(event) => onMenu(event, id)}
       >
+        {marks || order !== undefined ? <Mark at={order} /> : null}
         <Bidi className="nb-row__name">{title || NEW_NOTE}</Bidi>
         <span className="nb-row__fact">
           {factsOf({ updatedAt, kind, publishedAt }, new Date(today)).map((fact, index) => (

@@ -1,0 +1,123 @@
+/*
+ * SEVERAL NOTES CHOSEN (ADR 0262, drawing 10): the round mark with its number, and the acts at the foot
+ * of the list, at the desk and on a phone. Warraq tokens and logical properties only.
+ */
+.nb-mark {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-inline-size: 20px;
+  block-size: 20px;
+  padding-inline: var(--w-space-1);
+  border: 1px solid var(--w-line-control);
+  border-radius: 10px;
+  font-family: var(--w-font-ui);
+  font-size: var(--w-text-caption);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.nb-mark.is-on {
+  border-color: var(--w-accent-nile);
+  background-color: var(--w-accent-nile);
+  color: var(--w-ink-on-accent);
+}
+.phone-note .nb-mark {
+  min-inline-size: 26px;
+  block-size: 26px;
+  border-radius: 13px;
+  font-size: var(--w-text-meta);
+}
+
+.nb-several {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--w-space-2);
+  padding: var(--w-space-3);
+  border-block-start: 1px solid var(--w-line-hairline);
+}
+.nb-several--phone {
+  position: fixed;
+  inset-inline: 0;
+  inset-block-end: 0;
+  z-index: var(--w-z-banner);
+  flex-wrap: nowrap;
+  justify-content: space-around;
+  padding-block: var(--w-space-1) env(safe-area-inset-bottom);
+  background-color: var(--w-surface-overlay);
+}
+.nb-several__act {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-block-size: 56px;
+  border: 0;
+  background: none;
+  font-family: var(--w-font-ui);
+  font-size: var(--w-text-meta);
+  color: var(--w-ink-primary);
+  cursor: pointer;
+}
+.nb-several__act:active:not([aria-disabled='true']) {
+  background-color: var(--w-press-surface);
+}
+.nb-several__act:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: -2px;
+}
+.nb-several__act[aria-disabled='true'] {
+  color: var(--w-ink-faint);
+  cursor: default;
+}
+/* The list ends over the bar. */
+.library--phone:has(.nb-several--phone) {
+  padding-block-end: calc(72px + env(safe-area-inset-bottom));
+}
+
+.nb-side__word {
+  flex: none;
+  min-block-size: var(--w-space-6);
+  padding-inline: var(--w-space-2);
+  border: 0;
+  background: none;
+  font-family: var(--w-font-ui);
+  font-size: var(--w-text-body-sm);
+  color: var(--w-accent-nile);
+  cursor: pointer;
+}
+.nb-side__word:active {
+  background-color: var(--w-press-surface);
+}
+.nb-side__word:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: -2px;
+}
+.ed-root--touch .nb-side__word {
+  min-block-size: var(--w-touch-target);
+}
+
+/* A row with its mark: beside the two lines where every row has one, and at the end of the row where
+   only those chosen by the keys do. */
+.nb-row.is-chosen .nb-row__open {
+  background-color: var(--w-accent-nile-tint);
+}
+.nb-row:is(.nb-row--marks, .is-chosen) .nb-row__open {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--w-space-3);
+  align-items: center;
+}
+.nb-row.nb-row--marks .nb-row__open {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+.nb-row .nb-mark {
+  grid-area: 1 / 2 / 3 / 3;
+}
+.nb-row--marks .nb-mark {
+  grid-area: 1 / 1 / 3 / 2;
+}

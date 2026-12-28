@@ -4,9 +4,9 @@ import { createDocument, createProject, HOME_TYPE_ID, projectIdOf, withProjectTy
 import { pictureIn, picturesSeen } from '@katib/core/pictures'
 import { dayOf } from '@katib/core/posts'
 import { fetchTypeData, formatFor } from '@katib/packs'
+import type { StudioStorage } from '@/shared/persistence/studioStorage'
 import type { StudioValue } from '@/features/session/StudioProvider'
-import type { TypeActs } from '../typeParts'
-import { moveNote, projectsFor } from './moveNote'
+import { moveNotes, projectsFor } from './moveNote'
 import { copy, copyLabel, forX, newProjects, nextOf, NOTHING, openInX, outOf, turned, whyNotX } from './noteActs'
 
 const NOW = '2026-12-28T10:00:00.000Z'
@@ -91,10 +91,9 @@ describe('Move to a project…', () => {
     let studio: StudioValue
     let landed: StudioDocument | undefined
     const born = (formatId: string, projectId: string) => ({ ...createDocument(formatFor(formatId)), id: 'born', projectId })
-    const arrive = (shape: (made: StudioDocument) => StudioDocument, formatId: string) => {
-      landed = shape(born(formatId, target.id))
+    const arrive = async (shape: (made: StudioDocument) => Promise<StudioDocument>, formatId: string) => {
+      landed = await shape(born(formatId, target.id))
       studio = { ...studio, activeDocument: landed, activeProject: target }
-      return Promise.resolve()
     }
     studio = studioWith(doc, {
       dirty: true,
@@ -105,7 +104,8 @@ describe('Move to a project…', () => {
       createDocument: ((formatId: string, _in: string, _title: string, shape: never) => arrive(shape, formatId)) as never,
       createProjectOfType: ((_type: string, _language: undefined, { formatId, shape }: { formatId: string; shape: never }) => arrive(shape, formatId)) as never,
     })
-    return { acts: { studio: () => studio } as unknown as TypeActs, landed: () => landed!, studio: () => studio }
+    const storage = { documents: { get: () => Promise.resolve(landed) } } as unknown as StudioStorage
+    return { move: (projectId: string) => moveNotes(() => studio, storage, [doc.id], { projectId }), landed: () => landed!, studio: () => studio }
   }
   const video = withProjectType(createProject({ id: 'film', now: NOW, title: 'The film' }), 'project.long-video')
   const campaign = withProjectType(createProject({ id: 'eid', now: NOW, title: 'Eid' }), 'project.campaign')
@@ -118,8 +118,8 @@ describe('Move to a project…', () => {
   })
   it('is the same page where both are this browser’s: its id, words, comments and name, saved first', async () => {
     const doc = page('format.note', [part('a', 'one')], { comments })
-    const { acts, landed, studio } = moving(doc, video)
-    await moveNote(acts, { projectId: 'film' })
+    const { move, landed, studio } = moving(doc, video)
+    await move('film')
     expect(landed()).toMatchObject({ id: doc.id, title: doc.title, sections: doc.sections, comments })
     expect(projectIdOf(landed())).toBe('film')
     expect(studio().save).toHaveBeenCalled()
@@ -128,19 +128,19 @@ describe('Move to a project…', () => {
   })
   it('is a copy where one of them is on the account, and the first goes to the Trash', async () => {
     const doc = page('format.note', [part('a', 'one')], { comments })
-    const { acts, landed, studio } = moving(doc, { ...video, sharedId: 'room' }, { ...home, sharedId: 'mine' })
-    await moveNote(acts, { projectId: 'film' })
+    const { move, landed, studio } = moving(doc, { ...video, sharedId: 'room' }, { ...home, sharedId: 'mine' })
+    await move('film')
     expect(landed().id).toBe('born')
     expect(landed().title).toBe(doc.title)
     expect(landed().sections.map(({ body }) => body)).toEqual(['one'])
     expect(landed().comments).toHaveLength(1)
     expect(landed().ancestry).toBeUndefined()
-    expect(studio().deleteDocument).toHaveBeenCalledWith(doc.id)
+    expect(studio().deleteDocument).toHaveBeenCalledWith([doc.id], expect.anything())
   })
   it('what is out is Published in a Campaign, on the day it went', async () => {
     const doc = page('format.x-post', [part('a', 'one', 'words')], { publishedAt: new Date(2026, 11, 26, 12).toISOString() })
-    const { acts, landed } = moving(doc, campaign)
-    await moveNote(acts, { projectId: 'eid' })
+    const { move, landed } = moving(doc, campaign)
+    await move('eid')
     const stages = formatFor('format.x-post').stages!
     expect(landed().episodeStage).toBe(stages.find(({ out }) => out)!.id)
     expect(dayOf(landed())).toBe('2026-12-26')

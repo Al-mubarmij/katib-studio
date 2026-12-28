@@ -72,6 +72,7 @@ const THE_READERS_FIELDS: Record<string, string> = {
   'pages/editor/find/FindView.tsx': 'the words to find, and where to look',
   'pages/editor/notes/MoveWindow.tsx': 'where the writer’s own page goes, in a window its command opens',
   'pages/editor/notes/NotebookSidebar.tsx': 'the words to search for',
+  'pages/editor/oldLines/Lines.tsx': 'the words to search for',
   'pages/editor/podcast/EpisodesView.tsx': 'which season and stage to see',
   'pages/editor/publish/PublishView.tsx': 'what goes in the folder this person downloads',
   'pages/editor/publish/SendPageWindow.tsx': 'the page this person sends',

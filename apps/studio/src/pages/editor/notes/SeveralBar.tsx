@@ -1,0 +1,100 @@
+/**
+ * WHAT IS DONE WITH THE NOTES CHOSEN, at the foot of their list (ADR 0262, drawing 10): Merge, Move and
+ * Trash. The same three are in the menu of a row that is one of them.
+ *
+ * Precedent: `reference/patterns/several-rows-chosen.md`.
+ */
+import { lazy, Suspense, useId, useRef, useState, type ReactNode } from 'react'
+import { useStudio } from '@/features/session/StudioProvider'
+import { partNotLoaded } from '@/features/session/notice'
+import { sayDimmedReason } from '@/shared/dimmedReason'
+import { useStudioStorage } from '@/shared/persistence/studioStorage'
+import { Tooltip } from '@/shared/Tooltip'
+import type { MenuBarItem } from '../MenuBar'
+import type { Choosing } from './useChoosing'
+
+const MoveWindow = lazy(() => import('./MoveWindow'))
+
+export interface SeveralAct {
+  id: string
+  label: string
+  /** Why not yet, or null. */
+  why: string | null
+  run: () => void
+}
+
+/** The acts on the notes chosen, and the window one of them asks its question in. `out` is the list of
+ *  what went out, which stays as it went. */
+export function useSeveral(choosing: Choosing, out: boolean): { acts: SeveralAct[]; asking: ReactNode } {
+  const studio = useStudio()
+  const storage = useStudioStorage()
+  const latest = useRef(studio)
+  latest.current = studio
+  const [moving, setMoving] = useState<readonly string[] | null>(null)
+  const { ids, end } = choosing
+  const now = () => latest.current
+  const run = (act: () => Promise<void>) => {
+    end()
+    void act().catch(() => now().showNotice(partNotLoaded()))
+  }
+  const none = ids.length === 0 ? 'No note is selected.' : null
+  return {
+    acts: [
+      ...(out
+        ? []
+        : [{ id: 'merge', label: 'Merge', why: ids.length < 2 ? 'Select two notes or more.' : null, run: () => run(async () => (await import('./several')).mergeNotes(now, ids)) }]),
+      { id: 'move', label: 'Move', why: none, run: () => setMoving(ids) },
+      { id: 'trash', label: 'Trash', why: none, run: () => run(async () => (await import('./several')).trashNotes(now, ids)) },
+    ],
+    asking: moving ? (
+      <Suspense fallback={null}>
+        <MoveWindow onClose={() => setMoving(null)} onMove={(to) => run(async () => (await import('./moveNote')).moveNotes(now, storage, moving, to))} />
+      </Suspense>
+    ) : null,
+  }
+}
+
+export const severalRows = (acts: readonly SeveralAct[]): MenuBarItem[] =>
+  acts.map(({ id, label, why, run }) => ({ kind: 'action', id: `notes-${id}`, label, disabled: why !== null, ...(why !== null && { disabledReason: why }), run }))
+
+/** `icons`, by an act's id, on a phone, whose bar has one over each word. */
+export function SeveralBar({ acts, icons }: { acts: readonly SeveralAct[]; icons?: Readonly<Record<string, ReactNode>> }) {
+  return (
+    <div className={icons ? 'nb-several nb-several--phone' : 'nb-several'} role="group" aria-label="Selected notes">
+      {acts.map((act) => (
+        <Act key={act.id} act={act} icon={icons?.[act.id]} />
+      ))}
+    </div>
+  )
+}
+
+function Act({ act: { label, why, run }, icon }: { act: SeveralAct; icon?: ReactNode }) {
+  const reason = useId()
+  const button = (
+    <button
+      type="button"
+      className={icon ? 'nb-several__act' : 'ed-control'}
+      aria-disabled={why !== null || undefined}
+      aria-describedby={why === null ? undefined : reason}
+      onClick={() => (why === null ? run() : sayDimmedReason(why))}
+    >
+      {icon}
+      {label}
+    </button>
+  )
+  return (
+    <>
+      {why === null || icon ? button : <Tooltip label={why}>{button}</Tooltip>}
+      {why === null ? null : (
+        <span id={reason} className="w-visually-hidden">
+          {why}
+        </span>
+      )}
+    </>
+  )
+}
+
+/** The mark a row is chosen by: empty, or the number it is. */
+export function Mark({ at }: { at: number | undefined }) {
+  return <span className={at === undefined ? 'nb-mark' : 'nb-mark is-on'}>{at}</span>
+}

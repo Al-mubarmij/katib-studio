@@ -554,8 +554,9 @@ export interface StudioValue {
   openDocument: (id: string) => Promise<void>
   /** Move a document and its owned working state to durable Trash. */
   requestDeleteDocument: (id: string) => void
-  /** The same durable Trash transition used by menus and keyboard commands. */
-  deleteDocument: (id: string) => Promise<void>
+  /** The same durable Trash transition used by menus and keyboard commands, of one or of several of a
+   *  project's. `said` is what is told in place of its own notice, with the way to bring them all back. */
+  deleteDocument: (which: string | readonly string[], said?: (undo: () => Promise<void>) => Notice | null) => Promise<void>
   restoreDocument: (id: string) => Promise<void>
   /**
    * The documents deleted from this project, for File ▸ Show deleted documents (S-12,
@@ -564,7 +565,7 @@ export interface StudioValue {
    */
   deletedDocumentsOf: (projectId: string) => DeletedDocument[]
   /** Puts a deleted document back in its project: through the server for a shared one. */
-  restoreDeletedDocument: (id: string) => Promise<void>
+  restoreDeletedDocument: (which: string | readonly string[], quiet?: boolean) => Promise<void>
   /** Permanently erase a record that is already inside Trash. */
   eraseDocumentPermanently: (id: string) => void
   renameDocument: (id: string, title: string) => Promise<void>
@@ -3460,30 +3461,29 @@ export function StudioProvider({
     void refreshLibrary()
   }, [closeActive, refreshLibrary, protectVisibleWork, saveOnTheWayOut, leavePage])
 
-  // A document deleted inside a shared project (S-12) goes back through the server; the others
-  // from the writer's own Trash.
-  const restoreSharedRef = useRef<(id: string) => Promise<void>>(() => Promise.resolve())
-
   // Ordinary Delete moves a complete working record to durable Trash. It never erases. A
   // document inside a shared project leaves the project for everyone and stays on the server,
   // for any editor to restore (S-12, `restoring-a-deleted-page-inside-a-shared-item.md`); it
   // never goes to the deleter's own Trash.
   const deleteDocument = useCallback(
-    async (id: string) => {
+    async (which: string | readonly string[], said?: (undo: () => Promise<void>) => Notice | null) => {
+      const ids = typeof which === 'string' ? [which] : which
       if (!protectVisibleWork('move this document to Trash')) return
       try {
         const active = activeDocRef.current
-        if (active?.id === id && id === untouchedRef.current) return closeActive()
-        const document = active?.id === id ? active : await repository.get(id)
-        if (!document) {
+        if (active && ids.includes(active.id) && active.id === untouchedRef.current) return closeActive()
+        const moving = await Promise.all(ids.map(async (id) => (active?.id === id ? active : repository.get(id))))
+        const document = moving[0]
+        if (!document || moving.includes(undefined)) {
           setNotice(errorNotice('Sorry, that document could not be moved to Trash. Your work was kept.'))
           return
         }
-        const wasOpen = activeDocRef.current?.id === id
+        const wasOpen = ids.includes(activeDocRef.current?.id ?? '')
         const from = projectIdOf(document)
-        const shared = live.saveState(id) !== null
-        if (shared) await repository.delete(id)
-        else await moveToTrash(document, repository, nowIso())
+        for (const one of moving as StudioDocument[]) {
+          if (live.saveState(one.id) !== null) await repository.delete(one.id)
+          else await moveToTrash(one, repository, nowIso())
+        }
         /**
          * STAY IN THE PROJECT (acceptance walkthrough, 2026-08-20). Deleting the open
          * document used to eject the writer to the front door even when the project
@@ -3502,7 +3502,7 @@ export function StudioProvider({
         if (wasOpen) {
           // The Notebook's stand by day: the last written in is next, and a phone goes back to the list.
           const home = projectsRef.current.some((project) => project.id === from && isHomeProject(project))
-          const next = home ? (phoneRef.current ? undefined : documentsRef.current.find((one) => one.id !== id && !one.publishedAt && projectIdOf(one) === from)) : documentsInProjectOrder(from, id)[0]
+          const next = home ? (phoneRef.current ? undefined : documentsRef.current.find((one) => !ids.includes(one.id) && !one.publishedAt && projectIdOf(one) === from)) : documentsInProjectOrder(from, ids[0]).find((one) => !ids.includes(one.id))
           if (!next) closeActive()
           else {
             activeDocRef.current = null
@@ -3517,12 +3517,13 @@ export function StudioProvider({
         // to exactly this notice piling up behind others. The Undo it offers is not
         // lost when it fades — it stays PERMANENTLY available from the Trash view
         // itself, so nothing here is a one-shot chance the writer could miss.
+        const undo = () => restoreRef.current(ids, said !== undefined)
         const moved: Notice = {
           kind: 'info',
           text: `Moved "${isolateNoticeText(document.title)}" to Trash`,
-          action: { label: 'Undo', run: () => void (shared ? restoreSharedRef.current(id) : restoreDocumentRef.current(id)) },
+          action: { label: 'Undo', run: () => void undo() },
         }
-        setNotice(moved)
+        setNotice(said ? said(undo) : moved)
       } catch {
         setNotice(errorNotice('Sorry, that document could not be moved to Trash. Your work was kept.'))
       }
@@ -3542,18 +3543,17 @@ export function StudioProvider({
       markDirty,
     ],
   )
-  const restoreDocumentRef = useRef<(id: string) => Promise<void>>(() => Promise.resolve())
-  const restoreDocument = useCallback(async (id: string) => {
+  const restoreRef = useRef<(ids: readonly string[], quiet?: boolean) => Promise<void>>(() => Promise.resolve())
+  const restoreDocument = useCallback(async (which: string | readonly string[], quiet = false) => {
     try {
-      await restoreFromTrash(id, repository)
+      for (const id of typeof which === 'string' ? [which] : which) await restoreFromTrash(id, repository)
       await refreshLibrary()
       await refreshProjects()
-      setNotice(infoNotice('Restored from Trash.'))
+      if (!quiet) setNotice(infoNotice('Restored from Trash.'))
     } catch {
       setNotice(errorNotice('Sorry, that document could not be restored. It remains in Trash.'))
     }
   }, [repository, refreshLibrary, refreshProjects, restoreFromTrash])
-  useEffect(() => { restoreDocumentRef.current = restoreDocument }, [restoreDocument])
 
   // Read from where they are kept each time it is asked, never from a list read before: the
   // window reads it again whenever that changes (`useDeletedDocuments`).
@@ -3572,23 +3572,26 @@ export function StudioProvider({
   )
   // A refusal (the person's role) is said by the live door's own refusal notice.
   const restoreSharedDocument = useCallback(
-    async (id: string) => {
-      if (!live.restoreDocument(id)) return
+    async (ids: readonly string[]) => {
+      if (ids.map((id) => live.restoreDocument(id)).includes(false)) return
       await refreshLibrary()
       await refreshProjects()
     },
     [live, refreshLibrary, refreshProjects],
   )
-  useEffect(() => {
-    restoreSharedRef.current = restoreSharedDocument
-  }, [restoreSharedDocument])
+  // A document deleted inside a shared project (S-12) goes back through the server; the others
+  // from the writer's own Trash.
   const restoreDeletedDocument = useCallback(
-    async (id: string) => {
-      if (live.saveState(id) !== null || trashedDocuments.every((summary) => summary.id !== id)) await restoreSharedDocument(id)
-      else await restoreDocument(id)
+    async (which: string | readonly string[], quiet = false) => {
+      const mine = new Set(trashSummaries().map((summary) => summary.id))
+      const [own, shared]: [string[], string[]] = [[], []]
+      for (const id of typeof which === 'string' ? [which] : which) (live.saveState(id) === null && mine.has(id) ? own : shared).push(id)
+      if (shared.length > 0) await restoreSharedDocument(shared)
+      if (own.length > 0) await restoreDocument(own, quiet)
     },
-    [live, trashedDocuments, restoreSharedDocument, restoreDocument],
+    [live, trashSummaries, restoreSharedDocument, restoreDocument],
   )
+  useEffect(() => { restoreRef.current = restoreDeletedDocument }, [restoreDeletedDocument])
 
   // Delete forever, from the Trash (S-12, `deleting-a-shared-item.md`): the row goes, and nothing
   // is said, as the record says nothing.

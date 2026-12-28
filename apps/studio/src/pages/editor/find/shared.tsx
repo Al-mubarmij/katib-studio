@@ -1,32 +1,14 @@
 /**
  * What the desk's list and a phone's screen both hold of Find in project: each way a number is written,
- * the rows drawn as the writer goes down, and the list to send of what is made again.
+ * and the list to send of what is made again.
  *
  * Precedent: `reference/patterns/words-found-across-the-project.md`.
  */
-import { useState } from 'react'
 import { Bidi, autoDir } from '@katib/ui'
 import { errorNotice, infoNotice } from '@/features/session/notice'
 import { useStudio } from '@/features/session/StudioProvider'
 import { useWrites } from '@/shared/projectLimit'
 import type { Find } from './useFind'
-
-/** How many rows are drawn before the writer goes further down. */
-const DRAWN = 150
-
-/** The rows are drawn some at a time, more as the foot of the list comes near. */
-export function useDrawn(typed: string): [number, (foot: HTMLElement | null) => (() => void) | undefined] {
-  const [drawn, setDrawn] = useState({ typed, rows: DRAWN })
-  const rows = drawn.typed === typed ? drawn.rows : DRAWN
-  const [watch] = useState(() => (foot: HTMLElement | null) => {
-    if (!foot) return undefined
-    const seen = new IntersectionObserver(([entry]) => entry!.isIntersecting && setDrawn((now) => ({ ...now, rows: now.rows + DRAWN })), { rootMargin: '600px' })
-    seen.observe(foot)
-    return () => seen.disconnect()
-  })
-  if (drawn.typed !== typed) setDrawn({ typed, rows: DRAWN })
-  return [rows, watch]
-}
 
 /** Each way the number is written, and what it becomes. */
 export function Writings({ find }: { find: Find }) {

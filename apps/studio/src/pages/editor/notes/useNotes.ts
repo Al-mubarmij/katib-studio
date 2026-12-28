@@ -54,8 +54,3 @@ export function useNotes(): { notes: readonly NoteRow[]; published: readonly Not
   }, [lists, openId, title])
   return { notes, published, openId }
 }
-
-/** What a note with nothing in it is called, as Apple Notes calls one. */
-export const NEW_NOTE = 'New note'
-/** The list of what went out. */
-export const PUBLISHED = 'Published'

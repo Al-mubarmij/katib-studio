@@ -10,8 +10,7 @@ import { useStudio } from '@/features/session/StudioProvider'
 import { OptionList } from '@/shared/phone/controls'
 import { StudioWindow } from '@/shared/StudioWindow'
 import { useCompactShell } from '@/shared/useCompactShell'
-import type { TypeActs } from '../typeParts'
-import { moveNote, projectsFor } from './moveNote'
+import { projectsFor } from './moveNote'
 import { newProjects } from './noteActs'
 import '../../library/newProjectWindow.css'
 
@@ -19,7 +18,7 @@ const TITLE = 'Move to a project'
 /** Before the id of a kind of project, which is not one there is. */
 const NEW = 'new:'
 
-export default function MoveWindow({ acts }: { acts: TypeActs }) {
+export default function MoveWindow({ onClose: close, onMove }: { onClose: () => void; onMove: (to: { projectId: string } | { typeId: string }) => void }) {
   const phone = useCompactShell()
   const studio = useStudio()
   const [groups] = useState(() =>
@@ -30,11 +29,10 @@ export default function MoveWindow({ acts }: { acts: TypeActs }) {
   )
   const [chosen, setChosen] = useState(groups[0]?.choices[0]?.id ?? '')
   const [moving, setMoving] = useState(false)
-  const close = () => acts.showOver(null)
   const move = (id = chosen) => {
     setMoving(true)
     close()
-    void moveNote(acts, id.startsWith(NEW) ? { typeId: id.slice(NEW.length) } : { projectId: id })
+    onMove(id.startsWith(NEW) ? { typeId: id.slice(NEW.length) } : { projectId: id })
   }
   const onKeyDown = (id: string) => (event: KeyboardEvent) => {
     if (event.key !== 'Enter') return

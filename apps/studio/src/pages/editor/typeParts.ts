@@ -11,7 +11,8 @@
  *
  * ANSWERS TO A PAGE are not one type's, so they join whatever parts the open type has, once there
  * is something to answer (`answers/answerParts.ts`, ADR 0259 point 3; `EditorPage` fetches them). So
- * does Catch up, with them (`catchUp/catchUpParts.tsx`, point 7), and Find in project, on its first press (`find/findParts.ts`, ADR 0258 point 13).
+ * does Catch up, with them (`catchUp/catchUpParts.tsx`, point 7), and Find in project, on its first press (`find/findParts.ts`, ADR 0258 point 13), and the search of all
+ * the writing beside a page (`oldLines/lineParts.tsx`, ADR 0262 point 6).
  *
  * A part is given what a phone's screens are given, so each holds its own phone form.
  */
@@ -234,6 +235,9 @@ export interface TypeParts {
   /** What stands in the sidebar in place of the project's own name and tree (`NavigatorDock`), for a
    *  type whose pages are too many and too small for a tree. */
   Sidebar?: ComponentType
+  /** What takes the Inspector's place beside the page while it is up (`oldLines/`); `over` where the
+   *  Inspector's place is a sheet over the page. */
+  Dock?: ComponentType<{ onClose: () => void; over: boolean }>
   /** At the end of the project bar, at the desk: the acts on the open page that are the type's own. */
   Bar?: ComponentType
   /** What the project tree says beside a part of the show's pages, by the part's id. Drawn nowhere. */

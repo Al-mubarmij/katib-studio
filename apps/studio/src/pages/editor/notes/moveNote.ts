@@ -1,6 +1,7 @@
 /**
- * A PAGE OF THE NOTEBOOK INTO A PROJECT (ADR 0262): one the writer has, or a new one whose first page it
- * is. It goes whole and as it is, with its comments, and keeps the name it had, for its writer to change.
+ * PAGES OF THE NOTEBOOK INTO A PROJECT (ADR 0262): one the writer has, or a new one whose first page is
+ * the first of them. Each goes whole and as it is, with its comments, and keeps the name it had, for its
+ * writer to change.
  *
  * THE SAME PAGE where both are this browser's, so its versions, its Cuts and its takes are with it. On an
  * account a page belongs to one project for good, so there a copy goes and the page it was made from goes
@@ -9,9 +10,10 @@
 import { duplicateDocument, isHomeProject, projectIdOf, projectTypeIdOf, type Project, type StudioDocument } from '@katib/core'
 import { setDay, setPostStage, todayIn } from '@katib/core/posts'
 import { fetchTypeData, findFormat, projectTypeFor } from '@katib/packs'
-import { infoNotice, partNotLoaded } from '@/features/session/notice'
+import { errorNotice, infoNotice, partNotLoaded } from '@/features/session/notice'
 import type { useStudio } from '@/features/session/StudioProvider'
-import type { TypeActs } from '../typeParts'
+import type { StudioStorage } from '@/shared/persistence/studioStorage'
+import { pagesOf } from './several'
 
 type Studio = ReturnType<typeof useStudio>
 
@@ -26,31 +28,42 @@ function atItsStage({ publishedAt, ...doc }: StudioDocument): StudioDocument {
 }
 
 /** `to` is a project of the writer's, or a new one's type. */
-export async function moveNote(acts: TypeActs, to: { projectId: string } | { typeId: string }): Promise<void> {
-  const from = acts.studio()
-  const id = from.activeDocument?.id
-  const home = from.activeProject
-  if (!id || !home) return
-  const target = 'projectId' in to ? from.projects.find((project) => project.id === to.projectId) : undefined
-  try {
-    await fetchTypeData(['typeId' in to ? to.typeId : target && projectTypeIdOf(target)])
-  } catch {
-    return from.showNotice(partNotLoaded())
-  }
+export async function moveNotes(studio: () => Studio, storage: Pick<StudioStorage, 'documents' | 'projects'>, ids: readonly string[], to: { projectId: string } | { typeId: string }): Promise<void> {
+  const { projects, createDocument, createProjectOfType, changeDocument, deleteDocument, showNotice } = studio()
+  const target = 'projectId' in to ? projects.find((project) => project.id === to.projectId) : undefined
   // What waits to be written is written under the project it is still in.
-  if (from.dirty) await from.save()
-  const doc = acts.studio().activeDocument
-  if (!doc || doc.id !== id) return
-  const same = home.sharedId === undefined && target?.sharedId === undefined
-  const shape = (made: StudioDocument): StudioDocument => {
-    if (same) return atItsStage({ ...doc, projectId: projectIdOf(made) })
-    const { ancestry: _copied, ...copy } = duplicateDocument(doc, { id: made.id, now: made.createdAt, sectionId: () => crypto.randomUUID() })
-    return atItsStage({ ...copy, title: doc.title, createdAt: doc.createdAt, projectId: projectIdOf(made), ...(doc.publishedAt && { publishedAt: doc.publishedAt }) })
+  const pages = await pagesOf(studio, ids)
+  const [first, ...rest] = pages
+  if (!first) return
+  try {
+    await fetchTypeData(['typeId' in to ? to.typeId : target && projectTypeIdOf(target), ...pages.map(({ formatId }) => formatId)])
+  } catch {
+    return showNotice(partNotLoaded())
   }
-  if ('typeId' in to) await from.createProjectOfType(to.typeId, undefined, { formatId: doc.formatId, shape })
-  else await from.createDocument(doc.formatId, to.projectId, doc.title, shape)
-  const now = acts.studio()
-  if (!now.activeProject || isHomeProject(now.activeProject)) return
-  if (!same) await now.deleteDocument(id)
-  now.showNotice(infoNotice(`Moved to ${now.activeProject.title}`))
+  const same = (doc: StudioDocument) => projects.find((project) => project.id === projectIdOf(doc))?.sharedId === undefined && target?.sharedId === undefined
+  const filed = (doc: StudioDocument, projectId: string, now: string, id: string = crypto.randomUUID()): StudioDocument => {
+    if (same(doc)) return atItsStage({ ...doc, projectId })
+    const { ancestry: _copied, ...copy } = duplicateDocument(doc, { id, now, sectionId: () => crypto.randomUUID() })
+    return atItsStage({ ...copy, title: doc.title, createdAt: doc.createdAt, projectId, ...(doc.publishedAt && { publishedAt: doc.publishedAt }) })
+  }
+  const openId = studio().activeDocument?.id
+  const copied = pages.filter((doc) => !same(doc)).map(({ id }) => id)
+  let landed: StudioDocument | null = null
+  /** The first is the page that opens, and the others are in the project before it does. */
+  const shape = async (made: StudioDocument): Promise<StudioDocument> => {
+    const projectId = projectIdOf(made)
+    for (const doc of rest) {
+      if (!same(doc) || doc.id === openId) await storage.documents.save(filed(doc, projectId, made.createdAt))
+      else if (!(await changeDocument(doc.id, (now) => filed(now, projectId, made.createdAt)))) throw new Error('A page could not be moved')
+    }
+    return (landed = filed(first, projectId, made.createdAt, made.id))
+  }
+  if ('typeId' in to) await createProjectOfType(to.typeId, undefined, { formatId: first.formatId, shape })
+  else await createDocument(first.formatId, to.projectId, first.title, shape)
+  const page = landed as StudioDocument | null
+  if (!page || projectIdOf((await storage.documents.get(page.id)) ?? first) !== projectIdOf(page)) return
+  if (copied.length > 0) await deleteDocument(copied, () => null)
+  const title = target?.title ?? (await storage.projects.list()).find(({ id }) => id === projectIdOf(page))?.title
+  if (title === undefined) return showNotice(errorNotice('Sorry, that could not be changed.'))
+  showNotice(infoNotice(pages.length === 1 ? `Moved to ${title}` : `Moved ${pages.length} notes to ${title}`))
 }

@@ -7,6 +7,7 @@ _A pattern record (ADR 0237), written from `TEMPLATE.md` for the Notebook (ADR 0
   - Apple Notes on iPhone, https://support.apple.com/guide/iphone/create-and-format-notes-iph1ac0b3a2/ios : one button starts a note, and the note's first line becomes its title. https://support.apple.com/guide/iphone/delete-and-recover-notes-iph904eee369/ios : a note is deleted by a swipe on its row or by holding it, and can be recovered.
   - Apple Notes on a Mac, https://support.apple.com/guide/notes/get-started-apd441e46563/4.13/mac/27 : the list of notes stands beside the note, with New note and the search in its toolbar. The list under Today and Yesterday is what the app itself shows; the guide's page does not picture it.
   - Drafts, https://docs.getdrafts.com/docs/editor/new-drafts-and-pinning.html : the app opens on an empty draft ready to be written in. https://docs.getdrafts.com/docs/drafts/listoptions.html : a row shows the draft's title and its date.
+  - Obsidian, https://obsidian.md/help/plugins/random-note : a command of its own opens a note at random.
   - Bear was looked for and its help pages did not open; nothing here comes from it.
   - Where they differ, this record follows Apple Notes: a list and a page, and a new note from one button. It opens on what the writer was last in, as Notes does, and not on a new page each time, as Drafts does.
 - **Date:** 2026-12-28
@@ -25,6 +26,7 @@ _A pattern record (ADR 0237), written from `TEMPLATE.md` for the Notebook (ADR 0
 | 8 | text | [when it was last written in] | Under the first line. |
 | 9 | text | New Note | The name of a note with nothing in it. |
 | 10 | menu item | Delete | Held row, right click or swipe: to Recently Deleted. |
+| 11 | menu item | Open random note | One of the notes, at random. |
 
 ## Steps
 
@@ -51,3 +53,6 @@ _A pattern record (ADR 0237), written from `TEMPLATE.md` for the Notebook (ADR 0
 | 1 | Back to the notes | The arrow over that list, read out. | WCAG 2.4.6 |
 | 10 | Move to trash | The studio's word for this act. | ADR 0237 |
 | 10 | Note | The menu's name, read out. | WCAG 2.4.6 |
+| 11 | Open an old note | One of another day, not out, not the one open nor one open a moment ago. | ADR 0262 point 6 |
+| 11 | There is no other note yet. | Why it is greyed. | ADR 0237 |
+| 1 | Notebook | The name of the list's menu, read out; its rows are in `several-rows-chosen.md` too. | WCAG 2.4.6 |
