@@ -157,5 +157,8 @@ export async function shot(page: Page, name: string, themes: readonly string[] =
     await page.waitForTimeout(250)
     await page.screenshot({ path: new URL(`${test.info().project.name}-${name}-${theme}.png`, SHOTS).pathname })
   }
-  if (kept) await root.evaluate((element, value) => { (element as HTMLElement).dataset.theme = value }, kept)
+  if (!kept) return
+  await root.evaluate((element, value) => { (element as HTMLElement).dataset.theme = value }, kept)
+  // The colours fade back too, and a contrast read in the middle of the fade is not the page's.
+  await page.waitForTimeout(250)
 }
