@@ -390,7 +390,7 @@ function CardWords({ post }: { post: Post }) {
       <span className="w-meta cal-card__line" dir="ltr">
         {post.place}
       </span>
-      {post.idea !== null || approved || post.unsaved ? (
+      {post.idea !== null || approved || post.stage.out || post.unsaved ? (
         <span className="w-meta cal-card__line cal-card__last">
           {post.idea !== null ? (
             <span className="cal-card__idea" {...autoDir(post.idea)}>
@@ -398,6 +398,7 @@ function CardWords({ post }: { post: Post }) {
             </span>
           ) : null}
           {post.unsaved ? <span className="cal-card__fact">Unsaved</span> : null}
+          {post.stage.out ? <span className="cal-card__fact">{post.stage.label}</span> : null}
           {approved ? (
             <span className="cal-card__fact" role="img" aria-label={post.stage.label}>
               <CheckIcon size={12} />

@@ -561,6 +561,8 @@ export interface StudioValue {
    * when it could not be, for the control to say beside itself.
    */
   changeDocument: (id: string, change: (doc: StudioDocument) => StudioDocument, coalesceKey?: string) => Promise<boolean>
+  /** A version of a document as it is given, under a name. */
+  keepVersion: (doc: StudioDocument, label: string) => void
   /** One act on several pages of the project and its Brief at once: one Undo takes it back (`pagesAct.ts`). */
   actOnPages: (changes: readonly PageChange[], turned?: (stands: boolean) => void) => Promise<PagesActed>
   /** Move a document to where another stands in the project's order, one step of Undo. */
@@ -4468,6 +4470,7 @@ export function StudioProvider({
     },
     [changeClosed, applyEdit],
   )
+  const keepVersion = useCallback((doc: StudioDocument, label: string) => appendVersion(makeVersion(doc, nowIso(), label)), [appendVersion])
   const moveDocument = useCallback((id: string, toId: string) => changeProject((project) => reorderProjectDocuments(project, id, toId)), [changeProject])
   const setSequenceStep = useCallback(
     async (id: string, patch: { gapDays?: number | null; reason?: string | null }) => {
@@ -6750,6 +6753,7 @@ export function StudioProvider({
     renameDocument,
     setSequenceStep,
     changeDocument,
+    keepVersion,
     actOnPages,
     moveDocument,
     searchLibrary,

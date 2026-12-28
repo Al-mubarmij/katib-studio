@@ -14,6 +14,7 @@ import {
   parseCreatePageRequest,
   parseNewAnswerRequest,
   parseNewCommentRequest,
+  parseUpdatePageRequest,
   type PageComment,
 } from '@katib/core/handoffPage'
 import type { PagesCore } from './pagesCore'
@@ -34,6 +35,8 @@ export interface RewritePageInput {
   privacyUrl: string
   /** The page's own language, which the lines above it are in. */
   lang: string
+  /** When these words were kept: a page that is open asks whether there are newer ones. */
+  writtenAtIso: string
 }
 
 export interface PagesRouteDeps {
@@ -86,7 +89,7 @@ function corsHeadersFor(origin: string | null, allowedOrigins: string[]): Record
   if (!origin || !allowedOrigins.includes(origin)) return {}
   return {
     'Access-Control-Allow-Origin': origin,
-    'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
+    'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type, Authorization',
     Vary: 'Origin',
   }
@@ -189,6 +192,13 @@ async function handleApiRequest(request: Request, url: URL, deps: PagesRouteDeps
       if (!outcome.ok) return jsonResponse({ error: outcome.reason }, outcome.reason === 'not-found' ? 404 : 401, cors)
       return jsonResponse(outcome.state, 200, cors)
     }
+    if (request.method === 'PUT') {
+      const parsed = parseUpdatePageRequest(await readJson(request))
+      if (!parsed) return jsonResponse({ error: 'invalid-request' }, 400, cors)
+      const outcome = await deps.core.updatePage(byIdMatch[1]!, ownerKey, parsed.html, await ipHashFor(request))
+      if (!outcome.ok) return jsonResponse({ error: outcome.reason }, { 'not-found': 404, unauthorized: 401, gone: 410, 'rate-limited': 429 }[outcome.reason], cors)
+      return jsonResponse({ writtenAt: outcome.writtenAt }, 200, cors)
+    }
     if (request.method === 'DELETE') {
       const outcome = await deps.core.deleteEverything(byIdMatch[1]!, ownerKey)
       if (!outcome.ok) return jsonResponse({ error: outcome.reason }, outcome.reason === 'not-found' ? 404 : 401, cors)
@@ -237,7 +247,7 @@ async function handlePublicRequest(request: Request, url: URL, deps: PagesRouteD
     if (request.method === 'GET') {
       const outcome = await deps.core.listShownAnswers(token)
       if (!outcome.ok) return jsonResponse({ error: outcome.reason }, statusFor(outcome.reason))
-      return jsonResponse({ answers: outcome.answers }, 200)
+      return jsonResponse({ answers: outcome.answers, writtenAt: outcome.writtenAt }, 200)
     }
     if (request.method === 'POST') {
       const parsed = parseNewAnswerRequest(await readJson(request))
@@ -253,7 +263,7 @@ async function handlePublicRequest(request: Request, url: URL, deps: PagesRouteD
   if (pageMatch) {
     if (request.method !== 'GET') return new Response('Method not allowed', { status: 405 })
     const token = pageMatch[1]!
-    const outcome = await deps.core.servePage(token)
+    const outcome = await deps.core.servePage(token, url.searchParams.has('again'))
     if (!outcome.ok) {
       return new Response(buildGoneHtml(outcome.reason), { status: statusFor(outcome.reason), headers: gonePageHeaders() })
     }
@@ -263,6 +273,7 @@ async function handlePublicRequest(request: Request, url: URL, deps: PagesRouteD
       expiresAtIso: toIso(outcome.page.expiresAt),
       privacyUrl: deps.privacyUrl,
       lang: outcome.page.lang,
+      writtenAtIso: toIso(outcome.writtenAt),
     })
   }
 

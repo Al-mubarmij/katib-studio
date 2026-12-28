@@ -15,7 +15,7 @@ import { placeOf } from '@katib/packs/posts'
 import type { WordTable } from '@/shared/exportDocx'
 import { asItGoesOut } from './asPasted'
 import { secondsShown, startShown } from './filmRows'
-import { countedInArabic, sheetNumerals } from './slidesFile'
+import { countedInArabic, sheetNumerals } from './sheetWords'
 
 export const FILMS = ['publish.campaign.films-html', 'publish.campaign.films-docx'] as const
 

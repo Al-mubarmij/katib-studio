@@ -3438,7 +3438,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   const join = (one: (parts: TypeParts | null) => TypeParts) => setJoined((now) => (now.includes(one) ? now : [...now, one]))
   // Answers to a page (`answers/`), once a project has somebody to give one, or one has come.
   const answered =
-    over !== null || studio.liveRole !== null || activeDocument?.comments?.some(({ verdict }) => verdict) || viewState.get('katib.sentPages.v1')?.includes('"asks":') === true
+    over !== null || studio.liveRole !== null || activeDocument?.comments?.some(({ verdict }) => verdict) || /"(asks|sheet)":/.test(viewState.get('katib.sentPages.v1') ?? '')
   useEffect(() => {
     if (answered) onDemand(() => import('./answers/answerParts'), (acts) => join(acts.withAnswers))
   }, [answered, onDemand])

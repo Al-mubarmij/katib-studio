@@ -55,6 +55,10 @@ export const CAMPAIGN_PUBLISH_RECIPE_VOCAB_AR: PublishRecipeVocabOverlay = {
       label: 'الأفلام للتصوير',
       note: 'كل فيلم وكل يوم قصص في صفحة: متى تبدأ كل لقطة، وما يُرى فيها، والنص الظاهر على الشاشة، وما يُقال بخط كبير.',
     },
+    posting: {
+      label: 'المنشورات للنشر',
+      note: 'المنشورات بيومها وساعتها، لمن ينشرها من هاتفه: لكل نص زر نسخ.',
+    },
     brief: {
       label: 'الموجز',
       // The campaign brief's own six lines, in the same shape the video brief's note takes.
@@ -118,6 +122,7 @@ export const CAMPAIGN_PUBLISH_RECIPE_VOCAB_AR: PublishRecipeVocabOverlay = {
       'publish.campaign.slides-docx': 'الشرائح-للمصمم',
       'publish.campaign.films-html': 'الأفلام-للتصوير',
       'publish.campaign.films-docx': 'الأفلام-للتصوير',
+      'publish.campaign.posts-html': 'المنشورات-للنشر',
     },
   },
 }

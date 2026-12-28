@@ -7,7 +7,7 @@
  * Precedent: `reference/patterns/an-approval.md`: choosing what goes in one link is Frame.io's Share,
  * whose list has a tick to each asset. The form under it is `SendPageWindow.tsx`'s own.
  */
-import { useEffect, useState } from 'react'
+import { Suspense, useEffect, useId, useRef, useState } from 'react'
 import { documentIsPredominantlyArabic, writtenSections, type StudioDocument } from '@katib/core'
 import { HANDOFF_PAGE_LIMITS } from '@katib/core/handoffPage'
 import { asksOf, pagesTogetherHtml, type PagesTogether } from '@katib/core/pagesTogether'
@@ -16,6 +16,7 @@ import { formatFor } from '@katib/packs'
 import { Bidi } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { SendPageWindow, type PageToSend } from '../publish/SendPageWindow'
+import { useType, type OwnPage, type OwnStanding } from '../typeParts'
 import { pictureOf } from './answering'
 import { pictureAddress } from './pictureAddress'
 import './answers.css'
@@ -25,8 +26,20 @@ const NOT_READ = 'One of the pictures could not be read.'
 
 const picturesOf = (doc: StudioDocument) => (doc.materials ?? []).filter(({ id }) => pictureOf(doc, id))
 
-export default function SendPages({ onClose }: { onClose: () => void }) {
-  const { activeDocument, activeProject, projectLanguage, liveMe, loadTheJob, materialSeam } = useStudio()
+/** `own` is the page the open type makes to send (`TypeParts.sends`), beside one to approve. */
+export default function SendPages({ own: ownFirst, onClose }: { own: boolean; onClose: () => void }) {
+  const type = useType()
+  const sends = type?.parts.sends
+  const [kind, setKind] = useState<'approve' | 'own'>(sends && (ownFirst || type.acts.view === sends.view) ? 'own' : 'approve')
+  const ownPage = useRef<OwnPage>(null)
+  const [standing, setStanding] = useState<OwnStanding>({ ready: false, changed: () => undefined })
+  const kindId = useId()
+  const studio = useStudio()
+  const latest = useRef(studio)
+  useEffect(() => {
+    latest.current = studio
+  })
+  const { activeDocument, activeProject, projectLanguage, liveMe, loadTheJob, materialSeam } = studio
   const openId = activeDocument?.id ?? ''
   const [job, setJob] = useState<readonly StudioDocument[]>(activeDocument ? [activeDocument] : [])
   const [chosen, setChosen] = useState<ReadonlySet<string>>(() => new Set(activeDocument && writtenSections(activeDocument).length > 0 ? [openId] : []))
@@ -68,8 +81,37 @@ export default function SendPages({ onClose }: { onClose: () => void }) {
     return new TextEncoder().encode(html).length > HANDOFF_PAGE_LIMITS.htmlBytes ? TOO_LONG : { html, lang: language.code, dir: language.dir, asks }
   }
 
+  const choice = sends ? (
+    <>
+      <label className="w-label" htmlFor={kindId}>
+        Page
+      </label>
+      <select id={kindId} className="ed-input ed-input--well" value={kind} onChange={(event) => setKind(event.target.value as typeof kind)}>
+        <option value="approve">To approve</option>
+        <option value="own">{sends.label}</option>
+      </select>
+    </>
+  ) : null
+  if (sends && kind === 'own')
+    return (
+      <SendPageWindow
+        open
+        onClose={onClose}
+        documentId={sends.keptUnder(activeProject.id)}
+        page={() => ownPage.current!.page()}
+        ready={standing.ready}
+        expiry={30}
+        own={{ update: (row) => ownPage.current!.update(row), changed: standing.changed, home: (row) => sends.home(row, () => latest.current) }}
+      >
+        {choice}
+        <Suspense fallback={null}>
+          <sends.Choices ref={ownPage} onStanding={setStanding} />
+        </Suspense>
+      </SendPageWindow>
+    )
   return (
     <SendPageWindow open onClose={onClose} documentId={openId} page={page} ready={chosen.size > 0}>
+      {choice}
       <fieldset className="an-choices">
         <legend className="w-label">Pages</legend>
         {job.map((doc) => {

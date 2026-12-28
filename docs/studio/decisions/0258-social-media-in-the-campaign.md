@@ -55,6 +55,13 @@ A Campaign could write a thread and a caption's lines, and nothing knew that a c
     - **Never replaced:** a comment, which is what somebody said, a material, which is what a source says, and an exact quote (ADR 0257). Not searched: the words an answer was given for (ADR 0259), Takes, Cuts, versions, Names and terms, and the days' notes.
     - **One act, one Undo** (`pagesAct.ts`). The open page changes as for any edit and waits for Save where the project does; every other page is saved, with a version of it before and one after. The step of Undo on the open page carries the rest, and the notice's Undo takes it back from any page. Each change is made on the page as it is at that moment: a place somebody changed since the list was made is left and its page is named, and Undo takes back this act's words and nothing written since. Nothing new is stored.
 
+14. **The sheet to post from is one page, two ways.** The posts that have a day, by the hour, for a person with a phone, no account and nobody to ask. In Hand off it is a file, `posts-to-publish.html`, that works with no internet and keeps Published on that phone. In Send a page… it is **To post from**: a link for the accounts ticked, where Published comes back. Both are made by one builder (`core/postingSheet.ts`) and run by one script (`core/postingSheetPage.ts`).
+    - **Each text has its own Copy,** and it is the text Copy caption gives (point 10), a thread's posts one by one in order. A browser that refuses to copy has the words selected instead, and the button says Selected. A post that may not go out (`MAY_GO_OUT`, `packs/postingSheet.ts`) is named with its stage, and its words are not in the page at all. Nothing else of the project is: no Brief, comment or note, and no post of an account that was not ticked.
+    - **Published is said as an answer is** (ADR 0259 point 3), in the same table and routes, with no name: who has the link is who posts. The last press of a post stands, so Undo is a press too. A press made with no connection waits on the phone and goes by itself. A page holds 1,000 presses.
+    - **It comes back as the stage,** once, with a version of the post as it went out, when the project opens, when the writer returns to the window and when Send a page opens. It stands over any stage the writer set meanwhile, and says so where that was On hold or the words have changed since. Undo gives back the stage the post had, and only where the sheet had made it Published. In a project of the writer's own the post that is open waits for Save (ADR 0011) and comes again until it is saved; the others are saved. In a shared project each editor's studio may bring it, and the second finds it done.
+    - **Update sends the words again to the same address,** pressed by whoever made the link, on the device that made it. The page says which post and which text changed, and when, and says first of a post that is out that it changed since. A page that is open takes the new words in by itself within a minute, never while a finger is down or Copied is showing, and stays where she was.
+    - **Stored:** nothing new in a project. What was sent, and which presses came home, stand with the link on the device (`sentPages.ts`). When a page was last written is its object's own time on the server, so no migration was needed.
+
 ## Units
 
 One commit each, with its log line and its walk in both languages at the desk, on a tablet and on a phone. The design's part f says what each one is checked on.
@@ -67,7 +74,7 @@ One commit each, with its log line and its walk in both languages at the desk, o
 | C10-4 | Point 11. **Landed 2026-12-26** for Instagram's Carousel, and the sheet for the words on a Post's picture too |
 | C10-5 | Point 12. **Landed 2026-12-27** for Instagram's Reel and Stories, TikTok's Video and Snapchat's Spotlight and Stories, their feeds, and the page to film from. A film written since C10-2 opens as its rows |
 | C10-6 | Point 13. **Landed 2026-12-27** |
-| C10-7 | The posting sheet, and Published coming back (the pages server is deployed) |
+| C10-7 | Point 14. **Landed 2026-12-28.** The pages server is deployed before the app, with no migration |
 | C10-8 | The client's answer |
 | C10-9 | Profile, Replies, the creator's page, Same idea, Feed |
 | C10-10 | The real picture |

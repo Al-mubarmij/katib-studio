@@ -2,24 +2,23 @@
  * WHAT A CAMPAIGN PUTS IN THE FOLDER FOR ITS POSTS (ADR 0258): `calendar.csv`, a row for each in the
  * order they go out, for whoever plans in a sheet. Its days are written as the ISO has them, which a
  * spreadsheet reads as days in every country, and its words as the posts have them. The designer's sheets
- * are `slidesFile.ts`'s, and the films to shoot `filmsFile.ts`'s.
+ * are `slidesFile.ts`'s, the films to shoot `filmsFile.ts`'s, and the sheet to post from `postingSheet.ts`'s.
  */
 import { projectIdOf, toCsv, type StudioDocument } from '@katib/core'
 import { stageOf } from '@katib/core/episodes'
 import { dayOf, hourOf, ideaOf, inOrder, isPinned } from '@katib/core/posts'
 import { MESSAGE_PAGE, placeOf, POST_STAGES } from '@katib/packs/posts'
+import { STAGES_AR } from '@katib/packs/postingSheet'
 import type { TypeParts } from '../typeParts'
 import { ideasIn } from './month'
 
 export const CALENDAR_FILE = 'publish.campaign.calendar'
+export const POSTING_FILE = 'publish.campaign.posts-html'
 
 const HEADS = {
   en: ['Day', 'Hour', 'Platform', 'Kind', 'Title', 'Idea', 'Stage', 'Caption', 'Alt text', 'First comment', 'Pinned'],
   ar: ['اليوم', 'الساعة', 'المنصة', 'النوع', 'العنوان', 'الفكرة', 'المرحلة', 'الكابشن', 'النص البديل', 'التعليق الأول', 'مثبّت'],
 }
-
-/** The stages, in an Arabic file. */
-const STAGES_AR: Record<string, string> = { draft: 'مسودة', review: 'قيد المراجعة', approved: 'معتمد', queued: 'مجدول', published: 'منشور', hold: 'معلّق' }
 
 /** The words that go up beside the picture: the caption, or on X the post itself. */
 const isCaption = (doc: StudioDocument) => {
@@ -65,8 +64,11 @@ export const files: NonNullable<TypeParts['files']> = async ({ language, studio,
   const of = await slideSheets(activeDocument && !posts.includes(activeDocument) ? [...posts, activeDocument] : posts, activeProject, language)
   const { filmsToShoot } = await import('./filmsFile')
   const films = await filmsToShoot(posts, activeProject, language, pace)
-  if (posts.length === 0) return { files: made, why: { ...films.why, [CALENDAR_FILE]: 'No posts yet.' }, of }
+  if (posts.length === 0) return { files: made, why: { ...films.why, [CALENDAR_FILE]: 'No posts yet.', [POSTING_FILE]: 'No posts yet.' }, of }
   const ideas = read.filter(({ formatId }) => formatId === MESSAGE_PAGE.id).flatMap(ideasIn)
   made[CALENDAR_FILE] = calendarCsv(posts, ideas, language.code.startsWith('ar'))
-  return { files: { ...made, ...films.files }, ...(films.why && { why: films.why }), of }
+  const [{ postingSheetOf }, { postingSheetHtml }, { sheetScript }] = await Promise.all([import('./postingSheet'), import('@katib/core/postingSheet'), import('@katib/core/postingSheetPage')])
+  const sheet = postingSheetOf(posts, activeProject, language)
+  if (sheet.posts.length > 0) made[POSTING_FILE] = postingSheetHtml(sheet, {}, { script: sheetScript() })
+  return { files: { ...made, ...films.files }, why: { ...films.why, ...(sheet.posts.length === 0 && { [POSTING_FILE]: 'No post has a day yet.' }) }, of }
 }

@@ -58,6 +58,7 @@ export function buildHandoffResponse(input: RewritePageInput): Response {
   rewriter = rewriter.on('a[href]', new MarkExternalLink())
   rewriter = rewriter.on('body', {
     element(el: Element): void {
+      el.setAttribute('data-written', input.writtenAtIso)
       el.prepend(banner, { html: true })
       el.append(commentsScript, { html: true })
     },

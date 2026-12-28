@@ -22,6 +22,7 @@
 
 import { captureCommentAnchor } from '@katib/core/handoffPage'
 import { layAnswers } from './answers'
+import { laySheet } from './sheet'
 import { buildNewCommentRequest, checkComposeLimits, commentRows, readTokenFromPathname, resolveCommentTarget, type CommentRow } from './commentsLogic'
 
 const READ_TOKEN = readTokenFromPathname(location.pathname)
@@ -353,3 +354,5 @@ layAnswers({
   name: { get: () => rememberedName, set: (name) => (rememberedName = name) },
   labelled,
 })
+
+if (READ_TOKEN && document.body.dataset.sheet !== undefined) laySheet(READ_TOKEN)

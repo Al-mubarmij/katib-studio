@@ -15,13 +15,15 @@
  *
  * A part is given what a phone's screens are given, so each holds its own phone form.
  */
-import { createContext, useContext, useEffect, useState, type ComponentType, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useState, type ComponentType, type ReactNode, type Ref } from 'react'
 import type { EditorState, Transaction } from 'prosemirror-state'
 import type { Decoration, EditorView } from 'prosemirror-view'
 import type { Format, MaterialItem, PaceDefaults, Project, PublishLanguage, PublishMade, Section, StudioDocument } from '@katib/core'
 import type { HeadingNote } from './canvas/headingLine'
 import type { MenuBarItem } from './MenuBar'
 import type { ReadBesidePaneProps } from './materials/ReadBesidePane'
+import type { PageToSend } from './publish/SendPageWindow'
+import type { SentPage } from './publish/sentPages'
 import type { useStudio } from '@/features/session/StudioProvider'
 import { isTypeView, type ProjectViewId, type TreePart, type TypeViewId } from './projectTreeModel'
 
@@ -93,6 +95,18 @@ export interface TypeLensProps {
   onPick: (sectionId: string) => void
 }
 
+/** A page the type makes to send: as it reads now, or why it cannot be sent. */
+export interface OwnPage {
+  page: () => Promise<PageToSend | string>
+  /** The same address with the page as it reads now. */
+  update: (row: SentPage) => Promise<SentPage | string>
+}
+/** Whether there is anything on it, and what the work says otherwise than one that was sent. */
+export interface OwnStanding {
+  ready: boolean
+  changed: (row: SentPage) => string | undefined
+}
+
 export interface TypeParts {
   /** The acts of the page that take a row of a table whole (`SectionSlot.rows.across`), for the row a
    *  part is in, or null for a part in none. */
@@ -151,6 +165,19 @@ export interface TypeParts {
   /** Drawn with the page while the parts are here: the windows `acts.over` opens, and a bar of the
    *  page's at a phone's foot (`page`: the document is what a phone shows). */
   Over?: ComponentType<{ page: boolean; tempo: number }>
+  /** A page of the type's own that Send a page… sends, beside one to approve (`answers/SendPages.tsx`). */
+  sends?: {
+    /** What it is for, in the window's choice. */
+    label: string
+    /** The view it is the first choice in. */
+    view: TypeViewId
+    /** What its links are kept under on this device. */
+    keptUnder: (projectId: string) => string
+    /** What goes on it, chosen over the window's form. `onStanding` is told each time that may have changed. */
+    Choices: ComponentType<{ ref: Ref<OwnPage>; onStanding: (standing: OwnStanding) => void }>
+    /** What came back of one, onto the work; null when the server did not answer. */
+    home: (row: SentPage, studio: () => ReturnType<typeof useStudio>) => Promise<{ row: SentPage; said: string | null } | null>
+  }
   /** Under a material's kept file, where it is read. */
   Material?: ComponentType<{ material: MaterialItem; phone: boolean }>
   /** What the project tree says beside a part of the show's pages, by the part's id. Drawn nowhere. */

@@ -6,7 +6,7 @@ export const CALENDAR_HELP: HelpPage = {
   title: 'A campaign’s posts',
   summary: 'The posts for Instagram, X, TikTok and Snapchat, each on the day it goes out.',
   section: 'The pipeline',
-  keywords: ['campaign', 'calendar', 'post', 'social', 'month', 'instagram', 'carousel', 'slide', 'designer', 'meaning', 'reel', 'film', 'shot', 'seconds', 'spoken', 'teleprompter', 'story', 'stories', 'tiktok', 'snapchat', 'spotlight', 'thread', 'caption', 'pillar', 'idea', 'schedule', 'csv', 'preview', 'feed', 'copy', 'hashtags', 'characters', 'alt text'],
+  keywords: ['campaign', 'calendar', 'post', 'social', 'month', 'instagram', 'carousel', 'slide', 'designer', 'meaning', 'reel', 'film', 'shot', 'seconds', 'spoken', 'teleprompter', 'story', 'stories', 'tiktok', 'snapchat', 'spotlight', 'thread', 'caption', 'pillar', 'idea', 'schedule', 'csv', 'preview', 'feed', 'copy', 'hashtags', 'characters', 'alt text', 'publish', 'published', 'link', 'update'],
   blocks: [
     {
       kind: 'para',
@@ -86,6 +86,15 @@ export const CALENDAR_HELP: HelpPage = {
           term: 'Week and time zone',
           note: 'With no post selected, the Inspector has the day the week starts on, and the time zone the days are in.',
           phone: { note: 'More has the day the week starts on.' },
+        },
+        {
+          term: 'To post from',
+          note: 'File > Send a page…, then To post from, makes a link for the person who posts. It has the posts with a day, on the accounts you tick, and a Copy for each text. Published pressed there comes back to the Calendar. After you change a post, press Update beside the link, and the same address has the new words.',
+          phone: { note: 'In the Calendar, More, then Send a page…, makes a link for the person who posts. It has the posts with a day, on the accounts you tick, and a Copy for each text. Published pressed there comes back to the Calendar. After you change a post, tap Update beside the link, and the same address has the new words.' },
+        },
+        {
+          term: 'Posts to publish',
+          note: 'Hand off puts the same page in the folder as posts-to-publish.html. It works with no internet, and Published pressed in it stays on that phone.',
         },
         {
           term: 'calendar.csv',

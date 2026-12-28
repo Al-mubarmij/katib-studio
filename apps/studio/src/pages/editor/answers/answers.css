@@ -164,3 +164,14 @@
   white-space: pre-line;
   overflow-wrap: anywhere;
 }
+
+/* A page that is sent again has a third act and says more: its acts stand under its line. */
+.an-again {
+  flex-wrap: wrap;
+}
+.an-again > .share-who {
+  flex-basis: 100%;
+}
+.an-again .send-page-facts {
+  white-space: normal;
+}

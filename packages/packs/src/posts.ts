@@ -282,6 +282,17 @@ export const FILMS_ITEM: PublishItem = {
   ],
 }
 
+/** What whoever posts works from, with nothing to sign in to (`postingSheet.ts`). */
+export const POSTING_ITEM: PublishItem = {
+  id: 'posting',
+  label: 'Posts to publish',
+  note: 'The posts by day and hour, for the person who posts them from a phone: each text with its own Copy.',
+  folder: '03-social',
+  nature: 'out',
+  scope: 'job',
+  files: [{ artifactId: 'publish.campaign.posts-html', filename: 'posts-to-publish.html', made: true }],
+}
+
 /** Where a post goes. A Thread made before the kinds were goes where X's do. */
 export function placeOf(formatId: string): { platform: { id: string; label: string; counts: PostCounts }; kind: string; formatId: string } | null {
   const id = formatId === THREAD_FORMAT.id ? X_THREAD.id : formatId

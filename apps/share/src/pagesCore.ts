@@ -17,7 +17,7 @@
  * D1 rows hold `readHash`/`ownerHash` only, never the secrets themselves.
  */
 
-import { HANDOFF_PAGE_LIMITS, type CreatePageRequest, type CreatePageResponse, type NewAnswerRequest, type NewCommentRequest, type PageAnswer, type PageComment, type PageState, type ShownAnswer } from '@katib/core/handoffPage'
+import { HANDOFF_PAGE_LIMITS, isPressed, type CreatePageRequest, type CreatePageResponse, type NewAnswerRequest, type NewCommentRequest, type PageAnswer, type PageComment, type PageState, type ShownAnswer } from '@katib/core/handoffPage'
 
 // ---------------------------------------------------------------------------
 // The small interfaces this class is built from
@@ -91,6 +91,8 @@ export interface PageStore {
 export interface ObjectStore {
   put(key: string, html: string): Promise<void>
   get(key: string): Promise<string | null>
+  /** When it was last put, or null where there is none. */
+  writtenAt(key: string): Promise<number | null>
   /** Deleting a key that is already gone is a no-op, never an error (R2's own contract). */
   delete(key: string): Promise<void>
 }
@@ -122,6 +124,8 @@ function hexHashesMatch(a: string, b: string): boolean {
 const DAY_MS = 86_400_000
 const HOUR_MS = 3_600_000
 const RATE_LIMIT_CREATIONS_PER_HOUR = 20
+/** An Update writes a page of the sender's own again: counted apart, and more often than a new one. */
+const RATE_LIMIT_UPDATES_PER_HOUR = 60
 /** How many hourly buckets `trimCreationsBefore` keeps — two days' worth, generously. */
 const CREATIONS_KEPT_HOURS = 48
 
@@ -216,6 +220,23 @@ export class PagesCore {
     return { ok: true, answers: (await this.store.listAnswers(page.id)).map(toPageAnswer) }
   }
 
+  /**
+   * The page as it reads now, at the address it has (ADR 0258 point 14): Update. Its end and what was
+   * said on it stay. One that is over is not written again. When it was written is the object's own
+   * record (`ObjectStore.writtenAt`), so no row changes.
+   */
+  async updatePage(id: string, ownerKey: string, html: string, ipHash: string): Promise<{ ok: true; writtenAt: string } | OwnerLookupFailure | { ok: false; reason: 'gone' | 'rate-limited' }> {
+    const page = await this.authorizedPage(id, ownerKey)
+    if ('reason' in page) return page
+    const now = this.clock.nowMs()
+    if (this.isGone(page, now)) return { ok: false, reason: 'gone' }
+    const [from, hour] = [`update:${ipHash}`, Math.floor(now / HOUR_MS)]
+    if ((await this.store.countCreationsThisHour(from, hour)) >= RATE_LIMIT_UPDATES_PER_HOUR) return { ok: false, reason: 'rate-limited' }
+    await this.store.recordCreation(from, hour)
+    await this.objects.put(page.objectKey, html)
+    return { ok: true, writtenAt: toIso((await this.objects.writtenAt(page.objectKey)) ?? now) }
+  }
+
   async takeBack(id: string, ownerKey: string): Promise<{ ok: true } | OwnerLookupFailure> {
     const page = await this.authorizedPage(id, ownerKey)
     if ('reason' in page) return page
@@ -246,13 +267,16 @@ export class PagesCore {
     return page
   }
 
-  async servePage(readToken: string): Promise<{ ok: true; page: PageRecord; html: string } | PublicLookupFailure> {
+  /** `again` is a page already open that asks for what changed: nobody opened it. */
+  async servePage(readToken: string, again = false): Promise<{ ok: true; page: PageRecord; html: string; writtenAt: number } | PublicLookupFailure> {
     const page = await this.publicPage(readToken)
     if ('reason' in page) return page
+    // Asked first: a page written again in between is then newer than it says, and is asked for once more.
+    const writtenAt = await this.objects.writtenAt(page.objectKey)
     const html = await this.objects.get(page.objectKey)
-    if (html === null) return { ok: false, reason: 'gone' } // purged out from under an in-flight request
-    await this.store.recordOpen(page.id, this.clock.nowMs())
-    return { ok: true, page, html }
+    if (html === null || writtenAt === null) return { ok: false, reason: 'gone' } // purged out from under an in-flight request
+    if (!again) await this.store.recordOpen(page.id, this.clock.nowMs())
+    return { ok: true, page, html, writtenAt }
   }
 
   async listPublicComments(readToken: string): Promise<{ ok: true; comments: PageComment[] } | PublicLookupFailure> {
@@ -289,10 +313,11 @@ export class PagesCore {
   }
 
   /** What has been answered and when, never by whom or in what words: one address may reach several people. */
-  async listShownAnswers(readToken: string): Promise<{ ok: true; answers: ShownAnswer[] } | PublicLookupFailure> {
+  async listShownAnswers(readToken: string): Promise<{ ok: true; answers: ShownAnswer[]; writtenAt: string | null } | PublicLookupFailure> {
     const page = await this.publicPage(readToken)
     if ('reason' in page) return page
-    return { ok: true, answers: (await this.store.listAnswers(page.id)).map(toShownAnswer) }
+    const [answers, writtenAt] = await Promise.all([this.store.listAnswers(page.id), this.objects.writtenAt(page.objectKey)])
+    return { ok: true, answers: answers.map(toShownAnswer), writtenAt: writtenAt === null ? null : toIso(writtenAt) }
   }
 
   async addAnswer(readToken: string, request: NewAnswerRequest): Promise<
@@ -300,7 +325,8 @@ export class PagesCore {
   > {
     const page = await this.publicPage(readToken)
     if ('reason' in page) return page
-    if ((await this.store.countAnswers(page.id)) >= HANDOFF_PAGE_LIMITS.answersPerPage) return { ok: false, reason: 'too-many' }
+    const most = isPressed(request.said) ? HANDOFF_PAGE_LIMITS.pressesPerPage : HANDOFF_PAGE_LIMITS.answersPerPage
+    if ((await this.store.countAnswers(page.id)) >= most) return { ok: false, reason: 'too-many' }
     const record: AnswerRecord = { id: this.random.id(), pageId: page.id, ...request, createdAt: this.clock.nowMs() }
     await this.store.insertAnswer(record)
     return { ok: true, answer: toShownAnswer(record) }

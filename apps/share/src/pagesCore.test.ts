@@ -31,8 +31,8 @@ function goodComment(overrides: Partial<NewCommentRequest> = {}): NewCommentRequ
 
 function build() {
   const store = new InMemoryPageStore()
-  const objects = new InMemoryObjectStore()
   const clock = new FakeClock()
+  const objects = new InMemoryObjectStore(clock)
   const random = new SequentialRandom()
   const core = new PagesCore(store, objects, clock, random)
   return { store, objects, clock, random, core }
@@ -132,7 +132,7 @@ describe("the reader's own view", () => {
     const readToken = created.response.url.split('/p/')[1]!
 
     const served = await core.servePage(readToken)
-    expect(served).toEqual({ ok: true, page: expect.objectContaining({ id: created.response.id }), html: '<p>the actual page</p>' })
+    expect(served).toEqual({ ok: true, page: expect.objectContaining({ id: created.response.id }), html: '<p>the actual page</p>', writtenAt: Date.parse(created.response.createdAt) })
 
     const state = await core.getPageState(created.response.id, created.response.ownerKey)
     expect(state.ok && state.state.openCount).toBe(1)
@@ -171,6 +171,16 @@ describe("the reader's own view", () => {
 
     const listed = await core.listPublicComments(readToken)
     expect(listed).toEqual({ ok: true, comments: [added.comment] })
+  })
+
+  it('takes a thousand presses on Published, and no more', async () => {
+    const { core } = build()
+    const created = await core.createPage(goodRequest(), 'ip-hash-1', 'https://share.katibstudio.com')
+    if (!created.ok) throw new Error('not made')
+    const token = created.response.url.split('/p/')[1]!
+    const out = { on: 'a', said: 'published', body: '', authorName: '', authorDir: 'ltr' } as const
+    for (let press = 0; press < 1_000; press += 1) expect((await core.addAnswer(token, out)).ok).toBe(true)
+    expect(await core.addAnswer(token, out)).toEqual({ ok: false, reason: 'too-many' })
   })
 
   it('refuses a comment past the per-page cap', async () => {

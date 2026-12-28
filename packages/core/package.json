@@ -37,6 +37,8 @@
     "./passageVariety": "./src/passageVariety.ts",
     "./shownNumerals": "./src/shownNumerals.ts",
     "./postText": "./src/postText.ts",
+    "./postingSheet": "./src/postingSheet.ts",
+    "./postingSheetPage": "./src/postingSheetPage.ts",
     "./xCount": "./src/xCount.ts",
     "./pageComments": "./src/pageComments.ts",
     "./bidiIsolate": "./src/bidiIsolate.ts",

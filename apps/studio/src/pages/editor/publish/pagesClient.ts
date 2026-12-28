@@ -10,6 +10,7 @@ import {
   parsePageAnswer,
   parsePageComment,
   parsePageState,
+  parseUpdatePageResponse,
   type CreatePageRequest,
   type CreatePageResponse,
   type PageAnswer,
@@ -40,6 +41,20 @@ export async function createPage(request: CreatePageRequest): Promise<CreatePage
     })
     if (response.status !== 201) return null
     return parseCreatePageResponse(await json(response))
+  } catch {
+    return null
+  }
+}
+
+/** The page as it reads now, at the address it has; when the server kept it, or `null` when it did not. */
+export async function updatePage(id: string, ownerKey: string, html: string): Promise<string | null> {
+  try {
+    const response = await fetch(`${SERVER_URL}/api/pages/${encodeURIComponent(id)}`, {
+      method: 'PUT',
+      headers: { ...owner(ownerKey), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ html }),
+    })
+    return response.ok ? (parseUpdatePageResponse(await json(response))?.writtenAt ?? null) : null
   } catch {
     return null
   }

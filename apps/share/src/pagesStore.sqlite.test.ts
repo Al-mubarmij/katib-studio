@@ -99,6 +99,16 @@ describe.skipIf(!DatabaseSync)('PAGES_SQL against a real SQLite engine (node:sql
     expect((db.prepare(PAGES_SQL.countAnswers).get('p1') as { count: number }).count).toBe(0)
   })
 
+  it('keeps Published and Published taken back in the same table, as it stands since 0012 (ADR 0258 point 14)', () => {
+    const db = freshDb()
+    db.prepare(PAGES_SQL.insertPage).run('p1', 'rh', 'oh', 'key', 'Reem', 'ar', 'rtl', 1_000, 2_000)
+    db.prepare(PAGES_SQL.insertAnswer).run('a1', 'p1', 'post-1', 'published', '', '', 'rtl', 3_000)
+    db.prepare(PAGES_SQL.insertAnswer).run('a2', 'p1', 'post-1', 'not-published', '', '', 'rtl', 4_000)
+    db.prepare(PAGES_SQL.insertAnswer).run('a3', 'p1', '1', 'approved', '', 'Lina', 'ltr', 5_000)
+    const listed = (db.prepare(PAGES_SQL.listAnswers).all('p1') as unknown as Parameters<typeof rowToAnswerRecord>[0][]).map(rowToAnswerRecord)
+    expect(listed.map(({ said, authorName }) => [said, authorName])).toEqual([['published', ''], ['not-published', ''], ['approved', 'Lina']])
+  })
+
   it('counts and increments the rate-limit bucket, first insert then increment', () => {
     const db = freshDb()
     expect(db.prepare(PAGES_SQL.getCreationCount).get('ip1', 100)).toBeUndefined()

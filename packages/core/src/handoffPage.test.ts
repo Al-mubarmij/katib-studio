@@ -22,6 +22,7 @@ describe('HANDOFF_PAGE_LIMITS', () => {
       commentChars: 2_000,
       commentsPerPage: 200,
       answersPerPage: 200,
+      pressesPerPage: 1_000,
       answerOnChars: 80,
       labelChars: 80,
       nameChars: 80,

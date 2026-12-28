@@ -578,6 +578,12 @@ const PH1_CHUNKS: readonly { row: string; glob: string; module: string; importer
   { row: 'Hearing the read back chunk (gzip, on demand)', glob: 'dist/assets/KeptRecording-*.js', module: 'apps/studio/src/pages/editor/rehearsal/KeptRecording.tsx', importer: 'apps/studio/src/pages/editor/rehearsal/YourRead.tsx', reach: "import('./KeptRecording')", phone: false },
   { row: 'Hearing the read back on a phone chunk (gzip, on demand)', glob: 'dist/assets/phoneKeptRecording-*.js', module: 'apps/studio/src/pages/phone/phoneKeptRecording.tsx', importer: 'apps/studio/src/pages/phone/phoneYourRead.tsx', reach: "import('./phoneKeptRecording')", phone: true },
   // The links this device sent, held by the window that sends one and by the answers coming home (C9-5).
+  { row: 'Who answers a page chunk (gzip, on demand)', glob: 'dist/assets/answering-*.js', module: 'apps/studio/src/pages/editor/answers/answering.ts', importer: 'apps/studio/src/pages/editor/answers/SendPages.tsx', reach: "from './answering'", phone: false },
+  // The sheet somebody posts from (C10-7, ADR 0258 point 14): what goes on it, chosen in Send a page…,
+  // Published coming home from it, and how it writes its numbers, as the films' and the slides' sheets do.
+  { row: 'What goes on a sheet to post from chunk (gzip, on demand)', glob: 'dist/assets/SheetChoices-*.js', module: 'apps/studio/src/pages/editor/calendar/SheetChoices.tsx', importer: 'apps/studio/src/pages/editor/calendar/campaignParts.ts', reach: "import('./SheetChoices')", phone: false },
+  { row: 'Published coming home chunk (gzip, on demand)', glob: 'dist/assets/sheetHome-*.js', module: 'apps/studio/src/pages/editor/calendar/sheetHome.ts', importer: 'apps/studio/src/pages/editor/calendar/campaignParts.ts', reach: "import('./sheetHome')", phone: false },
+  { row: "A sheet's numbers chunk (gzip, on demand)", glob: 'dist/assets/sheetWords-*.js', module: 'apps/studio/src/pages/editor/calendar/sheetWords.ts', importer: 'apps/studio/src/pages/editor/calendar/slidesFile.ts', reach: "from './sheetWords'", phone: false },
   { row: 'The links this device sent chunk (gzip, on demand)', glob: 'dist/assets/sentPages-*.js', module: 'apps/studio/src/pages/editor/publish/sentPages.ts', importer: 'apps/studio/src/pages/editor/answers/bringHome.ts', reach: "from '../publish/sentPages'", phone: false },
 ]
 
@@ -594,6 +600,12 @@ const CORE_CHUNKS: readonly { row: string; module: string; takes: string; home?:
   { row: 'Every place a word stands, and a number with its noun chunk (gzip, on demand)', module: 'projectPlaces', takes: 'finderFor' },
   { row: 'What an answer covers chunk (gzip, on demand)', module: 'answers', takes: 'answersBySection' },
   { row: "A sent page's comments on the document chunk (gzip, on demand)", module: 'pageComments', takes: 'pageCommentsOntoDocument' },
+  // The sheet somebody posts from (C10-7): core's page and what its script does, and the parts every
+  // sheet has; the packs' and the studio's own files of the name are chunks on the first row too.
+  { row: 'The sheet somebody posts from chunk (gzip, on demand)', module: 'postingSheet', takes: 'postingSheetHtml' },
+  { row: 'What the sheet to post from does chunk (gzip, on demand)', module: 'postingSheetPage', takes: 'runPostingSheet' },
+  { row: "A sheet's page chunk (gzip, on demand)", module: 'sheetPage', takes: 'sheetPage' },
+  { row: 'What a sent page may hold chunk (gzip, on demand)', module: 'handoffPage', takes: 'parseCreatePageResponse' },
   { row: "The deliverables' words chunk (gzip, on demand)", module: 'publishChrome', takes: 'publishChromeFor', home: 'packs' },
   // The script as text, fetched with the first export (ADR 0143).
   { row: 'Text exports chunk (gzip, on demand)', module: 'textExports', takes: 'exportDocument' },

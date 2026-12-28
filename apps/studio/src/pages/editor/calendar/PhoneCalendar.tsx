@@ -75,6 +75,7 @@ export function PhoneCalendar({ back }: { back: TopBarBack }) {
   const rows: MenuBarItem[] = [
     edits.row({ kind: 'action', id: 'calendar.note', label: month.notes[day] ? `Edit note on ${words.short(day)}` : `Add note on ${words.short(day)}`, run: () => setNoting(month.notes[day] ?? '') }),
     { kind: 'submenu', id: 'calendar.week', label: 'Week starts on', items: WEEK_STARTS.map(({ id, label }) => edits.row({ kind: 'action', id: `calendar.week.${id}`, label, checked: Number(id) === month.weekStarts, run: () => month.setWeekStarts(Number(id) as WeekStart) })) },
+    edits.row({ kind: 'action', id: 'calendar.send', label: 'Send a page…', run: () => acts?.showOver('send') }),
   ]
   const turn = (by: number) => see({ month: addMonths(month.month, by), day: null })
   const underTitle = (post: Post) => [post.place, ...(post.pinned ? ['Pinned'] : []), ...(post.unsaved ? ['Unsaved'] : [])]

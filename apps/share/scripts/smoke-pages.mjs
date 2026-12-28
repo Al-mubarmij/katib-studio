@@ -120,6 +120,14 @@ async function main() {
   const ownerAnswers = await fetch(`${baseUrl}/api/pages/${created.id}/answers`, { headers: { ...authHeaders, Origin: origin } }).then((r) => r.json())
   check('the owner reads who answered', ownerAnswers?.answers?.[0]?.authorName === 'Sam', JSON.stringify(ownerAnswers))
 
+  // Update (ADR 0258 point 14): the same address says the new words, and an open page can tell.
+  const updated = await fetch(`${baseUrl}/api/pages/${created.id}`, { method: 'PUT', headers: { ...authHeaders, Origin: origin, 'Content-Type': 'application/json' }, body: JSON.stringify({ html: '<!doctype html><html lang="en"><body><main><p>Words sent again</p></main></body></html>' }) })
+  check('a page is written again at its address', updated.status === 200, `status ${updated.status}`)
+  const again = await fetch(`${baseUrl}/p/${readToken}?again`).then((r) => r.text())
+  check('the address has the new words, and says when', again.includes('Words sent again') && again.includes('data-written'), again.slice(0, 200))
+  const press = await fetch(`${baseUrl}/p/${readToken}/answers`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ on: 'post', said: 'published', body: '', authorName: '', authorDir: 'ltr' }) })
+  check('Published can be pressed with no name', press.status === 201, `status ${press.status}`)
+
   const stateResponse = await fetch(`${baseUrl}/api/pages/${created.id}`, { headers: { ...authHeaders, Origin: origin } })
   const state = await stateResponse.json()
   check('the owner sees the comment counted in the page state', state?.commentCount === 1, JSON.stringify(state))

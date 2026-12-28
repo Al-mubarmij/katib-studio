@@ -34,14 +34,21 @@ export class SequentialRandom implements RandomSource {
 
 export class InMemoryObjectStore implements ObjectStore {
   readonly objects = new Map<string, string>()
+  readonly times = new Map<string, number>()
+  constructor(private readonly clock?: Clock) {}
   async put(key: string, html: string): Promise<void> {
     this.objects.set(key, html)
+    this.times.set(key, this.clock?.nowMs() ?? 0)
+  }
+  async writtenAt(key: string): Promise<number | null> {
+    return this.times.get(key) ?? null
   }
   async get(key: string): Promise<string | null> {
     return this.objects.get(key) ?? null
   }
   async delete(key: string): Promise<void> {
     this.objects.delete(key)
+    this.times.delete(key)
   }
 }
 

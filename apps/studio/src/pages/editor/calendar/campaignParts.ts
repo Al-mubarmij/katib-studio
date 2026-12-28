@@ -1,3 +1,4 @@
+import { lazy } from 'react'
 import type { TypeParts } from '../typeParts'
 import { CalendarView } from './CalendarView'
 import { commands } from './commands'
@@ -27,4 +28,11 @@ export const PARTS: TypeParts = {
   readout,
   files: (read) => import('./monthFile').then(({ files }) => files(read)),
   commands,
+  sends: {
+    label: 'To post from',
+    view: 'type.calendar',
+    keptUnder: (projectId) => `posting:${projectId}`,
+    Choices: lazy(() => import('./SheetChoices').then(({ SheetChoices }) => ({ default: SheetChoices }))),
+    home: (row, studio) => import('./sheetHome').then(({ bringSheetHome }) => bringSheetHome(row, studio)),
+  },
 }

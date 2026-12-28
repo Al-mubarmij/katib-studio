@@ -40,7 +40,7 @@ import { useWrites } from '@/shared/projectLimit'
 import { StudioWindow } from '@/shared/StudioWindow'
 import { useInlineConfirm } from '@/shared/useInlineConfirm'
 import { readSentPages, writeSentPages, type SentPage } from './sentPages'
-import { DAY_AND_YEAR, when } from '@/shared/when'
+import { DAY_AND_TIME, DAY_AND_YEAR, when as asWhen } from '@/shared/when'
 
 const client = () => import('./pagesClient')
 
@@ -56,6 +56,8 @@ const NOT_COPIED = 'The link could not be copied.'
 const NOT_CREATED = 'The link could not be created. Try again.'
 /** Delete's sentence when the server keeps the link, said under its row. */
 const NOT_DELETED = 'The link could not be deleted. Try again.'
+/** Update's sentence when the server keeps the page as it was, said under its row. */
+export const NOT_UPDATED = 'The page could not be updated. Try again.'
 
 /** Where a failed call is said: under the form, under the link just made, or under a row. */
 type FailedAt = 'create' | 'made' | `row:${string}`
@@ -67,6 +69,8 @@ export interface PageToSend {
   dir: 'ltr' | 'rtl'
   /** What the page asks an answer to, where it does (`answers/SendPages.tsx`). */
   asks?: SentPage['asks']
+  /** What the studio keeps of a sheet to post from; when it was written is the server's to say. */
+  sheet?: Omit<NonNullable<SentPage['sheet']>, 'writtenAt'>
 }
 
 export interface SendPageWindowProps {
@@ -79,11 +83,20 @@ export interface SendPageWindowProps {
   /** What goes on it, chosen over the form, and whether any is. */
   children?: ReactNode
   ready?: boolean
+  /** The expiry a new link starts with. */
+  expiry?: number
+  /** For a page that is sent again at its own address (`TypeParts.sends`): what Update does, what each
+   *  row has to say of itself, and how what came back of one is brought home. */
+  own?: {
+    update: (row: SentPage) => Promise<SentPage | string>
+    changed: (row: SentPage) => string | undefined
+    home: (row: SentPage) => Promise<{ row: SentPage; said: string | null } | null>
+  }
   /** Injected only so a test can say what day it is. */
   now?: () => number
 }
 
-const shownDate = (iso: string) => when(iso, DAY_AND_YEAR)
+const shownDate = (iso: string) => asWhen(iso, DAY_AND_YEAR)
 
 /** Whether a link no longer opens: past its date. */
 export function hasExpired(page: SentPage, now: number): boolean {
@@ -91,30 +104,34 @@ export function hasExpired(page: SentPage, now: number): boolean {
 }
 
 /** A row's one line of facts: the expiry, the views, the comments. */
-export function sentFacts(page: SentPage, now: number): string {
+export function sentFacts(page: SentPage, now: number, changed?: string): string {
   const views = page.state?.openCount ?? 0
   const comments = page.state?.commentCount ?? 0
   const when = hasExpired(page, now) ? 'Expired' : `Expires ${shownDate(page.expiresAt)}`
   const seen = views === 1 ? '1 view' : `${views} views`
   const said = comments === 1 ? '1 comment' : `${comments} comments`
+  if (page.sheet) return [when, seen, ...(page.sheet.writtenAt === page.createdAt ? [] : [`Updated ${asWhen(page.sheet.writtenAt, DAY_AND_TIME)}`]), ...(changed ? [changed] : [])].join(' · ')
   const answers = page.answerCount ? ` · ${page.answerCount === 1 ? '1 answer' : `${page.answerCount} answers`}` : ''
   return `${when} · ${seen} · ${said}${answers}`
 }
 
-export function SendPageWindow({ open, onClose, documentId, page, children, ready = true, now = Date.now }: SendPageWindowProps) {
+export function SendPageWindow({ open, onClose, documentId, page, children, ready = true, expiry = HANDOFF_PAGE_LIMITS.defaultExpiryDays, own, now = Date.now }: SendPageWindowProps) {
   const studio = useStudio()
   const { showNotice, activeDocument, applyDocumentOperation } = studio
   const studioRef = useRef(studio)
   const { limit } = useWrites()
   const { viewState } = useStudioStorage()
   const documentRef = useRef(activeDocument)
+  const ownRef = useRef(own)
   useEffect(() => {
+    ownRef.current = own
     documentRef.current = activeDocument
     studioRef.current = studio
-  }, [activeDocument, studio])
+  }, [activeDocument, studio, own])
   const [sent, setSent] = useState<SentPage[]>(() => readSentPages(viewState, documentId))
   const [forWhom, setForWhom] = useState('')
-  const [days, setDays] = useState<number>(HANDOFF_PAGE_LIMITS.defaultExpiryDays)
+  const [chosenDays, setDays] = useState<number | null>(null)
+  const days = chosenDays ?? expiry
   const [busy, setBusy] = useState(false)
   const [made, setMade] = useState<string | null>(null)
   /** The last call that failed: its sentence, said under the control it was made with. */
@@ -158,7 +175,11 @@ export function SendPageWindow({ open, onClose, documentId, page, children, read
    * now come back and how many are new; `null` when the server did not answer.
    */
   const bring = useCallback(
-    async (row: SentPage): Promise<{ row: SentPage; added: number; answers?: number } | null> => {
+    async (row: SentPage): Promise<{ row: SentPage; added: number; answers?: number; said?: string | null } | null> => {
+      if (row.sheet) {
+        const home = limit === null ? await ownRef.current?.home(row) : { row, said: null }
+        return home ? { ...home, added: 0 } : null
+      }
       const doc = documentRef.current
       if (row.asks && limit === null) {
         const { bringHome } = await import('../answers/bringHome')
@@ -199,14 +220,16 @@ export function SendPageWindow({ open, onClose, documentId, page, children, read
       })
       let added = 0
       let answered = 0
+      const said: string[] = []
       for (const row of read.values()) {
-        if (!row || !(row.asks || waiting(row))) continue
+        if (!row || !(row.asks || row.sheet || waiting(row))) continue
         const brought = await bring(row)
         if (cancelled) return
         if (!brought) continue
         read.set(row.id, brought.row)
         added += brought.added
         answered += brought.answers ?? 0
+        if (brought.said) said.push(brought.said)
       }
       const fresh = readSentPages(viewState, documentId)
       keep(fresh.flatMap((row) => {
@@ -216,6 +239,7 @@ export function SendPageWindow({ open, onClose, documentId, page, children, read
       }))
       if (answered > 0) showNotice(infoNotice((await import('../answers/bringHome')).saidHome({ answers: answered, comments: added })!))
       else if (added > 0) showNotice(infoNotice(newComments(added)))
+      if (said.length > 0) showNotice(infoNotice(said.join(' ')))
     })()
     return () => {
       cancelled = true
@@ -234,7 +258,7 @@ export function SendPageWindow({ open, onClose, documentId, page, children, read
       setFailed({ at: 'create', why: given })
       return
     }
-    const { html, lang, dir, asks } = given
+    const { html, lang, dir, asks, sheet } = given
     const { createPage } = await client()
     const answer = await createPage({ html, forWhom: name, expiresInDays: days, lang, dir })
     setBusy(false)
@@ -252,10 +276,28 @@ export function SendPageWindow({ open, onClose, documentId, page, children, read
       state: { openCount: 0, commentCount: 0, checkedAt: answer.createdAt },
       broughtCommentIds: [],
       ...(asks ? { asks } : {}),
+      ...(sheet ? { sheet: { ...sheet, writtenAt: answer.createdAt } } : {}),
     }
     keep([row, ...readSentPages(viewState, documentId).filter((old) => old.id !== row.id)])
     setMade(answer.url)
     setForWhom('')
+  }
+
+  const [updating, setUpdating] = useState<string | null>(null)
+  const update = async (row: SentPage) => {
+    if (!own || updating !== null) return
+    setFailed(null)
+    setUpdating(row.id)
+    // What came back of it first: the page is made of the work as it then is.
+    const brought = await bring(row)
+    if (brought) {
+      keep(readSentPages(viewState, documentId).map((old) => (old.id === row.id ? brought.row : old)))
+      if (brought.said) showNotice(infoNotice(brought.said))
+    }
+    const updated = brought ? await own.update(brought.row) : NOT_UPDATED
+    setUpdating(null)
+    if (typeof updated === 'string') return setFailed({ at: `row:${row.id}`, why: updated })
+    keep(readSentPages(viewState, documentId).map((old) => (old.id === row.id ? updated : old)))
   }
 
   const remove = async (row: SentPage) => {
@@ -263,6 +305,7 @@ export function SendPageWindow({ open, onClose, documentId, page, children, read
     // What readers left comes back before the server lets it go (L-3).
     const brought = await bring(row)
     if (brought && brought.added > 0) showNotice(infoNotice(newComments(brought.added)))
+    if (brought?.said) showNotice(infoNotice(brought.said))
     const { deletePage } = await client()
     if (!brought || !(await deletePage(row.id, row.ownerKey))) {
       if (brought) keep(readSentPages(viewState, documentId).map((old) => (old.id === row.id ? { ...old, broughtCommentIds: brought.row.broughtCommentIds } : old)))
@@ -352,6 +395,7 @@ export function SendPageWindow({ open, onClose, documentId, page, children, read
                   now={today}
                   onCopy={() => copy(row.url, `row:${row.id}`)}
                   onDelete={() => void remove(row)}
+                  {...(own && row.sheet ? { changed: own.changed(row), updating: updating === row.id, onUpdate: () => void update(row) } : {})}
                   failed={failedAt(`row:${row.id}`)}
                 />
               ))}
@@ -368,12 +412,19 @@ function SentRow({
   now,
   onCopy,
   onDelete,
+  onUpdate,
+  updating = false,
+  changed,
   failed,
 }: {
   row: SentPage
   now: number
   onCopy: () => void
   onDelete: () => void
+  onUpdate?: () => void
+  updating?: boolean
+  /** What the work says otherwise than the page. */
+  changed?: string
   /** A failed Copy link or Delete on this row, said under it. */
   failed: ReactNode
 }) {
@@ -381,12 +432,12 @@ function SentRow({
   const deleting = useInlineConfirm(onDelete)
   const expired = hasExpired(row, now)
   return (
-    <li className="share-person">
+    <li className={onUpdate ? 'share-person an-again' : 'share-person'}>
       <span className="share-who">
         <span id={nameId} className="w-value" {...autoDir(row.forWhom)}>
           {row.forWhom}
         </span>
-        <span className="w-meta send-page-facts">{sentFacts(row, now)}</span>
+        <span className="w-meta send-page-facts">{sentFacts(row, now, changed)}</span>
       </span>
       {deleting.isConfirming ? (
         <span className="share-row" ref={deleting.ref}>
@@ -399,6 +450,11 @@ function SentRow({
         </span>
       ) : (
         <span className="share-row">
+          {onUpdate && !expired && (
+            <button type="button" className="ed-control" aria-describedby={nameId} aria-disabled={updating ? true : undefined} onClick={onUpdate}>
+              {updating ? 'Updating…' : 'Update'}
+            </button>
+          )}
           {!expired && (
             <button type="button" className="ed-control" aria-describedby={nameId} onClick={onCopy}>
               Copy link

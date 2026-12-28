@@ -16,6 +16,7 @@
  * not parse reads as no links.
  */
 import type { Asked } from '@katib/core/answers'
+import type { SheetMemory } from '@katib/core/postingSheet'
 import type { KeyValueStore } from '@/shared/persistence/studioStorage'
 
 export const SENT_PAGES_KEY = 'katib.sentPages.v1'
@@ -25,6 +26,24 @@ export interface SentPageState {
   commentCount: number
   /** When it was read from the server. */
   checkedAt: string
+}
+
+/** A sheet to post from (ADR 0258 point 14): what Update needs, and what has come back of it. Posts are by
+ *  their document's id. */
+export interface SentSheet {
+  projectId: string
+  platforms: string[]
+  /** What it says, as it was last sent, and when the server had that. */
+  memory: SheetMemory
+  writtenAt: string
+  /** What a post said before that, where that sending changed its words. */
+  before: Record<string, string>
+  /** The last press the studio had read when it was sent. */
+  seen: string
+  /** The last press of each post that is on its document. */
+  brought: Record<string, string>
+  /** The stage each post had when a press made it Published. */
+  was: Record<string, string>
 }
 
 export interface SentPage {
@@ -43,6 +62,7 @@ export interface SentPage {
   /** The server ids of the answers already on their documents, and how many there were. */
   broughtAnswerIds?: string[]
   answerCount?: number
+  sheet?: SentSheet
 }
 
 type Stored = Record<string, SentPage[]>

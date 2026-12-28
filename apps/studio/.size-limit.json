@@ -228,9 +228,17 @@
       "!dist/assets/joinSections-*.js",
       "!dist/assets/publishChrome-*.js",
       "!dist/assets/pageComments-*.js",
-      "!dist/assets/sentPages-*.js"
+      "!dist/assets/sentPages-*.js",
+      "!dist/assets/postingSheet-*.js",
+      "!dist/assets/postingSheetPage-*.js",
+      "!dist/assets/SheetChoices-*.js",
+      "!dist/assets/sheetHome-*.js",
+      "!dist/assets/sheetPage-*.js",
+      "!dist/assets/sheetWords-*.js",
+      "!dist/assets/answering-*.js",
+      "!dist/assets/handoffPage-*.js"
     ],
-    "limit": "490 kB",
+    "limit": "490.5 kB",
     "gzip": true
   },
   {
@@ -1288,7 +1296,7 @@
   {
     "name": "What the deliverables share chunk (gzip, on demand)",
     "path": "dist/assets/ScreenNotesView-*.js",
-    "limit": "14.8 kB",
+    "limit": "12.2 kB",
     "gzip": true
   },
   {
@@ -1606,7 +1614,7 @@
   {
     "name": "The Campaign's posts, Help and Arabic chunk (gzip, on demand)",
     "path": "dist/assets/posts-*.js",
-    "limit": "8.8 kB",
+    "limit": "9.1 kB",
     "gzip": true
   },
   {
@@ -1690,7 +1698,7 @@
   {
     "name": "The slide sheet for the folder chunk (gzip, on demand)",
     "path": "dist/assets/slidesFile-*.js",
-    "limit": "3.45 kB",
+    "limit": "2.3 kB",
     "gzip": true
   },
   {
@@ -1714,7 +1722,7 @@
   {
     "name": "The Calendar's file for the folder chunk (gzip, on demand)",
     "path": "dist/assets/monthFile-*.js",
-    "limit": "1.8 kB",
+    "limit": "2 kB",
     "gzip": true
   },
   {
@@ -1768,7 +1776,7 @@
   {
     "name": "Pages chosen for one link chunk (gzip, on demand)",
     "path": "dist/assets/SendPages-*.js",
-    "limit": "4.1 kB",
+    "limit": "4.2 kB",
     "gzip": true
   },
   {
@@ -1786,7 +1794,7 @@
   {
     "name": "The deliverables' words chunk (gzip, on demand)",
     "path": "dist/assets/publishChrome-*.js",
-    "limit": "2.9 kB",
+    "limit": "5.5 kB",
     "gzip": true
   },
   {
@@ -1802,9 +1810,57 @@
     "gzip": true
   },
   {
+    "name": "The sheet somebody posts from chunk (gzip, on demand)",
+    "path": "dist/assets/postingSheet-*.js",
+    "limit": "5.85 kB",
+    "gzip": true
+  },
+  {
+    "name": "What the sheet to post from does chunk (gzip, on demand)",
+    "path": "dist/assets/postingSheetPage-*.js",
+    "limit": "3.7 kB",
+    "gzip": true
+  },
+  {
+    "name": "What goes on a sheet to post from chunk (gzip, on demand)",
+    "path": "dist/assets/SheetChoices-*.js",
+    "limit": "1.95 kB",
+    "gzip": true
+  },
+  {
+    "name": "Published coming home chunk (gzip, on demand)",
+    "path": "dist/assets/sheetHome-*.js",
+    "limit": "1.75 kB",
+    "gzip": true
+  },
+  {
+    "name": "A sheet's page chunk (gzip, on demand)",
+    "path": "dist/assets/sheetPage-*.js",
+    "limit": "1.4 kB",
+    "gzip": true
+  },
+  {
+    "name": "A sheet's numbers chunk (gzip, on demand)",
+    "path": "dist/assets/sheetWords-*.js",
+    "limit": "280 B",
+    "gzip": true
+  },
+  {
+    "name": "Who answers a page chunk (gzip, on demand)",
+    "path": "dist/assets/answering-*.js",
+    "limit": "560 B",
+    "gzip": true
+  },
+  {
+    "name": "What a sent page may hold chunk (gzip, on demand)",
+    "path": "dist/assets/handoffPage-*.js",
+    "limit": "1.4 kB",
+    "gzip": true
+  },
+  {
     "name": "The links this device sent chunk (gzip, on demand)",
     "path": "dist/assets/sentPages-*.js",
-    "limit": "1.9 kB",
+    "limit": "750 B",
     "gzip": true
   },
   {

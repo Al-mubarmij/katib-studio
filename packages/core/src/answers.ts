@@ -144,10 +144,11 @@ export function pageAnswersOntoDocument(doc: StudioDocument, page: SentPageOrigi
   return answers.reduce((held, answer) => {
     const asked = asks.find(({ on, documentId }) => on === answer.on && documentId === doc.id)
     const id = pageCommentId(page.id, answer.id)
-    if (!asked || held.comments?.some((comment) => comment.id === id)) return held
+    const { said } = answer
+    if (!asked || said === 'published' || said === 'not-published' || held.comments?.some((comment) => comment.id === id)) return held
     return withAnswer(
       held,
-      { said: answer.said, on: asked.materialId === undefined ? { page: true } : { materialId: asked.materialId }, note: answer.body, covers: asked.covers },
+      { said, on: asked.materialId === undefined ? { page: true } : { materialId: asked.materialId }, note: answer.body, covers: asked.covers },
       {
         commentId: id,
         anchorId: `${id}-anchor`,

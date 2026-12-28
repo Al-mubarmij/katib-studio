@@ -37,7 +37,7 @@ export function AnswersOver({ page: onPhone }: { page: boolean }) {
       {act === 'change' ? <RequestChangeWindow key={over} on={on} onClose={close} /> : null}
       {act === 'send' ? (
         <Suspense fallback={null}>
-          <SendPages onClose={close} />
+          <SendPages own={on === 'own'} onClose={close} />
         </Suspense>
       ) : null}
     </>
@@ -79,6 +79,7 @@ function Foot({ onAsk }: { onAsk: () => void }) {
 function useAnswersComeHome(): void {
   const studio = useStudio()
   const { viewState } = useStudioStorage()
+  const sends = useType()?.parts.sends
   const latest = useRef<Studio>(studio)
   useEffect(() => {
     latest.current = studio
@@ -93,7 +94,7 @@ function useAnswersComeHome(): void {
       if (document.visibilityState !== 'visible' || Date.now() - asked < AGAIN_AFTER) return
       asked = Date.now()
       const { bringProjectHome } = await import('./bringHome')
-      const said = live ? await bringProjectHome(viewState, () => latest.current) : null
+      const said = live ? await bringProjectHome(viewState, () => latest.current, sends) : null
       if (said && live) latest.current.showNotice(infoNotice(said))
     }
     const run = () => void ask().catch(() => {})
@@ -103,5 +104,5 @@ function useAnswersComeHome(): void {
       live = false
       window.removeEventListener('focus', run)
     }
-  }, [projectId, mayWrite, viewState])
+  }, [projectId, mayWrite, viewState, sends])
 }

@@ -15,8 +15,8 @@ function json(response: Response): Promise<any> {
 
 function build() {
   const store = new InMemoryPageStore()
-  const objects = new InMemoryObjectStore()
   const clock = new FakeClock()
+  const objects = new InMemoryObjectStore(clock)
   const random = new SequentialRandom()
   const core = new PagesCore(store, objects, clock, random)
   const rendered: { calls: Array<{ html: string; forWhom: string; expiresAtIso: string; privacyUrl: string }> } = { calls: [] }
@@ -162,7 +162,7 @@ describe('OPTIONS preflight on /api/pages', () => {
 describe("the owner's routes", () => {
   async function makePage(deps: PagesRouteDeps) {
     const response = await createPage(deps)
-    return json(response!) as Promise<{ id: string; url: string; ownerKey: string }>
+    return json(response!) as Promise<{ id: string; url: string; ownerKey: string; createdAt: string; expiresAt: string }>
   }
 
   it('GET /api/pages/:id answers state for the right owner key, and refuses a wrong or missing one', async () => {
@@ -231,6 +231,61 @@ describe("the owner's routes", () => {
     expect((await json((await ask(`/api/pages/${created.id}/answers`, owner))!)).answers).toHaveLength(2)
     await ask(`/api/pages/${created.id}`, { ...owner, method: 'DELETE' })
     expect((await ask(`/api/pages/${created.id}/answers`, owner))?.status).toBe(404)
+  })
+
+  it('Published on a sheet to post from: said and taken back with no name, and no word is taken with it (ADR 0258 point 14)', async () => {
+    const { deps } = build()
+    const created = await makePage(deps)
+    const path = `/p/${created.url.split('/p/')[1]!}/answers`
+    const ask = (init: Parameters<typeof req>[1] = {}) => handlePagesRequest(req(path, init), new URL(`https://share.katibstudio.com${path}`), deps)
+    const post = (body: unknown) => ask({ method: 'POST', body: JSON.stringify(body) })
+    const out = { on: 'post-1', said: 'published', body: '', authorName: '', authorDir: 'rtl' }
+    expect((await post(out))?.status).toBe(201)
+    expect((await post({ ...out, said: 'not-published' }))?.status).toBe(201)
+    for (const bad of [{ ...out, body: 'here' }, { ...out, authorName: 'Reem' }, { ...out, said: 'gone' }, { ...out, on: '' }, { ...out, said: ['published'] }]) expect((await post(bad))?.status).toBe(400)
+    // A yes still needs its name.
+    expect((await post({ ...out, said: 'approved' }))?.status).toBe(400)
+    expect((await json((await ask())!)).answers.map(({ said }: { said: string }) => said)).toEqual(['published', 'not-published'])
+  })
+
+  it('Update: the same address says the new words, an open page learns of it, and nobody is counted as having opened it', async () => {
+    const { deps, clock, store } = build()
+    const created = await makePage(deps)
+    const token = created.url.split('/p/')[1]!
+    const ask = (path: string, init: Parameters<typeof req>[1] = {}) => handlePagesRequest(req(path, init), new URL(`https://share.katibstudio.com${path}`), deps)
+    const put = (body: unknown, key = created.ownerKey) => ask(`/api/pages/${created.id}`, { method: 'PUT', origin: ALLOWED[0], headers: { Authorization: `Bearer ${key}` }, body: JSON.stringify(body) })
+    const writtenAt = async () => (await json((await ask(`/p/${token}/answers`))!)).writtenAt
+    expect(await writtenAt()).toBe(created.createdAt)
+    await ask(`/p/${token}`)
+    clock.ms += 60_000
+
+    expect((await put({ html: '<p>new</p>' }, 'wrong'))?.status).toBe(401)
+    for (const bad of [{}, { html: '' }, { html: 5 }, { html: '<p>', lang: 'en' }, { html: 'x'.repeat(1_000_001) }]) expect((await put(bad))?.status).toBe(400)
+    const updated = await put({ html: '<p>new</p>' })
+    expect(updated?.status).toBe(200)
+    expect(updated?.headers.get('Access-Control-Allow-Origin')).toBe(ALLOWED[0])
+    const at = (await json(updated!)).writtenAt
+    expect(Date.parse(at) - Date.parse(created.createdAt)).toBe(60_000)
+    expect(await writtenAt()).toBe(at)
+    expect(await (await ask(`/p/${token}?again`))!.text()).toBe('RENDERED:<p>new</p>')
+    expect([...store.pages.values()][0]).toMatchObject({ openCount: 1, expiresAt: Date.parse(created.expiresAt) })
+
+    // Once it is over it is not written again.
+    await ask(`/api/pages/${created.id}/take-back`, { method: 'POST', origin: ALLOWED[0], headers: { Authorization: `Bearer ${created.ownerKey}` } })
+    expect((await put({ html: '<p>newer</p>' }))?.status).toBe(410)
+    expect((await ask('/api/pages/none', { method: 'PUT', origin: ALLOWED[0], headers: { Authorization: 'Bearer x' }, body: JSON.stringify({ html: '<p>' }) }))?.status).toBe(404)
+  })
+
+  it('a browser may ask to Update, and is refused after sixty in an hour', async () => {
+    const { deps } = build()
+    const created = await makePage(deps)
+    const put = () => handlePagesRequest(req(`/api/pages/${created.id}`, { method: 'PUT', origin: ALLOWED[0], headers: { Authorization: `Bearer ${created.ownerKey}` }, body: JSON.stringify({ html: '<p>again</p>' }) }), new URL(`https://share.katibstudio.com/api/pages/${created.id}`), deps)
+    const before = await handlePagesRequest(req(`/api/pages/${created.id}`, { method: 'OPTIONS', origin: ALLOWED[0] }), new URL(`https://share.katibstudio.com/api/pages/${created.id}`), deps)
+    expect(before?.headers.get('Access-Control-Allow-Methods')).toContain('PUT')
+    for (let time = 0; time < 60; time += 1) expect((await put())?.status).toBe(200)
+    expect((await put())?.status).toBe(429)
+    // The sixty do not stand in the way of a new page.
+    expect((await createPage(deps))?.status).toBe(201)
   })
 
   it('take-back then delete: comments stay readable by the owner after take-back, and vanish after delete', async () => {
@@ -393,18 +448,18 @@ describe('routes this unit does not own', () => {
 })
 
 describe('a method this unit does not offer on a route it does own', () => {
-  it('refuses PUT on /api/pages/:id, POST on /p/:token, and DELETE on /p/:token/comments', async () => {
+  it('refuses PATCH on /api/pages/:id, POST on /p/:token, and DELETE on /p/:token/comments', async () => {
     const { deps } = build()
     const created = await createPage(deps)
     const body = await json(created!)
     const readToken = (body.url as string).split('/p/')[1]!
 
-    const putOnPageById = await handlePagesRequest(
-      req(`/api/pages/${body.id}`, { method: 'PUT', origin: ALLOWED[0], headers: { Authorization: `Bearer ${body.ownerKey}` } }),
+    const patchOnPageById = await handlePagesRequest(
+      req(`/api/pages/${body.id}`, { method: 'PATCH', origin: ALLOWED[0], headers: { Authorization: `Bearer ${body.ownerKey}` } }),
       new URL(`https://share.katibstudio.com/api/pages/${body.id}`),
       deps,
     )
-    expect(putOnPageById?.status).toBe(405)
+    expect(patchOnPageById?.status).toBe(405)
 
     const postOnPublicPage = await handlePagesRequest(req(`/p/${readToken}`, { method: 'POST' }), new URL(`https://share.katibstudio.com/p/${readToken}`), deps)
     expect(postOnPublicPage?.status).toBe(405)

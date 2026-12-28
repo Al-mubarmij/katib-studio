@@ -79,6 +79,8 @@ _A pattern record (ADR 0237), written from `TEMPLATE.md` for unit C9-5 (ADR 0259
 | 9 | Compare | One word beside a line of text. | ADR 0259 point 3 |
 | 9 | Put back | Returns the approved wording in one step. The studio's word for returning words, as Cuts has it. | ADR 0039 |
 | — | Send a page… | The act that opens the window for the link, in File and on the card. | ADR 0235 §6 |
+| — | Page | Which page is sent, where the project's type makes one of its own beside this one. | ADR 0258 point 14 |
+| — | To approve | This one, in that choice, by what the person it is for does with it. | ADR 0258 point 14 |
 | — | Pages | Which pages go in the link, ticked in a list as Frame.io's share has it. | ADR 0259 point 3 |
 | — | Pictures | Which pictures go with them. | ADR 0259 point 3 |
 | — | Nothing written yet | Beside a page that cannot be sent, because it is empty. | ADR 0259 point 3 |

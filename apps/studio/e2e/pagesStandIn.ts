@@ -35,8 +35,8 @@ const readersScript = (): string => {
 
 export class PagesStandIn {
   readonly store = new InMemoryPageStore()
-  readonly objects = new InMemoryObjectStore()
   readonly clock = new FakeClock(Date.now())
+  readonly objects = new InMemoryObjectStore(this.clock)
   readonly core = new PagesCore(this.store, this.objects, this.clock, new SequentialRandom())
   /** Every request, as `METHOD path`, with its `Authorization` header and body, in order. */
   readonly asked: { method: string; path: string; authorization: string | null; body: string }[] = []
@@ -65,7 +65,7 @@ export class PagesStandIn {
       privacyUrl: 'https://katibstudio.com/en/privacy',
       publicOrigin: SERVER,
       renderPage: ({ html, ...shown }) => {
-        const page = html.replace(/<body[^>]*>/, (body) => body + buildHandoffBannerHtml(shown)).replace('</body>', `${commentsLayerScriptTag('stand-in')}</body>`)
+        const page = html.replace(/<body([^>]*)>/, (_, rest) => `<body${rest} data-written="${shown.writtenAtIso}">` + buildHandoffBannerHtml(shown)).replace('</body>', `${commentsLayerScriptTag('stand-in')}</body>`)
         return new Response(page, { status: 200, headers: handoffPageHeaders('stand-in') })
       },
     })

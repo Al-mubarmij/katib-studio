@@ -3,7 +3,7 @@
  * posts, for the view that shows them all, the Inspector beside it and a phone's rows.
  *
  * The open page is read as it is, unsaved words and all; the others are read from where they are
- * kept, and again only when one was saved since. A change to one that is not open shows at once and
+ * kept, and again only when one was saved since or somebody else in the project changed it. A change to one that is not open shows at once and
  * is saved behind it, one after another, so a number typed fast loses no digit; one that could not
  * be saved goes back to what is kept, and says so.
  *
@@ -13,6 +13,7 @@ import { useEffect, useMemo, useSyncExternalStore } from 'react'
 import { projectIdOf, type StudioDocument } from '@katib/core'
 import { errorNotice } from '@/features/session/notice'
 import { useStudio } from '@/features/session/StudioProvider'
+import { useStudioStorage } from '@/shared/persistence/studioStorage'
 
 /** The pages that are not open, by id, each as it was when `at` was its last save. */
 const kept = new Map<string, { at: string; doc: StudioDocument | null }>()
@@ -63,6 +64,20 @@ export function useHeldPages(wanted: (formatId: string) => boolean) {
     // The rows, as they were last saved.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [staleKey, now])
+
+  // A change of somebody else's to a page that is not open here. When it was last saved is told to
+  // the others once a minute at the most, and does not say it.
+  const { live } = useStudioStorage()
+  useEffect(
+    () =>
+      live.subscribe((change) => {
+        const held = change.kind === 'document' && kept.get(change.documentId)
+        if (!held) return
+        kept.set(change.documentId, { ...held, at: '' })
+        changed()
+      }),
+    [live],
+  )
 
   const pages = useMemo(
     () => rows.map((row): StudioDocument => (row.id === openId ? activeDocument! : (kept.get(row.id)?.doc ?? ({ ...row, sections: [] } as unknown as StudioDocument)))),

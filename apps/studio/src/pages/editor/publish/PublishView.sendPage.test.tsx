@@ -111,12 +111,13 @@ function show(recipe: PublishRecipe, doc: StudioDocument) {
 const sendButton = () => [...host.querySelectorAll<HTMLButtonElement>('button')].find((button) => button.textContent === 'Send a page…')
 
 describe('the page a recipe can send', () => {
-  it('the video names its editor’s page, one item holding one HTML file; the copy deck names none', async () => {
+  it('the video names its editor’s page, and a campaign the sheet somebody posts from: each one item holding one HTML file', async () => {
     const { PAGES_TO_SEND } = await vi.importActual<typeof PagesToSendModule>('@katib/packs/pagesToSend')
     const item = LONG_VIDEO_PUBLISH_RECIPE.items.find((candidate) => candidate.id === PAGES_TO_SEND[LONG_VIDEO_PUBLISH_RECIPE.id])
     expect(item?.files.map((file) => file.filename)).toEqual(['editor-handoff.html'])
-    expect(PAGES_TO_SEND[CAMPAIGN_PUBLISH_RECIPE.id]).toBeUndefined()
-    expect(Object.keys(PAGES_TO_SEND)).toEqual([LONG_VIDEO_PUBLISH_RECIPE.id, 'publish.podcast'])
+    const sheet = CAMPAIGN_PUBLISH_RECIPE.items.find((candidate) => candidate.id === PAGES_TO_SEND[CAMPAIGN_PUBLISH_RECIPE.id])
+    expect(sheet?.files.map((file) => file.filename)).toEqual(['posts-to-publish.html'])
+    expect(Object.keys(PAGES_TO_SEND)).toEqual([LONG_VIDEO_PUBLISH_RECIPE.id, 'publish.podcast', CAMPAIGN_PUBLISH_RECIPE.id])
   })
 })
 

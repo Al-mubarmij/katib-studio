@@ -12,6 +12,7 @@
  * and one query set serve both.
  */
 
+import { isPressed } from '@katib/core/handoffPage'
 import type { AnswerRecord, PageRecord, CommentRecord, NewPageRecord, NewCommentRecord, PageStore, ObjectStore } from './pagesCore'
 
 export const PAGES_SQL = {
@@ -90,7 +91,7 @@ export function rowToAnswerRecord(row: AnswerRow): AnswerRecord {
     id: row.id,
     pageId: row.page_id,
     on: row.answer_on,
-    said: row.said === 'approved' ? 'approved' : 'change',
+    said: row.said === 'approved' || isPressed(row.said) ? row.said : 'change',
     body: row.body,
     authorName: row.author_name,
     authorDir: row.author_dir === 'rtl' ? 'rtl' : 'ltr',
@@ -237,6 +238,10 @@ export class R2ObjectStore implements ObjectStore {
   async get(key: string): Promise<string | null> {
     const object = await this.bucket.get(key)
     return object ? object.text() : null
+  }
+
+  async writtenAt(key: string): Promise<number | null> {
+    return (await this.bucket.head(key))?.uploaded.getTime() ?? null
   }
 
   async delete(key: string): Promise<void> {

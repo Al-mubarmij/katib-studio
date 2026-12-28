@@ -192,6 +192,8 @@ describe('an answer given on a sent page', () => {
     const other = pageAnswersOntoDocument(once, { id: 'p2', forWhom: 'Tareq' }, asks, [{ ...answer, id: 'y', createdAt: '2026-03-06T10:00:00.000Z' }])
     expect(answerers(other)).toHaveLength(1)
     expect(pageAnswersOntoDocument({ ...now, id: 'another' }, origin, asks, [answer]).comments).toBeUndefined()
+    // Published, on a sheet to post from, is nobody's yes (ADR 0258 point 14).
+    expect(pageAnswersOntoDocument(now, origin, asks, [{ ...answer, id: 'z', said: 'published', body: '', authorName: '' }])).toBe(now)
   })
 })
 

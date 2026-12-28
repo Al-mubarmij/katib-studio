@@ -211,6 +211,7 @@ Every message the studio shows, as ADR 0237 C-4 left it: its words, with each va
 | The link could not be copied. | inline, under the Copy link that was pressed, on the comment for Link to comment, and where a card's other failures are said | The same, when it fails | `ShareWindow.tsx`, `SendPageWindow.tsx`, `NOT_COPIED`; `CommentCard.tsx`, `useSharedProjectActions.ts` |
 | The link could not be created. Try again. | inline, under the form, above Create link | Create link, in Send a page | `SendPageWindow.tsx`, `NOT_CREATED` |
 | The link could not be deleted. Try again. | inline, under the link's row | Delete link, in Send a page | `SendPageWindow.tsx`, `NOT_DELETED` |
+| The page could not be updated. Try again. | inline, under the link's row | Update, in Send a page | `SendPageWindow.tsx`, `NOT_UPDATED` |
 | 1 new comment. · [n] new comments. | toast | Send a page, when comments readers left come onto the document | `SendPageWindow.tsx`, `newComments` |
 | The project could not be shared. Try again. | inline, in Share, under the control it was made with: the control that first puts the project on the account (Send, a role, General access or Copy link) | Share | `sharingClient.ts`, `createSharedProject`; `ShareWindow.tsx` |
 | This project is too large to share. | inline, in Share, under the control it was made with: the same control | The same, for a project too large | `sharingClient.ts`, `createSharedProject`; `ShareWindow.tsx` |

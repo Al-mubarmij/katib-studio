@@ -62,6 +62,7 @@ import { exportLabelsFor } from '../deliverables/exportLabels'
 import { useKeptChoice } from './keptChoices'
 import { ArchiveName, OutgoingSelect, useAvailability, useFolderAskedFor, useHanded, useOutgoing, writeFolder } from './outgoing'
 import type { PhonePublishSeam } from './PhonePublish'
+import { useType } from '../typeParts'
 import type { PageToSend } from './SendPageWindow'
 
 // Under 600, the phone's own screen (ADR 0247 P3D; the phone design's §7.12), fetched only
@@ -283,11 +284,15 @@ export function useSendPage(
   const ready = offered && availability.get(pageId) === true
   const item = recipe.items.find(({ id }) => id === pageId)
   const whyNot = ready ? undefined : ((item && publishItemWhyNot(item, context)) ?? 'Nothing written yet')
+  // A page of the type's own is chosen and sent in the window File ▸ Send a page… opens.
+  const type = useType()
+  const acts = type?.parts.sends ? type.acts : null
   const show = useCallback(() => {
     if (!ready) return
+    if (acts) return acts.showOver('send:own')
     setLoaded(true)
     setOpen(true)
-  }, [ready])
+  }, [ready, acts])
   const page = useCallback(() => pageToSendOf(recipe, context, pageId) ?? { html: '', lang: 'en', dir: 'ltr' as const }, [recipe, context, pageId])
   const moreRows = useMemo<readonly MenuBarItem[]>(
     () =>

@@ -470,6 +470,8 @@ const FROM_PATTERN: readonly string[] = [
   'pages/editor/calendar/DayField.tsx',
   'pages/editor/calendar/dayDrag.ts',
   'pages/editor/calendar/StartPostRow.tsx',
+  // What goes on a sheet to post from (C10-7, ADR 0258), from `a-sheet-to-post-from.md`.
+  'pages/editor/calendar/SheetChoices.tsx',
   // The studio's windows on a phone (ADR 0247 P1E; the phone design's Part 8), each its own
   // form fetched only there, from the same records: Preferences' categories, Studio help's
   // pages and the account's rows, each pushing its pages inside the window sheet.
@@ -1009,6 +1011,7 @@ const MESSAGE_MAKERS: readonly MessageMaker[] = [
   { file: 'pages/editor/publish/SendPageWindow.tsx', name: 'NOT_COPIED', form: 'inline' },
   { file: 'pages/editor/publish/SendPageWindow.tsx', name: 'NOT_CREATED', form: 'inline' },
   { file: 'pages/editor/publish/SendPageWindow.tsx', name: 'NOT_DELETED', form: 'inline' },
+  { file: 'pages/editor/publish/SendPageWindow.tsx', name: 'NOT_UPDATED', form: 'inline' },
   { file: 'features/session/detachedRecords.ts', name: 'newlyDetachedMessage' },
   { file: 'shared/persistence/takesStore.ts', name: 'lostTakesMessage' },
   { file: 'shared/commandFacts.ts', name: 'arabicOperationDone' },

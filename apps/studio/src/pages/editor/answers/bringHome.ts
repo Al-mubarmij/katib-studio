@@ -13,6 +13,7 @@ import { pageCommentId, pageCommentsOntoDocument } from '@katib/core/pageComment
 import type { KeyValueStore } from '@/shared/persistence/studioStorage'
 import { readPageAnswers, readPageComments } from '../publish/pagesClient'
 import { allSentPages, replaceSentPage, type SentPage } from '../publish/sentPages'
+import type { TypeParts } from '../typeParts'
 import type { Studio } from './answering'
 
 export interface BroughtHome {
@@ -75,15 +76,23 @@ export const saidHome = ({ answers, comments }: Pick<BroughtHome, 'answers' | 'c
   return said.length > 0 ? `${said.join(' and ')}.` : null
 }
 
-/** Every link of the open project's that has asked for answers; the notice to give, or null. */
-export async function bringProjectHome(store: KeyValueStore, studio: () => Studio): Promise<string | null> {
+/** Every link of the open project's that something can come back of; the notice to give, or null. `sends` is
+ *  the type's own kind of page, whose answers it reads itself. */
+export async function bringProjectHome(store: KeyValueStore, studio: () => Studio, sends?: TypeParts['sends']): Promise<string | null> {
   const { documents, activeDocument, activeProject } = studio()
   if (!activeDocument || !activeProject) return null
   const mine = new Set([activeDocument.id, ...activeProject.documentIds, ...documents.filter(({ projectId }) => projectId === activeProject.id).map(({ id }) => id)])
   const total = { answers: 0, comments: 0 }
+  const said: string[] = []
   for (const row of allSentPages(store)) {
     // Gone from the server by then, and so nothing more to ask it.
     if (Date.parse(row.expiresAt) + HANDOFF_PAGE_LIMITS.keepAfterEndDays * 86_400_000 < Date.now()) continue
+    if (row.sheet) {
+      const own = row.sheet.projectId === activeProject.id ? await sends?.home(row, studio) : null
+      if (own) replaceSentPage(store, own.row)
+      if (own?.said) said.push(own.said)
+      continue
+    }
     if (!row.asks?.some(({ documentId }) => mine.has(documentId))) continue
     const brought = await bringHome(row, studio())
     if (!brought) continue
@@ -91,5 +100,5 @@ export async function bringProjectHome(store: KeyValueStore, studio: () => Studi
     total.comments += brought.comments
     replaceSentPage(store, brought.row)
   }
-  return saidHome(total)
+  return [saidHome(total), ...said].filter(Boolean).join(' ') || null
 }

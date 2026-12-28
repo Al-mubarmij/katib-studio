@@ -46,6 +46,8 @@ export const HANDOFF_PAGE_LIMITS = {
   commentsPerPage: 200,
   /** How many answers one page ever holds at once. */
   answersPerPage: 200,
+  /** How many times Published can be pressed, or taken back, on one page: a row with no words in it. */
+  pressesPerPage: 1_000,
   /** What an answer is on, as the page marks it. */
   answerOnChars: 80,
   /** "Who it is for" — user-perceived characters. */
@@ -179,6 +181,27 @@ export function parseCreatePageResponse(value: unknown): CreatePageResponse | nu
   }
 }
 
+/** What Update sends: the same page as it reads now, to the address it has. */
+export interface UpdatePageRequest {
+  html: string
+}
+
+export function parseUpdatePageRequest(value: unknown): UpdatePageRequest | null {
+  if (!isPlainObject(value) || !hasExactlyKeys(value, ['html'])) return null
+  if (typeof value.html !== 'string' || value.html.trim() === '' || utf8ByteLength(value.html) > HANDOFF_PAGE_LIMITS.htmlBytes) return null
+  return { html: value.html }
+}
+
+/** When the server kept it, by the server's clock. */
+export interface UpdatePageResponse {
+  writtenAt: string
+}
+
+export function parseUpdatePageResponse(value: unknown): UpdatePageResponse | null {
+  if (!isPlainObject(value) || !isValidIsoTimestamp(value.writtenAt)) return null
+  return { writtenAt: value.writtenAt }
+}
+
 // ---------------------------------------------------------------------------
 // 4. A page's state, for its writer
 // ---------------------------------------------------------------------------
@@ -310,13 +333,20 @@ export function parseNewCommentRequest(value: unknown): NewCommentRequest | null
 // 6. Answers (ADR 0259 point 3): Approve, or Request a change, on one thing of the page. A page
 //    that takes answers marks each thing with `data-answer`, and an answer says which by it; a
 //    page made before this has no marks, so it shows no buttons.
+//
+//    Published, and Published taken back, are said the same way (ADR 0258 point 14), on one post of a
+//    sheet to post from. They have no words and no name: who has the link is who posts.
 // ---------------------------------------------------------------------------
+
+export const PRESSED = ['published', 'not-published'] as const
+export type Pressed = (typeof PRESSED)[number]
+export const isPressed = (said: string): said is Pressed => (PRESSED as readonly string[]).includes(said)
 
 export interface PageAnswer {
   id: string
   /** Which thing of the page: its `data-answer`. */
   on: string
-  said: 'approved' | 'change'
+  said: 'approved' | 'change' | Pressed
   /** What to change; what they added to a yes, or nothing. */
   body: string
   authorName: string
@@ -335,6 +365,8 @@ const ANSWER_KEYS = ['on', 'said', 'body', 'authorName', 'authorDir'] as const
 export function parseNewAnswerRequest(value: unknown): NewAnswerRequest | null {
   if (!isPlainObject(value) || !hasExactlyKeys(value, ANSWER_KEYS)) return null
   if (!isNonEmptyString(value.on) || value.on.length > HANDOFF_PAGE_LIMITS.answerOnChars) return null
+  if (typeof value.said === 'string' && isPressed(value.said))
+    return value.body === '' && value.authorName === '' && isTextDirection(value.authorDir) ? { on: value.on, said: value.said, body: '', authorName: '', authorDir: value.authorDir } : null
   if (value.said !== 'approved' && value.said !== 'change') return null
   if (typeof value.body !== 'string' || graphemeLength(value.body) > HANDOFF_PAGE_LIMITS.commentChars) return null
   if (value.said === 'change' && value.body.trim() === '') return null

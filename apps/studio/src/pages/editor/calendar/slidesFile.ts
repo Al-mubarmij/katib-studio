@@ -5,7 +5,7 @@
  *
  * Drawn from `reference/social-media-in-the-campaign-2026-12-26/10-what-the-designer-gets.png`.
  */
-import { documentIsPredominantlyArabic, outgoingOf, rowSlotOf, toNumerals, type ManuscriptBlock, type Project, type PublishLanguage, type PublishMade, type StudioDocument } from '@katib/core'
+import { documentIsPredominantlyArabic, rowSlotOf, toNumerals, type ManuscriptBlock, type Project, type PublishLanguage, type PublishMade, type StudioDocument } from '@katib/core'
 import { dayOf, dayWordsIn, hourOf } from '@katib/core/posts'
 import { aboutLine } from '@katib/core/sheetPage'
 import { slideColumns, slideNumber, slideSheetHtml, slidesInto, type SlideSheet } from '@katib/core/slideSheet'
@@ -13,12 +13,10 @@ import { formatFor } from '@katib/packs'
 import { LAID_OUT_ROLES, placeOf } from '@katib/packs/posts'
 import type { WordTable } from '@/shared/exportDocx'
 import { asItGoesOut } from './asPasted'
+import { countedInArabic, sheetNumerals } from './sheetWords'
 
 const SHEET = ['publish.campaign.slides-html', 'publish.campaign.slides-docx'] as const
 
-/** Three to ten of a thing are its plural in Arabic, one and two have words of their own, and any other
- *  number takes the thing itself. */
-export const countedInArabic = (count: number, shown: string, [one, two, few, many]: readonly [string, string, string, string]) => (count === 1 ? one : count === 2 ? two : `${shown} ${count % 100 >= 3 && count % 100 <= 10 ? few : many}`)
 const SLIDES_AR = ['شريحة واحدة', 'شريحتان', 'شرائح', 'شريحة'] as const
 
 /** "In English": the name joins the preposition where it has the article, as a language's own does. */
@@ -52,12 +50,6 @@ interface Count {
 
 /** The parts of a post that go into its pictures. */
 const laidOut = ({ sections }: StudioDocument) => sections.filter(({ role }) => role !== undefined && LAID_OUT_ROLES.includes(role))
-
-/** The digits a sheet's own numbers are in: the project's, or, where those follow the words, the sheet's. */
-export function sheetNumerals(project: Pick<Project, 'metadata'> | null, arabic: boolean) {
-  const chosen = outgoingOf(project).numerals ?? 'latn'
-  return chosen === 'context' ? (arabic ? 'arab' : 'latn') : chosen
-}
 
 function sheetOf(post: StudioDocument, project: Pick<Project, 'title' | 'metadata'> | null, language: PublishLanguage): SlideSheet {
   const slides = laidOut(post)
