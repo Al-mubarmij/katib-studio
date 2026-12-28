@@ -28,7 +28,7 @@ test.beforeAll(loadCampaign)
 async function add(page: Page, from: 'message' | 'scratch', label: string): Promise<void> {
   await toProjectScreen(page)
   if (from === 'message') {
-    const message = page.locator('.phone-project-screen').getByRole('button', { name: 'Message', exact: true }).first()
+    const message = page.locator('.phone-project-screen').getByRole('button', { name: /^(Message|الرسالة)$/ }).first()
     if (!(await message.locator('xpath=ancestor::*[contains(@class,"is-current")]').count())) {
       await message.tap()
       await toProjectScreen(page)

@@ -305,7 +305,7 @@ for (const language of LANGUAGES) {
       const zip = test.info().outputPath('folder.zip')
       await (await saved).saveAs(zip)
       extractZip(zip, out)
-      const files = readdirSync(out, { recursive: true }).map(String).filter((file) => /social/.test(file) && /\.(html|docx)$/.test(file))
+      const files = readdirSync(out, { recursive: true }).map(String).filter((file) => /slides-for-the-designer|الشرائح-للمصمم/.test(file.normalize('NFC')) && /\.(html|docx)$/.test(file))
       expect(files).toHaveLength(2)
       const [html, docx] = [files.find((file) => file.endsWith('.html'))!, files.find((file) => file.endsWith('.docx'))!]
       if (arabic) expect(html.normalize('NFC')).toContain('الشرائح-للمصمم')

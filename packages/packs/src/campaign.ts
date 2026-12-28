@@ -62,7 +62,7 @@ export const CAMPAIGN_PROJECT_TYPE: ProjectType = {
   partsId: 'campaign',
   label: 'Campaign',
   blurb: 'One message, and every asset cut from it, handed over as one deck.',
-  documents: [{ title: 'Message', formatId: 'format.message', landing: true }],
+  documents: [{ title: 'Message', titleLabels: { ar: 'الرسالة' }, formatId: 'format.message', landing: true }],
   // NO `singleDocumentFormatIds`, and the line that used to sit here said "One Message
   // per campaign … a second message is a second campaign" (ADR 0158). That is no longer
   // true and is amended rather than softened (ADR 0231): a copywriter writes two or three

@@ -774,4 +774,4 @@ New row: `Command palette chunk` at **1.9 kB** (1.8 measured), outside `every JS
 
 ### Addendum, 2026-12-28: a Campaign's documents in Arabic get a file of their own (C9-13)
 
-The Arabic parts of the Campaign's ten documents took `The Campaign's records` past its 7.7 kB. They are in `campaignInArabic.ts` now, fetched with the records. New row: `A Campaign's documents in Arabic chunk` at **1.2 kB** (1,067 B measured), outside `every JS chunk`, which stands at 490.94 of 491 kB. The records are 7.17 kB. No limit moved.
+The Arabic parts of the Campaign's ten documents took `The Campaign's records` past its 7.7 kB. They are in `campaignInArabic.ts` now, fetched with the records. New row: `A Campaign's documents in Arabic chunk` at **1.2 kB** (1,067 B measured), outside `every JS chunk`. The records are 7.17 kB. With the Message's own name in Arabic `every JS chunk` goes from **491** to **491.1 kB** (491.02), and `Dubbing script chunk`, whose file names one part more, from **1.8** to **1.85 kB** (1.81).

@@ -44,7 +44,7 @@ async function setLanguage(page: Page, row: string): Promise<void> {
 }
 
 const openMessage = (page: Page) =>
-  page.getByRole('treeitem').filter({ has: page.locator('.pt-label', { hasText: /^Message$/ }) }).first().click()
+  page.getByRole('treeitem').filter({ has: page.locator('.pt-label', { hasText: /^(Message|الرسالة)$/ }) }).first().click()
 
 for (const { code, row } of LANGUAGES) {
   test(`${code}: every document of a new Campaign starts with that language's own parts`, async ({ page }) => {
@@ -53,6 +53,7 @@ for (const { code, row } of LANGUAGES) {
     await newProject(page, 'Campaign')
     await setLanguage(page, row)
     await expectParts(page, partsOf('format.message', code), code)
+    await expect(page.getByRole('treeitem').filter({ has: page.locator('.pt-label', { hasText: code === 'ar' ? /^الرسالة$/ : /^Message$/ }) }).first()).toBeVisible()
     await shot(page, `${code}-message`)
     for (const [id, label] of CUT_FROM_IT) {
       await inFileMenu(page, 'Add document', /^Add document from/, label)

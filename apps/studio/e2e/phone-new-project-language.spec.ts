@@ -18,7 +18,9 @@ import { PROJECT_LANGUAGE_CHOICES, formatFor, landingSeed, listOfferedProjectTyp
 import { MIN_TARGET, PHONE_SIZES, boxOf, expectInsideWindow, expectRows, openStudio, openTheDocument, topBarOf } from './phoneHelpers'
 
 const LANGUAGES = PROJECT_LANGUAGE_CHOICES.map((choice) => choice.label)
-const TYPES = listOfferedProjectTypes().map((type) => type.label)
+// The kinds of piece; what starts from material has a list of its own under them (ADR 0261).
+const PIECES = listOfferedProjectTypes().filter((type) => !type.fromMaterial)
+const TYPES = PIECES.map((type) => type.label)
 
 function pageWordsIn(language: string) {
   const seed = landingSeed(projectTypeFor('project.long-video'))
@@ -103,7 +105,7 @@ for (const size of PHONE_SIZES) {
       for (const [index, type] of TYPES.entries()) {
         await expect(rowNamed(kinds, type).locator('input')).toBeChecked({ checked: index === 0 })
         await expect(rowNamed(kinds, type).locator('.phone-item__check')).toBeVisible({ visible: index === 0 })
-        await expect(rowNamed(kinds, type).locator('.phone-item__line2')).toHaveText(listOfferedProjectTypes()[index]!.blurb)
+        await expect(rowNamed(kinds, type).locator('.phone-item__line2')).toHaveText(PIECES[index]!.blurb)
       }
       await expectRows(kinds.locator('label.phone-option'))
       await expect(sheet.getByRole('combobox')).toHaveCount(0)

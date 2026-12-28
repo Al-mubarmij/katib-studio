@@ -257,7 +257,7 @@
       "!dist/assets/HeldBeatForm-*.js",
       "!dist/assets/CommandPalette-*.js"
     ],
-    "limit": "491 kB",
+    "limit": "491.1 kB",
     "gzip": true
   },
   {
@@ -1303,7 +1303,7 @@
   {
     "name": "Dubbing script chunk (gzip, on demand)",
     "path": "dist/assets/DubbingScriptView-*.js",
-    "limit": "1.8 kB",
+    "limit": "1.85 kB",
     "gzip": true
   },
   {
