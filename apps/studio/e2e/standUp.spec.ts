@@ -46,6 +46,12 @@ for (const comic of COMICS) {
     expect(await violations(page)).toEqual([])
     await card(page).getByRole('button', { name: w.kept }).click()
     await expect(lineOnPage(page)).toHaveText(w.kept)
+    // With the caret in the line and nothing selected, it is the line's next take.
+    await caretAfter(lineOnPage(page))
+    await card(page).getByRole('button', { name: 'Add take' }).click()
+    await expect(stepsOf(page)).toHaveText('Take 4 of 4')
+    await page.keyboard.press('ControlOrMeta+z')
+    await expect(lineOnPage(page)).toHaveText(w.kept)
     // One Undo takes one act back, and typing goes on where the line ends.
     await page.keyboard.press('ControlOrMeta+z')
     await expect(lineOnPage(page)).toHaveText(w.third)

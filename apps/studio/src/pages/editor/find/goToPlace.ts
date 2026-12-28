@@ -1,5 +1,6 @@
 /** Where a place is read: its words on the page, or the view of its page that holds them. */
 import type { StudioDocument } from '@katib/core'
+import { linesIn } from '@katib/core/lineTakes'
 import { BRIEF, type Place, type TextKind } from '@katib/core/projectPlaces'
 import { formatFor } from '@katib/packs'
 import type { TypeActs } from '../typeParts'
@@ -31,6 +32,12 @@ export function goToPlace(acts: TypeActs, { pageId, text, start, found }: Place,
     return acts.goToSection(pageId, at)
   }
   if (kind === 'words') return acts.goToSection(pageId, at, { start, end: start + found.length })
+  if (kind === 'take') {
+    // Another take is read where its line is: the arrows there have it.
+    const section = page?.sections.find(({ id }) => id === at)
+    const line = section && linesIn(section).find(({ takes }) => takes.some(({ id }) => `take:${id}` === path[2]))
+    return acts.goToSection(pageId, at, line?.onPage ? { start: line.start, end: line.end } : undefined)
+  }
   // A comment is read beside the words it is on.
   const anchor = kind === 'comment' && page?.comments?.find(({ id }) => id === (path[1] as { id: string }).id)?.anchor
   acts.goToSection(pageId, at, anchor && anchor.state === 'attached' ? { start: anchor.start, end: anchor.end } : undefined)

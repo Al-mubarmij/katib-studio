@@ -1,9 +1,9 @@
 /**
- * The rows a page of jokes has in the menus and the palette (ADR 0262): New joke with File's other new
+ * The rows a page of jokes has in the menus and the palette (ADR 0262): New joke and New set with File's other new
  * things, which a phone's create button takes, and Add take of the selection beside Add take.
  */
 import { insertSectionAt } from '@katib/core'
-import { JOKES_FORMAT } from '@katib/packs/standUp'
+import { JOKES_FORMAT, SET_FORMAT } from '@katib/packs/standUp'
 import type { useStudio } from '@/features/session/StudioProvider'
 import type { TypeActs, TypeParts } from '../typeParts'
 import { addTake, whyNoTake } from './lines'
@@ -18,7 +18,7 @@ export const jokesPage = ({ documents, activeProject }: Pick<Studio, 'documents'
 const WRITE = { start: 0, end: 0 }
 
 /** The empty joke the page ends with, or a new one after the last. */
-async function newJoke(studio: Studio, goTo: TypeActs['goToSection']): Promise<void> {
+export async function newJoke(studio: Studio, goTo: TypeActs['goToSection']): Promise<void> {
   const { activeProject: project, activeDocument, changeDocument, createDocument, readDocument } = studio
   if (!project) return
   const page = jokesPage(studio)
@@ -34,8 +34,20 @@ async function newJoke(studio: Studio, goTo: TypeActs['goToSection']): Promise<v
   if (await changeDocument(page.id, (doc) => insertSectionAt(doc, joke, doc.sections.length))) goTo(page.id, joke.id, WRITE)
 }
 
+/** A set in the project, open with its name being typed. */
+async function newSet({ activeProject: project, createDocument }: Studio, acts: TypeActs): Promise<void> {
+  if (!project) return
+  let made: string | undefined
+  await createDocument(SET_FORMAT.id, project.id, 'Untitled set', (doc) => {
+    made = doc.id
+    return doc
+  })
+  if (made !== undefined) acts.nameDocument(made)
+}
+
 export const commands: NonNullable<TypeParts['commands']> = (acts, studio) => [
   { id: 'type.new.joke', needs: 'edit', label: 'New joke', menu: ['File'], group: 'new', run: () => void newJoke(studio(), acts.goToSection) },
+  { id: 'type.new.set', needs: 'edit', label: 'New set', menu: ['File'], group: 'new', run: () => void newSet(studio(), acts) },
   {
     id: 'type.keep.take',
     needs: 'edit',

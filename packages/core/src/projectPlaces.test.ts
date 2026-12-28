@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { addRangeComment, type StudioDocument } from './document'
+import { addRangeComment, updateSection, type StudioDocument } from './document'
+import { keepTake } from './lineTakes'
 import { withAnswer } from './answers'
 import type { Format } from './types'
 import {
@@ -74,6 +75,17 @@ describe('every text a page holds is searched', () => {
     expect(materials.map(({ pageId, text, line }) => [pageId, text.of, line])).toEqual([['the-materials', 'Prices 89', 'Prices 89'], ['the-materials', 'Prices 89', 'The box is 89.']])
     expect(cuts.map(({ pageId, text, line }) => [pageId, text.of, line])).toEqual([['page', 'Headline', 'قهوتك تنتظر طلبك'], ['page', 'تنتظر', 'تنتظر']])
     expect([...materials, ...cuts].filter(canTick)).toEqual([])
+  })
+  it('a line’s other takes are found and never replaced, and the one that is told once, on the page (ADR 0262)', () => {
+    let minted = 0
+    const stamp = { mintId: () => `k${(minted += 1)}`, at: DAY }
+    const joke = page([{ id: 'j', title: 'النت', body: 'أمي بتتصل. وأمشي أعيد تشغيل الراوتر.' }])
+    const kept = keepTake(joke, 'j', 11, joke.sections[0]!.body.length, stamp)!
+    const two = updateSection(kept.doc, 'j', { body: 'أمي بتتصل. وأمشي أشغل الحب.' })
+    expect(find(two, 'أشغل').map(({ text }) => text.kind)).toEqual(['words'])
+    expect(find(two, 'الراوتر').map((place) => [place.text.kind, place.text.sectionId, place.line, canTick(place)])).toEqual([['take', 'j', 'وأمشي أعيد تشغيل الراوتر.', false]])
+    expect(find(two, 'النت').map(({ text }) => text.kind)).toEqual(['heading'])
+    expect(placesIn(searchedCuts('page', [{ id: 'c', title: 'النت', section: two.sections[0]! }]), finderFor('الراوتر')!, null).map(({ text, line }) => [text.kind, line])).toEqual([['cut', 'وأمشي أعيد تشغيل الراوتر.']])
   })
   it('a comment is found and never replaced; everything else is, and nothing beside it moves', () => {
     expect(find(full, '89').filter((place) => !canReplace(place)).map(({ text }) => text.kind)).toEqual(['comment', 'comment'])

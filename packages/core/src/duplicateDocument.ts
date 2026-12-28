@@ -6,6 +6,7 @@ import type { BreathMark } from './breathMarks'
 import { briefOf } from './brief'
 import { answerMovedTo, type HeldBeat, type KeptPromise, type MaterialPassageLink, type RangeComment, type Section, type SectionLink, type StoryPromise, type StudioDocument } from './document'
 import { deliverablesOf } from './documentDeliverables'
+import { standingFor } from './lineUp'
 import { remapDeliverables, remapLineage, remapPackaging } from './newIds'
 import { packagingOf } from './packaging'
 
@@ -65,6 +66,8 @@ export function duplicateDocument(doc: StudioDocument, opts: DuplicateDocumentOp
     idMap.set(s.id, id)
     return { ...s, id }
   })
+  // What a part calls back to, and what a row stands for, is the copy's own where it was copied (ADR 0262).
+  sections.forEach((section, at) => (sections[at] = standingFor(section, (id) => idMap.get(id))))
   const promises: StoryPromise[] = (doc.promises ?? []).map((p) => {
     const next: StoryPromise = {
       ...p,

@@ -12,7 +12,7 @@
  * line that is told is the one whose words are there.
  */
 import type { StudioDocument } from '../document'
-import { isLine, isPin, pinAfterEdit, placePins, toldBy } from '../pins'
+import { isLine, isPin, pinAfterEdit, pinAt, placeBetween, placePins, toldBy } from '../pins'
 import { reanchorDurableTextRangeAfterEdit } from '../textRange'
 
 export function linksHeldInPlace(previous: StudioDocument | undefined, next: StudioDocument): StudioDocument {
@@ -24,7 +24,9 @@ export function linksHeldInPlace(previous: StudioDocument | undefined, next: Stu
       const was = sectionOf(previous, section.id)
       const before: unknown = was?.[key]
       if (pin.state !== 'attached' || section.body.slice(pin.start, pin.end) === pin.quote || !isPin(before)) return pin
-      const held = pinAfterEdit(before, was?.body, section.body)
+      // Other words where a line stands are the line's, whoever typed them, between what stood round it.
+      const place = isLine(pin) ? placeBetween(pin, section.body) : null
+      const held = (place && pinAt(pin, section.body, ...place)) ?? pinAfterEdit(before, was?.body, section.body)
       if (held.state !== 'attached') return pin
       moved = true
       return { ...pin, ...held, ...(isLine(pin) && { told: toldBy(section, pin, held.quote) }) }

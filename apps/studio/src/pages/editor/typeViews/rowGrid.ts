@@ -10,6 +10,7 @@
 import { useEffect, useLayoutEffect, useRef, type KeyboardEvent, type PointerEvent } from 'react'
 import { cn } from '@katib/ui'
 import { useRowReorder, type ReorderRow } from '@/shared/phone/rowReorder'
+import './rowGrid.css'
 
 export interface RowGridOptions<R extends ReorderRow> {
   rows: readonly R[]

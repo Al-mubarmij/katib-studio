@@ -270,6 +270,23 @@ describe('two people', () => {
     expect(said(lines(step(held))[0])).toEqual([LINE, SECOND, '[It hung up on him.]'])
   })
 
+  it('whose new takes met on the page: each keeps its words, and telling one leaves only it there', () => {
+    const doc = two()
+    const mine = typeOver(keep(doc, SECOND), 'It hung up on him. 1').sections[0]!
+    const id = lines(doc)[0]!
+    const theirs = typeOver(keepTake(doc, 's1', id.start, id.end, { mintId: () => 'theirs', at: '2026-12-28T11:00:00.000Z' })!.doc, 'It hung up on him. 2').sections[0]!
+    const page = body(doc).replace(SECOND, 'It hung up on him. 1t hung up on him. 2')
+    const met = linksHeldInPlace(doc, { ...doc, sections: [{ ...mine, ...theirs, body: page }] })
+    const all = [LINE, SECOND, 'It hung up on him. 1', '[It hung up on him. 2]']
+    expect(said(lines(met)[0])).toEqual(all)
+    const told = tellTake(met, 's1', id.id, 'theirs')
+    expect(body(told)).toBe(JOKE.replace(LINE, 'It hung up on him. 2'))
+    expect(said(lines(told)[0])).toEqual(all)
+    expect(said(lines(step(met, -1))[0])).toEqual([LINE, SECOND, '[It hung up on him. 1]', 'It hung up on him. 2'])
+    // What the writer makes of the two on the page is the told one's.
+    expect(said(lines(write(met, page.replace(' 1t hung up on him. 2', '')))[0])?.at(-1)).toBe('[It hung up on him.]')
+  })
+
   it('of whom one types before the line while its record is on the way', () => {
     const doc = two()
     const moved = { ...doc, sections: [{ ...doc.sections[0]!, body: `So. ${body(doc)}` }] }

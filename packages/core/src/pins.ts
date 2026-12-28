@@ -37,6 +37,7 @@ export interface LineTake {
 
 export type PinKey = `need:${string}` | `asked:${string}` | `line:${string}`
 export const isPinKey = (key: string): key is PinKey => /^(need|asked|line):/.test(key)
+export const isCallKey = (key: string): key is `calls:${string}` => key.startsWith('calls:')
 export const isTakeKey = (key: string): key is `take:${string}` => key.startsWith('take:')
 export const isLine = (pin: Pin): pin is KeptLine => typeof (pin as KeptLine).told === 'string'
 
@@ -81,6 +82,28 @@ export const toldBy = (section: Section, line: KeptLine, words: string): string 
   const has = (id: string) => (section[`take:${id}`] as LineTake | undefined)?.words === words
   if (has(line.told)) return line.told
   return Object.keys(section).find((key) => isTakeKey(key) && section[key]?.of === line.id && has(key.slice(5)))?.slice(5) ?? line.told
+}
+
+/** A context shorter than this is all there was: the longest is 32, less a letter that is not cut in two. */
+const SHORT = 24
+
+/** Where a line is by what stood round it: from the start, or to the end, where there was no more. */
+export function placeBetween({ prefix, suffix }: Pin, body: string): [number, number] | null {
+  const before = prefix.length < SHORT ? (body.startsWith(prefix) ? 0 : -1) : body.indexOf(prefix)
+  if (before < 0) return null
+  const start = before + prefix.length
+  const end = suffix.length < SHORT ? (body.endsWith(suffix) ? body.length - suffix.length : -1) : body.indexOf(suffix, start)
+  return end < start ? null : [start, end]
+}
+
+/**
+ * Two people who were apart each put other words where the line stands, and the page has both, one
+ * after the other. The told take keeps its own words until the writer types there or tells one.
+ */
+export const mixed = (section: Section, line: KeptLine): boolean => {
+  const own = (section[`take:${line.told}`] as LineTake | undefined)?.words
+  return own !== undefined && own !== line.quote && Object.entries(section).some(([key, take]) =>
+    isTakeKey(key) && (take as LineTake | null)?.of === line.id && (take as LineTake).words !== '' && line.quote.includes((take as LineTake).words) && !own.includes((take as LineTake).words))
 }
 
 /** Shorter words than this stand in many places, and are not looked for among the other sections'. */

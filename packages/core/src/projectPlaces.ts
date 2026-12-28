@@ -27,12 +27,13 @@ import type { MaterialItem, Section, StudioDocument } from './document'
 import { updateSection } from './document'
 import { editInPlace, exactQuotesIn, isQuoted } from './editsInPlace'
 import { isOnlyItsKind, rowSlotOf, unitsOf } from './numberedRows'
+import { linesIn } from './lineTakes'
 import { findSearchSpans } from './searchNormalization'
 import type { Format } from './types'
 
 /** What a text is, on its page. The studio has the words for each. */
 export type TextKind =
-  | 'title' | 'heading' | 'words' | 'handoffNote' | 'meaning' | 'mustSay' | 'soundCue'
+  | 'title' | 'heading' | 'words' | 'take' | 'handoffNote' | 'meaning' | 'mustSay' | 'soundCue'
   | 'titleOption' | 'thumbnailText' | 'description' | 'tags' | 'pinnedComment' | 'chapter' | 'sponsor'
   | 'shot' | 'onScreen' | 'quoteCard' | 'short' | 'teaser'
   | 'translation' | 'translationNote'
@@ -77,6 +78,9 @@ function withText<T>(held: T, [key, ...rest]: Path, text: string): T {
   return { ...held, [key]: withText((held as Record<string, unknown>)[key], rest, text) } as T
 }
 
+/** The takes of its lines that the page does not have (ADR 0262). */
+const untold = (section: Section): string[] => linesIn(section).flatMap(({ onPage, takes }) => takes.flatMap(({ id, told }) => (told && onPage ? [] : [id])))
+
 /** The texts of a page, in the order it is read. */
 export function textsOf(doc: StudioDocument): Text[] {
   const texts: Text[] = []
@@ -99,6 +103,7 @@ export function textsOf(doc: StudioDocument): Text[] {
     const more = { sectionId: section.id }
     add('heading', [...at, 'title'], more)
     add('words', [...at, 'body'], more)
+    for (const id of untold(section)) add('take', [...at, `take:${id}`, 'words'], { ...more, fixed: true })
     for (const note of ['meaning', 'handoffNote', 'mustSay', 'soundCue'] as const) add(note, [...at, note], more)
     for (const [, comment] of comments.filter(([sectionId]) => sectionId === section.id)) commentTexts(comment.id, more)
   }
@@ -159,10 +164,10 @@ export const searchedMaterials = (materials: readonly MaterialItem[]): Searched 
 })
 
 /** What was cut from a page, as it is searched. It is found and put back, and never changed where it is kept. */
-export const searchedCuts = (pageId: string, cuts: readonly { id: string; title: string; section: Pick<Section, 'body'> }[]): Searched => ({
+export const searchedCuts = (pageId: string, cuts: readonly { id: string; title: string; section: Pick<Section, 'body'> & Partial<Section> }[]): Searched => ({
   id: pageId,
-  texts: cuts.flatMap(({ id, title, section: { body } }) =>
-    [{ at: 'title', text: title }, { at: 'body', text: body }].flatMap(({ at, text }): Text[] =>
+  texts: cuts.flatMap(({ id, title, section }) =>
+    [{ at: 'title', text: title }, { at: 'body', text: section.body }, ...untold(section as Section).map((take) => ({ at: `take:${take}`, text: section[`take:${take}`]!.words }))].flatMap(({ at, text }): Text[] =>
       text.trim() ? [{ kind: 'cut', path: ['cuts', { id }, at], text, of: title, fixed: true }] : [],
     ),
   ),

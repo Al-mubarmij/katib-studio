@@ -479,6 +479,12 @@ const FROM_PATTERN: readonly string[] = [
   'pages/editor/podcast/PhoneRunOfShow.tsx',
   'pages/editor/podcast/useRun.ts',
   'pages/editor/podcast/CutPlaceRow.tsx',
+  // A set of jokes (SU-2, ADR 0262), from `a-set-against-its-minutes.md` and `a-set-on-stage.md`.
+  'pages/editor/sets/SetView.tsx',
+  'pages/editor/sets/PhoneSet.tsx',
+  'pages/editor/sets/SetSidebar.tsx',
+  'pages/editor/sets/OnStage.tsx',
+  'pages/editor/jokes/CallsCard.tsx',
   // Find in project (C10-6, ADR 0258), from `words-found-across-the-project.md` (Scrivener's Project
   // Search, Visual Studio Code's replace across files): the desk's list, a phone's screen and its sheet.
   'pages/editor/find/FindView.tsx',

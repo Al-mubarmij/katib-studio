@@ -78,8 +78,8 @@ export const LATE_TYPES: readonly LateType[] = [
   {
     id: 'project.stand-up',
     label: 'Stand-up',
-    blurb: 'Your jokes, with every way you have told them.',
-    owns: /^format\.jokes\b/,
+    blurb: 'Your jokes, with every way you have told them, and your sets in order.',
+    owns: /^format\.(jokes|set)\b/,
     fromNote: { label: 'Joke', formatId: 'format.jokes' },
     startsBlank: [],
     fetch: () => import('./standUp'),

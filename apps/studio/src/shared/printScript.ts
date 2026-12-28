@@ -58,7 +58,8 @@ export function printBlocks(blocks: readonly ManuscriptBlock[], title: string): 
   printSheet(blocksPrintHtml(blocks, 'en'), title, window)
 }
 
-function printSheet(html: string, title: string, view: Window): void {
+/** The sheet itself, for markup the studio made: a set list is laid out by its own (`sets/printList.ts`). */
+export function printSheet(html: string, title: string, view: Window): void {
   const page = view.document
 
   // A previous print that was somehow not cleaned up must not produce two sheets.

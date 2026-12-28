@@ -50,6 +50,7 @@ _A pattern record (ADR 0237), written from `TEMPLATE.md` for social media in the
 | 3 | Said in the film | Beside a place in the said column; On screen in the film and Seen in the film for the others. | ADR 0258 point 13 |
 | 3 | Picture by, Filmed by | Who makes it again, by the name the page gives them. | ADR 0258 point 13 |
 | 3 | Linked to it in Materials | A line with a passage beside it that has the words, and none of them itself. | ADR 0258 point 13 |
+| 3 | Another take | Beside a place in an ending kept on a line and not the one told. | ADR 0262 SU-2 |
 | 1 | Find | The field's own name, as in one page's Find. | ADR 0258 point 13 |
 | 1 | Look in | Scrivener searches the project or the selected folder; these are the project's own rows of the tree. | ADR 0258 point 13 |
 | 1 | Whole project | The first of them. | ADR 0258 point 13 |

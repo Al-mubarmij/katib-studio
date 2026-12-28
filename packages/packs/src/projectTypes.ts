@@ -99,6 +99,9 @@ export interface ProjectDocumentsNode {
    * its page. `parts` also counts and lists its sections under it. Absent is a list of documents.
    */
   page?: 'plain' | 'parts'
+  /** A page a phone's project screen has over its lists: what the project is made of. The tree has it in
+   *  the order given here, where a page with a hundred parts open stands after the lists. */
+  lead?: true
   /** The view the row opens (`type.episodes`), and what its row under the list is called on a
    *  phone ("All episodes"). Absent, a press only opens the list. */
   view?: { id: `type.${string}`; all: string }

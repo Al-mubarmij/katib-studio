@@ -25,16 +25,27 @@ export const caretTo: { at: { sectionId: string; position: number } | null } = {
 type Change = (id: string, change: Parameters<ReturnType<TypeActs['studio']>['changeDocument']>[1]) => void
 const changeIn = (acts: TypeActs): Change => (id, change) => void acts.studio().changeDocument(id, change)
 
+/** The words selected, or the whole of the line with takes that the caret is in. */
+function wordsAt(acts: TypeActs) {
+  const chosen = acts.selection()
+  const at = chosen ? null : acts.caret()
+  const section = at && acts.studio().activeDocument?.sections.find(({ id }) => id === at.sectionId)
+  if (!section || at.position === null) return chosen
+  const position = at.position
+  const around = linesOfPart(section).filter(({ onPage, start, end }) => onPage && start <= position && end >= position)
+  return around.sort((a, b) => a.end - a.start - (b.end - b.start))[0] ?? null
+}
+
 /** Why the words selected cannot have another take, or null where they can. */
 export function whyNoTake(acts: TypeActs): string | null {
   const page = acts.studio().activeDocument
-  const words = acts.selection()
+  const words = wordsAt(acts)
   if (!page || !words) return 'Select the words first.'
   return canKeepTake(page, words.sectionId, words.start, words.end) ? null : 'The selection is in two lines that have takes.'
 }
 
 /** The words selected keep what they are as one take, and are the next: typing goes over them. */
-export function addTake(acts: TypeActs, words = acts.selection()): void {
+export function addTake(acts: TypeActs, words = wordsAt(acts)): void {
   const page = acts.studio().activeDocument
   if (!page || !words) return
   const stamp = { mintId: () => crypto.randomUUID(), at: new Date().toISOString() }

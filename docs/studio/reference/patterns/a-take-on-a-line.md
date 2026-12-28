@@ -37,7 +37,7 @@ _A pattern record (ADR 0237), written from `TEMPLATE.md` for Stand-up (ADR 0262 
 
 | Element | Studio's words | Reason | Ruling |
 |---|---|---|---|
-| 1 | Add take | The studio's word for another version (ADR 0008), on a button and in the Insert menu. A line is any words the writer selects, so the act needs a selection: "Select the words first." | ADR 0262 point 9 |
+| 1 | Add take | The studio's word for another version (ADR 0008), on a button and in the Insert menu. A line is any words the writer selects, so the act needs a selection, or the caret in a line that has takes: "Select the words first." | ADR 0262 point 9 |
 | 1 | Add take of the selection | In a menu beside Add take, which is of the whole section. | ADR 0140 |
 | 1 | The selection is in two lines that have takes. | Why the row is greyed there. | ADR 0013 |
 | 2, 4 | Previous take, Next take | An arrow has a name for whoever cannot see it. | ADR 0046 |

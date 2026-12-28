@@ -1,6 +1,7 @@
 /**
  * A ROW A PHONE PUTS IN ORDER (ADR 0238): the season's episodes and the parts of a run of show. A
- * tap opens it, a held press its menu, and while the list is edited it has the handle at its end.
+ * tap opens it, a held press its menu, and while the list is edited it has the handle at its end. A set of
+ * jokes, which is there to be put in order, has the handle `always`.
  *
  * Precedent: `reference/patterns/reordering-in-a-list-by-touch.md`, as the Outline on a phone has
  * it (`OutlineSheet.tsx`).
@@ -20,10 +21,11 @@ interface OrderRowProps extends ListRowProps {
   count: number
   reorder: RowReorder
   editing: boolean
+  always?: boolean
   onHold: (row: HTMLElement) => void
 }
 
-export function OrderRow({ id, name, index, count, reorder, editing, onHold, onPress, chevron, ...row }: OrderRowProps) {
+export function OrderRow({ id, name, index, count, reorder, editing, always = false, onHold, onPress, chevron, ...row }: OrderRowProps) {
   const element = useRef<HTMLLIElement | null>(null)
   const hold = useRef(onHold)
   useEffect(() => {
@@ -48,7 +50,7 @@ export function OrderRow({ id, name, index, count, reorder, editing, onHold, onP
       chevron={chevron && !editing}
       onPress={editing ? undefined : onPress}
       trailing={
-        editing ? (
+        editing || always ? (
           <button type="button" className="phone-reorder__handle" aria-label={`Reorder “${name}”`} {...reorder.handle(id)}>
             <ReorderIcon size={24} />
           </button>

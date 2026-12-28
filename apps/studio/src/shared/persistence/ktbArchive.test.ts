@@ -967,6 +967,26 @@ describe('a derived document through a Project Copy', () => {
     expect('creator' in named('Lost')).toBe(false)
   })
 
+  it('brings a set whose jokes have new ids here, and the callbacks between them, in its versions too (ADR 0262)', async () => {
+    const jokes = { ...makeDoc({ id: 'jokes-doc', title: 'Jokes', materials: [] }), sections: [{ id: 'wifi', title: 'The wifi', body: 'It is me.' }, { id: 'again', title: 'The router again', body: 'Still me.', 'calls:wifi': true as const, 'calls:not-in-the-file': true as const }] }
+    const set = { ...makeDoc({ id: 'set-doc', title: 'Thursday', materials: [] }), sections: [{ id: 'row-1', title: '', body: '', standsFor: 'wifi' }, { id: 'row-2', title: '', body: '', standsFor: 'again' }] }
+    const project = { ...createProject({ id: 'project-act', now: '2026-12-28T00:00:00.000Z' }), documentIds: [set.id, jokes.id] }
+    // The set is read before the jokes it names.
+    const documents = [set, jokes].map((doc) => ({ ...doc, projectId: project.id }))
+    const version = { ...makeVersion(set.id, 'v1'), snapshot: documents[0]! }
+    const bundle = serializeKtb({ ktbFormatVersion: 3, app: 'katib-studio', appVersion: '0.0.0', project, documents, materials: [], versions: { [set.id]: [version] } } as unknown as Parameters<typeof serializeKtb>[0])
+    const repository = memoryRepo()
+    await importKtbIntoLibrary(bundle, repository, { store: testStore, newId: sequentialIds('act') })
+    const imported = await Promise.all((await repository.list()).map(({ id }) => repository.get(id)))
+    const named = (title: string) => imported.find((doc) => doc?.title === title)!
+    const [wifi, again] = named('Jokes').sections
+    expect(wifi!.id).not.toBe('wifi')
+    expect(named('Thursday').sections.map(({ standsFor }) => standsFor)).toEqual([wifi!.id, again!.id])
+    expect(testStore.versions.listVersions(named('Thursday').id)[0]!.snapshot.sections.map(({ standsFor }) => standsFor)).toEqual([wifi!.id, again!.id])
+    expect(again).toHaveProperty([`calls:${wifi!.id}`], true)
+    expect(again).not.toHaveProperty(['calls:wifi'])
+  })
+
   it('brings a question with the page it holds up, which has a new id here, and not one the file has not (ADR 0259 point 7)', async () => {
     const strings = makeDoc({ id: 'strings-doc', title: 'Strings', materials: [] })
     const page = { ...makeDoc({ id: 'page-doc', title: 'Page, Arabic', materials: [] }), sections: [{ id: 'price', title: 'Price', body: '89 ريالًا' }] }

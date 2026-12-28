@@ -22,7 +22,7 @@ const OF_A_PART = {
   title: SEEN,
   body: NEVER, marks: NEVER, paragraphDirections: NEVER, threads: NEVER, reel: NEVER, intention: NEVER, obstacle: NEVER, handoffNote: NEVER, stage: NEVER,
   read: NEVER, spoken: NEVER, plannedSeconds: NEVER, mustSay: NEVER, soundCue: NEVER, meaning: NEVER, cutRank: NEVER,
-  speaker: NEVER, from: NEVER, picture: NEVER, 'need:1': NEVER, 'asked:1': NEVER,
+  speaker: NEVER, from: NEVER, picture: NEVER, standsFor: NEVER, 'need:1': NEVER, 'asked:1': NEVER,
 } satisfies Partial<Record<keyof Section, Told>>
 
 const OF_AN_EPISODE = {
@@ -44,7 +44,7 @@ const OF_THE_SHOW = {
 } satisfies Record<keyof Project, Told>
 
 /** The parts' table is whole too, and the keys with a name of their own in them: all but these. */
-type Unsaid = Exclude<keyof Section, keyof typeof OF_A_PART | `need:${string}` | `asked:${string}` | `line:${string}` | `take:${string}`>
+type Unsaid = Exclude<keyof Section, keyof typeof OF_A_PART | `need:${string}` | `asked:${string}` | `line:${string}` | `take:${string}` | `calls:${string}`>
 const everyPartFieldIsNamed: [Unsaid] extends [never] ? true : Unsaid = true
 
 const words = (table: Record<string, Told>, of: string) => Object.fromEntries(Object.entries(table).flatMap(([field, told]) => (told === NEVER ? [[field, `secret-${of}-${field}`]] : [])))

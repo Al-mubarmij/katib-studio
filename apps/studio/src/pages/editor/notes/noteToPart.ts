@@ -3,7 +3,8 @@
  * more part of it. What a note can be so is its type's to say (`LateType.fromNote`).
  *
  * THE NOTE GOES TO THE TRASH, as those a merged note was made from do, and Undo brings it back and takes
- * the joke away. A joke that was written in since stays: Undo throws away no words.
+ * the joke away. A joke that was written in since stays: Undo throws away no words. The materials the note
+ * names come with it, and stay in the project's Materials after an Undo.
  *
  * Precedent: `reference/patterns/turning-a-note-into-something.md`.
  */
@@ -12,6 +13,7 @@ import { pageAsPart } from '@katib/core/mergePages'
 import { fetchTypeData, findFormat, projectTypeFor, type NotePart } from '@katib/packs'
 import { infoNotice, partNotLoaded } from '@/features/session/notice'
 import type { TypeActs } from '../typeParts'
+import { broughtMaterials } from './broughtMaterials'
 import { pagesOf } from './several'
 import { stampFor } from './stamp'
 
@@ -27,8 +29,16 @@ export async function noteToPart({ studio, goToSection }: Pick<TypeActs, 'studio
     return studio().showNotice(partNotLoaded())
   }
   const format = findFormat(formatId)!
+  const { projects } = studio()
+  const projectOf = (id: string | null) => projects.find((project) => project.id === id)
+  const { materials, sent } = await broughtMaterials(studio(), [note], projectOf(projectIdOf(note)), projectOf(to), () => false)
   let made: { doc: StudioDocument; part: string } | null = null
-  const withIt = (page: StudioDocument): StudioDocument => (made = pageAsPart(page, note, format, { ...stampFor(note), formatOf: (id) => findFormat(id)! })).doc
+  const withIt = (page: StudioDocument): StudioDocument => {
+    made = pageAsPart(page, note, format, { ...stampFor(note), formatOf: (id) => findFormat(id)! })
+    const there = new Set(page.materials?.map(({ id }) => id))
+    const came = materials.filter(({ id }) => !there.has(id))
+    return came.length > 0 ? { ...made.doc, materials: [...(page.materials ?? []), ...came] } : made.doc
+  }
   const page = to === null ? undefined : studio().documents.find((doc) => doc.formatId === formatId && projectIdOf(doc) === to)
   if (page) {
     if (!(await studio().changeDocument(page.id, withIt))) return
@@ -56,4 +66,5 @@ export async function noteToPart({ studio, goToSection }: Pick<TypeActs, 'studio
         }),
     },
   }))
+  await sent()
 }

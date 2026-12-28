@@ -301,6 +301,10 @@ export interface Section {
   /** Its lines that have other takes (ADR 0262), and each of the takes (`lineTakes.ts`). */
   [line: `line:${string}`]: KeptLine
   [take: `take:${string}`]: LineTake
+  /** In an order of parts written on another page, the one this row is, by its id (ADR 0262, `lineUp.ts`). */
+  standsFor?: string
+  /** The parts it calls back to, by id. */
+  [call: `calls:${string}`]: true
 }
 
 /**

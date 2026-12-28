@@ -1,11 +1,15 @@
 /** What a project of jokes adds to the page (ADR 0262). */
 import type { TypeParts } from '../typeParts'
-import { commands, isJokes } from './commands'
+import { CallsCard } from './CallsCard'
+import { commands, isJokes } from './jokeActs'
 import { LinesGone, LineTakesCard } from './LineTakesCard'
 import { linesPage } from './linesPage'
 
 export const PARTS: TypeParts = {
-  rows: [{ at: 'card', Row: LineTakesCard }],
+  rows: [
+    { at: 'card', Row: LineTakesCard },
+    { at: 'card', Row: CallsCard },
+  ],
   page: (read) => (isJokes(read.format.id) ? linesPage(read) : null),
   Over: LinesGone,
   readout: ({ sections }, { part }) => {

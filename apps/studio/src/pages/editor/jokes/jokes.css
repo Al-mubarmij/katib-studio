@@ -100,6 +100,9 @@
   margin: 0;
   padding: 0;
 }
+.lt-calls {
+  margin-block-start: var(--w-space-2);
+}
 .lt-take {
   display: flex;
   align-items: flex-start;
@@ -126,6 +129,14 @@
 }
 .lt-tell:disabled {
   cursor: default;
+}
+.lt-called {
+  flex: 1;
+  min-inline-size: 0;
+  padding-block: var(--w-space-2);
+  font-size: var(--w-text-body-sm);
+  line-height: var(--w-leading-body-sm);
+  overflow-wrap: anywhere;
 }
 .lt-tick {
   flex: none;

@@ -62,6 +62,7 @@
   min-block-size: var(--w-touch-target);
 }
 .ed-root--touch .nb-side__field {
+  min-block-size: var(--w-touch-target);
   font-size: var(--w-text-body);
 }
 .ed-root--touch .nb-side__clear {

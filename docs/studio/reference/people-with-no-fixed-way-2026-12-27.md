@@ -52,7 +52,7 @@ project of its own". It cannot be deleted, and it is hidden because nothing on s
 | 22 | An Arabic joke goes to an English room | The English one is written beside it and has its own endings | Part. Side by side, for whole pages |
 | 23 | A clip of a joke went out last week | The joke says so when he builds the next set | No |
 
-**Since then:** 16 can be done with SU-1 (`apps/studio/e2e/*stand-up.spec.ts`, `standUp.spec.ts`), 28 December 2026. 1 to 14 can be done, as each was walked in a browser on 28 December 2026 with NB-1 to NB-5 (`apps/studio/e2e/notebook*.spec.ts`, `phone-notebook*.spec.ts`).
+**Since then:** 16 can be done with SU-1 (`apps/studio/e2e/*stand-up.spec.ts`, `standUp.spec.ts`), and 17, 18 and 19 with SU-2 (`apps/studio/e2e/*a-set.spec.ts`), 28 December 2026. 1 to 14 can be done, as each was walked in a browser on 28 December 2026 with NB-1 to NB-5 (`apps/studio/e2e/notebook*.spec.ts`, `phone-notebook*.spec.ts`).
 
 Three are done today, eleven in part, nine not at all.
 

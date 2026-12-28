@@ -57,7 +57,8 @@ describe('a page as a part of another', () => {
     expect(doc.sections.map(({ title, body }) => [title, body])).toEqual([['The key', 'It fits.'], ['', 'Keep the door shut\n\nAnd the window']])
     expect(doc.sections[1]!.id).toBe(part)
     expect(doc.comments!.map(({ anchor }) => [anchor.sectionId, anchor.state])).toEqual([[part, 'attached']])
-    expect(doc.materials!.map(({ title }) => title)).toEqual(['Door'])
+    // Its materials are the project's, and the act brings them (`broughtMaterials.ts`).
+    expect(doc.materials ?? []).toEqual([])
     expect(doc).toMatchObject({ id: 'jokes', title: 'Jokes', formatId: JOKES_FORMAT.id })
     expect(doc.day).toBeUndefined()
   })

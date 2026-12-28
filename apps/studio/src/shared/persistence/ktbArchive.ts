@@ -54,6 +54,7 @@ import {
   type Project,
   type ProjectRepository,
   type SavedLine,
+  type Section,
   type SectionLink,
   type StoryPromise,
   type StudioDocument,
@@ -62,6 +63,7 @@ import {
   notHome,
 } from '@katib/core'
 import { withoutMaterials } from '@katib/core/deleteForGood'
+import { standingFor } from '@katib/core/lineUp'
 import { deletedOnThisDevice } from '../deletedOnThisDevice'
 import type { BackupDirectoryHandle } from './backupFolderStore'
 import { suggestedKtbFileName } from './ktbFileName'
@@ -1326,6 +1328,14 @@ export async function importKtbIntoLibrary(
   // A derived stamp whose VERSION the file did not carry keeps the stamp and loses only
   // the id: the date is the durable half, and the sentence stays true without it.
   const bundleDocById = new Map(bundle.documents.map((d) => [d.id, d]))
+  /** Every part the file holds, by its old id, with the one it is now. */
+  const partNow = new Map<string, string>()
+  for (const { id, sections } of [...bundle.documents, ...Object.entries(bundle.versions).flatMap(([id, held]) => held.map(({ snapshot }) => ({ id, sections: snapshot.sections }))), ...Object.entries(bundle.cuts ?? {}).map(([id, held]) => ({ id, sections: held.map(({ section }) => section) }))])
+    for (const section of sections) {
+      const now = remappedDocuments.get(id)?.mapSectionId(section.id)
+      if (now) partNow.set(section.id, now)
+    }
+  const standing = (section: Section) => standingFor(section, (id) => partNow.get(id))
   for (const planned of plannedDocuments) {
     const ancestry = planned.document.ancestry
     // The section birth records' SOURCE pointers (ADR 0149) reach into the script — only
@@ -1356,6 +1366,8 @@ export async function importKtbIntoLibrary(
     if (ideas) planned.document.fromIdea = remappedDocuments.get(ideas.id)?.mapSectionId(idea)
     // Its guests are documents of the show; one the file did not carry is nobody here.
     for (const held of [planned.document, ...planned.versions.map(({ snapshot }) => snapshot)]) {
+      // A set's rows stand for the jokes of another page, and a joke calls back to another (ADR 0262).
+      held.sections = held.sections.map(standing)
       if (Array.isArray(held.guestIds)) held.guestIds = held.guestIds.flatMap((id) => remappedDocuments.get(id)?.documentId ?? [])
       // Nor is the creator a post goes out with (ADR 0258).
       if (held.creator !== undefined) {
@@ -1412,7 +1424,7 @@ export async function importKtbIntoLibrary(
         ...cut,
         id: newId(),
         docId: mapped.documentId,
-        section: { ...cut.section, id: mapped.mapSectionId(cut.section.id), ...(cut.section.picture !== undefined && { picture: mapped.mapMaterialId(cut.section.picture) }) },
+        section: { ...standing(cut.section), id: mapped.mapSectionId(cut.section.id), ...(cut.section.picture !== undefined && { picture: mapped.mapMaterialId(cut.section.picture) }) },
         ...(cut.heldBeats && cut.heldBeats.length > 0
           ? {
               heldBeats: cut.heldBeats.map((beat) => ({

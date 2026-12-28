@@ -60,3 +60,4 @@ _Pass B of the mobile grounding. Provenance: Opus 5.5 · subagent · 2026-09-25 
 | 1 | Edit · Done, on the Held beats heading | in Properties the sheet's bar holds the segmented control and the close, so a group's Edit stands at its heading's trailing end, as iOS Health's Summary puts Edit beside its Pinned heading | the phone design's §6.12 (ADR 0247, P2C) |
 | 2 | Reorder Held Beat [n] | the handle's name: a beat has no title, so its place in the section names it, as the desk's card does | the desk's Held Beats card (`InspectorTab.tsx`) |
 | 5 | Move earlier · Move later | a Held Beat's move without a drag, in its row's ⋯: the desk card's own two words | ADR 0242 §5; the desk's Held Beats card |
+| 1 | no Edit, in a set of jokes | the handles stand on every row, as in the queue of Apple Music on an iPhone: the list is there to be put in order | ADR 0262 SU-2 |

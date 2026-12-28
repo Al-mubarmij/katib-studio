@@ -376,6 +376,7 @@ const NO_SET = [
   'format.podcast-questions',
   'format.podcast-guest',
   'format.jokes',
+  'format.set',
   'format.count',
   'format.note',
 ]

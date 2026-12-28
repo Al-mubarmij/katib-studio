@@ -7,7 +7,7 @@
  * writer does: keep one, tell another, put a line back, delete a take.
  */
 import { updateSection, type Section, type StudioDocument } from './document'
-import { isLine, isPin, isTakeKey, pinAt, placePins, takenOut, toldBy, wordsOf, type KeptLine, type LineTake } from './pins'
+import { isLine, isPin, isTakeKey, mixed, pinAt, placeBetween, placePins, takenOut, toldBy, wordsOf, type KeptLine, type LineTake } from './pins'
 import { marksOf, sliceTextMarks, type TextMark } from './textMarks'
 import { reanchorDurableTextRange } from './textRange'
 
@@ -49,11 +49,9 @@ export function linesStanding(section: Section): Section {
     if (!isLine(pin) || pin.state !== 'attached' || section.body.slice(pin.start, pin.end) === pin.quote) return pin
     const found = pin.quote ? reanchorDurableTextRange(pin, section.body) : pin
     if (pin.quote && found.state === 'attached') return { ...pin, ...found }
-    const { prefix, suffix } = pin
-    const start = prefix ? section.body.indexOf(prefix) + prefix.length : 0
-    if (prefix && start < prefix.length) return { ...pin, state: 'detached' }
-    const end = suffix ? section.body.indexOf(suffix, start) : section.body.length
-    if (end < start) return { ...pin, state: 'detached' }
+    const place = placeBetween(pin, section.body)
+    if (!place) return { ...pin, state: 'detached' }
+    const [start, end] = place
     const told = toldBy(section, pin, section.body.slice(start, end))
     return pinAt({ ...pin, told }, section.body, start, end) ?? { ...pin, state: 'detached' }
   })
@@ -80,7 +78,7 @@ export function linesIn(section: Section): LineWithTakes[] {
   const standing = linesStanding(section)
   return linesOf(standing)
     .map((line) => {
-      const told = line.state === 'attached' ? line.quote || takenOut(standing, line) : wordsOf(line)
+      const told = line.state !== 'attached' ? wordsOf(line) : mixed(standing, line) ? standing[`take:${line.told}`]!.words : line.quote || takenOut(standing, line)
       const seen = new Set<string>()
       const takes = takesOf(standing, line.id).flatMap((take) => {
         if (take.id === line.told) return [{ id: take.id, words: told, told: true }]
@@ -137,6 +135,7 @@ function leaving(section: Section, line: KeptLine): Record<string, unknown> {
   const takes = takesOf(section, line.id)
   const told = takes.find(({ id }) => id === line.told)
   const others = takes.filter(({ id }) => id !== line.told)
+  if (mixed(section, line)) return {}
   const out = takenOut(section, line)
   if (out && !others.some(({ words }) => words === out)) return {}
   if (told && line.quote.trim() && !others.some(({ words }) => words === line.quote)) {
@@ -210,7 +209,7 @@ export function tellTake(doc: StudioDocument, sectionId: string, lineId: string,
   const section = found && linesStanding(found)
   const line = section && lineIn(section, lineId)
   const take = section && takesOf(section, lineId).find(({ id }) => id === takeId)
-  if (!line || !take || (line.told === takeId && !takenOut(section, line)) || line.state !== 'attached') return doc
+  if (!line || !take || (line.told === takeId && !takenOut(section, line) && !mixed(section, line)) || line.state !== 'attached') return doc
   const kept = withSection(doc, set(section, leaving(section, line)))
   return written(kept, sectionId, { ...line, told: takeId }, line.start, line.end, take.words, take.marks)
 }

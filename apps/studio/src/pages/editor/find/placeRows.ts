@@ -33,6 +33,7 @@ const CALLED: Partial<Record<TextKind, string>> = {
   quoteCard: 'Quote card',
   short: 'Shorts to cut',
   teaser: 'Teaser post',
+  take: 'Another take',
   comment: 'Comment',
   pile: 'Pile',
   example: 'Example',

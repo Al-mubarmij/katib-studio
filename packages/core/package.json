@@ -19,6 +19,7 @@
     "./copyScaffolds": "./src/copyScaffolds.ts",
     "./askedQuestions": "./src/askedQuestions.ts",
     "./lineTakes": "./src/lineTakes.ts",
+    "./lineUp": "./src/lineUp.ts",
     "./episodes": "./src/episodes.ts",
     "./posts": "./src/posts.ts",
     "./pictures": "./src/pictures.ts",

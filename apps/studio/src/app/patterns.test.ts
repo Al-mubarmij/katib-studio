@@ -331,7 +331,7 @@ const PATTERNS: SharedPattern[] = [
         why: "how many places the words typed have, over the list of them (role=\"status\"): a readout that changes where it stands with every letter. What an act did is said with the notice.",
       },
       {
-        path: /^apps\/studio\/src\/pages\/editor\/podcast\/(EpisodesView|PhoneEpisodes|RunOfShow|PhoneRunOfShow)\.tsx$/,
+        path: /^apps\/studio\/src\/pages\/editor\/(podcast\/(EpisodesView|PhoneEpisodes|RunOfShow|PhoneRunOfShow)|sets\/(SetView|PhoneSet))\.tsx$/,
         why: "the spoken result of an episode moved in its season, or a part in its run of show, in a line nobody sees (aria-live): drag and drop's own announcement, which a notice would show to people who can see the row move.",
       },
       {

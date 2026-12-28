@@ -46,6 +46,21 @@ describe('a .ktb of a project whose materials are the project’s', () => {
     expect(read(written(back))).toEqual(back)
   })
 
+  it('says 3 where it has a line’s other takes, a callback or a set, on a page, in a version or in Cuts, and brings all of it back (ADR 0262)', () => {
+    const held = { 'calls:b': true as const, 'line:l': { ...mark('l', file().project.sharedMaterials[0]!, words.sharedBody, []).material, id: 'l', told: 't1' }, 'take:t2': { of: 'l', words: 'Another end', at: 'then' } }
+    const [page, version, cut, set] = [across(), file(), file(), file()]
+    Object.assign(page.documents[0]!.sections[0]!, held)
+    Object.assign(Object.values(version.versions)[0]![0]!.snapshot.sections[0]!, { 'take:t2': held['take:t2'] })
+    Object.assign(Object.values(cut.cuts!).flat()[0]!.section, { 'calls:b': true })
+    set.documents[0]!.sections[0]!.standsFor = 'a'
+    const texts = [page, version, cut, set].map(written)
+    expect(texts.map((text) => JSON.parse(text).ktbFormatVersion)).toEqual([3, 3, 3, 3])
+    const back = read(texts[0]!)
+    expect(back.documents[0]!.sections[0]).toMatchObject(held)
+    expect(back.documents[2]!.links).toEqual(across().documents[2]!.links)
+    expect(read(written(back))).toEqual(back)
+  })
+
   it.each([
     ['a version', (bundle: KtbBundle) => Object.assign(Object.values(bundle.versions)[0]![0]!.snapshot, { links: [{ id: 'v', materialId: bundle.project.sharedMaterials[0]!.id, sectionId: bundle.documents[0]!.sections[0]!.id, createdAt: 'then' }] })],
     ['a cut', (bundle: KtbBundle) => { const cut = Object.values(bundle.cuts!)[0]![0]!; cut.links = [{ id: 'c', materialId: bundle.project.sharedMaterials[0]!.id, sectionId: cut.section.id, createdAt: 'then' }] }],

@@ -129,6 +129,8 @@ const DELIVERABLES_BY_FORMAT: Record<string, readonly string[]> = {
   // A comic's page of jokes (ADR 0262), as it would stand in a video's job: spoken. A Stand-up project
   // declares no list at all.
   'format.jokes': SPOKEN,
+  // Its sets are orders of them, with no words of their own.
+  'format.set': [],
   // A note (ADR 0262). Written, so the same two if a video's job ever held one.
   'format.note': ['deliverable.translations', 'deliverable.handoff'],
   // The campaign's web page (ADR 0210). Written, not shot or spoken, so the same two —

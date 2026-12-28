@@ -99,16 +99,20 @@ export const ACCESS_ENDED_CLOSE_CODE = 4403
  * Protocol 8 (C9-2, ADR 0259 point 2) keeps protocol 7's shape: a new material is the project's
  * (`sharedMaterials`), and a link names a material any page may store. A copy on 7 reads a link
  * against its own page's materials alone, so it shows a whole one as a link whose material is gone.
+ *
+ * Protocol 9 (SU-1, ADR 0262) keeps the shape too: a section may hold lines with other takes (`line:`,
+ * `take:`). A copy on 8 does not move them with their words, and drops the second joke's where it joins two.
  */
-export const SHARED_PROJECT_PROTOCOL = 8
+export const SHARED_PROJECT_PROTOCOL = 9
 
 /** The oldest protocol the server still serves. A studio below it is refused with
  *  `UPDATE_REQUIRED_CLOSE_CODE`. Raised with the protocol to 2 (ADR 0245 §5): a copy on 1, or
  *  one that says none, is closed with 4426 and told to update. Raised to 5 with it (S-17): a
  *  copy on 4 or below cannot read a suggestion's marks, so it updates before it opens a project.
  *  And to 6 (VD-18): a copy on 5 would drop which Arabic a paragraph is in from what it writes. And
- *  to 8 with it (C9-2): a person on 7 would mend or take off links that are whole, for everyone. */
-export const MIN_SHARED_PROJECT_PROTOCOL = 8
+ *  to 8 with it (C9-2): a person on 7 would mend or take off links that are whole, for everyone. And
+ *  to 9 (SU-1): a person on 8 could lose another's ending without a word to either. */
+export const MIN_SHARED_PROJECT_PROTOCOL = 9
 
 /**
  * The close code the server ends a socket with when the studio is older than the server serves

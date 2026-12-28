@@ -77,6 +77,7 @@ const SETS_BY_FORMAT: Record<string, string[]> = {
   'format.podcast-guest': [],
   // A joke ends on a stage (ADR 0262).
   'format.jokes': [],
+  'format.set': [],
   // A count goes with the piece written from it (ADR 0261).
   'format.count': [],
 }

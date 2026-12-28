@@ -57,7 +57,7 @@ import { type Project } from './project'
 import { type DocTakes } from './takes'
 import { type DocumentVersion } from './version'
 import { type Lineage } from './lineage'
-import { isPinKey, isTakeKey } from './pins'
+import { isCallKey, isPinKey, isTakeKey } from './pins'
 import { type FindingDismissal } from './findingDismissals'
 import { durableTextRangeIntegrity } from './textRange'
 import { readTextMarks } from './textMarks'
@@ -892,8 +892,9 @@ function parseSection(value: unknown, path: string): Section {
   if (value.offSheet === true) section.offSheet = true
   // What it keeps on its words (`pins.ts`): the ones that still need a source (VD-15) and the show's
   // questions (ADR 0238), the same way (`sourceNeedsOf`, `usesIn`), and its lines with their takes
-  // (ADR 0262, `linesIn`).
-  for (const [key, pin] of Object.entries(value)) if (isPinKey(key) || isTakeKey(key)) Object.assign(section, { [key]: pin })
+  // (ADR 0262, `linesIn`); the parts it calls back to, and the one it stands for in a set (`lineUp.ts`).
+  if (typeof value.standsFor === 'string') section.standsFor = value.standsFor
+  for (const [key, pin] of Object.entries(value)) if (isPinKey(key) || isTakeKey(key) || isCallKey(key)) Object.assign(section, { [key]: pin })
   return section
 }
 
@@ -1824,7 +1825,7 @@ export function validateKtbAggregate(bundle: KtbBundle): KtbBundle {
     } else delete project.deletedMaterials
   }
 
-  const elsewhere = bundle.ktbFormatVersion === 2 ? acrossPages([project.sharedMaterials, ...bundle.documents.map((document) => document?.materials)]) : []
+  const elsewhere = bundle.ktbFormatVersion >= 2 ? acrossPages([project.sharedMaterials, ...bundle.documents.map((document) => document?.materials)]) : []
   const documentIds = new Set<string>()
   const sectionIds = new Set<string>()
   const sectionIdsByDocument = new Map<string, Set<string>>()
@@ -2101,7 +2102,7 @@ function parseVersions(value: unknown, documentIds: ReadonlySet<string>, elsewhe
 /**
  * Parse + VALIDATE `.ktb` v1 file text into a `KtbBundle`. Throws `KtbFormatError`
  * on: text that is not JSON; a top level that is not an object; a
- * `ktbFormatVersion` that is missing or is neither `1` nor `2` (the forward-compat gate —
+ * `ktbFormatVersion` that is missing or is none of `1`, `2` and `3` (the forward-compat gate —
  * an unknown FUTURE version is rejected, never silently accepted); a missing
  * `project` or `documents`. The optional arrays are tolerant: an absent
  * `materials` defaults to `[]`, an absent `versions` to `{}`, and an absent
@@ -2130,7 +2131,7 @@ export function parseKtb(text: string): KtbBundle {
     throw new KtbFormatError('Not a valid .ktb file: expected a JSON object at the top level.')
   }
   const format = raw.ktbFormatVersion
-  if (format !== 1 && format !== KTB_FORMAT_VERSION) {
+  if (format !== 1 && format !== 2 && format !== KTB_FORMAT_VERSION) {
     throw new KtbFormatError(
       `Unsupported .ktb format version: this build reads up to version ${KTB_FORMAT_VERSION}, ` +
         `but the file says ${JSON.stringify(raw.ktbFormatVersion)}.`,
@@ -2161,7 +2162,7 @@ export function parseKtb(text: string): KtbBundle {
     } as unknown as StudioDocument
   })
 
-  const elsewhere = format === 2 ? acrossPages([raw.project.sharedMaterials, ...raw.documents.map((document) => isPlainObject(document) && document.materials)]) : []
+  const elsewhere = format >= 2 ? acrossPages([raw.project.sharedMaterials, ...raw.documents.map((document) => isPlainObject(document) && document.materials)]) : []
 
   return {
     ktbFormatVersion: format,

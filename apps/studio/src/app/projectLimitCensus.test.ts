@@ -43,6 +43,8 @@ const GREYED_BY_ITS_CALLER: Record<string, string> = {
 
 /** Controls drawn by hand that a role never limits: the reader's own view, or a window a greyed act opens. */
 const THE_READERS_FIELDS: Record<string, string> = {
+  'pages/editor/sets/PhoneSet.tsx': 'the joke to find',
+  'pages/editor/sets/SetSidebar.tsx': 'the joke to find',
   'pages/editor/CopyRules.tsx': 'what to copy, in a window its greyed button opens',
   'pages/editor/CutsTab.tsx': 'the search over the cuts',
   'pages/editor/DocumentNameField.tsx': 'a name field, opened by a rename its caller greys',

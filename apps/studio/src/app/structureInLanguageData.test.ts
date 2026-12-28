@@ -40,6 +40,7 @@ describe('every structure a Format declares in a language of its own', () => {
       'format.podcast-questions', // a list of questions
       'format.profile', // a bio for each account, named after it
       'format.replies', // what people write, and the reply
+      'format.set', // the jokes in order, each by its own
     ])
     const arabic = listFormats().filter((format) => format.structureIn?.ar)
     expect(arabic.map((format) => format.id).sort()).toEqual([

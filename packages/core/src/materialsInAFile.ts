@@ -6,10 +6,16 @@
  * FORMAT 2 IS A FILE WITH A LINK ACROSS PAGES. The reader of format 1 takes a link to a material of another
  * page for damage, so such a file says 2, and that reader answers that it is newer. Every other file still
  * says 1 and opens everywhere it did.
+ *
+ * FORMAT 3 IS A FILE WITH OTHER ENDINGS, CALLBACKS OR A SET IN IT (ADR 0262). The readers before it leave out
+ * what they do not know of a section, which here is somebody's words, so they answer that it is newer too.
  */
-import type { MaterialItem, StudioDocument } from './document'
+import type { MaterialItem, Section, StudioDocument } from './document'
 import type { KtbBundle } from './ktbFormat'
 import { materialsNamed, materialsOfProject, readAgainst } from './projectMaterials'
+
+/** What a reader of format 2 would leave out of a section. */
+const isNewer = (section: Section): boolean => section.standsFor !== undefined || Object.keys(section).some((key) => /^(line|take|calls):/.test(key))
 
 export function settledForAFile(bundle: KtbBundle): KtbBundle {
   const all = new Map(materialsOfProject(bundle.documents, bundle.project.sharedMaterials).map((one) => [one.id, one]))
@@ -38,5 +44,7 @@ export function settledForAFile(bundle: KtbBundle): KtbBundle {
       return [id, list.map((cut) => settle(cut as typeof cut & Partial<StudioDocument>, own))]
     }),
   )
-  return { ...bundle, ktbFormatVersion: across ? 2 : 1, documents, versions, ...(bundle.cuts && { cuts }) }
+  const parts = [...documents, ...Object.values(versions).flatMap((history) => history.map(({ snapshot }) => snapshot))].flatMap(({ sections }) => sections)
+  const newer = [...parts, ...Object.values(cuts).flatMap((list) => list.map(({ section }) => section))].some(isNewer)
+  return { ...bundle, ktbFormatVersion: newer ? 3 : across ? 2 : 1, documents, versions, ...(bundle.cuts && { cuts }) }
 }

@@ -18,7 +18,7 @@ import { ContextMenu } from '../ContextMenu'
 import { EmptyLine, InstrumentScreen, PlainHeading } from '../deliverables/phoneInstrument'
 import { Picker } from '../typeViews/Picker'
 import { episodeMenu } from './episodeMenu'
-import { OrderRow } from './OrderRow'
+import { OrderRow } from '../typeViews/OrderRow'
 import { countsOf, factsOf, inView, useShow, type Episode, type Show } from './show'
 import './podcast.css'
 

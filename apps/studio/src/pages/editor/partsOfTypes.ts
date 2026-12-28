@@ -11,6 +11,7 @@ const PARTS: Readonly<Record<string, () => Promise<{ PARTS: TypeParts }>>> = {
 }
 const PAGES: typeof PARTS = {
   count: () => import('./count/countParts'),
+  set: () => import('./sets/setParts'),
 }
 
 const DRAWN: typeof PARTS = {
@@ -27,6 +28,8 @@ export async function partsOf(partsId: string | undefined, page: string | undefi
   ])
   const parts = type && own ? {
     ...type.PARTS,
+    // A page's own list beside it, and what it draws over itself, stand in place of the type's.
+    ...own.PARTS,
     views: { ...type.PARTS.views, ...own.PARTS.views },
     commands: (acts, studio) => [...(type.PARTS.commands?.(acts, studio) ?? []), ...(own.PARTS.commands?.(acts, studio) ?? [])],
   } satisfies TypeParts : (type ?? own)?.PARTS
