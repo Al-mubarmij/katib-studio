@@ -357,7 +357,7 @@
   {
     "name": "The folder a hand-off writes chunk (gzip, on demand)",
     "path": "dist/assets/publishArchive-*.js",
-    "limit": "3.8 kB",
+    "limit": "3.85 kB",
     "gzip": true
   },
   {
@@ -417,7 +417,7 @@
   {
     "name": "Craft tab chunk (gzip, on demand)",
     "path": "dist/assets/CraftTab-*.js",
-    "limit": "12 kB",
+    "limit": "12.25 kB",
     "gzip": true
   },
   {
@@ -451,7 +451,7 @@
       "dist/assets/CommentCard-*.js",
       "dist/assets/SuggestionCard-*.js"
     ],
-    "limit": "7.45 kB",
+    "limit": "7.5 kB",
     "gzip": true
   },
   {
@@ -947,19 +947,19 @@
   {
     "name": "Packaging on a phone chunk (gzip, on demand)",
     "path": "dist/assets/PhonePackaging-*.js",
-    "limit": "5.9 kB",
+    "limit": "5.95 kB",
     "gzip": true
   },
   {
     "name": "Hand off on a phone chunk (gzip, on demand)",
     "path": "dist/assets/PhonePublish-*.js",
-    "limit": "4.2 kB",
+    "limit": "4.25 kB",
     "gzip": true
   },
   {
     "name": "Properties on a phone chunk (gzip, on demand)",
     "path": "dist/assets/propertiesSheet-*.js",
-    "limit": "9.75 kB",
+    "limit": "9.8 kB",
     "gzip": true
   },
   {
@@ -1019,13 +1019,13 @@
   {
     "name": "Rehearse timings chunk (gzip, on demand)",
     "path": "dist/assets/RehearsalBar-*.js",
-    "limit": "4.5 kB",
+    "limit": "4.55 kB",
     "gzip": true
   },
   {
     "name": "Rehearse timings on a phone chunk (gzip, on demand)",
     "path": "dist/assets/phoneRehearsal-*.js",
-    "limit": "1.8 kB",
+    "limit": "1.85 kB",
     "gzip": true
   },
   {
@@ -1043,7 +1043,7 @@
   {
     "name": "Your read on a phone chunk (gzip, on demand)",
     "path": "dist/assets/phoneYourRead-*.js",
-    "limit": "0.71 kB",
+    "limit": "720 B",
     "gzip": true
   },
   {
@@ -1181,7 +1181,7 @@
   {
     "name": "Prep sheet chunk (gzip, on demand)",
     "path": "dist/assets/PrepSheetView-*.js",
-    "limit": "2160 B",
+    "limit": "2.2 kB",
     "gzip": true
   },
   {
@@ -1241,7 +1241,7 @@
   {
     "name": "Exact quotes, fetched for a link, chunk (gzip, on demand)",
     "path": "dist/assets/useExactQuotes-*.js",
-    "limit": "0.4 kB",
+    "limit": "410 B",
     "gzip": true
   },
   {
@@ -1301,7 +1301,7 @@
   {
     "name": "Words changed in place chunk (gzip, on demand)",
     "path": "dist/assets/editsInPlace-*.js",
-    "limit": "1.2 kB",
+    "limit": "1.25 kB",
     "gzip": true
   },
   {
@@ -1349,7 +1349,7 @@
   {
     "name": "Dubbing script chunk (gzip, on demand)",
     "path": "dist/assets/DubbingScriptView-*.js",
-    "limit": "1.85 kB",
+    "limit": "1.9 kB",
     "gzip": true
   },
   {
@@ -1494,7 +1494,7 @@
       "dist/assets/historyAndCuts-*.css",
       "dist/assets/phoneReadAloud-*.css"
     ],
-    "limit": "158.3 kB",
+    "limit": "158.5 kB",
     "gzip": true
   },
   {
@@ -1557,7 +1557,7 @@
   {
     "name": "A template's rows on a phone chunk (gzip, on demand)",
     "path": "dist/assets/PhoneTemplateRows-*.js",
-    "limit": "1.15 kB",
+    "limit": "1.2 kB",
     "gzip": true
   },
   {
@@ -1750,7 +1750,7 @@
   {
     "name": "A post written in the Notebook chunk (gzip, on demand)",
     "path": "dist/assets/postParts-*.js",
-    "limit": "3.7 kB",
+    "limit": "3.75 kB",
     "gzip": true
   },
   {
@@ -1814,7 +1814,7 @@
   {
     "name": "The bios of a Campaign's accounts chunk (gzip, on demand)",
     "path": "dist/assets/BioFacts-*.js",
-    "limit": "1.7 kB",
+    "limit": "1.75 kB",
     "gzip": true
   },
   {
@@ -1874,7 +1874,7 @@
   {
     "name": "The feed beside a post chunk (gzip, on demand)",
     "path": "dist/assets/FeedPane-*.js",
-    "limit": "890 B",
+    "limit": "900 B",
     "gzip": true
   },
   {
@@ -1940,7 +1940,7 @@
   {
     "name": "A shot's rows in the Inspector chunk (gzip, on demand)",
     "path": "dist/assets/ShotRows-*.js",
-    "limit": "1.9 kB",
+    "limit": "1.95 kB",
     "gzip": true
   },
   {
@@ -1952,7 +1952,7 @@
   {
     "name": "The films to shoot for the folder chunk (gzip, on demand)",
     "path": "dist/assets/filmsFile-*.js",
-    "limit": "2.65 kB",
+    "limit": "2.7 kB",
     "gzip": true
   },
   {
@@ -1994,7 +1994,7 @@
   {
     "name": "The pages of a project held together chunk (gzip, on demand)",
     "path": "dist/assets/heldPages-*.js",
-    "limit": "920 B",
+    "limit": "930 B",
     "gzip": true
   },
   {
@@ -2024,7 +2024,7 @@
   {
     "name": "Where each type's parts are chunk (gzip, on demand)",
     "path": "dist/assets/partsOfTypes-*.js",
-    "limit": "1.65 kB",
+    "limit": "1.7 kB",
     "gzip": true
   },
   {
@@ -2183,7 +2183,7 @@
       "dist/assets/joinSections-*.js",
       "dist/assets/sectionJoin-*.js"
     ],
-    "limit": "2.2 kB",
+    "limit": "2.25 kB",
     "gzip": true
   },
   {

@@ -1,27 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { type Section } from './document'
-import {
-  addTakeForSection,
-  anchorForSection,
-  chooseTakeForSection,
-  cutTake,
-  cutTakesFor,
-  emptyTakes,
-  isLabelledTake,
-  labelTake,
-  ensureAnchor,
-  keptTakesFor,
-  lostTakes,
-  migrateDocTakes,
-  orderedTakesFor,
-  reanchorTakes,
-  refileJoinedTakes,
-  restoreTake,
-  sectionAnchorText,
-  sectionOptions,
-  takePreview,
-  type DocTakes,
-} from './takes'
+import { addTakeForSection, anchorForSection, chooseTakeForSection, cutTake, cutTakesFor, emptyTakes, labelTake, ensureAnchor, keptTakesFor, lostTakes, migrateDocTakes, orderedTakesFor, reanchorTakes, restoreTake, sectionAnchorText, takePreview, type DocTakes } from './takes'
+import { isLabelledTake, refileJoinedTakes, sectionOptions } from './takeOptions'
 
 /** A deterministic id source: m1, m2, m3, … in call order. */
 function counter(prefix = 'm'): () => string {

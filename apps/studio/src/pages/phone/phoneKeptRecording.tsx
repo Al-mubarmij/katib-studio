@@ -6,7 +6,7 @@
  */
 import type { Section } from '@katib/core'
 import { useDocumentSound, useSectionSound } from '@/pages/editor/rehearsal/KeptRecording'
-import { PauseIcon, PlayTriangleIcon } from '@/shared/icons'
+import { PauseIcon, PlayTriangleIcon } from '@/shared/onDemand/playerIcons'
 import { FactRow } from '@/shared/phone/controls'
 import { ListRow } from '@/shared/phone/rows'
 import { BarIconButton } from '@/shared/phone/TopBar'

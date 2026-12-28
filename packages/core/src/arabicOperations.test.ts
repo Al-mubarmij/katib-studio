@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import {
-  applyTextEdits,
-  arabicOperationEdits,
-  arabicOperationEditsInArabicProse,
-  ARABIC_OPERATION_IDS,
-} from './arabicOperations'
+import { arabicOperationEdits, arabicOperationEditsInArabicProse, ARABIC_OPERATION_IDS } from './arabicOperations'
+import { applyTextEdits } from './textEdits'
 import { applyArabicOperation, arabicOperationCount } from './editsInPlace'
 import { addRangeComment, createDocument, updateSection, type StudioDocument } from './document'
 import { findArabicHygiene } from './checks'

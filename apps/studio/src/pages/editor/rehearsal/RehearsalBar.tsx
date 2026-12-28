@@ -13,7 +13,8 @@
  */
 import { Suspense, lazy, useEffect, useLayoutEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
-import { ChevronDownIcon, ChevronUpIcon, PauseIcon, PlayTriangleIcon, RestartIcon } from '@/shared/icons'
+import { ChevronDownIcon, ChevronUpIcon } from '@/shared/icons'
+import { PauseIcon, PlayTriangleIcon, RestartIcon } from '@/shared/onDemand/playerIcons'
 import { StudioWindow } from '@/shared/StudioWindow'
 import { Tooltip } from '@/shared/Tooltip'
 import { useWakeLock } from '@/shared/useWakeLock'

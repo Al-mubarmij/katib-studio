@@ -11,7 +11,7 @@
  *
  * Loaded with the first quote read or put in, never at the start (ADR 0129). Pure.
  */
-import type { TextEdit } from './arabicOperations'
+import type { TextEdit } from './textEdits'
 import type { CheckFinding } from './checks'
 import type { CheckId } from './types'
 import { addMaterialPassageLink, updateSection, type MaterialPassageLink, type MaterialPassageLinkStamp, type StudioDocument } from './document'

@@ -102,8 +102,6 @@ export const ENGLISH_SPEAKING_SOURCE =
  * ESTIMATE every time it is shown; the studio ships no Arabic speaking default.
  */
 export const ARABIC_SPEAKING_BAND = 'between about 104 and 141 words a minute'
-export const ARABIC_SPEAKING_SOURCE =
-  'Two measurements, not one estimate, and the studio stores no Arabic default. Marie, AlSwaiti, Ghanem, Suliman & Natour, “Speech Rate in Adult Syrian Arabic Speakers: Preliminary Data”, Journal of Language Teaching and Research 17(1) 12–21 (2026), measured 65 Syrian Arabic speakers reading aloud at a mean 103.8 wpm including pauses. Damhoureyeh, Darawsheh, Qa’dan & Natour, “Preliminary Speech Rate Normative Data in Adult Jordanian Speakers”, Journal of Language Teaching and Research 11(2) 204–211 (2020), measured 51 Jordanian speakers reading aloud at 141.36 wpm including pauses — and at 161.83 excluding them, which is the figure that matches a prompter scrolling without stopping. Two studies in one journal disagree by a third on the same measure, so the band is offered and you type your own.'
 
 /**
  * The distinction the two Arabic papers make and the studio had not carried: SPEAKING

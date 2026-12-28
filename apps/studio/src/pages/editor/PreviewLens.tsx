@@ -25,14 +25,8 @@ import {
 } from '@katib/core'
 import { autoDir, passageLang, translationDir } from '@katib/ui'
 import { captionRulesOf, footageTypeLabel, type DeliverablesProfile } from '@katib/packs'
-import {
-  CaptionsIcon,
-  FullscreenExitIcon,
-  FullscreenIcon,
-  PauseIcon,
-  PlayTriangleIcon,
-  SettingsIcon,
-} from '@/shared/icons'
+import { CaptionsIcon } from '@/shared/icons'
+import { FullscreenExitIcon, FullscreenIcon, PauseIcon, PlayTriangleIcon, SettingsIcon } from '@/shared/onDemand/playerIcons'
 import { useSettingsCard } from '@/shared/useSettingsCard'
 import { ChipRadioGroup } from './ChipRadioGroup'
 import { LowerThirdContent, QuoteCardContent } from './deliverables/ScreenNotesView'

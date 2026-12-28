@@ -80,7 +80,8 @@ import {
   type ProductionPacketRegistry,
 } from './deliverables'
 import { materialCredit, openPromises, type Section, type StudioDocument } from './document'
-import { type DocTakes, isLabelledTake, sectionOptions, type Take } from './takes'
+import { type DocTakes, type Take } from './takes'
+import { isLabelledTake, sectionOptions } from './takeOptions'
 import { hasKeyedStrings, isSpokenSurface, type Format } from './types'
 import { slugify } from './exportPresets'
 import { toAutocue, toMarkdown } from './textExports'

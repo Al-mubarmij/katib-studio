@@ -22,7 +22,7 @@
  *
  * Loaded when the checks run and with a name's page, never at the start (ADR 0129). Pure.
  */
-import { applyTextEdits, type TextEdit } from './arabicOperations'
+import { applyTextEdits, type TextEdit } from './textEdits'
 import { isKnownArabicWord, type ArabicStemLexicon } from './arabicSpelling'
 import type { CheckFinding } from './checks'
 import { updateSection, type Section, type StudioDocument } from './document'

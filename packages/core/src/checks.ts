@@ -37,11 +37,8 @@ import { packagingTextFields } from './findingPlace'
 import type { Packaging } from './packaging'
 import { arabicScriptShare, ARABIC_SCRIPT, BIDI_CONTROL } from './searchNormalization'
 import { findArabicSpellingHits, lexiconWithOwnWords, type ArabicStemLexicon } from './arabicSpelling'
-import {
-  applyTextEdits,
-  arabicOperationEdits,
-  type ArabicOperationId,
-} from './arabicOperations'
+import { arabicOperationEdits, type ArabicOperationId } from './arabicOperations'
+import { applyTextEdits } from './textEdits'
 import { mustSayOf, takesMustSay } from './partNotes'
 import { lengthIsApart } from './plannedLength'
 import { constraintsOf, wordingRulesOf, type ActiveConstraint, type WordingRule } from './craftInstruments'

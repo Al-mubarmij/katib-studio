@@ -21,7 +21,7 @@
  * Pure, and fetched when Find in project opens.
  */
 import { countedOf } from './count'
-import { applyTextEdits, type TextEdit } from './arabicOperations'
+import { applyTextEdits, type TextEdit } from './textEdits'
 import { formAfter, inTheDigitsOf, isSameNoun, nounAfter, nounFor, nounOf, numberIn, spelledOut, type NounAfter, type Spelled } from './countedNouns'
 import type { MaterialItem, Section, StudioDocument } from './document'
 import { updateSection } from './document'

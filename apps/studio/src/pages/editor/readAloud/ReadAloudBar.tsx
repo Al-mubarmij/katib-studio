@@ -12,7 +12,8 @@
  */
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
 import { answerKey, keyAnswered } from '@/shared/answeredKeys'
-import { ChevronDownIcon, ChevronUpIcon, CloseSmallIcon, PauseIcon, PlayTriangleIcon, SettingsIcon } from '@/shared/icons'
+import { ChevronDownIcon, ChevronUpIcon, CloseSmallIcon } from '@/shared/icons'
+import { PauseIcon, PlayTriangleIcon, SettingsIcon } from '@/shared/onDemand/playerIcons'
 import { Tooltip } from '@/shared/Tooltip'
 import { useSettingsCard } from '@/shared/useSettingsCard'
 import { OpenToAll } from '@/shared/projectLimit'
