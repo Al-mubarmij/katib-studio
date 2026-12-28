@@ -46,6 +46,7 @@ import type { MenuBarItem } from '../MenuBar'
 import { MentionField, mentionsIn } from '../MentionField'
 import { replyDraftKey, useCommentDrafts, useDraft } from './commentDrafts'
 import { commentTime, commentWhen } from './commentTime'
+import { useMayAsk } from './mayAsk'
 
 const AskedLine = lazy(() => import('../answers/answerParts').then((m) => ({ default: m.AskedLine })))
 
@@ -350,9 +351,10 @@ export function threadRows(limit: string | null, copyLink: (() => void) | null, 
 /** A question's line under its words, and More's row that gives a comment one (`catchUp/AskFields.tsx`, fetched with the answers). */
 export function useAsk(comment: RangeComment, limit: string | null, open: boolean) {
   const [asking, setAsking] = useState(false)
+  const mayAsk = useMayAsk()
   const asked = Boolean(comment.for || comment.by)
   return {
-    ask: asked || comment.verdict || comment.state !== 'open' ? undefined : () => setAsking(true),
+    ask: !mayAsk || asked || comment.verdict || comment.state !== 'open' ? undefined : () => setAsking(true),
     line:
       asked || asking ? (
         <Suspense fallback={null}>

@@ -27,6 +27,7 @@ import { SignInToComment } from '@/features/sharing/react/SignInToComment'
 import { useAutoGrow } from '@/shared/autoGrow'
 import { MentionField, mentionsIn } from '../MentionField'
 import { holdsWords, useDraft, type CommentDraft, type CommentDrafts } from './commentDrafts'
+import { useMayAsk } from './mayAsk'
 
 const AskFields = lazy(() => import('../answers/answerParts').then((m) => ({ default: m.AskFields })))
 
@@ -52,6 +53,7 @@ export function CommentComposer({ drafts, draftKey, onComment, onCancel }: Comme
     onCancel()
   }
   const { liveMe, liveWithoutAccount } = useStudio()
+  const mayAsk = useMayAsk()
   const fieldRef = useRef<HTMLTextAreaElement>(null)
   useAutoGrow(fieldRef, [draft])
   const post = () => {
@@ -112,7 +114,7 @@ export function CommentComposer({ drafts, draftKey, onComment, onCancel }: Comme
         <button type="button" className="ed-control" onClick={cancel}>
           Cancel
         </button>
-        {asked || liveWithoutAccount ? null : (
+        {asked || liveWithoutAccount || !mayAsk ? null : (
           <button type="button" className="ed-control" onClick={() => keep({ asked: chosen[0] ? { for: chosen[0] } : {} })}>
             Ask somebody
           </button>

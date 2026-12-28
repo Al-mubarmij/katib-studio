@@ -56,6 +56,7 @@ import { commentRows } from '@/pages/editor/comments/CommentsTab'
 import { CommentHead, EditableText, ReplyItem, commentSubject, threadRows, useAsk, useLinkToComment, useReplyDraft, type MoreOf } from '@/pages/editor/comments/CommentCard'
 import { composeDraftKey, holdsWords, useCommentDrafts, useDraft, type CommentDraft } from '@/pages/editor/comments/commentDrafts'
 import { commentWhen } from '@/pages/editor/comments/commentTime'
+import { useMayAsk } from '@/pages/editor/comments/mayAsk'
 import { ContextMenu } from '@/pages/editor/ContextMenu'
 import type { CanvasBodySelection } from '@/pages/editor/canvas/useProseCanvas'
 import { MentionField, mentionsIn } from '@/pages/editor/MentionField'
@@ -476,6 +477,7 @@ function NewComment({
   const text = draft?.text ?? ''
   const chosen = draft?.mentions ?? []
   const asked = draft?.asked
+  const mayAsk = useMayAsk()
   const setAsked = (next: NonNullable<CommentDraft['asked']>) => drafts.set(key, { text: '', mentions: [], ...drafts.get(key), asked: next })
   const fieldRef = useRef<HTMLTextAreaElement>(null)
   useAutoGrow(fieldRef, [text])
@@ -523,7 +525,7 @@ function NewComment({
           <Suspense fallback={null}>
             <AskFields asked={asked} onAsk={setAsked} />
           </Suspense>
-        ) : (
+        ) : !mayAsk ? null : (
           <button type="button" className="phone-comment-card__post" onClick={() => setAsked(chosen[0] ? { for: chosen[0] } : {})}>
             Ask somebody
           </button>

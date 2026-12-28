@@ -7,7 +7,6 @@
  * Precedent: `reference/patterns/an-approval.md`, a review's acts at the foot of a phone's page.
  */
 import { lazy, Suspense, useEffect, useRef } from 'react'
-import { isHomeProject } from '@katib/core'
 import { alreadyApproved, answerers, writtenSections } from '@katib/core/answers'
 import { infoNotice } from '@/features/session/notice'
 import { useStudio } from '@/features/session/StudioProvider'
@@ -17,6 +16,7 @@ import { DockedToolbar } from '@/shared/phone/DockedToolbar'
 import { writesUnder } from '@/shared/projectLimit'
 import { sayDimmedReason } from '@/shared/dimmedReason'
 import { CatchUp } from '../catchUp/caught'
+import { useMayAsk } from '../comments/mayAsk'
 import { useType } from '../typeParts'
 import { answeredAt, answerLimit, giveAnswer, type Studio } from './answering'
 import { RequestChangeWindow } from './RequestChangeWindow'
@@ -30,10 +30,8 @@ const AFTER_A_CHANGE = 300
 
 export function AnswersOver({ page: onPhone }: { page: boolean }) {
   const acts = useType()?.acts
-  const { activeProject } = useStudio()
-  // The Notebook is its writer's alone and can hold a thousand notes, so its pages are not read for
-  // what waits on them (ADR 0262).
-  const alone = activeProject !== null && isHomeProject(activeProject)
+  // The Notebook can hold a thousand notes, so its pages are not read for what waits on them (ADR 0262).
+  const alone = !useMayAsk()
   useAnswersComeHome()
   useAnswersGivenHere(!alone)
   if (!acts) return null

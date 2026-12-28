@@ -12,7 +12,7 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { listFormats } from '@katib/packs'
-import { DEFAULT_PROJECT_ID, type DocumentRepository, type DocumentSummary, type Project, type ProjectRepository, type StudioDocument } from '@katib/core'
+import { createProject, DEFAULT_PROJECT_ID, type DocumentRepository, type DocumentSummary, type Project, type ProjectRepository, type StudioDocument } from '@katib/core'
 import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
 import { createBrowserStorage } from '@/shared/persistence/studioStorage'
 import { CommentCard, commentTime } from './CommentCard'
@@ -60,8 +60,9 @@ class MemoryDocuments implements DocumentRepository {
   }
 }
 
-const noProjects: ProjectRepository = {
-  list: () => Promise.resolve([] as Project[]),
+const own: Project = { ...createProject({ id: 'own', now: '2026-01-01T00:00:00.000Z', title: 'Rawa' }), metadata: { projectTypeId: 'project.campaign' } }
+const projects: ProjectRepository = {
+  list: () => Promise.resolve([own]),
   save: () => Promise.resolve(),
   delete: () => Promise.resolve(),
 }
@@ -73,7 +74,7 @@ function setTextareaValue(field: HTMLTextAreaElement, value: string): void {
   field.dispatchEvent(new InputEvent('input', { bubbles: true, data: value }))
 }
 
-async function mount(options: { linkTo?: string | null; showQuote?: boolean; picked?: boolean } = {}) {
+async function mount(options: { linkTo?: string | null; showQuote?: boolean; picked?: boolean; inNotebook?: boolean } = {}) {
   let latest: StudioValue | null = null
   const onPick = vi.fn()
   function Harness() {
@@ -88,14 +89,14 @@ async function mount(options: { linkTo?: string | null; showQuote?: boolean; pic
   root = createRoot(container)
   act(() =>
     root?.render(
-      <StudioProvider storage={createBrowserStorage({ documents: new MemoryDocuments(), projects: noProjects })}>
+      <StudioProvider storage={createBrowserStorage({ documents: new MemoryDocuments(), projects })}>
         <Harness />
       </StudioProvider>,
     ),
   )
   const studio = (): StudioValue => latest!
   await act(async () => {
-    await studio().createDocument(listFormats()[0]!.id, DEFAULT_PROJECT_ID)
+    await studio().createDocument(listFormats()[0]!.id, options.inNotebook ? DEFAULT_PROJECT_ID : own.id)
   })
   const sectionId = studio().activeDocument!.sections[0]!.id
   act(() => {
@@ -160,6 +161,15 @@ describe('the card in a writer’s own project', () => {
     const { host } = await mount()
     openMore(host)
     expect(menuRows().map((row) => row.textContent?.trim())).toEqual(['Edit', 'Ask somebody', 'Delete'])
+    act(() => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    })
+  })
+
+  it('nobody is asked in the Notebook, which has no Catch up (ADR 0262)', async () => {
+    const { host } = await mount({ inNotebook: true })
+    openMore(host)
+    expect(menuRows().map((row) => row.textContent?.trim())).toEqual(['Edit', 'Delete'])
     act(() => {
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
     })
