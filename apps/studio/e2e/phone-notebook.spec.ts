@@ -46,6 +46,8 @@ for (const language of LANGUAGES) {
     await expect(page.getByRole('dialog')).toHaveCount(0)
     await expectKept(page, [w.first, w.second])
     await page.keyboard.press('Enter')
+    // After a line that came whole, an iPhone's Return is made by the editor a fifth of a second later (see `typeLines`).
+    await page.waitForTimeout(260)
     await typeLines(page, [w.other])
     await expectKept(page, [w.first, w.second, w.other])
     await shot(page, `${language}-note`)

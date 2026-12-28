@@ -1114,6 +1114,10 @@ label.phone-item__main:active {
   unicode-bidi: plaintext;
   appearance: none;
 }
+/* The glass stays where it is, so an Arabic search keeps its own clear button off it. */
+.phone-search__input:dir(rtl) {
+  padding-inline: var(--w-space-2) calc(var(--w-space-2) + 17px + 6px);
+}
 .phone-search__input::placeholder {
   color: var(--w-ink-secondary);
 }
