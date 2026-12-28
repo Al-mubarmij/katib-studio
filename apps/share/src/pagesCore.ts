@@ -96,6 +96,11 @@ export interface ObjectStore {
   writtenAt(key: string): Promise<number | null>
   /** Deleting a key that is already gone is a no-op, never an error (R2's own contract). */
   delete(key: string): Promise<void>
+  /** A page's pictures (ADR 0258 point 4), each an object of its own. */
+  putPicture(key: string, bytes: ArrayBuffer): Promise<void>
+  getPicture(key: string): Promise<ArrayBuffer | null>
+  /** Every object whose key starts so, with its size and when it was put. */
+  listUnder(prefix: string): Promise<{ key: string; size: number; putAt: number }[]>
 }
 
 export interface Clock {
@@ -109,8 +114,8 @@ export interface RandomSource {
   id(): string
 }
 
-async function sha256Hex(text: string): Promise<string> {
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))
+async function sha256Hex(of: string | ArrayBuffer): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', typeof of === 'string' ? new TextEncoder().encode(of) : of)
   return Array.from(new Uint8Array(digest)).map((byte) => byte.toString(16).padStart(2, '0')).join('')
 }
 
@@ -127,6 +132,10 @@ const HOUR_MS = 3_600_000
 const RATE_LIMIT_CREATIONS_PER_HOUR = 20
 /** An Update writes a page of the sender's own again: counted apart, and more often than a new one. */
 const RATE_LIMIT_UPDATES_PER_HOUR = 60
+const RATE_LIMIT_PICTURES_PER_HOUR = 1_000
+/** A picture no page names is deleted by the next Update after this long: before it, another device of the
+ *  sender's may be sending it for the page it is about to write. */
+const PICTURE_UNNAMED_MS = HOUR_MS
 /** How many hourly buckets `trimCreationsBefore` keeps — two days' worth, generously. */
 const CREATIONS_KEPT_HOURS = 48
 
@@ -136,6 +145,13 @@ function toIso(ms: number): string {
 
 function objectKeyFor(pageId: string): string {
   return `pages/${pageId}.html`
+}
+const picturesOf = (pageId: string): string => `pages/${pageId}/`
+
+/** JPEG and nothing else: what the studio makes of any picture before it is sent. */
+const isJpeg = (bytes: ArrayBuffer): boolean => {
+  const [a, b, c] = new Uint8Array(bytes.slice(0, 3))
+  return a === 0xff && b === 0xd8 && c === 0xff
 }
 
 export type CreatePageOutcome =
@@ -235,21 +251,56 @@ export class PagesCore {
     if ((await this.store.countCreationsThisHour(from, hour)) >= RATE_LIMIT_UPDATES_PER_HOUR) return { ok: false, reason: 'rate-limited' }
     await this.store.recordCreation(from, hour)
     await this.objects.put(page.objectKey, html)
+    const unnamed = (await this.objects.listUnder(picturesOf(page.id))).filter(({ key, putAt }) => now - putAt > PICTURE_UNNAMED_MS && !html.includes(key.slice(picturesOf(page.id).length)))
+    for (const { key } of unnamed) await this.objects.delete(key)
     return { ok: true, writtenAt: toIso((await this.objects.writtenAt(page.objectKey)) ?? now) }
+  }
+
+  /** The names of the pictures the page has, so Update sends only the ones it has not. */
+  async getPicturesForOwner(id: string, ownerKey: string): Promise<{ ok: true; pictures: string[] } | OwnerLookupFailure> {
+    const page = await this.authorizedPage(id, ownerKey)
+    if ('reason' in page) return page
+    const prefix = picturesOf(page.id)
+    return { ok: true, pictures: (await this.objects.listUnder(prefix)).map(({ key }) => key.slice(prefix.length)) }
+  }
+
+  /** One picture of a page's, under the name its bytes give it. It is there before the words that show it. */
+  async putPicture(id: string, ownerKey: string, name: string, bytes: ArrayBuffer, ipHash: string): Promise<{ ok: true } | OwnerLookupFailure | { ok: false; reason: 'gone' | 'rate-limited' | 'invalid-request' | 'too-large' }> {
+    const page = await this.authorizedPage(id, ownerKey)
+    if ('reason' in page) return page
+    const now = this.clock.nowMs()
+    if (this.isGone(page, now)) return { ok: false, reason: 'gone' }
+    if (bytes.byteLength > HANDOFF_PAGE_LIMITS.pictureBytes) return { ok: false, reason: 'too-large' }
+    if (!isJpeg(bytes) || (await sha256Hex(bytes)) !== name) return { ok: false, reason: 'invalid-request' }
+    const held = await this.objects.listUnder(picturesOf(page.id))
+    const key = picturesOf(page.id) + name
+    if (held.some((one) => one.key === key)) return { ok: true }
+    if (held.length >= HANDOFF_PAGE_LIMITS.picturesPerPage || held.reduce((sum, { size }) => sum + size, bytes.byteLength) > HANDOFF_PAGE_LIMITS.picturesBytes) return { ok: false, reason: 'too-large' }
+    const [from, hour] = [`picture:${ipHash}`, Math.floor(now / HOUR_MS)]
+    if ((await this.store.countCreationsThisHour(from, hour)) >= RATE_LIMIT_PICTURES_PER_HOUR) return { ok: false, reason: 'rate-limited' }
+    await this.store.recordCreation(from, hour)
+    await this.objects.putPicture(key, bytes)
+    return { ok: true }
+  }
+
+  /** The page and its pictures. */
+  private async deleteObjects(page: PageRecord): Promise<void> {
+    await this.objects.delete(page.objectKey)
+    for (const { key } of await this.objects.listUnder(picturesOf(page.id))) await this.objects.delete(key)
   }
 
   async takeBack(id: string, ownerKey: string): Promise<{ ok: true } | OwnerLookupFailure> {
     const page = await this.authorizedPage(id, ownerKey)
     if ('reason' in page) return page
     await this.store.markTakenBack(page.id, this.clock.nowMs())
-    await this.objects.delete(page.objectKey) // immediate — the rendered page is gone at once
+    await this.deleteObjects(page) // immediate — the rendered page is gone at once
     return { ok: true }
   }
 
   async deleteEverything(id: string, ownerKey: string): Promise<{ ok: true } | OwnerLookupFailure> {
     const page = await this.authorizedPage(id, ownerKey)
     if ('reason' in page) return page
-    await this.objects.delete(page.objectKey)
+    await this.deleteObjects(page)
     await this.store.deletePageAndComments(page.id)
     return { ok: true }
   }
@@ -278,6 +329,13 @@ export class PagesCore {
     if (html === null || writtenAt === null) return { ok: false, reason: 'gone' } // purged out from under an in-flight request
     if (!again) await this.store.recordOpen(page.id, this.clock.nowMs())
     return { ok: true, page, html, writtenAt }
+  }
+
+  async servePicture(readToken: string, name: string): Promise<{ ok: true; bytes: ArrayBuffer } | PublicLookupFailure> {
+    const page = await this.publicPage(readToken)
+    if ('reason' in page) return page
+    const bytes = await this.objects.getPicture(picturesOf(page.id) + name)
+    return bytes ? { ok: true, bytes } : { ok: false, reason: 'unknown' }
   }
 
   async listPublicComments(readToken: string): Promise<{ ok: true; comments: PageComment[] } | PublicLookupFailure> {
@@ -342,7 +400,7 @@ export class PagesCore {
   async runScheduledPurge(): Promise<void> {
     const now = this.clock.nowMs()
     const expired = await this.store.listPagesPastExpiry(now)
-    for (const page of expired) await this.objects.delete(page.objectKey)
+    for (const page of expired) await this.deleteObjects(page)
 
     const cutoff = now - HANDOFF_PAGE_LIMITS.keepAfterEndDays * DAY_MS
     const ended = await this.store.listPagesEndedBefore(cutoff)

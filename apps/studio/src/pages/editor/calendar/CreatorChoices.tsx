@@ -17,10 +17,10 @@ import { NOT_UPDATED, type PageToSend } from '../publish/SendPageWindow'
 import type { SentPage } from '../publish/sentPages'
 import type { OwnPage, OwnStanding } from '../typeParts'
 import { creatorsIn } from './creators'
-import { changed as changedOn, pageToApprove, postsOf } from './postsToApprove'
+import { changed as changedOn, pageToApprove, picturesIn, postsOf } from './postsToApprove'
 
 export function CreatorChoices({ ref, onStanding }: { ref: Ref<OwnPage>; onStanding: (standing: OwnStanding) => void }) {
-  const { activeProject, activeDocument, projectLanguage, loadTheJob, documents, liveMe } = useStudio()
+  const { activeProject, activeDocument, projectLanguage, loadTheJob, documents, liveMe, materialSeam } = useStudio()
   const id = useId()
   const [job, setJob] = useState<readonly StudioDocument[]>([])
   const [picked, setPicked] = useState(activeDocument?.id)
@@ -45,15 +45,17 @@ export function CreatorChoices({ ref, onStanding }: { ref: Ref<OwnPage>; onStand
     const creator = now.find((doc) => doc.id === creatorId)
     if (!activeProject || !creator) return NOTHING_LEFT
     const posts = postsOf(creator.id, now)
-    const sent = pageToApprove(posts, activeProject, languageFor([creator, ...posts.map(({ document }) => document)]), liveMe?.name, before, { job: now, creator })
-    return new TextEncoder().encode(sent.html).length > HANDOFF_PAGE_LIMITS.htmlBytes ? TOO_LONG : sent
+    const seen = await picturesIn(materialSeam, posts)
+    if (typeof seen === 'string') return seen
+    const sent = pageToApprove(posts, activeProject, languageFor([creator, ...posts.map(({ document }) => document)]), liveMe?.name, before, { job: now, creator, pictures: seen.of })
+    return new TextEncoder().encode(sent.html).length > HANDOFF_PAGE_LIMITS.htmlBytes ? TOO_LONG : { ...sent, pictures: seen.pictures }
   }
   useImperativeHandle(ref, () => ({
     page: () => made(chosen?.id),
     update: async (row) => {
       const sent = await made(row.posts?.creator?.id, row)
       if (typeof sent === 'string') return sent
-      const writtenAt = await updatePage(row.id, row.ownerKey, sent.html)
+      const writtenAt = await updatePage(row.id, row.ownerKey, sent.html, sent.pictures)
       return writtenAt === null ? NOT_UPDATED : { ...row, asks: sent.asks, posts: { ...sent.posts!, writtenAt } }
     },
   }))

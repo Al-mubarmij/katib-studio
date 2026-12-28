@@ -17,7 +17,7 @@ _A pattern record (ADR 0237), written from `TEMPLATE.md` for social media in the
 |---|---|---|---|
 | 1 | heading | [platform] feed | Names the frame; its menu has the others this post can be drawn in. |
 | 2 | text | [account] | A grey bar until the studio holds the account's name (Profile, C10-9). |
-| 3 | text | [the words on the picture] | Drawn on a plain plate where the picture will be. |
+| 3 | text | [the words on the picture] | Drawn on a plain plate where the picture will be. The picture itself, once there is one ([the-picture-in-a-post.md](the-picture-in-a-post.md)). |
 | 4 | text | [the caption] | Folded as the feed folds it. |
 | 5 | link | more · less | Opens the caption, and folds it again. There only where the words are cut. |
 | 6 | text | [used] of [most] | The count, in the unit the platform counts in, only where the platform publishes a limit. |

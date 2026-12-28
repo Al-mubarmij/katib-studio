@@ -46,7 +46,7 @@ export function sheetSaid(came: readonly Came[]): string | null {
   const said = [
     ...(out.length === 1 ? [`${named(out[0]!)} is published.`] : out.length > 1 ? [`${out.length} posts are published.`] : []),
     ...(held > 0 ? [out.length === 1 ? 'It was on hold.' : `${held} ${held === 1 ? 'was' : 'were'} on hold.`] : []),
-    ...(changed > 0 ? [out.length === 1 ? 'Its words have changed since.' : `The words of ${changed} have changed since.`] : []),
+    ...(changed > 0 ? [out.length === 1 ? 'It has changed since.' : `${changed} have changed since.`] : []),
     ...(back.length === 1 ? [`${named(back[0]!)} is not published.`] : back.length > 1 ? [`${back.length} posts are not published.`] : []),
     ...[true, false].flatMap((done) => {
       const its = bios.filter((one) => one.out === done)

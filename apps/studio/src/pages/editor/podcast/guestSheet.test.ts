@@ -22,7 +22,7 @@ const OF_A_PART = {
   title: SEEN,
   body: NEVER, marks: NEVER, paragraphDirections: NEVER, threads: NEVER, reel: NEVER, intention: NEVER, obstacle: NEVER, handoffNote: NEVER, stage: NEVER,
   read: NEVER, spoken: NEVER, plannedSeconds: NEVER, mustSay: NEVER, soundCue: NEVER, meaning: NEVER, cutRank: NEVER,
-  speaker: NEVER, from: NEVER, 'need:1': NEVER, 'asked:1': NEVER,
+  speaker: NEVER, from: NEVER, picture: NEVER, 'need:1': NEVER, 'asked:1': NEVER,
 } satisfies Partial<Record<keyof Section, Told>>
 
 const OF_AN_EPISODE = {
@@ -33,7 +33,7 @@ const OF_AN_EPISODE = {
   materials: NEVER, links: NEVER, projectId: NEVER, sectionLinks: NEVER, ancestry: NEVER, importRecord: NEVER, dismissedFindings: NEVER, beatSheet: NEVER, scaffoldSheets: NEVER,
   sequenceStep: NEVER, episodeStage: NEVER, season: NEVER, episodeNumber: NEVER, episodeType: NEVER, fromIdea: NEVER, guestIds: NEVER,
   day: NEVER, hour: NEVER, makes: NEVER, pinned: NEVER, creator: NEVER, piles: NEVER, counted: NEVER,
-  spark: NEVER, worries: NEVER, obviousTakes: NEVER, constraints: NEVER, packaging: NEVER, deliverables: NEVER, target: NEVER, brief: NEVER, translations: NEVER, translatorNotes: NEVER,
+  spark: NEVER, worries: NEVER, obviousTakes: NEVER, constraints: NEVER, packaging: NEVER, deliverables: NEVER, target: NEVER, brief: NEVER, translations: NEVER, translatorNotes: NEVER, picture: NEVER,
 } satisfies Record<keyof StudioDocument, Told>
 
 const OF_THE_SHOW = {

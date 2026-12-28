@@ -18,13 +18,14 @@
  */
 import type { Pressed, ShownAnswer } from './handoffPage'
 import { copyOnSheet, followSheet, momentOnSheet, type SheetServer } from './sheetFollow'
+import { picturesOnSheet } from './sheetPictures'
 
 /** The server, where there is one. Null is no answer. */
 export interface SheetHost extends SheetServer {
   press: (on: string, said: Pressed) => Promise<ShownAnswer | 'ended' | null>
 }
 
-export function runPostingSheet(moment: typeof momentOnSheet, follow: typeof followSheet, put: typeof copyOnSheet, host: SheetHost | null): void {
+export function runPostingSheet(moment: typeof momentOnSheet, follow: typeof followSheet, put: typeof copyOnSheet, picturesOn: typeof picturesOnSheet, host: SheetHost | null): void {
   interface Press {
     said: 'published' | 'not-published'
     createdAt: string
@@ -34,10 +35,11 @@ export function runPostingSheet(moment: typeof momentOnSheet, follow: typeof fol
   const { body } = document
   const language = document.documentElement.lang || 'en'
   const words = language.startsWith('ar')
-    ? { copy: 'نسخ', copied: 'نُسخ', selected: 'حُدِّد النص', published: 'نُشر', done: 'تم', undo: 'تراجع', previous: 'السابق', next: 'التالي', waits: 'لم يُرسل بعد', ended: 'انتهى هذا الرابط.', comma: '، ' }
-    : { copy: 'Copy', copied: 'Copied', selected: 'Selected', published: 'Published', done: 'Done', undo: 'Undo', previous: 'Previous', next: 'Next', waits: 'Not sent yet', ended: 'This link has ended.', comma: ', ' }
+    ? { copy: 'نسخ', copied: 'نُسخ', selected: 'حُدِّد النص', published: 'نُشر', done: 'تم', undo: 'تراجع', previous: 'السابق', next: 'التالي', waits: 'لم يُرسل بعد', ended: 'انتهى هذا الرابط.', save: 'حفظ الصورة', saveAll: 'حفظ الصور', saved: 'حُفظت', comma: '، ' }
+    : { copy: 'Copy', copied: 'Copied', selected: 'Selected', published: 'Published', done: 'Done', undo: 'Undo', previous: 'Previous', next: 'Next', waits: 'Not sent yet', ended: 'This link has ended.', save: 'Save picture', saveAll: 'Save pictures', saved: 'Saved', comma: ', ' }
   const key = `katib.sheet.${host ? location.pathname : body.dataset.sheet}`
   const [SOON, MOMENT] = [10_000, 2_000]
+  const pictures = picturesOn(host && `${location.pathname}/pictures/`, language)
 
   /** What this phone pressed: until the server has it, or for good where there is no server. */
   const mine = new Map<string, Press>()
@@ -120,6 +122,8 @@ export function runPostingSheet(moment: typeof momentOnSheet, follow: typeof fol
       if (line.textContent !== told) line.textContent = told
       line.classList.toggle('is-out', published)
       undo.hidden = !pressed
+      const [save, its] = [post.querySelector<HTMLButtonElement>('.save'), post.querySelector('.pictures')]
+      if (save && its) save.disabled = !pictures.here(its)
     }
   }
 
@@ -177,6 +181,23 @@ export function runPostingSheet(moment: typeof momentOnSheet, follow: typeof fol
       // What stands in its row while it is not out: the stage that holds it, or nothing.
       const state = rowOf(post)?.querySelector<HTMLElement>('.state')
       if (state && post.dataset.state !== 'published') state.dataset.said = state.textContent ?? ''
+      const its = post.querySelector('.pictures')
+      if (its) {
+        const name = its.childElementCount > 1 ? words.saveAll : words.save
+        const save = buttonOf(name, `save ${on}`, 'save')
+        save.addEventListener('click', () => {
+          void pictures
+            .save(its)
+            .catch(() => false)
+            .then((done) => {
+              if (!done) return
+              save.textContent = words.saved
+              say(words.saved)
+              setTimeout(() => (save.textContent = name), MOMENT)
+            })
+        })
+        its.after(save)
+      }
       for (const text of post.querySelectorAll<HTMLElement>('[data-text]')) {
         const from = text.querySelector<HTMLElement>('pre')!
         const button = buttonOf(words.copy, `copy ${on} ${text.dataset.text}`)
@@ -240,6 +261,7 @@ export function runPostingSheet(moment: typeof momentOnSheet, follow: typeof fol
     furnish()
     show(false)
     draw()
+    pictures.lay(draw)
   }
 
   const { ask, hold, written } = follow(host, {
@@ -260,6 +282,7 @@ export function runPostingSheet(moment: typeof momentOnSheet, follow: typeof fol
   furnish()
   show(false)
   draw()
+  pictures.lay(draw)
   if (location.hash === '' || !postAt(location.hash)) {
     // The first day that is not over stands at the top.
     let today = ''
@@ -276,4 +299,4 @@ export function runPostingSheet(moment: typeof momentOnSheet, follow: typeof fol
 }
 
 /** The script as a file carries it, with no server to say anything to. */
-export const sheetScript = (): string => `(${String(runPostingSheet)})(${String(momentOnSheet)}, ${String(followSheet)}, ${String(copyOnSheet)}, null)`.replaceAll('</', '<\\/')
+export const sheetScript = (): string => `(${String(runPostingSheet)})(${String(momentOnSheet)}, ${String(followSheet)}, ${String(copyOnSheet)}, ${String(picturesOnSheet)}, null)`.replaceAll('</', '<\\/')

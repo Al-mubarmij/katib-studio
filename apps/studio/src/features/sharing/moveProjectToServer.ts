@@ -134,11 +134,11 @@ async function heldHere(project: Project, documentIds: readonly string[], storag
   return { documents, trashed, versions, fromTrash }
 }
 
-/** Every file the project's materials keep, in what it sends: its documents, its documents in
+/** Every file the project's materials keep, in what it sends: its own, its documents, its documents in
  *  this browser's Trash, and the versions each brings. */
-function filesNamed(held: HeldHere) {
+function filesNamed(project: Project, held: HeldHere) {
   const snapshots = Object.values(held.versions).flatMap((versions) => versions.map((version) => version.snapshot))
-  return materialFilesOf([...held.documents, ...held.trashed.map((record) => record.document), ...snapshots])
+  return materialFilesOf([{ materials: project.sharedMaterials }, ...held.documents, ...held.trashed.map((record) => record.document), ...snapshots])
 }
 
 /**
@@ -146,7 +146,7 @@ function filesNamed(held: HeldHere) {
  * sends to the project's own place on the server once it is there (`projectFiles.ts`).
  */
 export async function fileKeysHere(project: Project, documentIds: readonly string[], storage: SeedStorage, now = Date.now(), inTrash?: InTrash): Promise<string[]> {
-  return filesNamed(await heldHere(project, documentIds, storage, now, inTrash)).map((file) => file.key)
+  return filesNamed(project, await heldHere(project, documentIds, storage, now, inTrash)).map((file) => file.key)
 }
 
 /** Everything of the project this machine holds, as the server takes it. */
@@ -199,7 +199,7 @@ export async function moveProjectToServer(
 ): Promise<CreateAnswer> {
   const held = await heldHere(project, documentIds, storage, options.now ?? Date.now(), options.inTrash)
   let fileBytes = 0
-  for (const file of filesNamed(held)) {
+  for (const file of filesNamed(project, held)) {
     if (!(await storage.materialFiles.has(file.key))) continue
     if (file.size > LIMITS_ON_USE.fileBytes) return { ok: false, reason: 'too-large', message: `This file is over the ${LIMITS_ON_USE.fileMegabytes} MB limit.` }
     fileBytes += file.size

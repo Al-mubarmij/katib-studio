@@ -16,6 +16,7 @@
 import {
   answererOf,
   answersTo,
+  pictureKeyOf,
   sameWords,
   writtenSections,
   type CommentAuthor,
@@ -23,6 +24,7 @@ import {
   type MaterialItem,
   type RangeComment,
   type Section,
+  type SeenPicture,
   type Standing,
   type StudioDocument,
   type Verdict,
@@ -31,6 +33,7 @@ import type { PageAnswer } from './handoffPage'
 import { isOnlyItsKind, isUnasked, rowSlotOf, unitsOf, withRoles } from './numberedRows'
 import { pageAuthorId, pageCommentId, type SentPageOrigin } from './pageComments'
 import { captureDurableTextRange } from './textRange'
+import { picturesSeen, samePictures } from './pictures'
 import type { Format } from './types'
 
 export type Said = Verdict['said']
@@ -59,6 +62,10 @@ export function coveredNow(doc: StudioDocument, on: AnswerOn): Covered[] {
   const written = writtenSections(doc)
   return ('page' in on ? written : written.filter(({ id }) => on.sectionIds.includes(id))).map(cover)
 }
+
+/** The pictures it is answered with: a page's, or those of its parts that are answered. */
+export const picturesFor = (doc: StudioDocument, on: AnswerOn): SeenPicture[] =>
+  'materialId' in on ? [] : picturesSeen(doc).filter((one) => 'page' in on || on.sectionIds.includes(one.on))
 
 const QUOTED = 60
 /** The start of these words, never cut through a character. */
@@ -92,15 +99,16 @@ export function answeredOn(doc: StudioDocument, verdict: Verdict, format?: Holde
  */
 export function withAnswer(
   doc: StudioDocument,
-  answer: { said: Said; on: AnswerOn; note?: string; words?: { sectionId: string; start: number; end: number }; covers?: Covered[]; format?: Holder },
+  answer: { said: Said; on: AnswerOn; note?: string; words?: { sectionId: string; start: number; end: number }; covers?: Covered[]; pictures?: SeenPicture[]; format?: Holder },
   stamp: AnswerStamp,
 ): StudioDocument {
   const covers = answer.covers ?? coveredNow(doc, answer.on)
+  const pictures = answer.pictures ?? (answer.covers ? [] : picturesFor(doc, answer.on))
   const note = answer.note?.trim() ?? ''
   const home = doc.sections.find(({ id }) => id === covers[0]?.id) ?? doc.sections[0]
   const said = answer.said === 'approved'
-  if (covers.length === 0 || !home || (!said && note === '')) return doc
-  const verdict: Verdict = { said: answer.said, ...('page' in answer.on ? { whole: true as const } : {}), covers }
+  if (covers.length + pictures.length === 0 || !home || (!said && note === '')) return doc
+  const verdict: Verdict = { said: answer.said, ...('page' in answer.on ? { whole: true as const } : {}), covers, ...(pictures.length > 0 && { pictures }) }
   const { words } = answer
   const chosen = words && doc.sections.find(({ id }) => id === words.sectionId)
   const captured = chosen && captureDurableTextRange(chosen.body, words.start, words.end, stamp.anchorId)
@@ -133,6 +141,8 @@ export interface Asked {
   materialId?: string
   /** What it said when it was sent, which is what an answer to it covers. */
   covers: Covered[]
+  /** And the pictures it was sent with. */
+  pictures?: SeenPicture[]
 }
 
 /**
@@ -148,7 +158,7 @@ export function pageAnswersOntoDocument(doc: StudioDocument, page: SentPageOrigi
     if (!asked || said === 'published' || said === 'not-published' || held.comments?.some((comment) => comment.id === id)) return held
     return withAnswer(
       held,
-      { said, on: asked.materialId === undefined ? { page: true } : { materialId: asked.materialId }, note: answer.body, covers: asked.covers },
+      { said, on: asked.materialId === undefined ? { page: true } : { materialId: asked.materialId }, note: answer.body, covers: asked.covers, pictures: asked.pictures },
       {
         commentId: id,
         anchorId: `${id}-anchor`,
@@ -168,7 +178,7 @@ export interface Answerer {
   last: RangeComment
   /** How many of the page's written parts their yes stands on (`writtenUnits`). */
   approved: number
-  /** They asked for a change, and the words are still the ones they asked about. */
+  /** They asked for a change, and the page is still what they asked about. */
   asked: boolean
 }
 
@@ -194,6 +204,14 @@ export function answerers(doc: StudioDocument, format?: Holder): Answerer[] {
       if (all.every((is) => is === 'approved')) person.approved += 1
       if (all.includes('change')) person.asked = true
     }
+  }
+  // The page's own picture is no part of it: with another, what they said of the page whole was of another page.
+  for (const person of people.values()) {
+    const { verdict } = person.last
+    if (!verdict?.whole) continue
+    if (verdict.pictures?.find(({ on }) => on === '')?.key !== pictureKeyOf(doc, '')) [person.approved, person.asked] = [0, false]
+    // Of a picture and no words.
+    else if (verdict.covers.length === 0) person.asked = verdict.said === 'change' && samePictures(doc, verdict)
   }
   return [...people.values()]
 }
@@ -233,7 +251,10 @@ export function answersToPicture(doc: StudioDocument, material: MaterialItem): S
 /** Whether this person's yes already stands on all of it: Approve again would say nothing new. */
 export function alreadyApproved(doc: StudioDocument, on: AnswerOn, personId: string): boolean {
   const covers = coveredNow(doc, on)
-  return covers.length > 0 && covers.every((part) => answersTo(doc, part).get(personId)?.is === 'approved')
+  if (covers.length === 0 && picturesFor(doc, on).length === 0) return false
+  const wholes = (doc.comments ?? []).flatMap((comment) => (comment.verdict?.said === 'approved' && comment.verdict.whole && answererOf(comment) === personId ? [comment.verdict] : []))
+  if ('page' in on && !(wholes.length > 0 ? wholes : [{}]).some((yes) => samePictures(doc, yes))) return false
+  return covers.every((part) => answersTo(doc, part).get(personId)?.is === 'approved')
 }
 
 /** A stretch of words, and whether only this reading has it. */

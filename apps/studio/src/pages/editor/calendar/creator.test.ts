@@ -4,6 +4,7 @@ import type { Project, StudioDocument } from '@katib/core'
 import { runApprovalSheet, type ApprovalHost } from '@katib/core/approvalSheetPage'
 import { creatorOf, setCreator } from '@katib/core/posts'
 import { copyOnSheet, followSheet, momentOnSheet } from '@katib/core/sheetFollow'
+import { picturesOnSheet } from '@katib/core/sheetPictures'
 import { publishLanguageFor } from '@katib/packs'
 import type { SentPage } from '../publish/sentPages'
 import { creatorPages } from './creatorFile'
@@ -86,7 +87,7 @@ describe('the page a creator is sent', () => {
         const page = pageOf(html)
         document.documentElement.lang = page.documentElement.lang
         document.body.replaceWith(document.importNode(page.body, true))
-        const host: ApprovalHost = { read: () => Promise.resolve({ answers: [], writtenAt: null }), answer: () => Promise.resolve(null), page: () => Promise.resolve(null), laid: vi.fn(), name: { get: () => '', set: vi.fn() } }
+        const host: ApprovalHost = { read: () => Promise.resolve({ answers: [], writtenAt: null }), answer: () => Promise.resolve(null), page: () => Promise.resolve(null), laid: vi.fn(), name: { get: () => '', set: vi.fn() }, pictures: picturesOnSheet('/', 'ar') }
         runApprovalSheet(momentOnSheet, followSheet, copyOnSheet, host)
       }
       lay(send().html)
@@ -103,13 +104,14 @@ describe('the page a creator is sent', () => {
   })
 })
 
+const NO_FILES = {} as Parameters<typeof creatorPages>[0]
 it('is in the folder for each creator, and nowhere else', async () => {
-  const of = await creatorPages(JOB, OURS, PROJECT, AR)
+  const of = await creatorPages(NO_FILES, JOB, OURS, PROJECT, AR)
   expect(Object.keys(of).sort()).toEqual(['dana', 'ours'])
   expect(of.ours!.files).toEqual({})
   const { 'publish.campaign.creator-html': html, 'publish.campaign.creator-docx': word } = of.dana!.files
   expect(pageOf(html as string).querySelectorAll('article')).toHaveLength(2)
   expect((word as Uint8Array).length).toBeGreaterThan(2_000)
-  const empty = await creatorPages([says(says(says(says(DANA, 'm', ''), 'f', ''), 'd', ''), 'c', '')], DANA, PROJECT, AR)
+  const empty = await creatorPages(NO_FILES, [says(says(says(says(DANA, 'm', ''), 'f', ''), 'd', ''), 'c', '')], DANA, PROJECT, AR)
   expect(empty.dana!.why).toEqual({ 'publish.campaign.creator-html': 'Nothing written yet.' })
 })

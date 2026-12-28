@@ -8,14 +8,16 @@
  *
  * Drawn from `reference/social-media-in-the-campaign-2026-12-26/07-the-sheet-to-post-from.png`.
  */
-import type { Project, PublishLanguage, StudioDocument } from '@katib/core'
+import { fileNameStem, type Project, type PublishLanguage, type StudioDocument } from '@katib/core'
 import { stageOf } from '@katib/core/episodes'
 import { toDo, zoneHere, zoneName, type PostingSheet, type SheetPost } from '@katib/core/postingSheet'
 import { dayOf, dayWordsIn, fromOf, hourOf, inOrder, isPinned, makesOf, timeZoneOf } from '@katib/core/posts'
 import { bioOf, isFilmed, POST_STAGES } from '@katib/packs/posts'
 import { BIO_SAID, MAY_GO_OUT, PASTED, PICTURE_ROLE, STAGES_AR } from '@katib/packs/postingSheet'
+import type { PictureOf, Placed } from '../pictures/toSend'
 import { asItGoesOut, postText } from './asPasted'
 import { creatorIn, creatorsIn } from './creators'
+import { pictureOfFrame, placedOn } from './postPictures'
 import { postSaid } from './postSaid'
 import { sheetNumerals } from './sheetWords'
 
@@ -34,7 +36,7 @@ const rankOf = (role: string | undefined) => PASTED.findIndex((roles) => role !=
 
 /** `posts` with the creators' pages: a post that goes out on a creator's account is theirs to post, and not on it.
  *  `platforms` are the accounts chosen; none given is every one. */
-export function postingSheetOf(posts: readonly StudioDocument[], project: Pick<Project, 'id' | 'title' | 'metadata'> | null, language: PublishLanguage, platforms?: ReadonlySet<string>): PostingSheet {
+export function postingSheetOf(posts: readonly StudioDocument[], project: Pick<Project, 'id' | 'title' | 'metadata'> | null, language: PublishLanguage, platforms?: ReadonlySet<string>, pictureOf?: PictureOf): PostingSheet {
   const arabic = language.dir === 'rtl'
   const words = arabic ? WORDS.ar : WORDS.en
   const numerals = sheetNumerals(project, arabic)
@@ -54,18 +56,24 @@ export function postingSheetOf(posts: readonly StudioDocument[], project: Pick<P
     pasted.sort((a, b) => rankOf(a.section.role) - rankOf(b.section.role) || a.at - b.at)
     const picture = doc.sections.find(({ role }) => role === PICTURE_ROLE)?.body.trim().split('\n')[0]?.trim() ?? ''
     const by = makesOf(doc).trim()
+    const title = doc.title.trim() || post.said
+    const pictures = state === 'held' ? [] : placedOn(written)
+    const alt = doc.sections.find(({ role }) => role !== undefined && role === pictureOfFrame(doc)?.alt)?.body.trim() ?? ''
     return [
       {
         on: doc.id,
         day,
         hour: hourOf(doc),
-        title: doc.title.trim() || post.said,
+        title,
         place: post.place,
         pinned: isPinned(doc),
         made: isFilmed(doc.formatId) ? words.film(by) : words.picture(picture, by),
         state,
         stage: (arabic && STAGES_AR[stage.id]) || stage.label,
         texts: state === 'held' ? [] : pasted.map(({ section: { id, role }, at, text }) => ({ id, name: post.numbered(at, rankOf(role) === 1) ?? post.labelOf(role), text })),
+        ...(pictures.length > 0 && {
+          pictures: pictures.map(({ on, file }, at) => ({ key: file.key, alt: on === '' ? alt : '', file: `${fileNameStem(title)}${pictures.length > 1 ? `-${at + 1}` : ''}.jpg`, picture: pictureOf?.(written, on) })),
+        }),
       },
     ]
   }
@@ -90,3 +98,7 @@ export function postingSheetOf(posts: readonly StudioDocument[], project: Pick<P
     days: dayWordsIn(language.code, project),
   }
 }
+
+/** The pictures on a sheet: those of the posts that may go out. */
+export const picturesOnIt = (sheet: PostingSheet, posts: readonly StudioDocument[]): Placed[] =>
+  sheet.posts.flatMap(({ on, pictures }) => (pictures ? placedOn(posts.find(({ id }) => id === on)!) : []))

@@ -39,7 +39,7 @@ describe('buildHandoffCsp', () => {
     const csp = buildHandoffCsp('the-nonce')
     expect(csp).toBe(
       "default-src 'none'; script-src 'nonce-the-nonce'; style-src 'unsafe-inline' 'self'; " +
-      "img-src data:; connect-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'",
+      "img-src 'self' data:; connect-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'",
     )
   })
 })

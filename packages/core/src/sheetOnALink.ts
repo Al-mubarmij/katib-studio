@@ -23,6 +23,7 @@ export const LINK_STYLE = [
   ':focus-visible{outline:3px solid #1b1a17;outline-offset:2px}',
   'button{min-width:6.5rem;min-height:48px;padding:.5rem 1rem;font:inherit;font-weight:600;color:#1b1a17;background:#fff;border:1px solid #8a857a;border-radius:10px;cursor:pointer;touch-action:manipulation}',
   '.yes{color:#fff;background:#9c432c;border-color:#9c432c}',
+  '.yes:disabled{color:#5f5b52;background:#e4e0d5;border-color:#e4e0d5;cursor:default}',
   '.turn{display:flex;justify-content:space-between;margin-block-start:.75rem}',
   '.turn button{min-width:48px;padding-inline:0;color:#9c432c;background:none;border:0}',
   '.turn button:disabled{color:#5f5b52;font-weight:400;cursor:default}',

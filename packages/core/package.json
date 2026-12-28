@@ -18,6 +18,8 @@
     "./askedQuestions": "./src/askedQuestions.ts",
     "./episodes": "./src/episodes.ts",
     "./posts": "./src/posts.ts",
+    "./pictures": "./src/pictures.ts",
+    "./sheetPictures": "./src/sheetPictures.ts",
     "./projectPlaces": "./src/projectPlaces.ts",
     "./episodeBirth": "./src/episodeBirth.ts",
     "./cutOrder": "./src/cutOrder.ts",

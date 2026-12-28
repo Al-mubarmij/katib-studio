@@ -5,6 +5,7 @@ import { marksOfWordings } from '@katib/core/approvalSheet'
 import { runApprovalSheet, type ApprovalHost } from '@katib/core/approvalSheetPage'
 import type { NewAnswerRequest, ShownAnswer } from '@katib/core/handoffPage'
 import { copyOnSheet, followSheet, momentOnSheet } from '@katib/core/sheetFollow'
+import { picturesOnSheet } from '@katib/core/sheetPictures'
 import type { SentPage } from '../publish/sentPages'
 import { changed, coversOf, firstToAsk, heldBy, inPageOrder, pageToApprove } from './postsToApprove'
 
@@ -143,6 +144,7 @@ describe('what it does', () => {
       },
       laid: vi.fn(),
       name: { get: () => typed, set: (name) => (typed = name) },
+      pictures: picturesOnSheet('/p/a/pictures/', 'en'),
     }
     /** The page opened, on this phone or another. */
     const open = async () => {

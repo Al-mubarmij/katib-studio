@@ -134,6 +134,14 @@ async function main() {
   check('a page is written again at its address', updated.status === 200, `status ${updated.status}`)
   const again = await fetch(`${baseUrl}/p/${readToken}?again`).then((r) => r.text())
   check('the address has the new words, and says when', again.includes('Words sent again') && again.includes('data-written'), again.slice(0, 200))
+  // A picture beside the page (ADR 0258 point 4): put by the owner, read at the page's address, and gone with it.
+  const jpeg = Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, 0, 2, 0xff, 0xd9])
+  const pictureName = [...new Uint8Array(await crypto.subtle.digest('SHA-256', jpeg))].map((byte) => byte.toString(16).padStart(2, '0')).join('')
+  const put = await fetch(`${baseUrl}/api/pages/${created.id}/pictures/${pictureName}`, { method: 'PUT', headers: { ...authHeaders, Origin: origin, 'Content-Type': 'image/jpeg' }, body: jpeg })
+  check('a picture is put beside the page', put.status === 200, `status ${put.status}`)
+  const picture = await fetch(`${baseUrl}/p/${readToken}/pictures/${pictureName}`)
+  check('the page has its picture', picture.status === 200 && picture.headers.get('content-type') === 'image/jpeg' && (await picture.arrayBuffer()).byteLength === jpeg.length, `status ${picture.status}`)
+
   const press = await fetch(`${baseUrl}/p/${readToken}/answers`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ on: 'post', said: 'published', body: '', authorName: '', authorDir: 'ltr' }) })
   check('Published can be pressed with no name', press.status === 201, `status ${press.status}`)
 
@@ -150,6 +158,9 @@ async function main() {
 
   const goneToReader = await fetch(created.url)
   check('the page is gone to a reader immediately after take-back', goneToReader.status === 410, `status ${goneToReader.status}`)
+
+  const pictureGone = await fetch(`${baseUrl}/p/${readToken}/pictures/${pictureName}`)
+  check('and its picture with it', pictureGone.status === 410 || pictureGone.status === 404, `status ${pictureGone.status}`)
 
   const ownerCommentsAfter = await fetch(`${baseUrl}/api/pages/${created.id}/comments`, { headers: { ...authHeaders, Origin: origin } }).then((r) => r.json())
   check('the comment is still readable by the owner after take-back', ownerCommentsAfter?.comments?.length === 1, JSON.stringify(ownerCommentsAfter))

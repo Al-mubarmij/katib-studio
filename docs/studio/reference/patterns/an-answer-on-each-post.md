@@ -36,7 +36,8 @@ _A pattern record (ADR 0237), written from `TEMPLATE.md` for social media in the
 - At the top, how many wait, how many are approved and how many she wants changed. A press on a count shows those alone.
 - A carousel is swiped, or stepped with Next and Previous, and each slide says which it is. A film and a day of stories are rows of words. A thread has every post in order.
 - An answer is kept on the phone as it is given. With no connection it says so on its own line, goes by itself, and arrives once. The name, what is being written and what was asked are there tomorrow.
-- A post whose words changed after her answer stands first and says so. The words she approved are kept as a version named for her and the moment.
+- A post whose words or picture changed after her answer stands first and says so. The words she approved are kept as a version named for her and the moment, and the yes keeps which pictures it was given to.
+- A post's picture comes into a place kept for it, with the words there until then, and Approve waits for it ([the-picture-in-a-post.md](the-picture-in-a-post.md)).
 - An open page takes an Update in by itself, never while a finger is down or something is being written.
 - Two buttons under every post, 56 px high. Approve is never pressed for more than one post at a time.
 - A post that is out is folded, says Published and is in no count.
@@ -55,7 +56,7 @@ _A pattern record (ADR 0237), written from `TEMPLATE.md` for social media in the
 | 6 | طلب تعديل | The same in an Arabic project. | ADR 0258 point 15 |
 | 5 | موافقة | The same button in an Arabic project. | ADR 0258 point 15 |
 | 6 | What to change · ما الذي تريد تعديله؟ | The field's name, as on every page sent for an answer. | ADR 0259 point 3 |
-| — | Changed since your answer · تغيّر بعد ردّك | Over a post whose words are not the ones she answered. | ADR 0258 point 15 |
+| — | Changed since your answer · تغيّر بعد ردّك | Over a post whose words or picture are not the ones she answered. | ADR 0258 point 15 |
 | — | Not sent yet · لم يُرسل بعد | After an answer, while the phone has no connection ([a-sheet-to-post-from.md](a-sheet-to-post-from.md)). | ADR 0258 point 14 |
 | — | [n] of [m] · [n] من [m] | Which slide it is. | ADR 0258 point 14 |
 | — | Slides · الشرائح | The carousel's name for a screen reader. | ADR 0258 point 11 |
@@ -77,5 +78,5 @@ _A pattern record (ADR 0237), written from `TEMPLATE.md` for social media in the
 | A change is requested on “[post]”. · Changes are requested on [number] posts. | toast | The same, for a change | `answers/stageOfAnswer.ts` |
 | It is on hold still. · [number] are on hold still. | toast | After it, where the writer had put it On hold | `answers/stageOfAnswer.ts` |
 | It is published already. · [number] are published already. | toast | After it, where the post is out | `answers/stageOfAnswer.ts` |
-| Its words have changed since. · The words of [number] have changed since. | toast | After a yes to words the post has no more | `answers/stageOfAnswer.ts` |
+| It has changed since. · [number] have changed since. | toast | After a yes to words or a picture the post has no more | `answers/stageOfAnswer.ts` |
 | There is nothing left to send on this page. | inline, under the link's row | Update, when nothing of what the link had is in the project | `SendPages.tsx` |

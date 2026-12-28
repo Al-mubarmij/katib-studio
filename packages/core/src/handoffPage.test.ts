@@ -19,6 +19,9 @@ describe('HANDOFF_PAGE_LIMITS', () => {
   it('carries every named limit, exactly', () => {
     expect(HANDOFF_PAGE_LIMITS).toEqual({
       htmlBytes: 1_000_000,
+      pictureBytes: 5_000_000,
+      picturesBytes: 60_000_000,
+      picturesPerPage: 300,
       commentChars: 2_000,
       commentsPerPage: 200,
       answersPerPage: 500,

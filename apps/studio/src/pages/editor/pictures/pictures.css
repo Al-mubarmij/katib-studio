@@ -1,0 +1,155 @@
+/* A picture where a feed has one (ADR 0258 point 4), and choosing it. The frames around it are `feed.css`'s and
+   `film.css`'s. */
+.picture-near {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+.picture-on {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  user-select: none;
+}
+/* The picture is the plate, in its own shape. */
+.feed-plate:has(.picture-on) {
+  display: block;
+  aspect-ratio: auto;
+  padding: 0;
+}
+/* What it says and shows is still there to be heard. */
+:is(.feed-plate, .feed-film):has(.picture-on) :is(.feed-plate__words, .feed-plate__shows, .feed-slide__words, .feed-film__words),
+.feed-thumb:has(.picture-on) .feed-thumb__words {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.feed-film:has(.picture-on) {
+  overflow: hidden;
+}
+.feed-film .picture-on {
+  position: absolute;
+  inset: 0;
+  block-size: 100%;
+  object-fit: cover;
+}
+.feed-film__foot {
+  z-index: 1;
+}
+.feed-film:has(.picture-on) .feed-film__foot:has(.feed-words) {
+  padding: var(--w-space-2);
+  border-radius: var(--w-radius-control);
+}
+.feed-thumb {
+  position: relative;
+}
+.feed-thumb:has(.picture-on) {
+  padding: 0;
+}
+.feed-thumb .picture-on {
+  block-size: 100%;
+  object-fit: cover;
+}
+/* Under the words, as a timeline has it. */
+.feed-text + .feed-shot {
+  margin: 0 var(--w-space-3) var(--w-space-3);
+  border-radius: var(--w-radius-card);
+}
+.feed-shot {
+  position: relative;
+  overflow: hidden;
+}
+/* A file held over the place it would go. */
+.picture-drop[data-over] {
+  outline: 2px solid var(--w-accent-nile);
+  outline-offset: -2px;
+}
+
+/* ---- Choosing it -------------------------------------------------------------------------- */
+.picture-held {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--w-space-2);
+  min-inline-size: 0;
+  padding-block: var(--w-space-1);
+}
+.picture-drop > .ed-insp-row {
+  border-block-start: 1px solid var(--w-line-hairline);
+}
+.picture-row {
+  display: flex;
+  align-items: baseline;
+  gap: var(--w-space-2);
+  min-inline-size: 0;
+}
+.picture-thumb {
+  position: relative;
+  align-self: center;
+  flex: none;
+  overflow: hidden;
+  inline-size: 40px;
+  block-size: 40px;
+  border-radius: var(--w-radius-control);
+  background-color: var(--w-surface-sunken);
+}
+.picture-thumb .picture-on {
+  block-size: 100%;
+  object-fit: cover;
+}
+.picture-window {
+  overflow: auto;
+  min-block-size: 0;
+  padding: var(--w-space-4);
+}
+.picture-choices {
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-4);
+}
+.picture-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
+  gap: var(--w-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* The pictures line up with the rows over them. */
+.picture-list--phone {
+  padding-inline: calc(var(--w-gutter-phone) - var(--w-space-1));
+}
+.picture-choice {
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-1);
+  inline-size: 100%;
+  padding: var(--w-space-1);
+  border: 0;
+  border-radius: var(--w-radius-card);
+  background: none;
+  color: var(--w-ink-primary);
+  text-align: start;
+  cursor: pointer;
+}
+.picture-choice:hover {
+  background-color: var(--w-surface-sunken);
+}
+.picture-choice[aria-pressed='true'] {
+  outline: 2px solid var(--w-accent-nile);
+}
+.picture-choice:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+}
+.picture-choice .picture-thumb {
+  inline-size: 100%;
+  block-size: auto;
+  aspect-ratio: 1;
+}
+.picture-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

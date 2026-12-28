@@ -601,3 +601,11 @@ answers on the post itself, and a stretch of days can be sent as one link. The p
 (Sprout Social, Airtable, Emplifi, Teamwork) agree on platform, format, day and hour, copy, picture or film,
 hashtags, alt text, link and state. None of them has a place for the words on each slide of a carousel, or keeps
 the words on screen, the words spoken and the caption of a reel apart.
+
+## The shape of a picture
+
+**Provenance:** Claude Opus 5.6 · subagent · 2026-12-28. Two web searches; neither platform's own Help page could be read.
+
+- **Instagram.** Its page for programs says 4:5 to 1.91:1 (read 2026-12-26, above). Since 2025 the app keeps a photo between 1.91:1 and **3:4**, said to be on its Help page; second-hand, from skedsocial.com and superprofile.bio. The studio draws 3:4, since a person posts from the app. Every picture of a carousel is drawn in the first one's shape, as the app does; no page was read that says so.
+- **X.** One photo is shown whole between **2:1 and 3:4**, and one outside that is cropped to it; second-hand, from adaptlypost.com and nerdtechy.com.
+- **A reel's, a Spotlight's and a TikTok's cover, and a story:** the phone's whole screen, 9:16, as the film is drawn.

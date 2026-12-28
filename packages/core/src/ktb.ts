@@ -589,7 +589,8 @@ function parseVerdict(value: unknown): Verdict | undefined {
     if (!isPlainObject(one) || typeof one.id !== 'string' || typeof one.title !== 'string' || typeof one.body !== 'string') return undefined
     covers.push({ id: one.id, title: one.title, body: one.body })
   }
-  return { said: value.said, ...(value.whole === true ? { whole: true } : {}), covers }
+  const pictures = (Array.isArray(value.pictures) ? value.pictures : []).flatMap((one: unknown) => (isPlainObject(one) && typeof one.on === 'string' && typeof one.key === 'string' ? [{ on: one.on, key: one.key }] : []))
+  return { said: value.said, ...(value.whole === true ? { whole: true } : {}), covers, ...(pictures.length > 0 && { pictures }) }
 }
 
 function parseRangeComments(value: unknown, path: string, sections: readonly Section[]): RangeComment[] | undefined {
@@ -882,6 +883,8 @@ function parseSection(value: unknown, path: string): Section {
   if (value.speaker !== undefined) section.speaker = value.speaker as string
   // The day its words are used from, the same way (`fromOf`).
   if (value.from !== undefined) section.from = value.from as string
+  // The picture it is seen with, by its material's id (`pictureIn`).
+  if (typeof value.picture === 'string') section.picture = value.picture
   // What goes first when it runs long, the same way (`cutFirst`).
   if (value.cutRank !== undefined) section.cutRank = value.cutRank as number
   if (value.offSheet === true) section.offSheet = true
@@ -1165,6 +1168,47 @@ function parseDismissedFindings(value: unknown, path: string): FindingDismissal[
   })
 }
 
+/** One material as a file holds it, a page's own or the project's: the one reading of both. */
+function parseMaterial(material: unknown, materialPath: string): MaterialItem {
+  if (!isPlainObject(material)) invalidArchiveField(materialPath)
+  // A4 (ADR 0077) cut the "Direct quotation" and "Rights" fields a material could
+  // carry. A `.ktb` written before the cut can still have `quotation`/`rights` keys
+  // on some materials — the reader simply stops reading them (the same tolerant
+  // rule ADR 0052 used for `quoteFrom -> quoteText`): nothing on disk is rewritten,
+  // and nothing is fabricated for a material that never had them.
+  //
+  // P5 (ADR 0080) added six optional facts back in a re-scoped shape; ADR 0170
+  // retired them again, together with the single `source` line, in favour of the
+  // sources LIST. This reader accepts BOTH shapes and folds the old one forward
+  // through `migrateLegacyMaterial` — the one definition of that fold, shared with
+  // the open path, so a file and a stored document can never migrate differently.
+  // A material carrying neither shape reads as a material with no sources, which is
+  // what it is; nothing is invented for it.
+  const sources = parseMaterialSources(material.sources, `${materialPath}.sources`)
+  // Each legacy key is spread in only when the file actually HAS it — a key present
+  // with an `undefined` value is still a key, and this material's whole shape is
+  // asserted byte-for-byte by the round-trip tests.
+  const legacy: Record<string, unknown> = {
+    id: requiredString(material.id, `${materialPath}.id`),
+    title: requiredString(material.title, `${materialPath}.title`),
+    body: requiredString(material.body, `${materialPath}.body`),
+  }
+  if (sources !== undefined) legacy.sources = sources
+  const file = parseMaterialFile(material.file, `${materialPath}.file`)
+  if (file !== undefined) legacy.file = file
+  const address = optionalString(material.address, `${materialPath}.address`)
+  if (address !== undefined) legacy.address = address
+  const kind = optionalString(material.kind, `${materialPath}.kind`)
+  if (kind !== undefined) legacy.kind = kind
+  const proof = optionalString(material.proof, `${materialPath}.proof`)
+  if (proof !== undefined) legacy.proof = proof
+  for (const key of LEGACY_MATERIAL_KEYS) {
+    const value = optionalString(material[key], `${materialPath}.${key}`)
+    if (value !== undefined) legacy[key] = value
+  }
+  return migrateLegacyMaterial(legacy as unknown as MaterialItem & LegacyMaterialFields)
+}
+
 function parseVersionSnapshot(value: unknown, path: string, expectedDocumentId: string): StudioDocument {
   if (!isPlainObject(value)) invalidArchiveField(path)
   const id = requiredString(value.id, `${path}.id`)
@@ -1246,7 +1290,7 @@ function parseVersionSnapshot(value: unknown, path: string, expectedDocumentId: 
   if (sequenceStep) snapshot.sequenceStep = sequenceStep
   // An episode's place in its show and a post's in its month, as written: `episodes.ts` and
   // `posts.ts` read past a damaged value.
-  for (const field of ['episodeStage', 'season', 'episodeNumber', 'episodeType', 'day', 'hour', 'makes', 'pinned', 'creator'] as const) {
+  for (const field of ['episodeStage', 'season', 'episodeNumber', 'episodeType', 'day', 'hour', 'makes', 'pinned', 'creator', 'picture'] as const) {
     if (['string', 'number', 'boolean'].includes(typeof value[field])) Object.assign(snapshot, { [field]: value[field] })
   }
   if (typeof value.fromIdea === 'string') snapshot.fromIdea = value.fromIdea
@@ -1254,46 +1298,7 @@ function parseVersionSnapshot(value: unknown, path: string, expectedDocumentId: 
   if (Array.isArray(value.guestIds)) snapshot.guestIds = value.guestIds as string[]
   if (value.materials !== undefined) {
     if (!Array.isArray(value.materials)) invalidArchiveField(`${path}.materials`)
-    snapshot.materials = value.materials.map((material, index) => {
-      const materialPath = `${path}.materials[${index}]`
-      if (!isPlainObject(material)) invalidArchiveField(materialPath)
-      // A4 (ADR 0077) cut the "Direct quotation" and "Rights" fields a material could
-      // carry. A `.ktb` written before the cut can still have `quotation`/`rights` keys
-      // on some materials — the reader simply stops reading them (the same tolerant
-      // rule ADR 0052 used for `quoteFrom -> quoteText`): nothing on disk is rewritten,
-      // and nothing is fabricated for a material that never had them.
-      //
-      // P5 (ADR 0080) added six optional facts back in a re-scoped shape; ADR 0170
-      // retired them again, together with the single `source` line, in favour of the
-      // sources LIST. This reader accepts BOTH shapes and folds the old one forward
-      // through `migrateLegacyMaterial` — the one definition of that fold, shared with
-      // the open path, so a file and a stored document can never migrate differently.
-      // A material carrying neither shape reads as a material with no sources, which is
-      // what it is; nothing is invented for it.
-      const sources = parseMaterialSources(material.sources, `${materialPath}.sources`)
-      // Each legacy key is spread in only when the file actually HAS it — a key present
-      // with an `undefined` value is still a key, and this material's whole shape is
-      // asserted byte-for-byte by the round-trip tests.
-      const legacy: Record<string, unknown> = {
-        id: requiredString(material.id, `${materialPath}.id`),
-        title: requiredString(material.title, `${materialPath}.title`),
-        body: requiredString(material.body, `${materialPath}.body`),
-      }
-      if (sources !== undefined) legacy.sources = sources
-      const file = parseMaterialFile(material.file, `${materialPath}.file`)
-      if (file !== undefined) legacy.file = file
-      const address = optionalString(material.address, `${materialPath}.address`)
-      if (address !== undefined) legacy.address = address
-      const kind = optionalString(material.kind, `${materialPath}.kind`)
-      if (kind !== undefined) legacy.kind = kind
-      const proof = optionalString(material.proof, `${materialPath}.proof`)
-      if (proof !== undefined) legacy.proof = proof
-      for (const key of LEGACY_MATERIAL_KEYS) {
-        const value = optionalString(material[key], `${materialPath}.${key}`)
-        if (value !== undefined) legacy[key] = value
-      }
-      return migrateLegacyMaterial(legacy as unknown as MaterialItem & LegacyMaterialFields)
-    })
+    snapshot.materials = value.materials.map((material, index) => parseMaterial(material, `${path}.materials[${index}]`))
   }
   if (value.links !== undefined) {
     if (!Array.isArray(value.links)) invalidArchiveField(`${path}.links`)
@@ -1793,19 +1798,7 @@ export function validateKtbAggregate(bundle: KtbBundle): KtbBundle {
   const sharedIds = new Set<string>()
   project.sharedMaterials = transportedShared.map((value, index) => {
     const path = `project.sharedMaterials[${index}]`
-    if (!isPlainObject(value)) invalidArchiveField(path)
-    // The same two-shape tolerance the per-document materials get above (ADR 0170):
-    // a shared material written before the sources list carries the old `source` line
-    // and is folded forward by the one shared `migrateLegacyMaterial`.
-    const sharedSources = parseMaterialSources(value.sources, `${path}.sources`)
-    const material = migrateLegacyMaterial({
-      id: requiredString(value.id, `${path}.id`),
-      title: requiredString(value.title, `${path}.title`),
-      body: requiredString(value.body, `${path}.body`),
-      ...(sharedSources === undefined ? {} : { sources: sharedSources }),
-      source: optionalString(value.source, `${path}.source`),
-      ...(typeof value.kind === 'string' ? { kind: value.kind } : {}),
-    } as MaterialItem & LegacyMaterialFields)
+    const material = parseMaterial(value, path)
     if (sharedIds.has(material.id)) invalidArchiveField(`${path}.id`)
     sharedIds.add(material.id)
     claim(material.id, `${path}.id`)

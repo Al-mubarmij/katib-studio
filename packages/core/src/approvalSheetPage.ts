@@ -8,6 +8,9 @@
  * what is being written and what she asked for stay here too, for this link alone, so that tomorrow the
  * page is where she left it.
  *
+ * A YES IS TO WHAT WAS SEEN. While a post's picture is on its way, Approve waits for it; the words stand in its
+ * place till then, and a change can be asked for all the same.
+ *
  * WHAT CHANGED SINCE comes first. An answer is to one wording of a post (`approvalSheet.ts`): new words
  * under an old answer stand at the top and say so, and everything else is where it was.
  *
@@ -15,12 +18,14 @@
  */
 import { HANDOFF_PAGE_LIMITS, type NewAnswerRequest, type ShownAnswer } from './handoffPage'
 import type { copyOnSheet, followSheet, momentOnSheet, SheetServer } from './sheetFollow'
+import type { SheetPictures } from './sheetPictures'
 
 export interface ApprovalHost extends SheetServer {
   /** `refused` is one the server will not have, however often it is sent. */
   answer: (request: NewAnswerRequest) => Promise<ShownAnswer | 'ended' | 'refused' | null>
   /** The page has its words, or new ones: what else belongs on them can be put there. */
   laid: () => void
+  pictures: SheetPictures
   /** The name typed on this page for something else, and the one typed here. */
   name: { get: () => string; set: (name: string) => void }
 }
@@ -163,7 +168,9 @@ export function runApprovalSheet(moment: typeof momentOnSheet, follow: typeof fo
       const words = verdict === 'change' ? (kept.asked[on] ?? '') : ''
       at(thing, '.asked').hidden = words === ''
       at(thing, '.asked').textContent = words
-      at(thing, '.yes').hidden = out || verdict === 'approved'
+      const yes = at<HTMLButtonElement>(thing, '.yes')
+      yes.hidden = out || verdict === 'approved'
+      yes.disabled = !host.pictures.here(at(thing, '.look'))
       thing.hidden = filter !== null && !filter.of.has(of)
     }
     for (const [button, name, number] of [[counts[0], words.waiting, count.waiting], [counts[1], words.approved, count.approved], [counts[2], words.asks, count.change]] as const) {
@@ -371,6 +378,7 @@ export function runApprovalSheet(moment: typeof momentOnSheet, follow: typeof fo
     }
   }
 
+  const lay = () => host.pictures.lay(draw)
   /** What changed since an answer, before the rest. */
   const first = () => counts[0]!.parentElement!.after(...things().filter((thing) => standing(thing).changed))
   /** The page opens on the first that waits. */
@@ -399,6 +407,7 @@ export function runApprovalSheet(moment: typeof momentOnSheet, follow: typeof fo
       furnish()
       first()
       draw()
+      lay()
       host.laid()
     },
     draw,
@@ -411,6 +420,7 @@ export function runApprovalSheet(moment: typeof momentOnSheet, follow: typeof fo
   furnish()
   draw()
   begin()
+  lay()
   addEventListener('click', (event) => {
     if (event.detail > 0 && Date.now() < quiet) {
       event.stopPropagation()

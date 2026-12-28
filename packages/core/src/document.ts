@@ -153,6 +153,14 @@ export interface Verdict {
   /** The page was answered whole, not one part of it. */
   whole?: true
   covers: Covered[]
+  /** The pictures there were then (`pictures.ts`), each by where it stood and its file. Absent on one given
+   *  with no picture in sight. */
+  pictures?: SeenPicture[]
+}
+/** `on` is a part's id, or `''` for the page's own. */
+export interface SeenPicture {
+  on: string
+  key: string
 }
 
 export interface Section {
@@ -280,6 +288,8 @@ export interface Section {
   meaning?: string
   /** Who says its words (ADR 0258). Read it through `saidBy` (`tableRows.ts`). */
   speaker?: string
+  /** The picture it is seen with, a material's id (ADR 0258). Read it through `pictureIn` (`pictures.ts`). */
+  picture?: string
   /** The day its words are used from, a bio's that takes another's place (ADR 0258). Read it through
    *  `fromOf` (`posts.ts`). */
   from?: string
@@ -904,6 +914,10 @@ export interface StudioDocument {
   makes?: string
   pinned?: true
   creator?: string
+  /** The picture the page itself is seen with, a post's or a film's cover: the id of one of its own
+   *  `materials`. One whose material is gone stays, so Undo and Restore bring it back. Read it through
+   *  `pictureIn` (`pictures.ts`). */
+  picture?: string
   /**
    * The idea an episode was started from: a section's id, in the show's Ideas. The idea is told
    * its episode by this and holds nothing itself, so an episode moved to the Trash leaves the
@@ -1199,6 +1213,7 @@ export function duplicateDocument(doc: StudioDocument, opts: DuplicateDocumentOp
     materialIdMap.set(m.id, id)
     return { ...m, id }
   })
+  for (const section of sections) if (section.picture !== undefined) section.picture = materialIdMap.get(section.picture) ?? section.picture
   const promises: StoryPromise[] = (doc.promises ?? []).map((p) => {
     const next: StoryPromise = {
       ...p,
@@ -1297,6 +1312,7 @@ export function duplicateDocument(doc: StudioDocument, opts: DuplicateDocumentOp
   if (doc.finalFor !== undefined) copy.finalFor = doc.finalFor
   // The copy of an episode is a new one: in its season, and at no stage and with no number yet.
   if (doc.season !== undefined) copy.season = doc.season
+  if (doc.picture !== undefined) copy.picture = materialIdMap.get(doc.picture) ?? doc.picture
   if (doc.episodeType !== undefined) copy.episodeType = doc.episodeType
   if (doc.guestIds !== undefined) copy.guestIds = [...doc.guestIds]
   if (doc.importRecord !== undefined) copy.importRecord = structuredClone(doc.importRecord)
@@ -1628,7 +1644,7 @@ export function answerMovedTo(comment: RangeComment, idOf: (id: string) => strin
   const { verdict, material } = comment
   return {
     ...comment,
-    ...(verdict && { verdict: { ...verdict, covers: verdict.covers.map((one) => ({ ...one, id: idOf(one.id) })) } }),
+    ...(verdict && { verdict: { ...verdict, covers: verdict.covers.map((one) => ({ ...one, id: idOf(one.id) })), ...(verdict.pictures && { pictures: verdict.pictures.map((one) => ({ ...one, on: one.on && idOf(one.on) })) }) } }),
     ...(material && { material: { materialId: idOf(material.materialId) } }),
   }
 }
@@ -1662,17 +1678,24 @@ export interface Standing {
 /** Whose answer it is: a name typed on a sent page is one person, whichever page it was. */
 export const answererOf = ({ author, fromSentPage }: RangeComment): string => (fromSentPage ? `page ${author?.name}` : (author?.id ?? ''))
 
+/** The file of the picture a part is seen with, or the page itself with `''` (`pictures.ts`). */
+export const pictureKeyOf = (doc: StudioDocument, on: string): string | undefined => {
+  const id = on === '' ? doc.picture : doc.sections.find((section) => section.id === on)?.picture
+  return id === undefined ? id : doc.materials?.find((material) => material.id === id)?.file?.key
+}
+
 /**
  * Each person's answer to one part, by person (ADR 0259 point 3). The last answer to these very
- * words decides, so words put back have their yes again; failing one, a yes to other words lapsed.
+ * words, seen with this very picture, decides, so words put back have their yes again; failing one, a yes to other words lapsed.
  */
 export function answersTo(doc: StudioDocument, part: Covered): Map<string, Standing> {
   const people = new Map<string, Standing>()
+  const seen = pictureKeyOf(doc, part.id)
   for (const comment of [...(doc.comments ?? [])].sort((a, b) => a.createdAt.localeCompare(b.createdAt))) {
     const was = comment.verdict?.covers.find((one) => one.id === part.id)
     if (!comment.verdict || !was) continue
     const who = answererOf(comment)
-    if (sameWords(was, part)) people.set(who, { comment, was, is: comment.verdict.said })
+    if (sameWords(was, part) && comment.verdict.pictures?.find(({ on }) => on === part.id)?.key === seen) people.set(who, { comment, was, is: comment.verdict.said })
     else if (isYes(comment) && (people.get(who)?.is ?? 'lapsed') === 'lapsed') people.set(who, { comment, was, is: 'lapsed' })
   }
   return people

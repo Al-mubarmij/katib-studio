@@ -184,6 +184,14 @@ describe('a material deleted for good', () => {
     expect(await storage.materialFiles.has('file-maha')).toBe(false)
   })
 
+  it('keeps the file another project keeps on none of its pages', async () => {
+    const storage = await filled()
+    await storage.projects.save({ ...PROJECT, id: 'other', title: 'Other', documentIds: [], sharedMaterials: [recording('m-other')] })
+    await deleteOnThisDevice(storage, deleted(PROJECT))
+    await finishDeleting(storage)
+    expect(await storage.materialFiles.has('file-maha')).toBe(true)
+  })
+
   it('keeps the file another project on this device still has', async () => {
     const storage = await filled()
     await storage.projects.save({ ...PROJECT, id: 'other', title: 'Other', documentIds: ['x'] })

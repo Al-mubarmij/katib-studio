@@ -9,6 +9,7 @@ import type { NewAnswerRequest, ShownAnswer } from '@katib/core/handoffPage'
 import { runPostingSheet } from '@katib/core/postingSheetPage'
 import { runReplies, searchedOnSheet } from '@katib/core/repliesPage'
 import { copyOnSheet, followSheet, momentOnSheet, type SheetServer } from '@katib/core/sheetFollow'
+import { picturesOnSheet } from '@katib/core/sheetPictures'
 
 const isOver = ({ status }: Response) => status === 404 || status === 410
 
@@ -28,7 +29,7 @@ const say = (token: string, answer: NewAnswerRequest) =>
 const shownIn = async (response: Response) => ((await response.json()) as { answer: ShownAnswer }).answer
 
 export const laySheet = (token: string): void =>
-  runPostingSheet(momentOnSheet, followSheet, copyOnSheet, {
+  runPostingSheet(momentOnSheet, followSheet, copyOnSheet, picturesOnSheet, {
     ...serverOf(token),
     press: async (on, said) => {
       const response = await say(token, { on, said, body: '', authorName: '', authorDir: document.dir === 'rtl' ? 'rtl' : 'ltr' })
@@ -44,6 +45,7 @@ export const layReplies = (token: string): void => runReplies(followSheet, copyO
 export const layApproval = (token: string, page: Pick<ApprovalHost, 'laid' | 'name'>): void =>
   runApprovalSheet(momentOnSheet, followSheet, copyOnSheet, {
     ...serverOf(token),
+    pictures: picturesOnSheet(`/p/${token}/pictures/`, document.documentElement.lang),
     answer: async (answer) => {
       const response = await say(token, answer)
       return isOver(response) ? 'ended' : response.ok ? shownIn(response) : response.status < 500 && response.status !== 429 ? 'refused' : null

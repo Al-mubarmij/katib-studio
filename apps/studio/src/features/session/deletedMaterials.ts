@@ -88,7 +88,9 @@ async function takeOutFiles(storage: Door, gone: GoneMaterials): Promise<void> {
   for (const key of gone.files) if (await storage.materialFiles.has(key)) kept.push(key)
   if (kept.length === 0) return
   const documents = await Promise.all((await storage.documents.list()).map(({ id }) => storage.documents.get(id)))
+  const projects = [...(await storage.projects.list()), ...storage.projectTrash.listProjectTrash().map(({ project }) => project)]
   const pages = [
+    ...projects.map(({ sharedMaterials }) => ({ materials: sharedMaterials })),
     ...documents.flatMap((document) => document ?? []),
     ...storage.versions.listAllVersions().map(({ snapshot }) => snapshot),
     ...storage.trash.listTrash().flatMap((record) => [record.document, ...record.versions.map(({ snapshot }) => snapshot)]),

@@ -40,6 +40,12 @@ import { captureDurableTextRange, TEXT_RANGE_CONTEXT } from './textRange'
 export const HANDOFF_PAGE_LIMITS = {
   /** A stored page's ceiling, in bytes of UTF-8 HTML. */
   htmlBytes: 1_000_000,
+  /** One picture a page is sent with (ADR 0258 point 4), all of one page's, and how many. They are kept
+   *  beside the page and not in it, so its words open at once and `htmlBytes` stays what it is. A month of 28 posts with 48 photographs
+   *  is 2 MB for a client and 57 MB for whoever posts, at their own size. */
+  pictureBytes: 5_000_000,
+  picturesBytes: 60_000_000,
+  picturesPerPage: 300,
   /** A comment's body, in user-perceived characters (graphemes). */
   commentChars: 2_000,
   /** How many comments one page ever holds at once. */
@@ -181,6 +187,14 @@ export function parseCreatePageResponse(value: unknown): CreatePageResponse | nu
     createdAt: value.createdAt,
     expiresAt: value.expiresAt,
   }
+}
+
+/** A picture's name on its page: the SHA-256 of its bytes, so one that is there already is never sent again. */
+export const isPictureName = (value: unknown): value is string => typeof value === 'string' && /^[0-9a-f]{64}$/.test(value)
+
+/** What a page holds of pictures, by name. */
+export function parsePagePictures(value: unknown): string[] | null {
+  return isPlainObject(value) && Array.isArray(value.pictures) && value.pictures.every(isPictureName) ? value.pictures : null
 }
 
 /** What Update sends: the same page as it reads now, to the address it has. */

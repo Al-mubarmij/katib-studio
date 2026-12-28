@@ -79,8 +79,27 @@ export interface PostFrame {
   /** The plate is one of several, each a part of this role: the open one, its place among them, and a
    *  strip of them all. */
   slides?: string
+  /** The picture that is put in (`core/pictures.ts`), in the place of the plate. */
+  picture?: FramePicture
   /** The words are folded at so many lines. No platform publishes its own, so the number is ours. */
   fold?: number
+}
+
+/** Where a feed has the writer's own picture, and in which shape. */
+export interface FramePicture {
+  /** Each part of these roles has one of its own, on a page that has such parts; else the page has one. */
+  of?: readonly string[]
+  /** The narrowest and the widest it is shown, its width over its height. One outside them is cropped to
+   *  the nearer from its middle, and a carousel's all have the first one's shape. */
+  shape: readonly [number, number]
+  /** It stands under the words, and not over them. */
+  under?: true
+  /** It is a film's, seen before it plays. */
+  cover?: true
+  /** The part that says it to somebody who cannot see it. */
+  alt?: string
+  /** Where the shape comes from. */
+  source: string
 }
 
 /**

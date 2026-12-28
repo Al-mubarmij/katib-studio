@@ -24,6 +24,8 @@ export const isAnswered = ({ doc }: Post): boolean => doc.comments?.some(({ verd
 const NewBioFacts = lazy(() => import('./BioFacts').then((m) => ({ default: m.NewBioFacts })))
 const PhoneRows = lazy(() => import('./PhonePostFacts').then((m) => ({ default: m.PhonePostRows })))
 
+const Picture = lazy(() => import('./PostPictureRow').then((m) => ({ default: m.PostPicture })))
+
 /** Who makes what the post shows: its picture, or its film. */
 export const makesLabel = ({ doc }: Post) => (isFilmed(doc.formatId) ? 'Filmed by' : 'Picture by')
 
@@ -77,6 +79,9 @@ function DeskRows({ month, post }: { month: Month; post: Post }) {
       <Row label="Stage" htmlFor={`${id}-stage`}>
         <StageSelect id={`${id}-stage`} stages={POST_STAGES} value={post.stage.id} onChoose={acts.stage} />
       </Row>
+      <Suspense fallback={null}>
+        <Picture document={post.doc} change={month.change} />
+      </Suspense>
       <Row label={makesLabel(post)} htmlFor={`${id}-makes`}>
         <input id={`${id}-makes`} type="text" className="w-value ed-insp-number cal-field" autoComplete="off" {...autoDir(acts.typed.makes)} value={acts.typed.makes} {...edits.type((event) => acts.makes(event.target.value))} />
       </Row>

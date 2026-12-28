@@ -1479,7 +1479,7 @@ describe("a material's kept file survives a .ktb round-trip (ADR 0244 §1)", () 
 
 describe("a post's place in its month survives a .ktb round-trip (ADR 0258)", () => {
   it('carries its day, hour, stage, maker, pin and creator, its Arabic words, and what the project says of its days', () => {
-    const place = { day: '2027-03-14', hour: '20:00', episodeStage: 'approved', makes: 'عمر', pinned: true as const, creator: 'dana-page' }
+    const place = { day: '2027-03-14', hour: '20:00', episodeStage: 'approved', makes: 'عمر', pinned: true as const, creator: 'dana-page', picture: 'cover-1' }
     const bundle = makeBundle()
     bundle.documents[0] = { ...bundle.documents[0]!, ...place }
     bundle.versions = { [bundle.documents[0].id]: [makeVersion(bundle.documents[0], NOW, 'first save')] }
@@ -1525,7 +1525,7 @@ describe('a project file carries every field there is', () => {
     threads: ['price'], reel: true, intention: 'Sell the box', obstacle: 'The price', handoffNote: 'Over the picture. WAITS for the lawyer.', stage: 'aware',
     marks: [{ kind: 'bold', start: 0, end: 7 }], paragraphDirections: [{ start: 0, end: body.length, dir: 'rtl' }],
     read: { seconds: 4, words: 4, on: '2026-12-26', mark: 1 }, spoken: 'free', plannedSeconds: 30, mustSay: 'ships across Jordan', soundCue: 'Theme', cutRank: 2, offSheet: true,
-    meaning: 'We roast after you order.', speaker: 'هالة', from: '2027-03-14',
+    meaning: 'We roast after you order.', speaker: 'هالة', from: '2027-03-14', picture: 'm1',
   }
   const material: Required<MaterialItem> = {
     id: 'm1', title: 'Lina’s email', sources: [{ id: 'x1', text: 'email' }], body: 'By Thursday.', address: 'https://rawa.example', kind: 'interview', proof: 'q',
@@ -1540,5 +1540,13 @@ describe('a project file carries every field there is', () => {
       expect(kept.sections).toEqual([section])
       expect(kept.materials).toEqual([material])
     }
+  })
+
+  // A project's own materials were read apart, by a list that knew neither a file nor an address.
+  it('and for a material of the project itself', () => {
+    const bundle = makeBundle()
+    const read = parseKtb(serializeKtb({ ...bundle, project: { ...bundle.project, sharedMaterials: [material] }, materials: [material] }))
+    expect(read.project.sharedMaterials).toEqual([material])
+    expect(read.materials).toEqual([material])
   })
 })

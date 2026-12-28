@@ -94,17 +94,26 @@ const CHECKS: readonly CheckId[] = [
 const PICTURE_PLATE = { on: [ON_PICTURE.role, SLIDE.role], shows: [PICTURE.role] }
 const FILM = { on: ON_SCREEN.role }
 
+/** A phone's whole screen, as a film and a story are drawn already. */
+const UPRIGHT = { shape: [9 / 16, 9 / 16], source: 'reference/patterns/a-short-film-in-three-columns.md' } as const
+const COVER = { ...UPRIGHT, cover: true } as const
+const A_STORY = { ...UPRIGHT, of: [SEEN.role] } as const
+/** What a person who posts from the app gets. Instagram's own page for programs says 4:5, and its Help says
+ *  3:4 since 2025. `research/social-caption-published-limits.md`, "The shape of a picture". */
+const INSTAGRAM_PICTURE = { of: [SLIDE.role], shape: [3 / 4, 1.91], alt: ALT_TEXT.role, source: 'Instagram Help Center: a photo is kept between 1.91:1 and 3:4 (seen in search, 2026-12-28)' } as const
+const X_PICTURE = { shape: [3 / 4, 2], under: true, alt: ALT_TEXT.role, source: 'X Help Center: one photo is shown whole between 2:1 and 3:4 (seen in search, 2026-12-28)' } as const
+
 /** No platform says where it folds a caption: two lines is this studio's own number. */
 const frame = (id: string, label: string, post: PostFrame): PreviewFrame => ({ id: `preview.${id}`, kind: 'post', label, post })
-const INSTAGRAM_FEED = frame('instagram-feed', 'Instagram feed', { words: [CAPTION.role], account: true, plate: PICTURE_PLATE, slides: SLIDE.role, fold: 2 })
-const INSTAGRAM_REEL = frame('instagram-reel', 'Instagram reel', { words: [CAPTION.role], film: FILM, fold: 2 })
-const X_POST = frame('x-post', 'X post', { words: [WORDS.role], account: true, plate: { ...PICTURE_PLATE, ifShown: true } })
-const X_THREAD_FRAME = frame('x-thread', 'X thread', { words: ['hook', 'point', 'cta'], account: true })
-const TIKTOK_FEED = frame('tiktok-feed', 'TikTok feed', { words: [CAPTION.role], film: FILM, fold: 2 })
-const SPOTLIGHT = frame('snapchat-spotlight', 'Snapchat Spotlight', { words: [CAPTION.role], film: FILM, fold: 2 })
+const INSTAGRAM_FEED = frame('instagram-feed', 'Instagram feed', { words: [CAPTION.role], account: true, plate: PICTURE_PLATE, slides: SLIDE.role, picture: INSTAGRAM_PICTURE, fold: 2 })
+const INSTAGRAM_REEL = frame('instagram-reel', 'Instagram reel', { words: [CAPTION.role], film: FILM, picture: COVER, fold: 2 })
+const X_POST = frame('x-post', 'X post', { words: [WORDS.role], account: true, plate: { ...PICTURE_PLATE, ifShown: true }, picture: X_PICTURE })
+const X_THREAD_FRAME = frame('x-thread', 'X thread', { words: ['hook', 'point', 'cta'], account: true, picture: { ...X_PICTURE, of: ['hook', 'point', 'cta'] } })
+const TIKTOK_FEED = frame('tiktok-feed', 'TikTok feed', { words: [CAPTION.role], film: FILM, picture: COVER, fold: 2 })
+const SPOTLIGHT = frame('snapchat-spotlight', 'Snapchat Spotlight', { words: [CAPTION.role], film: FILM, picture: COVER, fold: 2 })
 
-const INSTAGRAM_STORY = frame('instagram-story', 'Instagram story', { words: [], film: { ...FILM, tap: TO_TAP.role } })
-const SNAPCHAT_STORY = frame('snapchat-story', 'Snapchat story', { words: [], film: { ...FILM, tap: TO_TAP.role } })
+const INSTAGRAM_STORY = frame('instagram-story', 'Instagram story', { words: [], film: { ...FILM, tap: TO_TAP.role }, picture: A_STORY })
+const SNAPCHAT_STORY = frame('snapchat-story', 'Snapchat story', { words: [], film: { ...FILM, tap: TO_TAP.role }, picture: A_STORY })
 
 /** Every frame of the Campaign's: its ads' (ADR 0233) and its posts'. */
 export const CAMPAIGN_FRAMES: readonly PreviewFrame[] = [...AD_FRAMES, INSTAGRAM_FEED, INSTAGRAM_REEL, INSTAGRAM_STORY, X_POST, X_THREAD_FRAME, TIKTOK_FEED, SPOTLIGHT, SNAPCHAT_STORY]

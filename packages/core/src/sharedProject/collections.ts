@@ -75,6 +75,7 @@ export const DOCUMENT_FIELD_HOMES = {
   makes: 'record',
   pinned: 'record',
   creator: 'record',
+  picture: 'record',
   fromIdea: 'record',
   guestIds: 'record',
   spark: 'record',
@@ -283,7 +284,7 @@ const ANSWER_KEPT = ['verdict', 'material', 'author', 'body', 'createdAt', 'from
 export function answerText(properties: RecordProperties | undefined): string | null {
   const { verdict, author, createdAt, body, fromSentPage, material } = (properties ?? {}) as Partial<RangeComment>
   if (!verdict) return null
-  return JSON.stringify([author?.id, author?.name, createdAt, body, fromSentPage?.id, Boolean(material), verdict.said, Boolean(verdict.whole), (verdict.covers ?? []).map(({ title, body }) => [title, body])])
+  return JSON.stringify([author?.id, author?.name, createdAt, body, fromSentPage?.id, Boolean(material), verdict.said, Boolean(verdict.whole), (verdict.covers ?? []).map(({ title, body }) => [title, body]), ...(verdict.pictures ? [verdict.pictures.map(({ key }) => key)] : [])])
 }
 
 /**

@@ -21,6 +21,7 @@ import type { Day, DayWords } from './posts'
 import { momentOnSheet } from './sheetFollow'
 import { COPIED_STYLE, linkDigits, linkPage, textAttrs } from './sheetOnALink'
 import { aboutLine, sheetWords, type SheetLanguage } from './sheetPage'
+import { frameAttrs, pictureHtml, PICTURES_STYLE, type SheetPicture } from './sheetPictures'
 
 export type SheetState = 'ready' | 'held' | 'published'
 
@@ -41,6 +42,9 @@ export interface SheetPost {
   stage: string
   /** Each is copied in one piece. None on a post that may not go out. */
   texts: readonly { id: string; name: string; text: string }[]
+  /** The pictures that go up, each at its own size, in their order: `key` is its file's, and `file` the name
+   *  it is saved under. None on a post that may not go out. */
+  pictures?: readonly { key: string; alt: string; file: string; picture?: SheetPicture }[]
 }
 
 export interface PostingSheet {
@@ -102,15 +106,16 @@ export interface SheetNews {
 }
 
 const WORDS = {
-  en: { pinned: 'pinned', of: (at: string, all: string) => `${at} of ${all}`, changed: 'Changed', added: 'Added', late: 'Changed since it was published', published: 'Published', lateDone: 'Changed since it was done', done: 'Done', comma: ', ' },
-  ar: { pinned: 'يُثبَّت', of: (at: string, all: string) => `${at} من ${all}`, changed: 'تغيّر', added: 'أُضيف', late: 'تغيّر بعد نشره', published: 'نُشر', lateDone: 'تغيّر بعد إنجازه', done: 'تم', comma: '، ' },
+  en: { pinned: 'pinned', of: (at: string, all: string) => `${at} of ${all}`, changed: 'Changed', added: 'Added', late: 'Changed since it was published', published: 'Published', lateDone: 'Changed since it was done', done: 'Done', picture: 'Picture', comma: ', ' },
+  ar: { pinned: 'يُثبَّت', of: (at: string, all: string) => `${at} من ${all}`, changed: 'تغيّر', added: 'أُضيف', late: 'تغيّر بعد نشره', published: 'نُشر', lateDone: 'تغيّر بعد إنجازه', done: 'تم', picture: 'الصورة', comma: '، ' },
 }
 const wordsIn = ({ dir }: SheetLanguage) => (dir === 'rtl' ? WORDS.ar : WORDS.en)
 
 const textsOf = (post: SheetPost): Record<string, string> => Object.fromEntries(post.texts.map(({ id, text }) => [id, text]))
 /** Every text of a post as one, to be held against another day's. */
 export const allOf = (texts: Record<string, string>): string => JSON.stringify(Object.entries(texts).sort(([a], [b]) => (a < b ? -1 : 1)))
-const factsOf = ({ day, hour, made, pinned }: SheetPost) => JSON.stringify([day, hour, made, pinned])
+/** One held back says nothing of its pictures, as of its words. */
+const factsOf = ({ day, hour, made, pinned, state, pictures = [] }: SheetPost) => JSON.stringify([day, hour, made, pinned, ...(state === 'held' ? [] : pictures.map(({ key }) => key))])
 const namedOf = ({ title, place, state, stage }: SheetPost) => JSON.stringify([title, place, state === 'held' && stage])
 
 /** How many posts read otherwise in the studio than on the sheet: what an Update would take there. One
@@ -172,6 +177,12 @@ const STYLE = [
   'article .late{margin-block:.75rem;font-size:1rem;font-weight:600}',
   'article>.state{margin-block-start:1rem;color:#9c432c;font-weight:600}',
   ...COPIED_STYLE,
+  ...PICTURES_STYLE,
+  '.pictures{display:flex;gap:.75rem;margin-block-start:1rem;overflow-x:auto}',
+  '.pictures figure{display:grid;place-items:center;flex:none;box-sizing:border-box;height:16rem;max-width:100%;margin:0;background:#e4e0d5;border-radius:10px}',
+  '.pictures .picture{height:100%;object-fit:contain}',
+  '.save{margin-block-start:.75rem}',
+  '.save:disabled{color:#5f5b52;cursor:default}',
   'h3{font-size:1rem;font-weight:400;color:#5f5b52}',
   '.foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.75rem 1rem;margin-block-start:1.25rem}',
   '.said{font-weight:600}',
@@ -203,6 +214,12 @@ export function postingSheetHtml(sheet: PostingSheet, news: Record<string, Sheet
   const attrs = (post: SheetPost) => {
     const { late, fresh } = news[post.on] ?? {}
     return ` data-post="${escapeHtml(post.on)}" data-day="${post.day}" data-state="${post.state}"${late ? ' data-late' : ''}${isToDo(post.on) ? ' data-do' : ''}${fresh ? ' data-fresh' : ''}`
+  }
+
+  const picturesOf = (post: SheetPost) => {
+    const its = post.state === 'held' ? [] : (post.pictures ?? []).flatMap(({ picture, ...one }) => (picture ? [{ ...one, picture }] : []))
+    const nameOf = (at: number) => (its.length > 1 ? `${words.picture} ${words.of(shown(at + 1), shown(its.length))}` : words.picture)
+    return its.length === 0 ? '' : `<div class="pictures" data-pictures>${its.map(({ picture, alt, file }, at) => `<figure${frameAttrs(picture)}><span class="wait covered">${escapeHtml(nameOf(at))}</span>${pictureHtml(picture, alt || nameOf(at), file)}</figure>`).join('')}</div>`
   }
 
   return linkPage({
@@ -237,6 +254,7 @@ export function postingSheetHtml(sheet: PostingSheet, news: Record<string, Sheet
             post.made ? `<p class="facts">${own(post.made)}</p>` : '',
             told ? `<p>${told}</p>` : '',
             post.state === 'held' ? `<p class="state">${escapeHtml(post.stage)}</p>` : '',
+            picturesOf(post),
             ...(post.state === 'held' ? [] : post.texts).map(
               ({ id, name, text }, index) =>
                 `<section data-text="${escapeHtml(id)}"><header><div><h3 id="${idOf(post)}-${index}">${escapeHtml(name)}</h3>${changed[id] ? when(words.changed, changed[id]) : ''}</div></header><pre${textAttrs(text, language.code)}>${escapeHtml(text)}</pre></section>`,

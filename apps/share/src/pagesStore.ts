@@ -248,4 +248,17 @@ export class R2ObjectStore implements ObjectStore {
   async delete(key: string): Promise<void> {
     await this.bucket.delete(key)
   }
+
+  async putPicture(key: string, bytes: ArrayBuffer): Promise<void> {
+    await this.bucket.put(key, bytes, { httpMetadata: { contentType: 'image/jpeg' } })
+  }
+
+  async getPicture(key: string): Promise<ArrayBuffer | null> {
+    return (await this.bucket.get(key))?.arrayBuffer() ?? null
+  }
+
+  /** One list holds a thousand, and a page has at most `picturesPerPage`. */
+  async listUnder(prefix: string): Promise<{ key: string; size: number; putAt: number }[]> {
+    return (await this.bucket.list({ prefix })).objects.map(({ key, size, uploaded }) => ({ key, size, putAt: uploaded.getTime() }))
+  }
 }

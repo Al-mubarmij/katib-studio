@@ -33,6 +33,7 @@ _A pattern record (ADR 0237), written from `TEMPLATE.md` for social media in the
 - One post to a screen. A thread is one post with a Copy at each part, numbered.
 - Copy says Copied for a moment. The buttons are 44 px or more.
 - A caption is copied as plain text with its line breaks, both languages in one piece.
+- The post's pictures stand over its texts, at their own size, with Save picture under them ([the-picture-in-a-post.md](the-picture-in-a-post.md)).
 - A post on hold is named and greyed, says On hold, and has no Copy.
 - After an Update each post that changed says when. A post already marked Published that has changed since says that first.
 - The file of the same name in the hand-off works without the internet, and its Published is kept on that phone only.
@@ -73,7 +74,7 @@ _A pattern record (ADR 0237), written from `TEMPLATE.md` for social media in the
 | “[post]” is published. | toast | Published came back from a link | `calendar/sheetHome.ts` |
 | [number] posts are published. | toast | The same, of several | `calendar/sheetHome.ts` |
 | It was on hold. | toast | After it, where the writer had put it On hold meanwhile | `calendar/sheetHome.ts` |
-| Its words have changed since. | toast | After it, where the post says something else in the studio | `calendar/sheetHome.ts` |
+| It has changed since. | toast | After it, where the post says something else in the studio | `calendar/sheetHome.ts` |
 | “[post]” is not published. | toast | Published taken back on the page | `calendar/sheetHome.ts` |
 | No post has a day yet. | in the window | Create link, and the list of accounts, while there is nothing to post | `SheetChoices.tsx` |
 | These posts are too long to send together. Send fewer accounts at once. | in the window | Create link and Update, when the sheet is over what the server keeps | `SheetChoices.tsx` |

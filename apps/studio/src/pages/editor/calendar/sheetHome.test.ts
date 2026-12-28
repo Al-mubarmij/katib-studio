@@ -107,7 +107,7 @@ describe('Published, onto the calendar', () => {
     answers.list = [press('a', 'published')]
     const home = await bringSheetHome(rowFor(docs), at.studio)
     expect(at.stage('a')).toBe('published')
-    expect(home!.said).toBe('“\u2068Post a\u2069” is published. It was on hold. Its words have changed since.')
+    expect(home!.said).toBe('“\u2068Post a\u2069” is published. It was on hold. It has changed since.')
     expect(home!.row.sheet!.memory.a!.out).toBe(allOf({ w: 'Words.' }))
   })
 

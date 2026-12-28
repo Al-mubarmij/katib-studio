@@ -1,10 +1,11 @@
 import { lazy } from 'react'
 import { CREATOR_PAGE, REPLIES_PAGE } from '@katib/packs/posts'
 import type { TypeParts } from '../typeParts'
+import { withPaste } from './picturePaste'
 import { bioDays } from './bioDays'
 import { CalendarView } from './CalendarView'
 import { commands } from './commands'
-import { BioRow, CopyRow, CountsRow, CreatorRow, LayoutRow, pane, PinnedRow, shotPage, ShotRow } from './feed'
+import { BioRow, CopyRow, CountsRow, CreatorRow, LayoutRow, pane, PartPictureRow, PinnedRow, shotPage, ShotRow } from './feed'
 import { filmRows } from './filmRows'
 import { IdeaFacts } from './IdeaFacts'
 import { SAME_IDEA } from './month'
@@ -21,6 +22,7 @@ export const PARTS: TypeParts = {
   },
   rows: [
     { at: 'section', Row: ShotRow },
+    { at: 'section', Row: PartPictureRow },
     { at: 'section-end', Row: StartPostRow },
     { at: 'section-end', Row: CopyRow },
     { at: 'section-end', Row: BioRow },
@@ -31,7 +33,7 @@ export const PARTS: TypeParts = {
     { at: 'document', Row: PostRows },
   ],
   pane,
-  page: (read) => filmRows(read, shotPage) ?? slideRows(read) ?? bioDays(read),
+  page: (read) => withPaste(read, filmRows(read, shotPage) ?? slideRows(read) ?? bioDays(read)),
   row,
   readout,
   files: (read) => import('./monthFile').then(({ files }) => files(read)),

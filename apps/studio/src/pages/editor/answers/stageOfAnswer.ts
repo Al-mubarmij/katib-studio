@@ -14,6 +14,7 @@
 import { isolateAuto, updateSection, writtenSections, isUnasked, type Format, type RangeComment, type StudioDocument } from '@katib/core'
 import { sameWords, type Verdict } from '@katib/core/answers'
 import { chosenStage, stageOf } from '@katib/core/episodes'
+import { withPicturesSeen } from '@katib/core/pictures'
 import { setPostStage } from '@katib/core/posts'
 import { formatFor } from '@katib/packs'
 import { answeredAt } from './answeredAt'
@@ -59,15 +60,17 @@ export function withStageOfAnswer(doc: StudioDocument, came: ReadonlySet<string>
   }
 }
 
-/** The document with the words this answer was given to, for a version of it: a part gone since is left out,
+/** The document with the words and the pictures this answer was given to, for a version of it: a part gone since is left out,
  *  and one written since is empty there. */
-export function asAnswered(doc: StudioDocument, { covers }: Verdict): StudioDocument {
+export function asAnswered(doc: StudioDocument, verdict: Verdict): StudioDocument {
   const format = formatFor(doc.formatId)
-  return writtenSections(doc).reduce((held, part) => {
+  const { covers } = verdict
+  const words = writtenSections(doc).reduce((held, part) => {
     if (isUnasked(format, part)) return held
     const was = covers.find(({ id }) => id === part.id)
     return was && sameWords(was, part) ? held : updateSection(held, part.id, { body: was?.body ?? '' })
   }, doc)
+  return withPicturesSeen(words, verdict)
 }
 
 /** That version, by who gave the answer and when. Its id is the answer's, so it is one version however many
@@ -89,6 +92,6 @@ export function movedSaid(moved: readonly Moved[]): string[] {
     ...(asked.length === 1 ? [`A change is requested on ${named(asked[0]!)}.`] : asked.length > 1 ? [`Changes are requested on ${several(asked.length, asked[0]!.word)}.`] : []),
     ...tell(moved.filter(({ stays }) => stays === 'held').length, 'It is on hold still.', 'on hold still.'),
     ...tell(moved.filter(({ stays }) => stays === 'out').length, 'It is published already.', 'published already.'),
-    ...(yes.some(({ changed }) => changed) ? [yes.length === 1 ? 'Its words have changed since.' : `The words of ${yes.filter(({ changed }) => changed).length} have changed since.`] : []),
+    ...(yes.some(({ changed }) => changed) ? [yes.length === 1 ? 'It has changed since.' : `${yes.filter(({ changed }) => changed).length} have changed since.`] : []),
   ]
 }

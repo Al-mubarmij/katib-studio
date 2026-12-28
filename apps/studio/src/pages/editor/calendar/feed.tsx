@@ -7,6 +7,7 @@ import { bioOf, placeOf } from '@katib/packs/posts'
 import type { ReadBesidePaneProps } from '../materials/ReadBesidePane'
 import type { TypeParts, TypeRowProps } from '../typeParts'
 import { isCreatorPage } from './creators'
+import { placeAt } from './postPictures'
 
 const FEED = 'feed'
 const FeedPane = lazy(() => import('./FeedPane').then((m) => ({ default: m.FeedPane })))
@@ -15,6 +16,7 @@ const ProfilePane = lazy(() => import('./ProfilePane').then((m) => ({ default: m
 const BioRows = lazy(() => import('./BioFacts').then((m) => ({ default: m.BioRows })))
 const PinnedCard = lazy(() => import('./BioFacts').then((m) => ({ default: m.PinnedCard })))
 const CreatorPosts = lazy(() => import('./BioFacts').then((m) => ({ default: m.CreatorPosts })))
+const PostPictureRow = lazy(() => import('./PostPictureRow').then((m) => ({ default: m.PartPicture })))
 const PostCounts = lazy(() => import('./PostCounts').then((m) => ({ default: m.PostCounts })))
 const LayoutCard = lazy(() => import('./PostCounts').then((m) => ({ default: m.LayoutCard })))
 const shotRows = () => import('./ShotRows')
@@ -58,6 +60,16 @@ export const LayoutRow = ({ section, ...props }: TypeRowProps) => {
 }
 
 export const shotPage = () => shotRows().then((m) => m.SHOT_PAGE)
+
+/** On a slide, a story or a post of a thread: its own picture. */
+export const PartPictureRow = ({ section, ...props }: TypeRowProps) => {
+  const on = section && placeAt(props.document, section.id)
+  return on ? (
+    <Suspense fallback={null}>
+      <PostPictureRow {...props} section={section} on={on} />
+    </Suspense>
+  ) : null
+}
 
 /** On a cell of a film's table, or of the stories': its row's own facts. */
 export const ShotRow = (props: TypeRowProps) =>

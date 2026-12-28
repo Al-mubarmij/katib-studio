@@ -48,7 +48,19 @@ export class InMemoryObjectStore implements ObjectStore {
   }
   async delete(key: string): Promise<void> {
     this.objects.delete(key)
+    this.pictures.delete(key)
     this.times.delete(key)
+  }
+  readonly pictures = new Map<string, ArrayBuffer>()
+  async putPicture(key: string, bytes: ArrayBuffer): Promise<void> {
+    this.pictures.set(key, bytes)
+    this.times.set(key, this.clock?.nowMs() ?? 0)
+  }
+  async getPicture(key: string): Promise<ArrayBuffer | null> {
+    return this.pictures.get(key) ?? null
+  }
+  async listUnder(prefix: string): Promise<{ key: string; size: number; putAt: number }[]> {
+    return [...this.pictures].flatMap(([key, bytes]) => (key.startsWith(prefix) ? [{ key, size: bytes.byteLength, putAt: this.times.get(key)! }] : []))
   }
 }
 

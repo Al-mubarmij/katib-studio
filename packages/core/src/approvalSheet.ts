@@ -21,6 +21,7 @@ import { escapeHtml } from './export'
 import { toNumerals, type NumeralSystem } from './numerals'
 import { COPIED_STYLE, linkDigits, linkPage, textAttrs } from './sheetOnALink'
 import { aboutLine, sheetWords, type SheetLanguage } from './sheetPage'
+import { frameAttrs, pictureHtml, PICTURES_STYLE, type SheetPicture } from './sheetPictures'
 
 /** A part's words, by the part's own id, so that some of them can be commented on. */
 export interface ApprovalText {
@@ -28,14 +29,19 @@ export interface ApprovalText {
   /** What it is called, where the page does not say it by where it stands. */
   name?: string
   text: string
+  /** It is in the picture, and is read only while that is not here. */
+  covered?: true
+  /** The picture that goes out under these words. */
+  picture?: SheetPicture
 }
 
 /** What a post is made of, in the order it is read. */
 export type ApprovalLook =
-  /** A picture until there is one: the words on it, and what it shows. Several are a carousel's slides. */
-  | { plates: readonly { on: readonly ApprovalText[]; shows: readonly ApprovalText[] }[] }
+  /** The picture, or until there is one the words on it and what it shows. Several are a carousel's slides.
+   *  `name` is what one with no words is called, a film's cover. */
+  | { plates: readonly { on: readonly ApprovalText[]; shows: readonly ApprovalText[]; picture?: SheetPicture; alt?: string; name?: string }[] }
   /** A film's shots or a day's stories: when each starts or its number, and what is seen, read and said. */
-  | { rows: readonly { head: string; parts: readonly ApprovalText[] }[] }
+  | { rows: readonly { head: string; parts: readonly ApprovalText[]; picture?: SheetPicture }[] }
   | { texts: readonly ApprovalText[] }
   | { picture: { src: string; alt: string } }
 
@@ -70,6 +76,8 @@ export interface ApprovalSheet {
 export const thingOf = (on: string): string => on.split('.')[0]!
 
 const sameCovers = (a: readonly Covered[], b: readonly Covered[]) => a.length === b.length && a.every((part) => b.some((other) => other.id === part.id && sameWords(part, other)))
+/** The same pictures in the same places. */
+const samePlaces = (a: Asked['pictures'] = [], b: Asked['pictures'] = []) => a.length === b.length && a.every(({ on, key }) => b.some((other) => other.on === on && other.key === key))
 const isOf = (a: Omit<Asked, 'on'>, b: Omit<Asked, 'on'>) => a.documentId === b.documentId && a.materialId === b.materialId
 
 /** The mark of each thing's words as they are now, and every wording there has been: a new one is added,
@@ -79,7 +87,7 @@ export function marksOfWordings(things: readonly Omit<Asked, 'on'>[], before: re
   let last = Math.max(0, ...before.map(({ on }) => Number(thingOf(on))))
   const at = things.map((thing) => {
     const wordings = asks.filter((asked) => isOf(asked, thing))
-    const same = wordings.find(({ covers }) => sameCovers(covers, thing.covers))
+    const same = wordings.find((was) => sameCovers(was.covers, thing.covers) && samePlaces(was.pictures, thing.pictures))
     if (same) return same.on
     const on = wordings.length === 0 ? String((last += 1)) : `${thingOf(wordings[0]!.on)}.${wordings.length + 1}`
     asks.push({ on, ...thing })
@@ -88,7 +96,7 @@ export function marksOfWordings(things: readonly Omit<Asked, 'on'>[], before: re
   return { at, asks }
 }
 
-const WORDS = { en: { of: (at: string, all: string) => `${at} of ${all}`, slides: 'Slides' }, ar: { of: (at: string, all: string) => `${at} من ${all}`, slides: 'الشرائح' } }
+const WORDS = { en: { of: (at: string, all: string) => `${at} of ${all}`, slides: 'Slides', picture: 'Picture' }, ar: { of: (at: string, all: string) => `${at} من ${all}`, slides: 'الشرائح', picture: 'الصورة' } }
 
 const STYLE = [
   'h1{line-height:1.5}',
@@ -115,6 +123,12 @@ const STYLE = [
   '.plate .shows,.plate .at{margin-block-start:auto;font-size:1rem;color:#5b574c}',
   '.plate .on~.shows,.plate .shows~.at{margin-block-start:.75rem}',
   '.plate pre{text-align:center}',
+  ...PICTURES_STYLE,
+  '.plate[data-frame]{min-height:auto}',
+  '.plate[data-shown]{display:block;padding:0}',
+  '.plate[data-shown]>.at{position:absolute;inset-block-start:.75rem;inset-inline-end:.75rem;margin:0;padding:.1rem .6rem;color:#1b1a17;background:#fff;border-radius:99px}',
+  '.under[data-frame]{display:grid;place-items:center;margin-block-start:.75rem;background:#e4e0d5;border-radius:10px}',
+  '.rows [data-shown] .picture{width:auto;max-height:80vh;margin-block-start:.35rem;border-radius:10px}',
   '.texts pre,.rows pre{font-size:1.2rem;line-height:1.7}',
   'h3{margin-block-start:.75rem;font-size:1rem;font-weight:400;color:#5f5b52}',
   '.rows{margin:0;padding:0;list-style:none}',
@@ -138,7 +152,8 @@ export function approvalSheetHtml(sheet: ApprovalSheet): string {
   const words = language.dir === 'rtl' ? WORDS.ar : WORDS.en
   const own = (text: string) => sheetWords(text, language)
   const shown = (count: number) => toNumerals(String(count), numerals)
-  const part = ({ id, name, text }: ApprovalText, className = '', level = 3) =>
+  const waits = (name: string) => `<p class="wait covered">${escapeHtml(name)}</p>`
+  const part = ({ id, name, text, covered }: ApprovalText, className = covered ? 'covered' : '', level = 3) =>
     `<section${className && ` class="${className}"`} data-section-id="${escapeHtml(id)}">${name ? `<h${level}>${escapeHtml(name)}</h${level}>` : ''}<pre class="script"${textAttrs(text, language.code)}>${escapeHtml(text)}</pre></section>`
 
   const toldPart = ({ seen, copied, ...text }: (typeof told)[number]) =>
@@ -146,13 +161,15 @@ export function approvalSheetHtml(sheet: ApprovalSheet): string {
       ? `<section data-section-id="${escapeHtml(text.id)}" data-text><header><h2 id="told-${escapeHtml(text.id)}">${escapeHtml(text.name ?? '')}</h2></header><pre class="script"${textAttrs(text.text, language.code)}>${escapeHtml(text.text)}</pre></section>`
       : part(text, seen ? 'seen' : '', 2)
 
+  const under = (picture: SheetPicture) => `<div class="under"${frameAttrs(picture)}>${waits(words.picture)}${pictureHtml(picture, words.picture)}</div>`
+
   const look = (one: ApprovalLook): string => {
     if ('picture' in one) return `<img src="${escapeHtml(one.picture.src)}" alt="${escapeHtml(one.picture.alt)}">`
-    if ('texts' in one) return `<div class="texts">${one.texts.map((text) => part(text)).join('')}</div>`
-    if ('rows' in one) return `<ol class="rows">${one.rows.map(({ head, parts }) => `<li><p class="head">${escapeHtml(head)}</p>${parts.map((text) => part(text)).join('')}</li>`).join('')}</ol>`
+    if ('texts' in one) return `<div class="texts">${one.texts.map((text) => (text.text ? part(text) : '') + (text.picture ? under(text.picture) : '')).join('')}</div>`
+    if ('rows' in one) return `<ol class="rows">${one.rows.map(({ head, parts, picture }) => `<li${picture ? frameAttrs(picture, false) : ''}><p class="head">${escapeHtml(head)}</p>${picture ? pictureHtml(picture, '') : ''}${parts.map((text) => part(text)).join('')}</li>`).join('')}</ol>`
     const { plates } = one
-    const plate = ({ on, shows }: (typeof plates)[number], at: number) =>
-      `<div class="plate">${on.map((text) => part(text, 'on')).join('')}${shows.map((text) => part(text, 'shows')).join('')}${plates.length > 1 ? `<p class="at">${words.of(shown(at + 1), shown(plates.length))}</p>` : ''}</div>`
+    const plate = ({ on, shows, picture, alt = '', name = words.picture }: (typeof plates)[number], at: number) =>
+      `<div class="plate"${picture ? frameAttrs(picture) : ''}>${on.map((text) => part(text, picture ? 'on covered' : 'on')).join('')}${shows.map((text) => part(text, picture ? 'shows covered' : 'shows')).join('')}${picture ? `${on.length + shows.length === 0 ? waits(name) : ''}${pictureHtml(picture, alt || (on.length + shows.length === 0 ? name : ''))}` : ''}${plates.length > 1 ? `<p class="at">${words.of(shown(at + 1), shown(plates.length))}</p>` : ''}</div>`
     return plates.length > 1 ? `<div class="slides" role="group" aria-label="${words.slides}" tabindex="0">${plates.map(plate).join('')}</div>` : plates.map(plate).join('')
   }
 
@@ -170,7 +187,7 @@ export function approvalSheetHtml(sheet: ApprovalSheet): string {
           `<article id="${id}" data-of="${escapeHtml(thingOf(on))}" data-on="${escapeHtml(on)}"${out ? ' data-out' : ''} aria-labelledby="${id}-name">`,
           when || place ? `<p class="when"><span>${escapeHtml(when)}</span><span>${escapeHtml(place)}</span></p>` : '',
           `<h2 id="${id}-name"${named ? '' : ' class="only-heard"'}>${own(title)}</h2>`,
-          `<div class="look">${looks.map(look).join('')}</div>`,
+          `<div class="look" data-pictures>${looks.map(look).join('')}</div>`,
           '</article>',
         ].join('')
       }),

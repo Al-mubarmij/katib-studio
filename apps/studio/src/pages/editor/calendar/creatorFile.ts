@@ -8,8 +8,11 @@
 import { manuscriptBlocks, writtenSections, type ManuscriptBlock, type Project, type PublishLanguage, type PublishMade, type StudioDocument } from '@katib/core'
 import { approvalSheetHtml, type ApprovalText, type ApprovalThing } from '@katib/core/approvalSheet'
 import { CREATOR_ROLES } from '@katib/packs/posts'
+import type { useStudio } from '@/features/session/StudioProvider'
+import { picturesToSend } from '../pictures/toSend'
 import { asItGoesOut } from './asPasted'
 import { isCreatorPage } from './creators'
+import { placedOn } from './postPictures'
 import { postsOf, sheetToApprove } from './postsToApprove'
 
 const FILES = ['publish.campaign.creator-html', 'publish.campaign.creator-docx'] as const
@@ -40,7 +43,7 @@ const withSeen = (page: StudioDocument): StudioDocument => ({
 })
 
 /** Both files of every creator's page, or why the page that is open has none. */
-export async function creatorPages(job: readonly StudioDocument[], open: StudioDocument, project: Pick<Project, 'id' | 'title' | 'metadata'> | null, language: PublishLanguage): Promise<Record<string, Omit<PublishMade, 'of'>>> {
+export async function creatorPages(seam: ReturnType<typeof useStudio>['materialSeam'], job: readonly StudioDocument[], open: StudioDocument, project: Pick<Project, 'id' | 'title' | 'metadata'> | null, language: PublishLanguage): Promise<Record<string, Omit<PublishMade, 'of'>>> {
   const made: Record<string, Omit<PublishMade, 'of'>> = {}
   if (!isCreatorPage(open)) made[open.id] = { files: {}, why: { [FILES[0]]: 'This is not a creator’s page.' } }
   for (const page of job.filter(isCreatorPage)) {
@@ -49,7 +52,8 @@ export async function creatorPages(job: readonly StudioDocument[], open: StudioD
       made[page.id] = { files: {}, why: { [FILES[0]]: 'Nothing written yet.' } }
       continue
     }
-    const { sheet } = sheetToApprove(posts, project, language, undefined, posts.map((_, index) => String(index + 1)), { job, creator: page })
+    const pictures = (await picturesToSend(seam, posts.flatMap(({ document }) => placedOn(document)), 'small', 'file')).of
+    const { sheet } = sheetToApprove(posts, project, language, undefined, posts.map((_, index) => String(index + 1)), { job, creator: page, pictures })
     const { blocksDocxBytes } = await import('@/shared/exportDocx')
     const blocks = [...manuscriptBlocks(withSeen(asItGoesOut(page, project))), ...sheet.things.flatMap((thing) => blocksOf(thing, language.dir))]
     made[page.id] = { files: { [FILES[0]]: approvalSheetHtml(sheet), [FILES[1]]: await blocksDocxBytes(page.title.trim() || project.title, blocks) } }

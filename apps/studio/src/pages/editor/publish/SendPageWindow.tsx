@@ -41,6 +41,7 @@ import { useWrites } from '@/shared/projectLimit'
 import { StudioWindow } from '@/shared/StudioWindow'
 import { useInlineConfirm } from '@/shared/useInlineConfirm'
 import type { BroughtHome } from '../answers/bringHome'
+import type { PagePicture } from './pagesClient'
 import { readSentPages, writeSentPages, type SentPage } from './sentPages'
 import { DAY_AND_TIME, DAY_AND_YEAR, when as asWhen } from '@/shared/when'
 
@@ -77,6 +78,8 @@ export interface PageToSend {
   html: string
   lang: string
   dir: 'ltr' | 'rtl'
+  /** The pictures it names, kept beside it. */
+  pictures?: readonly PagePicture[]
   /** What the page asks an answer to, where it does (`answers/SendPages.tsx`). */
   asks?: SentPage['asks']
   /** What the studio keeps of a sheet to post from; when it was written is the server's to say. */
@@ -276,9 +279,9 @@ export function SendPageWindow({ open, onClose, documentId, projectId, page, chi
       setFailed({ at: 'create', why: given })
       return
     }
-    const { html, lang, dir, asks, sheet, posts, read } = given
+    const { html, lang, dir, pictures, asks, sheet, posts, read } = given
     const { createPage } = await client()
-    const answer = await createPage({ html, forWhom: name, expiresInDays: days, lang, dir })
+    const answer = await createPage({ html, forWhom: name, expiresInDays: days, lang, dir }, pictures)
     setBusy(false)
     if (!answer) {
       setFailed({ at: 'create', why: NOT_CREATED })

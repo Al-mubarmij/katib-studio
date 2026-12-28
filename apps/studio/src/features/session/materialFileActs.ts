@@ -65,6 +65,23 @@ export function viewableType(type: string): string {
   return 'application/octet-stream'
 }
 
+/** Keep `file` for a material of `doc`, on this device and, in a shared project, on its server: what the
+ *  material then names, or `null` with the reason said. */
+export async function keepFile(seam: MaterialFileSeam, doc: StudioDocument, file: File): Promise<MaterialFile | null> {
+  const sharedId = seam.sharedProjectId(doc.id)
+  if (tooLarge(seam, sharedId, file)) return null
+  const bytes = await file.arrayBuffer()
+  const kept = await keep(seam, crypto.randomUUID(), file, bytes)
+  return kept && (!sharedId || (await sendKept(seam, sharedId, kept, bytes))) ? kept : null
+}
+
+/** Whether a file is over what a shared project keeps of one, and said so. */
+function tooLarge(seam: MaterialFileSeam, sharedId: string | null, file: File): boolean {
+  if (!sharedId || file.size <= LIMITS_ON_USE.fileBytes) return false
+  seam.say(errorNotice(`This file is over the ${LIMITS_ON_USE.fileMegabytes} MB limit.`))
+  return true
+}
+
 /** Keep `bytes` under `key`, minted once by the caller. `null`, with the reason said, when
  *  they cannot be. */
 async function keep(seam: MaterialFileSeam, key: string, file: File, bytes: ArrayBuffer): Promise<MaterialFile | null> {
@@ -99,17 +116,11 @@ async function sendKept(seam: MaterialFileSeam, projectId: string, kept: Materia
 export async function addFromFile(seam: MaterialFileSeam, file: File): Promise<string | null> {
   const doc = seam.current()
   if (!doc) return null
-  const sharedId = seam.sharedProjectId(doc.id)
-  if (sharedId && file.size > LIMITS_ON_USE.fileBytes) {
-    seam.say(errorNotice(`This file is over the ${LIMITS_ON_USE.fileMegabytes} MB limit.`))
-    return null
-  }
+  if (tooLarge(seam, seam.sharedProjectId(doc.id), file)) return null
   const { readMaterialText } = await import('@/shared/fileImports')
   const text = await readMaterialText(file)
-  const bytes = await file.arrayBuffer()
-  const kept = await keep(seam, crypto.randomUUID(), file, bytes)
+  const kept = await keepFile(seam, doc, file)
   if (!kept) return null
-  if (sharedId && !(await sendKept(seam, sharedId, kept, bytes))) return null
   // The writer may have opened another document while the file was read, kept or sent.
   const cur = seam.current()
   if (cur?.id !== doc.id) return null
@@ -129,16 +140,10 @@ export async function addFromFile(seam: MaterialFileSeam, file: File): Promise<s
 export async function replaceFile(seam: MaterialFileSeam, id: string, file: File): Promise<void> {
   const doc = seam.current()
   if (!doc?.materials?.some((material) => material.id === id && material.file)) return
-  const sharedId = seam.sharedProjectId(doc.id)
-  if (sharedId && file.size > LIMITS_ON_USE.fileBytes) {
-    seam.say(errorNotice(`This file is over the ${LIMITS_ON_USE.fileMegabytes} MB limit.`))
-    return
-  }
+  if (tooLarge(seam, seam.sharedProjectId(doc.id), file)) return
   const { readMaterialText } = await import('@/shared/fileImports')
   const text = (await readMaterialText(file)) ?? ''
-  const bytes = await file.arrayBuffer()
-  const kept = await keep(seam, crypto.randomUUID(), file, bytes)
-  if (kept && sharedId && !(await sendKept(seam, sharedId, kept, bytes))) return
+  const kept = await keepFile(seam, doc, file)
   const cur = seam.current()
   const materials = cur?.materials ?? []
   const at = materials.findIndex((material) => material.id === id)

@@ -6,7 +6,7 @@ export const CALENDAR_HELP: HelpPage = {
   title: 'A campaign’s posts',
   summary: 'The posts for Instagram, X, TikTok and Snapchat, each on the day it goes out.',
   section: 'The pipeline',
-  keywords: ['campaign', 'calendar', 'post', 'social', 'month', 'instagram', 'carousel', 'slide', 'designer', 'meaning', 'reel', 'film', 'shot', 'seconds', 'spoken', 'teleprompter', 'story', 'stories', 'tiktok', 'snapchat', 'spotlight', 'thread', 'caption', 'pillar', 'idea', 'schedule', 'csv', 'preview', 'feed', 'copy', 'hashtags', 'characters', 'alt text', 'publish', 'published', 'link', 'update', 'approve', 'approved', 'client', 'answer', 'creator', 'influencer', 'disclosure', 'code'],
+  keywords: ['campaign', 'calendar', 'post', 'social', 'month', 'instagram', 'carousel', 'slide', 'designer', 'meaning', 'reel', 'film', 'shot', 'seconds', 'spoken', 'teleprompter', 'story', 'stories', 'tiktok', 'snapchat', 'spotlight', 'thread', 'caption', 'pillar', 'idea', 'schedule', 'csv', 'preview', 'feed', 'copy', 'hashtags', 'characters', 'alt text', 'publish', 'published', 'link', 'update', 'approve', 'approved', 'client', 'answer', 'picture', 'photo', 'image', 'cover', 'creator', 'influencer', 'disclosure', 'code'],
   blocks: [
     {
       kind: 'para',
@@ -79,6 +79,11 @@ export const CALENDAR_HELP: HelpPage = {
           phone: { note: 'In a post, tap More, then View options, then Preview, to see the post as its feed shows it, the caption cut short with more to open it.' },
         },
         {
+          term: 'Picture',
+          note: 'Press Choose… in the Inspector for one that is in Materials or a file, drop it on the feed, or paste it while you are in the post. A slide and a story each have their own, and a film has its cover. A file goes into Materials too, and Remove leaves it there. With no picture the feed shows the words.',
+          phone: { note: 'In Properties, tap Picture, then choose one that is in Materials or a file. A slide and a story each have their own, and a film has its cover. A file goes into Materials too, and Remove picture leaves it there. With no picture the feed shows the words.' },
+        },
+        {
           term: 'Counts',
           note: 'In the Inspector, each part of the post against the limit its platform publishes. X counts an emoji as two characters and a link as 23.',
           phone: { note: 'In Properties, each part of the post against the limit its platform publishes. X counts an emoji as two characters and a link as 23.' },
@@ -113,13 +118,13 @@ export const CALENDAR_HELP: HelpPage = {
         },
         {
           term: 'To approve',
-          note: 'File > Send a page…, then To approve, makes a link for a client, who needs no account. It has the posts you tick, in the order they go out, with Approve and Request a change under each. A yes sets the post to Approved, with the name and the time in the Inspector. A change is a comment on the post. If you change the words of an approved post it is In review again. Press Update beside the link, and the client has the new words first, at the same address.',
-          phone: { note: 'In the Calendar, More, then Send a page…, makes a link for a client, who needs no account. It has the posts you tick, in the order they go out, with Approve and Request a change under each. A yes sets the post to Approved, with the name and the time in its Properties. A change is a comment on the post. If you change the words of an approved post it is In review again. Tap Update beside the link, and the client has the new words first, at the same address.' },
+          note: 'File > Send a page…, then To approve, makes a link for a client, who needs no account. It has the posts you tick, in the order they go out, with Approve and Request a change under each. A yes sets the post to Approved, with the name and the time in the Inspector. A change is a comment on the post. If you change the words or the picture of an approved post it is In review again. Press Update beside the link, and the client has the new post first, at the same address.',
+          phone: { note: 'In the Calendar, More, then Send a page…, makes a link for a client, who needs no account. It has the posts you tick, in the order they go out, with Approve and Request a change under each. A yes sets the post to Approved, with the name and the time in its Properties. A change is a comment on the post. If you change the words or the picture of an approved post it is In review again. Tap Update beside the link, and the client has the new post first, at the same address.' },
         },
         {
           term: 'To post from',
-          note: 'File > Send a page…, then To post from, makes a link for the person who posts. It has the posts with a day, on the accounts you tick, and a Copy for each text. Published pressed there comes back to the Calendar. After you change a post, press Update beside the link, and the same address has the new words.',
-          phone: { note: 'In the Calendar, More, then Send a page…, makes a link for the person who posts. It has the posts with a day, on the accounts you tick, and a Copy for each text. Published pressed there comes back to the Calendar. After you change a post, tap Update beside the link, and the same address has the new words.' },
+          note: 'File > Send a page…, then To post from, makes a link for the person who posts. It has the posts with a day, on the accounts you tick, a Copy for each text, and the picture to save at its own size. Published pressed there comes back to the Calendar. After you change a post, press Update beside the link, and the same address has what you changed.',
+          phone: { note: 'In the Calendar, More, then Send a page…, makes a link for the person who posts. It has the posts with a day, on the accounts you tick, a Copy for each text, and the picture to save at its own size. Published pressed there comes back to the Calendar. After you change a post, tap Update beside the link, and the same address has what you changed.' },
         },
         {
           term: 'Posts to publish',

@@ -9,6 +9,7 @@ import {
   parseCreatePageResponse,
   parsePageAnswer,
   parsePageComment,
+  parsePagePictures,
   parsePageState,
   parseUpdatePageResponse,
   type CreatePageRequest,
@@ -31,8 +32,35 @@ async function json(response: Response): Promise<unknown> {
   }
 }
 
-/** Make a page; `null` when the server did not make it. */
-export async function createPage(request: CreatePageRequest): Promise<CreatePageResponse | null> {
+/** A picture beside a page, by the name its bytes give it (`core/handoffPage.ts`). */
+export interface PagePicture {
+  name: string
+  blob: Blob
+}
+
+/** Sends the pictures the page does not have yet, a few at a time. False when one did not arrive. */
+async function putPictures(id: string, ownerKey: string, pictures: readonly PagePicture[]): Promise<boolean> {
+  const address = `${SERVER_URL}/api/pages/${encodeURIComponent(id)}/pictures`
+  try {
+    const held = await fetch(address, { headers: owner(ownerKey) })
+    const has = held.ok ? parsePagePictures(await json(held)) : null
+    if (!has) return false
+    const left = pictures.filter(({ name }) => !has.includes(name))
+    const put = async (): Promise<boolean> => {
+      const next = left.shift()
+      if (!next) return true
+      const response = await fetch(`${address}/${next.name}`, { method: 'PUT', headers: { ...owner(ownerKey), 'Content-Type': 'image/jpeg' }, body: await next.blob.arrayBuffer() })
+      return response.ok && put()
+    }
+    return (await Promise.all([put(), put(), put()])).every(Boolean)
+  } catch {
+    return false
+  }
+}
+
+/** Make a page with its pictures; `null` when the server did not make it. One whose pictures did not all
+ *  arrive is not left there. */
+export async function createPage(request: CreatePageRequest, pictures: readonly PagePicture[] = []): Promise<CreatePageResponse | null> {
   try {
     const response = await fetch(`${SERVER_URL}/api/pages`, {
       method: 'POST',
@@ -40,14 +68,18 @@ export async function createPage(request: CreatePageRequest): Promise<CreatePage
       body: JSON.stringify(request),
     })
     if (response.status !== 201) return null
-    return parseCreatePageResponse(await json(response))
+    const made = parseCreatePageResponse(await json(response))
+    if (!made || pictures.length === 0 || (await putPictures(made.id, made.ownerKey, pictures))) return made
+    await deletePage(made.id, made.ownerKey)
+    return null
   } catch {
     return null
   }
 }
 
-/** The page as it reads now, at the address it has; when the server kept it, or `null` when it did not. */
-export async function updatePage(id: string, ownerKey: string, html: string): Promise<string | null> {
+/** The page as it reads now, at the address it has, its new pictures first; when the server kept it, or `null` when it did not. */
+export async function updatePage(id: string, ownerKey: string, html: string, pictures: readonly PagePicture[] = []): Promise<string | null> {
+  if (pictures.length > 0 && !(await putPictures(id, ownerKey, pictures))) return null
   try {
     const response = await fetch(`${SERVER_URL}/api/pages/${encodeURIComponent(id)}`, {
       method: 'PUT',

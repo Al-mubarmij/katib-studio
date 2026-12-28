@@ -11,6 +11,8 @@
  */
 
 import {
+  HANDOFF_PAGE_LIMITS,
+  isPictureName,
   parseCreatePageRequest,
   parseNewAnswerRequest,
   parseNewCommentRequest,
@@ -20,7 +22,7 @@ import {
 import type { PagesCore } from './pagesCore'
 import { ipHashFor } from './limits'
 import { buildGoneHtml } from './pageBanner'
-import { API_SECURITY_HEADERS, gonePageHeaders } from './pageSecurityHeaders'
+import { API_SECURITY_HEADERS, gonePageHeaders, PICTURE_HEADERS } from './pageSecurityHeaders'
 
 /**
  * What `renderPage` is given. It lives here, beside the seam, rather than in `pageRewrite.ts`, so
@@ -64,9 +66,11 @@ const API_PAGES_ROOT = /^\/api\/pages\/?$/
 const API_PAGE_BY_ID = /^\/api\/pages\/([^/]+)$/
 const API_PAGE_COMMENTS = /^\/api\/pages\/([^/]+)\/comments$/
 const API_PAGE_ANSWERS = /^\/api\/pages\/([^/]+)\/answers$/
+const API_PAGE_PICTURES = /^\/api\/pages\/([^/]+)\/pictures(?:\/([^/]+))?$/
 const API_PAGE_TAKE_BACK = /^\/api\/pages\/([^/]+)\/take-back$/
 const PUBLIC_PAGE = /^\/p\/([^/]+)$/
 const PUBLIC_PAGE_ANSWERS = /^\/p\/([^/]+)\/answers$/
+const PUBLIC_PAGE_PICTURE = /^\/p\/([^/]+)\/pictures\/([^/]+)$/
 const PUBLIC_PAGE_COMMENTS = /^\/p\/([^/]+)\/comments$/
 
 function jsonResponse(body: unknown, status: number, extraHeaders: Record<string, string> = {}): Response {
@@ -183,6 +187,27 @@ async function handleApiRequest(request: Request, url: URL, deps: PagesRouteDeps
     return jsonResponse({ answers: outcome.answers }, 200, cors)
   }
 
+  const picturesMatch = API_PAGE_PICTURES.exec(url.pathname)
+  if (picturesMatch) {
+    const [, id, name] = picturesMatch
+    const ownerKey = bearerToken(request)
+    if (!ownerKey) return jsonResponse({ error: 'unauthorized' }, 401, cors)
+    if (request.method === 'GET' && name === undefined) {
+      const outcome = await deps.core.getPicturesForOwner(id!, ownerKey)
+      if (!outcome.ok) return jsonResponse({ error: outcome.reason }, outcome.reason === 'not-found' ? 404 : 401, cors)
+      return jsonResponse({ pictures: outcome.pictures }, 200, cors)
+    }
+    if (request.method === 'PUT' && name !== undefined) {
+      if (!isPictureName(name)) return jsonResponse({ error: 'invalid-request' }, 400, cors)
+      // Said before it is read, where the sender says how long it is; measured again in the core.
+      if (Number(request.headers.get('Content-Length')) > HANDOFF_PAGE_LIMITS.pictureBytes) return jsonResponse({ error: 'too-large' }, 413, cors)
+      const outcome = await deps.core.putPicture(id!, ownerKey, name, await request.arrayBuffer(), await ipHashFor(request))
+      if (!outcome.ok) return jsonResponse({ error: outcome.reason }, { 'not-found': 404, unauthorized: 401, gone: 410, 'rate-limited': 429, 'invalid-request': 400, 'too-large': 413 }[outcome.reason], cors)
+      return jsonResponse({ ok: true }, 200, cors)
+    }
+    return jsonResponse({ error: 'method-not-allowed' }, 405, cors)
+  }
+
   const byIdMatch = API_PAGE_BY_ID.exec(url.pathname)
   if (byIdMatch) {
     const ownerKey = bearerToken(request)
@@ -257,6 +282,16 @@ async function handlePublicRequest(request: Request, url: URL, deps: PagesRouteD
       return jsonResponse({ answer: outcome.answer }, 201)
     }
     return jsonResponse({ error: 'method-not-allowed' }, 405)
+  }
+
+  const pictureMatch = PUBLIC_PAGE_PICTURE.exec(url.pathname)
+  if (pictureMatch) {
+    if (request.method !== 'GET') return jsonResponse({ error: 'method-not-allowed' }, 405)
+    const [, token, name] = pictureMatch
+    if (!isPictureName(name)) return jsonResponse({ error: 'unknown' }, 404)
+    const outcome = await deps.core.servePicture(token!, name)
+    if (!outcome.ok) return jsonResponse({ error: outcome.reason }, statusFor(outcome.reason))
+    return new Response(outcome.bytes, { status: 200, headers: PICTURE_HEADERS })
   }
 
   const pageMatch = PUBLIC_PAGE.exec(url.pathname)

@@ -18,8 +18,10 @@ import { updatePage } from '../publish/pagesClient'
 import { NOT_UPDATED } from '../publish/SendPageWindow'
 import type { SentPage } from '../publish/sentPages'
 import type { OwnPage, OwnStanding } from '../typeParts'
+import { notRead } from '../answers/sendingWords'
+import { picturesToSend, type PictureOf } from '../pictures/toSend'
 import { creatorIn, creatorsIn } from './creators'
-import { postingSheetOf } from './postingSheet'
+import { picturesOnIt, postingSheetOf } from './postingSheet'
 
 const NONE = 'No post has a day yet.'
 const TOO_LONG = 'These posts are too long to send together. Send fewer accounts at once.'
@@ -33,7 +35,7 @@ function written(made: PostingSheet, before: SentPage['sheet'] | undefined) {
 }
 
 export function SheetChoices({ ref, onStanding }: { ref: Ref<OwnPage>; onStanding: (standing: OwnStanding) => void }) {
-  const { activeProject, projectLanguage, loadTheJob, documents, activeDocument } = useStudio()
+  const { activeProject, projectLanguage, loadTheJob, documents, activeDocument, materialSeam } = useStudio()
   const [job, setJob] = useState<readonly StudioDocument[]>([])
   const [left, setLeft] = useState<ReadonlySet<string>>(new Set())
   useEffect(() => {
@@ -47,9 +49,9 @@ export function SheetChoices({ ref, onStanding }: { ref: Ref<OwnPage>; onStandin
 
   const { language } = projectLanguage
   const sheetFor = useCallback(
-    (all: readonly StudioDocument[], platforms: ReadonlySet<string>) => {
+    (all: readonly StudioDocument[], platforms: ReadonlySet<string>, pictureOf?: PictureOf) => {
       const code = language ?? (all.some((doc) => placeOf(doc.formatId) && documentIsPredominantlyArabic(doc)) ? 'ar' : 'en')
-      return postingSheetOf(all, activeProject, publishLanguageFor(code), platforms)
+      return postingSheetOf(all, activeProject, publishLanguageFor(code), platforms, pictureOf)
     },
     [language, activeProject],
   )
@@ -66,22 +68,31 @@ export function SheetChoices({ ref, onStanding }: { ref: Ref<OwnPage>; onStandin
   const chosen = new Set(accounts.flatMap(({ id }) => (left.has(id) ? [] : [id])))
   const ready = chosen.size > 0
 
-  const read = async () => (await loadTheJob()).map(({ document }) => document)
+  /** The sheet as the work is now, with its pictures made to be sent; a sentence where one cannot be. */
+  const made = async (platforms: ReadonlySet<string>) => {
+    const all = (await loadTheJob()).map(({ document }) => document)
+    const { of, pictures, missing } = await picturesToSend(materialSeam, picturesOnIt(sheetFor(all, platforms), all), 'own', 'link')
+    return missing.length > 0 ? notRead(missing[0]!.document.title) : { sheet: sheetFor(all, platforms, of), pictures }
+  }
   useImperativeHandle(ref, () => ({
     page: async () => {
       if (!activeProject) return NONE
-      const sheet = sheetFor(await read(), chosen)
+      const now = await made(chosen)
+      if (typeof now === 'string') return now
+      const { sheet, pictures } = now
       if (sheet.posts.length === 0) return NONE
       const { memory, html, fits } = written(sheet, undefined)
       if (!fits) return TOO_LONG
-      return { html, lang: sheet.language.code, dir: sheet.language.dir, sheet: { projectId: activeProject.id, platforms: [...chosen], memory, before: {}, seen: '', brought: {}, was: {} } }
+      return { html, pictures, lang: sheet.language.code, dir: sheet.language.dir, sheet: { projectId: activeProject.id, platforms: [...chosen], memory, before: {}, seen: '', brought: {}, was: {} } }
     },
     update: async (row) => {
       if (!row.sheet) return NOT_UPDATED
-      const sheet = sheetFor(await read(), new Set(row.sheet.platforms))
+      const now = await made(new Set(row.sheet.platforms))
+      if (typeof now === 'string') return now
+      const { sheet, pictures } = now
       const { memory, html, fits } = written(sheet, row.sheet)
       if (!fits) return TOO_LONG
-      const writtenAt = await updatePage(row.id, row.ownerKey, html)
+      const writtenAt = await updatePage(row.id, row.ownerKey, html, pictures)
       if (writtenAt === null) return NOT_UPDATED
       const before = Object.fromEntries(Object.entries(row.sheet.memory).map(([on, { texts }]) => [on, allOf(texts)]))
       return { ...row, sheet: { ...row.sheet, memory, before, writtenAt } }

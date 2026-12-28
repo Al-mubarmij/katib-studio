@@ -8,7 +8,7 @@
  *
  * Precedent: `reference/patterns/a-carousel-slide-by-slide.md`.
  */
-import { useEffect, useRef, type KeyboardEvent } from 'react'
+import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react'
 import { blockDirection, bodyParagraphRuns, marksOf, paragraphDirectionsOf, paragraphSpanAt, toNumerals, type NumeralSystem, type Section } from '@katib/core'
 import { useWrites } from '@/shared/projectLimit'
 import { startRowDrag } from './rowDrag'
@@ -32,13 +32,14 @@ interface SlidesProps {
   side: 'rtl' | 'ltr'
 }
 
-export function SlidePlate({ slides, open, side, digits }: SlidesProps & { digits: NumeralSystem }) {
+export function SlidePlate({ slides, open, side, digits, picture }: SlidesProps & { digits: NumeralSystem; picture?: ReactNode }) {
   return (
     <>
       <div className="feed-plate feed-slide" dir={side}>
         <div className="w-prose feed-slide__words">
           <SlideWords slide={slides[open]!} side={side} />
         </div>
+        {picture}
         <span className="w-meta feed-slide__place" dir="ltr">
           {toNumerals(`${open + 1}/${slides.length}`, digits)}
         </span>
@@ -56,11 +57,13 @@ interface StripProps extends SlidesProps {
   /** What one of them is called. */
   word: string
   many: string
+  /** A slide's own picture, small. */
+  pictureAt?: (id: string) => ReactNode
   onOpen: (at: number, how: 'press' | 'key') => void
   onMove?: (from: number, to: number) => void
 }
 
-export function SlideStrip({ slides, open, side, word, many, onOpen, onMove }: StripProps) {
+export function SlideStrip({ slides, open, side, word, many, pictureAt, onOpen, onMove }: StripProps) {
   const strip = useRef<HTMLDivElement>(null)
   const { limit } = useWrites()
   const move = limit === null ? onMove : undefined
@@ -111,6 +114,7 @@ export function SlideStrip({ slides, open, side, word, many, onOpen, onMove }: S
           <span className="feed-thumb__words" aria-hidden="true">
             <SlideWords slide={slide} side={side} />
           </span>
+          {pictureAt?.(slide.id)}
         </button>
       ))}
     </div>

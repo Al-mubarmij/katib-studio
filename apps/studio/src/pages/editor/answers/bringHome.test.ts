@@ -136,7 +136,7 @@ describe('answers on a link come home', () => {
       expect(at(docs, 'a')).toBe('review')
       expect(docs.get('a')!.episodeStage).toBe('approved')
       expect(versions[0]!.doc.sections[0]!.body).toBe('Words of a')
-      expect(saidHome(home!)).toBe('“\u2068Post a\u2069” is approved. Its words have changed since.')
+      expect(saidHome(home!)).toBe('“\u2068Post a\u2069” is approved. It has changed since.')
       expect(docs.get('b')!.comments).toBeUndefined()
     })
 

@@ -22,6 +22,7 @@
  * has is the pack's data (`Format.stages`). Fetched with a podcast, never at the start.
  */
 import { isYes, pageMark, sameWords, writtenSections, type StudioDocument } from './document'
+import { picturesSeen, samePictures } from './pictures'
 import type { Format } from './types'
 
 export type EpisodeType = NonNullable<StudioDocument['episodeType']>
@@ -97,17 +98,19 @@ export const setEpisodeType = (doc: StudioDocument, type: EpisodeType | null): S
 
 type Stages = NonNullable<Format['stages']>
 /** What of a document `stageOf` reads: its words and its answers, for a stage that rests on a yes. */
-export type Staged = Pick<StudioDocument, 'episodeStage'> & Partial<Pick<StudioDocument, 'sections' | 'comments' | 'finalFor'>>
+export type Staged = Pick<StudioDocument, 'episodeStage'> & Partial<Pick<StudioDocument, 'sections' | 'comments' | 'finalFor' | 'materials' | 'picture'>>
 
 /** The stage chosen for it, whatever has become of its words: the first of its Format's until one is. */
 export const chosenStage = (doc: Pick<StudioDocument, 'episodeStage'>, stages: Stages) => stages.find(({ id }) => id === doc.episodeStage) ?? stages[0]!
 
 /** The page without the parts nobody is asked about. */
 const askedOf = (doc: Staged, but: readonly string[]) => ({ ...doc, sections: (doc.sections ?? []).filter(({ role }) => role === undefined || !but.includes(role)) }) as StudioDocument
+/** What a stage chosen for the page stands for: its words, and its pictures where it has any. */
+const markOf = (doc: StudioDocument): string => [pageMark(doc), ...picturesSeen(doc).map(({ on, key }) => `${on}:${key}`)].join(' ')
 
 /**
  * An episode's stage, or a post's, as it stands. One that `rests` on a yes reads as its `else` once the
- * words are none that anybody approved whole, and as itself again once they are back: nothing is written
+ * words or the pictures are none that anybody approved whole, and as itself again once they are back: nothing is written
  * for it, so whoever changes the words, wherever they are, it is so at once. A stage chosen over words
  * that had changed stands for those words (`withStageChosen`), and where nobody has said yes it rests on
  * nothing.
@@ -122,9 +125,9 @@ export function stageOf(doc: Staged, stages: Stages) {
   const left = new Set((doc.sections ?? []).filter((section) => !asked.sections.includes(section)).map(({ id }) => id))
   const covered = yeses.some(({ verdict }) => {
     const covers = verdict!.covers.filter(({ id }) => !left.has(id))
-    return covers.length === now.length && now.every((part) => covers.some((was) => was.id === part.id && sameWords(was, part)))
+    return covers.length === now.length && now.every((part) => covers.some((was) => was.id === part.id && sameWords(was, part))) && samePictures(asked, { pictures: verdict!.pictures?.filter(({ on }) => !left.has(on)) })
   })
-  return covered || doc.finalFor === pageMark(asked) ? stage : (stages.find(({ id }) => id === other) ?? stage)
+  return covered || doc.finalFor === markOf(asked) ? stage : (stages.find(({ id }) => id === other) ?? stage)
 }
 
 /** The document whose stage somebody has just chosen, seeing its words: one that rests on a yes stands for
@@ -132,7 +135,7 @@ export function stageOf(doc: Staged, stages: Stages) {
 export function withStageChosen(doc: StudioDocument, stages: Stages): StudioDocument {
   const { finalFor, ...next } = doc
   const stage = chosenStage(next, stages)
-  if (stage.rests && stageOf(next, stages) !== stage) return { ...next, finalFor: pageMark(askedOf(next, stage.rests.but)) }
+  if (stage.rests && stageOf(next, stages) !== stage) return { ...next, finalFor: markOf(askedOf(next, stage.rests.but)) }
   return finalFor === undefined ? doc : next
 }
 

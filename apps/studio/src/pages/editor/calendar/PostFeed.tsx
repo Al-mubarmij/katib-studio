@@ -9,17 +9,22 @@
  *
  * Precedent: `reference/patterns/a-post-as-the-feed-draws-it.md`.
  */
-import { useEffect, useRef, useState } from 'react'
+import { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { capSentence, firstStrongDirection, type RowSlot, type LengthCap, type Project, type Section, type StudioDocument } from '@katib/core'
 import { autoDir } from '@katib/ui'
 import type { PostFrame, PreviewFrame } from '@katib/packs'
 import { formatFor } from '@katib/packs'
-import { asItGoesOut, countPasted, postText } from './asPasted'
+import { usePictureDrop } from '../pictures/drop'
 import { useType } from '../typeParts'
+import { asItGoesOut, countPasted, postText } from './asPasted'
+import { pictureOfFrame, placeAt, placesIn, shownIn } from './postPictures'
 import { digitsOf, sideOfRows } from './slideRows'
 import { Film } from './Film'
 import { SlidePlate, SlideStrip } from './Slides'
 import './feed.css'
+
+/** Fetched with the first post that has a picture. */
+const PictureOn = lazy(() => import('../pictures/PictureOn').then((m) => ({ default: m.PictureOn })))
 
 interface PostFeedProps {
   document: StudioDocument
@@ -29,6 +34,8 @@ interface PostFeedProps {
   section?: string | null
   /** Read as a follower reads it, all of it: nothing folded, no count of the room left, and nothing moved. */
   whole?: boolean
+  /** Changes the post, where it can be changed here: a picture dropped on its place goes in. */
+  change?: (edit: (doc: StudioDocument) => StudioDocument) => void
   /** A slide pressed in the strip, or reached there by a key. */
   onPick?: (sectionId: string, how: 'press' | 'key') => void
 }
@@ -71,6 +78,19 @@ function Words({ text, fold }: { text: string; fold?: number }) {
   )
 }
 
+/** The picture in one place of a post, as its feed crops it, or nothing. Its own words say it, and where it
+ *  has none, its alt text. */
+export function PostPicture({ document, on }: { document: StudioDocument; on: string }) {
+  const [shown, frame] = [shownIn(document, on), pictureOfFrame(document)]
+  if (!shown || !frame) return null
+  const alt = document.sections.find(({ role }) => role !== undefined && role === frame.alt)?.body.trim() ?? ''
+  return (
+    <Suspense fallback={null}>
+      <PictureOn document={document} {...shown} shape={frame.shape} alt={on === '' ? alt : ''} />
+    </Suspense>
+  )
+}
+
 const Account = () => (
   <div className="feed-account" aria-hidden="true">
     <span className="feed-account__picture" />
@@ -92,7 +112,7 @@ function useOpenSlide(slides: readonly Section[], section: string | null | undef
   }
 }
 
-export function PostFeed({ document, project, frame: { post }, section: selected, onPick, whole = false }: PostFeedProps) {
+export function PostFeed({ document, project, frame: { post }, section: selected, onPick, change, whole = false }: PostFeedProps) {
   const out = asItGoesOut(document, project)
   const written = (roles: readonly string[]) => out.sections.filter(({ role, body }) => role !== undefined && roles.includes(role) && body.trim())
   const textOf = (section: Section | undefined) => section && postText(out, section)
@@ -106,23 +126,33 @@ export function PostFeed({ document, project, frame: { post }, section: selected
   const fold = whole ? undefined : post.fold
   const { open, onOpen } = useOpenSlide(slides, selected, () => (whole ? undefined : acts?.caret()?.sectionId), onPick)
   const side = sideOfRows(out, slides, 'ltr')
+  const cover = post.picture?.cover ? shownIn(document, '')?.picture.id : undefined
+  const drop = usePictureDrop(document, change ? (slides[open]?.id ?? placeAt(document, selected) ?? placesIn(document)[0] ?? null) : null, change ?? (() => {}))
   const caps = thread && !whole ? formatFor(document.formatId)?.structureTemplate : undefined
   const roomIn = (section: Section, cap: LengthCap | undefined) => cap && capSentence(countPasted(document, project, section, cap), cap.unit)
 
   const card = (section: Section | undefined, plate: boolean) => {
     const words = textOf(section)
+    const place = thread ? (section?.id ?? '') : ''
+    const shot = slides.length === 0 && shownIn(document, place) !== null
+    const under = post.picture?.under === true
+    const picture = <PostPicture document={document} on={place} />
+    const plated = plate || (shot && !thread) ? (
+      <div className={under ? 'feed-plate feed-shot' : 'feed-plate'}>
+        {on ? <p className="w-prose feed-plate__words" {...autoDir(on)}>{on}</p> : null}
+        {shows ? <p className="w-meta feed-plate__shows" {...autoDir(shows)}>{shows}</p> : null}
+        {shot ? picture : null}
+      </div>
+    ) : null
     const room = section && caps && roomIn(section, caps.find(({ role }) => role === section.role)?.cap)
     return (
-      <div className="feed-card" key={section?.id ?? 'none'}>
+      <div className="feed-card picture-drop" key={section?.id ?? 'none'} {...drop}>
         {post.account ? <Account /> : null}
         {slides.length > 0 ? (
-          <SlidePlate slides={slides} open={open} side={side} digits={digitsOf(project, side)} />
-        ) : plate ? (
-          <div className="feed-plate">
-            {on ? <p className="w-prose feed-plate__words" {...autoDir(on)}>{on}</p> : null}
-            {shows ? <p className="w-meta feed-plate__shows" {...autoDir(shows)}>{shows}</p> : null}
-          </div>
-        ) : null}
+          <SlidePlate slides={slides} open={open} side={side} digits={digitsOf(project, side)} picture={<PostPicture document={document} on={slides[open]!.id} />} />
+        ) : under ? null : (
+          plated
+        )}
         {words === undefined ? (
           <p className="w-empty feed-text">Nothing written yet</p>
         ) : (
@@ -131,6 +161,7 @@ export function PostFeed({ document, project, frame: { post }, section: selected
             <Words text={words} fold={fold} />
           </div>
         )}
+        {under ? (thread && shot ? <div className="feed-shot">{picture}</div> : plated) : null}
         {room ? <p className="w-meta feed-room">{room}</p> : null}
       </div>
     )
@@ -139,7 +170,7 @@ export function PostFeed({ document, project, frame: { post }, section: selected
     const words = textOf(posts[0])
     return (
       <div className="feed">
-        <Film document={out} project={project} film={post.film} caption={words && <Words text={words} fold={fold} />} section={selected ?? (whole ? undefined : acts?.caret()?.sectionId)} onPick={onPick} />
+        <Film document={out} project={project} film={post.film} coverId={cover} cover={cover && <PostPicture document={document} on="" />} pictureAt={(id) => <PostPicture document={document} on={placeAt(document, id) ?? ''} />} drop={drop} caption={words && <Words text={words} fold={fold} />} section={selected ?? (whole ? undefined : acts?.caret()?.sectionId)} onPick={onPick} />
       </div>
     )
   }
@@ -148,7 +179,7 @@ export function PostFeed({ document, project, frame: { post }, section: selected
     <div className="feed">
       {thread && posts.length > 0 ? posts.map((section) => card(section, false)) : card(posts[0], plate)}
       {slot && slides.length > 1 ? (
-        <SlideStrip slides={slides} open={open} side={side} word={slot.label} many={slot.rows.many} onOpen={onOpen} onMove={whole ? undefined : (from, to) => acts?.moveSection(slides[from]!.id, slides[to]!.id)} />
+        <SlideStrip slides={slides} open={open} side={side} word={slot.label} pictureAt={(id) => <PostPicture document={document} on={id} />} many={slot.rows.many} onOpen={onOpen} onMove={whole ? undefined : (from, to) => acts?.moveSection(slides[from]!.id, slides[to]!.id)} />
       ) : null}
     </div>
   )

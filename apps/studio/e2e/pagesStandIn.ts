@@ -55,10 +55,11 @@ export class PagesStandIn {
     const request = route.request()
     const url = new URL(request.url())
     const method = request.method()
-    const body = request.postData() ?? ''
+    const bytes = request.postDataBuffer() ?? Buffer.alloc(0)
+    const body = request.headers()['content-type'] === 'image/jpeg' ? `${bytes.length} bytes` : bytes.toString('utf8')
     this.asked.push({ method, path: url.pathname, authorization: request.headers()['authorization'] ?? null, body })
     const headers = new Headers(request.headers())
-    const forwarded = new Request(url, { method, headers, body: method === 'GET' || method === 'HEAD' || method === 'OPTIONS' ? undefined : body })
+    const forwarded = new Request(url, { method, headers, body: method === 'GET' || method === 'HEAD' || method === 'OPTIONS' ? undefined : new Uint8Array(bytes) })
     const response = await handlePagesRequest(forwarded, url, {
       core: this.core,
       allowedOrigins: [this.studio],

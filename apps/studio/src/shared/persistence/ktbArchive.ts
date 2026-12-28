@@ -157,8 +157,8 @@ function bytesFromBase64(base64: string): ArrayBuffer {
 }
 
 /**
- * The bytes of every file the materials in these documents keep, in the documents and in
- * their History, read from this device. A key whose bytes are not here (a copy whose
+ * The bytes of every file the materials of these documents keep, in the documents and in
+ * their History, and of their projects' own, read from this device. A key whose bytes are not here (a copy whose
  * files were never brought to this device) travels without them: the material still
  * reads, with its text and its file's name. `undefined` when there are none, so a file
  * with no kept files is written exactly as before.
@@ -167,8 +167,9 @@ async function keptFilesOf(
   store: Pick<KtbExportStore, 'materialFiles'>,
   documents: readonly StudioDocument[],
   versions: Record<string, DocumentVersion[]>,
+  projects: readonly Pick<Project, 'sharedMaterials'>[],
 ): Promise<Record<string, KtbMaterialFile> | undefined> {
-  const named = materialFilesOf([...documents, ...Object.values(versions).flatMap((history) => history.map((version) => version.snapshot))])
+  const named = materialFilesOf([...documents, ...projects.map(({ sharedMaterials }) => ({ materials: sharedMaterials })), ...Object.values(versions).flatMap((history) => history.map((version) => version.snapshot))])
   const files: Record<string, KtbMaterialFile> = {}
   for (const { key } of named) {
     const kept = await store.materialFiles.get(key)
@@ -263,7 +264,7 @@ export async function exportProjectToKtb(
     const documentTakes = readTakesForDocument(document.id)
     if (documentTakes.anchors.length > 0 || documentTakes.takes.length > 0) takes[document.id] = documentTakes
   }
-  const materialFiles = await keptFilesOf(opts.store, documents, versions)
+  const materialFiles = await keptFilesOf(opts.store, documents, versions, [project])
   return validateKtbAggregate({
     ktbFormatVersion: 1,
     app: 'katib-studio',
@@ -311,7 +312,7 @@ export async function ktbFromProjectContent(
     const documentTakes = content.takes[document.id]
     if (documentTakes && (documentTakes.anchors.length > 0 || documentTakes.takes.length > 0)) takes[document.id] = structuredClone(documentTakes)
   }
-  const materialFiles = await keptFilesOf({ materialFiles: opts.materialFiles }, documents, versions)
+  const materialFiles = await keptFilesOf({ materialFiles: opts.materialFiles }, documents, versions, [content.project])
   const project = structuredClone(content.project)
   return validateKtbAggregate({
     ktbFormatVersion: 1,
@@ -375,7 +376,7 @@ export async function exportLibraryToKtb(
     }
   }
 
-  const materialFiles = await keptFilesOf(opts.store, documents, versions)
+  const materialFiles = await keptFilesOf(opts.store, documents, versions, opts.projects ?? [])
   return {
     ktbFormatVersion: 1,
     app: 'katib-studio',
@@ -841,7 +842,8 @@ export function remapImportedDocument(
     const next: StudioDocument = {
       ...doc,
       id: newDocId,
-      sections: doc.sections.map((s) => ({ ...s, id: mapSectionId(s.id) })),
+      sections: doc.sections.map((s) => ({ ...s, id: mapSectionId(s.id), ...(s.picture !== undefined && { picture: mapMaterialId(s.picture) }) })),
+      ...(doc.picture !== undefined && { picture: mapMaterialId(doc.picture) }),
     }
     if (doc.materials) {
       next.materials = doc.materials.map((material) => ({
@@ -1398,7 +1400,7 @@ export async function importKtbIntoLibrary(
         ...cut,
         id: newId(),
         docId: mapped.documentId,
-        section: { ...cut.section, id: mapped.mapSectionId(cut.section.id) },
+        section: { ...cut.section, id: mapped.mapSectionId(cut.section.id), ...(cut.section.picture !== undefined && { picture: mapped.mapMaterialId(cut.section.picture) }) },
         ...(cut.heldBeats && cut.heldBeats.length > 0
           ? {
               heldBeats: cut.heldBeats.map((beat) => ({

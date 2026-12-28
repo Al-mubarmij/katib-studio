@@ -81,7 +81,7 @@ export const files: NonNullable<TypeParts['files']> = async ({ document: open, l
   const posts = read.filter(({ formatId }) => placeOf(formatId))
   const { slideSheets } = await import('./slidesFile')
   const of: Record<string, Omit<PublishMade, 'of'>> = { ...(await slideSheets(!posts.includes(open) ? [...posts, open] : posts, activeProject, language)) }
-  const theirs = await (await import('./creatorFile')).creatorPages(read, open, activeProject, language)
+  const theirs = await (await import('./creatorFile')).creatorPages(studio.materialSeam, read, open, activeProject, language)
   for (const [id, one] of Object.entries(theirs)) of[id] = { files: { ...of[id]?.files, ...one.files }, why: { ...of[id]?.why, ...one.why } }
   const { filmsToShoot } = await import('./filmsFile')
   const films = await filmsToShoot(posts, activeProject, language, pace)
@@ -93,8 +93,10 @@ export const files: NonNullable<TypeParts['files']> = async ({ document: open, l
     const ideas = read.filter(({ formatId }) => formatId === MESSAGE_PAGE.id).flatMap(ideasIn)
     made[CALENDAR_FILE] = calendarCsv(dated, ideas, language.code.startsWith('ar'), creatorsIn(read))
   } else why[CALENDAR_FILE] = 'No posts yet.'
-  const [{ postingSheetOf }, { postingSheetHtml }, { sheetScript }] = await Promise.all([import('./postingSheet'), import('@katib/core/postingSheet'), import('@katib/core/postingSheetPage')])
-  const sheet = postingSheetOf([...dated, ...read.filter(isCreatorPage)], activeProject, language)
+  const [{ picturesOnIt, postingSheetOf }, { picturesToSend }, { postingSheetHtml }, { sheetScript }] = await Promise.all([import('./postingSheet'), import('../pictures/toSend'), import('@katib/core/postingSheet'), import('@katib/core/postingSheetPage')])
+  const onSheet = [...dated, ...read.filter(isCreatorPage)]
+  const sheetWith = (pictures?: Parameters<typeof postingSheetOf>[4]) => postingSheetOf(onSheet, activeProject, language, undefined, pictures)
+  const sheet = sheetWith((await picturesToSend(studio.materialSeam, picturesOnIt(sheetWith(), onSheet), 'own', 'file')).of)
   if (sheet.posts.length > 0) made[POSTING_FILE] = postingSheetHtml(sheet, {}, { script: sheetScript() })
   else why[POSTING_FILE] = posts.length === 0 ? 'No posts yet.' : 'No post has a day yet.'
   return { files: { ...made, ...films.files, ...answers }, why, of }

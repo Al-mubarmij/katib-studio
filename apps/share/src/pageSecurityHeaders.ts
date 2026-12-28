@@ -35,7 +35,8 @@ export function buildHandoffCsp(nonce: string): string {
     "default-src 'none'",
     `script-src 'nonce-${nonce}'`,
     "style-src 'unsafe-inline' 'self'",
-    "img-src data:",
+    // Its own pictures, from its own address (ADR 0258 point 4), and none from anywhere else.
+    "img-src 'self' data:",
     "connect-src 'self'",
     "form-action 'none'",
     "base-uri 'none'",
@@ -63,6 +64,19 @@ export function handoffPageHeaders(nonce: string): Record<string, string> {
     'Strict-Transport-Security': STRICT_TRANSPORT_SECURITY,
   }
 }
+
+/** A page's picture: a JPEG whose name is its bytes, so the browser that has it does not ask again that day.
+ *  Opened by itself it is a picture and nothing else. */
+export const PICTURE_HEADERS = {
+  'Content-Type': 'image/jpeg',
+  'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'; sandbox",
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'no-referrer',
+  'X-Robots-Tag': 'noindex',
+  'Cross-Origin-Resource-Policy': 'same-origin',
+  'Cache-Control': 'private, max-age=86400, immutable, no-transform',
+  'Strict-Transport-Security': STRICT_TRANSPORT_SECURITY,
+} as const
 
 /** Every header a refused `/p/*` page carries (`buildGoneHtml`): the same set, with a policy
  *  that loads and runs nothing, since the page is one sentence with no script or style. */

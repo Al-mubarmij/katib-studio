@@ -109,6 +109,11 @@ function without(value: unknown, gone: GoneMaterials, field: string): unknown {
       changed = true
       continue
     }
+    // What a page or a part is seen with (`pictures.ts`).
+    if (key === 'picture' && typeof held === 'string' && here.ids.has(held)) {
+      changed = true
+      continue
+    }
     const next = without(held, here, key)
     changed ||= next !== held
     if (next !== held && LINK_LISTS.has(key) && (next as unknown[]).length === 0) continue

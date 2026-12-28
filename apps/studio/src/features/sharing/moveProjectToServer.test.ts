@@ -172,9 +172,13 @@ describe("the files a project's materials keep go with it (ADR 0248 point 5)", (
     await storage.documents.save({ ...DOCUMENT, materials: [keeping('k1', 300), keeping('k2', 50), keeping('k-elsewhere', 999)] })
     await storage.materialFiles.put('k1', { type: 'image/png', bytes: new ArrayBuffer(300) })
     await storage.materialFiles.put('k2', { type: 'image/png', bytes: new ArrayBuffer(50) })
+    await storage.materialFiles.put('k3', { type: 'image/png', bytes: new ArrayBuffer(7) })
+    // One the project keeps itself, on no page of it.
+    const project = { ...PROJECT, sharedMaterials: [keeping('k3', 7)] }
+    expect(await fileKeysHere(project, ['d1'], storage, NOW)).toContain('k3')
 
-    await moveProjectToServer(PROJECT, ['d1'], storage, { toManuscript, now: NOW, createKey: CREATE_KEY })
-    expect(JSON.parse((send.mock.calls[0] as unknown as [string, { body: string }])[1].body) as unknown).toMatchObject({ fileBytes: 350 })
+    await moveProjectToServer(project, ['d1'], storage, { toManuscript, now: NOW, createKey: CREATE_KEY })
+    expect(JSON.parse((send.mock.calls[0] as unknown as [string, { body: string }])[1].body) as unknown).toMatchObject({ fileBytes: 357 })
   })
 })
 

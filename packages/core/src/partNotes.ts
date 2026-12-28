@@ -41,7 +41,7 @@ export function setPartNote(doc: StudioDocument, sectionId: string, note: PartNo
   return { ...doc, sections: doc.sections.map((held) => (held === section ? next : held)) }
 }
 
-/** Two parts joined: every line asked for in either, the Notes and the meaning of both, the first cue there is, its place among what
+/** Two parts joined: every line asked for in either, the Notes and the meaning of both, the first cue and the first picture there is, its place among what
  *  goes first where both had one, and off the guest's sheet where either is. */
 export function joinNotes(first: Section, second: Section, merged: Section): void {
   const both = (of: (section: Section) => string) => [of(first), of(second)].filter((text) => text.trim() !== '').join('\n')
@@ -53,6 +53,8 @@ export function joinNotes(first: Section, second: Section, merged: Section): voi
   if (meaning) merged.meaning = meaning
   const cue = soundCueOf(first) || soundCueOf(second)
   if (cue) merged.soundCue = cue
+  const picture = first.picture ?? second.picture
+  if (picture !== undefined) merged.picture = picture
   if (second.cutRank === undefined) delete merged.cutRank
   if (second.offSheet) merged.offSheet = true
 }

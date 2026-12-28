@@ -22,6 +22,8 @@ import type { Format, MaterialItem, PaceDefaults, Project, PublishLanguage, Publ
 import type { HeadingNote } from './canvas/headingLine'
 import type { MenuBarItem } from './MenuBar'
 import type { ReadBesidePaneProps } from './materials/ReadBesidePane'
+import type { PictureOf } from './pictures/toSend'
+import type { PagePicture } from './publish/pagesClient'
 import type { PageToSend } from './publish/SendPageWindow'
 import type { SentPage } from './publish/sentPages'
 import type { useStudio } from '@/features/session/StudioProvider'
@@ -137,7 +139,9 @@ export interface AskedParts {
   listed: (job: readonly StudioDocument[], project: Project, language: string | null) => { document: StudioDocument; facts: string }[]
   /** Those ticked at first in the type's own view. */
   first: (job: readonly StudioDocument[]) => string[]
-  page: (chosen: readonly ChosenPage[], project: Project, language: { code: string; dir: 'ltr' | 'rtl' }, from: string | undefined, before: SentPage | undefined, job: readonly StudioDocument[]) => PageToSend
+  /** The pictures in what is chosen, made to be sent; why they cannot be, in a sentence. */
+  pictures: (seam: ReturnType<typeof useStudio>['materialSeam'], chosen: readonly ChosenPage[]) => Promise<{ of: PictureOf; pictures: readonly PagePicture[] } | string>
+  page: (chosen: readonly ChosenPage[], project: Project, language: { code: string; dir: 'ltr' | 'rtl' }, from: string | undefined, before: SentPage | undefined, job: readonly StudioDocument[], pictures: PictureOf) => PageToSend
   /** What one that was sent holds, as the work is now, and how much of it says something else. */
   held: (row: SentPage, job: readonly StudioDocument[]) => ChosenPage[]
   changed: (row: SentPage, job: readonly StudioDocument[], project: Project, language: { code: string; dir: 'ltr' | 'rtl' }) => string | undefined

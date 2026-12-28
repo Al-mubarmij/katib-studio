@@ -54,7 +54,9 @@
 
 /* Share (S-5) — Google Docs' share dialog: four parts stacked in one column, each a list or
    a row, none needing a rail. Wider than Account for the role menus beside each person;
-   capped at the viewport's height, the body scrolling inside it (`sharing.css`). */
+   capped at the viewport's height, the body scrolling inside it (`sharing.css`).
+   A post's picture (C10-10): the pictures there are, in a grid, the same width and height. */
+.sw-panel--picture,
 .sw-panel--share {
   inline-size: min(34rem, 100%);
 }

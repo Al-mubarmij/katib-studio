@@ -10,6 +10,7 @@
 import { Suspense, useCallback, useEffect, useId, useRef, useState } from 'react'
 import { documentIsPredominantlyArabic, writtenSections, type MaterialItem, type StudioDocument } from '@katib/core'
 import { HANDOFF_PAGE_LIMITS } from '@katib/core/handoffPage'
+import { picturesSeen } from '@katib/core/pictures'
 import { asksOf, pagesTogetherHtml, type PagesTogether } from '@katib/core/pagesTogether'
 import { outgoingOf } from '@katib/core/shownNumerals'
 import { formatFor } from '@katib/packs'
@@ -25,7 +26,11 @@ import './answers.css'
 
 const NOT_READ = 'One of the pictures could not be read.'
 
-const picturesOf = (doc: StudioDocument) => (doc.materials ?? []).filter(({ id }) => pictureOf(doc, id))
+/** One that a post is seen with goes with the post. */
+const picturesOf = (doc: StudioDocument) => {
+  const seen = picturesSeen(doc)
+  return (doc.materials ?? []).filter(({ id, file }) => pictureOf(doc, id) && !seen.some(({ key }) => key === file!.key))
+}
 
 /** `own` is the first page the open type makes to send (`TypeParts.sends`), beside one to approve. */
 export default function SendPages({ own: ownFirst, onClose }: { own: boolean; onClose: () => void }) {
@@ -45,7 +50,7 @@ export default function SendPages({ own: ownFirst, onClose }: { own: boolean; on
   )
   const openId = activeDocument?.id ?? ''
   const [job, setJob] = useState<readonly StudioDocument[]>(activeDocument ? [activeDocument] : [])
-  const [chosen, setChosen] = useState<ReadonlySet<string>>(() => new Set(activeDocument && writtenSections(activeDocument).length > 0 ? [openId] : []))
+  const [chosen, setChosen] = useState<ReadonlySet<string>>(() => new Set(activeDocument && (writtenSections(activeDocument).length > 0 || picturesSeen(activeDocument).length > 0) ? [openId] : []))
   const asks = type?.parts.asks
   const [asked, setAsked] = useState<AskedParts | null>(null)
   const inView = asks !== undefined && type?.acts.view === asks.view
@@ -93,7 +98,7 @@ export default function SendPages({ own: ownFirst, onClose }: { own: boolean; on
   const listed = asked?.listed(job, project, projectLanguage.language) ?? []
   const pages = job.filter((doc) => !asked?.is(doc))
   const pictures = job.flatMap((doc) => picturesOf(doc).map((material) => ({ doc, material, key: `${doc.id} ${material.id}` })))
-  const isWritten = (doc: StudioDocument) => writtenSections(doc).length > 0
+  const isWritten = (doc: StudioDocument) => writtenSections(doc).length > 0 || picturesSeen(doc).length > 0
   const some = listed.some(({ document }) => chosen.has(document.id))
 
   /** The page made with its pictures in it, each in its share of the room the words leave. */
@@ -112,10 +117,13 @@ export default function SendPages({ own: ownFirst, onClose }: { own: boolean; on
   }
   type Chosen = ReturnType<AskedParts['held']>[number]
   const languageOf = (things: readonly Chosen[], job: readonly StudioDocument[], row?: SentPage) => languageFor([...things.map(({ document }) => document), ...job.filter(({ id }) => id === row?.posts?.creator?.id)])
-  const askedPage = (parts: AskedParts, things: readonly Chosen[], job: readonly StudioDocument[], before?: SentPage) => {
+  const askedPage = async (parts: AskedParts, things: readonly Chosen[], job: readonly StudioDocument[], before?: SentPage) => {
     const wanted = things.flatMap(({ document, material }) => (material ? [{ document, material }] : []))
     const language = languageOf(things, job, before)
-    return withPictures(wanted, (srcs) => parts.page(things.map((thing) => (thing.material ? { ...thing, src: srcs[wanted.findIndex(({ material }) => material === thing.material)] } : thing)), project, language, liveMe?.name, before, job))
+    const seen = await parts.pictures(materialSeam, things)
+    if (typeof seen === 'string') return seen
+    const made = await withPictures(wanted, (srcs) => parts.page(things.map((thing) => (thing.material ? { ...thing, src: srcs[wanted.findIndex(({ material }) => material === thing.material)] } : thing)), project, language, liveMe?.name, before, job, seen.of))
+    return typeof made === 'string' ? made : { ...made, pictures: seen.pictures }
   }
 
   const page = async (): Promise<PageToSend | string> => {
@@ -139,7 +147,7 @@ export default function SendPages({ own: ownFirst, onClose }: { own: boolean; on
           const things = asked.held(row, now)
           const made = (row.posts?.creator ? !now.some(({ id }) => id === row.posts!.creator!.id) : things.length === 0) ? NOTHING_LEFT : await askedPage(asked, things, now, row)
           if (typeof made === 'string') return made
-          const writtenAt = await (await import('../publish/pagesClient')).updatePage(row.id, row.ownerKey, made.html)
+          const writtenAt = await (await import('../publish/pagesClient')).updatePage(row.id, row.ownerKey, made.html, made.pictures)
           return writtenAt === null ? NOT_UPDATED : { ...row, asks: made.asks, posts: { ...made.posts!, writtenAt } }
         },
         changed: (row) => asked.changed(row, job, project, languageOf(asked.held(row, job), job, row)),

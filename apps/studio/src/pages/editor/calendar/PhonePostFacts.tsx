@@ -13,6 +13,7 @@ import type { TypePage } from '../typeParts'
 import { DayField, HourField, PickerRow } from './DayField'
 import { actsOn, useMonth, type Month, type Post } from './month'
 import { isAnswered, makesLabel } from './PostFacts'
+import { PostPicture } from './PostPictureRow'
 
 const AnsweredBy = lazy(() => import('../answers/AnsweredBy').then((part) => ({ default: part.AnsweredBy })))
 
@@ -73,6 +74,7 @@ export function PhonePostRows({ month, post, push, alone = false }: { month: Mon
       <ChoiceRow label="Idea" answer={post.idea ?? NONE} onPress={() => push({ title: 'Idea', Page: ({ pop }) => <ChoicePage id={id} fact="idea" pop={pop} /> })} />
       {month.creators.length > 0 ? <ChoiceRow label="Creator" answer={post.creator?.name ?? NONE} onPress={() => push({ title: 'Creator', Page: ({ pop }) => <ChoicePage id={id} fact="creator" pop={pop} /> })} /> : null}
       <ChoiceRow label="Stage" answer={post.stage.label} onPress={() => push({ title: 'Stage', Page: ({ pop }) => <ChoicePage id={id} fact="stage" pop={pop} /> })} />
+      <PostPicture document={post.doc} change={month.change} push={push} />
       <ChoiceRow label={makes} answer={acts.typed.makes} onPress={() => push({ title: makes, Page: () => <MakesPage id={id} /> })} />
       <SwitchRow label="Pinned" checked={post.pinned} onChange={acts.pinned} />
     </>
