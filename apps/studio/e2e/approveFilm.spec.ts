@@ -5,7 +5,7 @@
  * check is in `phone-approve.spec.ts`. Record: `reference/patterns/an-approval.md`.
  */
 import { expect, test, type Page } from '@playwright/test'
-import { addTo, BOX, card, comeIn, LANGUAGES, note, shot, team, TIME, writing } from './approveHelpers'
+import { addTo, BOX, card, comeIn, LANGUAGES, note, shot, team, writing } from './approveHelpers'
 import { toCalendar } from './calendarSeed'
 import { FILM, filmRecords } from './filmSeed'
 
@@ -156,28 +156,32 @@ for (const language of LANGUAGES)
     }
     await shot(noura, `${language}-shot-added`, ['ink'])
 
-    // By link, each cell is headed as the page calls it.
+    // By link, each cell is headed as the page calls it, under its shot.
     await card(noura).getByRole('button', { name: 'Send a page…' }).click()
     const sending = noura.getByRole('dialog', { name: 'Send a page' })
     await sending.getByLabel('For', { exact: true }).fill(BOX[language].boss)
     await sending.getByRole('button', { name: 'Create link' }).click()
     await expect.poll(() => all.pages.heldPages().length).toBe(1)
-    const [html] = all.pages.heldPages()
-    for (const name of [called(1, seen), called(1, screen), called(1, saidHead), called(6, seen)]) expect(html).toContain(`>${name}<`)
     const url = (await sending.locator('.share-section .acct-value').textContent())!
     await sending.getByRole('button', { name: 'Close' }).click()
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: language === 'ar' ? 'ar-SA' : 'en-GB', serviceWorkers: 'block' })
     await all.pages.attach(context)
     const tareq = await context.newPage()
     await tareq.goto(url)
-    await expect(tareq.getByText(called(1, screen), { exact: true })).toBeVisible()
+    const shots = tareq.locator('.rows > li')
+    await expect(shots).toHaveCount(6)
+    await expect(shots.nth(0).locator('.head')).toHaveText(`${w.one} 1`)
+    await expect(shots.nth(0).locator('h3')).toHaveText([seen, screen, saidHead])
+    await expect(shots.nth(5).locator('.head')).toHaveText(`${w.one} 6`)
+    await expect(shots.nth(5).locator('h3').first()).toHaveText(seen)
     expect(await tareq.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
     await shot(tareq, `${language}-shot-by-link`, ['ink'])
-    const answers = tareq.locator('.katib-answers')
-    await answers.getByRole('button', { name: language === 'ar' ? 'موافقة' : 'Approve', exact: true }).click()
-    await answers.locator('input').fill(BOX[language].boss)
-    await answers.locator('form').getByRole('button').first().click()
-    await expect(answers.getByRole('status')).toContainText(TIME)
+    const reel = tareq.locator('article')
+    await reel.getByRole('button', { name: language === 'ar' ? 'موافقة' : 'Approve', exact: true }).click()
+    await reel.locator('input').fill(BOX[language].boss)
+    await reel.locator('form').getByRole('button').first().click()
+    await expect(reel.locator('.look')).toBeHidden()
+    await expect(reel.locator('.fold')).toContainText(language === 'ar' ? 'موافقة' : 'Approved')
 
     // Home, on every shot, the new one with them.
     await noura.reload()
