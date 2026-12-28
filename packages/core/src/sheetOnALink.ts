@@ -1,7 +1,7 @@
 /**
  * Katib core: WHAT THE PAGES A CAMPAIGN SENDS HAVE IN COMMON (ADR 0258 points 3 and 14): the sheet
- * somebody posts from (`postingSheet.ts`) and the posts somebody approves (`approvalSheet.ts`) are one
- * family, read on a phone by a person with no account. The page around them, its sizes and its colours are
+ * somebody posts from (`postingSheet.ts`), the posts somebody approves (`approvalSheet.ts`) and the replies
+ * somebody answers with (`replies.ts`) are one family, read on a phone by a person with no account. The page around them, its sizes and its colours are
  * here, and what an open page does to stay the same as the writer's is `sheetFollow.ts`'s.
  *
  * Pure. Fetched with either, never at the start (ADR 0129).
@@ -29,6 +29,12 @@ export const LINK_STYLE = [
   '.over{padding:.75rem 1rem;margin-block-end:1rem;border:1px solid #8a857a;border-radius:10px;font-weight:600}',
   '.only-heard{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}',
   '.katib-handoff-banner{order:9;display:flex;flex-wrap:wrap;gap:0 1rem;font-size:.8rem;color:#5f5b52}',
+]
+
+/** A text in its box, with the Copy its page's script puts beside its name. */
+export const COPIED_STYLE = [
+  '[data-text]{margin-block-start:1rem;padding:.75rem 1rem 1rem;background:#fff;border:1px solid #d9d5c9;border-radius:12px}',
+  '[data-text] header{display:flex;align-items:center;justify-content:space-between;gap:1rem;min-height:48px;margin-block-end:.4rem}',
 ]
 
 /** A text on its own side and in its own language; one with no letter in it, a price or an hour, on the page's. */

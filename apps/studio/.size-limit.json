@@ -202,6 +202,11 @@
       "!dist/assets/campaignParts-*.js",
       "!dist/assets/asPasted-*.js",
       "!dist/assets/PostFeed-*.js",
+      "!dist/assets/sheetOnALink-*.js",
+      "!dist/assets/RepliesChoices-*.js",
+      "!dist/assets/repliesFile-*.js",
+      "!dist/assets/repliesPage-*.js",
+      "!dist/assets/replies-*.js",
       "!dist/assets/ProfilePane-*.js",
       "!dist/assets/BioFacts-*.js",
       "!dist/assets/WholePost-*.js",
@@ -1633,6 +1638,7 @@
       "!dist/assets/GuestSheet-*.css",
       "!dist/assets/campaignParts-*.css",
       "!dist/assets/PostFeed-*.css",
+      "!dist/assets/sendPage-*.css",
       "!dist/assets/feed-*.css",
       "!dist/assets/BioFacts-*.css",
       "!dist/assets/WholePost-*.css",
@@ -1649,7 +1655,7 @@
   {
     "name": "The Campaign's posts, Help and Arabic chunk (gzip, on demand)",
     "path": "dist/assets/posts-*.js",
-    "limit": "10.1 kB",
+    "limit": "10.4 kB",
     "gzip": true
   },
   {
@@ -1661,7 +1667,7 @@
   {
     "name": "The Campaign's Calendar chunk (gzip, on demand)",
     "path": "dist/assets/campaignParts-*.js",
-    "limit": "14.2 kB",
+    "limit": "14.4 kB",
     "gzip": true
   },
   {
@@ -1701,6 +1707,36 @@
     "gzip": true
   },
   {
+    "name": "Replies as a page chunk (gzip, on demand)",
+    "path": "dist/assets/replies-*.js",
+    "limit": "1 kB",
+    "gzip": true
+  },
+  {
+    "name": "What a page of replies does chunk (gzip, on demand)",
+    "path": "dist/assets/repliesPage-*.js",
+    "limit": "2 kB",
+    "gzip": true
+  },
+  {
+    "name": "The replies of a project chunk (gzip, on demand)",
+    "path": "dist/assets/repliesFile-*.js",
+    "limit": "1 kB",
+    "gzip": true
+  },
+  {
+    "name": "Replies chosen for one link chunk (gzip, on demand)",
+    "path": "dist/assets/RepliesChoices-*.js",
+    "limit": "1.65 kB",
+    "gzip": true
+  },
+  {
+    "name": "What every sheet on a link is laid with chunk (gzip, on demand)",
+    "path": "dist/assets/sheetOnALink-*.js",
+    "limit": "1.4 kB",
+    "gzip": true
+  },
+  {
     "name": "A post as its feed draws it chunk (gzip, on demand)",
     "path": "dist/assets/PostFeed-*.js",
     "limit": "3.2 kB",
@@ -1734,6 +1770,12 @@
     "name": "What a post and an account are drawn with, styles (gzip, on demand)",
     "path": "dist/assets/feed-*.css",
     "limit": "700 B",
+    "gzip": true
+  },
+  {
+    "name": "Send a page, styles (gzip, on demand)",
+    "path": "dist/assets/sendPage-*.css",
+    "limit": "260 B",
     "gzip": true
   },
   {
@@ -1811,7 +1853,7 @@
   {
     "name": "The Calendar's file for the folder chunk (gzip, on demand)",
     "path": "dist/assets/monthFile-*.js",
-    "limit": "2.2 kB",
+    "limit": "2.5 kB",
     "gzip": true
   },
   {
@@ -1865,7 +1907,7 @@
   {
     "name": "Pages chosen for one link chunk (gzip, on demand)",
     "path": "dist/assets/SendPages-*.js",
-    "limit": "4.95 kB",
+    "limit": "5.1 kB",
     "gzip": true
   },
   {
@@ -1913,7 +1955,7 @@
   {
     "name": "What goes on a sheet to post from chunk (gzip, on demand)",
     "path": "dist/assets/SheetChoices-*.js",
-    "limit": "1.95 kB",
+    "limit": "2 kB",
     "gzip": true
   },
   {
@@ -1937,7 +1979,7 @@
   {
     "name": "What an open page on a link does chunk (gzip, on demand)",
     "path": "dist/assets/sheetFollow-*.js",
-    "limit": "1.2 kB",
+    "limit": "1.4 kB",
     "gzip": true
   },
   {

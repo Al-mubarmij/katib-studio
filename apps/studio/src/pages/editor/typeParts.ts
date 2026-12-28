@@ -103,6 +103,22 @@ export interface OwnPage {
   /** The same address with the page as it reads now. */
   update: (row: SentPage) => Promise<SentPage | string>
 }
+/** A page of the type's own in Send a page…: what is chosen for it, and what comes back. */
+export interface SentByType {
+  id: string
+  /** What it is for, in the window's choice. */
+  label: string
+  /** The view it is the first choice in. */
+  view?: TypeViewId
+  /** The Format it is made of: offered where the project has a page of it, and first over that page. */
+  formatId?: string
+  /** What its links are kept under on this device. */
+  keptUnder: (projectId: string) => string
+  /** What goes on it, chosen over the window's form. `onStanding` is told each time that may have changed. */
+  Choices: ComponentType<{ ref: Ref<OwnPage>; onStanding: (standing: OwnStanding) => void }>
+  /** What came back of one, onto the work; null when the server did not answer. None where nothing does. */
+  home?: (row: SentPage, studio: () => ReturnType<typeof useStudio>) => Promise<{ row: SentPage; said: string | null } | null>
+}
 /** Whether there is anything on it, and what the work says otherwise than one that was sent. */
 export interface OwnStanding {
   ready: boolean
@@ -191,19 +207,8 @@ export interface TypeParts {
   /** Drawn with the page while the parts are here: the windows `acts.over` opens, and a bar of the
    *  page's at a phone's foot (`page`: the document is what a phone shows). */
   Over?: ComponentType<{ page: boolean; tempo: number }>
-  /** A page of the type's own that Send a page… sends, beside one to approve (`answers/SendPages.tsx`). */
-  sends?: {
-    /** What it is for, in the window's choice. */
-    label: string
-    /** The view it is the first choice in. */
-    view: TypeViewId
-    /** What its links are kept under on this device. */
-    keptUnder: (projectId: string) => string
-    /** What goes on it, chosen over the window's form. `onStanding` is told each time that may have changed. */
-    Choices: ComponentType<{ ref: Ref<OwnPage>; onStanding: (standing: OwnStanding) => void }>
-    /** What came back of one, onto the work; null when the server did not answer. */
-    home: (row: SentPage, studio: () => ReturnType<typeof useStudio>) => Promise<{ row: SentPage; said: string | null } | null>
-  }
+  /** The pages of the type's own that Send a page… sends, beside one to approve (`answers/SendPages.tsx`). */
+  sends?: readonly SentByType[]
   /** The type's pages that are approved one by one, each as its readers will see it, listed over the
    *  others where the pages to approve are chosen (`answers/SendPages.tsx`). */
   asks?: {

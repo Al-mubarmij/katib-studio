@@ -58,6 +58,7 @@ const THE_READERS_FIELDS: Record<string, string> = {
   'pages/editor/answers/SendPages.tsx': 'the pages and pictures this person sends',
   'pages/editor/comments/CommentCard.tsx': 'a comment, whose limit is the comment’s',
   'pages/editor/calendar/CalendarView.tsx': 'which platform and idea to see, and a day’s note, opened by its greyed button and row',
+  'pages/editor/calendar/RepliesChoices.tsx': 'the replies on a page this person sends',
   'pages/editor/calendar/SheetChoices.tsx': 'the accounts on a page this person sends',
   'pages/editor/count/ListPage.tsx': 'the lines to look for, opened by its greyed button',
   'pages/editor/writeFromIt/WriteFromIt.tsx': 'what to make, in a window its greyed button opens',

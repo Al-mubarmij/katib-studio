@@ -1,4 +1,5 @@
 import { lazy } from 'react'
+import { REPLIES_PAGE } from '@katib/packs/posts'
 import type { TypeParts } from '../typeParts'
 import { bioDays } from './bioDays'
 import { CalendarView } from './CalendarView'
@@ -35,11 +36,18 @@ export const PARTS: TypeParts = {
   files: (read) => import('./monthFile').then(({ files }) => files(read)),
   commands,
   asks: { label: 'Posts', all: 'All posts', expiry: 30, view: 'type.calendar', parts: () => import('./postsToApprove').then(({ PARTS }) => PARTS) },
-  sends: {
+  sends: [{
+    id: 'post-from',
     label: 'To post from',
     view: 'type.calendar',
     keptUnder: (projectId) => `posting:${projectId}`,
     Choices: lazy(() => import('./SheetChoices').then(({ SheetChoices }) => ({ default: SheetChoices }))),
     home: (row, studio) => import('./sheetHome').then(({ bringSheetHome }) => bringSheetHome(row, studio)),
-  },
+  }, {
+    id: 'replies',
+    label: REPLIES_PAGE.label,
+    formatId: REPLIES_PAGE.id,
+    keptUnder: (projectId) => `replies:${projectId}`,
+    Choices: lazy(() => import('./RepliesChoices').then(({ RepliesChoices }) => ({ default: RepliesChoices }))),
+  }],
 }

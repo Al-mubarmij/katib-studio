@@ -265,7 +265,7 @@ describe('calendar.csv', () => {
   })
 
   it('says there are no posts while there are none, and is made once there is one', async () => {
-    const make = () => files({ studio: studio(), language: { code: 'en' } } as never)
+    const make = () => files({ document: studio().activeDocument, studio: studio(), language: { code: 'en' } } as never)
     expect(await make()).toMatchObject({ files: {}, why: { [CALENDAR_FILE]: 'No posts yet.' } })
     await does(() => newPost(studio(), goTo, 'format.x-post', { day: '2027-03-14' }))
     expect(rows((await make()).files[CALENDAR_FILE] as string)).toEqual(['Day,Hour,Platform,Kind,Title,Idea,Stage,Caption,Alt text,First comment,Pinned', '2027-03-14,,X,Post,,,Draft,,,,'])

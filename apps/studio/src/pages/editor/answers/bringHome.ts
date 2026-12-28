@@ -119,7 +119,7 @@ export async function bringProjectHome(store: KeyValueStore, studio: () => Studi
     // Gone from the server by then, and so nothing more to ask it.
     if (Date.parse(row.expiresAt) + HANDOFF_PAGE_LIMITS.keepAfterEndDays * 86_400_000 < Date.now()) continue
     if (row.sheet) {
-      const own = row.sheet.projectId === activeProject.id ? await sends?.home(row, studio) : null
+      const own = row.sheet.projectId === activeProject.id ? await sends?.find(({ home }) => home)?.home!(row, studio) : null
       if (own) replaceSentPage(store, own.row)
       if (own?.said) said.push(own.said)
       continue

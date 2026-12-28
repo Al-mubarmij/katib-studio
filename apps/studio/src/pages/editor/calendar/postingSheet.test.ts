@@ -5,7 +5,7 @@ import type { Project, StudioDocument } from '@katib/core'
 import type { ShownAnswer } from '@katib/core/handoffPage'
 import { postingSheetHtml, sheetNews, sheetWaits, type SheetMemory } from '@katib/core/postingSheet'
 import { runPostingSheet, sheetScript, type SheetHost } from '@katib/core/postingSheetPage'
-import { followSheet, momentOnSheet } from '@katib/core/sheetFollow'
+import { copyOnSheet, followSheet, momentOnSheet } from '@katib/core/sheetFollow'
 import { publishLanguageFor } from '@katib/packs'
 import { postText } from './asPasted'
 import { postingSheetOf } from './postingSheet'
@@ -206,7 +206,7 @@ describe('what it does', () => {
 
   it('copies the text whole, and where it is refused selects it and says no more than that', async () => {
     write(postingSheetHtml(sheetOf()))
-    runPostingSheet(momentOnSheet, followSheet, null)
+    runPostingSheet(momentOnSheet, followSheet, copyOnSheet, null)
     await go('open')
     const writeText = vi.fn(async (_text: string) => {})
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } })
@@ -230,7 +230,7 @@ describe('what it does', () => {
   it('Published goes to the server once, waits where there is no connection, and is sent when it is back', async () => {
     const { held, state, host } = server()
     write(postingSheetHtml(sheetOf()))
-    runPostingSheet(momentOnSheet, followSheet, host)
+    runPostingSheet(momentOnSheet, followSheet, copyOnSheet, host)
     await settle()
     state.away = true
     await go('open')
@@ -250,7 +250,7 @@ describe('what it does', () => {
   it('pressed and taken back with no connection says nothing to the server', async () => {
     const { held, state, host } = server()
     write(postingSheetHtml(sheetOf()))
-    runPostingSheet(momentOnSheet, followSheet, host)
+    runPostingSheet(momentOnSheet, followSheet, copyOnSheet, host)
     await settle()
     state.away = true
     button('open', 'Published')!.click()
@@ -268,7 +268,7 @@ describe('what it does', () => {
     const { held, host } = server()
     held.push({ id: 'x', on: 'open', said: 'published', createdAt: '2027-03-14T05:30:00.000Z' }, { id: 'y', on: 'thread', said: 'published', createdAt: '2027-03-14T05:50:00.000Z' })
     write(postingSheetHtml(sheetOf(), {}, { seen: '2027-03-14T05:30:00.000Z' }))
-    runPostingSheet(momentOnSheet, followSheet, host)
+    runPostingSheet(momentOnSheet, followSheet, copyOnSheet, host)
     await settle()
     // The writer put `open` back after its press; `thread`'s is news.
     expect(rowSays('open')).toBe('')
@@ -278,7 +278,7 @@ describe('what it does', () => {
   it('an Update comes in on its own, never while a finger is down or a copy is said, and she stays on her post', async () => {
     const { state, host } = server()
     write(postingSheetHtml(sheetOf()))
-    runPostingSheet(momentOnSheet, followSheet, host)
+    runPostingSheet(momentOnSheet, followSheet, copyOnSheet, host)
     await settle()
     await go('open')
     const sent = sheetNews(sheetOf().posts, null, '').memory
@@ -302,7 +302,7 @@ describe('what it does', () => {
   it('says of a post she published, and that changed since, that it has, and Published can be pressed again', async () => {
     const { held, state, host } = server()
     write(postingSheetHtml(sheetOf()))
-    runPostingSheet(momentOnSheet, followSheet, host)
+    runPostingSheet(momentOnSheet, followSheet, copyOnSheet, host)
     await settle()
     await go('open')
     button('open', 'Published')!.click()
@@ -325,7 +325,7 @@ describe('what it does', () => {
   it('says that the link has ended', async () => {
     const { state, host } = server()
     write(postingSheetHtml(sheetOf()))
-    runPostingSheet(momentOnSheet, followSheet, host)
+    runPostingSheet(momentOnSheet, followSheet, copyOnSheet, host)
     await settle()
     state.over = true
     button('open', 'Published')!.click()

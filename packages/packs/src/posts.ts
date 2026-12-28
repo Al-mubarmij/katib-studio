@@ -273,7 +273,10 @@ export const PROFILE_PAGE = page('format.profile', 'Profile', POST_PLATFORMS.map
 /** The platform a part is the bio of. */
 export const bioOf = (role: string | undefined): { id: string; label: string } | undefined => POST_PLATFORMS.find(({ id }) => role === `${BIO}${id}`)
 
-export const CAMPAIGN_PAGES: readonly Format[] = [PROFILE_PAGE]
+/** What people write, a part to each, and under it a wording to a paragraph. */
+export const REPLIES_PAGE = page('format.replies', 'Replies', [], { word: 'page', starts: [{ title: '' }], partNotes: { blurb: 'It goes out with the replies.', hint: 'Who to call, and by when' } })
+
+export const CAMPAIGN_PAGES: readonly Format[] = [PROFILE_PAGE, REPLIES_PAGE]
 
 /** Their row of the tree, which opens the month. */
 export const CALENDAR_NODE: ProjectDocumentsNode = { id: 'calendar', label: 'Calendar', formatIds: POST_FORMAT_IDS, empty: 'No posts yet.', view: { id: 'type.calendar', all: 'Calendar' }, shut: true }
@@ -287,6 +290,20 @@ export const CALENDAR_ITEM: PublishItem = {
   nature: 'out',
   scope: 'job',
   files: [{ artifactId: 'publish.campaign.calendar', filename: 'calendar.csv', made: true }],
+}
+
+/** For whoever answers what people write. */
+export const REPLIES_ITEM: PublishItem = {
+  id: 'replies',
+  label: 'Replies',
+  note: 'What people write, and the replies ready to send. Search it on a phone and copy.',
+  folder: '03-social',
+  nature: 'out',
+  scope: 'job',
+  files: [
+    { artifactId: 'publish.campaign.replies-html', filename: 'replies.html', note: 'The replies as a page to search.', made: true },
+    { artifactId: 'publish.campaign.replies-csv', filename: 'replies.csv', note: 'The replies as a spreadsheet.', made: true },
+  ],
 }
 
 /** The parts whose words go into a picture, which are the ones the designer's sheet has. */

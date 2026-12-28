@@ -98,6 +98,7 @@ const DELIVERABLES_BY_FORMAT: Record<string, readonly string[]> = {
   'format.snapchat-stories': ['deliverable.translations', 'deliverable.handoff'],
   // The Campaign's pages beside its posts (ADR 0258), written too.
   'format.profile': ['deliverable.translations', 'deliverable.handoff'],
+  'format.replies': ['deliverable.translations', 'deliverable.handoff'],
   // The campaign's ad assets (ADR 0206). Written, not shot or spoken, so the same two —
   // and the row is here rather than derived for the reason the header gives: when a
   // Format's scope changes, a person should have to look.

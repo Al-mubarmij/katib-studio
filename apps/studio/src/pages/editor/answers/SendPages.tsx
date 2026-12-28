@@ -28,11 +28,10 @@ const NOTHING_LEFT = 'There is nothing left to send on this page.'
 
 const picturesOf = (doc: StudioDocument) => (doc.materials ?? []).filter(({ id }) => pictureOf(doc, id))
 
-/** `own` is the page the open type makes to send (`TypeParts.sends`), beside one to approve. */
+/** `own` is the first page the open type makes to send (`TypeParts.sends`), beside one to approve. */
 export default function SendPages({ own: ownFirst, onClose }: { own: boolean; onClose: () => void }) {
   const type = useType()
   const sends = type?.parts.sends
-  const [kind, setKind] = useState<'approve' | 'own'>(sends && (ownFirst || type.acts.view === sends.view) ? 'own' : 'approve')
   const ownPage = useRef<OwnPage>(null)
   const [standing, setStanding] = useState<OwnStanding>({ ready: false, changed: () => undefined })
   const kindId = useId()
@@ -42,6 +41,9 @@ export default function SendPages({ own: ownFirst, onClose }: { own: boolean; on
     latest.current = studio
   })
   const { activeDocument, activeProject, documents, projectLanguage, liveMe, loadTheJob, materialSeam } = studio
+  const [kind, setKind] = useState(
+    () => (ownFirst ? sends?.[0] : sends?.find(({ view, formatId }) => (view ? type?.acts.view === view : type?.acts.view === null && activeDocument?.formatId === formatId)))?.id ?? 'approve',
+  )
   const openId = activeDocument?.id ?? ''
   const [job, setJob] = useState<readonly StudioDocument[]>(activeDocument ? [activeDocument] : [])
   const [chosen, setChosen] = useState<ReadonlySet<string>>(() => new Set(activeDocument && writtenSections(activeDocument).length > 0 ? [openId] : []))
@@ -143,34 +145,43 @@ export default function SendPages({ own: ownFirst, onClose }: { own: boolean; on
       }
     : undefined
 
-  const choice = sends ? (
+  const offered = sends?.filter(({ formatId }) => formatId === undefined || job.some((doc) => doc.formatId === formatId)) ?? []
+  const choice = offered.length > 0 ? (
     <>
       <label className="w-label" htmlFor={kindId}>
         Page
       </label>
-      <select id={kindId} className="ed-input ed-input--well" value={kind} onChange={(event) => setKind(event.target.value as typeof kind)}>
+      <select id={kindId} className="ed-input ed-input--well" value={kind} onChange={(event) => setKind(event.target.value)}>
         <option value="approve">To approve</option>
-        <option value="own">{sends.label}</option>
+        {offered.map(({ id, label }) => (
+          <option key={id} value={id}>
+            {label}
+          </option>
+        ))}
       </select>
     </>
   ) : null
-  if (sends && kind === 'own')
+  const own = offered.find(({ id }) => id === kind)
+  if (own) {
+    const { home } = own
     return (
       <SendPageWindow
+        key={own.id}
         open
         onClose={onClose}
-        documentId={sends.keptUnder(project.id)}
+        documentId={own.keptUnder(project.id)}
         page={() => ownPage.current!.page()}
         ready={standing.ready}
         expiry={30}
-        own={{ update: (row) => ownPage.current!.update(row), changed: standing.changed, home: (row) => sends.home(row, () => latest.current) }}
+        own={{ update: (row) => ownPage.current!.update(row), changed: standing.changed, ...(home && { home: (row) => home(row, () => latest.current) }) }}
       >
         {choice}
         <Suspense fallback={null}>
-          <sends.Choices ref={ownPage} onStanding={setStanding} />
+          <own.Choices ref={ownPage} onStanding={setStanding} />
         </Suspense>
       </SendPageWindow>
     )
+  }
   const mayAsk = listed.filter(({ document }) => isWritten(document)).map(({ document }) => document.id)
   const ticked = mayAsk.filter((id) => chosen.has(id)).length
   return (

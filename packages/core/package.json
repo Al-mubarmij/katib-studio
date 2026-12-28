@@ -43,6 +43,8 @@
     "./postText": "./src/postText.ts",
     "./postingSheet": "./src/postingSheet.ts",
     "./postingSheetPage": "./src/postingSheetPage.ts",
+    "./replies": "./src/replies.ts",
+    "./repliesPage": "./src/repliesPage.ts",
     "./sheetFollow": "./src/sheetFollow.ts",
     "./sheetOnALink": "./src/sheetOnALink.ts",
     "./approvalSheet": "./src/approvalSheet.ts",

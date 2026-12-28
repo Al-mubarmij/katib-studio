@@ -54,6 +54,7 @@ const SETS_BY_FORMAT: Record<string, string[]> = {
   // video's job, so it names the campaign's deck alone.
   'format.sales-page': ['publish.campaign'],
   'format.profile': ['publish.campaign'],
+  'format.replies': ['publish.campaign'],
   // A Campaign's posts (ADR 0258) belong to its hand off and to no video's job.
   'format.instagram-post': ['publish.campaign'],
   'format.instagram-carousel': ['publish.campaign'],

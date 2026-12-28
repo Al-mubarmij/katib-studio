@@ -58,6 +58,16 @@ export interface SentPosts {
   writtenAt: string
 }
 
+/** A page of the type's own that is read and copied from, so nothing comes back of it (ADR 0258 point 18). */
+export interface SentToRead {
+  projectId: string
+  /** The documents it was made of. */
+  pages: string[]
+  /** What it says, piece by piece, as it was last sent, and when the server had that. */
+  said: Record<string, string>
+  writtenAt: string
+}
+
 export interface SentPage {
   id: string
   url: string
@@ -76,6 +86,7 @@ export interface SentPage {
   answerCount?: number
   sheet?: SentSheet
   posts?: SentPosts
+  read?: SentToRead
 }
 
 type Stored = Record<string, SentPage[]>

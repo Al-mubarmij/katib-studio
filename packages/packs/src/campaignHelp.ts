@@ -97,6 +97,11 @@ export const CALENDAR_HELP: HelpPage = {
           phone: { note: 'The bios of your accounts, one to a platform, each with what is left of its limit. Insert, then New bio, adds another for the same account, and From in Properties is the day it is used from. That day is in the Calendar, and on the page of whoever posts. Properties lists the posts you marked Pinned there.' },
         },
         {
+          term: 'Replies',
+          note: 'What people write under your posts, a section to each, and under it a paragraph to each answer. Notes say who to call for the hard ones. File > Send a page…, then Replies, makes a link for whoever answers: they search by a word and copy. The file replies.html in Hand off does the same with no internet.',
+          phone: { note: 'What people write under your posts, a section to each, and under it a paragraph to each answer. Notes in Properties say who to call for the hard ones. More, then Send a page…, then Replies, makes a link for whoever answers: they search by a word and copy. The file replies.html in Hand off does the same with no internet.' },
+        },
+        {
           term: 'Week and time zone',
           note: 'With no post selected, the Inspector has the day the week starts on, and the time zone the days are in.',
           phone: { note: 'More has the day the week starts on.' },

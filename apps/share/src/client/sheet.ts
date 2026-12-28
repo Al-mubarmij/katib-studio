@@ -1,13 +1,14 @@
 /**
- * The two pages a campaign sends, on their own link (ADR 0258 points 3 and 14): what the sheet to post from
- * and the posts to approve have of the server. What others pressed or answered comes back, and an
+ * The pages a campaign sends, on their own link (ADR 0258 points 3, 14 and 18): what the sheet to post from,
+ * the posts to approve and the replies have of the server. What others pressed or answered comes back, and an
  * Update's words are read from the same address, by the browser's own reader, which runs nothing in them.
  * Published goes with nobody's name; an answer goes with the name typed and a key of its own.
  */
 import { runApprovalSheet, type ApprovalHost } from '@katib/core/approvalSheetPage'
 import type { NewAnswerRequest, ShownAnswer } from '@katib/core/handoffPage'
 import { runPostingSheet } from '@katib/core/postingSheetPage'
-import { followSheet, momentOnSheet, type SheetServer } from '@katib/core/sheetFollow'
+import { runReplies, searchedOnSheet } from '@katib/core/repliesPage'
+import { copyOnSheet, followSheet, momentOnSheet, type SheetServer } from '@katib/core/sheetFollow'
 
 const isOver = ({ status }: Response) => status === 404 || status === 410
 
@@ -27,13 +28,16 @@ const say = (token: string, answer: NewAnswerRequest) =>
 const shownIn = async (response: Response) => ((await response.json()) as { answer: ShownAnswer }).answer
 
 export const laySheet = (token: string): void =>
-  runPostingSheet(momentOnSheet, followSheet, {
+  runPostingSheet(momentOnSheet, followSheet, copyOnSheet, {
     ...serverOf(token),
     press: async (on, said) => {
       const response = await say(token, { on, said, body: '', authorName: '', authorDir: document.dir === 'rtl' ? 'rtl' : 'ltr' })
       return isOver(response) ? 'ended' : response.ok ? shownIn(response) : null
     },
   })
+
+/** Only searched and copied from. */
+export const layReplies = (token: string): void => runReplies(followSheet, copyOnSheet, searchedOnSheet, serverOf(token))
 
 /** `laid` puts the comments on its words where they belong, at the start and after an Update; `name` is the
  *  one typed for a comment, which is an answer's too. */

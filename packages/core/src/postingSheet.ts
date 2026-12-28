@@ -19,7 +19,7 @@ import { escapeHtml } from './export'
 import { toNumerals, type NumeralSystem } from './numerals'
 import type { Day, DayWords } from './posts'
 import { momentOnSheet } from './sheetFollow'
-import { linkDigits, linkPage, textAttrs } from './sheetOnALink'
+import { COPIED_STYLE, linkDigits, linkPage, textAttrs } from './sheetOnALink'
 import { aboutLine, sheetWords, type SheetLanguage } from './sheetPage'
 
 export type SheetState = 'ready' | 'held' | 'published'
@@ -171,8 +171,7 @@ const STYLE = [
   '.facts{color:#5f5b52}',
   'article .late{margin-block:.75rem;font-size:1rem;font-weight:600}',
   'article>.state{margin-block-start:1rem;color:#9c432c;font-weight:600}',
-  '[data-text]{margin-block-start:1rem;padding:.75rem 1rem 1rem;background:#fff;border:1px solid #d9d5c9;border-radius:12px}',
-  '[data-text] header{display:flex;align-items:center;justify-content:space-between;gap:1rem;min-height:48px;margin-block-end:.4rem}',
+  ...COPIED_STYLE,
   'h3{font-size:1rem;font-weight:400;color:#5f5b52}',
   '.foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.75rem 1rem;margin-block-start:1.25rem}',
   '.said{font-weight:600}',

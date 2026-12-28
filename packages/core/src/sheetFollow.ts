@@ -37,6 +37,37 @@ export function momentOnSheet(iso: string, zone: string, language: string, numer
   return alone ? day : `${day}${arabic ? '، ' : ', '}${write({ hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })}`
 }
 
+/** Copies the words exactly as they stand; where the browser refuses, they are left selected and it says no. */
+export async function copyOnSheet(from: HTMLElement): Promise<boolean> {
+  const text = from.textContent ?? ''
+  try {
+    await navigator.clipboard.writeText(text)
+    return true
+  } catch {
+    let done = false
+    const range = document.createRange()
+    range.selectNodeContents(from)
+    const selection = getSelection()
+    selection?.removeAllRanges()
+    selection?.addRange(range)
+    const put = (event: ClipboardEvent) => {
+      if (!event.clipboardData) return
+      event.clipboardData.setData('text/plain', text)
+      event.preventDefault()
+      done = true
+    }
+    document.addEventListener('copy', put, true)
+    try {
+      done = document.execCommand('copy') && done
+    } catch {
+      done = false
+    }
+    document.removeEventListener('copy', put, true)
+    if (done) selection?.removeAllRanges()
+    return done
+  }
+}
+
 /** What a page lends: how it says what waits, what it does with what came, and what on it can be stood at. */
 export interface FollowedPage {
   /** Says whatever waits on this phone. */

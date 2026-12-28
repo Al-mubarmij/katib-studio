@@ -17,14 +17,14 @@
  * reader, which runs nothing in it (ADR 0254).
  */
 import type { Pressed, ShownAnswer } from './handoffPage'
-import { followSheet, momentOnSheet, type SheetServer } from './sheetFollow'
+import { copyOnSheet, followSheet, momentOnSheet, type SheetServer } from './sheetFollow'
 
 /** The server, where there is one. Null is no answer. */
 export interface SheetHost extends SheetServer {
   press: (on: string, said: Pressed) => Promise<ShownAnswer | 'ended' | null>
 }
 
-export function runPostingSheet(moment: typeof momentOnSheet, follow: typeof followSheet, host: SheetHost | null): void {
+export function runPostingSheet(moment: typeof momentOnSheet, follow: typeof followSheet, put: typeof copyOnSheet, host: SheetHost | null): void {
   interface Press {
     said: 'published' | 'not-published'
     createdAt: string
@@ -128,35 +128,8 @@ export function runPostingSheet(moment: typeof momentOnSheet, follow: typeof fol
     setTimeout(() => (said.textContent = text), 50)
   }
 
-  /** Copies the words exactly as they stand, or selects them. */
   const copy = async (button: HTMLElement, from: HTMLElement) => {
-    const text = from.textContent ?? ''
-    let done = false
-    try {
-      await navigator.clipboard.writeText(text)
-      done = true
-    } catch {
-      const range = document.createRange()
-      range.selectNodeContents(from)
-      const selection = getSelection()
-      selection?.removeAllRanges()
-      selection?.addRange(range)
-      const put = (event: ClipboardEvent) => {
-        if (!event.clipboardData) return
-        event.clipboardData.setData('text/plain', text)
-        event.preventDefault()
-        done = true
-      }
-      document.addEventListener('copy', put, true)
-      try {
-        done = document.execCommand('copy') && done
-      } catch {
-        done = false
-      }
-      document.removeEventListener('copy', put, true)
-      if (done) selection?.removeAllRanges()
-    }
-    button.textContent = done ? words.copied : words.selected
+    button.textContent = (await put(from)) ? words.copied : words.selected
     say(button.textContent)
     hold(MOMENT)
     setTimeout(() => (button.textContent = words.copy), MOMENT)
@@ -303,4 +276,4 @@ export function runPostingSheet(moment: typeof momentOnSheet, follow: typeof fol
 }
 
 /** The script as a file carries it, with no server to say anything to. */
-export const sheetScript = (): string => `(${String(runPostingSheet)})(${String(momentOnSheet)}, ${String(followSheet)}, null)`.replaceAll('</', '<\\/')
+export const sheetScript = (): string => `(${String(runPostingSheet)})(${String(momentOnSheet)}, ${String(followSheet)}, ${String(copyOnSheet)}, null)`.replaceAll('</', '<\\/')

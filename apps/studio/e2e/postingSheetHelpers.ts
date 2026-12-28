@@ -118,7 +118,7 @@ export async function openSending(page: Page): Promise<Locator> {
 /** Makes the link and gives its address. */
 export async function makeLink(page: Page, language: Language): Promise<string> {
   const window = await openSending(page)
-  await expect(window.getByLabel('Page', { exact: true })).toHaveValue('own')
+  await expect(window.getByLabel('Page', { exact: true })).toHaveValue('post-from')
   await window.getByLabel('For', { exact: true }).fill(DAY[language].reem)
   await window.getByRole('button', { name: 'Create link' }).click()
   // Its own styles, though Hand off was never opened.
@@ -137,7 +137,7 @@ export async function reader(browser: Browser, pages: PagesStandIn, url: string,
   page.setDefaultTimeout(10_000)
   await holdClipboard(page)
   await page.goto(url)
-  await expect(page.locator('.days, article:not([hidden]) .foot').first()).toBeVisible()
+  await expect(page.locator('.days, article:not([hidden]) .foot, [data-reply]').first()).toBeVisible()
   return { page, context }
 }
 

@@ -59,6 +59,10 @@ export const CAMPAIGN_PUBLISH_RECIPE_VOCAB_AR: PublishRecipeVocabOverlay = {
       label: 'المنشورات للنشر',
       note: 'المنشورات بيومها وساعتها، والنبذات التي تتغيّر، لمن ينشر من هاتفه: لكل نص زر نسخ.',
     },
+    replies: {
+      label: 'الردود',
+      note: 'ما يكتبه الناس، والردود الجاهزة للإرسال. يُبحث فيها من الهاتف وتُنسخ.',
+    },
     brief: {
       label: 'الموجز',
       // The campaign brief's own six lines, in the same shape the video brief's note takes.
@@ -81,6 +85,8 @@ export const CAMPAIGN_PUBLISH_RECIPE_VOCAB_AR: PublishRecipeVocabOverlay = {
     'publish.campaign.slides-docx': 'ملف Word.',
     'publish.campaign.films-html': 'صفحة تُقرأ من الهاتف.',
     'publish.campaign.films-docx': 'ملف Word.',
+    'publish.campaign.replies-html': 'صفحة للبحث.',
+    'publish.campaign.replies-csv': 'جدول بيانات.',
   },
   // Same order and length as the English recipe's own two — applied positionally.
   neverIncluded: [
@@ -123,6 +129,8 @@ export const CAMPAIGN_PUBLISH_RECIPE_VOCAB_AR: PublishRecipeVocabOverlay = {
       'publish.campaign.films-html': 'الأفلام-للتصوير',
       'publish.campaign.films-docx': 'الأفلام-للتصوير',
       'publish.campaign.posts-html': 'المنشورات-للنشر',
+      'publish.campaign.replies-html': 'الردود',
+      'publish.campaign.replies-csv': 'الردود',
     },
   },
 }

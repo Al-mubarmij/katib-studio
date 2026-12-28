@@ -398,6 +398,9 @@ export interface Format {
    * read first.
    */
   starts?: readonly StructurePart[]
+  /** What a part's Notes are for on this page, where that is not what the hand-off says of every page's
+   *  (`PublishRecipe.sectionNote`). */
+  partNotes?: { blurb: string; hint: string }
   /** The parts go by their names in the project's language wherever the studio lists them, the
    *  Inspector and the outline included, not only beside a heading (ADR 0238). */
   partsInLanguage?: true

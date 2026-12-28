@@ -81,6 +81,11 @@ A Campaign could write a thread and a caption's lines, and nothing knew that a c
     - **Pinned** names the posts marked Pinned on that platform, in the order they go out, in the Inspector and in the account as it is drawn beside the page.
     - **Stored:** `Section.from`, a day. Two people's changes to it meet as those to a post's day do: the last one stands, and each Undo takes back its own. A part named in a file or on a page says "X, from 14 March".
 
+18. **Replies is one page of what people write,** a part to each, and under it a paragraph to each wording ready to send. The part's own Notes say who is called for a hard one, and by when; the page asks for that in the empty field (`Format.partNotes`).
+    - **It goes out as a page that is searched,** `replies.html` in Hand off, which works with no internet, and **Replies** in Send a page…, which stays the same as the writer's while it is open. Each wording has a Copy. The word somebody used finds it in what people write, in a wording and in the notes, however an Arabic word is spelled and whatever joins to its front. `replies.csv` has a row to a wording.
+    - **Send a page… offers the pages a type makes** (`TypeParts.sends`), each where the project has something to make it of. The one the writer is on is chosen. Nothing comes back of Replies: Update sends it again to its address, and the row says how many replies have changed since.
+    - **Stored:** nothing new in a project. What was sent stands with the link on the device (`SentPage.read`). Two people's changes meet as any page's do.
+
 ## Units
 
 One commit each, with its log line and its walk in both languages at the desk, on a tablet and on a phone. The design's part f says what each one is checked on.
@@ -97,7 +102,8 @@ One commit each, with its log line and its walk in both languages at the desk, o
 | C10-8 | Point 15. **Landed 2026-12-28.** The pages server is deployed before the app, with no migration |
 | C10-9a | Point 16. **Landed 2026-12-28** |
 | C10-9b | Point 17. **Landed 2026-12-28.** The pages server is deployed before the app, with no migration |
-| C10-9c to C10-9d | Replies, the creator's page |
+| C10-9c | Point 18. **Landed 2026-12-28.** The pages server is deployed before the app, with no migration |
+| C10-9d | The creator's page |
 | C10-10 | The real picture |
 
 Find in project comes before the posting sheet, unlike the design's order: it serves every project and depends on nothing after the month.

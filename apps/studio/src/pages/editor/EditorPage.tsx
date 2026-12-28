@@ -1612,6 +1612,8 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     () => findPublishRecipe(activeProjectType.publishRecipeId),
     [activeProjectType],
   )
+  // What a part's Notes are for: what the page's Format says, or the hand-off of every page.
+  const sectionNote = publishRecipe?.sectionNote && { ...publishRecipe.sectionNote, ...activeFormat?.partNotes }
   // How a section's spoken length is measured, for the chapter list a packet carries.
   // The SAME clock Packaging derives its chapters from, so the two can never disagree.
   // `spokenWpm` rather than the bare Format clock (ADR 0042 §3) — a document with its
@@ -7942,7 +7944,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
                   ? ''
                   : [pinnedPromise?.idea, strategy, pinnedPromise?.title, pinnedPromise?.hook].filter(Boolean).join(' · ')
               }
-              {...(publishRecipe?.sectionNote ? { sectionNote: publishRecipe.sectionNote } : {})}
+              {...(sectionNote ? { sectionNote } : {})}
               heldBeatComposerOpen={heldBeatComposerOpen}
               onHeldBeatComposerOpenChange={setHeldBeatComposerOpen}
               onJumpPassage={jumpToPassage}
@@ -8009,7 +8011,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
             // The per-section note the project's hand-off recipe declares (ADR 0195).
             // Undefined for a production kind that declares none, and the dock then
             // shows no such card — availability follows the pack, not this file.
-            sectionNote={publishRecipe?.sectionNote}
+            sectionNote={sectionNote}
             replacedBy={
               versionsOpen
                 ? {

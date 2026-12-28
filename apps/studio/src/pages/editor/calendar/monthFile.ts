@@ -2,15 +2,17 @@
  * WHAT A CAMPAIGN PUTS IN THE FOLDER FOR ITS POSTS (ADR 0258): `calendar.csv`, a row for each in the
  * order they go out and one for each new bio on its day, for whoever plans in a sheet. Its days are written as the ISO has them, which a
  * spreadsheet reads as days in every country, and its words as the posts have them. The designer's sheets
- * are `slidesFile.ts`'s, the films to shoot `filmsFile.ts`'s, and the sheet to post from `postingSheet.ts`'s.
+ * are `slidesFile.ts`'s, the films to shoot `filmsFile.ts`'s, the sheet to post from `postingSheet.ts`'s and
+ * the replies `repliesFile.ts`'s.
  */
 import { projectIdOf, toCsv, type StudioDocument } from '@katib/core'
 import { stageOf } from '@katib/core/episodes'
 import { dayOf, fromOf, hourOf, ideaOf, inOrder, isPinned } from '@katib/core/posts'
-import { bioOf, MESSAGE_PAGE, placeOf, POST_STAGES, PROFILE_PAGE } from '@katib/packs/posts'
+import { bioOf, MESSAGE_PAGE, placeOf, POST_STAGES, PROFILE_PAGE, REPLIES_PAGE } from '@katib/packs/posts'
 import { BIO_SAID, STAGES_AR } from '@katib/packs/postingSheet'
 import type { TypeParts } from '../typeParts'
 import { ideasIn } from './month'
+import type { repliesOf } from './repliesFile'
 
 export const CALENDAR_FILE = 'publish.campaign.calendar'
 export const POSTING_FILE = 'publish.campaign.posts-html'
@@ -66,21 +68,38 @@ export function calendarCsv(posts: readonly StudioDocument[], ideas: readonly st
   return toCsv([heads, ...rows.sort((a, b) => (when(a) < when(b) ? -1 : when(a) > when(b) ? 1 : 0))])
 }
 
-export const files: NonNullable<TypeParts['files']> = async ({ language, studio, pace }) => {
-  const { activeDocument, activeProject, documents, readDocument } = studio
+export const files: NonNullable<TypeParts['files']> = async ({ document: open, language, studio, pace }) => {
+  // The page that is open as it reads now, which the studio given here may be behind.
+  const { activeProject, documents, readDocument } = studio
   const made: Record<string, string> = {}
-  const wanted = documents.filter((doc) => projectIdOf(doc) === activeProject?.id && (onDays(doc) || doc.formatId === MESSAGE_PAGE.id))
-  const read = (await Promise.all(wanted.map(async ({ id }) => (id === activeDocument?.id ? activeDocument : readDocument(id).catch(() => undefined))))).filter((doc) => doc !== undefined && doc !== null)
+  const wanted = documents.filter((doc) => projectIdOf(doc) === activeProject?.id && (onDays(doc) || doc.formatId === MESSAGE_PAGE.id || doc.formatId === REPLIES_PAGE.id))
+  const read = (await Promise.all(wanted.map(async ({ id }) => (id === open.id ? open : readDocument(id).catch(() => undefined))))).filter((doc) => doc !== undefined && doc !== null)
   const posts = read.filter(({ formatId }) => placeOf(formatId))
   const { slideSheets } = await import('./slidesFile')
-  const of = await slideSheets(activeDocument && !posts.includes(activeDocument) ? [...posts, activeDocument] : posts, activeProject, language)
+  const of = await slideSheets(!posts.includes(open) ? [...posts, open] : posts, activeProject, language)
   const { filmsToShoot } = await import('./filmsFile')
   const films = await filmsToShoot(posts, activeProject, language, pace)
-  if (posts.length === 0) return { files: made, why: { ...films.why, [CALENDAR_FILE]: 'No posts yet.', [POSTING_FILE]: 'No posts yet.' }, of }
-  const ideas = read.filter(({ formatId }) => formatId === MESSAGE_PAGE.id).flatMap(ideasIn)
-  made[CALENDAR_FILE] = calendarCsv(read.filter(onDays), ideas, language.code.startsWith('ar'))
+  const why: Record<string, string> = { ...films.why }
+  const answers = await repliesFiles(read.filter(({ formatId }) => formatId === REPLIES_PAGE.id), activeProject, language)
+  for (const id of REPLIES_FILES) if (!answers[id]) why[id] = 'No replies yet.'
+  const dated = read.filter(onDays)
+  if (posts.length > 0 || dated.some(({ sections }) => sections.some(fromOf))) {
+    const ideas = read.filter(({ formatId }) => formatId === MESSAGE_PAGE.id).flatMap(ideasIn)
+    made[CALENDAR_FILE] = calendarCsv(dated, ideas, language.code.startsWith('ar'))
+  } else why[CALENDAR_FILE] = 'No posts yet.'
   const [{ postingSheetOf }, { postingSheetHtml }, { sheetScript }] = await Promise.all([import('./postingSheet'), import('@katib/core/postingSheet'), import('@katib/core/postingSheetPage')])
-  const sheet = postingSheetOf(read.filter(onDays), activeProject, language)
+  const sheet = postingSheetOf(dated, activeProject, language)
   if (sheet.posts.length > 0) made[POSTING_FILE] = postingSheetHtml(sheet, {}, { script: sheetScript() })
-  return { files: { ...made, ...films.files }, why: { ...films.why, ...(sheet.posts.length === 0 && { [POSTING_FILE]: 'No post has a day yet.' }) }, of }
+  else why[POSTING_FILE] = posts.length === 0 ? 'No posts yet.' : 'No post has a day yet.'
+  return { files: { ...made, ...films.files, ...answers }, why, of }
+}
+
+const REPLIES_FILES = ['publish.campaign.replies-html', 'publish.campaign.replies-csv'] as const
+
+async function repliesFiles(pages: readonly StudioDocument[], project: Parameters<typeof repliesOf>[1], language: Parameters<typeof repliesOf>[2]): Promise<Partial<Record<(typeof REPLIES_FILES)[number], string>>> {
+  if (pages.length === 0) return {}
+  const [{ repliesCsv, repliesOf }, { repliesHtml }, { repliesScript }] = await Promise.all([import('./repliesFile'), import('@katib/core/replies'), import('@katib/core/repliesPage')])
+  const replies = repliesOf(pages, project, language)
+  if (replies.replies.length === 0) return {}
+  return { 'publish.campaign.replies-html': repliesHtml(replies, { script: repliesScript() }), 'publish.campaign.replies-csv': repliesCsv(replies) }
 }

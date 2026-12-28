@@ -124,7 +124,7 @@ for (const language of LANGUAGES) {
       await hala.keyboard.press('ControlOrMeta+s')
       await expect.poll(async () => JSON.stringify(await storedPost(hala, 'open'))).toContain(words.trim())
       const window = await openSending(hala)
-      if ((await window.getByLabel('Page', { exact: true }).inputValue()) !== 'own') await window.getByLabel('Page', { exact: true }).selectOption('own')
+      if ((await window.getByLabel('Page', { exact: true }).inputValue()) !== 'own') await window.getByLabel('Page', { exact: true }).selectOption('post-from')
       await expect(window.getByRole('listitem')).toContainText('1 post changed since')
       await later(pages, MINUTE, hala)
       return window
@@ -237,7 +237,7 @@ for (const language of LANGUAGES) {
     await openProjectRow(hala, 'Calendar')
     await runMore(hala, 'Send a page…')
     const window = sending(hala)
-    await expect(window.getByLabel('Page', { exact: true })).toHaveValue('own')
+    await expect(window.getByLabel('Page', { exact: true })).toHaveValue('post-from')
     await expect(window.getByRole('checkbox')).toHaveCount(3)
     // X alone: whoever posts there sees nothing of the others.
     for (const name of ['Instagram', 'TikTok']) await window.getByRole('checkbox', { name: new RegExp(name) }).uncheck()
