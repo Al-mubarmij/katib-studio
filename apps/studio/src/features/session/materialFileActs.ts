@@ -27,8 +27,10 @@ import {
   type StudioDocument,
 } from '@katib/core'
 import { LIMITS_ON_USE } from '@katib/core/sharedProject/limits'
+import { isTableFile, recordingType } from '@/shared/clientFile'
 import { downloadBytes } from '@/shared/download'
 import { type MaterialFileStore, type StoredMaterialFile } from '@/shared/persistence/materialFilesStore'
+import type { TableRead } from '@/shared/tableFile'
 import { errorNotice, type Notice } from './notice'
 
 export interface MaterialFileSeam {
@@ -47,6 +49,8 @@ export interface MaterialFileSeam {
   apply: (next: StudioDocument) => void
   /** Commit `next`, in which material `id` has the new `body`, its links re-anchored. */
   commitBody: (cur: StudioDocument, next: StudioDocument, id: string, body: string) => void
+  /** What the file `key` of material `id` was read to say, kept with the material (`materialsHere.ts`). */
+  keepOfFile: (id: string, key: string, of: (one: MaterialItem) => MaterialItem) => void
 }
 
 /**
@@ -85,13 +89,15 @@ function tooLarge(seam: MaterialFileSeam, sharedId: string | null, file: File): 
 /** Keep `bytes` under `key`, minted once by the caller. `null`, with the reason said, when
  *  they cannot be. */
 async function keep(seam: MaterialFileSeam, key: string, file: File, bytes: ArrayBuffer): Promise<MaterialFile | null> {
+  // A recording is played by its type, from the server too, so one the browser gave none has its name's.
+  const type = file.type || recordingType(file) || ''
   try {
-    await seam.store.put(key, { type: file.type, bytes })
+    await seam.store.put(key, { type, bytes })
   } catch (err) {
     seam.keepFailed(err)
     return null
   }
-  return { name: file.name, type: file.type, size: file.size, key }
+  return { name: file.name, type, size: file.size, key }
 }
 
 /**
@@ -112,19 +118,20 @@ async function sendKept(seam: MaterialFileSeam, projectId: string, kept: Materia
  * anything is kept. The text of a Word, text or Markdown file is read into it; any other kind
  * (a PDF, an image) is kept with no text. The new material's id, or `null` when nothing was
  * added (the notice says why).
+ *
+ * A spreadsheet's rows are read into it too, and a recording is measured (C9-3; `readFile` below).
  */
 export async function addFromFile(seam: MaterialFileSeam, file: File): Promise<string | null> {
   const doc = seam.current()
   if (!doc) return null
   if (tooLarge(seam, seam.sharedProjectId(doc.id), file)) return null
-  const { readMaterialText } = await import('@/shared/fileImports')
-  const text = await readMaterialText(file)
+  const read = await readFile(file)
   const kept = await keepFile(seam, doc, file)
   if (!kept) return null
   // The writer may have opened another document while the file was read, kept or sent.
   const cur = seam.current()
   if (cur?.id !== doc.id) return null
-  const material: MaterialItem = { ...blankMaterial(), title: file.name, body: text ?? '', file: kept }
+  const material: MaterialItem = { ...blankMaterial(), title: file.name, body: read.text, file: { ...kept, ...read.facts } }
   seam.apply(addMaterial(cur, material))
   return material.id
 }
@@ -141,8 +148,7 @@ export async function replaceFile(seam: MaterialFileSeam, id: string, file: File
   const doc = seam.current()
   if (!doc?.materials?.some((material) => material.id === id && material.file)) return
   if (tooLarge(seam, seam.sharedProjectId(doc.id), file)) return
-  const { readMaterialText } = await import('@/shared/fileImports')
-  const text = (await readMaterialText(file)) ?? ''
+  const { text, facts } = await readFile(file)
   const kept = await keepFile(seam, doc, file)
   const cur = seam.current()
   const materials = cur?.materials ?? []
@@ -159,8 +165,51 @@ export async function replaceFile(seam: MaterialFileSeam, id: string, file: File
   const withOlder: StudioDocument = { ...cur, materials: [...materials.slice(0, at + 1), older, ...materials.slice(at + 1)] }
   // A name the writer never changed is the file's, so it follows the file.
   const title = old.title === old.file.name ? { title: file.name } : {}
-  const next = updateMaterialPure(withOlder, id, { ...title, body: text, file: kept })
+  const next = updateMaterialPure(withOlder, id, { ...title, body: text, file: { ...kept, ...facts } })
   seam.commitBody(cur, { ...next, updatedAt: new Date().toISOString() }, id, text)
+}
+
+/** What the studio reads of a file as it comes in: its text, where it has a reader for its kind, and what
+ *  else the file says of itself: where its rows are in the text, or how long it is. */
+async function readFile(file: File): Promise<{ text: string; facts: Pick<MaterialFile, 'table' | 'seconds'> }> {
+  if (isTableFile(file)) {
+    const { readTable } = await import('@/shared/tableFile')
+    const read = await readTable(file, new Uint8Array(await file.arrayBuffer()))
+    // One that cannot be read is kept all the same, and its page says why (`KeptTable.tsx`).
+    return 'text' in read ? { text: read.text, facts: { table: 0 } } : { text: '', facts: {} }
+  }
+  if (recordingType(file)) {
+    const { recordingLength } = await import('@/shared/recordingLength')
+    const seconds = await recordingLength(file, recordingType(file)!)
+    return { text: '', facts: seconds === null ? {} : { seconds } }
+  }
+  const { readMaterialText } = await import('@/shared/fileImports')
+  return { text: (await readMaterialText(file)) ?? '', facts: {} }
+}
+
+/** A recording to play: its bytes, or, where only the server has them, its address there and a way to have it
+ *  whole. `null` when neither can be had. */
+export type Sound = { bytes: ArrayBuffer } | { address: string; whole: () => Promise<ArrayBuffer | null> } | null
+
+/** Material `id`'s recording. One this device does not hold is played from the server as it comes (C9-3). */
+export async function soundOf(seam: MaterialFileSeam, id: string): Promise<Sound> {
+  const found = fileOf(seam, id)
+  if (!found) return null
+  const kept = await seam.store.get(found.file.key).catch(() => null)
+  if (kept) return { bytes: kept.bytes }
+  const sharedId = seam.sharedProjectId(found.doc.id)
+  if (!sharedId) return null
+  const { materialFileAddress } = await import('@/features/sharing/sharingClient')
+  return { address: materialFileAddress(sharedId, found.file.key), whole: async () => (await fileBytes(seam, found.doc, found.file))?.bytes ?? null }
+}
+
+/** Material `id`'s spreadsheet, read again from its file: its rows as text, or why there are none. */
+export async function tableOf(seam: MaterialFileSeam, id: string): Promise<TableRead | { problem: 'missing' }> {
+  const found = fileOf(seam, id)
+  const kept = found && (await fileBytes(seam, found.doc, found.file))
+  if (!found || !kept) return { problem: 'missing' }
+  const { readTable } = await import('@/shared/tableFile')
+  return readTable(found.file, new Uint8Array(kept.bytes))
 }
 
 /** The file material `id` keeps, and the document it is in, open now. */

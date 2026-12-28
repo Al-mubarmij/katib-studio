@@ -60,8 +60,6 @@ import {
   type RefObject,
 } from 'react'
 import {
-  graphemeBoundaries,
-  hasGraphemeBoundary,
   isolateAuto,
   sourcesOf,
   type MarkedPassage,
@@ -82,6 +80,7 @@ import {
   OpenInFullIcon,
 } from '@/shared/icons'
 import { chooseFile } from '@/shared/chooseFile'
+import { isTableFile, recordingType } from '@/shared/clientFile'
 import { useKebabMenu, withoutOrphanSeparators } from '@/shared/overflowCollapse'
 import { Tooltip } from '@/shared/Tooltip'
 import { useWrites } from '@/shared/projectLimit'
@@ -92,12 +91,13 @@ import type { MenuBarItem } from '../MenuBar'
 import type { DraggedSource } from '../sourceDrag'
 import { useType } from '../typeParts'
 import { FactsDot } from '@/shared/FactsDot'
+import { graphemeSafe, linkedInPage, useLinkPress, withFound } from './drawnWords'
 import { withEveryPage, type PageOf } from './everyPage'
 import { fileFacts } from './fileFacts'
 import { InsertPassageButton } from './InsertPassageButton'
 import { materialName } from './materialName'
 import { plainTextOf, selectInPage, selectionIn } from './pageText'
-import type ProofTextPart from './ProofText'
+import { useWordsPart } from './wordsPart'
 import { webAddressHref } from './webAddress'
 import './materials.css'
 
@@ -106,6 +106,9 @@ export { materialName }
 /** The acts on words selected in the source and the band a waiting link takes them in:
  *  fetched the first time either shows (`actsOnWords.tsx`, ADR 0129's budget). */
 const SelectionActs = lazy(() => import('./actsOnWords').then((m) => ({ default: m.SelectionActs })))
+/** A spreadsheet's rows, and a recording's controls (ADR 0259 point 4), each fetched with the first of them. */
+const MaterialTable = lazy(() => import('./MaterialTable'))
+const RecordingPlayer = lazy(() => import('./RecordingPlayer'))
 const LinkingBanner = lazy(() => import('./actsOnWords').then((m) => ({ default: m.LinkingBanner })))
 /** What the editor page hands a material's page on a phone (ADR 0247 P2G). */
 export interface PhoneMaterialSeam {
@@ -210,96 +213,35 @@ export interface MaterialFileActs {
   replace: (materialId: string, file: File) => void
 }
 
-/** A selection the anchors can hold: words, cut at grapheme boundaries at both ends. */
-function graphemeSafe(body: string, selection: PageSelection | null): PageSelection | null {
-  if (!selection || selection.end <= selection.start) return null
-  const boundaries = graphemeBoundaries(body)
-  return hasGraphemeBoundary(boundaries, selection.start) && hasGraphemeBoundary(boundaries, selection.end)
-    ? selection
-    : null
-}
-
 /**
  * Whether the writer can change a material's text. A material that keeps the file it was
  * made from is kept as received: its text is what the studio read from the file, and
- * changing it would part the two (ADR 0244 §1 and §3). Every other material's text is the
- * writer's own, but for a count written out: it is the proof of a sentence, as it stood on
+ * changing it would part the two (ADR 0244 §1 and §3). A recording's is the exception: the
+ * studio reads no words from it, so its transcript is the writer's (ADR 0259 point 4). Every
+ * other material's text is the writer's own, but for a count written out: it is the proof of a sentence, as it stood on
  * its day (ADR 0261).
  */
-export const materialEditable = (material: MaterialItem): boolean => !material.file && !material.proof
+export const materialEditable = (material: MaterialItem): boolean => (!material.file || recordingType(material.file) !== null) && !material.proof
+
+/** Where a recording's words are typed or pasted: the studio reads none from it. */
+const TRANSCRIPT = 'Transcript'
 
 /* ---- the body: a page read, or edited as an act ------------------------------- */
 
 const NO_LINKS: readonly MaterialPassageLink[] = []
 
-/** The links whose source end still holds words in this text, in the text's order. */
-function linkedInPage(links: readonly MaterialPassageLink[], length: number): MaterialPassageLink[] {
-  return links
-    .filter((link) => link.material.state === 'attached' && link.material.end <= length && link.material.end > link.material.start)
-    .sort((a, b) => a.material.start - b.material.start)
+/** A recording's controls, where the material is one: a line at the desk, the foot of a phone's screen or sheet. */
+export function MaterialPlayer({ material, place }: { material: MaterialItem; place: 'line' | 'foot' | 'sheet' }) {
+  if (!material.file || recordingType(material.file) === null) return null
+  return (
+    // Its room is held, so the words under it stay where they are when it comes.
+    <Suspense fallback={place === 'line' ? <div className="mr-player" aria-hidden="true" /> : null}>
+      <RecordingPlayer key={material.file.key} material={material} place={place} />
+    </Suspense>
+  )
 }
 
-/**
- * The text from `from` to `to`, its linked words underlined, each run carrying its link's
- * id. Where two links share words the first holds them: one underline says the words are
- * linked, and the Sources sheet lists every link.
- */
-function withLinks(body: string, from: number, to: number, links: readonly MaterialPassageLink[]): ReactNode {
-  const parts: ReactNode[] = []
-  let at = from
-  for (const link of links) {
-    const start = Math.max(link.material.start, at)
-    const end = Math.min(link.material.end, to)
-    if (end <= start) continue
-    if (start > at) parts.push(body.slice(at, start))
-    parts.push(
-      <span key={`${link.id}-${start}`} className="pc-source-passage" data-link-id={link.id}>
-        {body.slice(start, end)}
-      </span>,
-    )
-    at = end
-  }
-  if (at < to) parts.push(body.slice(at, to))
-  return parts.length === 1 && typeof parts[0] === 'string' ? parts[0] : parts
-}
-
-let drawnProof: typeof ProofTextPart | null = null
-/** How a count is drawn, once it is here; a page of any other text never asks for it. */
-function useProofText(proof: string | undefined): typeof ProofTextPart | null {
-  const [Proof, setProof] = useState(() => drawnProof)
-  useEffect(() => {
-    if (!proof || drawnProof) return
-    let here = true
-    void import('./ProofText').then(
-      (part) => {
-        drawnProof = part.default
-        if (here) setProof(() => part.default)
-      },
-      () => {},
-    )
-    return () => {
-      here = false
-    }
-  }, [proof])
-  return proof ? Proof : null
-}
-
-export function MaterialPage({
-  material,
-  idPrefix,
-  editing,
-  onEdit,
-  onSelectionChange,
-  reveal,
-  focusToken,
-  onDismissWords,
-  onSelecting,
-  onEndEditing,
-  links = NO_LINKS,
-  onOpenLink,
-  onDragWords,
-  phone = false,
-}: {
+export interface MaterialPageProps {
   /** The words in hand were lifted; null where an anchor cannot hold them. */
   onDragWords?: (words: { start: number; end: number; text: string } | null) => void
   /**
@@ -308,6 +250,9 @@ export function MaterialPage({
    * and its handles, the system's own selection.
    */
   phone?: boolean
+  /** On a phone, the row of a table that is open, by its number, and the way to open one or go back to the list. */
+  row?: number | null
+  onRow?: (row: number | null) => void
   /**
    * The links taken from this source (ADR 0020): their source ends are underlined in the
    * text as their script ends are in the writing (`marks.css`'s `.pc-source-passage`), and
@@ -331,9 +276,42 @@ export function MaterialPage({
   onSelecting: (held: boolean) => void
   /** The edit ends: a click away, Escape, or text pasted into an empty material. */
   onEndEditing: () => void
-}) {
+  /** A press on an empty recording's own line begins its transcript. */
+  onStartEditing: () => void
+}
+
+/** A material's text where it is read: a table's rows, or its words. */
+export function MaterialPage(props: MaterialPageProps) {
+  const { file } = props.material
+  if (file && isTableFile(file))
+    return (
+      <Suspense fallback={null}>
+        <MaterialTable {...props} />
+      </Suspense>
+    )
+  return <WordsPage {...props} />
+}
+
+function WordsPage({
+  material,
+  idPrefix,
+  editing,
+  onEdit,
+  onSelectionChange,
+  reveal,
+  focusToken,
+  onDismissWords,
+  onSelecting,
+  onEndEditing,
+  onStartEditing,
+  links = NO_LINKS,
+  onOpenLink,
+  onDragWords,
+  phone = false,
+}: MaterialPageProps) {
   const Own = useType()?.parts.Material
-  const Proof = useProofText(material.proof)
+  const edits = useWrites()
+  const Drawn = useWordsPart(material)
   const readRef = useRef<HTMLDivElement>(null)
   const editRef = useRef<HTMLDivElement>(null)
   /** The text this page last saved, so an undo from outside is told from the writer's own typing. */
@@ -403,25 +381,8 @@ export function MaterialPage({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focusToken])
 
-  // A linked passage leads to its other end: a plain tap on a phone (a finger held on the
-  // words selects them instead, and no click follows), ⌘-click or Ctrl+click at the desk,
-  // where a plain click puts the caret, as in the writing (ADR 0139).
   const drawnLinks = useMemo(() => linkedInPage(links, body.length), [links, body.length])
-  useEffect(() => {
-    const root = readRef.current
-    if (!root || editing || !onOpenLink || drawnLinks.length === 0) return
-    const onClick = (event: MouseEvent) => {
-      const words = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-link-id]') : null
-      if (!words || !root.contains(words)) return
-      if (phone ? root.ownerDocument.getSelection()?.isCollapsed === false : !(event.metaKey || event.ctrlKey)) return
-      const link = drawnLinks.find((each) => each.id === words.dataset.linkId)
-      if (!link) return
-      event.preventDefault()
-      onOpenLink(link)
-    }
-    root.addEventListener('click', onClick)
-    return () => root.removeEventListener('click', onClick)
-  }, [editing, phone, drawnLinks, onOpenLink, restored])
+  useLinkPress(readRef, drawnLinks, onOpenLink, phone, editing ? 'edit' : restored)
 
   // Showing words: the page scrolls them into view and selects them, so the acts on the
   // words in hand act on these (Zotero's "Show on Page").
@@ -433,7 +394,7 @@ export function MaterialPage({
     onSelectionChange(graphemeSafe(body, reveal))
     root.querySelector('.mr-page__found')?.scrollIntoView({ block: 'center' })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [reveal, Proof])
+  }, [reveal, Drawn])
 
   if (editing)
     return (
@@ -444,7 +405,7 @@ export function MaterialPage({
         role="textbox"
         aria-multiline="true"
         aria-label={`${materialName(material)} — the source’s text`}
-        aria-placeholder="Paste the research document here."
+        aria-placeholder={material.file ? TRANSCRIPT : 'Paste the research document here.'}
         tabIndex={0}
         contentEditable="plaintext-only"
         className="w-prose mr-page mr-page--editing"
@@ -481,25 +442,18 @@ export function MaterialPage({
         ))}
       </p>
       {Own ? <Own material={material} phone={phone} /> : null}
+      {materialEditable(material) && edits.limit === null ? (
+        <button type="button" className="mr-page__transcript" onClick={onStartEditing}>
+          {TRANSCRIPT}
+        </button>
+      ) : null}
       </>
     )
   if (body === '') return <p className="w-empty mr-page__empty">Paste the research document here.</p>
 
   const found = reveal && reveal.end <= body.length && reveal.end > reveal.start ? reveal : null
-  const between = (from: number, to: number) => {
-    const start = Math.max(from, found?.start ?? to)
-    const end = Math.min(to, found?.end ?? from)
-    return start < end ? (
-      <>
-        {withLinks(body, from, start, drawnLinks)}
-        <mark className="mr-page__found">{withLinks(body, start, end, drawnLinks)}</mark>
-        {withLinks(body, end, to, drawnLinks)}
-      </>
-    ) : (
-      withLinks(body, from, to, drawnLinks)
-    )
-  }
-  const words = Proof ? <Proof material={material} words={between} /> : between(0, body.length)
+  const between = (from: number, to: number) => withFound(body, from, to, drawnLinks, found)
+  const words = Drawn ? <Drawn material={material} words={between} /> : between(0, body.length)
   if (phone)
     return (
       <div key="read" ref={readRef} id={`${idPrefix}-body`} className="w-prose mr-page" {...autoDir(body)}>
@@ -1034,7 +988,7 @@ function menuRows({
 export function useReaderState(material: MaterialItem, reveal: PageReveal | null | undefined) {
   const editable = materialEditable(material)
   // A new material with nothing in it yet opens ready for its text.
-  const [asked, setEditing] = useState(() => editable && material.body === '')
+  const [asked, setEditing] = useState(() => editable && !material.file && material.body === '')
   const editing = useWrites().limit === null && asked
   const [selection, setSelection] = useState<PageSelection | null>(null)
   /** A selection being dragged out in the read page: its acts wait for the release. */
@@ -1109,6 +1063,7 @@ function MaterialBody({
   return (
     <>
       <MaterialAddress material={material} idPrefix={idPrefix} onEdit={onEdit} onRemove={reader.onRemove} />
+      <MaterialPlayer material={material} place="line" />
       <MaterialPage
         material={material}
         idPrefix={idPrefix}
@@ -1120,6 +1075,7 @@ function MaterialBody({
         onDismissWords={state.dismissWords}
         onSelecting={state.setSelecting}
         onEndEditing={() => state.setEditing(false)}
+        onStartEditing={() => state.setEditing(true)}
         links={passageLinks}
         onOpenLink={reader.onJumpPassage}
         onDragWords={onDragSource && ((words) => onDragSource({ materialId: material.id, words, onLanded: state.dismissWords }))}

@@ -1,0 +1,127 @@
+/* A SPREADSHEET ON A PHONE (`PhoneTable.tsx`; ADR 0259 point 4): the list of its rows, and one row whole. */
+.phone-table {
+  outline: none;
+  font-family: var(--w-font-ui);
+}
+/* The list runs edge to edge, out of the page's own gutter. */
+.phone-material__page:has(> .phone-table) {
+  padding: 0 0 var(--w-space-6);
+}
+.phone-material-beside .phone-table {
+  margin-inline: calc(-1 * var(--w-gutter-phone));
+}
+.phone-table__bar {
+  position: sticky;
+  inset-block-start: var(--phone-table-top, 0);
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--w-space-2);
+  min-block-size: var(--w-space-12);
+  padding-inline: var(--w-gutter-phone);
+  background-color: var(--phone-table-ground, var(--w-surface-card));
+  border-block-end: 1px solid var(--w-line-hairline);
+}
+.phone-material-beside .phone-table {
+  --phone-table-ground: var(--w-surface-overlay);
+}
+.phone-table__filter,
+.phone-table__step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: var(--w-space-12);
+  min-block-size: var(--w-space-12);
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  line-height: inherit;
+  font-size: var(--w-text-body);
+  color: var(--w-accent-nile);
+  cursor: pointer;
+}
+.phone-table__step[aria-disabled='true'] {
+  color: var(--w-ink-faint);
+}
+.phone-table__filter:active,
+.phone-table__step:active {
+  transform: translateY(var(--w-press-shift));
+}
+.phone-table__filter:focus-visible,
+.phone-table__step:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: -2px;
+}
+.phone-table__count {
+  flex: 1;
+  font-size: var(--w-text-body-sm);
+  color: var(--w-ink-secondary);
+}
+.phone-table__filter + .phone-table__count {
+  text-align: end;
+}
+.phone-table__above {
+  margin: 0;
+  padding: var(--w-space-2) var(--w-gutter-phone) 0;
+  font-size: var(--w-text-body-sm);
+  color: var(--w-ink-secondary);
+}
+.w-prose.phone-table__before {
+  padding: var(--w-space-3) var(--w-gutter-phone);
+}
+.phone-table__sheet {
+  display: block;
+  margin: var(--w-space-2) var(--w-gutter-phone);
+}
+.phone-table__row .phone-item__line2 {
+  text-align: start;
+}
+/* A row's words take two lines, then are cut; the row opens them whole. */
+.phone-table__row .phone-item__main {
+  align-items: flex-start;
+  padding-block: var(--w-space-3);
+}
+.phone-table__words.phone-item__line1 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  white-space: normal;
+}
+.phone-table__more {
+  list-style: none;
+  block-size: 1px;
+}
+.phone-table__fields {
+  margin: 0;
+  padding: var(--w-space-3) var(--w-gutter-phone) var(--w-space-6);
+}
+.phone-table__fields > div + div {
+  margin-block-start: var(--w-space-4);
+}
+.phone-table__fields dt {
+  font-size: var(--w-text-meta);
+  line-height: 18px;
+  color: var(--w-ink-secondary);
+}
+.phone-table__fields dd {
+  margin: 0;
+  font-family: var(--w-font-reading);
+  font-size: var(--w-text-body);
+  line-height: 1.5;
+  text-align: start;
+  overflow-wrap: anywhere;
+  color: var(--w-ink-primary);
+}
+.phone-table__fields dd:lang(ar) {
+  line-height: 1.8;
+}
+.phone-table__fields[dir='rtl'] dd[data-figure] {
+  text-align: right;
+}
+.phone-table__find {
+  display: flex;
+  margin: 0 var(--w-gutter-phone) var(--w-space-3);
+}

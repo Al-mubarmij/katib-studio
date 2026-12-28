@@ -5789,6 +5789,7 @@ export function StudioProvider({
         setNotice(errorNotice(isQuotaExceededError(err) ? quotaExceededMessage('this change') : 'Sorry, your changes could not be saved.')),
       apply: (next) => applyEdit(() => next),
       commitBody: (...args) => materialsRef.current?.commitBody(...args),
+      keepOfFile: (...args) => materialsRef.current?.keepOfFile(...args),
     }),
     [applyEdit, live, materialFiles, wholePage],
   )

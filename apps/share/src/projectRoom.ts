@@ -218,8 +218,18 @@ export interface MaterialFileBucket {
   has(key: string): Promise<boolean>
   put(key: string, bytes: ArrayBuffer, contentType: string): Promise<void>
   get(key: string): Promise<{ bytes: ArrayBuffer; contentType: string } | null>
+  /** The bytes from `from` to `to`, both counted, of those there are (C9-3: a recording is played
+   *  as it comes); `size` is the whole file's. */
+  part(key: string, from: number, to: number): Promise<FilePart | null>
   list(prefix: string, cursor: string | null): Promise<{ keys: string[]; cursor: string | null }>
   delete(keys: readonly string[]): Promise<void>
+}
+
+/** Some of a kept file's bytes, and how many it has in all. */
+export interface FilePart {
+  bytes: ArrayBuffer
+  contentType: string
+  size: number
 }
 
 /** Every object under `prefix` gone, a page of keys at a time (R2's own list and delete). */
@@ -1713,6 +1723,12 @@ export class ProjectRoomCore {
   async getFile(key: string): Promise<{ bytes: ArrayBuffer; contentType: string } | null> {
     if (this.store.meta('project_id') === null || this.isDeletedFile(key)) return null
     return this.deps.files.get(this.storedFileKey(key))
+  }
+
+  /** Some of it, for a player that asks for the part it plays next (C9-3); `null` as above. */
+  async getFilePart(key: string, from: number, to: number): Promise<FilePart | null> {
+    if (this.store.meta('project_id') === null || this.isDeletedFile(key)) return null
+    return this.deps.files.part(this.storedFileKey(key), from, to)
   }
 
   private isDeletedFile(key: string): boolean {

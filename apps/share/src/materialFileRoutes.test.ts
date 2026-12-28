@@ -14,7 +14,7 @@ import { handleAccountRequest } from './accountRoutes'
 import { buildAuth, sessionReader } from './auth'
 import { RecordingEmailSender } from './email'
 import { handleRoomDeleteRequest } from './deletedMaterialRoutes'
-import { handleRoomFileRequest } from './materialFileRoutes'
+import { handleRoomFileRequest, PART_BYTES } from './materialFileRoutes'
 import { LIMITS_ON_USE } from './limits'
 import { readProjectAccess, readProjectSeed } from './projectRoom'
 import { handleProjectRequest, PROJECT_CREATE_URL, PROJECT_HEADERS, type ProjectRouteDeps, type ProjectRoomNamespace } from './projectRoutes'
@@ -172,12 +172,13 @@ async function build() {
 
   /** A raw GET, the file's bytes back with their content type: `fetchMaterialFile`'s own read,
    *  never JSON. */
-  async function getBytes(path: string, as?: Person) {
+  async function getBytes(path: string, as?: Person, range?: string) {
     const headers = new Headers({ Origin: STUDIO })
+    if (range) headers.set('Range', range)
     if (as) headers.set('Cookie', as.cookie)
     const url = new URL(`${SERVER}${path}`)
     const response = (await handleProjectRequest(new Request(url, { method: 'GET', headers }), url, deps))!
-    return { status: response.status, headers: response.headers, bytes: response.status === 200 ? new Uint8Array(await response.arrayBuffer()) : null }
+    return { status: response.status, headers: response.headers, bytes: response.status === 200 || response.status === 206 ? new Uint8Array(await response.arrayBuffer()) : null }
   }
 
   /** The owner shares a project and invites an editor, a commenter and a viewer. */
@@ -222,6 +223,39 @@ describe.skipIf(!DatabaseSync)("a material's kept file, over the routes (MB-3)",
       expect(back.headers.get('Content-Type')).toBe('image/png')
       expect(back.bytes).toEqual(bytes)
     }
+  })
+
+  it('answers the part a player asks for, a megabyte at most, to whoever could read it whole and to nobody else (C9-3)', async () => {
+    const { putBytes, getBytes, signIn, shared } = await build()
+    const { ed, view, files } = await shared()
+    const bytes = Uint8Array.from({ length: PART_BYTES + 5000 }, (_, at) => at % 251)
+    expect((await putBytes(`${files}/f-call`, ed, bytes, 'audio/mp4')).status).toBe(200)
+    const size = bytes.length
+    const cases: [range: string, from: number, to: number][] = [
+      ['bytes=0-1', 0, 1],
+      ['bytes=0-', 0, PART_BYTES - 1],
+      [`bytes=${PART_BYTES}-`, PART_BYTES, size - 1],
+      [`bytes=7-${size * 2}`, 7, PART_BYTES + 6],
+    ]
+    for (const [range, from, to] of cases) {
+      const part = await getBytes(`${files}/f-call`, view, range)
+      expect(part.status, range).toBe(206)
+      expect(part.headers.get('Content-Range'), range).toBe(`bytes ${from}-${to}/${size}`)
+      expect(part.headers.get('Content-Type'), range).toBe('audio/mp4')
+      expect(part.headers.get('Content-Security-Policy'), range).toBe("default-src 'none'; sandbox")
+      expect(part.headers.get('Access-Control-Allow-Credentials'), range).toBe('true')
+      expect(part.bytes, range).toEqual(bytes.slice(from, to + 1))
+    }
+    const past = await getBytes(`${files}/f-call`, view, `bytes=${size}-`)
+    expect([past.status, past.headers.get('Content-Range')]).toEqual([416, `bytes */${size}`])
+    // Any other form of the header is answered with the whole file, which says it can be asked in parts.
+    for (const other of ['bytes=-100', 'bytes=0-1,5-6', 'bytes=9-2', 'items=0-1']) {
+      const whole = await getBytes(`${files}/f-call`, view, other)
+      expect([whole.status, whole.bytes?.length, whole.headers.get('Accept-Ranges')], other).toEqual([200, size, 'bytes'])
+    }
+    expect((await getBytes(`${files}/f-call`, await signIn('stranger'), 'bytes=0-1')).status).toBe(403)
+    expect((await getBytes(`${files}/f-call`, undefined, 'bytes=0-1')).status).toBe(401)
+    expect((await getBytes(`${files}/none`, view, 'bytes=0-1')).status).toBe(404)
   })
 
   it("a file is read only through its own project: the same key in another project finds nothing", async () => {

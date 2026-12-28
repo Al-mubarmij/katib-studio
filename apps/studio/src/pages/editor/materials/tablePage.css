@@ -1,0 +1,266 @@
+/* A SPREADSHEET ON ITS OWN PAGE (`TablePage.tsx`; ADR 0259 point 4, drawing 01).
+ *
+ * ONE SCROLL (ADR 0244 §4): the page the table stands on scrolls both ways, and the table is as long and as
+ * wide as its rows and columns are. The headings stay at the top of it (Numbers' header rows), under the line
+ * with the columns' pop-ups. Everything that is not the table keeps the window's own width and stays where it
+ * is as the table goes sideways: the page is a grid of one column as wide as the table, and each other part a
+ * sticky box in it. */
+.mr-view:has(> .mr-table),
+.mr-pane__body:has(> .mr-table) {
+  display: grid;
+  grid-template-columns: auto;
+  align-content: start;
+  container-type: inline-size;
+  padding: 0 0 var(--w-space-8);
+  /* A row the keyboard comes to stops under the headings, not behind them. */
+  scroll-padding-block-start: 88px;
+}
+.mr-view:has(> .mr-table) > :not(.mr-table, .mr-selection-acts),
+.mr-pane__body:has(> .mr-table) > :not(.mr-table, .mr-selection-acts) {
+  position: sticky;
+  inset-inline: 0;
+  box-sizing: border-box;
+  inline-size: 100cqi;
+  margin-inline: 0;
+  padding-inline: var(--mr-table-gutter);
+}
+/* A table whose columns run from the right is come to at its right, and the studio's own words keep their way. */
+:is(.mr-view, .mr-pane__body):has(> .mr-table .mr-table__grid[dir='rtl']) {
+  direction: rtl;
+}
+:is(.mr-view, .mr-pane__body):has(> .mr-table .mr-table__grid[dir='rtl']) > :not([dir], .mr-table) {
+  direction: ltr;
+}
+.mr-view:has(> .mr-table) {
+  --mr-table-gutter: var(--w-space-8);
+}
+.mr-pane__body:has(> .mr-table) {
+  --mr-table-gutter: var(--w-space-4);
+}
+.mr-view:has(> .mr-table) > .mr-view__head {
+  margin-block-start: var(--w-space-8);
+}
+.mr-view > .mr-table,
+.mr-pane__body > .mr-table {
+  inline-size: 100%;
+  /* The columns' own room, in the letters they are set in. */
+  min-inline-size: calc(var(--mr-table-room) + 2 * var(--mr-table-gutter));
+  margin: 0;
+  outline: none;
+  font-family: var(--w-font-ui);
+  font-size: var(--w-text-body-sm);
+}
+.mr-table > :is(.mr-table__bar, .mr-table__before, .mr-table__above) {
+  position: sticky;
+  inset-inline: 0;
+  box-sizing: border-box;
+  inline-size: 100cqi;
+  padding-inline: var(--mr-table-gutter);
+}
+.mr-table__above {
+  margin: 0;
+  padding-block-end: var(--w-space-2);
+}
+.w-prose.mr-table__before {
+  padding-block: var(--w-space-4);
+}
+/* Far along the table there is no page to its side for the acts' width to be worked out from. */
+.mr-table ~ .mr-selection-acts {
+  inline-size: max-content;
+  max-inline-size: calc(100cqi - 2 * 20px);
+}
+
+/* The columns' pop-ups and the count, on one line that stays: a table of many columns runs under the count,
+   which holds its place. */
+.mr-table > .mr-table__bar {
+  inset-block-start: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: var(--w-space-2);
+  min-block-size: 48px;
+  background-color: var(--mr-table-ground, var(--w-surface-page));
+}
+.mr-pane .mr-table {
+  --mr-table-ground: var(--w-surface-panel, var(--w-surface-page));
+}
+.mr-table__columns {
+  display: flex;
+  gap: var(--w-space-2);
+  min-inline-size: 0;
+  /* Room for a button's focus ring, which a scroll box would cut. */
+  padding: 3px;
+  margin: -3px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.mr-table__columns::-webkit-scrollbar {
+  display: none;
+}
+.mr-table__column {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--w-space-2);
+  max-inline-size: 16rem;
+}
+.mr-table__column.is-kept {
+  border-color: var(--w-accent-nile);
+}
+.mr-table__column-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mr-table__count {
+  flex: none;
+  white-space: nowrap;
+}
+
+.mr-table__grid {
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
+  inline-size: 100%;
+  padding-inline: var(--mr-table-gutter);
+  line-height: 1.5;
+}
+/* Rows drawn as they come near set the scroll themselves (`Rows`). */
+.mr-table__grid tbody {
+  overflow-anchor: none;
+}
+.mr-table__grid th {
+  position: sticky;
+  inset-block-start: 48px;
+  z-index: 2;
+  padding: 0;
+  text-align: start;
+  vertical-align: bottom;
+  background-color: var(--mr-table-ground, var(--w-surface-page));
+  border-block-end: 1px solid var(--w-line-hairline);
+}
+.mr-table__sort {
+  display: flex;
+  align-items: center;
+  gap: var(--w-space-1);
+  inline-size: 100%;
+  min-block-size: 36px;
+  padding: var(--w-space-1) var(--w-space-2);
+  border: 0;
+  background: none;
+  font-family: inherit;
+  line-height: inherit;
+  font-size: var(--w-text-meta);
+  font-weight: var(--w-weight-semibold);
+  text-align: start;
+  color: var(--w-ink-secondary);
+  cursor: pointer;
+}
+.mr-table__sort > span {
+  overflow-wrap: anywhere;
+}
+.mr-table__sort > svg {
+  flex: none;
+}
+.mr-table__sort:hover {
+  color: var(--w-ink-primary);
+}
+.mr-table__sort:active {
+  transform: translateY(var(--w-press-shift));
+}
+.mr-table__grid td {
+  padding: var(--w-space-2);
+  vertical-align: top;
+  text-align: start;
+  overflow-wrap: break-word;
+  color: var(--w-ink-primary);
+  border-block-end: 1px solid var(--w-line-hairline);
+  cursor: text;
+}
+/* A figure reads left to right and stands at its column's side. */
+.mr-table__grid[dir='rtl'] td[data-figure] {
+  text-align: right;
+}
+.mr-table__grid td:lang(ar) {
+  line-height: 1.7;
+}
+/* The row in hand: the accent at its start edge, as the row of the tree that is open has. */
+.mr-table__row:is(:focus-within, :has(.mr-page__found)) td {
+  background-color: var(--w-surface-sunken);
+}
+.mr-table__row:is(:focus-within, :has(.mr-page__found)) td:first-child {
+  box-shadow: inset 2px 0 0 0 var(--w-accent-nile);
+}
+.mr-table__grid[dir='rtl'] .mr-table__row:is(:focus-within, :has(.mr-page__found)) td:first-child {
+  box-shadow: inset -2px 0 0 0 var(--w-accent-nile);
+}
+.mr-table__grid td:focus,
+.mr-table__sort:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: -2px;
+}
+.mr-table__grid td:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* ---- the values of one column (`ColumnValues.tsx`) ---- */
+.mr-values.ed-menu-drop {
+  inline-size: 17rem;
+  max-block-size: min(var(--fm-max-block, 100vh), 26rem);
+  overflow: hidden;
+}
+.mr-values__find {
+  flex: none;
+  margin: var(--w-space-1) var(--w-space-2) var(--w-space-2);
+}
+.mr-values:focus {
+  outline: none;
+}
+.mr-values__list {
+  flex: 1;
+  min-block-size: 0;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mr-values__value {
+  display: flex;
+  align-items: center;
+  gap: var(--w-space-2);
+  min-block-size: 32px;
+  padding-inline: var(--w-space-3);
+  font-size: var(--w-text-body-sm);
+  cursor: pointer;
+}
+.mr-values__value:hover {
+  background-color: var(--w-surface-sunken);
+}
+.mr-values__value > input {
+  flex: none;
+}
+.mr-values__text {
+  flex: 1;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mr-values__clear {
+  flex: none;
+  align-self: flex-start;
+  margin: var(--w-space-2) var(--w-space-3) var(--w-space-1);
+}
+@media (pointer: coarse) {
+  .mr-values__value {
+    min-block-size: var(--w-touch-target);
+  }
+}
+.mr-page__unread {
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-3);
+}
+.mr-page__unread > .w-note {
+  margin: 0;
+}

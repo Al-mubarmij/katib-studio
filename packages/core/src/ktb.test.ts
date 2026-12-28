@@ -1449,6 +1449,21 @@ describe("a material's kept file survives a .ktb round-trip (ADR 0244 §1)", () 
     expect(parsed.materialFiles).toEqual({ 'file-1': { type: 'application/pdf', data: 'JVBE' } })
   })
 
+  it('carries where a spreadsheet’s rows begin in the text, and how long a recording is (ADR 0259 point 4)', () => {
+    const { doc, bundle } = kept()
+    const [table, call] = [{ ...file, name: 'reviews.csv', table: 12 }, { ...file, name: 'call.m4a', key: 'file-2', seconds: 1507.2 }]
+    doc.materials = [{ id: 't', title: 'Reviews', sources: [], body: 'From Lina.\n\nStars\tReview', file: table }, { id: 'c', title: 'Call', sources: [], body: '', file: call }]
+    const version = makeVersion(doc, NOW)
+    const parsed = parseKtb(serializeKtb({ ...bundle, versions: { [doc.id]: [version] } }))
+    expect(parsed.documents[0]?.materials?.map((one) => one.file)).toEqual([table, call])
+    expect(parsed.versions[doc.id]?.[0]?.snapshot.materials?.map((one) => one.file)).toEqual([table, call])
+    for (const [field, wrong] of [['table', -1], ['table', 1.5], ['seconds', -1], ['seconds', '4:12']] as const) {
+      const broken = structuredClone(version)
+      broken.snapshot.materials![0]!.file = { ...table, [field]: wrong } as MaterialItem['file']
+      expect(() => parseKtb(serializeKtb({ ...bundle, versions: { [doc.id]: [broken] } })), `${field} ${wrong}`).toThrow(new RegExp(`file\\.${field}`))
+    }
+  })
+
   it('carries the web address a material keeps as a link, in the document and through a History version (ADR 0244 §2)', () => {
     const doc = createDocument(FORMAT, { now: NOW, id: 'page' })
     doc.materials = [{ id: 'm-link', title: 'The report online', sources: [], body: '', address: 'https://www.iaea.org' }]

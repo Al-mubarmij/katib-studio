@@ -11,28 +11,13 @@ import { readBroughtList } from '@katib/core/broughtList'
 import { addToPile, countedOf, PILE_LIMIT, pilesOf, type Pile } from '@katib/core/count'
 import { infoNotice } from '@/features/session/notice'
 import { useStudio } from '@/features/session/StudioProvider'
+import { bytesAsWords } from '@/shared/bytesAsWords'
 import { countWords } from './countWords'
 
 /** The kinds of file a list comes in. */
 export const LIST_FILES = '.txt,.csv,.tsv,.xml,.rss,.atom,.md,text/plain,text/csv,text/tab-separated-values,application/rss+xml,application/xml,text/xml'
 /** The largest file a list is read from: far more than a pile holds, and quick on a small phone. */
 const FILE_MB = 2
-
-/**
- * A file's words. Excel saves an Arabic table in the computer's own code page as often as in UTF-8, so
- * what is not UTF-8 is read as that. A picture or a program's own file has no words, and is null.
- */
-export function wordsIn(bytes: Uint8Array): string | null {
-  const wide = bytes[0] === 0xff && bytes[1] === 0xfe ? 'utf-16le' : bytes[0] === 0xfe && bytes[1] === 0xff ? 'utf-16be' : null
-  let text: string
-  try {
-    text = new TextDecoder(wide ?? 'utf-8', { fatal: true }).decode(bytes)
-  } catch {
-    text = new TextDecoder('windows-1256').decode(bytes)
-  }
-  // eslint-disable-next-line no-control-regex -- these are the marks of a file that is not text
-  return /[\u0000-\u0008\u000E-\u001A]/.test(text) ? null : text
-}
 
 export function useCount() {
   const { activeDocument, activeProject, projectLanguage, changeDocument, showNotice } = useStudio()
@@ -60,7 +45,7 @@ export function useCount() {
     if (!file) return
     if (file.size > FILE_MB * 1024 * 1024) return showNotice(infoNotice(`This file is over the ${FILE_MB} MB limit.`))
     const bytes = await file.arrayBuffer().catch(() => null)
-    bring(id, bytes && wordsIn(new Uint8Array(bytes)), file.name.replace(/\.[^.]*$/, ''))
+    bring(id, bytes && bytesAsWords(new Uint8Array(bytes)), file.name.replace(/\.[^.]*$/, ''))
   }
 
   return { doc, words, piles, changeDocument, bring, bringFile }

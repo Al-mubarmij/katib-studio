@@ -287,6 +287,10 @@ const PATTERNS: SharedPattern[] = [
         path: /^apps\/studio\/src\/pages\/phone\/keyboardSheets\.tsx$/,
         why: "the panel that stands in the keyboard's place on a phone: it is the keyboard's height, has no grabber and no close glyph, and its bar's Back and Show keyboard are how it leaves. Sheet is a layer drawn over the screen and dragged between heights.",
       },
+      {
+        path: /^apps\/studio\/src\/pages\/editor\/materials\/ColumnValues\.tsx$/,
+        why: "a column's values, ticked with the table changing behind them (Numbers' Quick Filter): a pop-up under its button that holds no focus, has no title bar, and closes with Escape, a press outside or Tab past its end. StudioWindow stops the page behind it.",
+      },
     ],
   },
   {
@@ -337,6 +341,14 @@ const PATTERNS: SharedPattern[] = [
       {
         path: /^apps\/studio\/src\/pages\/editor\/calendar\/(DeskCalendar|PhoneCalendar)\.tsx$/,
         why: "the spoken result of a post moved to another day by the keyboard or the date picker, in a line nobody sees (aria-live): the move's own announcement, said at once. The notice beside it is for Undo.",
+      },
+      {
+        path: /^apps\/studio\/src\/pages\/editor\/materials\/(TablePage|PhoneTable)\.tsx$/,
+        why: "how many of a table's rows are shown, and on a phone which one is open (role=\"status\"): a readout over the rows, changed in place by every tick and every step, as Find's count is.",
+      },
+      {
+        path: /^apps\/studio\/src\/pages\/editor\/materials\/(MaterialTable|RecordingPlayer)\.tsx$/,
+        why: "why a kept file's rows, or a recording's controls, are not there (role=\"status\"): it stands where they would, for as long as that is so, and nobody pressed anything a notice would answer.",
       },
       {
         path: /^apps\/studio\/src\/pages\/editor\/calendar\/Film\.tsx$/,

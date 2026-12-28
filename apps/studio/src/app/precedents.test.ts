@@ -368,6 +368,13 @@ const FROM_PATTERN: readonly string[] = [
   'pages/editor/materials/MaterialReader.tsx',
   // Delete for good (C9-4, ADR 0259), from `deleting-a-material-for-good.md`.
   'pages/editor/materials/ForGoodWindow.tsx',
+  // A spreadsheet and a recording somebody sent (C9-3, ADR 0259), from `a-table-read-and-filtered.md`
+  // and `a-recording-played-from-its-transcript.md`.
+  'pages/editor/materials/TablePage.tsx',
+  'pages/editor/materials/ColumnValues.tsx',
+  'pages/editor/materials/PhoneTable.tsx',
+  'pages/editor/materials/RecordingPlayer.tsx',
+  'pages/editor/materials/PlaySource.tsx',
   // The pane beside the writing, its list of every material and its empty state, outside
   // the suffix net (the owner's ruling of 2026-09-26, `a-materials-own-page.md`).
   'pages/editor/materials/ReadBesidePane.tsx',

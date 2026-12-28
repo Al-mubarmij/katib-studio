@@ -498,6 +498,9 @@ function materialFilePath(projectId: string, key: string): string {
   return projectPath(projectId, `/materials/files/${encodeURIComponent(key)}`)
 }
 
+/** Where a material's kept file is, for a player that asks the server for the part it plays next (C9-3). */
+export const materialFileAddress = (projectId: string, key: string): string => `${SERVER_URL}${materialFilePath(projectId, key)}`
+
 export type UploadFileRefusal = 'too-large' | 'storage-full' | 'refused' | 'unreachable'
 export type UploadFileAnswer = { ok: true } | { ok: false; message: string; reason: UploadFileRefusal }
 

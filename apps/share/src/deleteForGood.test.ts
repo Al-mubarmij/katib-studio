@@ -148,6 +148,7 @@ describe.skipIf(!DatabaseSync)('a material deleted for good', () => {
     expect(harness.store.record('versions', documentRecordId('d1', 'v2'))).toMatchObject({ properties: { label: 'Offline changes', snapshot: { title: 'Landing page' } } })
     expect(await harness.core.putFile(VOICE, new ArrayBuffer(4), 'audio/mp4')).toBe('gone')
     expect(await harness.core.getFile(VOICE)).toBeNull()
+    expect(await harness.core.getFilePart(VOICE, 0, 1)).toBeNull()
   })
 
   it('is whole when the versions cannot be read, and finished by the alarm when they cannot be written', async () => {

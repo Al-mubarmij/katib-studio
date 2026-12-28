@@ -79,6 +79,18 @@ interface StandingNoteRow {
 
 const TABLE: StandingNoteRow[] = [
   {
+    file: 'apps/studio/src/pages/editor/materials/RecordingPlayer.tsx',
+    line: 86,
+    classes: 'w-note',
+    reason: 'Why this recording has no controls: the browser plays none of its kind, or the file could not be had (`if (problem) return …`, an early return this guard cannot see). A live fact about the file, where its controls would be.',
+  },
+  {
+    file: 'apps/studio/src/pages/editor/materials/TablePage.tsx',
+    line: 301,
+    classes: 'w-note mr-table__above',
+    reason: 'The file’s own words over its headings, a title or a date the client wrote there. None of them are the studio’s.',
+  },
+  {
     file: 'apps/studio/src/pages/editor/brief/BriefView.tsx',
     line: 222,
     classes: 'w-note br-field__help',

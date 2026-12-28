@@ -65,6 +65,8 @@ describe("the app's header set, on every response (ADR 0254)", () => {
 
   it("loads a face's profile picture from Google's one picture host, and no other image from outside (S-16)", () => {
     expect(directive('img-src')).toBe("img-src 'self' blob: https://lh3.googleusercontent.com")
+    // A recording another person's device kept plays from the server as it arrives (ADR 0259 point 4).
+    expect(directive('media-src')).toBe("media-src 'self' blob: https://share.katibstudio.com")
   })
 
   it('locks the rest down the way the site does, and keeps the app out of frames and out of search', () => {

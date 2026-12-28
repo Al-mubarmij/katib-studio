@@ -65,6 +65,21 @@ describe.skipIf(!Sqlite)('the copy of the history snapshots and the files', () =
     expect(loggedText(error.mock.calls)).not.toContain('secret words')
   })
 
+  it('gives a part of a file from the first bucket, and from the copy when the first has lost it (C9-3)', async () => {
+    const t = setup()
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    await t.fileBucket.put('p1/m1', bytes('0123456789'), 'audio/ogg')
+    const part = async (from: number, to: number) => {
+      const found = await t.fileBucket.part('p1/m1', from, to)
+      return found && [new TextDecoder().decode(found.bytes), found.size, found.contentType]
+    }
+    expect(await part(2, 4)).toEqual(['234', 10, 'audio/ogg'])
+    t.files.first.objects.delete('p1/m1')
+    expect(await part(8, 99)).toEqual(['89', 10, 'audio/ogg'])
+    expect(t.files.first.objects.has('p1/m1')).toBe(true)
+    expect(await t.fileBucket.part('p1/none', 0, 1)).toBeNull()
+  })
+
   it('fails the write when the first bucket fails, as before', async () => {
     const t = setup()
     t.history.first.failing = true

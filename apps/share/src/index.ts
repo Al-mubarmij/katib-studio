@@ -397,6 +397,15 @@ function wrapMaterialFiles(bucket: R2Bucket): MaterialFileBucket {
       if (!object) return null
       return { bytes: await object.arrayBuffer(), contentType: object.httpMetadata?.contentType ?? 'application/octet-stream' }
     },
+    async part(key, from, to) {
+      // R2 refuses a range that begins past the end, so the size is asked first.
+      const head = await bucket.head(key)
+      if (!head) return null
+      const contentType = head.httpMetadata?.contentType ?? 'application/octet-stream'
+      if (from >= head.size) return { bytes: new ArrayBuffer(0), contentType, size: head.size }
+      const object = await bucket.get(key, { range: { offset: from, length: Math.min(to, head.size - 1) - from + 1 } })
+      return object && { bytes: await object.arrayBuffer(), contentType, size: head.size }
+    },
     // `wrapHistory`'s own list and delete: a page is at most 1,000 keys, one delete up to 1,000.
     async list(prefix, cursor) {
       const page = await bucket.list({ prefix, ...(cursor === null ? {} : { cursor }) })

@@ -11,6 +11,10 @@
  * own editing can also put a `<br>` or a line wrapped in a block element in it, and each
  * of those is one line break of the text. `plainTextOf` reads the page back to the body
  * by that same rule, so an offset read here always lands in the string that is saved.
+ *
+ * A TABLE'S PAGE (C9-3) holds each cell in an element that says where its words begin in the body
+ * (`data-at`), since rows stand in the reader's order and not the text's, and not all of them are drawn. A
+ * selection there is the words of one cell.
  */
 
 /** One piece of the page's text: a text node, or a line break a `<br>` or a new block makes. */
@@ -45,8 +49,23 @@ export function plainTextOf(root: Node): string {
     .join('')
 }
 
+/** The cell of a table's page that holds `node`, or null in any other page. */
+function cellAround(root: Node, node: Node | null): HTMLElement | null {
+  const cell = (node instanceof Element ? node : node?.parentElement)?.closest<HTMLElement>('[data-at]')
+  return cell && root.contains(cell) ? cell : null
+}
+/** The cell that holds the text at `offset`: the last that begins by it. */
+function cellAt(root: Node, offset: number): HTMLElement | null {
+  let found: HTMLElement | null = null
+  if (root instanceof Element)
+    for (const cell of root.querySelectorAll<HTMLElement>('[data-at]')) if (Number(cell.dataset.at) <= offset && Number(cell.dataset.at) >= Number(found?.dataset.at ?? 0)) found = cell
+  return found
+}
+
 /** The text offset of one DOM point inside `root`. */
 export function offsetOf(root: Node, container: Node, offset: number): number {
+  const cell = cellAround(root, container)
+  if (cell && cell !== root) return Number(cell.dataset.at) + offsetOf(cell, container, offset)
   const pieces = piecesOf(root)
   let at = 0
   if (container.nodeType === Node.TEXT_NODE) {
@@ -68,6 +87,8 @@ export function offsetOf(root: Node, container: Node, offset: number): number {
 
 /** The DOM point at one text offset inside `root`. */
 function pointAt(root: Node, offset: number): [Node, number] {
+  const cell = cellAt(root, offset)
+  if (cell) return pointAt(cell, offset - Number(cell.dataset.at))
   let at = 0
   for (const piece of piecesOf(root)) {
     const length = piece.text.length
@@ -104,6 +125,15 @@ export function selectionIn(root: Node): { start: number; end: number } | null |
   const range = selection.getRangeAt(0)
   if (!root.contains(range.startContainer) || !root.contains(range.endContainer)) return undefined
   if (range.collapsed) return null
+  const cell = cellAround(root, selection.anchorNode)
+  if (cell && !(cell.contains(range.startContainer) && cell.contains(range.endContainer))) {
+    // Dragged out of its cell: the words are the cell's own, to whichever side it went.
+    const at = Number(cell.dataset.at)
+    const anchor = offsetOf(root, selection.anchorNode!, selection.anchorOffset)
+    const back = selection.anchorNode === range.endContainer && selection.anchorOffset === range.endOffset
+    const words = back ? { start: at, end: anchor } : { start: anchor, end: at + plainTextOf(cell).length }
+    return words.end > words.start ? words : null
+  }
   const start = offsetOf(root, range.startContainer, range.startOffset)
   const end = offsetOf(root, range.endContainer, range.endOffset)
   return end > start ? { start, end } : null

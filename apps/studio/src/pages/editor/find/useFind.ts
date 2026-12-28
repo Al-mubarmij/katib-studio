@@ -3,7 +3,7 @@
  * 13): what is typed, the places in their groups, which are ticked, and the two acts, put on hold and
  * replaced.
  */
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import { isolateAuto, projectBriefOf, projectTypeIdOf, type StudioDocument } from '@katib/core'
 import { dayWordsIn } from '@katib/core/posts'
 import { BRIEF, canReplace, changesAt, finderFor, putAt, searchedBrief, searchedCuts, searchedMaterials, writingsOf, type PageChange, type Place } from '@katib/core/projectPlaces'
@@ -11,6 +11,8 @@ import { briefFieldFor, briefProfileFor, findPublishRecipe, formatFor, projectTy
 import { errorNotice, infoNotice } from '@/features/session/notice'
 import type { PagesActed } from '@/features/session/pagesAct'
 import { useStudio } from '@/features/session/StudioProvider'
+import { isTableFile } from '@/shared/clientFile'
+import { useWrites } from '@/shared/projectLimit'
 import { documentsNodes } from '../projectTreeModel'
 import { useHeldPages } from '../typeViews/heldPages'
 import { cutOf, useCuts } from './cuts'
@@ -28,7 +30,7 @@ function called(pages: readonly StudioDocument[]): [string, string] {
 }
 
 export function useFind() {
-  const { activeProject, projectBrief, projectLanguage, projectMaterials, actOnPages, showNotice } = useStudio()
+  const { activeProject, projectBrief, projectLanguage, projectMaterials, materialSeam, actOnPages, showNotice } = useStudio()
   const { projectId, pages, ready } = useHeldPages(everyPage)
   const now = looking(projectId)
   const { typed, to, ticks, found, last } = now
@@ -60,6 +62,14 @@ export function useFind() {
     [projectMaterials, pages, cutsOn],
   )
   useSearch(projectId, finder, pages, before, after)
+  // A spreadsheet kept before its rows were read has them read now, so its words are found (ADR 0259 point 4).
+  const mayKeep = useWrites().limit === null
+  const looks = finder !== null
+  useEffect(() => {
+    const unread = projectMaterials.filter(({ file }) => file?.table === undefined && file && isTableFile(file))
+    if (looks && mayKeep && unread.length > 0) void import('../materials/heldTable').then(({ readAllHeld }) => readAllHeld(materialSeam, unread))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [projectId, looks, mayKeep])
 
   // The project's own rows of the tree, to look in one of them alone.
   const nodes = useMemo(() => documentsNodes(type), [type])

@@ -102,6 +102,7 @@ describe('jobKeywordPlaces', () => {
       materialTitle: 'Interview 1',
       passageId: 'p1',
       quote: 'the price',
+      at: { start: expect.any(Number), end: expect.any(Number) },
     })
   })
 

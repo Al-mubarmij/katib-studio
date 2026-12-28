@@ -16,6 +16,9 @@ import { shortCommentText, useRevealFloor } from './InspectorTab'
 import { startPulse } from './pulse'
 import { NEEDS_A_SOURCE, needSays, useRestsOn } from './sourceNeeds'
 import { useExactQuotes } from './useExactQuotes'
+import { useFetched } from './useFetched'
+
+const loadPlaySource = () => import('./materials/PlaySource')
 
 /** The reason, typed here and kept on Return or on leaving the field, as a take's is; Escape puts
  *  back what was. */
@@ -150,6 +153,10 @@ export function SourcesGroup({
   const { activeDocument, unlinkMaterialPassage } = useStudio()
   const links = (activeDocument?.passageLinks ?? []).filter((link) => link.manuscript.sectionId === section?.id)
   const quotes = useExactQuotes(links.length > 0)
+  const player = useFetched(
+    links.some(({ material }) => activeDocument?.materials?.find(({ id }) => id === material.materialId)?.file),
+    loadPlaySource,
+  )
   const marked = section !== null && sourceNeedsOf(section).length > 0
   const groupRef = useRef<HTMLElement>(null)
   const headingRef = useRef<HTMLHeadingElement>(null)
@@ -227,6 +234,15 @@ export function SourcesGroup({
                 <button type="button" aria-label={`Go to ${subject}`} onClick={() => onJump?.(link)}>Go to passage</button>
                 {material ? (
                   <button type="button" aria-label={`Go to source for ${subject}`} onClick={() => onJumpSource?.(link)}>Go to source</button>
+                ) : null}
+                {material?.file && player ? (
+                  <player.PlaySource link={link} material={material} onGo={() => onJumpSource?.(link)}>
+                    {(label, play) => (
+                      <button type="button" aria-label={`${label}, ${subject}`} onClick={play}>
+                        {label}
+                      </button>
+                    )}
+                  </player.PlaySource>
                 ) : null}
                 {link.manuscript.state === 'detached' ? (
                   <button

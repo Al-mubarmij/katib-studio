@@ -14,6 +14,7 @@ import { HISTORY_QUIET_MS, SHARED_PROJECT_PROTOCOL, SharedProjectClient, type Pr
 import {
   ProjectRoomCore,
   type HistoryBucket,
+  type FilePart,
   type MaterialFileBucket,
   type ProjectAlarms,
   type ProjectPerson,
@@ -102,6 +103,10 @@ export class FakeFileBucket implements MaterialFileBucket {
   async get(key: string): Promise<{ bytes: ArrayBuffer; contentType: string } | null> {
     if (this.failing) throw new Error('R2 is down')
     return this.objects.get(key) ?? null
+  }
+  async part(key: string, from: number, to: number): Promise<FilePart | null> {
+    const held = await this.get(key)
+    return held && { bytes: held.bytes.slice(from, to + 1), contentType: held.contentType, size: held.bytes.byteLength }
   }
   /** Keys a page holds, R2's own 1,000 unless a test wants to see the paging (`FakeBucket`'s way). */
   pageSize = 1000

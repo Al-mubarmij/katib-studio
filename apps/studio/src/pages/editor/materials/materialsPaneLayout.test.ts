@@ -302,8 +302,12 @@ describe('the room a long material gets to be read in (ADR 0170)', () => {
     // rather than growing a second control for the same fact (ADR 0039). The fallback
     // keeps Standard byte-identical to the rule this replaced.
     const row = declarationsFor('.mr-view > *')
-    expect(row['inline-size']).toBe('min(100%, var(--ed-column, var(--w-reading-column)))')
+    // One length for all that stands in the column (`@property --mr-column`), so the words begin where
+    // their name does, whichever face each is set in.
+    expect(declarationsFor('.mr-view')['--mr-column']).toBe('var(--ed-column, var(--w-reading-column))')
+    expect(row['inline-size']).toBe('min(100%, var(--mr-column))')
     expect(row['margin-inline']).toBe('auto')
+    expect(declarationsFor('.mr-page').margin).toBeUndefined()
   })
 
   it('never re-freezes that cap at the reading column alone', () => {

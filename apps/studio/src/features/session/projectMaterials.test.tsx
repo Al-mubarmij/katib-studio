@@ -179,6 +179,26 @@ describe('an act from a page that does not store the material', () => {
 })
 
 describe('the page that stores it', () => {
+  it('what a file says of itself is kept in the project over the page’s own, once; edits, removal and Undo take the two as one (C9-3)', async () => {
+    const { id } = page(TWO).materials![0]!
+    documents.docs.set(TWO, { ...page(TWO), materials: page(TWO).materials!.map((one) => (one.id === id ? { ...one, file: { key: 'k', name: 'old.csv', type: 'text/csv', size: 4 } } : one)) })
+    await open(THREE)
+    const read = () => studio.projectMaterials.filter((one) => one.id === id)
+    const body = read()[0]!.body
+    const rows = `${body}\n\nStars\n1`
+    await does(() => studio.materialSeam.keepOfFile(id, 'k', (one) => ({ ...one, body: rows, file: { ...one.file!, table: body.length + 2 } })))
+    expect(read()).toMatchObject([{ body: rows, file: { table: body.length + 2 } }])
+    expect(studio.canUndo).toBe(false)
+    // The page that stores it is not written, and the links to it stand.
+    expect(page(TWO).materials!.find((one) => one.id === id)!.body).toBe(body)
+    expect((await studio.readDocument(TWO))!.passageLinks!.map(({ material }) => material.state)).toEqual(['attached'])
+    await does(() => studio.editMaterial(id, { title: 'ريان' }))
+    expect(read()).toMatchObject([{ title: 'ريان', body: rows, file: { table: body.length + 2 } }])
+    await does(() => studio.removeMaterial(id))
+    expect(read()).toEqual([])
+    await open(TWO)
+    expect(read()).toEqual([])
+  })
   it('in Trash its materials are still listed, and an edit to one stands when the page is back', async () => {
     await open(THREE)
     await does(() => studio.deleteDocument(TWO))

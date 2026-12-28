@@ -56,6 +56,7 @@ import { useHelpLink } from '@/shared/helpLink'
 import { CloseSmallIcon, LanesIcon } from '@/shared/icons'
 import { DockedToolbar } from '@/shared/phone/DockedToolbar'
 import { ChoiceRow, OptionList } from '@/shared/phone/controls'
+import { toastFoot } from '@/shared/phone/toastFoot'
 import { HistoryLayer, useHistoryLayer } from '@/shared/phone/historyStack'
 import { ClipboardIcon, DocumentIcon, GlobeIcon, SourcesIcon } from '@/shared/phone/icons'
 import { backTo } from '@/shared/phone/phoneWords'
@@ -72,6 +73,7 @@ import {
   markState,
   materialEditable,
   MaterialPage,
+  MaterialPlayer,
   useReaderState,
   useTakeFocus,
   type MaterialReaderProps,
@@ -382,10 +384,12 @@ function KeywordSheet({
 }
 
 /** The page's body: the desk's `MaterialPage`, read without a caret. */
-function PhonePage({ reader, state, idPrefix }: { reader: MaterialReaderProps; state: ReaderState; idPrefix: string }) {
+function PhonePage({ reader, state, idPrefix, row, onRow }: { reader: MaterialReaderProps; state: ReaderState; idPrefix: string; row: number | null; onRow: (row: number | null) => void }) {
   return (
     <MaterialPage
       phone
+      row={row}
+      onRow={onRow}
       material={reader.material}
       idPrefix={idPrefix}
       editing={state.editing}
@@ -396,6 +400,7 @@ function PhonePage({ reader, state, idPrefix }: { reader: MaterialReaderProps; s
       onDismissWords={state.dismissWords}
       onSelecting={state.setSelecting}
       onEndEditing={() => state.setEditing(false)}
+      onStartEditing={() => state.setEditing(true)}
       links={reader.passageLinks}
       onOpenLink={reader.onJumpPassage}
     />
@@ -421,6 +426,8 @@ function MaterialScreen(props: PhonePageProps) {
   const [renaming, setRenaming] = useState(false)
   const [sheet, setSheet] = useState<'sources' | 'keyword' | null>(null)
   const [addressFocused, setAddressFocused] = useState(false)
+  /** The row of a table that is open over its list. */
+  const [row, setRow] = useState<number | null>(null)
   const limit = phone.editLimit
   useHistoryLayer(phone.pushed, phone.back.onBack)
   useTakeFocus(idPrefix, phone.takeFocus ?? null, phone.onFocusTaken)
@@ -460,7 +467,7 @@ function MaterialScreen(props: PhonePageProps) {
         surface="card"
         title={name}
         subtitle={phone.subtitle}
-        back={phone.back}
+        back={row === null ? phone.back : { accessibleName: backTo(name), onBack: () => setRow(null) }}
         titleField={
           renaming ? (
             <DocumentNameField
@@ -517,8 +524,9 @@ function MaterialScreen(props: PhonePageProps) {
         )
       ) : null}
       <div className="phone-material__page">
-        <PhonePage reader={props} state={state} idPrefix={idPrefix} />
+        <PhonePage reader={props} state={state} idPrefix={idPrefix} row={row} onRow={setRow} />
       </div>
+      <MaterialPlayer material={material} place="foot" />
       <WordsBar
         reader={props}
         state={state}
@@ -1095,6 +1103,7 @@ function BesideSheet(props: PhoneBesideProps & { material: MaterialItem }) {
   const idPrefix = `pmb-${material.id}`
   const state = useReaderState(material, props.reveal)
   const [keyword, setKeyword] = useState(false)
+  const [row, setRow] = useState<number | null>(null)
   const takeFocus = props.takeFocus === 'body' || props.takeFocus === 'address' ? props.takeFocus : null
   useTakeFocus(idPrefix, takeFocus, props.onFocusTaken)
 
@@ -1124,18 +1133,22 @@ function BesideSheet(props: PhoneBesideProps & { material: MaterialItem }) {
         close={CLOSE_PANE}
         className="phone-material-beside"
         barEnd={<MoreButton items={more} menuLabel={name} />}
+        back={row === null ? undefined : { accessibleName: backTo(name), onBack: () => setRow(null) }}
         foot={
-          <WordsBar
-            reader={props}
-            state={state}
-            limit={phone.editLimit}
-            inSheet
-            onKeyword={() => setKeyword(true)}
-            onLinked={() => undefined}
-          />
+          <div ref={toastFoot} className="phone-material-beside__foot">
+            <WordsBar
+              reader={props}
+              state={state}
+              limit={phone.editLimit}
+              inSheet
+              onKeyword={() => setKeyword(true)}
+              onLinked={() => undefined}
+            />
+            <MaterialPlayer material={material} place="sheet" />
+          </div>
         }
       >
-        <PhonePage reader={props} state={state} idPrefix={idPrefix} />
+        <PhonePage reader={props} state={state} idPrefix={idPrefix} row={row} onRow={setRow} />
       </Sheet>
       {keyword && state.selection ? (
         <KeywordSheet

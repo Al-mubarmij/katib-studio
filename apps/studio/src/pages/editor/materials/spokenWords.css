@@ -1,0 +1,32 @@
+/* A transcript with its recording (`SpokenWords.tsx`; drawing 08): the times pressed to play from them, and
+   the line being spoken on the accent's tint. */
+.mr-time {
+  color: var(--w-accent-nile);
+  font-family: var(--w-font-ui);
+  font-size: 0.875em;
+  font-weight: var(--w-weight-semibold);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  /* WCAG 2.5.8's 24px, without moving the line. */
+  padding-block: 4px;
+  border-radius: var(--w-radius-control);
+}
+.mr-time:hover {
+  text-decoration: underline;
+}
+.mr-time:active {
+  color: var(--w-press-line);
+  text-decoration: underline;
+}
+.mr-time:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
+}
+.mr-spoken {
+  background-color: var(--w-accent-nile-tint);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  border-radius: var(--w-radius-control);
+  /* Clear of what stands over the page's top and foot. */
+  scroll-margin-block: 96px;
+}

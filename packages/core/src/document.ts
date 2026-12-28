@@ -341,6 +341,11 @@ export interface MaterialFile {
   /** Its size in bytes. */
   size: number
   key: string
+  /** A spreadsheet whose rows are in the material's text: where in it they begin (ADR 0259 point 4,
+   *  `sourceTable.ts`), after any words that were there before the file was read. */
+  table?: number
+  /** A recording's length in seconds, measured when the file was added. */
+  seconds?: number
 }
 
 /**

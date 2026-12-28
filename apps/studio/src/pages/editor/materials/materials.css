@@ -34,6 +34,7 @@
   flex-direction: column;
   gap: var(--w-space-4);
   container-type: inline-size;
+  --mr-column: var(--ed-column, var(--w-reading-column));
   /* The box the acts at a selection are placed in, since the page scrolls here. */
   position: relative;
 }
@@ -59,13 +60,15 @@
    rule said before — `--w-reading-column` IS 70ch — so nothing moves for a writer who
    never touches the setting, and the two who do get the room they asked for. */
 .mr-view > * {
-  inline-size: min(100%, var(--ed-column, var(--w-reading-column)));
+  inline-size: min(100%, var(--mr-column));
   margin-inline: auto;
 }
-/* The text is set at the manuscript paragraph's measure (`.pc-para`, `canvas/canvas.css`:
-   `--ed-measure`, 64ch at Standard, Butterick's 45–90 characters), on the column's axis. */
-.mr-view > .mr-page {
-  max-inline-size: var(--ed-measure, var(--w-reading-measure));
+/* The column in one length for all that stands in it, the words under their name: a `ch` is each face's
+   own. At Standard a line of the text has 66, in Butterick's 45 to 90. */
+@property --mr-column {
+  syntax: '<length-percentage>';
+  inherits: true;
+  initial-value: 100%;
 }
 /* The acts at a selection stand where the words are, not in the column (`.mr-selection-acts`). */
 .mr-view > .mr-selection-acts {
@@ -91,7 +94,7 @@
  * keyboard can select in it, and nothing typed there changes the text. An edit ends as
  * a text field's does, with a click away or Escape; no button of its own. */
 .mr-page {
-  margin: 0;
+  margin-block: 0;
   min-inline-size: 0;
   white-space: pre-wrap;
   overflow-wrap: break-word;
@@ -129,6 +132,51 @@
 .mr-page__empty,
 .mr-page__file {
   margin: 0;
+}
+
+/* At the desk: a line under the name that stays as the words scroll (YouTube's player stays over its
+   transcript), at the page's own measure. Its room is held
+   until the controls come (`recordingPlayer.css`), so the words under it do not move. */
+.mr-player:not(.mr-player--phone) {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+  flex: none;
+  box-sizing: border-box;
+  min-block-size: 48px;
+  border-block-end: 1px solid var(--w-line-hairline);
+  background-color: var(--w-surface-page);
+}
+/* The page and the pane keep room above their first line, which a stuck line would leave a gap in. */
+.mr-view:has(> .mr-player) {
+  padding-block-start: 0;
+}
+.mr-view:has(> .mr-player) > .mr-view__head {
+  margin-block-start: var(--w-space-12);
+}
+.mr-pane__body:has(> .mr-player) {
+  padding-block-start: 0;
+}
+.mr-pane .mr-player:not(.mr-player--phone) {
+  background-color: var(--w-surface-panel, var(--w-surface-page));
+}
+
+/* An empty recording's transcript, begun by a press on the line it goes on. */
+.mr-page__transcript {
+  align-self: stretch;
+  min-block-size: var(--w-touch-target);
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: var(--w-font-reading);
+  font-size: var(--w-reading-size);
+  text-align: start;
+  color: var(--w-ink-faint);
+  cursor: text;
+}
+.mr-page__transcript:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
 }
 
 /* A kept file with no text read from it: its name, which must wrap rather than widen

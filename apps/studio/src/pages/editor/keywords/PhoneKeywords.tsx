@@ -150,7 +150,7 @@ interface KeywordRecordProps {
   onRenaming: (to: string | null) => void
   onRenamed: (to: string) => void
   onOpenSection?: (documentId: string, sectionId: string) => void
-  onOpenPassage?: (documentId: string, materialId: string) => void
+  onOpenPassage?: (documentId: string, materialId: string, words?: { start: number; end: number }) => void
   openDocumentId?: string
 }
 
@@ -229,7 +229,7 @@ function KeywordRecord({
             chevron
             onPress={() => {
               if (place.kind === 'section' && place.sectionId) onOpenSection?.(place.documentId, place.sectionId)
-              else if (place.materialId) onOpenPassage?.(place.documentId, place.materialId)
+              else if (place.materialId) onOpenPassage?.(place.documentId, place.materialId, place.at)
             }}
           />
         ))}

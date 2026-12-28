@@ -10,6 +10,7 @@ import {
   type TextMark,
   type TextRun,
 } from '@katib/core'
+import { zipIndex, zipText } from './unzip'
 
 /**
  * THE WORD READER — the other half of the round trip (ADR 0174).
@@ -32,9 +33,8 @@ import {
  * browser this studio supports: `DecompressionStream('deflate-raw')` inflates the
  * entries and `DOMParser` reads `word/document.xml` — the same reasoning ADR 0143 used
  * to send PDF through the browser's own print driver rather than buy a 100 kB encoder
- * for it. The forty lines of ZIP below are the same forty lines
- * `packages/core/src/zip.ts` writes archives with and `exportDocx.test.ts` already
- * reads them with.
+ * for it. The ZIP is `unzip.ts`'s, which a spreadsheet is read with too: the mirror of
+ * `packages/core/src/zip.ts`, which writes archives.
  *
  * IT IS STILL LAZY, AND MEASURED. Small is not free: the entry budget is the studio's
  * tightest and it is spent (ADR 0129). So this module is reached only through
@@ -83,87 +83,6 @@ export interface WordFileReading {
 
 /** A Word file that could not be read at all. The panel turns this into one sentence. */
 export class NotAWordFileError extends Error {}
-
-/* ---- the container -------------------------------------------------------- */
-
-interface ZipEntry {
-  method: number
-  start: number
-  compressedLength: number
-}
-
-/**
- * The entries of a ZIP, by path, read from its central directory — the index a ZIP
- * keeps at its end precisely so a reader does not have to scan the whole file.
- */
-function zipIndex(bytes: Uint8Array): Map<string, ZipEntry> {
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
-  let eocd = bytes.length - 22
-  while (eocd >= 0 && view.getUint32(eocd, true) !== 0x06054b50) eocd -= 1
-  if (eocd < 0) throw new NotAWordFileError('no end-of-central-directory record')
-
-  const count = view.getUint16(eocd + 10, true)
-  let at = view.getUint32(eocd + 16, true)
-  // ZIP64's placeholders, refused by name rather than followed into a wild offset. A
-  // `.docx` at any size a writer produces is not ZIP64; one that is deserves a sentence.
-  if (count === 0xffff || at === 0xffffffff) throw new NotAWordFileError('ZIP64 archives are not read')
-  if (at + 46 > bytes.length) throw new NotAWordFileError('central directory is past the end of the file')
-  const index = new Map<string, ZipEntry>()
-  for (let entry = 0; entry < count; entry += 1) {
-    if (view.getUint32(at, true) !== 0x02014b50) throw new NotAWordFileError('bad central directory entry')
-    const method = view.getUint16(at + 10, true)
-    const compressedLength = view.getUint32(at + 20, true)
-    const nameLength = view.getUint16(at + 28, true)
-    const extraLength = view.getUint16(at + 30, true)
-    const commentLength = view.getUint16(at + 32, true)
-    const localAt = view.getUint32(at + 42, true)
-    const name = new TextDecoder().decode(bytes.subarray(at + 46, at + 46 + nameLength))
-    // The local header repeats the name and carries its own extra field, which is
-    // routinely a different length from the central one — so the data offset is
-    // computed from the LOCAL header, never from the central entry's sizes.
-    const localNameLength = view.getUint16(localAt + 26, true)
-    const localExtraLength = view.getUint16(localAt + 28, true)
-    index.set(name, { method, compressedLength, start: localAt + 30 + localNameLength + localExtraLength })
-    at += 46 + nameLength + extraLength + commentLength
-  }
-  return index
-}
-
-/** One entry's bytes, inflated if it was deflated. */
-async function zipEntryText(bytes: Uint8Array, index: Map<string, ZipEntry>, path: string): Promise<string | null> {
-  const entry = index.get(path)
-  if (!entry) return null
-  const raw = bytes.subarray(entry.start, entry.start + entry.compressedLength)
-  if (entry.method === 0) return new TextDecoder().decode(raw)
-  if (entry.method !== 8) throw new NotAWordFileError(`compression method ${entry.method} is not supported`)
-  // Plain web streams, deliberately — no `Blob`, no `Response`. `DecompressionStream`
-  // is the whole dependency, and it is in every browser this studio supports and in
-  // the test runner, so the bytes a test reads are the bytes a writer's browser reads.
-  const source = new ReadableStream<BufferSource>({
-    start(controller) {
-      // A fresh copy, not the view: the stream wants a buffer it owns, and this is the
-      // one place the entry's bytes are handled at all.
-      controller.enqueue(new Uint8Array(raw))
-      controller.close()
-    },
-  })
-  const reader = source.pipeThrough<Uint8Array>(new DecompressionStream('deflate-raw')).getReader()
-  const chunks: Uint8Array[] = []
-  let total = 0
-  for (;;) {
-    const { done, value } = await reader.read()
-    if (done) break
-    chunks.push(value)
-    total += value.length
-  }
-  const out = new Uint8Array(total)
-  let at = 0
-  for (const chunk of chunks) {
-    out.set(chunk, at)
-    at += chunk.length
-  }
-  return new TextDecoder().decode(out)
-}
 
 /* ---- the styles ----------------------------------------------------------- */
 
@@ -382,9 +301,10 @@ function collectBlocks(parent: Element, names: Map<string, string>, blocks: Impo
 export async function readWordFile(bytes: Uint8Array): Promise<WordFileReading> {
   if (bytes.length < 22) throw new NotAWordFileError('file is too small to be a .docx')
   const index = zipIndex(bytes)
-  const xml = await zipEntryText(bytes, index, 'word/document.xml')
+  if (!index) throw new NotAWordFileError('not a ZIP package this reads')
+  const xml = await zipText(bytes, index, 'word/document.xml')
   if (xml === null) throw new NotAWordFileError('no word/document.xml in the package')
-  const names = styleNames(await zipEntryText(bytes, index, 'word/styles.xml'))
+  const names = styleNames(await zipText(bytes, index, 'word/styles.xml'))
 
   const parsed = new DOMParser().parseFromString(xml, 'application/xml')
   if (parsed.getElementsByTagName('parsererror').length > 0) throw new NotAWordFileError('word/document.xml is not valid XML')
@@ -403,7 +323,7 @@ export async function readWordFile(bytes: Uint8Array): Promise<WordFileReading> 
   // here — the marker in the sentence is what is lost, never the writer's sentence.
   const notes: ImportedBlock[] = []
   for (const part of ['word/footnotes.xml', 'word/endnotes.xml']) {
-    const xml = await zipEntryText(bytes, index, part)
+    const xml = await zipText(bytes, index, part)
     if (!xml) continue
     const parsedNotes = new DOMParser().parseFromString(xml, 'application/xml')
     for (const note of [...descendants(parsedNotes, 'footnote'), ...descendants(parsedNotes, 'endnote')]) {

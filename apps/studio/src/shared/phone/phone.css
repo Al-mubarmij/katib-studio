@@ -1576,6 +1576,18 @@ label.phone-pace:has(:focus-visible) {
   text-align: end;
   appearance: textfield;
 }
+/* A pop-up button, 44 high: Safari keeps its own at 30, whatever its height, until it is drawn here. */
+.phone-select {
+  box-sizing: border-box;
+  min-block-size: var(--w-touch-target);
+  padding-inline: var(--w-space-3) var(--w-space-8);
+  font-size: var(--w-text-body);
+  appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position: right 17px center, right 12px center;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+}
 .phone-pace__field::-webkit-inner-spin-button,
 .phone-pace__field::-webkit-outer-spin-button {
   appearance: none;

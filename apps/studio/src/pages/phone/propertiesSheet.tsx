@@ -1217,6 +1217,7 @@ function KeywordPage({ keyword, onGo }: { keyword: string; onGo: (sectionId: str
 }
 
 /** A source link: both quotes, then its acts, the desk's (§6.12). */
+const loadPlaySource = () => import('@/pages/editor/materials/PlaySource')
 const loadTranslations = () => import('@/pages/editor/deliverables/phoneQuoteTranslations')
 
 function SourcePage({ linkId, props, pop, adding, onAdd }: { linkId: string; props: PhonePropertiesProps; pop: () => void; adding: boolean; onAdd: () => void }) {
@@ -1224,9 +1225,10 @@ function SourcePage({ linkId, props, pop, adding, onAdd }: { linkId: string; pro
   const quotes = useExactQuotes(true)
   const link = activeDocument?.passageLinks?.find((candidate) => candidate.id === linkId)
   const translations = useFetched(link?.exact === true, loadTranslations)
+  const material = activeDocument?.materials?.find((item) => item.id === link?.material.materialId)
+  const player = useFetched(material?.file !== undefined, loadPlaySource)
   if (!activeDocument || !link) return null
   if (adding) return translations && <translations.QuoteLanguages link={link} onDone={pop} />
-  const material = activeDocument.materials?.find((item) => item.id === link.material.materialId)
   const selection = props.passageSelection
   const canRepin = selection !== null && selection.sectionId === link.manuscript.sectionId
   return (
@@ -1267,6 +1269,18 @@ function SourcePage({ linkId, props, pop, adding, onAdd }: { linkId: string; pro
               props.onJumpSourcePassage(link)
             }}
           />
+        ) : null}
+        {material && player ? (
+          <player.PlaySource
+            link={link}
+            material={material}
+            onGo={() => {
+              props.onClose()
+              props.onJumpSourcePassage(link)
+            }}
+          >
+            {(label, play) => <ListRow title={label} tone="act" onPress={play} />}
+          </player.PlaySource>
         ) : null}
         {link.manuscript.state === 'detached' ? (
           <ListRow

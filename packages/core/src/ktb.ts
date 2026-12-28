@@ -1070,11 +1070,16 @@ function parseMaterialFile(value: unknown, path: string): MaterialFile | undefin
   if (key === '') invalidArchiveField(`${path}.key`)
   const size = value.size
   if (typeof size !== 'number' || !Number.isInteger(size) || size < 0) invalidArchiveField(`${path}.size`)
+  const { table, seconds } = value
+  if (table !== undefined && (typeof table !== 'number' || !Number.isInteger(table) || table < 0)) invalidArchiveField(`${path}.table`)
+  if (seconds !== undefined && (typeof seconds !== 'number' || !(seconds >= 0) || seconds === Infinity)) invalidArchiveField(`${path}.seconds`)
   return {
     name: requiredString(value.name, `${path}.name`),
     type: requiredString(value.type, `${path}.type`),
     size,
     key,
+    ...(table !== undefined && { table }),
+    ...(seconds !== undefined && { seconds }),
   }
 }
 

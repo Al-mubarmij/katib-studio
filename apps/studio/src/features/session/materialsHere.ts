@@ -267,6 +267,23 @@ export function materialsHere(door: () => MaterialsDoor) {
     return { ...page, materials: [] }
   }
 
+  /**
+   * What was read from a material's kept file, kept with it (C9-3): a spreadsheet's rows, a recording's
+   * length. The file says it and not the writer, so it is no step of Undo and waits for no Save; and it is
+   * the same whoever reads it, so two people who open one at once write one thing. It is the project's own
+   * copy that has it, which has the last word over an older one on a page.
+   */
+  function keepOfFile(materialId: string, key: string, of: (one: MaterialItem) => MaterialItem): void {
+    const page = door().page()
+    const project = page && door().projectOf(page)
+    const one = page && here(page)?.list(page).find(({ id }) => id === materialId)
+    if (!project || one?.file?.key !== key) return
+    const next = of(one)
+    if (next === one) return
+    const shared = project.sharedMaterials
+    door().writeProject({ ...project, sharedMaterials: shared.some(({ id }) => id === materialId) ? shared.map((each) => (each.id === materialId ? next : each)) : [...shared, next] })
+  }
+
   /** Every other page that names a material, read when a surface that says so shows. */
   async function namedElsewhere(): Promise<PageNaming[]> {
     const open = door().page()
@@ -488,6 +505,7 @@ export function materialsHere(door: () => MaterialsDoor) {
     namedElsewhere,
     commitWithCuts,
     commitBody,
+    keepOfFile,
     acts,
   }
 }

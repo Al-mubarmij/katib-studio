@@ -18,7 +18,9 @@
  *  - `GET /api/projects/:id/materials/files/:key`: the bytes back, with their type; anyone with
  *    a role reads them, as every other project content (`'read'`). The answer carries
  *    `fileResponseHeaders`: the file comes from the origin that holds the session cookie, so a
- *    browser that opens the address itself must never run it as the member (ADR 0254).
+ *    browser that opens the address itself must never run it as the member (ADR 0254). Asked for
+ *    a part of it (`Range: bytes=`, C9-3), it answers 206 with at most `PART_BYTES`, so a
+ *    recording plays and is moved through as it comes, by whoever could already read it whole.
  *
  * The Worker checks the size before asking the object anything, exactly as `projectRoutes.ts`
  * checks a project's own size before writing its row: a file too large never reaches storage or
@@ -97,6 +99,23 @@ export function fileResponseHeaders(contentType: string): Record<string, string>
   }
 }
 
+/**
+ * The most of a file one answer to `Range` carries. A player asks for what it needs next and takes
+ * less than it asked (RFC 9110 §15.3.7: the answer's own `Content-Range` says what it holds), so a
+ * press on a place in a 25 MB recording waits for this much and no more.
+ */
+export const PART_BYTES = 1024 * 1024
+
+/** The bytes a request asks for, one stretch with a beginning; `null` for the whole file, which any
+ *  other form of the header is answered with (RFC 9110 §14.2 lets it be ignored). */
+export function askedBytes(header: string | null): { from: number; to: number } | null {
+  const found = /^bytes=(\d{1,15})-(\d{0,15})$/.exec(header?.trim() ?? '')
+  if (!found) return null
+  const from = Number(found[1])
+  const to = found[2] ? Number(found[2]) : Infinity
+  return to < from ? null : { from, to: Math.min(to, from + PART_BYTES - 1) }
+}
+
 export async function handleMaterialFileRequest(request: Request, url: URL, deps: MaterialFileRouteDeps): Promise<Response | null> {
   const found = FILE.exec(url.pathname)
   if (!found) return null
@@ -131,11 +150,16 @@ export async function handleMaterialFileRequest(request: Request, url: URL, deps
   const path = `${PROJECT_FILE_URL}/${encodeURIComponent(key)}`
 
   if (request.method === 'GET') {
-    const answer = await room.fetch(new Request(path))
+    const range = request.headers.get('Range')
+    const answer = await room.fetch(new Request(path, range === null ? {} : { headers: { Range: range } }))
     if (answer.status === 404) return jsonResponse({ error: 'not-found' }, 404, corsHeaders)
-    if (answer.status !== 200) return jsonResponse({ error: 'not-stored' }, 500, corsHeaders)
+    const held = answer.headers.get('Content-Range')
+    if (answer.status === 416 && held) return new Response(null, { status: 416, headers: { ...corsHeaders, ...API_SECURITY_HEADERS, 'Content-Range': held } })
+    if (answer.status !== 200 && answer.status !== 206) return jsonResponse({ error: 'not-stored' }, 500, corsHeaders)
     const headers = new Headers({ ...corsHeaders, ...fileResponseHeaders(storedContentType(answer.headers.get('Content-Type'))) })
-    return new Response(answer.body, { status: 200, headers })
+    headers.set('Accept-Ranges', 'bytes')
+    if (answer.status === 206 && held) headers.set('Content-Range', held)
+    return new Response(answer.body, { status: answer.status, headers })
   }
 
   // PUT: read the whole body first — at most `LIMITS_ON_USE.fileBytes`, the same order
@@ -171,6 +195,14 @@ export async function handleRoomFileRequest(core: ProjectRoomCore, request: Requ
   if (key === '') return null
 
   if (request.method === 'GET') {
+    const asked = askedBytes(request.headers.get('Range'))
+    if (asked) {
+      const part = await core.getFilePart(key, asked.from, asked.to)
+      if (!part) return new Response(null, { status: 404 })
+      if (part.bytes.byteLength === 0) return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${part.size}` } })
+      const last = asked.from + part.bytes.byteLength - 1
+      return new Response(part.bytes, { status: 206, headers: { 'Content-Type': part.contentType, 'Content-Range': `bytes ${asked.from}-${last}/${part.size}` } })
+    }
     const file = await core.getFile(key)
     if (!file) return new Response(null, { status: 404 })
     return new Response(file.bytes, { status: 200, headers: { 'Content-Type': file.contentType } })

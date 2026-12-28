@@ -365,3 +365,45 @@ describe('opening and downloading a kept file (ADR 0244 §1)', () => {
     expect(tab.close).toHaveBeenCalled()
   })
 })
+
+describe('a spreadsheet and a recording are read as they come in (ADR 0259 point 4)', () => {
+  const REVIEWS = 'Stars;Review\n1;"Late, and\ncold"\n5;Lovely'
+  it('keeps a table’s rows as the material’s text, a line to a row, and Undo takes both out', async () => {
+    const h = await openThePage()
+    await add(h, new File([REVIEWS], 'reviews.csv', { type: 'text/csv' }))
+    expect(materials(h)[0]).toMatchObject({ body: 'Stars\tReview\n1\tLate, and cold\n5\tLovely', file: { table: 0 } })
+    act(() => h.studio().undo())
+    expect(materials(h)).toEqual([])
+  })
+  it('keeps one that cannot be read, with no words', async () => {
+    const h = await openThePage()
+    await add(h, new File(['PK not a workbook'], 'damaged.xlsx'))
+    expect(materials(h)[0]).toMatchObject({ body: '', title: 'damaged.xlsx' })
+    expect(materials(h)[0]!.file!.table).toBeUndefined()
+  })
+  it('puts the rows of one kept before under the words somebody typed, once, with nothing to undo or save', async () => {
+    const h = await openThePage()
+    const id = (await add(h, new File(['x'], 'old.csv')))!
+    const { key } = materials(h)[0]!.file!
+    act(() => { void h.studio().editMaterial(id, { body: 'From Lina, 12 February.' }) })
+    const typed = materials(h)[0]!
+    const { table: _table, ...file } = typed.file!
+    const before = { ...typed, file }
+    const keep = vi.fn()
+    // As the studio of before left it: words, a file, and no table.
+    act(() => { void h.studio().materialSeam.keepOfFile(id, key, () => before) })
+    const { withRows } = await import('@/pages/editor/materials/heldTable')
+    const rows = (one: MaterialItem) => (keep(), one.file!.table === undefined ? withRows(one, 'Stars\tReview\n1\tLate') : one)
+    act(() => { void h.studio().materialSeam.keepOfFile(id, key, rows) })
+    act(() => { void h.studio().materialSeam.keepOfFile(id, key, rows) })
+    expect(materials(h)[0]).toMatchObject({ body: 'From Lina, 12 February.\n\nStars\tReview\n1\tLate', file: { table: 25 } })
+    // A file that has been replaced since is not written over by the one read before.
+    act(() => { void h.studio().materialSeam.keepOfFile(id, 'another', () => ({ ...typed, body: 'gone' })) })
+    expect(materials(h)[0]!.body).toContain('From Lina')
+    // It goes whole when it is removed, and comes back whole.
+    act(() => { void h.studio().removeMaterial(id) })
+    expect(materials(h)).toEqual([])
+    act(() => h.studio().undo())
+    expect(materials(h)[0]!.body).toContain('1\tLate')
+  })
+})

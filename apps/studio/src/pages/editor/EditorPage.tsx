@@ -7759,9 +7759,9 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
               transitionReadLens('manuscript')
               locateSectionInDocument(documentId, sectionId)
             }}
-            onOpenPassage={(_, materialId) => {
+            onOpenPassage={(_, materialId, words) => {
               transitionReadLens('manuscript')
-              showViewOf(activeDocument.id, 'material', materialId)
+              showViewOf(activeDocument.id, 'material', materialId, words)
             }}
             openDocumentId={activeDocument.id}
             /* The open document's keywords as they stand, so an undo of a rename, or a

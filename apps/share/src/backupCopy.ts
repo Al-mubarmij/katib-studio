@@ -147,7 +147,7 @@ export function filesWithCopy(first: MaterialFileBucket, copy: MaterialFileBucke
     sayCopyOff('files')
     return first
   }
-  return {
+  const files: MaterialFileBucket = {
     has: (key) => first.has(key),
     async put(key, bytes, contentType) {
       await Promise.all([
@@ -178,9 +178,17 @@ export function filesWithCopy(first: MaterialFileBucket, copy: MaterialFileBucke
       await first.put(key, copied.bytes, copied.contentType).catch((error) => logFailure('files-copy', error, projectOf(key)))
       return copied
     },
+    // A part the first bucket cannot give is cut from the whole file, which comes back as above.
+    async part(key, from, to) {
+      const found = await first.part(key, from, to).catch(() => null)
+      if (found) return found
+      const whole = await files.get(key)
+      return whole && { bytes: whole.bytes.slice(from, to + 1), contentType: whole.contentType, size: whole.bytes.byteLength }
+    },
     list: (prefix, cursor) => first.list(prefix, cursor),
     delete: (keys) => deleteRecorded(deletions, 'files', keys, nowMs(), first),
   }
+  return files
 }
 
 // ---------------------------------------------------------------------------

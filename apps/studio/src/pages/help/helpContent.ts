@@ -335,6 +335,7 @@ const RESEARCH: HelpPage = {
   section: 'Writing',
   keywords: [
     'materials', 'sources', 'notes', 'link', 'outline', 'quote', 'used', 'unused',
+    'spreadsheet', 'table', 'csv', 'excel', 'filter', 'sort', 'recording', 'voice note', 'transcript', 'play',
   ],
   blocks: [
     {
@@ -344,6 +345,21 @@ const RESEARCH: HelpPage = {
     {
       kind: 'para',
       text: 'View > Read beside, or Materials in the status bar, opens one source in a pane beside the manuscript. To change its text, choose Edit from the ⋮ beside its title, and Done when you have finished. When the window is too narrow for the source and the writing side by side, the Navigator steps aside, then Properties; each comes back when there is room again, or from its own button.',
+    },
+    {
+      kind: 'facts',
+      items: [
+        {
+          term: 'A spreadsheet',
+          note: 'A .csv or .xlsx opens as a table. Each column’s name above the table opens its values: tick some to see only their rows, and Clear brings the rest back. Press a heading to sort by it, again to turn the order round, and again for the file’s own. What you see is yours alone, and the file is not changed. Words selected in a cell are linked, marked and inserted like any source’s.',
+          phone: { note: 'A .csv or .xlsx opens as a list of its rows. Tap one to read it whole. Filter and sort puts the rows in order, and shows only the ones with the values you tick. What you see is yours alone, and the file is not changed.' },
+        },
+        {
+          term: 'A recording',
+          note: 'A call or a voice note plays on its own page and beside the script: Space or K plays and pauses, and J and L go ten seconds back and forward. Type what was said under Transcript. A time you write in it, such as 14:20, plays from there when you press it, and the line being said is marked. When a line of the script is linked to those words, Properties plays them from the same time.',
+          phone: { note: 'A call or a voice note plays from the foot of its page. Tap Transcript to type what was said. A time you write in it, such as 14:20, plays from there when you tap it, and the line being said is marked. When a line of the script is linked to those words, Properties plays them from the same time.' },
+        },
+      ],
     },
     {
       kind: 'facts',

@@ -86,3 +86,27 @@ export function FullscreenExitIcon({ className, size = DEFAULT_ICON_SIZE }: Icon
     </svg>
   )
 }
+
+/** Back ten seconds and on ten: the turning arrow round its figure, as Apple's `gobackward.10` and Material's
+ *  `replay_10` draw it. Neither turns round in a right-to-left page: a recording runs one way. */
+export function BackTenIcon({ className, size = DEFAULT_ICON_SIZE }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" strokeWidth="1.6" className={className} width={size} height={size} {...STROKE}>
+      <path d="M12 4.5a8.25 8.25 0 1 1-8.25 8.25" strokeLinecap="round" />
+      <path d="M14.75 1.5L11.5 4.5l3.25 3" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M8.6 10.6l1.4-.9v6.1" strokeLinecap="round" strokeLinejoin="round" />
+      <ellipse cx="14.4" cy="12.75" rx="1.75" ry="3" />
+    </svg>
+  )
+}
+
+export function OnTenIcon({ className, size = DEFAULT_ICON_SIZE }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" strokeWidth="1.6" className={className} width={size} height={size} {...STROKE}>
+      <path d="M12 4.5a8.25 8.25 0 1 0 8.25 8.25" strokeLinecap="round" />
+      <path d="M9.25 1.5l3.25 3-3.25 3" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M8.6 10.6l1.4-.9v6.1" strokeLinecap="round" strokeLinejoin="round" />
+      <ellipse cx="14.4" cy="12.75" rx="1.75" ry="3" />
+    </svg>
+  )
+}

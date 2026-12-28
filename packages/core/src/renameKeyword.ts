@@ -57,6 +57,8 @@ export interface KeywordPlace {
   materialTitle?: string
   passageId?: string
   quote?: string
+  /** Where those words are in the Material, while they still are. */
+  at?: { start: number; end: number }
 }
 
 /** One keyword in the job, with everywhere it is carried. */
@@ -108,6 +110,7 @@ export function jobKeywordPlaces(documents: readonly TermRenameInput[]): JobKeyw
           materialTitle: materials.get(passage.material.materialId) ?? '',
           passageId: passage.id,
           quote: passage.material.quote,
+          ...(passage.material.state === 'attached' && { at: { start: passage.material.start, end: passage.material.end } }),
         })
       }
     }

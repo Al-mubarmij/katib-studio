@@ -22,7 +22,7 @@ What the passes found:
 
 1. **A material may keep its file.** A material dropped, chosen or pasted as a file keeps the file's bytes as well as its readable text:
    - In IndexedDB the bytes are an ArrayBuffer, which reads back as itself in every browser (a stored Blob comes back from the tests' in-memory store as a plain object). A `.ktb` carries them, and a copy made from it has them.
-   - The text of `.txt`, `.md` and `.docx` is read as today (`fileImports.ts`). A PDF or an image is kept and opens in the browser's own viewer.
+   - The text of `.txt`, `.md` and `.docx` is read as today (`fileImports.ts`). A PDF or an image is kept and opens in the browser's own viewer. A `.csv` or an `.xlsx` opens as a table and a recording plays, both on the material's page and in the pane (ADR 0259 point 4).
    - A kept file can be opened, downloaded, replaced with a new version (the old one stays as its own material) and removed.
    - Locally, the only limit is the browser's storage. In a shared project, a file is kept in R2 at most 25 MB, and counts toward the owner's 1 GB with the rest of what their projects hold (MB-3; ADR 0249 point 1), fetched on a device when the material is opened.
 2. **Adding a material** is one "+" on the Navigator's Materials row, or the same rows under the pane's title menu, with three choices: a file, a web address or a paste. A file can also be dropped on the row or the pane.

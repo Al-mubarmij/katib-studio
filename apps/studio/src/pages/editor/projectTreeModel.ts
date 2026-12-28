@@ -29,6 +29,7 @@
  *
  * Nothing here invents data. Every row reads a record the studio already keeps.
  */
+import { soundLength } from '@/shared/soundLength'
 import { type DocumentMaterialUsage, type Section } from '@katib/core'
 import { SHORTS_DELIVERABLE_ID, deliverableListNodes, type ProjectDocumentsNode, type ProjectRootNodeId, type ProjectType } from '@katib/packs'
 import { type Cut } from '@/shared/persistence/cutsStore'
@@ -235,6 +236,8 @@ export interface TreeRow {
 export interface TreeMaterial {
   id: string
   title: string
+  /** A recording says how long it is. */
+  file?: { seconds?: number }
 }
 
 /** A part of a page whose root row lists its parts. */
@@ -647,6 +650,7 @@ function pushMaterials(
       action: { kind: 'open-material', materialId: material.id },
       current: input.activeView === 'material' && input.activeMaterialId === material.id,
       note: usedIds.has(material.id) ? 'Used' : 'Unused',
+      ...(material.file?.seconds !== undefined && { standing: soundLength(material.file.seconds) }),
     })
   }
 }

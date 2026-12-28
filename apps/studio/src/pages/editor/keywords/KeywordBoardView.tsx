@@ -67,8 +67,8 @@ export interface KeywordBoardViewProps {
   onRenameEverywhere?: (from: string, to: string) => Promise<JobWideOutcome>
   /** Go to one section, opening its document first when it is not the open one. */
   onOpenSection?: (documentId: string, sectionId: string) => void
-  /** Go to one source's page, opening its document first when it is not the open one. */
-  onOpenPassage?: (documentId: string, materialId: string) => void
+  /** Go to one source's page, at the words the keyword is on. */
+  onOpenPassage?: (documentId: string, materialId: string, words?: { start: number; end: number }) => void
   /** The document the writer has open, which is the one Undo can still reach. */
   openDocumentId?: string
   /**
@@ -264,7 +264,7 @@ function DeskKeywordBoardView({
                           if (place.kind === 'section' && place.sectionId) {
                             onOpenSection?.(place.documentId, place.sectionId)
                           } else if (place.materialId) {
-                            onOpenPassage?.(place.documentId, place.materialId)
+                            onOpenPassage?.(place.documentId, place.materialId, place.at)
                           }
                         }}
                       >

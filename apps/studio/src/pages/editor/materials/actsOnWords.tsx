@@ -95,10 +95,11 @@ function actsPlace(scroller: HTMLElement, words: Range, acts: HTMLElement): CSSP
   const centre = all.left + all.width / 2 - box.left
   const room = scroller.clientWidth
   const left = Math.max(ACTS_EDGE_PX, Math.min(room - ACTS_EDGE_PX - width, centre - width / 2))
-  const rtl = getComputedStyle(scroller).direction === 'rtl'
+  const rtl = getComputedStyle(acts).direction === 'rtl'
   return {
     '--mr-acts-top': `${Math.round(top - box.top + scroller.scrollTop)}px`,
-    '--mr-acts-start': `${Math.round(rtl ? room - left - width : left)}px`,
+    // A table's page goes sideways too, and the acts go with its words.
+    '--mr-acts-start': `${Math.round(rtl ? room - left - width - scroller.scrollLeft : left + scroller.scrollLeft)}px`,
   } as CSSProperties
 }
 
