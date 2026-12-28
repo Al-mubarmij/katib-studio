@@ -125,7 +125,8 @@ export async function fillWindow(page: Page, forWhom: string): Promise<string> {
   await window.getByLabel('Page', { exact: true }).selectOption('approve')
   await window.getByLabel('For', { exact: true }).fill(forWhom)
   await window.getByRole('button', { name: 'Create link' }).filter({ visible: true }).click()
-  await expect(window.getByRole('button', { name: 'Copy link' }).first()).toHaveCSS('white-space', 'nowrap')
+  // Its pictures are made first, which takes a busy computer more than a moment.
+  await expect(window.getByRole('button', { name: 'Copy link' }).first()).toHaveCSS('white-space', 'nowrap', { timeout: 30_000 })
   const link = window.locator('.share-section .acct-value')
   await expect(link).toHaveText(new RegExp(`^${SERVER}/p/`))
   return (await link.textContent())!

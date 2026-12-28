@@ -102,7 +102,10 @@ export async function openCalendar(page: Page, language: Language): Promise<void
 export const card = (page: Page, title: string): Locator => page.locator('.cal-stage .cal-card').filter({ has: page.locator('.cal-card__title', { hasText: new RegExp(`^${title.replace(/[?؟.]/g, '\\$&')}$`) }) })
 /** Opens a post from the day, which shows one and says how many more. */
 export async function openPost(page: Page, title: string): Promise<void> {
-  if (!(await card(page, title).isVisible())) await page.getByRole('button', { name: '2 more' }).click()
+  const more = page.getByRole('button', { name: '2 more' })
+  // The month is on the screen before it is asked what it shows.
+  await expect(card(page, title).or(more).first()).toBeVisible()
+  if (!(await card(page, title).isVisible())) await more.click()
   await card(page, title).dblclick()
   await expect(page.locator('.ProseMirror').first()).toBeVisible()
 }
