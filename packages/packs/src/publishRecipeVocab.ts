@@ -3,13 +3,14 @@
  * (ADR 0101 "what remains" §1, the same follow-up `deliverablesVocab.ts` is for
  * `DeliverablesProfile`).
  *
- * `PublishRecipe`'s folder labels, item labels/notes, per-file notes, its own `blurb`
- * and its `neverIncluded` entries are pack DATA (`publishRecipes.ts`) that reaches TWO
+ * `PublishRecipe`'s folder labels, item labels/notes, per-file notes and its own `blurb`
+ * are pack DATA (`publishRecipes.ts`) that reaches TWO
  * places: the Hand-off view's own on-screen checklist (`PublishView.tsx`, which stays
  * English-only in this pass — no new `.tsx` chrome, per ADR 0101) and, word for word,
- * `00-START-HERE.html`'s manifest table (`publishIndexHtml`, `packages/core/src/
+ * `start.html`'s manifest table (`publishIndexHtml`, `packages/core/src/
  * publish.ts`) — the folder heading's own `<p class="note">`, the "File"/"What it is"
- * row for every file, and the "Not in this folder" list. That second place is a
+ * row for every file, and the names under "Not in this folder". Whoever is sent the folder
+ * reads them, so none speaks to the writer. That second place is a
  * DELIVERED file, so it is in scope for "no single English word" the same way the
  * shot-list columns are.
  *
@@ -49,8 +50,6 @@ export interface PublishRecipeVocabOverlay {
   items: Readonly<Record<string, { label: string; note: string }>>
   /** `PublishFile.artifactId` → translated `note`, for the files that carry their own. */
   fileNotes: Readonly<Record<string, string>>
-  /** Same order and length as `recipe.neverIncluded` — applied positionally. */
-  neverIncluded: readonly { label: string; reason: string }[]
   /**
    * The per-section note's own words (ADR 0195). Absent when the recipe declares no
    * note, and absent for a language nobody has written it in — in which case the note
@@ -84,8 +83,8 @@ export interface PublishRecipeVocabOverlay {
  */
 export const LONG_VIDEO_PUBLISH_RECIPE_VOCAB_AR: PublishRecipeVocabOverlay = {
   // One sentence, mirroring the English recipe's own blurb (owner order, 2026-08-31;
-  // ADR 0027 addendum): the second sentence told the reader of 00-START-HERE.html to
-  // open 00-START-HERE.html.
+  // ADR 0027 addendum): the second sentence told the reader of start.html to
+  // open start.html.
   blurb: 'كل ما يلزم لتصوير هذا الفيديو ومونتاجه ونشره.',
   // Plain folder labels, mirroring the English recipe's own round-two cut (ADR 0027
   // addendum): "التغليف" is the packaging term this file's `filenameTerms` already uses.
@@ -107,7 +106,7 @@ export const LONG_VIDEO_PUBLISH_RECIPE_VOCAB_AR: PublishRecipeVocabOverlay = {
     },
     'script-sources': {
       label: 'النص مع مصادره',
-      note: 'النص نفسه مع ذكر مصادره أسفل كل جزء: ما هو كل مصدر ومن أين جاء. ملاحظاتك الخاصة عن هذه المصادر ليست مُدرَجة هنا. المصادر إسنادات فقط، ولم يُتحقق من صحة أي شيء.',
+      note: 'النص نفسه مع ذكر مصادره أسفل كل جزء: ما هو كل مصدر ومن أين جاء.',
     },
     'sources-table': {
       label: 'جدول المصادر',
@@ -164,23 +163,23 @@ export const LONG_VIDEO_PUBLISH_RECIPE_VOCAB_AR: PublishRecipeVocabOverlay = {
     },
     brief: {
       label: 'الموجز',
-      note: 'الفكرة الواحدة، والجمهور المقصود، والفعل المطلوب منه، والزاوية التي يُعالَج بها الموضوع. هذا الملف خاص بك. أرسله فقط إن أردت أن يقرأ المستلم النص في ضوئه.',
+      note: 'الفكرة الواحدة، والجمهور المقصود، والفعل المطلوب منه، والزاوية التي يُعالَج بها الموضوع.',
     },
     'prep-sheet': {
       label: 'ورقة التحضير',
-      note: 'الموجز وموادك والمقاطع التي حددتها فيها، والأسماء والكلمات المفتاحية، في صفحة واحدة.',
+      note: 'الموجز والمواد والمقاطع المحددة فيها، والأسماء والكلمات المفتاحية، في صفحة واحدة.',
     },
     'wording-rules': {
       label: 'قواعد الكلمات',
-      note: 'قواعدك للكلمات، مع أسبابها.',
+      note: 'قواعد الكلمات، مع أسبابها.',
     },
     research: {
       label: 'البحث',
-      note: 'مصادرك والملاحظات التي دوّنتها عنها أثناء العمل.',
+      note: 'المصادر، والملاحظات المدوّنة عنها.',
     },
     comments: {
       label: 'التعليقات',
-      note: 'ملاحظاتك الهامشية على النص، المفتوحة منها والمغلقة.',
+      note: 'التعليقات على النص، المفتوحة منها والمغلقة.',
     },
   },
   fileNotes: {
@@ -210,18 +209,6 @@ export const LONG_VIDEO_PUBLISH_RECIPE_VOCAB_AR: PublishRecipeVocabOverlay = {
     'publish.deliverables.shorts-csv': 'قائمة المقاطع القصيرة كملف جدول بيانات.',
     'publish.deliverables.shorts-html': 'قائمة المقاطع القصيرة نفسها كصفحة يمكن لأي شخص فتحها بنقرة مزدوجة.',
   },
-  neverIncluded: [
-    {
-      label: 'المحذوفات',
-      reason:
-        'الأقسام واللقطات المحذوفة هي السجل التاريخي لعمل المستند. تُحفظ لتتمكن من استعادتها.',
-    },
-    {
-      label: 'الإصدارات',
-      reason:
-        'الإصدارات المحفوظة هي السجل التاريخي الخاص بالمستند. نسخة المشروع كاملًا (ملف > نسخ هذا المشروع إلى ملف) هي ما يحمل هذه الإصدارات.',
-    },
-  ],
   // ---- bilingual entry-name terms (ADR 0107, owner directive) ---------------------
   //
   // Transcribed from `docs/studio/research/arabic-video-production-naming-conventions.md`
@@ -362,10 +349,6 @@ export function publishRecipeFor(
         })),
       }
     }),
-    neverIncluded:
-      overlay.neverIncluded.length === recipe.neverIncluded.length
-        ? overlay.neverIncluded
-        : recipe.neverIncluded,
     // The per-section note and the preset names (ADR 0195). Same posture as every
     // string above: an overlay that does not carry them leaves the recipe's own English
     // in place rather than dropping the field, and a recipe that declares no note keeps

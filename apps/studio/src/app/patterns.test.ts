@@ -612,8 +612,9 @@ const PATTERNS: SharedPattern[] = [
     //
     // The second home is a person's name in a comment's one line (C9-7): one value and no chip, so
     // nothing of the keyword field's but the browser's own list, which a phone draws over its keyboard.
-    // The third is a place a comic has played (SU-3), one value as well.
-    homes: [/^apps\/studio\/src\/pages\/editor\/KeywordField\.tsx$/, /^apps\/studio\/src\/pages\/editor\/catchUp\/AskFields\.tsx$/, /^apps\/studio\/src\/pages\/editor\/gigs\/PlaceNames\.tsx$/],
+    // The third is a place a comic has played (SU-3), one value as well. So are whom a folder is for and what an
+    // ad's figure is called (C9-11).
+    homes: [/^apps\/studio\/src\/pages\/editor\/KeywordField\.tsx$/, /^apps\/studio\/src\/pages\/editor\/catchUp\/AskFields\.tsx$/, /^apps\/studio\/src\/pages\/editor\/gigs\/PlaceNames\.tsx$/, /^apps\/studio\/src\/pages\/editor\/publish\/Handing\.tsx$/, /^apps\/studio\/src\/pages\/editor\/ads\/AdFacts\.tsx$/],
   },
   {
     pattern: 'a responsive item-collapse (dynamic overflow into a kebab)',

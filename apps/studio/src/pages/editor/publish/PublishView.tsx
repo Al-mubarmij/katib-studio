@@ -3,73 +3,46 @@ import { PAGES_TO_SEND } from '@katib/packs/pagesToSend'
 import type { MenuBarItem } from '@/pages/editor/MenuBar'
 import './sendPage.css'
 import {
-  assembleProductionPacket,
-  buildPublishRegistry,
-  documentIsPredominantlyArabic,
-  documentPlayableRuntimeMinutes,
-  handedNames,
-  handedTitle,
-  isSpokenSurface,
-  publishPreflight,
-  publishArchiveFilename,
-  publishEntryFilename,
-  publishBytes,
-  publishFiles,
+  isJobScoped,
   localizedFolderSegment,
   localizedLeaf,
+  publishEntryFilename,
   publishFileContent,
-  madeFor,
   publishItemWhyNot,
-  publishItemsForArchive,
-  isJobScoped,
-  lastVersionPanel,
   type Brief,
-  type LexiconEntry,
   type ChapterClock,
+  type DocTakes,
+  type DocumentVersion,
   type Format,
-  type LengthCap,
+  type LexiconEntry,
   type PaceDefaults,
+  type Project,
   type PublishContext,
-  type PublishFinding,
+  type PublishFile,
+  type PublishItem,
   type PublishLanguage,
   type PublishMade,
-  type Project,
-  type PublishPart,
   type PublishRecipe,
-  type DocTakes,
   type StudioDocument,
-  type DocumentVersion,
 } from '@katib/core'
-import {
-  isPublishLanguageCatalogued,
-  briefFieldsIn,
-  publishChromeFor,
-  type BriefProfile,
-  type DeliverablesProfile,
-  type PackagingProfile,
-} from '@katib/packs'
+import { wholePublishRecipe, type BriefProfile, type DeliverablesProfile, type PackagingProfile } from '@katib/packs'
 import { Bidi } from '@katib/ui'
 import { HelpLink } from '@/shared/helpLink'
 import { withPathSeparators } from '@/shared/PathSeparator'
-import { downloadBytes, handoffMessage, humanBytes, type Handoff } from '@/shared/download'
-import { sha256 } from '@/shared/sha256'
+import { handoffMessage, humanBytes } from '@/shared/download'
+import { toastFoot } from '@/shared/phone/toastFoot'
 import { Tooltip } from '@/shared/Tooltip'
-import { useStudioStorage } from '@/shared/persistence/studioStorage'
 import { useCompactShell } from '@/shared/useCompactShell'
 import { OpenToAll } from '@/shared/projectLimit'
 import { factsLine } from '@/shared/FactsDot'
-import { exportLabelsFor } from '../deliverables/exportLabels'
-import { useKeptChoice } from './keptChoices'
-import { ArchiveName, OutgoingSelect, useAvailability, useFolderAskedFor, useHanded, useOutgoing, writeFolder } from './outgoing'
-import type { PhonePublishSeam } from './PhonePublish'
 import { useType } from '../typeParts'
+import { ForWhom, Kept, WhatChanged } from './Handing'
+import { ArchiveName, OutgoingSelect } from './outgoing'
+import type { PhonePublishSeam } from './PhonePublish'
 import type { PageToSend } from './SendPageWindow'
+import { useFolder } from './useFolder'
+import './publish.css'
 
-// Under 600, the phone's own screen (ADR 0247 P3D; the phone design's §7.12), fetched only
-// there (ADR 0129's budget); the desk never loads it — the same lazy seam `PackagingView`
-// already uses for `PhonePackaging`. A line comment, not a JSDoc block, so it never reads as
-// this file's own leading doc comment (precedents.test.ts's leadingCommentOf) ahead of the
-// real one below.
 const PhonePublish = lazy(() => import('./PhonePublish').then((m) => ({ default: m.PhonePublish })))
 // Send a page (ADR 0235 L-2), fetched the first time the writer presses "Send a page…".
 const SendPageWindow = lazy(() => import('./SendPageWindow').then((m) => ({ default: m.SendPageWindow })))
@@ -140,7 +113,7 @@ export interface PublishScopeDocument {
 export interface PublishViewProps {
   document: StudioDocument
   format: Format
-  project: Pick<Project, 'id' | 'title' | 'metadata'> | null
+  project: (Pick<Project, 'id' | 'title' | 'metadata'> & Partial<Pick<Project, 'documentIds' | 'handOvers' | 'wentOut' | 'sharedId'>>) | null
   /** Change the project's record: how its digits and dates go out is set here (ADR 0257 VD-19). */
   onChangeProject?: (change: (project: Project) => Project) => void
   /** Why the reader may not change the project, or null (ADR 0236 §1.8). */
@@ -213,34 +186,6 @@ export interface PublishViewProps {
   now?: () => string
   /** Under 600, the phone's own screen (ADR 0247 P3D); absent on the desk. */
   phone?: PhonePublishSeam
-}
-
-type Outcome =
-  | { kind: 'idle' }
-  | { kind: 'working' }
-  /** Asked for before everything in it was read: made as soon as it is. */
-  | { kind: 'waiting' }
-  | { kind: 'done'; handoff: Handoff; paths: readonly string[] }
-  | { kind: 'refused'; reasons: readonly string[] }
-
-/**
- * The published cap on each packaging FILE, by the artifact id that produces it
- * (ADR 0208) — the profile's own field rules, keyed to the packet.
- *
- * Only the three fields the destination publishes a cap for appear. Thumbnail text
- * has none (nothing publishes a maximum for words drawn on an image), the pinned
- * comment has none on record, and the chapter file's rules are a different shape
- * (a first stamp, a count, a minimum length) already stated in the packaging view.
- */
-export function packagingCapsByArtifact(
-  profile: PackagingProfile | null,
-): Readonly<Record<string, LengthCap>> | undefined {
-  if (!profile) return undefined
-  return {
-    'publish.packaging.titles': profile.title,
-    'publish.packaging.description': profile.description,
-    'publish.packaging.tags': profile.tags,
-  }
 }
 
 /**
@@ -318,6 +263,9 @@ export function useSendPage(
   return { offered, ready, whyNot, show, moreRows, window: sendWindow }
 }
 
+/** Hand off from what the start knows of the type's recipe. */
+export const HandOff = ({ recipe, ...props }: Omit<PublishViewProps, 'recipe'> & { recipe: Pick<PublishRecipe, 'id'> }) => <PublishView {...props} recipe={wholePublishRecipe(recipe.id)!} />
+
 export function PublishView(props: PublishViewProps) {
   const compact = useCompactShell()
   if (compact && props.phone) {
@@ -333,498 +281,23 @@ export function PublishView(props: PublishViewProps) {
 }
 
 function DeskPublishView(props: PublishViewProps) {
-  const {
-    document: doc,
-    format,
-    project,
-    recipe: ofType,
-    deliverablesProfile,
-    briefProfile,
-    brief,
-    takes,
-    ownWords,
-    chapterClock,
-    pace,
-    formatOf,
-    packagingProfile,
-    versions,
-    dirty,
-    unsaved,
-    now: nowFn,
-  } = props
-  const projectTitle = handedTitle(ofType, project?.title ?? doc.title, doc.title)
-  // The one storage door (T1-8, ADR 0235 §4) — another document's takes are read
-  // through it instead of `@/shared/persistence/takesStore` directly.
-  const { takes: takesStore, versions: versionsStore } = useStudioStorage()
-  const keptAs = project?.id ?? doc.id
-
-  const [outcome, setOutcome] = useState<Outcome>({ kind: 'idle' })
-
-  /**
-   * THE PACKET'S OWN DELIVERY LANGUAGE — now a real picker (ADR 0102, closing ADR
-   * 0101's own "what remains" §2).
-   *
-   * `languageOptions` is the shipped language list (`DeliverablesProfile.languages`,
-   * the same curated BCP 47 set the Translations node's own "Add a language" picker
-   * uses) FILTERED to the codes this build's chrome/vocabulary catalogs actually have a
-   * real translation for (`isPublishLanguageCatalogued`) — never an option that would
-   * silently hand back English chrome while claiming to be something else.
-   *
-   * `languageCode` STARTS on the project's own language when the writer set one
-   * (ADR 0243 §1) and a catalog delivers it. Otherwise it starts on the default ADR 0101
-   * shipped with no picker at all: Arabic when the open document's own manuscript is
-   * predominantly Arabic script (the same `documentIsPredominantlyArabic` gate the bidi
-   * caution elsewhere already reads), English otherwise. Either way the writer is free
-   * to change it from there. This is
-   * plain `useState`, not derived from `doc` on every render, because a picked value
-   * must not silently snap back if the document's own script share changes underneath
-   * an open Hand-off view.
-   */
-  const languageOptions = useMemo(
-    // Empty for a production that declares no deliverables profile (ADR 0158): the
-    // shipped language list lives on the profile, so with none there is no picker — and
-    // the packet is built in the language the default below chooses, which is exactly
-    // what every packet did before ADR 0102 added the picker.
-    () => (deliverablesProfile?.languages ?? []).filter((option) => isPublishLanguageCatalogued(option.code)),
-    [deliverablesProfile],
-  )
-  // The project's own language first, when the writer set one (ADR 0243 §1) and this
-  // build can deliver in it; otherwise the writing decides.
-  const [languageCode, setLanguageCode] = useKeptChoice<string>(`${keptAs}:language`, () => {
-    const declared = props.projectLanguage
-    if (declared && isPublishLanguageCatalogued(declared)) return declared
-    return documentIsPredominantlyArabic(doc) ? 'ar' : 'en'
-  })
-  const { language, written, shownTitle, settings, aboutPage } = useOutgoing(props, languageCode)
-  const chrome = useMemo(() => publishChromeFor(languageCode), [languageCode])
-  /*
-   * `deliveryRecipe` is the RECIPE's own words (folder labels, item labels/notes, per-file notes, the
-   * recipe's `blurb`, `neverIncluded`), translated for the chosen language (ADR 0102) —
-   * `publishRecipeVocab.ts`'s overlay, applied only to what feeds the ASSEMBLED packet
-   * (`00-START-HERE.html`'s manifest table reads these verbatim). The checklist THIS
-   * VIEW renders below still reads the original, English `recipe` prop — this surface's
-   * own words stay the studio's UI language regardless of the delivery language chosen,
-   * exactly as ADR 0101 already decided for every other control on this page (no new
-   * `.tsx` chrome), the same way an export dialog's own controls stay in the app's
-   * language while the exported material carries the language actually chosen.
-   */
-  /* ---- THE SCOPE: the whole job, or one document (ADR 0037 §3) ------------------
-   *
-   * Scrivener's compile group, applied here: what you hand over is a chosen SUBTREE of
-   * the project, not "whatever happens to be open". Before this, Hand off silently
-   * acted on the open document and named it in the header — which was honest while a
-   * project held one document and ambiguous the moment ADR 0029 made a job wider than
-   * its script.
-   *
-   * It is presented as the pattern this view already uses for items — a checkbox with
-   * the size beside it — rather than as a mode, a dropdown or a second dialog, because
-   * "which of these, and what does each cost" is the same question the item list below
-   * already asks and Premiere's Project Manager and Resolve's Media Management both
-   * answer this way.
-   *
-   * The default is the WHOLE JOB. A job of one document is exactly what ADR 0027
-   * shipped, down to the folder layout and the bytes.
-   */
-  const [leftOut, setLeftOut] = useKeptChoice<ReadonlySet<string>>(`${keptAs}:documents`, () => new Set())
-  const { projectDocuments } = props
-  const { resolveDocument, prepSheet, made, recipe, deliveryRecipe, ready } = useHanded(props, languageCode, language)
-  const contextFor = useCallback(
-    (target: StudioDocument): PublishContext => ({
-      // With the per-section note's own declared words, read off the recipe already resolved for this
-      // packet's language (ADR 0195). A recipe that declares no note has none, which is what leaves the
-      // video packet's bytes exactly as they were.
-      ...written(target, deliveryRecipe.sectionNote),
-      prepSheet,
-      made: madeFor(made, target.id),
-      // `language` (ADR 0101/0102) — overlays the profile's own English shot-list/
-      // shorts columns, footage types, delivery marks, screen-note labels and caption
-      // notes with the catalogued translation, when one applies (`deliverablesVocab.ts`).
-      labels: exportLabelsFor(deliverablesProfile, language),
-      chapterClock,
-      briefFields: briefFieldsIn(briefProfile, languageCode),
-      // The JOB's brief, so a handed-off `brief.txt` says the same thing the Brief node
-      // does however the project came to have it — and says it once per job rather than
-      // differently for each document in it (ADR 0037 §1).
-      brief,
-      // The versions filed against this document, so the deck can print the options
-      // considered (ADR 0194). The open document's are the live ones the writer is
-      // still editing; another document in the same job is read from the store, the
-      // same way its own text is. A document with nothing filed writes no such file.
-      takes: target.id === doc.id ? takes : takesStore.readTakes(target.id),
-      // The project's own names and terms, threaded exactly like the brief above so the
-      // handed-off page carries them to whoever receives the script (ADR 0186).
-      ownWords,
-      format: formatOf(target.formatId),
-      // The honest clock (ADR 0042 §3) — was never threaded through, so a shorts file
-      // always counted at the Format's default clock even when the writer had set their
-      // own pace, silently disagreeing with the screen it was read on.
-      pace,
-      // The packet's own delivery language (ADR 0101) — see the `language`/`chrome`
-      // memos above. Absent (English) leaves every byte exactly as it always was.
-      language,
-      chrome,
-    }),
-    [
-      written,
-      deliverablesProfile,
-      briefProfile,
-      brief,
-      ownWords,
-      chapterClock,
-      formatOf,
-      pace,
-      language,
-      languageCode,
-      chrome,
-      deliveryRecipe,
-      prepSheet,
-      made,
-      doc.id,
-      takes,
-      takesStore,
-    ],
-  )
-
-  const context = useMemo<PublishContext>(() => contextFor(doc), [contextFor, doc])
-
-  /** The chosen documents, in the project's own order, with the open one substituted in. */
-  const chosenDocuments = useMemo(
-    () =>
-      projectDocuments
-        .filter((entry) => !leftOut.has(entry.id))
-        .map((entry) => resolveDocument(entry.id))
-        .filter((entry): entry is StudioDocument => entry !== null),
-    [projectDocuments, leftOut, resolveDocument],
-  )
-
-  const toggleDocument = useCallback((id: string) => {
-    setLeftOut((current) => {
-      const next = new Set(current)
-      if (next.has(id)) next.delete(id)
-      else next.add(id)
-      return next
-    })
-    setOutcome({ kind: 'idle' })
-  }, [setLeftOut])
-
-  // Which items are OFFERED — declared by the recipe and with something actually in
-  // them. An item with nothing written into it is shown, greyed, saying so; hiding it
-  // would make the folder's shape look different from one project to the next for no
-  // reason the writer could see.
-  const availability = useAvailability(recipe, context, contextFor, chosenDocuments)
-
-  /**
-   * WHAT IS TICKED IS ONE VALUE, NOT TWO (ADR 0218).
-   *
-   * `answers` holds the writer's OWN answers and nothing else: an id is in here only
-   * because a hand moved that checkbox. Everything else is the DEFAULT, and the default
-   * is the one the recipe data already states in its own words — "**out** this is the
-   * work. It goes in the folder unless the writer says no. **internal** this is the
-   * writer's own working material. It stays behind unless the writer says yes"
-   * (`packages/packs/src/publishRecipes.ts`, the file head) — narrowed by the fact the
-   * engine has always enforced: it refuses to write an empty file
-   * (`publishItemHasContent`, `packages/core/src/publish.ts`). An item with nothing
-   * written into it cannot go in the folder, so it is not ticked.
-   *
-   * Before this, `selection` was seeded once with every `out` item and never consulted
-   * `availability`, while the checkbox two hundred lines down drew `available &&
-   * selection.has(id)` and `applyPreset` right below filtered on it. So the view held
-   * one answer and drew another, and `publishPreflight` — which reads the state, not the
-   * drawing — reported six complaints about boxes a writer could see were not ticked:
-   * "'Shot list' is ticked but has nothing written in it". The fix is not to seed the
-   * set more carefully; it is to stop keeping a second copy of the answer. `selection`
-   * is now DERIVED, so the boxes, the report and the bytes read the same value.
-   *
-   * It also restores what seeding once could never do: an item the writer fills AFTER
-   * opening Hand off ticks itself, because the default is recomputed rather than frozen
-   * at mount.
-   */
-  const [answers, setAnswers] = useKeptChoice<ReadonlyMap<string, boolean>>(`${keptAs}:items`, () => new Map())
-
-  const selection = useMemo<ReadonlySet<string>>(() => {
-    const ticked = new Set<string>()
-    for (const item of recipe.items) {
-      if (availability.get(item.id) !== true) continue
-      if (answers.get(item.id) ?? item.nature === 'out') ticked.add(item.id)
-    }
-    return ticked
-  }, [recipe, availability, answers])
-
-  const toggle = useCallback(
-    (id: string) => {
-      const wanted = !selection.has(id)
-      setAnswers((current) => new Map(current).set(id, wanted))
-      setOutcome({ kind: 'idle' })
-    },
-    [selection, setAnswers],
-  )
-
-  /**
-   * PER-RECIPIENT PACKAGES (P8 item 4, FILM-009, ADR 0103) — a preset PRE-FILLS
-   * `selection` from its named subset; it does not lock anything, so every box stays
-   * hand-toggleable afterward through `toggle` above. A preset is a set of ANSWERS — yes
-   * to the items it names, no to the rest — so it goes through the same `availability`
-   * filter every other answer does and can never tick an item with nothing written into
-   * it yet.
-   */
-  const applyPreset = useCallback(
-    (itemIds: readonly string[]) => {
-      setAnswers(new Map(recipe.items.map((item) => [item.id, itemIds.includes(item.id)] as const)))
-      setOutcome({ kind: 'idle' })
-    },
-    [recipe, setAnswers],
-  )
-
-  /**
-   * `FR-U059` — THE REPORT YOU READ BEFORE YOU HAND OFF (ADR 0036 §5).
-   *
-   * ADR 0027 shipped the engine's fail-closed REFUSAL: when a packet cannot be
-   * assembled, nothing is written and the reason is stated. The register has said since
-   * Phase 5, in these words, that a refusal after the fact is not a report before it.
-   * This is the report — and it runs the packet engine's OWN preflight, over the same
-   * registry the button would build from the same selection, which is what makes it and
-   * the refusal the same verdict rather than two opinions.
-   *
-   * It never gates the button. A writer may hand off with findings showing.
-   */
-  const jobItemIds = useMemo(
-    () => recipe.items.filter(isJobScoped).map((item) => item.id),
-    [recipe],
-  )
-
-  // The questions and the suggestions nobody has settled on the pages chosen (ADR 0259 point 7).
+  const { document: doc, projectDocuments, dirty, unsaved } = props
+  const folder = useFolder(props)
+  const { recipe, deliveryRecipe, language, languageCode, languageOptions, availability, selection, context, chosenDocuments, preflight, outcome, making, blocked, blockedWhy } = folder
+  // The package's words are the folder's language, and this view's are the studio's (ADR 0101): what is drawn
+  // here reads `recipe`, and `deliveryRecipe` only for the names as they will be on disk.
   const StillOpen = useType()?.parts.StillOpen
-  const preflight = useMemo(() => {
-    const targets = chosenDocuments.length > 0 ? chosenDocuments : [doc]
-    const many = targets.length > 1
-    let wouldRefuse = false
-    const findings: PublishFinding[] = []
-    for (const target of targets) {
-      const report = publishPreflight({
-        // The report is this page's, so it is in the studio's words whatever the folder is in.
-        recipe,
-        context: contextFor(target),
-        selection,
-        document: target,
-        format: formatOf(target.formatId) ?? format,
-        // The open document is handed over live, so it is never the one with work the
-        // folder cannot see (ADR 0217).
-        editsNotSaved:
-          target.id !== doc.id &&
-          projectDocuments.some((entry) => entry.id === target.id && entry.editsNotSaved),
-      })
-      wouldRefuse = wouldRefuse || report.wouldRefuse
-      for (const finding of report.findings) {
-        // A finding about a JOB item — the brief — is about the whole job, so it is said
-        // once and names no document. Saying "Script — the Brief is being held back" and
-        // then the same for every other document would be three sentences about one
-        // record (ADR 0037 §1).
-        if (jobItemIds.some((id) => finding.id === `held-back:${id}` || finding.id === `empty:${id}`)) {
-          if (!findings.some((known) => known.id === finding.id)) findings.push(finding)
-          continue
-        }
-        // With several documents a finding has to say WHICH one, or the writer cannot
-        // act on it. With one it reads exactly as it did before (ADR 0027).
-        findings.push(
-          many
-            ? {
-                ...finding,
-                id: `${target.id}:${finding.id}`,
-                message: `${target.title || 'Untitled'} — ${finding.message}`,
-              }
-            : finding,
-        )
-      }
-    }
-    return { wouldRefuse, findings }
-  }, [
-    recipe,
-    contextFor,
-    selection,
-    chosenDocuments,
-    projectDocuments,
-    doc,
-    format,
-    formatOf,
-    jobItemIds,
-  ])
-
-  // The size, as Premiere's Project Manager shows it beside its own checkboxes: what
-  // ticking this costs, before you commit to it. Serialized text only — the archive
-  // stores rather than compresses, so this is honest within a few hundred bytes of
-  // headers rather than a guess at a compression ratio.
-  const filesFor = useCallback(
-    (target: StudioDocument) => publishFiles({ recipe: deliveryRecipe, context: contextFor(target), selection }),
-    [contextFor, deliveryRecipe, selection],
-  )
-
-  // Everything the folder will hold: a job item is written once, so only the first document's
-  // copy of it counts.
-  const chosenFiles = useMemo(
-    () => chosenDocuments.flatMap((target, index) => filesFor(target).filter(({ item }) => index === 0 || !isJobScoped(item))),
-    [chosenDocuments, filesFor],
-  )
-  const estimatedBytes = useMemo(() => publishBytes(chosenFiles), [chosenFiles])
-
-  /**
-   * How many FILES the whole folder will hold, with the page that opens it (`00-START-HERE.html`).
-   *
-   * Files, not items, and that is the fix rather than a detail (F4, C-040). This line
-   * used to count logical ITEMS while the line after the run counted physical FILES,
-   * so "25 items" was answered by "43 files" and read as a wrong number when it was
-   * two different questions shown as if comparable. Both now count `publishFiles`.
-   */
-  const chosenFileCount = chosenFiles.length && chosenFiles.length + 1
-
-  // The date that will land in the folder's own name once Hand off actually runs
-  // (ADR 0086) — read the same way `run()` reads `generatedAt`, so what this preview
-  // shows and what the button then writes can disagree by no more than the moment
-  // between looking and clicking. `slug` stays UNDATED: it is what leads every leaf
-  // filename inside the archive (`publishEntryFilename`), and only the root folder
-  // itself carries the date.
-  const previewGeneratedAt = (nowFn ?? (() => new Date().toISOString()))()
-  const archiveName = publishArchiveFilename(projectTitle, previewGeneratedAt)
-  const rtl = language?.dir === 'rtl'
-  const { slug, root: rootFolder } = handedNames(recipe, projectTitle, previewGeneratedAt, rtl)
-
-  /**
-   * WHEN THE ONE BUTTON CANNOT RUN, AND WHAT IT SAYS ABOUT IT (F6, C-052; ADR 0047 §2).
-   *
-   * The condition is the old one, unchanged: nothing would be written. What is new is
-   * that it now has to SAY so. The button used to grey with the native attribute and no
-   * sentence at all, which nobody had to notice while it sat four screens below the fold
-   * — and which is on screen the whole time now that the bar is pinned there.
-   *
-   * Two branches because they are two different missing things, and telling a writer to
-   * tick an item when what is unticked is the document would send them to the wrong list.
-   * "Making it…" needs no sentence: the label is already the answer.
-   */
   const sendPage = useSendPage(recipe, context, availability)
+  const rtl = language.dir === 'rtl'
+  /** The files as they will be called; of many, how many. In one folder a page's own is called what the page is. */
+  const namesOnDisk = (files: readonly PublishFile[], item: PublishItem) => {
+    if (files.length > 6) return [`${files.length} files`]
+    if (recipe.oneFolder && !isJobScoped(item)) return []
+    const named = (file: PublishFile) => (recipe.oneFolder || item.folder === '' ? file.filename : publishEntryFilename(folder.slug, localizedLeaf(file.filename, file.arabicName, rtl)))
+    return files.map(named).filter(Boolean)
+  }
+  // A page left open keeps its words that wait for Save, and the folder takes them as they stand.
   const othersUnsaved = projectDocuments.some(({ id }) => id !== doc.id && unsaved?.has(id))
-  const making = outcome.kind === 'working' || outcome.kind === 'waiting'
-  const blocked = chosenFileCount === 0 || making
-  const blockedWhy =
-    making
-      ? 'The folder is being written.'
-      : chosenDocuments.length === 0
-        ? 'Tick at least one document first.'
-        : chosenFileCount === 0
-          ? 'Tick at least one thing to put in the folder first.'
-          : undefined
-
-  /**
-   * The version each document goes out at (ADR 0198): its last save, and whether the page has moved
-   * on since. The open document's saves are the live ones; another's are read from the store, as its
-   * Takes are. Only a recipe that declares the panel pays for the comparison.
-   */
-  const versionOf = useCallback(
-    ({ id }: StudioDocument) => {
-      if (recipe.versionPanel !== true) return undefined
-      return id === doc.id ? lastVersionPanel(versions, dirty) : lastVersionPanel(versionsStore.listVersions(id), false)
-    },
-    [recipe, doc.id, versions, dirty, versionsStore],
-  )
-
-  const run = useCallback(async () => {
-    setOutcome({ kind: 'working' })
-    // ADR 0128 — this whole body used to have no catch of its own: an unexpected
-    // failure below the engine's own fail-closed refusal (a corrupt digest, a browser
-    // download-API error, `publishArchive`'s own "artifact claimed by no recipe item"
-    // throw) left `outcome` stuck at `'working'` forever with nothing telling the
-    // writer why — an unhandled rejection, not a message. This is a READ-ONLY export:
-    // nothing here ever writes to the source document, the project or the durable
-    // save, so the only thing at risk was the writer's own understanding of what
-    // happened. The catch reuses the SAME 'refused' outcome the engine's own fail-
-    // closed path already renders below, rather than inventing a second shape for
-    // "nothing was written".
-    try {
-      const generatedAt = (nowFn ?? (() => new Date().toISOString()))()
-      // One packet per chosen document, assembled by the engine unchanged, folded into
-      // one archive (ADR 0037 §3). Fail-closed still means the WHOLE folder: if any one
-      // document cannot be assembled, nothing at all is written, because a folder missing
-      // a document without saying so is worse than no folder.
-      const parts: PublishPart[] = []
-      for (const target of chosenDocuments) {
-        const targetContext = contextFor(target)
-        const options = { recipe: deliveryRecipe, context: targetContext, selection }
-        const assembly = await assembleProductionPacket({
-          document: target,
-          format: formatOf(target.formatId) ?? format,
-          definitionId: deliveryRecipe.id,
-          registry: buildPublishRegistry(options),
-          generatedAt,
-          sha256,
-          pace,
-        })
-        if (!assembly.ok || !assembly.packet) {
-          // Fail-closed, and say what stopped it in the engine's own words, naming the
-          // document it stopped on.
-          setOutcome({
-            kind: 'refused',
-            reasons: assembly.issues
-              .filter((issue) => issue.severity === 'error')
-              .map((issue) => `${target.title || 'Untitled'} — ${issue.message}`),
-          })
-          return
-        }
-        const targetFormat = formatOf(target.formatId) ?? format
-        parts.push({
-          documentTitle: target.title,
-          packet: assembly.packet,
-          // Expanded with one caption file per document translation (B10, ADR 0106), so
-          // `publishArchive`'s folder mapping finds each translation's file.
-          items: publishItemsForArchive(options),
-          // A spoken document states its own runtime on the index (C-083, ADR 0105),
-          // computed from the SAME speaking clock the chapters file uses (chapterClock),
-          // so the index runtime and the chapters times can never disagree (ADR 0042).
-          runtimeSeconds: isSpokenSurface(targetFormat)
-            ? Math.round(documentPlayableRuntimeMinutes(target, chapterClock.speakingWpm, targetFormat) * 60)
-            : undefined,
-          version: versionOf(target),
-        })
-      }
-      const archive = await writeFolder({
-        recipe: deliveryRecipe,
-        parts,
-        projectTitle,
-        shownTitle: shownTitle && ((title) => shownTitle(title, doc)),
-        generatedAt,
-        sha256,
-        language,
-        chrome,
-        // Pack DATA, resolved here and not in core, which imports no pack (ADR 0002).
-        // One map for the whole packet is right while a project type names ONE
-        // destination: the only files with caps are the packaging ones, and only a
-        // Format that declares that destination writes them (ADR 0169).
-        caps: packagingCapsByArtifact(packagingProfile),
-      })
-      const handoff = downloadBytes(archive)
-      setOutcome({ kind: 'done', handoff, paths: archive.paths })
-    } catch {
-      setOutcome({
-        kind: 'refused',
-        reasons: ['Sorry, something unexpected stopped it. Try again.'],
-      })
-    }
-  }, [
-    deliveryRecipe,
-    contextFor,
-    selection,
-    chosenDocuments,
-    format,
-    projectTitle,
-    shownTitle,
-    doc,
-    nowFn,
-    formatOf,
-    pace,
-    language,
-    chrome,
-    chapterClock.speakingWpm,
-    versionOf,
-    packagingProfile,
-  ])
-  useFolderAskedFor(outcome.kind === 'waiting' && ready, run)
 
   const beforeYouHandOff = (stillOpen: readonly string[]) =>
     preflight.findings.length + stillOpen.length === 0 ? (
@@ -863,7 +336,7 @@ function DeskPublishView(props: PublishViewProps) {
       <header className="pb-head">
         <h1 className="w-page-title pb-head__title">Hand off</h1>
         <p className="w-meta pb-head__meta">
-          <Bidi>{projectTitle}</Bidi>
+          <Bidi>{folder.projectTitle}</Bidi>
         </p>
         {/* The "what this page does" sentence moved fully into the Help page itself
             (direction 16, register row 45) — the same "title plus one quiet link, no
@@ -887,7 +360,7 @@ function DeskPublishView(props: PublishViewProps) {
               id="pb-language"
               className="ed-input pb-head__lang-select"
               value={languageCode}
-              onChange={(event) => setLanguageCode(event.target.value)}
+              onChange={(event) => folder.setLanguageCode(event.target.value)}
             >
               {languageOptions.map((option) => (
                 <option key={option.code} value={option.code}>
@@ -897,7 +370,8 @@ function DeskPublishView(props: PublishViewProps) {
             </select>
           </label>
         ) : null}
-        {settings.map((setting) => (
+        {props.project ? <ForWhom folder={folder} shared={props.project.sharedId !== undefined} /> : null}
+        {folder.settings.map((setting) => (
           <OutgoingSelect key={setting.field} setting={setting} limit={props.editLimit ?? null} />
         ))}
         {/* The file-naming paragraph that used to sit here (what a filename looks like,
@@ -922,6 +396,8 @@ function DeskPublishView(props: PublishViewProps) {
           </p>
         ) : null}
       </header>
+
+      <WhatChanged folder={folder} />
 
       {/* Facts, in plain sentences, and never a score: no count out of ten, no
           percentage, no traffic light and no "ready to hand off" badge (ADR 0004;
@@ -976,12 +452,14 @@ function DeskPublishView(props: PublishViewProps) {
           <h2 className="w-view-title pb-list__title" id="pb-scope-title">
             Which documents
           </h2>
-          <p className="w-note pb-folder__label">
-            The whole job, or one document out of it. Each one gets its own folder inside.
-          </p>
+          {recipe.oneFolder ? null : (
+            <p className="w-note pb-folder__label">
+              The whole job, or one document out of it. Each one gets its own folder inside.
+            </p>
+          )}
           <ul className="pb-items">
             {projectDocuments.map((entry) => {
-              const target = resolveDocument(entry.id)
+              const target = folder.resolveDocument(entry.id)
               const id = `pb-doc-${entry.id}`
               const live = entry.id === doc.id
               return (
@@ -990,10 +468,10 @@ function DeskPublishView(props: PublishViewProps) {
                     id={id}
                     className="pb-item__check"
                     type="checkbox"
-                    checked={target !== null && !leftOut.has(entry.id)}
+                    checked={target !== null && !folder.leftOut.has(entry.id)}
                     disabled={target === null}
                     aria-describedby={`${id}-note`}
-                    onChange={() => toggleDocument(entry.id)}
+                    onChange={() => folder.toggleDocument(entry.id)}
                   />
                   <div className="pb-item__body">
                     <label className="w-value pb-item__label" htmlFor={id}>
@@ -1003,7 +481,7 @@ function DeskPublishView(props: PublishViewProps) {
                     <p className="w-note pb-item__note" id={`${id}-note`}>
                       {target === null
                         ? 'Still reading this one.'
-                        : aboutPage(target, humanBytes(publishBytes(filesFor(target))))}
+                        : folder.about(target)}
                     </p>
                   </div>
                 </li>
@@ -1017,11 +495,11 @@ function DeskPublishView(props: PublishViewProps) {
         <h2 className="w-view-title pb-list__title" id="pb-list-title">
           What goes in
         </h2>
-        <p className="w-note pb-folder__label">
+        {recipe.oneFolder ? null : <p className="w-note pb-folder__label">
           {projectDocuments.length > 1
             ? 'The same choice applies to every document you hand off.'
             : `From the document ${doc.title || 'Untitled'}.`}
-        </p>
+        </p>}
         {/* PER-RECIPIENT PACKAGES (P8 item 4, FILM-009, ADR 0103, see the file head) —
             each button PRE-FILLS the tick-list below with a named subset of the SAME
             items every checkbox already ticks from; it changes which boxes start
@@ -1041,7 +519,7 @@ function DeskPublishView(props: PublishViewProps) {
                 <button
                   type="button"
                   className="ed-control pb-presets__button"
-                  onClick={() => applyPreset(preset.itemIds)}
+                  onClick={() => folder.applyPreset(preset.itemIds)}
                 >
                   {preset.label}
                 </button>
@@ -1049,15 +527,15 @@ function DeskPublishView(props: PublishViewProps) {
             ))}
           </div>
         ) : null}
-        {recipe.folders.map((folder) => {
-          const items = recipe.items.filter((item) => item.folder === folder.name)
+        {recipe.folders.map((place) => {
+          const items = recipe.items.filter((item) => item.folder === place.name)
           if (items.length === 0) return null
           return (
-            <div className="pb-folder" key={folder.name}>
-              <h3 className="w-row-title pb-folder__name">
-                <code>{localizedFolderSegment(folder.name, deliveryRecipe.folders.find(({ name }) => name === folder.name)?.arabicName, rtl)}/</code>
-              </h3>
-              <p className="w-note pb-folder__label">{folder.label}</p>
+            <div className="pb-folder" key={place.name}>
+              {place.name === '' ? null : <h3 className="w-row-title pb-folder__name">
+                <code>{localizedFolderSegment(place.name, deliveryRecipe.folders.find(({ name }) => name === place.name)?.arabicName, rtl)}/</code>
+              </h3>}
+              {place.label ? <p className="w-note pb-folder__label">{place.label}</p> : null}
               <ul className="pb-items">
                 {items.map((item) => {
                   const available = availability.get(item.id) === true
@@ -1073,7 +551,7 @@ function DeskPublishView(props: PublishViewProps) {
                         checked={selection.has(item.id)}
                         disabled={!available}
                         aria-describedby={`${id}-note`}
-                        onChange={() => toggle(item.id)}
+                        onChange={() => folder.toggle(item.id)}
                       />
                       <div className="pb-item__body">
                         <label className="w-value pb-item__label" htmlFor={id}>
@@ -1089,10 +567,10 @@ function DeskPublishView(props: PublishViewProps) {
                             (ADR 0030) — a list that showed the recipe's bare leaf names
                             would not match the archive the writer then opens. */}
                         <p className="w-meta pb-item__files">
-                          {(deliveryRecipe.items.find((each) => each.id === item.id) ?? item).files.map((file, at) => (
-                            <Fragment key={file.artifactId}>
+                          {namesOnDisk((deliveryRecipe.items.find((each) => each.id === item.id) ?? item).files, item).map((name, at) => (
+                            <Fragment key={name}>
                               {at ? ' · ' : null}
-                              <bdi>{publishEntryFilename(slug, localizedLeaf(file.filename, file.arabicName, rtl))}</bdi>
+                              <bdi>{name}</bdi>
                             </Fragment>
                           ))}
                         </p>
@@ -1141,13 +619,12 @@ function DeskPublishView(props: PublishViewProps) {
        * the folder", which is repetition once the two are side by side — and the
        * section's name is now the region's own label, so a screen reader can still jump
        * straight here. */}
-      <section className="pb-run" aria-label="Make the folder">
+      <section ref={toastFoot} className="pb-run" aria-label="Make the folder">
         <div className="pb-run__bar">
           <p className="w-value pb-run__facts">
             {chosenDocuments.length}{' '}
-            {chosenDocuments.length === 1 ? 'document' : 'documents'} · {chosenFileCount}{' '}
-            {chosenFileCount === 1 ? 'file' : 'files'} · about {humanBytes(estimatedBytes)} ·{' '}
-            <code><ArchiveName name={`${rootFolder}/`} /></code> inside <ArchiveName name={archiveName} />
+            {chosenDocuments.length === 1 ? 'document' : 'documents'} · {folder.fileCount}{' '}
+            {folder.fileCount === 1 ? 'file' : 'files'} · about {humanBytes(folder.bytes)} · <ArchiveName name={folder.archiveName} />
           </p>
           {sendPage.offered ? (
             <Tooltip label={sendPage.whyNot}>
@@ -1172,11 +649,7 @@ function DeskPublishView(props: PublishViewProps) {
               type="button"
               className="ed-control ed-control--accent pb-run__go"
               aria-disabled={blocked ? true : undefined}
-              onClick={() => {
-                if (blocked) return
-                if (ready) void run()
-                else setOutcome({ kind: 'waiting' })
-              }}
+              onClick={folder.make}
             >
               {making ? 'Making it…' : 'Make the folder'}
             </button>
@@ -1201,6 +674,7 @@ function DeskPublishView(props: PublishViewProps) {
                   </li>
                 ))}
               </ul>
+              <Kept folder={folder} />
             </>
           ) : null}
           {outcome.kind === 'refused' ? (

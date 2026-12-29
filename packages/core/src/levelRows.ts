@@ -8,9 +8,10 @@
  *  3. Where the two pages have them in another order, as many as can stand level do; each of the others has its
  *     own row, and says where the other one is.
  *
- * Pure, and the same whichever of the two is open: `left` and `right` are the pages' places.
+ * Pure, and the same whichever of the two is open: `left` and `right` are the pages' places. The page that is
+ * handed over has the same rows (`outPages.ts`).
  */
-import type { Section } from '@katib/core'
+import type { Section } from './document'
 
 export interface LevelRow {
   left?: string
@@ -44,7 +45,7 @@ export function sameParts(left: readonly Part[], right: readonly Part[]): Map<st
 }
 
 /** The longest run that goes only down, of places in the other page. */
-function longestDown(places: readonly number[]): Set<number> {
+export function longestDown(places: readonly number[]): Set<number> {
   const best: number[] = []
   const from: number[] = []
   places.forEach((place, at) => {

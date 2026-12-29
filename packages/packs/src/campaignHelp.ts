@@ -198,3 +198,33 @@ export const SENT_HELP: HelpPage = {
     },
   ],
 }
+
+/** An ad sheet, out and back (ADR 0259 point 9). */
+export const ADS_HELP: HelpPage = {
+  id: 'ads',
+  title: 'Ads',
+  summary: 'Every ad with its words, what was refused, and what each one cost and sold.',
+  section: 'The pipeline',
+  keywords: ['campaign', 'ad', 'ads', 'sheet', 'csv', 'refused', 'disapproved', 'rejected', 'reason', 'cost', 'spend', 'sales', 'result', 'google', 'meta', 'name', 'import'],
+  blocks: [
+    {
+      kind: 'para',
+      text: 'Ads is in the project tree. Click an ad to read what is known of it in the Inspector.',
+      phone: 'Ads is on the project’s screen. Tap an ad to open it.',
+    },
+    {
+      kind: 'facts',
+      items: [
+        { term: 'ads.csv', note: 'Hand off makes it: a row for each ad, with its name, each text and its length, and the address it leads to. An ad gets its name, such as B-2-AR, the first time it goes out, and keeps it.' },
+        {
+          term: 'Bring in a sheet',
+          note: 'Drop the sheet that came back on the project, or press Bring in a sheet… in Ads. The rows find their ads by name. You see what would change and what was not found, and nothing is taken until you press Keep changes. The words of an ad stay as you wrote them.',
+          phone: { note: 'In Ads, tap Bring in a sheet and choose the file. The rows find their ads by name. You see what would change and what was not found, and nothing is taken until you tap Keep. The words of an ad stay as you wrote them.' },
+        },
+        { term: 'Columns', note: 'Which columns of the sheet the status and the reason are read from, and which others are kept. Choose others if they are wrong.' },
+        { term: 'Refused', note: 'Refused ads are first in the list, each with its reason. You can type a reason by hand. After you write the ad again, Refused words still shows what was refused. Accepted takes the ad off the top.' },
+        { term: 'What an ad cost and sold', note: 'Each figure stands under its column’s name, as the sheet has it. Type one by hand in the row under the last.' },
+      ],
+    },
+  ],
+}

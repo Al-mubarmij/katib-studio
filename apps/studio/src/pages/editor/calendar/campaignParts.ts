@@ -1,5 +1,6 @@
 import { lazy } from 'react'
 import { CREATOR_PAGE, REPLIES_PAGE } from '@katib/packs/posts'
+import { ADS_VIEW, takeSheet } from '../ads/adsHere'
 import type { TypeParts } from '../typeParts'
 import { compareRow, withCompare } from '../compare/compareParts'
 import { roomsOnPage } from '../rooms/page'
@@ -20,6 +21,7 @@ import { StartPostRow } from './StartPostRow'
 export const PARTS: TypeParts = {
   views: {
     'type.calendar': { title: 'Calendar', View: CalendarView, Facts: PostFacts },
+    [ADS_VIEW]: { title: 'Ads', View: lazy(() => import('../ads/AdsView').then((m) => ({ default: m.AdsView }))), Facts: lazy(() => import('../ads/AdFacts').then((m) => ({ default: m.AdFacts }))) },
     [SAME_IDEA]: { title: 'Same idea', View: lazy(() => import('./SameIdea').then((m) => ({ default: m.SameIdea }))), Facts: IdeaFacts },
   },
   rows: [
@@ -34,11 +36,13 @@ export const PARTS: TypeParts = {
     { at: 'card', Row: LayoutRow },
     { at: 'card', Row: CountsRow },
     { at: 'document', Row: PostRows },
+    { at: 'document', Row: lazy(() => import('../ads/AdFacts').then((m) => ({ default: m.AdOnItsPage }))) },
   ],
   pane: withCompare(pane),
   page: (read) => withPaste(read, filmRows(read, shotPage) ?? slideRows(read) ?? bioDays(read) ?? roomsOnPage(read)),
   row,
   readout,
+  takesFile: (file, acts, otherwise) => takeSheet(file, acts, otherwise),
   files: (read) => import('./monthFile').then(({ files }) => files(read)),
   commands: (acts, studio) => [...commands(acts, studio), ...compareRow(acts, studio)],
   asks: { label: 'Posts', all: 'All posts', expiry: 30, view: 'type.calendar', parts: () => import('./postsToApprove').then(({ PARTS }) => PARTS) },

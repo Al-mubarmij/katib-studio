@@ -465,6 +465,9 @@ const RESERVED: ReservedWord[] = [
       /^apps\/studio\/src\/pages\/help\//,
       // "1 message", what a phone message is charged as, said only beside its count (ADR 0259 point 11).
       /^apps\/studio\/src\/pages\/editor\/sent\/message\.ts$/,
+      // The phone messages of a folder that goes out, each a row of one sheet (ADR 0259 point 9).
+      /^packages\/core\/src\/folderWords\.ts$/,
+      /^apps\/studio\/src\/pages\/editor\/publish\/jobFiles\.ts$/,
     ],
   },
   {

@@ -319,26 +319,26 @@ const TABLE: StandingNoteRow[] = [
     reason: 'Same component-level empty state as the row above — the reason a project type has nothing here.',
   },
   {
+    file: 'apps/studio/src/pages/editor/publish/Handing.tsx',
+    line: 172,
+    classes: 'w-note pb-preflight__lead',
+    reason: 'The pages that are new, gone or as they were since the last folder, by name: what was found, and no explanation.',
+  },
+  {
+    file: 'apps/studio/src/pages/editor/ads/SheetBack.tsx',
+    line: 116,
+    classes: 'w-note',
+    reason: 'The names in a sheet that are not in the project, and the ads that are not in the sheet: what was found, and no explanation.',
+  },
+  {
     file: 'apps/studio/src/pages/editor/publish/PublishView.tsx',
-    line: 1003,
+    line: 481,
     classes: 'w-note pb-item__note',
     reason: 'A chosen document’s own live format/size, the manifest-row shape.',
   },
   {
     file: 'apps/studio/src/pages/editor/publish/PublishView.tsx',
-    line: 1020,
-    classes: 'w-note pb-folder__label',
-    reason: 'The scope choice named directly above the checkbox list it describes.',
-  },
-  {
-    file: 'apps/studio/src/pages/editor/publish/PublishView.tsx',
-    line: 1060,
-    classes: 'w-note pb-folder__label',
-    reason: 'A folder group’s own one-line label, the manifest-row shape.',
-  },
-  {
-    file: 'apps/studio/src/pages/editor/publish/PublishView.tsx',
-    line: 1085,
+    line: 563,
     classes: 'w-note pb-item__note',
     reason: 'A checklist item’s own one-line description, the manifest-row shape (11 of these in publishRecipes.ts).',
   },
@@ -468,7 +468,7 @@ const TABLE: StandingNoteRow[] = [
   },
   {
     file: 'apps/studio/src/pages/library/TrashCard.tsx',
-    line: 171,
+    line: 178,
     classes: 'w-note trash-retention',
     reason:
       'How long a shared project stays in the Trash, in Drive\'s words (`deleting-a-shared-item.md` row 13, S-12b) — the policy the server keeps, stated where the items it applies to are listed, and shown only while the Trash holds a shared project (`TrashPage.tsx`), the guard one level up this file names.',

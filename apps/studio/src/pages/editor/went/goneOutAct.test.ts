@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { makeVersion, type DocumentVersion, type Project, type StudioDocument } from '@katib/core'
 import { formatFor } from '@katib/packs'
-import { changedSince, wentAs } from './wentParts'
+import { changedSince, wentAs } from './wentAs'
 import { outWords } from '@/shared/outWords'
 import { dayWordsIn } from '@katib/core/posts'
 import { WENT } from '@katib/core/goneOut'

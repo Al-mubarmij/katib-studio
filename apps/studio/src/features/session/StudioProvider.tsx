@@ -3602,9 +3602,12 @@ export function StudioProvider({
         // lost when it fades — it stays PERMANENTLY available from the Trash view
         // itself, so nothing here is a one-shot chance the writer could miss.
         const undo = () => restoreRef.current(ids, said !== undefined)
+        // Whoever was given it still has it (ADR 0259 point 9).
+        const given = projectsRef.current.find((project) => project.id === from)
+        const holders = given?.handOvers?.length ? (await import('@katib/core/handOver')).namesOfHolders(given, document.id) : []
         const moved: Notice = {
           kind: 'info',
-          text: `Moved "${isolateNoticeText(document.title)}" to Trash`,
+          text: `Moved "${isolateNoticeText(document.title)}" to Trash${holders.length > 0 ? `. Given to ${holders.map(isolateNoticeText).join(', ')}` : ''}`,
           action: { label: 'Undo', run: () => void undo() },
         }
         setNotice(said ? said(undo) : moved)
@@ -3689,11 +3692,12 @@ export function StudioProvider({
     try {
       const record = listTrash().find((item) => item.id === id)
       if (!record) return
-      // Its materials are the project's, which has them on its own record before the page is gone.
-      if (record.document.materials?.length && projectOf(record.document)) {
+      // Its materials are the project's, which has them on its own record before the page is gone; the
+      // words of it that went out are not kept (`handOver.ts`).
+      if (projectOf(record.document)) {
         await loadMaterialsPart()
         const project = projectOf(record.document)!
-        const next = materialsPart!.withMaterialsOf(project, record.document)
+        const next = materialsPart!.withoutPage(project, record.document)
         if (next !== project) {
           projectsRef.current = projectsRef.current.map((one) => (one.id === next.id ? next : one))
           await projectsRepo.save(next)
@@ -6363,7 +6367,7 @@ export function StudioProvider({
   )
 
   // Write a version's change note (ADR 0198) — the writer's own account of what changed
-  // in it, which a copy deck's start-here page prints verbatim. Store-only, exactly like
+  // in it, which `pages.html` prints verbatim under the page's title. Store-only, exactly like
   // the rename above, so it bumps the same revision to re-render the tab. No notice: the
   // sentence they typed is on screen, in the row, which is the whole of the feedback.
   const describeVersion = useCallback(

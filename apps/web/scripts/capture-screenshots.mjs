@@ -132,8 +132,8 @@ async function main() {
         const extractDir = join(workDir, 'out')
         mkdirSync(extractDir, { recursive: true })
         execFileSync('/usr/bin/ditto', ['-x', '-k', zipPath, extractDir])
-        indexPath = findFile(extractDir, '00-START-HERE.html')
-        if (!indexPath) throw new Error(`the extracted folder has no 00-START-HERE.html under ${extractDir}`)
+        indexPath = findFile(extractDir, 'start.html')
+        if (!indexPath) throw new Error(`the extracted folder has no start.html under ${extractDir}`)
       }
       await context.close()
     }

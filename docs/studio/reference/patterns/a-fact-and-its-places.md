@@ -99,6 +99,8 @@ On a phone the row opens the fact's own screen, and Back returns to the list.
 | 8 | 1 place | In the list. | `a-names-own-page.md` |
 | 8 | Not on any page. | The fact no page says. | ADR 0259 point 5 |
 | 8 | linked to this fact | On a place the writer linked. | ADR 0259 point 5 |
+| 8 | Handed over as it was | Who has the fact as it was before it changed, each with how many places and the moment they were given them. | ADR 0259 point 9 |
+| 8 | Nobody named | A folder that was made for nobody in particular. | ADR 0259 point 9 |
 | 9 | Open: [place] | The button's name for a screen reader. | ADR 0259 point 5 |
 | 9 | Facts said here | The card in Properties, of the section in hand. | ADR 0259 point 5 |
 | 9 | Said as it was | On that card, where the page says the older words. | ADR 0259 point 5 |

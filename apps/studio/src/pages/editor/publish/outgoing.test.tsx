@@ -38,13 +38,13 @@ afterEach(() => {
   act(() => root?.unmount())
   host.remove()
 })
-it('writes the folder’s date from the left, after an Arabic title too, and changes no letter', () => {
+it.each(['2026-12-24.zip', '2026-12-24 2005.zip'])('writes %s from the left, after an Arabic title too, and changes no letter', (date) => {
   host = document.createElement('div')
   root = createRoot(host)
-  const name = 'ثلاثة موانئ 1956 — 2026-12-24.zip'
+  const name = `ثلاثة موانئ 1956 — ${date}`
   act(() => root!.render(<ArchiveName name={name} />))
   expect(host.textContent).toBe(name)
-  expect(host.querySelector('[dir="ltr"]')?.textContent).toBe('2026-12-24.zip')
+  expect(host.querySelector('[dir="ltr"]')?.textContent).toBe(date)
 })
 
 const press = (on: HTMLElement, event: Event): boolean => {

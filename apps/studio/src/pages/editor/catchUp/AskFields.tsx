@@ -22,21 +22,12 @@ import { OpenToAll, ProjectLimit, writesUnder } from '@/shared/projectLimit'
 import { DayField } from '../calendar/DayField'
 import type { MenuBarItem } from '../MenuBar'
 import { MenuButton } from '../typeViews/MenuButton'
-import { useServerAnswer } from './catchUpServer'
 import { dueWords } from './catchUpWords'
 import { useDays } from './useDays'
+import { useMembers } from './useMembers'
 import './askFields.css'
 
 type Asked = NonNullable<RangeCommentStamp['asked']>
-
-/** The members a question can be for, each by the name the field knows them by. */
-function useMembers(): { person: AskedPerson; name: string }[] {
-  const { activeProject, liveRole } = useStudio()
-  const [server] = useServerAnswer(liveRole === null ? null : (activeProject?.sharedId ?? null))
-  // One who only views has no way to answer.
-  const people = server?.answer?.people.filter(({ role }) => role !== 'viewer') ?? []
-  return people.map(({ userId, name, email }) => ({ person: { id: userId, name }, name: email ? `${name} (${email})` : name }))
-}
 
 /** `everyLetter`: the box for a new comment, whose words are not posted yet. `limit`: why this person may not
  *  ask here, where the question is not in the box or on a card that shows it only to be read. */

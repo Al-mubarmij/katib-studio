@@ -455,6 +455,7 @@ function PhoneTrashRow({ entry, onRestore, onDeleteForever }: { entry: TrashEntr
             {/* No date at all rather than a wrong one, for a record written before the field
                 was carried through (ADR 0004). */}
             {entry.deletedAt !== '' ? ` · trashed ${relativeTime(entry.deletedAt)}` : null}
+            {entry.givenTo?.length ? <> · given to <Bidi>{entry.givenTo.join(', ')}</Bidi></> : null}
           </span>
         </span>
       </div>

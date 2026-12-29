@@ -405,7 +405,8 @@ function runsThroughMap(
  * they set one (ADR 0175) wins outright; otherwise it is the share reading of the
  * block's OWN text (`arabicLetterCounts`, `PREDOMINANTLY_ARABIC_SHARE`), falling back
  * to the document's own direction (`documentIsPredominantlyArabic`) for a block with
- * no letters at all — a lone number, a timecode.
+ * no letters at all — a lone number, a timecode. Words that are isolated in it (`isolateAuto`)
+ * are not asked, as UAX #9 passes them over (P2): "Until Sunday: “…”." runs its own way.
  *
  * The ONE detector `manuscriptBlocks` (the print sheet and the `.docx`) and
  * `toEmailHtml` both read, so a script's own direction cannot read one way on paper
@@ -417,7 +418,7 @@ export function blockDirection(
   override?: ParagraphDirection | null,
 ): ParagraphDirection {
   if (override === 'rtl' || override === 'ltr') return override
-  const { letters, arabicLetters } = arabicLetterCounts(text)
+  const { letters, arabicLetters } = arabicLetterCounts(text.replace(/\u2068[^\u2069]*\u2069/g, ''))
   const rtl = letters === 0 ? documentRtl : arabicLetters / letters > PREDOMINANTLY_ARABIC_SHARE
   return rtl ? 'rtl' : 'ltr'
 }

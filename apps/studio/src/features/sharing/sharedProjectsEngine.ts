@@ -92,6 +92,8 @@ import {
   DELETED_MATERIALS_COLLECTION,
   FACT_COMMENTS,
   FACTS_COLLECTION,
+  HAND_OVERS_COLLECTION,
+  WENT_OUT_COLLECTION,
   DOCUMENT_COLLECTION,
   documentChanges,
   documentRecordId,
@@ -475,7 +477,7 @@ function documentOfRecord(recordId: string): string {
   return colon === -1 ? recordId : recordId.slice(0, colon)
 }
 
-const PROJECT_LEVEL = new Set(['project', 'sharedMaterials', DELETED_MATERIALS_COLLECTION, FACTS_COLLECTION])
+const PROJECT_LEVEL = new Set(['project', 'sharedMaterials', DELETED_MATERIALS_COLLECTION, FACTS_COLLECTION, HAND_OVERS_COLLECTION, WENT_OUT_COLLECTION])
 
 /** How a linked local copy's adoption went: `withheld`, a file the account had no room for,
  *  kept on this device only, in the limit's own sentence (`projectFiles.ts`). */

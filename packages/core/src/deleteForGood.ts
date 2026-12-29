@@ -7,7 +7,8 @@
  * WHAT GOES. The material itself, wherever a list of materials has it; every link and marked
  * passage that names it, because each holds words captured from it; and its file's bytes, where a
  * `.ktb` carries them. Removing a material (`materialRemoval.ts`) keeps its passage links
- * detached, with their words; this does not. WHAT STAYS. The words on a page are the writer's.
+ * detached, with their words; this does not. The words of a part that went out and rested on it are let go
+ * too (`handOver.ts`). WHAT STAYS. The words on a page are the writer's.
  *
  * WHAT IS KEPT. `Project.deletedMaterials`: the material's id and its file's key, neither of which
  * says anything about it, with who deleted it and when. Whatever comes back later from a device
@@ -96,12 +97,14 @@ function namesOneGone(value: unknown, gone: GoneMaterials): boolean {
 function without(value: unknown, gone: GoneMaterials, field: string): unknown {
   if (Array.isArray(value)) {
     const drop = MATERIAL_LISTS.has(field) ? isGone : namesOneGone
-    const left = value.filter((item) => !drop(item, gone)).map((item: unknown) => without(item, gone, ''))
+    const left = value.filter((item) => !drop(item, gone)).map((item: unknown) => without(item, gone, field === 'parts' ? field : ''))
     return left.length === value.length && left.every((item, index) => item === value[index]) ? value : left
   }
   if (!isFields(value)) return value
   // A material gone by its file in an earlier version takes the links it had there.
   const here = goneHere(value.materials, gone)
+  // The words of a part that went out, where they came from it (`handOver.ts`): that it went stays.
+  if (field === 'parts' && Array.isArray(value.from) && value.from.some((id) => here.ids.has(id as string))) return { id: value.id, label: value.label, words: '', ...(value.key !== undefined && { key: value.key }), letGo: true }
   const out: Record<string, unknown> = {}
   let changed = false
   for (const [key, held] of Object.entries(value)) {

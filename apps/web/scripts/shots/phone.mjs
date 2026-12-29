@@ -12,7 +12,7 @@
  * ENGLISH is the tutorial project; ARABIC is a new Arabic project with the tutorial's own
  * Arabic opening written in (`arabic-text.mjs`). The chrome stays English in both.
  *
- * The one picture that is not the app itself is the hand-off folder's `00-START-HERE.html`
+ * The one picture that is not the app itself is the hand-off folder's `start.html`
  * opened on a phone: it is what the editor receives, made by the studio, extracted with the
  * operating system's own unzip (`apps/studio/e2e/coreflow.spec.ts` states why an independent
  * extractor is the proof).
@@ -193,8 +193,8 @@ export async function captureHandoffIndexOnPhone(browser, contextOptions, indexP
     await page.goto(`file://${indexPath}`)
     await page.waitForLoadState('load')
     const text = (await page.locator('body').innerText()).trim()
-    if (text.length < 40) throw new Error(`00-START-HERE.html loaded with almost no text (${text.length} chars): likely blank`)
-    await take(page, { form: 'phone', language: 'en', name: 'handoff-index', subject: '00-START-HERE.html open in a phone browser, the file index' })
+    if (text.length < 40) throw new Error(`start.html loaded with almost no text (${text.length} chars): likely blank`)
+    await take(page, { form: 'phone', language: 'en', name: 'handoff-index', subject: 'start.html open in a phone browser, the file index' })
     await context.close()
   })
 }

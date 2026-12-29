@@ -15,6 +15,7 @@
  * layer does that on apply.
  */
 import type { DeletedMaterial } from './deleteForGood'
+import type { HandOver, OutPage } from './handOver'
 import type { Fact } from './projectFacts'
 import { type MaterialItem } from './document'
 import { pageOrder } from './pageOrder'
@@ -39,6 +40,9 @@ export interface Project {
   deletedMaterials?: DeletedMaterial[]
   /** What the project keeps once and says in many places (ADR 0259 point 5, `projectFacts.ts`). */
   facts?: Fact[]
+  /** What went out, to whom and when, and the pages as they went (ADR 0259 point 9, `handOver.ts`). */
+  handOvers?: HandOver[]
+  wentOut?: OutPage[]
   /**
    * The project's id on the studio's server, once the writer has shared it (S-5, ADR 0236
    * §1 point 2): the one field that links this machine's copy to the shared project. The

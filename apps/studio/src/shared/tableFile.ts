@@ -6,6 +6,7 @@
  * WHAT IT TAKES, measured on 2026-12-28 (ADR 0259 point 4): the text goes to every device of the project and
  * is saved with it, so it is kept to a size that costs a phone nothing it would notice.
  */
+import { chromeCount } from '@katib/core'
 import { csvRows } from '@katib/core/csvRead'
 import { tableText, type SheetRows } from '@katib/core/sourceTable'
 import { TableTooLong, workbookSheets, type TableLimits } from '@katib/core/xlsxRead'
@@ -23,7 +24,15 @@ export const TABLE_LIMITS: TableLimits & { bytes: number; part: number } = {
   part: 40_000_000,
 }
 
-export type TableRead = { text: string } | { problem: 'password' | 'long' | 'unreadable' }
+export const TABLE_PROBLEMS = {
+  password: 'This file has a password.',
+  long: `This table is over ${chromeCount(TABLE_LIMITS.rows)} rows, ${TABLE_LIMITS.columns} columns or ${TABLE_LIMITS.bytes / 1_000_000} MB of text.`,
+  unreadable: 'This file could not be read.',
+}
+export interface TableProblem {
+  problem: keyof typeof TABLE_PROBLEMS
+}
+export type TableRead = { text: string } | TableProblem
 
 /** What an encrypted workbook is wrapped in, and what an old `.xls` is: a compound file (MS-CFB). */
 const COMPOUND = [0xd0, 0xcf, 0x11, 0xe0]
@@ -45,19 +54,25 @@ async function sheetsOf(bytes: Uint8Array, workbook: boolean): Promise<readonly 
   return words === null ? null : [{ name: '', rows: csvRows(words) }]
 }
 
-export async function readTable(file: { name: string; type: string }, bytes: Uint8Array): Promise<TableRead> {
+/** The file's tables as rows and cells, for what reads them and keeps none of them (`ads/adsHere.ts`). */
+export async function readSheets(file: { name: string; type: string }, bytes: Uint8Array): Promise<{ sheets: readonly SheetRows[] } | TableProblem> {
   if (beginsWith(bytes, COMPOUND)) return { problem: holds(bytes, ENCRYPTED) ? 'password' : 'unreadable' }
   try {
     const sheets = await sheetsOf(bytes, isWorkbook(file))
     if (!sheets) return { problem: 'unreadable' }
     const rows = sheets.reduce((sum, sheet) => sum + sheet.rows.length, 0)
-    if (rows > TABLE_LIMITS.rows || sheets.some((sheet) => sheet.rows.some(({ length }) => length > TABLE_LIMITS.columns))) return { problem: 'long' }
-    const text = tableText(sheets)
-    if (text === '') return { problem: 'unreadable' }
-    return new TextEncoder().encode(text).length > TABLE_LIMITS.bytes ? { problem: 'long' } : { text }
+    return rows > TABLE_LIMITS.rows || sheets.some((sheet) => sheet.rows.some(({ length }) => length > TABLE_LIMITS.columns)) ? { problem: 'long' } : { sheets }
   } catch (error) {
     return { problem: error instanceof TableTooLong || error instanceof PartTooLong ? 'long' : 'unreadable' }
   }
+}
+
+export async function readTable(file: { name: string; type: string }, bytes: Uint8Array): Promise<TableRead> {
+  const read = await readSheets(file, bytes)
+  if ('problem' in read) return read
+  const text = tableText(read.sheets)
+  if (text === '') return { problem: 'unreadable' }
+  return new TextEncoder().encode(text).length > TABLE_LIMITS.bytes ? { problem: 'long' } : { text }
 }
 
 /** Where a table's text goes in a material whose text it joins: after the words that are there, a line

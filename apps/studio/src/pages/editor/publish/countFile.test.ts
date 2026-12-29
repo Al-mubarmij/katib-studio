@@ -1,7 +1,7 @@
 /** The count a piece rests on, in its folder (ADR 0261). */
 import { describe, expect, it } from 'vitest'
 import type { MaterialItem } from '@katib/core'
-import { fetchTypeData, findPublishRecipe, projectTypeFor, publishRecipeFor } from '@katib/packs'
+import { fetchTypeData, wholePublishRecipe, projectTypeFor, publishRecipeFor } from '@katib/packs'
 import { withCount, withCountFile } from './countFile'
 
 const proof = (id: string, body: string): MaterialItem => ({ id, title: 't', body, sources: [], proof: 'q' })
@@ -11,7 +11,7 @@ await fetchTypeData(['project.campaign', 'project.podcast'])
 const TYPES = ['project.long-video', 'project.campaign', 'project.podcast'].map((id) => projectTypeFor(id))
 
 describe('the page of what was counted', () => {
-  it.each(TYPES.map(({ id, publishRecipeId }) => [id, findPublishRecipe(publishRecipeId)!] as const))('is one more row of %s, in a folder it has', (_id, recipe) => {
+  it.each(TYPES.map(({ id, publishRecipeId }) => [id, wholePublishRecipe(publishRecipeId!)!] as const))('is one more row of %s, in a folder it has', (_id, recipe) => {
     const items = withCount(recipe, false).items
     const row = items.find(({ id }) => id === 'count')
     expect(items).toHaveLength(recipe.items.length + 1)

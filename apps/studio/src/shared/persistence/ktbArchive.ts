@@ -63,6 +63,7 @@ import {
   notHome,
 } from '@katib/core'
 import { WENT } from '@katib/core/goneOut'
+import { withOutIds } from '@katib/core/handOver'
 import { withPageIds } from '@katib/core/pageFolders'
 import { withoutMaterials } from '@katib/core/deleteForGood'
 import { standingFor } from '@katib/core/lineUp'
@@ -1545,7 +1546,9 @@ export async function importKtbIntoLibrary(
       .map((oldId) => documentIds.get(oldId))
       .filter((id): id is string => id !== undefined)
     // Its folders, its pairs and what goes in the hand-off are said of its pages by their ids (ADR 0259 point 12).
-    return { ...withPageIds(project, (id) => documentIds.get(id)), documentIds: orderedIds }
+    // So is what went out, and the names it went out by (point 9).
+    const page = (id: string) => documentIds.get(id)
+    return { ...withOutIds(withPageIds(project, page), { page, part: (id) => partNow.get(id), material: (id) => materialIds.get(id) }), documentIds: orderedIds }
   })
 
   // 3b. The bytes of the files the materials keep (ADR 0244 §1), decoded before anything

@@ -60,3 +60,6 @@ Figma's Trash also offers "Duplicate to drafts", a copy without the original's s
 | 1 | Move to trash | From the File menu, the confirmation is a studio window, which has a title; it takes the words of the row that opened it. On the card the confirmation is in place and has none | ADR 0034, the studio window every window of the studio shares |
 | 3 | Nothing in Trash. | the empty Trash's line, centred where the rows would be: the desk's Trash says it (`TrashPage.tsx`); the sources give no words for it | ADR 0039 |
 | 5 | [Project or Document] · trashed [how long ago] | on a phone the Trash is a list, not a table: a row's second line says what the item is and when it went, where Drive has a Trashed date column | the phone design's §4.2, mock 07 |
+| 5 | [Project or Document] · trashed [how long ago] [given to somebody] | the same row, of a page somebody was handed | ADR 0259 point 9 |
+| 5 | Given to [names] | a page that went out says who has it, on its row in the Trash | ADR 0259 point 9 |
+| 5 | · given to [names] | the same, in a phone's row | ADR 0259 point 9 |

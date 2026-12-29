@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { levelRows } from './level'
+import { levelRows } from './levelRows'
 
 const page = (prefix: string, ...roles: (string | undefined)[]) => roles.map((role, at) => ({ id: `${prefix}${at + 1}`, ...(role && { role }) }))
 const said = (rows: ReturnType<typeof levelRows>) => rows.map(({ left = '-', right = '-', elsewhere }) => `${left} ${right}${elsewhere ? ` (${elsewhere})` : ''}`)

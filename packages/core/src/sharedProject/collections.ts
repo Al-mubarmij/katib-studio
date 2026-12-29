@@ -77,6 +77,7 @@ export const DOCUMENT_FIELD_HOMES = {
   pinned: 'record',
   creator: 'record',
   goesTo: 'record',
+  leadsTo: 'record',
   place: 'record',
   toldFrom: 'record',
   picture: 'record',
@@ -116,6 +117,10 @@ export const PROJECT_FIELD_HOMES = {
   // One record per fact, its id the fact's id; what was answered and asked about it is among the
   // comments (`factToRecord`).
   facts: 'collection',
+  // One record per hand-over, and one per page as it went; neither is ever changed but by letting words go
+  // (`handOver.ts`).
+  handOvers: 'collection',
+  wentOut: 'collection',
   metadata: 'record',
   // The link from this machine's copy to the server (S-5): meaningless on the server.
   sharedId: 'local',
@@ -140,6 +145,10 @@ export const DELETED_MATERIALS_COLLECTION = 'deletedMaterials'
 
 /** What the project keeps once (ADR 0259 point 5), one record per fact. */
 export const FACTS_COLLECTION = 'facts'
+
+/** What went out, and the pages as they went (ADR 0259 point 9). */
+export const HAND_OVERS_COLLECTION = 'handOvers'
+export const WENT_OUT_COLLECTION = 'wentOut'
 
 /** A record per document for its `record` fields, its id the document's id. */
 export const DOCUMENT_COLLECTION = 'document'
@@ -176,6 +185,8 @@ export const SHARED_COLLECTIONS = [
   PROJECT_MATERIALS_COLLECTION,
   DELETED_MATERIALS_COLLECTION,
   FACTS_COLLECTION,
+  HAND_OVERS_COLLECTION,
+  WENT_OUT_COLLECTION,
   DOCUMENT_COLLECTION,
   SECTIONS_COLLECTION,
   ...DOCUMENT_ARRAY_COLLECTIONS,
@@ -278,10 +289,11 @@ export const factCommentToRecord = (factId: string, comment: RangeComment): Reco
  * What a project says a line at a time is a property to a line in its record, as a comment's replies
  * are, so two people who write two of them at once both keep theirs: its days (`posts.ts`,
  * `metadata.dayNotes`), what stands for a field a mailer fills in, who its emails and its messages
- * come from (`mergeFields.ts`), which kinds of piece owe a Must say line (`owes.ts`), and how its
- * pages stand (`pageOrder.ts`).
+ * come from (`mergeFields.ts`), which kinds of piece owe a Must say line (`owes.ts`), how its
+ * pages stand (`pageOrder.ts`), the names its strings and its ads went out by (`handOver.ts`), and what came
+ * back about an ad (`adSheet.ts`).
  */
-const LINE_BY_LINE = [['dayNotes', 'dayNote:'], ['mergeFields', 'field:'], ['senders', 'sender:'], ['owed', 'owed:'], ['folders', 'folder:'], ['folderOrder', 'folderAt:'], ['inFolder', 'inFolder:'], ['otherLanguage', 'other:']] as const
+const LINE_BY_LINE = [['dayNotes', 'dayNote:'], ['mergeFields', 'field:'], ['senders', 'sender:'], ['owed', 'owed:'], ['folders', 'folder:'], ['folderOrder', 'folderAt:'], ['inFolder', 'inFolder:'], ['otherLanguage', 'other:'], ['outKeys', 'outKey:'], ['adNames', 'adName:'], ['refused', 'refused:'], ['adFigures', 'figure:']] as const
 
 /** A project's record fields as its record holds them. */
 export function projectToRecord({ metadata, ...fields }: Readonly<Record<string, unknown>>): Record<string, unknown> {

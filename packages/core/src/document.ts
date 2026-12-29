@@ -967,6 +967,8 @@ export interface StudioDocument {
   /** Who an email or a phone message is sent to, in the writer's words, beside its `day` and its `hour`
    *  (ADR 0259 point 11). Read it through `goesToOf` (`posts.ts`). */
   goesTo?: string
+  /** The address an ad leads to (ADR 0259 point 9). Read it through `leadsToOf` (`posts.ts`). */
+  leadsTo?: string
   /** Where it is told next, beside its `day` (ADR 0262, `nights.ts`). A night's own place is its title. */
   place?: string
   /** The order a night told, by its id and with the name it had. */

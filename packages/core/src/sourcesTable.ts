@@ -42,7 +42,7 @@ export function sourcesTable(
   )
   const rows = [...lines, ...open]
   if (rows.length === 0) return null
-  const header = [chrome.copyStrings.sectionHeader, says.lineHeader, says.sourcesHeader, says.needsHeader, says.reasonHeader]
+  const header = [chrome.sectionHeader, says.lineHeader, says.sourcesHeader, says.needsHeader, says.reasonHeader]
   // A column nothing is in is left out, the line's own excepted.
   const kept = header.map((_, column) => column < 2 || rows.some((row) => row[column] !== ''))
   const keep = (row: string[]) => row.filter((_, column) => kept[column])

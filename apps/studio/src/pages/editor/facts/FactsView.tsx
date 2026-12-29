@@ -21,7 +21,7 @@ import { deleteFact, writeFact } from './factActs'
 import { FactLine } from './FactLine'
 import { useHeldText } from './heldText'
 import { NotChanged } from '../find/NotChanged'
-import { leftOf, nowCalled, partsOf, replaceOne, stateOf, stillCalled, useFacts, type FactRow, type Facts } from './useFacts'
+import { HANDED_OVER, leftOf, nowCalled, partsOf, replaceOne, stateOf, stillCalled, useFacts, useHolders, type FactRow, type Facts } from './useFacts'
 import '../typeViews/typeViews.css'
 import './facts.css'
 
@@ -125,6 +125,7 @@ function FactPage({ fact, facts }: { fact: Fact; facts: Facts }) {
   }, [])
   const rows = facts.rowsOf(fact.id)
   const { old, all, passed, now } = partsOf(rows)
+  const holders = useHolders(fact, facts)
   return (
     <div className="tv-view fc-view">
       <header className="tv-head">
@@ -163,6 +164,25 @@ function FactPage({ fact, facts }: { fact: Fact; facts: Facts }) {
         onOpen={({ place }) => goToPlace(acts, place, facts.pageOf(place.pageId))}
         replace={replaceOne(passed, facts)}
       />
+      {holders.length > 0 ? (
+        <section aria-labelledby="fc-held">
+          <div className="fc-head">
+            <h2 id="fc-held" className="w-card-title">
+              {HANDED_OVER}
+            </h2>
+          </div>
+          <ul className="fc-list">
+            {holders.map(({ who, facts: said }) => (
+              <li key={who} className="fc-fact">
+                <Bidi className="fc-fact__name">{who || 'Nobody named'}</Bidi>
+                <span className="w-meta">
+                  <Joined facts={said} />
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
       {now.length > 0 ? <Places id="now" title={nowCalled(fact)} rows={now} facts={facts} /> : null}
     </div>
   )

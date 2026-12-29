@@ -108,7 +108,7 @@ export async function slideSheets(posts: readonly StudioDocument[], project: Pic
   for (const written of posts) {
     const post = asItGoesOut(written, project)
     if (!laidOut(post).some(({ body }) => body.trim())) {
-      made[post.id] = { files: {}, why: { [SHEET[0]]: laidOut(post).length > 0 ? 'No slide is written yet.' : 'This page has no slides.' } }
+      made[post.id] = { files: {}, why: { [SHEET[0]]: laidOut(post).length > 0 ? 'Nothing is written on its pictures yet.' : 'This page has no words on a picture.' } }
       continue
     }
     const { tableDocxBytes } = await import('@/shared/exportDocx')

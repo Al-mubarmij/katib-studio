@@ -1,6 +1,6 @@
 # ADR 0086 — Hand-off packet naming & structure: dated folders, plain names, grouped deliverables
 
-- Status: accepted
+- Status: accepted. Amended by ADR 0259 point 9 (2026-12-29): `00-START-HERE.html` is `start.html`, `pages.html` stands beside it, a Campaign's folder has plain names and no numbers, and a second folder of one day has the hour in its name.
 - Date: 2026-08-23
 - Phase: P8 hand-off completeness, packet STRUCTURE unit only. Not a full P8 pass —
   the owner reported the packet's folder/file naming "can easily confuse" and asked for
@@ -72,7 +72,8 @@ findings above name:
 ```
 {Project Title} — 2026-08-23.zip
 └─ {project-slug}-2026-08-23/
-   ├─ 00-START-HERE.html          (+ one added paragraph stating the naming rule)
+   ├─ start.html                   (+ one added paragraph stating the naming rule)
+   ├─ pages.html
    ├─ 01-script/
    │  ├─ {slug}-script.md          (renamed from master.md)
    │  ├─ {slug}-teleprompter.txt

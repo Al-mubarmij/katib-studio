@@ -30,8 +30,10 @@
  * `docs/studio/reference/patterns/restoring-a-deleted-page-inside-a-shared-item.md` (ADR 0237).
  */
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
-import type { StudioDocument } from '@katib/core'
+import type { Project, StudioDocument } from '@katib/core'
+import { namesOfHolders } from '@katib/core/handOver'
 import { autoDir } from '@katib/ui'
+import { useStudio } from '@/features/session/StudioProvider'
 import { TrashCard } from '@/pages/library/TrashCard'
 import type { DeletedDocument } from '@/shared/persistence/studioStorage'
 import { StudioWindow } from '@/shared/StudioWindow'
@@ -41,6 +43,8 @@ export interface DeletedDocumentsWindowProps {
   open: boolean
   onClose: () => void
   documents: readonly DeletedDocument[]
+  /** The project they were deleted from, which keeps who was given what. */
+  project?: Project
   /** Why this person's role may not restore, or `null` when it may. */
   limit: string | null
   onRestore: (id: string) => Promise<void>
@@ -75,7 +79,7 @@ function newestFirst(documents: readonly DeletedDocument[]): DeletedDocument[] {
   return [...documents].sort((a, b) => (a.deletedAt === b.deletedAt ? 0 : a.deletedAt === '' ? 1 : b.deletedAt === '' ? -1 : b.deletedAt.localeCompare(a.deletedAt)))
 }
 
-export function DeletedDocumentsWindow({ open, onClose, documents, limit, onRestore, onDeleteForever }: DeletedDocumentsWindowProps) {
+export function DeletedDocumentsWindow({ open, onClose, documents, project, limit, onRestore, onDeleteForever }: DeletedDocumentsWindowProps) {
   const formRef = useRef<HTMLDivElement | null>(null)
   const listRef = useRef<HTMLUListElement | null>(null)
   const [query, setQuery] = useState('')
@@ -121,7 +125,7 @@ export function DeletedDocumentsWindow({ open, onClose, documents, limit, onRest
               {shown.map((document, at) => (
                 <TrashCard
                   key={document.id}
-                  entry={{ kind: 'document', id: document.id, title: document.title, deletedAt: document.deletedAt }}
+                  entry={{ kind: 'document', id: document.id, title: document.title, deletedAt: document.deletedAt, givenTo: namesOfHolders(project, document.id) }}
                   onRestore={() => void restore(document.id, at)}
                   onDeleteForever={onDeleteForever ? () => onDeleteForever(document.id) : undefined}
                   restoreLimit={limit}
@@ -142,6 +146,7 @@ export function LiveDeletedDocumentsWindow({
   projectId,
   read,
   ...props
-}: Omit<DeletedDocumentsWindowProps, 'documents'> & { projectId: string | null; read: (projectId: string) => DeletedDocument[] }) {
-  return <DeletedDocumentsWindow {...props} documents={useDeletedDocuments(projectId, read)} />
+}: Omit<DeletedDocumentsWindowProps, 'documents' | 'project'> & { projectId: string | null; read: (projectId: string) => DeletedDocument[] }) {
+  const { projects } = useStudio()
+  return <DeletedDocumentsWindow {...props} project={projects.find(({ id }) => id === projectId)} documents={useDeletedDocuments(projectId, read)} />
 }

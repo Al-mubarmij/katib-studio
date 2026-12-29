@@ -4,10 +4,12 @@
  * writer's own project (`StudioProvider`'s `duplicateProject`) and a shared one
  * (`useSharedProjectActions`' `duplicate`, S-12): the project and its documents go out
  * through the `.ktb` bundle a download writes and come back through the import that reads
- * one, so every id is fresh, and the history stays with the original.
+ * one, so every id is fresh, and the history stays with the original. So does what went out: nobody has the
+ * copy's words (ADR 0259 point 9).
  *
  * It loads when a writer duplicates, not at the start (ADR 0129's method).
  */
+import { asNobodys } from '@katib/core/handOver'
 import type { DocumentRepository, Project, ProjectRepository } from '@katib/core'
 // The door's type, not the archive's: the archive is never imported where it is not fetched (ADR 0190).
 import type { StudioStorage } from '@/shared/persistence/studioStorage'
@@ -40,7 +42,7 @@ export async function duplicateProject(
     // The history stays with the original.
     listVersions: () => [],
   })
-  const named = { ...bundle, project: { ...bundle.project, title: nameOfCopy(project.title) } }
+  const named = { ...bundle, project: { ...asNobodys(bundle.project), title: nameOfCopy(project.title) } }
   // A copy of what is here, whole: what another project deleted for good is not asked (C9-4).
   const { imported, projectIds } = await importKtbIntoLibrary(JSON.stringify(named), documents, { projectRepository: projects, store: { ...store, viewState: undefined } })
   return { imported, projectId: projectIds[0] ?? null }

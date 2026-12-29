@@ -1545,6 +1545,23 @@ describe("a post's place in its month survives a .ktb round-trip (ADR 0258)", ()
   })
 })
 
+describe('what went out survives a .ktb round-trip (ADR 0259 point 9)', () => {
+  it('carries each hand-over, the words that went, the names they went by, and what came back of an ad', () => {
+    const bundle = makeBundle()
+    const state = { id: 'doc-1:k3', page: 'doc-1', title: 'صفحة الحجز', in: 'ar', parts: [{ id: 's1', label: 'الزر', words: '=احجز الآن', key: 'cta.book', in: { en: 'Book' }, from: ['m1'] }, { id: 's2', label: 'السعر', words: '', letGo: true as const }] }
+    const gone = { id: 'doc-9:q1', page: 'doc-9', title: 'Ad B' }
+    const out = { handOvers: [{ id: 'h1', at: NOW, for: 'سارة', items: ['pages', 'strings'], language: 'ar', only: ['doc-1'], pages: { 'doc-1': state.id, 'doc-9': gone.id } }], wentOut: [state, gone] }
+    const names = { outKeys: { s1: 'cta.book' }, adNames: { 'doc-1': 'B-2-AR', 'doc-1:t': 'B-2-EN' }, refused: { [`doc-1 ${NOW}`]: { why: 'وعد صحي', words: [] } }, adFigures: { 'doc-1 Cost': { said: '2,310', at: NOW } } }
+    bundle.project = { ...bundle.project, ...out, metadata: { ...bundle.project.metadata, ...names } }
+    const text = serializeKtb(bundle)
+    const read = parseKtb(text)
+    expect(read.project).toMatchObject(out)
+    expect(read.project.metadata).toMatchObject(names)
+    // An older studio opens it: the file says the format it said before.
+    expect(JSON.parse(text).ktbFormatVersion).toBe(JSON.parse(serializeKtb(makeBundle())).ktbFormatVersion)
+  })
+})
+
 describe("a document's place in a season survives a .ktb round-trip (ADR 0238, ADR 0205)", () => {
   const place = { episodeStage: 'published', season: 2, episodeNumber: 214, episodeType: 'bonus' as const, sequenceStep: { gapDays: 3, reason: 'جواب الحلقة الأولى' }, fromIdea: 'idea-1', guestIds: ['guest-1', 'guest-2'] }
   const roundTrip = (more: Partial<typeof place>) => {

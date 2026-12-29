@@ -51,6 +51,8 @@ export interface TrashEntry {
   /** A note deleted from the Notebook on the account, which keeps it: it can be put back and not
    *  deleted forever, as any document of a project there. */
   onAccount?: boolean
+  /** Who was given it before it was deleted (ADR 0259 point 9). */
+  givenTo?: readonly string[]
 }
 
 interface TrashCardProps {
@@ -92,6 +94,11 @@ export function TrashCard({ entry, onRestore, onDeleteForever, restoreLimit = nu
             <span className="doc-trashed">{relativeTime(entry.deletedAt)}</span>
           </span>
         )}
+        {entry.givenTo?.length ? (
+          <span className="w-meta doc-meta">
+            Given to <Bidi>{entry.givenTo.join(', ')}</Bidi>
+          </span>
+        ) : null}
       </div>
       {forever.isConfirming ? (
         <div className="doc-confirm">

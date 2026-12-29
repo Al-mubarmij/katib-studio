@@ -41,6 +41,7 @@
  * the project and the document comes back with it.
  */
 import { useEffect, useMemo, type ComponentType, type ReactNode } from 'react'
+import { namesOfHolders } from '@katib/core/handOver'
 import { useStudio } from '@/features/session/StudioProvider'
 import { EmptyTrash, SharedTrashRetention, TrashCard, type TrashEntry, type TrashRowProps } from './TrashCard'
 import './library.css'
@@ -92,6 +93,7 @@ export function TrashPage({ bar, className, row, screen, sharedTrash = [], delet
   const {
     trashedDocuments,
     trashedProjects,
+    projects,
     restoreDocument,
     restoreDeletedDocument,
     reachHome,
@@ -110,14 +112,14 @@ export function TrashPage({ bar, className, row, screen, sharedTrash = [], delet
       ...trashedDocuments
         // Folded, not hidden: its project's row accounts for it (see the head comment).
         .filter((document) => !inTrashProjects.has(document.projectId ?? ''))
-        .map((document): TrashEntry => ({ kind: 'document', id: document.id, title: document.title, deletedAt: document.deletedAt })),
+        .map((document): TrashEntry => ({ kind: 'document', id: document.id, title: document.title, deletedAt: document.deletedAt, givenTo: namesOfHolders(projects.find(({ id }) => id === document.projectId), document.id) })),
       ...sharedTrash.map((project): TrashEntry => ({ kind: 'shared', id: project.id, title: project.name, deletedAt: new Date(project.trashedAt).toISOString() })),
       ...deletedNotes,
     ]
     // One order for every kind — when it was thrown away, most recent first, the same
     // sort both Trash stores already apply within themselves.
     return rows.sort((a, b) => b.deletedAt.localeCompare(a.deletedAt))
-  }, [trashedDocuments, trashedProjects, sharedTrash, deletedNotes])
+  }, [trashedDocuments, trashedProjects, sharedTrash, deletedNotes, projects])
 
   const restore = (entry: TrashEntry) => {
     if (entry.kind === 'project') void restoreProject(entry.id)

@@ -57,7 +57,7 @@ for (const language of LANGUAGES) {
     await openEpisode(page, language)
     await handOff(page).click()
     await expect(view(page).locator('.pb-head')).toContainText(`${w.show} · ${r.episode}`)
-    await expect(view(page)).toContainText('1 document · 5 files')
+    await expect(view(page)).toContainText('1 document · 6 files')
     // The folder is of this episode: no list of documents, and nothing of a video's.
     await expect(view(page).getByText('Which documents')).toHaveCount(0)
     await expect(view(page)).not.toContainText(/packaging|thumbnail|edit needs/i)
@@ -69,15 +69,16 @@ for (const language of LANGUAGES) {
     expect(violations.map(({ id, nodes }) => `${id}: ${nodes[0]?.html}`)).toEqual([])
 
     const make = view(page).getByRole('button', { name: 'Make the folder' })
+    const named = await view(page).locator('.pb-run__facts > span').innerText()
     const [sent] = await Promise.all([page.waitForEvent('download'), make.click()])
     const folder = await readFolder(sent)
     expect(folder.name).toContain(`${w.show} · ${r.episode} — `)
     expect([...folder.files.keys()].filter((path) => /working-notes/.test(path))).toEqual([])
-    expect(folder.files.size).toBe(5)
+    expect(folder.files.size).toBe(6)
     // The names on the screen are the names in the folder.
-    await expect(view(page).locator('.pb-run code').first()).toHaveText(`${folder.root}/`)
+    expect(named).toBe(folder.name)
     const shown = await view(page).locator('.pb-item', { has: page.getByRole('checkbox', { checked: true }) }).locator('.pb-item__files bdi').allTextContents()
-    expect(shown.sort()).toEqual([...folder.files.keys()].flatMap((path) => (path.includes('/') ? path.split('/').slice(-1) : [])).sort())
+    expect(shown.sort()).toEqual([...folder.files.keys()].map((path) => path.split('/').at(-1)!).filter((name) => name !== 'start.html').sort())
     const [prompter, script, table, page2] = [folder.file(/teleprompter\.txt$/), folder.file(/script\.md$/), folder.file(/run-of-show\.csv$/), folder.file(/run-of-show\.html$/)]
     // Every part is in both, the break nobody titled by its own word, each cue under its part.
     const pause = rtl ? 'فاصل' : 'Break'
@@ -103,7 +104,7 @@ for (const language of LANGUAGES) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
     await expect(page.locator('tbody tr')).toHaveCount(9)
     await shot(page, `${language}-run-of-show-page`)
-    await page.setContent(folder.file(/00-START-HERE\.html$/))
+    await page.setContent(folder.file(/\/start\.html$/))
     await shot(page, `${language}-start-here`)
   })
 

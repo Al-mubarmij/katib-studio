@@ -23,7 +23,7 @@ _A pattern record (ADR 0237), written from `TEMPLATE.md` for social media in the
 | 6 | heading | For the designer | In the Inspector, and in Properties on a phone, for the slide that is selected. |
 | 7 | input | Meaning · Notes | What the words mean, and what the picture needs. |
 | 8 | fact | Slides | In Counts: how many of the 20 the platform takes. |
-| 9 | tick | Slides for the designer | In Hand off: the sheet, as a page and as a Word file. |
+| 9 | tick | Words on the pictures | In Hand off: the sheet, as a page and as a Word file. |
 
 ## Steps
 
@@ -31,7 +31,7 @@ _A pattern record (ADR 0237), written from `TEMPLATE.md` for social media in the
 2. They drag slide 3 above slide 4, by its number or in the strip. The numbers change; the words do not.
 3. Under For the designer they write what the Arabic means and what is behind the words.
 4. They write the caption, in its own part after the last slide.
-5. In Hand off, Slides for the designer is ticked. The designer gets the sheet.
+5. In Hand off, Words on the pictures is ticked. The designer gets the sheet.
 
 ## Sizes, states and gestures
 

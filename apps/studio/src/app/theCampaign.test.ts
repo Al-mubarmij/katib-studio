@@ -40,6 +40,7 @@ import {
   MESSAGE_FORMAT,
 } from '@katib/packs/campaign'
 import { exportLabelsFor } from '@/pages/editor/deliverables/exportLabels'
+import { jobFiles } from '@/pages/editor/publish/jobFiles'
 
 /**
  * THE CAMPAIGN — the studio's second production kind, and its first that is not a video
@@ -96,33 +97,41 @@ function contextFor(document: StudioDocument): PublishContext {
   }
 }
 
-/** Hand off a whole campaign — one part per document, the shape a job takes (ADR 0037 §3). */
+/** Hand off a whole campaign: one folder, whose files are made of every page (ADR 0259 point 9). */
 async function handOff(documents: readonly StudioDocument[], projectTitle = 'Acme bakery launch') {
   const recipe = CAMPAIGN_PUBLISH_RECIPE
-  const parts = []
-  for (const document of documents) {
-    const options = { recipe, context: contextFor(document), selection: defaultPublishSelection(recipe) }
-    const assembly = await assembleProductionPacket({
-      document,
-      format: formatFor(document.formatId),
-      definitionId: recipe.id,
-      registry: buildPublishRegistry(options),
-      generatedAt: NOW,
-      sha256,
-    })
-    // "Refuses nothing" is the assertion, not a formality: the engine refuses a whole
-    // packet for an artifact no serializer writes or no item claims (ADR 0021), which is
-    // exactly how a recipe copied off the video's would fail.
-    expect(assembly.issues.filter((issue) => issue.severity === 'error'), document.title).toEqual([])
-    expect(assembly.packet).not.toBeNull()
-    parts.push({
-      documentTitle: document.title,
-      packet: assembly.packet as ProductionPacket,
-      items: selectedPublishItems(options),
-    })
-  }
+  const selection = defaultPublishSelection(recipe)
+  const [document] = documents
+  const { made } = jobFiles({
+    project: { id: 'p', title: projectTitle, documentIds: documents.map(({ id }) => id) },
+    title: projectTitle,
+    who: '',
+    at: NOW,
+    recipe,
+    contexts: documents.map(contextFor),
+    typed: documents,
+    changedSince: new Set(),
+    made: undefined,
+    projects: 'en',
+    selection,
+    versionOf: () => undefined,
+  })
+  const options = { recipe, context: { ...contextFor(document!), made }, selection }
+  const assembly = await assembleProductionPacket({
+    document: document!,
+    format: formatFor(document!.formatId),
+    definitionId: recipe.id,
+    registry: buildPublishRegistry(options),
+    generatedAt: NOW,
+    sha256,
+  })
+  // "Refuses nothing" is the assertion, not a formality: the engine refuses a whole
+  // packet for an artifact no serializer writes or no item claims (ADR 0021), which is
+  // exactly how a recipe copied off the video's would fail.
+  expect(assembly.issues.filter((issue) => issue.severity === 'error')).toEqual([])
+  const parts = [{ documentTitle: document!.title, packet: assembly.packet as ProductionPacket, items: selectedPublishItems(options) }]
   const archive = await publishArchive({ recipe, parts, projectTitle, generatedAt: NOW, sha256 })
-  return { paths: archive.paths, index: new TextDecoder().decode(archive.bytes) }
+  return { paths: archive.paths, made }
 }
 
 describe('the type declares a whole production out of pack data', () => {
@@ -257,11 +266,12 @@ describe('the type declares a whole production out of pack data', () => {
     // on a section in every kind of project, so the board reads what is already there.
     // `facts` joined on 2026-12-29 (ADR 0259 point 5): what the campaign claims, and no destination.
     // The Calendar joined on 2026-12-26 (ADR 0258): where its posts stand, by day, and not a place
-    // anything is sent from, so it is no destination either.
+    // anything is sent from, so it is no destination either. Ads joined with the sheet that comes back (point 9).
     expect(CAMPAIGN_PROJECT_TYPE.rootNodes.map((node) => (typeof node === 'string' ? node : node.id))).toEqual([
       'brief',
       'documents',
       'calendar',
+      'ads',
       'sequence',
       'materials',
       'facts',
@@ -475,20 +485,11 @@ describe('it hands off its own deck, not the video’s folder', () => {
       now: NOW,
     })
     email.sections[0]!.body = 'Bread worth the walk'
-    const { paths } = await handOff([message, email])
-    // One folder per document, each holding the recipe's `01-copy-deck` line, and the
-    // filename carries the document's own title — which is what makes one recipe line a
-    // deck rather than a single file (ADR 0037 §3).
-    expect([...paths].sort()).toEqual([
-      'acme-bakery-launch-2026-09-03/00-START-HERE.html',
-      'acme-bakery-launch-2026-09-03/launch-email/01-copy-deck/acme-bakery-launch-launch-email-copy.md',
-      // The same words in the form the person implementing them consumes (ADR 0195).
-      'acme-bakery-launch-2026-09-03/launch-email/02-for-the-developer/acme-bakery-launch-launch-email-copy-strings.csv',
-      'acme-bakery-launch-2026-09-03/launch-email/02-for-the-developer/acme-bakery-launch-launch-email-copy-strings.json',
-      'acme-bakery-launch-2026-09-03/message/01-copy-deck/acme-bakery-launch-message-copy.md',
-      'acme-bakery-launch-2026-09-03/message/02-for-the-developer/acme-bakery-launch-message-copy-strings.csv',
-      'acme-bakery-launch-2026-09-03/message/02-for-the-developer/acme-bakery-launch-message-copy-strings.json',
-    ])
+    const { paths, made } = await handOff([message, email])
+    // One folder, whatever the number of pages: every page to read, and what is sent as a sheet.
+    expect([...paths].sort()).toEqual(['acme-bakery-launch-2026-09-03/emails.csv', 'acme-bakery-launch-2026-09-03/pages.html', 'acme-bakery-launch-2026-09-03/start.html'])
+    for (const words of ['Bread worth the walk.', 'Every loaf leaves the oven before seven.', 'Launch email']) expect(made.files['publish.pages']).toContain(words)
+    expect(made.files['publish.emails']).toContain('Bread worth the walk')
     // The writer's own material is DECLARED and OFF — named on the index page, absent from
     // the folder. That is the recipe's two words doing their job.
     for (const held of ['brief.txt', 'research.txt', 'comments.csv']) {
@@ -514,7 +515,7 @@ describe('it hands off its own deck, not the video’s folder', () => {
     }
   })
 
-  it('offers three per-recipient packs, and no two of them are the same choice', () => {
+  it('offers a pack for each recipient, and no two of them are the same choice', () => {
     // This test used to assert the OPPOSITE — that a campaign offers no packs, "because
     // two of the three have nothing in them". That was true and is not any more: ADR 0195
     // built the artifact the developer's pack was missing (the keyed strings) and gave
@@ -522,7 +523,7 @@ describe('it hands off its own deck, not the video’s folder', () => {
     // that ticks the same boxes as another preset is a choice that is not one, so the
     // rule the old test protected is kept here as the real assertion.
     const presets = CAMPAIGN_PUBLISH_RECIPE.turnoverPresets ?? []
-    expect(presets.map((preset) => preset.id)).toEqual(['client', 'designer', 'developer'])
+    expect(presets.map((preset) => preset.id)).toEqual(['client', 'designer', 'developer', 'ads', 'emails'])
     const subsets = presets.map((preset) => [...preset.itemIds].sort().join('+'))
     expect(new Set(subsets).size).toBe(presets.length)
     // And every id a preset names is really an item of this recipe.

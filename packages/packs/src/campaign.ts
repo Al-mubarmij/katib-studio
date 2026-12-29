@@ -19,11 +19,14 @@ import {
 } from './campaignFormats'
 import { ARABIC_REGISTERS, CALENDARS, NUMERAL_SYSTEMS, SCRIPT_NUMERALS, WRITTEN_LANGUAGES, type DeliverablesProfile } from './deliverableSpecs'
 import { READER_AWARENESS_LADDER } from './ladders'
+import { PAGES_ITEM } from './folderItems'
 import type { TypeData } from './lateTypes'
 import { CALENDAR_ITEM, CALENDAR_NODE, CAMPAIGN_FRAMES, CAMPAIGN_PAGES, CAMPAIGN_WORDS, CREATOR_ITEM, FILMS_ITEM, POST_FORMATS, POSTING_ITEM, REPLIES_ITEM, SLIDES_ITEM } from './posts'
-import type { ProjectType } from './projectTypes'
+import type { ProjectDocumentsNode, ProjectType } from './projectTypes'
 
 export * from './campaignFormats'
+
+const ADS_NODE: ProjectDocumentsNode = { id: 'ads', label: 'Ads', formatIds: [], reads: [META_AD_FORMAT.id, GOOGLE_SEARCH_AD_FORMAT.id, MICROSOFT_SEARCH_AD_FORMAT.id], view: { id: 'type.ads', all: 'Ads' } }
 
 /**
  * THE CAMPAIGN — the first project type that is not a video (roadmap row 0, ADR 0158).
@@ -89,6 +92,8 @@ export const CAMPAIGN_PROJECT_TYPE: ProjectType = {
     'documents',
     // The posts stand under the month they go out in, and no other page does (ADR 0258).
     CALENDAR_NODE,
+    // An ad stands where its writer put it, in a folder or not, and is read with the others here (ADR 0259).
+    ADS_NODE,
     'sequence',
     'materials',
     'facts',
@@ -537,100 +542,115 @@ export const CAMPAIGN_DELIVERABLES_PROFILE = {
  * its version panel, the front matter from the brief, and the per-asset notes column for
  * the designer. Each is its own unit.
  *
- * TWO FOLDERS, numbered on the same convention the video's four use: the work, then the
- * writer's own material, present and named and OFF.
+ * ONE FOLDER (ADR 0259 point 9), in the shape of what each person is sent: the pages as one page to read, a
+ * sheet for each kind of piece that is put somewhere, and the pictures. The writer's own material has a folder
+ * of its own, present and named and OFF.
  *
  * WHAT IS NOT IN THE FOLDER, and why each is a decision:
- *  · The `.docx`. The trade's deck IS a Word file, and File ▸ Export ▸ Microsoft Word
- *    produces one — but the packet engine writes TEXT and Word is bytes built in the app
- *    behind a lazy import (ADR 0143), so putting it inside the folder is a change to the
- *    engine, not a line here.
- *  · The designer's per-asset notes column — the deck's most load-bearing convention, and
- *    a unit of its own. It goes OUT with the deck, which is why it is a deliverable in the
- *    seam ADR 0025 built rather than a comment (comments are the writer's own and stay).
- *  · The one-page hand off (`publish.deliverables.handoff`), which ADR 0081 called
- *    format-neutral and building this disproved for a non-spoken document. That page
- *    titles itself "editor handoff", says "The script and everything derived from it", and
- *    appends a Captions block built from the copy — a video artifact derived from a
- *    document nobody will ever say out loud. The leak is not this recipe's to fix and is
- *    not ignored: it reaches every Newsletter, Thread and Article handed off from a video
- *    job today, so it is recorded in ADR 0158 with the seam it belongs at.
- *  · Turnover presets. The video's three exist because three different people receive
- *    different subsets of one cut. A campaign really does have three recipients — client,
- *    designer, developer (part 1 §12) — but two of those packs are made of artifacts that
- *    do not exist yet (the notes, the keyed strings), so a preset row now would offer a
- *    choice that is not one. It lands with them.
+ *  · A file for each page. `pages.html` has the same words in the project's own order, and one page alone is
+ *    File ▸ Export, in Word, PDF, text or Markdown (ADR 0143).
+ *  · A file of strings for each language. `strings.json` has every language under one key, as Apple's String
+ *    Catalog does, so two files can never disagree about a key.
+ *  · The one-page hand off (`publish.deliverables.handoff`), a video's page (ADR 0158).
  */
 export const CAMPAIGN_PUBLISH_RECIPE: PublishRecipe = {
   id: 'publish.campaign',
   label: 'Copy deck',
   blurb: 'Every piece of copy for this campaign, ready to approve and to build from.',
+  oneFolder: true,
   folders: [
-    { name: '01-copy-deck', label: 'The copy deck' },
-    { name: '02-for-the-developer', label: 'The copy as keyed strings' },
-    { name: '03-social', label: 'The posts' },
-    { name: '04-working-notes', label: 'The writer’s own material' },
+    { name: '', label: '' },
+    { name: 'pictures', label: 'The pictures' },
+    { name: 'designer', label: 'For the designer' },
+    { name: 'creators', label: 'The creators’ pages' },
+    { name: 'working-notes', label: 'The writer’s own material' },
   ],
+  // Which pages each sheet has (ADR 0259 point 9). The Message, the names, a creator's page and a profile are
+  // built into nothing, so no part of them is a string.
+  sheets: {
+    ads: { pieces: ['ads'] },
+    emails: { pieces: ['emails'] },
+    messages: { pieces: ['messages'] },
+    calendar: { pieces: ['posts'], formats: ['format.profile'] },
+    posting: { pieces: ['posts'], formats: ['format.profile'] },
+    films: { pieces: ['posts'] },
+    replies: { formats: ['format.replies'] },
+    strings: { others: ['format.message', 'format.naming', 'format.creator'] },
+  },
+  inbox: { subject: 'subject', second: 'dek' },
   items: [
-    {
-      id: 'copy',
-      label: 'The copy',
-      note: 'The message and every asset cut from it, each as a document to read.',
-      folder: '01-copy-deck',
-      nature: 'out',
-      // ONE file per document, and the engine gives each document its own folder inside
-      // `01-copy-deck` when a job hands off several (ADR 0037 §3) — which is what makes
-      // this one line a deck rather than a single file. `publish.script.master` is
-      // `toMarkdown`: format-neutral, already shipped, and not a video artifact, which is
-      // why a campaign reuses it unchanged. Nothing spoken is named here at all.
-      files: [{ artifactId: 'publish.script.master', filename: 'copy.md' }],
-    },
+    // The deck, as one page (ADR 0259 point 9): the message and everything cut from it.
+    PAGES_ITEM,
     {
       id: 'options',
       label: 'Options considered',
-      note: 'For every slot where you wrote more than one line and said why: the line in the deck, and the ones you set aside with your reason for each. Only the versions you named or gave a reason to.',
-      folder: '01-copy-deck',
+      note: 'The other lines written for a place, beside the one that is in the pages, with the reason for each.',
+      folder: '',
       nature: 'out',
-      // In the deck rather than in the working notes, and on by default, because a copy
-      // deck presenting more than one option states each one WITH its rationale, in the
-      // delivered document — named trade practice, not a preference
+      scope: 'job',
+      // On by default, because a copy deck presenting more than one option states each one WITH its
+      // rationale, in the delivered document — named trade practice, not a preference
       // (research/copywriting-studio-features.md, addendum §3). It writes nothing at all
-      // until a version carries a name or a reason (ADR 0194), so a campaign whose
-      // writer never said why hands off exactly the bytes it always did.
-      files: [{ artifactId: 'publish.campaign.options', filename: 'options-considered.txt' }],
+      // until a version carries a name or a reason (ADR 0194).
+      files: [{ artifactId: 'publish.campaign.options', filename: 'options-considered.txt', joined: 'text' }],
     },
     {
       id: 'strings',
-      label: 'The copy as keyed strings',
-      // The second sentence changed with ADR 0212: a strings sheet's writer types the key
-      // themselves, so "the keys come from the document and section titles" was true of
-      // every document until one of them keyed its own.
-      note: 'The same copy with a key beside each piece, for whoever puts it into the page. On a strings sheet the keys are the ones you typed; everywhere else they come from the document and section titles. A translated sheet has a file for each language.',
-      folder: '02-for-the-developer',
+      label: 'Strings',
+      note: 'Each part of the pages with a name of its own, in every language, for whoever puts it into the site. A name does not change once it has gone out.',
+      folder: '',
       nature: 'out',
-      // A DIFFERENT FORM of the same words, not a second version of them (ADR 0195). It
-      // is what a developer's turnover package holds that a designer's does not, and it
-      // is transcribed from Ditto's shipped Dev IDs — a stable key per string, exported
-      // for engineering (`research/copywriting-deliverables-and-tools.md` §2.3). CSV for
-      // the person reading it and JSON for the file they paste into; one row builder, so
-      // the two can never disagree.
+      scope: 'job',
+      // A DIFFERENT FORM of the same words, not a second version of them (ADR 0195), transcribed from
+      // Ditto's shipped Dev IDs — a stable key per string, exported for engineering
+      // (`research/copywriting-deliverables-and-tools.md` §2.3). CSV for the person reading it and JSON for the
+      // site; one reading of the pages (`outPages.ts`), so the two can never disagree.
       files: [
-        { artifactId: 'publish.copy.strings-csv', filename: 'copy-strings.csv' },
-        { artifactId: 'publish.copy.strings-json', filename: 'copy-strings.json' },
+        { artifactId: 'publish.strings-csv', filename: 'strings.csv', note: 'The strings as a spreadsheet, a row for each.', made: true },
+        { artifactId: 'publish.strings-json', filename: 'strings.json', note: 'The strings for a site to load.', made: true },
       ],
     },
+    {
+      id: 'emails',
+      label: 'Emails',
+      note: 'A row for each email: its subject, its second line, its words, its day and hour, and who gets it.',
+      folder: '',
+      nature: 'out',
+      scope: 'job',
+      files: [{ artifactId: 'publish.emails', filename: 'emails.csv', made: true }],
+    },
+    {
+      id: 'messages',
+      label: 'Phone messages',
+      note: 'A row for each message: its words, its day and hour, and who gets it.',
+      folder: '',
+      nature: 'out',
+      scope: 'job',
+      files: [{ artifactId: 'publish.messages', filename: 'messages.csv', made: true }],
+    },
+    {
+      id: 'ads',
+      label: 'Ads',
+      note: 'A row for each ad: its name, each text with its length, and the address it leads to. The name does not change once it has gone out.',
+      folder: '',
+      nature: 'out',
+      scope: 'job',
+      files: [{ artifactId: 'publish.ads', filename: 'ads.csv', made: true }],
+    },
     CALENDAR_ITEM,
-    SLIDES_ITEM,
     FILMS_ITEM,
     POSTING_ITEM,
     REPLIES_ITEM,
+    // Its files are the project's own, one for each picture a page has.
+    { id: 'pictures', label: 'Pictures', note: 'The picture of each part, at its own size.', folder: 'pictures', nature: 'out', scope: 'job', files: [{ artifactId: 'publish.pictures', filename: '', made: true }] },
+    SLIDES_ITEM,
     CREATOR_ITEM,
     // ---- the writer's own material. Declared, named, and OFF. -----------------
     {
       id: 'brief',
       label: 'Brief',
-      note: 'What the copy must do, the one idea, who it is for, what they should do, the tone of voice, and what must and must not be said. Yours. Send it only if you want the recipient reading the copy against it.',
-      folder: '04-working-notes',
+      note: 'What the copy must do, the one idea, who it is for, what they should do, the tone of voice, and what must and must not be said.',
+      folder: 'working-notes',
       nature: 'internal',
       // The JOB'S brief, exactly as the video's is (ADR 0037 §1): one brief for the
       // campaign, not one per asset — which is the whole point of a campaign.
@@ -640,18 +660,20 @@ export const CAMPAIGN_PUBLISH_RECIPE: PublishRecipe = {
     {
       id: 'research',
       label: 'Research',
-      note: 'Your sources and the working notes you kept about them.',
-      folder: '04-working-notes',
+      note: 'The sources, and the notes kept about them.',
+      folder: 'working-notes',
       nature: 'internal',
-      files: [{ artifactId: 'publish.internal.research', filename: 'research.txt' }],
+      scope: 'job',
+      files: [{ artifactId: 'publish.internal.research', filename: 'research.txt', joined: 'text' }],
     },
     {
       id: 'comments',
       label: 'Comments',
-      note: 'Your margin notes on the copy, open and resolved.',
-      folder: '04-working-notes',
+      note: 'The comments on the copy, open and resolved.',
+      folder: 'working-notes',
       nature: 'internal',
-      files: [{ artifactId: 'publish.internal.comments', filename: 'comments.csv' }],
+      scope: 'job',
+      files: [{ artifactId: 'publish.internal.comments', filename: 'comments.csv', joined: 'csv' }],
     },
   ],
   /**
@@ -660,7 +682,7 @@ export const CAMPAIGN_PUBLISH_RECIPE: PublishRecipe = {
    * convention and none of them puts in a document of its own: the SAME deck serves the
    * client approving the words and the person building from them
    * (`research/copywriting-deliverables-and-tools.md` §1). So it travels inside
-   * `copy.md`, under the section it belongs to, and never as a file beside it.
+   * `pages.html`, beside the section it belongs to, and never as a file beside it.
    */
   sectionNote: {
     label: 'Notes',
@@ -700,10 +722,12 @@ export const CAMPAIGN_PUBLISH_RECIPE: PublishRecipe = {
     // The words, and the lines set aside with the reason for each, which is what a client chooses
     // between. The Brief is the writer's own page and goes only when they tick it: in the coffee
     // campaign it said which of the client's people had been overruled.
-    { id: 'client', label: 'For the client', itemIds: ['copy', 'options'] },
+    { id: 'client', label: 'For the client', itemIds: ['pages', 'options'] },
     // The words with their notes. Nothing of the writer's own.
-    { id: 'designer', label: 'For the designer', itemIds: ['copy', 'slides'] },
-    { id: 'developer', label: 'For the developer', itemIds: ['copy', 'strings'] },
+    { id: 'designer', label: 'For the designer', itemIds: ['pages', 'slides', 'pictures'] },
+    { id: 'developer', label: 'For the developer', itemIds: ['pages', 'strings', 'pictures'] },
+    { id: 'ads', label: 'For whoever buys the ads', itemIds: ['ads', 'pictures'] },
+    { id: 'emails', label: 'For whoever sends the emails', itemIds: ['emails', 'messages'] },
   ],
   // The same two the video states, for the same two reasons — a campaign's cuts and saved
   // versions are its own working history, and a copy of the project is what carries them.
@@ -716,15 +740,13 @@ export const CAMPAIGN_PUBLISH_RECIPE: PublishRecipe = {
     {
       label: 'Versions',
       reason:
-        'Saved versions are the document’s own history. A copy of the whole project (File > Download a copy) is what carries them. The start-here page names the one version this folder was handed off at, and what you wrote about it.',
+        'Saved versions are the document’s own history. A copy of the whole project (File > Download a copy) is what carries them. Under each page’s title stands the version it is at, and what you wrote about it.',
     },
   ],
   // THE VERSION PANEL (ADR 0198). Declared here and nowhere else: a client reads a copy
   // deck as one of several rounds and asks which round this is; a video packet goes to a
-  // crew who shoot what is in front of them, so it declares none and its start-here page
-  // is byte-identical to every one it has ever produced.
+  // crew who shoot what is in front of them, so it declares none.
   versionPanel: true,
-  folderOrder: 'The copy first, then the same copy with its keys, then the posts, then the writer’s own material.',
 }
 
 export const TYPE_DATA: TypeData = {

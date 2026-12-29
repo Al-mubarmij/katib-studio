@@ -37,8 +37,7 @@ for (const language of LANGUAGES) {
     const [out, zip] = [test.info().outputPath('folder'), test.info().outputPath('folder.zip')]
     await (await saved).saveAs(zip)
     extractZip(zip, out)
-    const file = readdirSync(out, { recursive: true }).map(String).find((name) => name.normalize('NFC').includes(w.file) && name.endsWith('.html'))!
-    expect(file).toMatch(/social/)
+    const file = readdirSync(out, { recursive: true }).map(String).find((name) => name.endsWith('/posts-to-publish.html'))!
     const html = readFileSync(join(out, file), 'utf8')
     for (const kept of [w.secret, w.film.words, w.lawyer.words]) expect(html).not.toContain(kept)
 

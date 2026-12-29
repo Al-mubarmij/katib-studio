@@ -157,6 +157,7 @@ export function duplicateDocument(doc: StudioDocument, opts: DuplicateDocumentOp
   if (doc.place !== undefined) copy.place = doc.place
   // The same people, on a day of its own.
   if (doc.goesTo !== undefined) copy.goesTo = doc.goesTo
+  if (doc.leadsTo !== undefined) copy.leadsTo = doc.leadsTo
   if (doc.toldFrom !== undefined) copy.toldFrom = { ...doc.toldFrom }
   if (doc.picture !== undefined) copy.picture = doc.picture
   if (doc.episodeType !== undefined) copy.episodeType = doc.episodeType

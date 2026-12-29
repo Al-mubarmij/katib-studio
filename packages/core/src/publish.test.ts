@@ -23,7 +23,7 @@ import {
   type PublishItem,
   type PublishRecipe,
 } from './publish'
-import { publishArchive, publishIndexHtml, type PublishVersionPanel } from './publishArchive'
+import { publishArchive, publishIndexHtml } from './publishArchive'
 import { type StudioDocument } from './document'
 import { inShownNumerals } from './shownNumerals'
 import { type DocTakes, type Take } from './takes'
@@ -396,8 +396,8 @@ describe('handing off more than one document', () => {
 
   it('keeps ONE index at the root — a job has one front door', async () => {
     const { paths } = await publishJob([script, short])
-    expect(paths.filter((path) => path.endsWith('00-START-HERE.html'))).toEqual([
-      'why-chernobyl-exploded-2026-08-16/00-START-HERE.html',
+    expect(paths.filter((path) => path.endsWith('start.html'))).toEqual([
+      'why-chernobyl-exploded-2026-08-16/start.html',
     ])
   })
 
@@ -436,18 +436,18 @@ describe('handing off more than one document', () => {
 
 describe('a published packet holds the OUT nodes and nothing else', () => {
   // Every name inside carries the project's slug, so a file forwarded on its own still
-  // says where it came from (ADR 0030 / R8). `00-START-HERE.html` deliberately does
+  // says where it came from (ADR 0030 / R8). `start.html` deliberately does
   // not: it is the one file meant to be found by its own name.
   it('lays the out files out in the recipe’s folders, each named for the project', async () => {
     const { paths } = await publish()
     expect([...paths].sort()).toEqual([
-      'why-chernobyl-exploded-2026-08-16/00-START-HERE.html',
       'why-chernobyl-exploded-2026-08-16/01-script/why-chernobyl-exploded-master.md',
       'why-chernobyl-exploded-2026-08-16/01-script/why-chernobyl-exploded-teleprompter.txt',
       'why-chernobyl-exploded-2026-08-16/02-packaging/why-chernobyl-exploded-description.txt',
       'why-chernobyl-exploded-2026-08-16/02-packaging/why-chernobyl-exploded-title-options.txt',
       'why-chernobyl-exploded-2026-08-16/03-deliverables/why-chernobyl-exploded-shot-list.csv',
       'why-chernobyl-exploded-2026-08-16/03-deliverables/why-chernobyl-exploded-shot-list.html',
+      'why-chernobyl-exploded-2026-08-16/start.html',
     ])
   })
 
@@ -531,7 +531,7 @@ describe('a published packet holds the OUT nodes and nothing else', () => {
 
 /* ---- the index page ---------------------------------------------------------- */
 
-describe('00-START-HERE.html', () => {
+describe('start.html', () => {
   it('prints the digest of each file’s OWN bytes, the one `shasum` returns', async () => {
     const { packet, index } = await publish()
     for (const artifact of packet.artifacts) {
@@ -548,12 +548,10 @@ describe('00-START-HERE.html', () => {
   })
 
   it('says what was held back rather than leaving a recipient to wonder', async () => {
-    const { index: html } = await publish()
-    expect(html).toContain('Not in this folder')
-    expect(html).toContain('Brief')
-    expect(html).toContain('Cuts')
-    // Saying a brief was held back must not mean printing the brief.
-    expect(html).not.toContain('A safety test destroyed the reactor.')
+    const { index: html } = await publish(new Set(['script']))
+    expect(html).toContain('<h2>Not in this folder</h2>\n<p>Packaging text, Shot list, Quote cards</p>')
+    // The writer's own material, and what no folder has, are not news to whoever is sent it.
+    for (const theirs of ['Brief', 'Research', 'Comments', 'Cuts', 'Working history.', 'Yours.']) expect(html).not.toContain(theirs)
   })
 
   it('states when the packet was made in a human date, not the raw ISO timestamp (C-083.13)', async () => {
@@ -656,9 +654,9 @@ describe('the shot list omits an empty file rather than shipping one headed and 
   })
 })
 
-/* ---- the packet's own delivery language reaches 00-START-HERE.html (ADR 0101) ---- */
+/* ---- the packet's own delivery language reaches start.html (ADR 0101) ---- */
 
-describe('00-START-HERE.html speaks the chosen delivery language', () => {
+describe('start.html speaks the chosen delivery language', () => {
   // A synthetic RTL language + chrome, kept local to this test — it proves the
   // MECHANISM (lang/dir attributes, chrome lookup, digit localization), not the real
   // Arabic wording, which lives in `@katib/packs` and is exercised end to end by
@@ -744,9 +742,11 @@ describe('00-START-HERE.html speaks the chosen delivery language', () => {
     const ltrHeaders = [...(ltr.match(/<thead><tr>(.*?)<\/tr><\/thead>/)?.[1] ?? '').matchAll(
       /<th scope="col">(.*?)<\/th>/g,
     )].map((match) => match[1])
-    expect(ltrHeaders).toEqual(['File', 'What it is', 'SHA-256'])
+    expect(ltrHeaders).toEqual(['File', 'What it is'])
     const ltrBodyRow = ltr.match(/<tbody>\s*<tr>(.*?)<\/tr>/)?.[1] ?? ''
-    expect(ltrBodyRow.indexOf('class="file"')).toBeLessThan(ltrBodyRow.indexOf('class="sha"'))
+    expect(ltrBodyRow).toMatch(/^<td class="file">.*<\/td><td>/)
+    // The digest stands at the foot, beside the file's path.
+    expect(ltr.slice(ltr.indexOf('<footer>'))).toContain('<summary>SHA-256 of each file</summary>')
 
     const rtl = publishIndexHtml({
       recipe: RECIPE,
@@ -759,9 +759,9 @@ describe('00-START-HERE.html speaks the chosen delivery language', () => {
     const rtlHeaders = [...(rtl.match(/<thead><tr>(.*?)<\/tr><\/thead>/)?.[1] ?? '').matchAll(
       /<th scope="col">(.*?)<\/th>/g,
     )].map((match) => match[1])
-    expect(rtlHeaders).toEqual(['File', 'What it is', 'SHA-256'])
+    expect(rtlHeaders).toEqual(['File', 'What it is'])
     const rtlBodyRow = rtl.match(/<tbody>\s*<tr>(.*?)<\/tr>/)?.[1] ?? ''
-    expect(rtlBodyRow.indexOf('class="file"')).toBeLessThan(rtlBodyRow.indexOf('class="sha"'))
+    expect(rtlBodyRow).toMatch(/^<td class="file">.*<\/td><td>/)
   })
 
   it('localizes the month name in the date sentence to Arabic Gregorian — never Hijri, never Latin (ADR 0104, closing ADR 0101 §5)', async () => {
@@ -803,7 +803,7 @@ describe('naming the archive', () => {
   })
 
   // ADR 0030 / R8: folders get discarded and files get forwarded on their own, so the
-  // project's name is the first token of every filename inside. `00-START-HERE.html`
+  // project's name is the first token of every filename inside. `start.html`
   // is the one exception — it is the file meant to be found by its own name.
   it('puts the project\u2019s slug in front of every file inside', () => {
     expect(publishEntryFilename('why-chernobyl-exploded', 'shot-list.csv')).toBe(
@@ -818,8 +818,8 @@ describe('naming the archive', () => {
     expect(index).toContain('why-chernobyl-exploded-teleprompter.txt')
     expect(index).not.toContain('<code>teleprompter.txt</code>')
     expect(paths).toContain('why-chernobyl-exploded-2026-08-16/01-script/why-chernobyl-exploded-teleprompter.txt')
-    // And the index itself is still plainly `00-START-HERE.html`.
-    expect(paths).toContain('why-chernobyl-exploded-2026-08-16/00-START-HERE.html')
+    // And the index itself is still plainly `start.html`.
+    expect(paths).toContain('why-chernobyl-exploded-2026-08-16/start.html')
   })
 
   it('slugs the folder inside the archive to ASCII', () => {
@@ -856,7 +856,7 @@ describe('naming the archive', () => {
     expect(paths).toEqual([
       'لماذا-انفجرت-تشيرنوبل-2026-08-16/01-script/لماذا-انفجرت-تشيرنوبل-teleprompter.txt',
       'لماذا-انفجرت-تشيرنوبل-2026-08-16/01-script/لماذا-انفجرت-تشيرنوبل-master.md',
-      'لماذا-انفجرت-تشيرنوبل-2026-08-16/00-START-HERE.html',
+      'لماذا-انفجرت-تشيرنوبل-2026-08-16/start.html',
     ])
     // The writer's Arabic is in the FILES, which is the whole point of the trade.
     expect(new TextDecoder().decode(bytes)).toContain('لم يكن المفاعل هو أول ما فشل.')
@@ -1006,9 +1006,9 @@ describe('bilingual Arabic hand-off filenames (ADR 0107)', () => {
     ).toBe(true)
   })
 
-  it('keeps 00-START-HERE.html’s own name, even in an Arabic delivery', async () => {
+  it('keeps start.html’s own name, even in an Arabic delivery', async () => {
     const { paths } = await publishArabic()
-    expect(paths.some((path) => path.endsWith('/00-START-HERE.html'))).toBe(true)
+    expect(paths.some((path) => path.endsWith('/start.html'))).toBe(true)
   })
 
   it('preserves an Arabic project title into the root folder and the leaf prefix, instead of the ASCII "project" fallback', async () => {
@@ -1063,7 +1063,7 @@ describe('bilingual Arabic hand-off filenames (ADR 0107)', () => {
       'why-chernobyl-exploded-2026-08-16/02-packaging/why-chernobyl-exploded-description.txt',
       'why-chernobyl-exploded-2026-08-16/03-deliverables/shot-list/why-chernobyl-exploded-shot-list.csv',
       'why-chernobyl-exploded-2026-08-16/03-deliverables/shot-list/why-chernobyl-exploded-shot-list.html',
-      'why-chernobyl-exploded-2026-08-16/00-START-HERE.html',
+      'why-chernobyl-exploded-2026-08-16/start.html',
     ])
   })
 
@@ -1845,124 +1845,6 @@ describe('the deck prints the options considered, and only the ones a writer exp
   })
 })
 
-describe('the version panel on a deck index page (ADR 0198)', () => {
-  const PANEL: PublishVersionPanel = {
-    label: 'Second round',
-    number: 2,
-    total: 3,
-    savedAt: NOW,
-    note: 'Shortened the proposition and cut the second proof.',
-    since: {
-      number: 1,
-      addedSections: 0,
-      removedSections: 1,
-      changedSections: 2,
-      wordsBefore: 410,
-      wordsAfter: 366,
-    },
-    unsaved: true,
-  }
-
-  const page = async (recipe: PublishRecipe, version?: PublishVersionPanel): Promise<string> => {
-    const { items } = await publish()
-    return publishIndexHtml({
-      recipe,
-      projectTitle: 'Launch the studio',
-      generatedAt: NOW,
-      parts: [{ documentTitle: 'Message', folder: '', items, manifest: [], version }],
-    })
-  }
-
-  it('gives each of several documents its own, under its own name, and none to one never saved', async () => {
-    const { items } = await publish()
-    const part = (documentTitle: string, version?: PublishVersionPanel) => ({ documentTitle, folder: documentTitle, items, manifest: items.flatMap((item) => item.files).map((file) => ({ id: file.artifactId, filename: file.filename, digest: '' })), version })
-    const html = publishIndexHtml({
-      recipe: { ...RECIPE, versionPanel: true },
-      projectTitle: 'Launch the studio',
-      generatedAt: NOW,
-      parts: [part('Message', PANEL), part('Homepage', { ...PANEL, label: 'After Lina', number: 1, total: 1, note: '', since: undefined, unsaved: false }), part('Email 1')],
-    })
-    expect(html).not.toContain('<h2>Version</h2>')
-    const [, message, homepage, email] = html.split('<h2 dir="auto">')
-    expect(message).toContain('Second round — V2 of 3, saved')
-    expect(homepage).toContain('After Lina — V1 of 1, saved')
-    expect(homepage).not.toContain('Second round')
-    expect(email).not.toContain(', saved')
-  })
-
-  it('prints the version, the writer’s note and the plain counts when the recipe declares a panel', async () => {
-    const html = await page({ ...RECIPE, versionPanel: true }, PANEL)
-    expect(html).toContain('<h2>Version</h2>')
-    expect(html).toContain('Second round — V2 of 3, saved')
-    expect(html).toContain('Shortened the proposition and cut the second proof.')
-    expect(html).toContain(
-      'Since V1 — sections added: 0, removed: 1, changed: 2; words: 410 to 366.',
-    )
-    expect(html).toContain('This folder also carries writing done after that version was saved.')
-  })
-
-  it('says nothing at all when the recipe declares no panel, whatever the caller passes', async () => {
-    const withoutDeclaration = await page(RECIPE, PANEL)
-    const bare = await page(RECIPE)
-    expect(withoutDeclaration).toBe(bare)
-    expect(bare).not.toContain('<h2>Version</h2>')
-  })
-
-  it('drops each line the studio does not actually hold', async () => {
-    const html = await page(
-      { ...RECIPE, versionPanel: true },
-      { ...PANEL, note: '', since: undefined, unsaved: false },
-    )
-    expect(html).toContain('Second round — V2 of 3, saved')
-    expect(html).not.toContain('Since V')
-    expect(html).not.toContain('writing done after that version was saved')
-  })
-
-  it('names an UNNAMED version by its place and date alone, never by a raw timestamp', async () => {
-    const { label: _dropped, ...unnamed } = PANEL
-    const html = await page({ ...RECIPE, versionPanel: true }, unnamed)
-    expect(html).toContain('V2 of 3, saved')
-    expect(html).not.toContain('—  — V2')
-    expect(html).not.toContain(NOW)
-  })
-
-  /**
-   * THE PASS-THROUGH, END TO END (ADR 0198, roadmap M7). Until this landed the panel was
-   * reachable only by `publishIndexHtml`'s own tests: nothing carried a version from the
-   * view into the archive, so no folder a writer actually downloaded ever printed one.
-   * The ZIP is STORED, not deflated (`zip.ts`), so the page's own text is literally in
-   * the bytes and can be read back without a decompressor.
-   */
-  it('reaches the folder a writer downloads, and leaves every other recipe’s bytes alone', async () => {
-    const { packet, items } = await publish()
-    const build = async (recipe: PublishRecipe, version?: PublishVersionPanel) =>
-      publishArchive({
-        recipe,
-        parts: [{ documentTitle: 'Why Chernobyl Exploded', packet, items, version }],
-        projectTitle: 'Why Chernobyl Exploded',
-        generatedAt: NOW,
-        sha256,
-      })
-
-    const text = new TextDecoder().decode((await build({ ...RECIPE, versionPanel: true }, PANEL)).bytes)
-    expect(text).toContain('Shortened the proposition and cut the second proof.')
-    expect(text).toContain('Second round — V2 of 3, saved')
-
-    // A recipe that declares no panel is unchanged to the byte, whatever is passed.
-    const bare = await build(RECIPE)
-    expect((await build(RECIPE, PANEL)).bytes).toEqual(bare.bytes)
-  })
-
-  it('escapes a note that contains markup', async () => {
-    const html = await page(
-      { ...RECIPE, versionPanel: true },
-      { ...PANEL, note: '<script>alert(1)</script>' },
-    )
-    expect(html).not.toContain('<script>alert(1)</script>')
-    expect(html).toContain('&lt;script&gt;')
-  })
-})
-
 describe('numbers and dates that go out another way than they were typed (ADR 0257 VD-19)', () => {
   it('writes an Arabic day as every browser does, without Safari’s comma after the month', () => {
     const day = new Date('2026-12-24T12:00:00Z')
@@ -1983,7 +1865,7 @@ describe('numbers and dates that go out another way than they were typed (ADR 02
   const wrote = (artifactId: string, context: PublishContext) => PUBLISH_SERIALIZERS[artifactId]!(context)
 
   for (const numerals of ['latn', 'arab', 'arabext', 'context'] as const)
-    it(`${numerals}: what is posted, its chapters’ stamps, a translation and a string’s key stay as typed`, () => {
+    it(`${numerals}: what is posted, its chapters’ stamps, and a translation stay as typed`, () => {
       const as = CONTEXT(typed)
       const out = { ...CONTEXT(inShownNumerals(typed, numerals)), typed }
       for (const id of ['titles', 'thumbnail-text', 'description', 'tags', 'pinned-comment', 'chapters']) expect(wrote(`publish.packaging.${id}`, out)).toBe(wrote(`publish.packaging.${id}`, as))
@@ -1993,7 +1875,6 @@ describe('numbers and dates that go out another way than they were typed (ADR 02
       expect(captions(out)).toHaveLength(2)
       expect(captions(out)[1]).toBe(captions(as)[1])
       if (numerals !== 'latn') expect(captions(out)[0]).not.toBe(captions(as)[0])
-      expect(Object.keys(JSON.parse(wrote('publish.copy.strings-json', out)))).toEqual(Object.keys(JSON.parse(wrote('publish.copy.strings-json', as))))
       if (numerals !== 'latn') expect(wrote('publish.script.teleprompter', out)).toContain('https://example.com/1986')
     })
 

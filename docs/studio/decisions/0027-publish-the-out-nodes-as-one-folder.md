@@ -1,6 +1,6 @@
 # ADR 0027 — File ▸ Hand off: the project's OUT nodes as one folder to hand over
 
-- **Status:** Accepted
+- **Status:** Accepted. Amended by ADR 0259 point 9 (2026-12-29): the first page is `start.html`, `pages.html` stands beside it, and a Campaign's folder has no numbered folders. `00-START-HERE.html` below is that page's old name.
 - **Date:** 2026-08-16
 - **Phase:** Phase 5 of the long-video build-plan ledger (`docs/_archive/2026-09-11/long-video-project-buildplan-WORKING-2026-08-16.md`, archived 2026-09-11, §1.7, §4f, §7)
 - **Builds on:** ADR 0021 (the recipient-neutral Production Packet foundation — this is its first real recipient), ADR 0023 (the project environment and its tree), ADR 0024 (Packaging), ADR 0025 (Deliverables and its CSV rules), ADR 0026 (the Brief and a source's rights), ADR 0002 (packs are data)
@@ -14,7 +14,8 @@ folder, with the writer's own working material held back.**
 ```
 Long video.zip
 └─ long-video/
-   ├─ 00-START-HERE.html      what is in here, what each file is, and its SHA-256
+   ├─ start.html              whom it is for, what changed since they last had it, and what each file is; the SHA-256s are at its foot
+   ├─ pages.html              every page to read, two languages beside each other
    ├─ 01-script/              teleprompter.txt · master.md · script-with-sources.md
    ├─ 02-packaging/           title-options · thumbnail-text · description · chapters · tags · pinned-comment
    ├─ 03-deliverables/        editor-handoff.html · shot-list · on-screen-text · quote-cards · captions · pronunciation · shorts

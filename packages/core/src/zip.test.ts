@@ -78,7 +78,7 @@ describe('zipArchive', () => {
   it('writes a readable central directory with one entry per file and folder', () => {
     const archive = zipArchive(
       [
-        { path: 'my-project/00-START-HERE.html', content: '<p>hello</p>' },
+        { path: 'my-project/start.html', content: '<p>hello</p>' },
         { path: 'my-project/01-script/teleprompter.txt', content: 'Line one.' },
       ],
       STAMP,
@@ -86,9 +86,9 @@ describe('zipArchive', () => {
     const entries = readCentralDirectory(archive)
     expect(entries.map((entry) => entry.name)).toEqual([
       'my-project/',
-      'my-project/00-START-HERE.html',
       'my-project/01-script/',
       'my-project/01-script/teleprompter.txt',
+      'my-project/start.html',
     ])
   })
 

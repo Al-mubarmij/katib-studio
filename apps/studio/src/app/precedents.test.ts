@@ -594,6 +594,15 @@ const FROM_PATTERN: readonly string[] = [
   'pages/editor/facts/FactsChoices.tsx',
   'pages/editor/facts/SaidHereCard.tsx',
   'pages/editor/facts/OnSourceWords.tsx',
+  // The folder that goes out (C9-11, ADR 0259 point 9), from `what-changed-since.md` (Figma's Compare changes):
+  // whom it is for, what changed since, and what is kept of it, for the desk's Hand off and a phone's.
+  'pages/editor/publish/Handing.tsx',
+  // Ads, and the sheet that came back (C9-11, ADR 0259 point 9), from `an-ad-sheet-out-and-back.md` (Google Ads
+  // Editor's import, its Keep and Reject): the list, an ad's facts, the sheet read over the list, a phone's screens.
+  'pages/editor/ads/AdsView.tsx',
+  'pages/editor/ads/AdFacts.tsx',
+  'pages/editor/ads/SheetBack.tsx',
+  'pages/editor/ads/PhoneAds.tsx',
   // Must say, and who owes each line (C9-6, ADR 0259 point 6), from `a-line-and-the-pieces-that-owe-it.md`.
   'pages/editor/brief/MustSayLines.tsx',
   'pages/editor/brief/PhoneMustSay.tsx',

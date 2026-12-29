@@ -238,8 +238,8 @@ export function compareVersions(before: DocumentVersion, after: DocumentVersion)
 }
 
 /**
- * THE PANEL A HANDED-OFF FOLDER PRINTS (ADR 0198) — everything the copy deck's start-here
- * page says about the version it was cut from, assembled from what is stored and nothing
+ * THE PANEL A HANDED-OFF FOLDER PRINTS (ADR 0198) — everything `pages.html`
+ * says about the version a page is at, assembled from what is stored and nothing
  * else. The one place that decision is made, so the view has no version logic of its own.
  *
  * `versionId` is the version the folder was handed off AT (the writer's latest save).

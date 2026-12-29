@@ -401,7 +401,7 @@ export const PODCAST_PUBLISH_RECIPE: PublishRecipe = {
     {
       id: 'research',
       label: 'Research',
-      note: 'Your sources and the working notes you kept about them.',
+      note: 'The sources, and the notes kept about them.',
       folder: '04-working-notes',
       nature: 'internal',
       files: [{ artifactId: 'publish.internal.research', filename: 'research.txt' }],
@@ -409,7 +409,7 @@ export const PODCAST_PUBLISH_RECIPE: PublishRecipe = {
     {
       id: 'comments',
       label: 'Comments',
-      note: 'Your margin notes on the script, open and resolved.',
+      note: 'The comments on the script, open and resolved.',
       folder: '04-working-notes',
       nature: 'internal',
       files: [{ artifactId: 'publish.internal.comments', filename: 'comments.csv' }],
@@ -437,8 +437,8 @@ export const PODCAST_PUBLISH_RECIPE_VOCAB_AR: PublishRecipeVocabOverlay = {
     brief: { label: 'الموجز', note: 'ما يعد به البودكاست، ولمن هو، وما لا يدخل فيه.' },
     template: { label: 'قالب الحلقة', note: 'ما تشترك فيه كل الحلقات: الأجزاء وما فيها من كلام.' },
     guest: { label: 'الضيف', note: 'صفحة الضيف: التعريف به، وسبب استضافته، وما سنتحدث عنه، وما لن نتطرق إليه، ومصادرها.' },
-    research: { label: 'البحث', note: 'مصادرك والملاحظات التي دوّنتها عنها أثناء العمل.' },
-    comments: { label: 'التعليقات', note: 'ملاحظاتك الهامشية على السكريبت، المفتوحة منها والمغلقة.' },
+    research: { label: 'البحث', note: 'المصادر، والملاحظات المدوّنة عنها.' },
+    comments: { label: 'التعليقات', note: 'التعليقات على السكريبت، المفتوحة منها والمغلقة.' },
   },
   fileNotes: {
     'publish.script.teleprompter': 'السكريبت كنص للبرومبتر.',
@@ -448,10 +448,6 @@ export const PODCAST_PUBLISH_RECIPE_VOCAB_AR: PublishRecipeVocabOverlay = {
     'publish.guests-sheet-html': 'صفحة للطباعة.',
     'publish.guests-sheet-docx': 'ملف Word.',
   },
-  neverIncluded: [
-    { label: 'المحذوفات', reason: 'الأقسام واللقطات المحذوفة هي السجل التاريخي لعمل المستند. تُحفظ لتتمكن من استعادتها.' },
-    { label: 'الإصدارات', reason: 'الإصدارات المحفوظة هي السجل التاريخي الخاص بالمستند. نسخة المشروع كاملًا (ملف > نسخ هذا المشروع إلى ملف) هي ما يحمل هذه الإصدارات.' },
-  ],
   filenameTerms: {
     folders: { '01-script': 'السكريبت', '03-for-the-guest': 'للضيف', '04-working-notes': 'مواد-الكاتب' },
     files: { 'publish.script.teleprompter': 'برومبتر', 'publish.script.master': 'السكريبت', 'publish.guests-sheet-html': 'ورقة-الضيف', 'publish.guests-sheet-docx': 'ورقة-الضيف' },

@@ -14,4 +14,4 @@
  */
 export { PackagingView } from './packaging/PackagingView'
 export { DeliverablesView } from './deliverables/DeliverablesView'
-export { PublishView } from './publish/PublishView'
+export { HandOff } from './publish/PublishView'

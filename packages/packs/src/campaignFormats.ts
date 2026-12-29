@@ -1167,7 +1167,7 @@ export const WEB_PAGE_FORMAT: Format = inArabic({
  * the sections themselves rather than from a second grid holding a private copy.
  *
  * NO SECOND EXPORTER, and the word is what makes that possible. The copy deck already
- * hands a developer `copy-strings.csv` and `copy-strings.json` (ADR 0195), and it derives
+ * hands a developer `strings.csv` and `strings.json` (ADR 0195, ADR 0259), and it derives
  * a key for every document by slugifying the document title and the section title —
  * because ordinary prose has no key to read. A strings sheet does: the writer typed it.
  * So this Format changes what the ONE exporter reads, not how many exporters there are —

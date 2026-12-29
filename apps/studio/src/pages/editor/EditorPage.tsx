@@ -274,7 +274,7 @@ const PackagingView = part(() => import('./handoffSurfaces'), 'PackagingView')
 const DeliverablesView = part(() => import('./handoffSurfaces'), 'DeliverablesView')
 // Which deliverable screens draw their own bar on a phone (ADR 0247 P3A): a few bytes, read
 // here so the document's bar stands aside for exactly the screens the view draws.
-const PublishView = part(() => import('./handoffSurfaces'), 'PublishView')
+const HandOff = part(() => import('./handoffSurfaces'), 'HandOff')
 /** Names and terms with a name's own page, and then Keywords, the Brief and the Sequence: the
  *  project rows that replace the page, fetched on the first open (`projectViews.ts`, ADR 0129's
  *  budget). */
@@ -1284,17 +1284,16 @@ interface JobPlan {
 /**
  * Where a file dragged in from the computer would land as a material (ADR 0244 §2): on
  * the Navigator's Materials row or one of its materials, or on the pane beside the
- * writing; anywhere else, nowhere. Read from the handles the tree and the pane already
+ * writing; anywhere else on the project where its type reads files, and otherwise nowhere. Read from the handles the tree and the pane already
  * carry, as the page's one right-click handler reads them. Only a drag carrying files
  * counts (the tree's own reorder drag carries text), and a browser keeps the files
  * themselves unreadable until the drop, so this asks only whether there are some.
  */
-function fileDropTarget(event: ReactDragEvent): 'materials' | 'pane' | null {
+function fileDropTarget(event: ReactDragEvent): 'materials' | 'pane' | 'project' | null {
   if (!Array.from(event.dataTransfer?.types ?? []).includes('Files')) return null
   if (!(event.target instanceof Element)) return null
   if (event.target.closest('.mr-pane')) return 'pane'
-  if (event.target.closest('[data-materials-branch], [data-tree-material-id]')) return 'materials'
-  return null
+  return event.target.closest('[data-materials-branch], [data-tree-material-id]') ? 'materials' : 'project'
 }
 
 /** A new comment's text, whom it mentions, and whom it asks. */
@@ -5851,9 +5850,18 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
    * 3), one file per act as the chooser takes one. The place it will land is outlined
    * while the file is over it.
    */
-  const [fileOver, setFileOver] = useState<'materials' | 'pane' | null>(null)
+  const [fileOver, setFileOver] = useState<ReturnType<typeof fileDropTarget>>(null)
+  /** All of the project takes one where its type reads files (`TypeParts.takesFile`). */
+  const takesFile = typeParts?.takesFile
+  const fileTarget = useCallback(
+    (event: ReactDragEvent) => {
+      const target = fileDropTarget(event)
+      return target === 'project' && !takesFile ? null : target
+    },
+    [takesFile],
+  )
   const onFileDragOver = useCallback((event: ReactDragEvent<HTMLDivElement>) => {
-    const target = fileDropTarget(event)
+    const target = fileTarget(event)
     if (target && editLimit !== null) {
       // The page may not be changed, so it takes no file, and the browser opens none in its place.
       event.preventDefault()
@@ -5864,7 +5872,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     if (!target) return
     event.preventDefault()
     event.dataTransfer.dropEffect = 'copy'
-  }, [editLimit])
+  }, [editLimit, fileTarget])
   const onFileDragLeave = useCallback((event: ReactDragEvent<HTMLDivElement>) => {
     // Moving on to another part of the page is not leaving it; the next dragover says
     // where the file is now.
@@ -5873,14 +5881,17 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   }, [])
   const onFileDrop = useCallback(
     (event: ReactDragEvent<HTMLDivElement>) => {
-      const target = fileDropTarget(event)
+      const target = fileTarget(event)
       setFileOver(null)
       if (!target) return
       event.preventDefault()
       const file = event.dataTransfer.files[0]
-      if (file) addFileMaterial(file)
+      if (!file) return
+      const keep = () => addFileMaterial(file)
+      if (target === 'project') void takesFile?.(file, typeActs, keep)
+      else keep()
     },
-    [addFileMaterial],
+    [addFileMaterial, fileTarget, takesFile, typeActs],
   )
   /** A kept file's acts, the same on the material's page and in the pane (ADR 0244 §1). */
   const materialFileActs = useMemo(
@@ -8152,7 +8163,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
           // the RECIPE's business, and a project type may declare a recipe and no
           // deliverables — the Campaign does. Requiring both meant a campaign project
           // opened Hand off onto the empty project-node placeholder.
-          <PublishView
+          <HandOff
             document={goingOut!}
             format={activeFormat}
             project={activeProject}

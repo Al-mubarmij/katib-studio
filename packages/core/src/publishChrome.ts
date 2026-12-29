@@ -158,24 +158,15 @@ export interface PublishChrome {
     caption: string
     premiere: string
   }
-  /**
-   * The keyed-strings file's column headers (ADR 0195). The KEY itself is never
-   * translated — it is an identifier the person implementing the copy types into their
-   * own code, the same reason `index.sha256Header` stays as it is in every language.
-   */
-  copyStrings: {
-    keyHeader: string
-    sectionHeader: string
-    copyHeader: string
-    /** The room a string has, and how many characters it is over it (ADR 0259 point 11). */
-    roomHeader: string
-    overHeader: string
-    noteHeader: string
-    note: string
-    /** Words that have a last day, and what comes after them (ADR 0259 point 8). `{day}`, `{now}`, `{words}`. */
-    untilTemplate: string
+  /** The column that names a part of the page, in a sheet of its lines. */
+  sectionHeader: string
+  /** Words that have a last day, and what comes after them (ADR 0259 point 8). `{day}`, `{now}`, `{words}`. */
+  until: {
+    template: string
     /** The same where nothing stands there now. */
     afterTemplate: string
+    /** What they stand under in a type whose sections have no note of their own. */
+    noteHeader: string
   }
   packaging: {
     chosenPrefix: string
@@ -215,12 +206,11 @@ export interface PublishChrome {
     runtimeTemplate: string
   }
   /**
-   * THE VERSION PANEL (ADR 0198) — printed on the index page only by a recipe that
+   * THE VERSION PANEL (ADR 0198), printed under each page's title in `pages.html` only by a recipe that
    * declares one. A copy deck's title page carries the version it was handed off at;
    * a video packet does not, and says none of this.
    */
   version: {
-    heading: string
     /** `{label}`, `{number}`, `{total}`, `{date}` — a version the writer NAMED. */
     panelTemplate: string
     /**
@@ -332,17 +322,8 @@ export const DEFAULT_PUBLISH_CHROME: PublishChrome = {
     caption: 'Caption',
     premiere: 'Premiere time',
   },
-  copyStrings: {
-    keyHeader: 'Key',
-    sectionHeader: 'Section',
-    copyHeader: 'Copy',
-    roomHeader: 'Room',
-    overHeader: 'Over by',
-    noteHeader: 'Note',
-    note: 'One row per section, with a key built from the document and the section title. The keys are stable while those titles are.',
-    untilTemplate: 'Until {day}: “{now}”. After: “{words}”.',
-    afterTemplate: 'After {day}: “{words}”.',
-  },
+  sectionHeader: 'Section',
+  until: { template: 'Until {day}: “{now}”. After: “{words}”.', afterTemplate: 'After {day}: “{words}”.', noteHeader: 'Note' },
   packaging: {
     chosenPrefix: 'CHOSEN: ',
     alsoConsideredPrefix: 'also considered: ',
@@ -351,7 +332,6 @@ export const DEFAULT_PUBLISH_CHROME: PublishChrome = {
       'These times are the script read {basis} They include any silence the writer wrote in. There is no recording yet; check them against the cut.\n',
   },
   version: {
-    heading: 'Version',
     panelTemplate: '{label} — V{number} of {total}, saved {date}.',
     unnamedTemplate: 'V{number} of {total}, saved {date}.',
     sinceTemplate:
@@ -377,7 +357,7 @@ export const DEFAULT_PUBLISH_CHROME: PublishChrome = {
     whatItIsHeader: 'What it is',
     sha256Header: 'SHA-256',
     footer:
-      'The SHA-256 beside each file is the checksum of that file’s own bytes. Run <code>shasum -a 256 &lt;file&gt;</code> (or <code>Get-FileHash</code> on Windows) and you should get the same value; a different value means the file has changed since it was written. Nothing in this folder has been fact checked; the sources listed are the writer’s attributions.',
+      'The SHA-256 under each file’s name is the checksum of that file’s own bytes. Run <code>shasum -a 256 &lt;file&gt;</code> (or <code>Get-FileHash</code> on Windows) and you should get the same value; a different value means the file has changed since it was written. Nothing in this folder has been fact checked; the sources listed are the writer’s attributions.',
     runtimeTemplate: 'This script runs about {runtime}.',
   },
 }

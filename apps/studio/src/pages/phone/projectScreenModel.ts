@@ -94,7 +94,9 @@ export function buildPhoneProjectScreen(input: Omit<ProjectTreeInput, 'expanded'
     const held = heldBy(node, loose)
     const page = pageOf(node, held)
     if (page) (node.lead ? leadRows : typeRows).push({ ...rowOf(page), label: page.title || node.label, count: node.page === 'parts' ? countOf(partsOf(page, input).length) : undefined })
-    else if (node.view) typeRows.push({ ...allOf(node, held)!, label: node.label })
+    else if (node.view) {
+      if (!node.reads || input.documents.some(({ formatId }) => node.reads!.includes(formatId ?? ''))) typeRows.push({ ...allOf(node, held)!, label: node.label })
+    }
     else if (!node.page || held.length > 0) pushList(rootNodeId(node.id), node.label, held, node.empty)
   }
   if (head && strays.length > 0) pushList(DOCUMENTS_ID, ROOT_LABELS.documents, strays)

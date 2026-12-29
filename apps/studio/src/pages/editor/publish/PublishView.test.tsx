@@ -1,8 +1,8 @@
-import { act } from 'react'
+import { act, useState } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { tooltipTextOf } from '@/testTooltip'
-import { briefOf, markSourceNeed, type DocumentVersion, type StudioDocument } from '@katib/core'
+import { briefOf, markSourceNeed, type DocumentVersion, type Project, type StudioDocument } from '@katib/core'
 import {
   LONG_VIDEO_BRIEF_PROFILE,
   LONG_VIDEO_FORMAT,
@@ -375,7 +375,8 @@ describe('the Hand off view', () => {
     render()
     await makeTheFolder()
     const outcome = host?.querySelector('.pb-outcome')?.textContent ?? ''
-    expect(outcome).toContain('00-START-HERE.html')
+    expect(outcome).toContain('start.html')
+    expect(outcome).toContain('pages.html')
     // Every inner name carries the project's slug (ADR 0030 / R8).
     expect(outcome).toContain('01-script/why-chernobyl-exploded-teleprompter.txt')
     expect(outcome).not.toContain('04-working-notes')
@@ -392,6 +393,8 @@ describe('the Hand off view', () => {
    */
   it('counts FILES before the run, so the two lines answer the same question', async () => {
     render()
+    // The pages to read are made by what is fetched with Hand off.
+    await vi.waitFor(() => expect(host?.textContent).toContain('pages.html'))
     const before = host?.querySelector('.pb-run__facts')?.textContent ?? ''
     const promised = Number(/·\s*(\d+)\s*files?\s*·/.exec(before)?.[1] ?? '-1')
     expect(promised, `the pre-flight line should count files: ${before}`).toBeGreaterThan(0)
@@ -926,7 +929,7 @@ describe('the packet’s own delivery language, chosen with a real picker (ADR 0
     await makeTheFolder()
     const text = archiveText()
     expect(text).toContain('<html lang="en">')
-    expect(text).not.toContain('dir="rtl"')
+    expect(text).not.toContain('<html lang="ar"')
     expect(text).toContain('Everything needed to record, edit and publish this video')
     expect(text).not.toContain('كل ما يلزم لتصوير هذا الفيديو')
   })
@@ -966,21 +969,6 @@ describe('the recipe’s own words, translated for the chosen language (ADR 0102
     expect(publishRecipeFor(LONG_VIDEO_PUBLISH_RECIPE, undefined)).toBe(LONG_VIDEO_PUBLISH_RECIPE)
     expect(publishRecipeFor(LONG_VIDEO_PUBLISH_RECIPE, 'en')).toBe(LONG_VIDEO_PUBLISH_RECIPE)
     expect(publishRecipeFor(LONG_VIDEO_PUBLISH_RECIPE, 'fr')).toBe(LONG_VIDEO_PUBLISH_RECIPE)
-  })
-
-  it('the Arabic Versions reason writes its menu path with the plain `>`, never a hand-mirrored glyph (ADR 0147)', () => {
-    // The plain `>` is a registered Bidi_Mirrored character (UAX #9 rule L4): inside
-    // RTL-resolved Arabic prose the renderer flips the glyph itself, so the Arabic
-    // string reuses its English sibling's separator exactly — the convention
-    // Microsoft's own live Arabic support prose follows
-    // (research/rtl-path-separator-conventions.md, checked 2026-08-24). The shipped
-    // `◀` (U+25C0) solved by hand what `>` does alone, and is retired.
-    const translated = publishRecipeFor(LONG_VIDEO_PUBLISH_RECIPE, 'ar')
-    const versions = translated.neverIncluded.find((entry) => entry.label === 'الإصدارات')
-    expect(versions?.reason).toContain('(ملف > نسخ هذا المشروع إلى ملف)')
-    for (const entry of translated.neverIncluded) {
-      expect(entry.reason).not.toContain('◀')
-    }
   })
 
   it('the Arabic overlay names every item id and folder name the recipe actually has — no drift', () => {
@@ -1033,12 +1021,6 @@ describe('the recipe’s own words, translated for the chosen language (ADR 0102
       const original = LONG_VIDEO_PUBLISH_RECIPE.folders[index]
       expect(folder.name).toBe(original?.name)
       expect(folder.label).not.toBe(original?.label)
-    })
-    expect(translated.neverIncluded).toHaveLength(LONG_VIDEO_PUBLISH_RECIPE.neverIncluded.length)
-    translated.neverIncluded.forEach((entry, index) => {
-      const original = LONG_VIDEO_PUBLISH_RECIPE.neverIncluded[index]
-      expect(entry.label).not.toBe(original?.label)
-      expect(entry.reason).not.toBe(original?.reason)
     })
   })
 
@@ -1155,5 +1137,79 @@ describe('the report’s words', () => {
     expect(said.some((line) => line.includes(`“${section.body.slice(0, 14)}” still needs a source.`))).toBe(true)
     // What the studio itself says holds no Arabic but the writer's own words.
     expect(said.join(' ').replaceAll(section.body.slice(0, 14), '')).not.toMatch(/\p{Script=Arabic}/u)
+  })
+})
+
+describe('whom the folder is for, and what changed since they had one (ADR 0259 point 9)', () => {
+  let project: Project
+  let writing: StudioDocument
+  function Wrapped({ mayEdit }: { mayEdit: boolean }) {
+    const [held, setHeld] = useState(project)
+    const doc = writing
+    project = held
+    return (
+      <StudioStorageContext.Provider value={testStorage}>
+        <PublishView
+          document={doc} format={LONG_VIDEO_FORMAT} project={held} takes={{ anchors: [], takes: [] }} brief={briefOf(doc)} ownWords={[]}
+          projectDocuments={[{ id: doc.id, title: doc.title, formatId: doc.formatId, editsNotSaved: false }]}
+          loadDocument={() => Promise.resolve(undefined)} formatOf={() => LONG_VIDEO_FORMAT} recipe={LONG_VIDEO_PUBLISH_RECIPE}
+          deliverablesProfile={deliverablesProfileFor('deliverables.long-video')} briefProfile={LONG_VIDEO_BRIEF_PROFILE} chapterClock={{ speakingWpm: 150 }}
+          packagingProfile={null} dirty={false} versions={[]} now={() => NOW}
+          onChangeProject={((change: (now: Project) => Project) => Promise.resolve(setHeld(change)))} editLimit={mayEdit ? null : ('comment')}
+        />
+      </StudioStorageContext.Provider>
+    )
+  }
+  const mount = async (mayEdit = true) => {
+    writing = makeDocument()
+    project = { id: 'p-hand', title: 'Chernobyl', documentIds: ['doc-1'], createdAt: NOW, updatedAt: NOW } as never
+    host = document.createElement('div')
+    document.body.appendChild(host)
+    root = createRoot(host)
+    await open(mayEdit)
+  }
+  const open = async (mayEdit = true) => {
+    act(() => root!.render(null))
+    act(() => root!.render(<Wrapped mayEdit={mayEdit} />))
+    await vi.waitFor(async () => { await settle(); expect(host!.textContent).toContain('pages.html') })
+  }
+  const giveTo = async (name: string) => {
+    const field = host!.querySelector<HTMLInputElement>('input[list]')!
+    act(() => {
+      field.focus()
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(field, name)
+      field.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    act(() => field.blur())
+    await settle()
+  }
+
+  it('keeps the words that went, and sets the old over the new the next time; Undo lets go of one that never went', async () => {
+    await mount()
+    await giveTo('Sara')
+    expect(host!.textContent).not.toContain('What changed')
+    await makeTheFolder()
+    expect(project.handOvers).toHaveLength(1)
+    expect(project.handOvers![0]!.for).toBe('Sara')
+    expect(host!.textContent).toContain('Kept as given to Sara')
+    // She goes back to the page, writes, and opens Hand off again.
+    writing = { ...writing, sections: writing.sections.map((one, at) => (at === 0 ? { ...one, body: 'It was the water that failed first.' } : one)) }
+    await open()
+    expect(host!.textContent).toContain('What changed')
+    expect([...host!.querySelectorAll('del, ins')].map((one) => one.textContent)).toEqual(['not ', 'reactor', 'water'])
+    await expectAxeClean(host!)
+    await makeTheFolder()
+    expect(project.handOvers).toHaveLength(2)
+    act(() => [...host!.querySelectorAll('button')].find((one) => one.textContent === 'Undo')!.click())
+    await settle()
+    expect(project.handOvers).toHaveLength(1)
+  })
+
+  it('makes a folder for somebody who may not change the project, and keeps nothing of it', async () => {
+    await mount(false)
+    await giveTo('Sara')
+    await makeTheFolder()
+    expect(project.handOvers).toBeUndefined()
+    expect(host!.textContent).not.toContain('Kept as given')
   })
 })

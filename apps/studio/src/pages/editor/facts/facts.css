@@ -195,11 +195,12 @@
 @media (pointer: coarse) {
   :is(.fc-view, .fc-here, .fc-acts, .fc-before) .ed-control,
   .fc-name,
+  .fc-ticks label,
   .fc-card :is(input, button) {
     min-block-size: var(--w-touch-target);
   }
   /* WebKit gives a pop-up its own least height. */
-  .fc-card select {
+  :is(.fc-card, .fc-view) select {
     block-size: var(--w-touch-target);
   }
 }
@@ -233,8 +234,13 @@
   flex-wrap: wrap;
   gap: var(--w-space-2);
 }
-.fc-before + .fc-before {
+.fc-before + .fc-before,
+.fc-ticks {
   margin-block-start: var(--w-space-3);
+}
+.fc-ticks {
+  margin-block-end: var(--w-space-3);
+  column-gap: var(--w-space-6);
 }
 .fc-before__words {
   display: flex;

@@ -300,8 +300,8 @@ test('the picture in Same idea, on a creator\u2019s page, and in the files of th
   extractZip(zip, out)
   const names = readdirSync(out, { recursive: true }).map(String)
   const there = await browser.newPage({ viewport: { width: 375, height: 812 }, offline: true })
-  for (const name of ['creator.html', 'posts-to-publish.html']) {
-    const html = readFileSync(join(out, names.find((one) => one.endsWith(name))!), 'utf8')
+  for (const [name, at] of [['creator.html', /\/creators\/.+\.html$/], ['posts-to-publish.html', /\/posts-to-publish\.html$/]] as const) {
+    const html = readFileSync(join(out, names.find((one) => at.test(one))!), 'utf8')
     const [held] = /data:image\/jpeg;base64,([^"]+)/u.exec(html)!.slice(1)
     expect(saysWhere(Buffer.from(held!, 'base64'))).toBe(false)
     await there.setContent(html)

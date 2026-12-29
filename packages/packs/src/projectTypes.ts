@@ -98,6 +98,9 @@ export interface ProjectDocumentsNode {
   id: string
   label: string
   formatIds: readonly string[]
+  /** The row is of a view and holds no page: those of these Formats stand under Documents or in the writer's
+   *  folders, and the row is there while the project has one (a Campaign's Ads). */
+  reads?: readonly string[]
   /** What the row says, open, when it holds no document. */
   empty?: string
   /**

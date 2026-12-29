@@ -1,3 +1,4 @@
+import { PAGES_ITEM_ARABIC } from './folderItems'
 import type { PublishRecipeVocabOverlay } from './publishRecipeVocab'
 
 /**
@@ -22,34 +23,46 @@ import type { PublishRecipeVocabOverlay } from './publishRecipeVocab'
  */
 export const CAMPAIGN_PUBLISH_RECIPE_VOCAB_AR: PublishRecipeVocabOverlay = {
   blurb: 'نصوص هذا المشروع، جاهزة للاعتماد وللتنفيذ.',
-  folderOrder: 'النصوص أولًا، ثم النصوص بمفاتيحها، ثم المنشورات، ثم مواد الكاتب الخاصة.',
   folders: {
-    // ⚠ no settled MENA trade term found for the copy deck as an artifact — a literal
-    // composition ("the project's texts file"), not a transcribed idiom.
-    '01-copy-deck': 'ملف النصوص',
-    // ⚠ a literal composition again: "the texts with their keys", for the developer.
-    '02-for-the-developer': 'النصوص بمفاتيحها',
-    // «منشور» is the word every platform's own Arabic screens use for a post.
-    '03-social': 'المنشورات',
+    pictures: 'الصور',
+    designer: 'للمصمّم',
+    creators: 'صفحات صنّاع المحتوى',
     // The same words the video recipe's own working-notes folder uses.
-    '04-working-notes': 'مواد الكاتب الخاصة',
+    'working-notes': 'مواد الكاتب الخاصة',
   },
   items: {
-    copy: {
-      label: 'النصوص',
-      note: 'الرسالة وكل عنصر مشتق منها، كل واحد كمستند للقراءة.',
+    pages: PAGES_ITEM_ARABIC,
+    options: {
+      label: 'الخيارات المطروحة',
+      note: 'النصوص الأخرى التي كُتبت لموضع واحد، إلى جانب النص الموجود في الصفحات، مع سبب كل منها.',
     },
     strings: {
       label: 'النصوص بمفاتيحها',
-      note: 'النصوص نفسها ومع كل نص مفتاحه، لمن سيضعها في الصفحة. في ورقة النصوص تكون المفاتيح هي التي كتبتها بنفسك، وفي غيرها تُبنى من عناوين المستندات والأقسام. ولكل لغة تُرجمت إليها ورقةُ النصوص ملف.',
+      note: 'كل جزء من الصفحات باسم يخصه، بكل اللغات، لمن سيضعه في الموقع. ولا يتغيّر الاسم بعد خروجه.',
+    },
+    emails: {
+      label: 'الرسائل البريدية',
+      note: 'سطر لكل رسالة: عنوانها، وسطرها الثاني، ونصها، ويومها وساعتها، ومن تصله.',
+    },
+    messages: {
+      label: 'رسائل الجوال',
+      note: 'سطر لكل رسالة: نصها، ويومها وساعتها، ومن تصله.',
+    },
+    ads: {
+      label: 'الإعلانات',
+      note: 'سطر لكل إعلان: اسمه، وكل نص فيه وطوله، والعنوان الذي يؤدي إليه. ولا يتغيّر الاسم بعد خروجه.',
+    },
+    pictures: {
+      label: 'الصور',
+      note: 'صورة كل جزء بحجمها الأصلي.',
     },
     calendar: {
       label: 'جدول المنشورات',
       note: 'كل منشور وكل نبذة جديدة في يومها، كجدول بيانات: أين يُنشر، ومرحلته، ونصه.',
     },
     slides: {
-      label: 'الشرائح للمصمّم',
-      note: 'الشرائح بترتيبها: نصها، ومعناه، والشريحة بلغاتك الأخرى، وملاحظاتك.',
+      label: 'نصوص الصور',
+      note: 'ما يُكتب على كل صورة أو شريحة، بالترتيب: نصها، ومعناه، والنص نفسه باللغات الأخرى، والملاحظات.',
     },
     films: {
       label: 'الأفلام للتصوير',
@@ -70,21 +83,23 @@ export const CAMPAIGN_PUBLISH_RECIPE_VOCAB_AR: PublishRecipeVocabOverlay = {
     brief: {
       label: 'الموجز',
       // The campaign brief's own six lines, in the same shape the video brief's note takes.
-      note: 'ما يجب أن تحققه النصوص، والفكرة الواحدة، والجمهور المقصود، والفعل المطلوب منه، ونبرة الصوت، وما يجب قوله وما لا يجوز قوله. هذا الملف خاص بك. أرسله فقط إن أردت أن يقرأ المستلم النصوص في ضوئه.',
+      note: 'ما يجب أن تحققه النصوص، والفكرة الواحدة، والجمهور المقصود، والفعل المطلوب منه، ونبرة الصوت، وما يجب قوله وما لا يجوز قوله.',
     },
     research: {
       label: 'البحث',
       // Word for word the video recipe's own — the same fact, the same sentence.
-      note: 'مصادرك والملاحظات التي دوّنتها عنها أثناء العمل.',
+      note: 'المصادر، والملاحظات المدوّنة عنها.',
     },
     comments: {
       label: 'التعليقات',
-      note: 'ملاحظاتك الهامشية على الملف، المفتوحة منها والمغلقة.',
+      note: 'التعليقات على النصوص، المفتوحة منها والمغلقة.',
     },
   },
   // Only the slides' and the films': every other item holds one file, so its own note already describes it and a
   // per-file note would repeat the same sentence twice (the duplication ADR 0099 exists to remove).
   fileNotes: {
+    'publish.strings-csv': 'النصوص كجدول بيانات، سطر لكل نص.',
+    'publish.strings-json': 'النصوص ليقرأها الموقع.',
     'publish.campaign.slides-html': 'صفحة للطباعة.',
     'publish.campaign.slides-docx': 'ملف Word.',
     'publish.campaign.films-html': 'صفحة تُقرأ من الهاتف.',
@@ -94,19 +109,6 @@ export const CAMPAIGN_PUBLISH_RECIPE_VOCAB_AR: PublishRecipeVocabOverlay = {
     'publish.campaign.creator-html': 'صفحة تُقرأ من الهاتف.',
     'publish.campaign.creator-docx': 'ملف Word.',
   },
-  // Same order and length as the English recipe's own two — applied positionally.
-  neverIncluded: [
-    {
-      label: 'المحذوفات',
-      reason:
-        'الأقسام واللقطات المحذوفة هي السجل التاريخي لعمل المستند. تُحفظ لتتمكن من استعادتها.',
-    },
-    {
-      label: 'الإصدارات',
-      reason:
-        'الإصدارات المحفوظة هي السجل التاريخي الخاص بالمستند. نسخة المشروع كاملًا (ملف > نسخ هذا المشروع إلى ملف) هي ما يحمل هذه الإصدارات.',
-    },
-  ],
   // ⚠ literal compositions again, in the same register as the rest of this overlay; the
   // corpus found no settled MENA trade term for any of them (ADR 0195).
   sectionNote: {
@@ -118,27 +120,10 @@ export const CAMPAIGN_PUBLISH_RECIPE_VOCAB_AR: PublishRecipeVocabOverlay = {
     client: 'للعميل',
     designer: 'للمصمّم',
     developer: 'للمطوّر',
+    ads: 'لمن يشتري الإعلانات',
+    emails: 'لمن يرسل الرسائل',
   },
-  // Only what a plain term really covers. The `04-working-notes` folder and its three
-  // internal files stay English in an Arabic packet too — exactly as they do in the video
-  // recipe above, where the corpus found no settled trade term for any of them.
-  filenameTerms: {
-    folders: {
-      '01-copy-deck': 'ملف-النصوص',
-      '03-social': 'المنشورات',
-    },
-    files: {
-      'publish.script.master': 'النصوص',
-      'publish.campaign.calendar': 'جدول-المنشورات',
-      'publish.campaign.slides-html': 'الشرائح-للمصمم',
-      'publish.campaign.slides-docx': 'الشرائح-للمصمم',
-      'publish.campaign.films-html': 'الأفلام-للتصوير',
-      'publish.campaign.films-docx': 'الأفلام-للتصوير',
-      'publish.campaign.posts-html': 'المنشورات-للنشر',
-      'publish.campaign.replies-html': 'الردود',
-      'publish.campaign.replies-csv': 'الردود',
-      'publish.campaign.creator-html': 'صانع-المحتوى',
-      'publish.campaign.creator-docx': 'صانع-المحتوى',
-    },
-  },
+  // One folder of plain names (ADR 0259 point 9): a site reads `strings.json` by its name, and whoever is sent
+  // the folder is told of `ads.csv` by it, so no file here is named in two languages.
+  filenameTerms: { folders: {}, files: {} },
 }

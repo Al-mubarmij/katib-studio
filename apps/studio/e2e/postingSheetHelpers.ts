@@ -28,7 +28,7 @@ export const DAY = {
     film: { title: '11:58, again', kind: 'TikTok, video', stage: 'On hold', words: 'Nobody may post this yet.' },
     lawyer: { title: 'Cancel in one step', kind: 'X, post', stage: 'In review', words: 'The lawyer has not read this.' },
     better: 'We open at nine, not at ten.', secret: 'The client is late with the money.',
-    copy: 'Copy', copied: 'Copied', selected: 'Selected', published: 'Published', undo: 'Undo', next_: 'Next', previous: 'Previous', of: (at: number, all: number) => `${at} of ${all}`, changed: 'Changed', late: 'Changed since it was published', waits: 'Not sent yet', ended: 'This link has ended.', pinned: 'pinned', file: 'posts-to-publish',
+    copy: 'Copy', copied: 'Copied', selected: 'Selected', published: 'Published', undo: 'Undo', next_: 'Next', previous: 'Previous', of: (at: number, all: number) => `${at} of ${all}`, changed: 'Changed', late: 'Changed since it was published', waits: 'Not sent yet', ended: 'This link has ended.', pinned: 'pinned',
   },
   ar: {
     project: 'روى، افتتاح الرياض', zone: 'بتوقيت المملكة العربية السعودية', day: 'الأحد، 14 مارس', next: 'الاثنين، 15 مارس', reem: 'ريم',
@@ -37,7 +37,7 @@ export const DAY = {
     film: { title: '11:58 مرة ثانية', kind: 'TikTok، فيديو', stage: 'موقوف', words: 'هذا ما ينزل الآن.' },
     lawyer: { title: 'إلغاء بخطوة واحدة', kind: 'X، منشور', stage: 'قيد المراجعة', words: 'المحامي ما قرأه.' },
     better: 'نفتح في التاسعة، وليس في العاشرة.', secret: 'العميل تأخر في الدفع.',
-    copy: 'نسخ', copied: 'نُسخ', selected: 'حُدِّد النص', published: 'نُشر', undo: 'تراجع', next_: 'التالي', previous: 'السابق', of: (at: number, all: number) => `${at} من ${all}`, changed: 'تغيّر', late: 'تغيّر بعد نشره', waits: 'لم يُرسل بعد', ended: 'انتهى هذا الرابط.', pinned: 'يُثبَّت', file: 'المنشورات-للنشر',
+    copy: 'نسخ', copied: 'نُسخ', selected: 'حُدِّد النص', published: 'نُشر', undo: 'تراجع', next_: 'التالي', previous: 'السابق', of: (at: number, all: number) => `${at} من ${all}`, changed: 'تغيّر', late: 'تغيّر بعد نشره', waits: 'لم يُرسل بعد', ended: 'انتهى هذا الرابط.', pinned: 'يُثبَّت',
   },
 } as const
 

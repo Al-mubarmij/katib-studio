@@ -16,7 +16,8 @@ import { DayField, PickerRow } from '../calendar/DayField'
 import { useDays } from '../catchUp/useDays'
 import type { TypeRowProps } from '../typeParts'
 import { Row } from '../typeViews/facts'
-import { showWent, wentOf } from './wentParts'
+import { wentOf } from './wentAs'
+import { showWent } from './wentParts'
 import './went.css'
 
 export function WentDay({ document: page, push }: TypeRowProps) {

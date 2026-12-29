@@ -9,8 +9,13 @@ import {
   type PublishContext,
   type StudioDocument,
 } from '@katib/core'
+import { CAMPAIGN_PUBLISH_RECIPE } from '@katib/packs/campaign'
+import { withPages } from '@katib/packs/folderItems'
+import { PODCAST_PUBLISH_RECIPE } from '@katib/packs/podcast'
 import {
   LONG_VIDEO_BRIEF_PROFILE,
+  LONG_VIDEO_PUBLISH_RECIPE,
+  publishRecipeFor,
   LONG_VIDEO_DELIVERABLES_PROFILE,
   NEWSLETTER_FORMAT,
   LONG_VIDEO_FORMAT,
@@ -233,8 +238,9 @@ function contextFor(format: Format, document: StudioDocument): PublishContext {
     briefFields: BRIEF_FIELDS,
     // The caller makes the prep sheet's page (VD-20); what is asked here is that it reaches a file.
     prepSheet: '<p>The prep sheet</p>',
-    // So do the files a podcast's own parts make (ADR 0238), and a Campaign's month, slides and films (ADR 0258).
-    made: { files: Object.fromEntries(['publish.internal.template', 'publish.internal.guest', 'publish.guests-sheet-html', 'publish.guests-sheet-docx', 'publish.campaign.calendar', 'publish.campaign.slides-html', 'publish.campaign.slides-docx', 'publish.campaign.films-html', 'publish.campaign.films-docx', 'publish.campaign.posts-html', 'publish.campaign.replies-html', 'publish.campaign.replies-csv', 'publish.campaign.creator-html', 'publish.campaign.creator-docx'].map((id) => [id, 'Written.'])) },
+    // So do the files a podcast's own parts make (ADR 0238), and a Campaign's month, slides and films (ADR 0258),
+    // and the folder's own files of every page (ADR 0259 point 9).
+    made: { files: Object.fromEntries(['publish.internal.template', 'publish.internal.guest', 'publish.guests-sheet-html', 'publish.guests-sheet-docx', 'publish.campaign.calendar', 'publish.campaign.slides-html', 'publish.campaign.slides-docx', 'publish.campaign.films-html', 'publish.campaign.films-docx', 'publish.campaign.posts-html', 'publish.campaign.replies-html', 'publish.campaign.replies-csv', 'publish.campaign.creator-html', 'publish.campaign.creator-docx', 'publish.pages', 'publish.strings-csv', 'publish.strings-json', 'publish.emails', 'publish.messages', 'publish.ads', 'publish.pictures', 'publish.campaign.options', 'publish.internal.research', 'publish.internal.comments'].map((id) => [id, 'Written.'])) },
     // The project's own rules for its words (VD-17), which are kept on the project.
     jobConstraints: [{ id: 'review-list', rules: [{ avoid: ['reactor'], reason: 'Say which one.' }] }],
     format,
@@ -449,5 +455,16 @@ describe('a Format may declare only a Deliverable Set whose deliverables it can 
     const script = fitOfSetForFormat(LONG_VIDEO_FORMAT, shotListOnly)
     expect(script.produced).toEqual(shotListOnly.artifactIds)
     expect(script.withheldBySurface).toEqual([])
+  })
+})
+
+/** Whoever is sent a folder reads these on its first page, so none of them speaks to the writer (ADR 0259 point 9). */
+describe('what a folder says of its files', () => {
+  it.each([LONG_VIDEO_PUBLISH_RECIPE, CAMPAIGN_PUBLISH_RECIPE, PODCAST_PUBLISH_RECIPE].map((recipe) => [recipe.id, recipe] as const))('speaks to whoever is sent it: %s', (_id, recipe) => {
+    for (const language of ['en', 'ar']) {
+      const { blurb, folders, items } = withPages(publishRecipeFor(recipe, language), language === 'ar')
+      const said = [blurb, ...folders.map(({ label }) => label), ...items.flatMap(({ label, note, files }) => [label, note, ...files.map((file) => file.note ?? '')])]
+      expect(said.filter((one) => /\b(?:you|yours?)\b/i.test(one) || /(?:لغات|ملاحظات|مصادر|مواد|قواعد|تعليقات)ك|(?:^|\s)(?:بك|أنت|أردت)(?![\u0600-\u06ff])|(?:كتب|سمّي|ذكر|حدد|دوّن|نحّي)ت/.test(one))).toEqual([])
+    }
   })
 })

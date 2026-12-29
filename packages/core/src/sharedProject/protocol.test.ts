@@ -279,6 +279,8 @@ const SPOKEN: readonly { readonly protocol: number; readonly schemaVersion: numb
   // The same shape; a section holds passages linked to facts, which a copy on 9 would drop (C9-6, ADR 0259).
   { protocol: 10, schemaVersion: 3, schema: 'c2c4f9b5865234c1a409e9ed79eaee03593a3c5e811947e0b6c578d93056c6e6', wire: 'afe515915949e0b2ba3c20f237cff65b79172742428a26fcdb653c8e1f803892' },
   { protocol: 11, schemaVersion: 3, schema: 'c2c4f9b5865234c1a409e9ed79eaee03593a3c5e811947e0b6c578d93056c6e6', wire: 'afe515915949e0b2ba3c20f237cff65b79172742428a26fcdb653c8e1f803892' },
+  // The same shape; two collections more, which a server on 11 refuses (C9-11, ADR 0259).
+  { protocol: 12, schemaVersion: 3, schema: 'c2c4f9b5865234c1a409e9ed79eaee03593a3c5e811947e0b6c578d93056c6e6', wire: 'afe515915949e0b2ba3c20f237cff65b79172742428a26fcdb653c8e1f803892' },
 ]
 
 describe('the protocol (G-1): a change to the schema or a frame is a new protocol', () => {
@@ -337,7 +339,9 @@ describe('the protocol (G-1): a change to the schema or a frame is a new protoco
     // that shows a link to a material another page stores as one whose material is gone, and from 9
     // (SU-1) one that would drop a line's other takes, and from 10 (C9-6) which words rest on a fact,
     // and from 11 (C9-8) the usual words under those that stand until a day.
+    // One on 11 loses nothing in a project that holds what went out (C9-11), so it is still served.
     expect(MIN_SHARED_PROJECT_PROTOCOL).toBe(11)
+    expect(protocolAnswer('11')).toBe('serve')
     expect(protocolAnswer('10')).toBe('update-required')
     expect(protocolAnswer('9')).toBe('update-required')
     expect(protocolAnswer('8')).toBe('update-required')

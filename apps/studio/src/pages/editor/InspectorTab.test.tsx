@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { act, useState, type ReactNode } from 'react'
+import { act, lazy, Suspense, useState, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { listFormats } from '@katib/packs'
@@ -17,6 +17,7 @@ import {
 } from '@katib/core'
 import { HeldBeatsGroup, InspectorTab, PillarCarriersGroup, PromisesGroup, ReelRow, TakesGroup, ThreadsCard, ThreadsGroup } from './InspectorTab'
 import { SourcesGroup } from './sourcesGroup'
+import { TypeContext, type TypeActs, type TypeParts } from './typeParts'
 import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
 import { PreferencesProvider } from '@/features/preferences/PreferencesProvider'
 import { createBrowserStorage } from '@/shared/persistence/studioStorage'
@@ -1197,7 +1198,7 @@ describe('the Inspector marks the language of the writer’s words (ADR 0240 §5
     document.documentElement.lang = savedLang
   })
 
-  function mountInspector() {
+  function mountInspector(type: { parts: TypeParts; acts: TypeActs } | null = null) {
     let latest: StudioValue | null = null
     function Harness() {
       const studio = useStudio()
@@ -1224,7 +1225,11 @@ describe('the Inspector marks the language of the writer’s words (ADR 0240 §5
     act(() => root?.render(
       <PreferencesProvider storage={storage}>
         <StudioProvider storage={storage}>
-          <Harness />
+          <TypeContext.Provider value={type}>
+            <Suspense fallback={<p>the editor is gone</p>}>
+              <Harness />
+            </Suspense>
+          </TypeContext.Provider>
         </StudioProvider>
       </PreferencesProvider>,
     ))
@@ -1234,6 +1239,22 @@ describe('the Inspector marks the language of the writer’s words (ADR 0240 §5
     }
     return { studio, host: container }
   }
+
+  it('a type’s row or facts still being fetched wait in their own place, and nothing round them does', async () => {
+    const Waits = lazy(() => new Promise<{ default: () => null }>(() => undefined))
+    const parts: TypeParts = { rows: [{ at: 'document', Row: Waits }, { at: 'document', Row: () => <p>the row beside it</p> }], views: { 'type.one': { title: 'One', View: Waits, Facts: Waits } } }
+    const { studio, host } = mountInspector({ parts, acts: { view: null } as unknown as TypeActs })
+    await act(async () => { await studio().createDocument(listFormats()[0]!.id, DEFAULT_PROJECT_ID) })
+    expect(host.textContent).toContain('the row beside it')
+    expect(host.textContent).not.toContain('the editor is gone')
+
+    act(() => root?.unmount())
+    container?.remove()
+    const inTheView = mountInspector({ parts, acts: { view: 'type.one' } as unknown as TypeActs })
+    await act(async () => { await inTheView.studio().createDocument(listFormats()[0]!.id, DEFAULT_PROJECT_ID) })
+    expect(inTheView.host.querySelector('.ed-insp')).not.toBeNull()
+    expect(inTheView.host.textContent).not.toContain('the editor is gone')
+  })
 
   it('marks an Arabic section title, and leaves an English one to the page', async () => {
     const { studio, host } = mountInspector()

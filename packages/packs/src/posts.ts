@@ -21,7 +21,7 @@
  */
 import type { CheckId, Format, LengthCap, PublishItem, SectionSlot, StructurePart } from '@katib/core'
 import { AD_FRAMES } from './adFrames'
-import { CALENDAR_HELP, SENT_HELP } from './campaignHelp'
+import { ADS_HELP, CALENDAR_HELP, SENT_HELP } from './campaignHelp'
 import { CAMPAIGN_PUBLISH_RECIPE_VOCAB_AR } from './campaignRecipeArabic'
 import { ON_EVERY_FORMAT, THREAD_FORMAT, X_POST_CAP } from './formats'
 import { SENT } from './goesOut'
@@ -341,7 +341,7 @@ export const CALENDAR_ITEM: PublishItem = {
   id: 'calendar',
   label: 'Calendar',
   note: 'Every post and new bio of the campaign on its day, as a spreadsheet: where it goes, its stage and its words.',
-  folder: '03-social',
+  folder: '',
   nature: 'out',
   scope: 'job',
   files: [{ artifactId: 'publish.campaign.calendar', filename: 'calendar.csv', made: true }],
@@ -352,7 +352,7 @@ export const REPLIES_ITEM: PublishItem = {
   id: 'replies',
   label: 'Replies',
   note: 'What people write, and the replies ready to send. Search it on a phone and copy.',
-  folder: '03-social',
+  folder: '',
   nature: 'out',
   scope: 'job',
   files: [
@@ -366,7 +366,7 @@ export const CREATOR_ITEM: PublishItem = {
   id: 'creator',
   label: 'Creator page',
   note: 'The message, the facts, what not to say, the disclosure and the code, and the posts that go out on the creator’s account.',
-  folder: '03-social',
+  folder: 'creators',
   nature: 'out',
   files: [
     { artifactId: 'publish.campaign.creator-html', filename: 'creator.html', note: 'The page to read on a phone.', made: true },
@@ -380,13 +380,13 @@ export const LAID_OUT_ROLES: readonly string[] = PICTURE_PLATE.on
 /** What whoever makes the pictures works from: the words that go into them, and nothing else of the post. */
 export const SLIDES_ITEM: PublishItem = {
   id: 'slides',
-  label: 'Slides for the designer',
-  note: 'The slides in order: the words, what they mean, the slide in your other languages, and your notes.',
-  folder: '03-social',
+  label: 'Words on the pictures',
+  note: 'What is written on each picture or slide, in order: the words, what they mean, the same in the other languages, and the notes.',
+  folder: 'designer',
   nature: 'out',
   files: [
-    { artifactId: 'publish.campaign.slides-html', filename: 'slides-for-the-designer.html', note: 'The slides as a page to print.', made: true },
-    { artifactId: 'publish.campaign.slides-docx', filename: 'slides-for-the-designer.docx', note: 'The slides in Word.', made: true },
+    { artifactId: 'publish.campaign.slides-html', filename: 'for-the-designer.html', note: 'The words as a page to print.', made: true },
+    { artifactId: 'publish.campaign.slides-docx', filename: 'for-the-designer.docx', note: 'The words in Word.', made: true },
   ],
 }
 
@@ -396,7 +396,7 @@ export const FILMS_ITEM: PublishItem = {
   id: 'films',
   label: 'Films to shoot',
   note: 'Each film and story on a page of its own: when each shot starts, what is seen, the words on screen, and the words to say in large letters.',
-  folder: '03-social',
+  folder: '',
   nature: 'out',
   scope: 'job',
   files: [
@@ -410,7 +410,7 @@ export const POSTING_ITEM: PublishItem = {
   id: 'posting',
   label: 'Posts to publish',
   note: 'The posts by day and hour, and the bios that change, for the person who posts from a phone: each text with its own Copy.',
-  folder: '03-social',
+  folder: '',
   nature: 'out',
   scope: 'job',
   files: [{ artifactId: 'publish.campaign.posts-html', filename: 'posts-to-publish.html', made: true }],
@@ -431,4 +431,4 @@ export const isFilmed = (formatId: string): boolean => POST_FORMATS.find(({ id }
 
 /** The Campaign's page of Help and its folder's Arabic, fetched with the posts in one file, since
  *  its records are at their limit (ADR 0129). */
-export const CAMPAIGN_WORDS = { help: [CALENDAR_HELP, SENT_HELP], recipeIn: { ar: CAMPAIGN_PUBLISH_RECIPE_VOCAB_AR } }
+export const CAMPAIGN_WORDS = { help: [CALENDAR_HELP, SENT_HELP, ADS_HELP], recipeIn: { ar: CAMPAIGN_PUBLISH_RECIPE_VOCAB_AR } }

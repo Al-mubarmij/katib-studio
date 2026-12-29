@@ -80,14 +80,12 @@ import {
   type ProductionArtifactDefinition,
   type ProductionPacketRegistry,
 } from './deliverables'
-import { materialCredit, openPromises, type Section, type StudioDocument } from './document'
+import { materialCredit, openPromises, type MaterialFile, type StudioDocument } from './document'
 import { type DocTakes, type Take } from './takes'
 import { isLabelledTake, sectionOptions } from './takeOptions'
-import { hasKeyedStrings, isSpokenSurface, type Format } from './types'
-import { slugify } from './exportPresets'
+import { isSpokenSurface, type Format } from './types'
 import { toAutocue, toMarkdown } from './textExports'
 import { partTitle, runOfShowCsv, runOfShowHtml } from './runOfShowFile'
-import { handoffNoteOf } from './handoffNotes'
 import { wordingRulesOf, type ActiveConstraint, type ConstraintId } from './craftInstruments'
 // Read directly, not through `document.ts`'s `documentTranslations` wrapper: this file
 // already reads every other document field it needs straight off `StudioDocument`, and
@@ -159,6 +157,9 @@ export interface PublishFile {
    * guest is sent (ADR 0238). The caller gives it in `PublishContext.made`.
    */
   made?: true
+  /** One file of what every page has of it: the texts one after another under each page's title, or the tables
+   *  with the page before each row (ADR 0259 point 9). The caller joins them. */
+  joined?: 'text' | 'csv'
 }
 
 /**
@@ -282,6 +283,15 @@ export interface PublishRecipe {
   /** The order of the folders, for the index page, where it is not the video's
    *  (`PublishChrome.index.namingRule`). */
   folderOrder?: string
+  /** One folder a person opens and uses at once (ADR 0259 point 9): its files stand at the root under plain
+   *  names, those of each page in a folder of their kind, and no folder for each document. */
+  oneFolder?: true
+  /** Which pages are in the items that are made of several, by the item: pieces by `Format.piece`, pages by
+   *  the Format's id. `others` has every page that is in none of these and is not named here. An item that is
+   *  not here has all of them, or its own document's. */
+  sheets?: Readonly<Record<string, { pieces?: readonly string[]; formats?: readonly string[]; others?: readonly string[] }>>
+  /** The two parts of an email an inbox shows before it is opened, by their roles. */
+  inbox?: { subject: string; second: string }
 }
 
 /**
@@ -407,6 +417,10 @@ export interface PublishMade {
   why?: Readonly<Record<string, string>>
   /** The same for one document of several, by its id: a carousel's own slides (ADR 0258). */
   of?: Readonly<Record<string, Omit<PublishMade, 'of'>>>
+  /** The project's own ideas, which the names of its ads begin with (`adSheet.ts`). */
+  ideas?: readonly string[]
+  /** A kept file of a page, for the pictures that go beside it; null where it is not on this device. */
+  read?: (document: StudioDocument, file: MaterialFile) => Promise<Uint8Array | null>
 }
 
 /** What was made for one of the folder's documents, with what was made for them all. */
@@ -448,70 +462,6 @@ function spansFor(context: PublishContext): HandoffSpans | undefined {
 function dubbingFor({ document, format, pace, language, labels }: PublishContext): { script: DubbingScript; options: DubbingFileOptions } | null {
   if (!labels.dubbing || !isSpokenSurface(format) || translationsOf(document).length === 0) return null
   return { script: dubbingScript(document, format, pace, labels.translationCode), options: { words: labels.dubbing, format, language } }
-}
-
-/**
- * One row per written section, keyed for the person implementing the copy (ADR 0195).
- *
- * A section with nothing written in it is not a row: an empty string with a key is
- * something to implement, and there is nothing there to implement.
- */
-/**
- * `sectionTitle` is the delivery's own reading of a section's title (ADR 0219): a title
- * still carrying the studio's seeded English label comes back in the packet's language,
- * and a title the writer typed comes back untouched. The KEY is built from the ENGLISH
- * title regardless, for a part an Arabic page started too (`Format.structureIn`, C9-13) — a key is an identifier somebody types into their own code, and the
- * chrome catalog already says the key is never translated, so an Arabic delivery and an
- * English one of the same document carry the same keys and differ only in the column a
- * person reads.
- */
-function copyStringRows(
-  document: StudioDocument,
-  format?: Format | null,
-  sectionTitle: (section: Section) => string = (section) => section.title,
-  typed: StudioDocument = document,
-): readonly { id: string; key: string; section: string; copy: string; note: string }[] {
-  // A Format whose titles ARE keys (ADR 0212) takes each one verbatim, and its SECTION
-  // column carries the slot's label — the kind of control this string lives in — because
-  // repeating the key there would say nothing. Everything else is unchanged, including
-  // the clash suffix: two sections given the same key both go out, in the writer's own
-  // order, where the developer can see the clash rather than losing one of them.
-  const keyed = hasKeyedStrings(format)
-  const documentKey = slugify(typed.title) || 'document'
-  const used = new Map<string, number>()
-  const rows: { id: string; key: string; section: string; copy: string; note: string }[] = []
-  for (const [index, section] of document.sections.entries()) {
-    const copy = section.body.trim()
-    if (!copy) continue
-    const title = (typed.sections[index] ?? section).title.trim()
-    const slot = format?.structureTemplate.find((entry) => entry.role === section.role)
-    // A part the studio started in another language, by its heading or its job's word.
-    const started = title && Object.values(format?.structureIn ?? {}).flat().some((part) => part.role === section.role && [part.title, part.word].includes(title))
-    // Where the writer minted the key, the stem IS what they typed — not slugified and
-    // not prefixed with the document, because both rewrite a name the developer is
-    // already using. Everything after this line is the same for both kinds, the clash
-    // suffix included: two sections given one key would collapse into a single entry in
-    // the flat map below, and losing a written string out of a hand-off file is worse
-    // than a suffixed key the CSV shows the writer beside its twin.
-    const stem = keyed
-      ? title || slugify(section.role ?? '') || 'section'
-      : slugify(started ? (slot?.label ?? 'section') : title)
-    const seen = used.get(stem) ?? 0
-    used.set(stem, seen + 1)
-    const suffix = seen > 0 ? `-${seen + 1}` : ''
-    rows.push({
-      id: section.id,
-      key: keyed ? `${stem}${suffix}` : `${documentKey}.${stem}${suffix}`,
-      // For a keyed Format this column is the SLOT — the kind of control the string
-      // lives in — because the title is the key and repeating it here says nothing.
-      section: keyed
-        ? sectionTitle({ ...section, title: slot?.label ?? '' })
-        : sectionTitle(section).trim(),
-      copy,
-      note: handoffNoteOf(section),
-    })
-  }
-  return rows
 }
 
 /* Emptiness, judged on the DATA rather than on the serialized bytes. */
@@ -623,69 +573,6 @@ export const PUBLISH_SERIALIZERS: Readonly<Record<string, PublishSerializer>> = 
   // ---- an episode's run of show (ADR 0238) ----------------------------------------
   'publish.run-of-show-csv': (context) => runOfShowCsv(context),
   'publish.run-of-show-html': (context) => runOfShowHtml(context),
-
-  // ---- the copy as keyed strings (ADR 0195) -------------------------------------
-  //
-  // The form the person IMPLEMENTING copy actually consumes: a stable key beside each
-  // string, exported for engineering. It is transcribed from Ditto's shipped "Dev IDs"
-  // — every text component carries a stable key for hand-off
-  // (`research/copywriting-deliverables-and-tools.md` §2.3, checked 2026-09-03) — and it
-  // is what makes a developer's turnover package a different SUBSET rather than the same
-  // files under a second name (ADR 0103).
-  //
-  // The key is DERIVED from the writing, never minted: the document title and the
-  // section title, slugified, with a numeral appended only when two sections in one
-  // document share a title. So it is readable, deterministic, and stable exactly as long
-  // as those titles are — which the CSV's own note says out loud rather than implying a
-  // permanence the studio cannot promise. The section id is deliberately not used: a
-  // UUID is stable and unreadable, and nobody types one into a template.
-  //
-  // WITH ONE EXCEPTION, and it is the better case (ADR 0212). A Format that declares
-  // `keyedStrings` says its section titles ARE keys — the writer typed
-  // `cart.checkout` as the heading, meaning it. There the key is taken VERBATIM: not
-  // slugified, and not prefixed with the document, because both would rewrite something
-  // the writer chose and the developer is already using. The derivation above exists
-  // because ordinary prose has no key to read; where the writer has minted one, the
-  // studio's own is the worse answer, and this is the same file's own rule about never
-  // inventing what the writing already says.
-  'publish.copy.strings-csv': (context) => {
-    const rows = copyStringRows(
-      context.document,
-      context.format,
-      (section) => deliverySectionTitle(section, context.format, context.language),
-      context.typed,
-    )
-    if (rows.length === 0) return ''
-    const chrome = context.chrome ?? DEFAULT_PUBLISH_CHROME
-    const words = chrome.copyStrings
-    // A column for each language the strings are translated into, beside the copy, as a
-    // localization sheet has them.
-    const languages = translatedStrings(context.typed ?? context.document)
-    // The room each has, where any has one, and beside it how much is over, and in which language.
-    const rooms = new Map(roomsOf(context.document, context.format))
-    const over = (row: { id: string; copy: string }) => {
-      const room = rooms.get(row.id)
-      if (room === undefined) return ''
-      const written = [{ name: '', text: row.copy }, ...languages.map(({ language, sections }) => ({ name: language, text: sections[row.id] ?? '' }))]
-      return written.flatMap(({ name, text }) => (overRoom(text, room) > 0 ? [`${name} ${overRoom(text, room)}`.trim()] : [])).join(' · ')
-    }
-    return toCsv([
-      [words.keyHeader, words.sectionHeader, words.copyHeader, ...languages.map(({ language }) => language || chrome.quoteCards.translationHeader), ...(rooms.size > 0 ? [words.roomHeader, words.overHeader] : []), words.noteHeader],
-      ...rows.map((row) => [row.key, row.section, row.copy, ...languages.map(({ sections }) => (sections[row.id] ?? '').trim()), ...(rooms.size > 0 ? [String(rooms.get(row.id) ?? ''), over(row)] : []), row.note]),
-    ])
-  },
-  'publish.copy.strings-json': (context) => {
-    const rows = copyStringRows(context.document, context.format, undefined, context.typed)
-    if (rows.length === 0) return ''
-    // A flat key-to-string map, which is the shape every localization file already has;
-    // the note and the section title are not in it, because a string file holds strings.
-    // They are in the CSV beside it, which is the sheet a person reads.
-    return `${JSON.stringify(
-      Object.fromEntries(rows.map((row) => [row.key, row.copy])),
-      null,
-      2,
-    )}\n`
-  },
 
   // The as-recorded and translated TRANSCRIPTS that used to live here are CUT
   // (de-personalization #6): what was actually said is a post-production record, out of
@@ -1130,7 +1017,7 @@ export function publishItemHasContent(item: PublishItem, context: PublishContext
 // `*-captions*-untimed.txt` changes (C-083.11). And in THIS file, `publishIndexHtml`'s
 // "Made from…" sentence now prints `options.generatedAt` through the studio's own
 // `toLocaleString()` date pattern instead of the raw ISO timestamp, so
-// `00-START-HERE.html` changes for every packet (C-083.13) — the ZIP's own internal
+// `start.html` changes for every packet (C-083.13) — the ZIP's own internal
 // timestamp is untouched, a different, unrelated clock.
 // 2026-08-23f: chapters/description cross-reference and the shorts position column
 // (ADR 0093) — a SIXTH behaviour change the same day, so the revision takes the next
@@ -1161,7 +1048,7 @@ export function publishItemHasContent(item: PublishItem, context: PublishContext
 // 2026-08-23h: per-file notes in the packet manifest (C-083.14, ADR 0099) — an EIGHTH
 // behaviour change the same day, so the revision takes the next `h` suffix (ADR 0021
 // §5). `publishIndexHtml` now reads `file.note ?? item.note` per row instead of always
-// `item.note`, so `00-START-HERE.html` prints a distinct description for each file of
+// `item.note`, so `start.html` prints a distinct description for each file of
 // a multi-file item once `publishRecipes.ts` sets one — the six `packaging` files and
 // the five two-way list items (`shot-list`, `on-screen-text`, `quote-cards`,
 // `pronunciation`, `shorts`) each gain their own. No other file in the packet changes;
@@ -1190,7 +1077,7 @@ export function publishItemHasContent(item: PublishItem, context: PublishContext
 // sentences that reach a delivered file) via `exportLabelsFor`'s new `language`
 // parameter; `publishRecipeVocab.ts`'s `publishRecipeFor` overlays the `PublishRecipe`
 // itself (folder labels, item labels/notes, per-file notes, the recipe's own `blurb`,
-// `neverIncluded`) — read verbatim by `00-START-HERE.html`'s manifest table. A real
+// `neverIncluded`) — read verbatim by `start.html`'s manifest table. A real
 // language PICKER also shipped on the Hand-off surface (`PublishView.tsx`), replacing
 // ADR 0101's own no-picker default with a writer-chosen one that starts on the same
 // default. ENGLISH PACKETS ARE UNCHANGED, BYTE FOR BYTE: both overlay functions return
@@ -1203,7 +1090,7 @@ export function publishItemHasContent(item: PublishItem, context: PublishContext
 // 2026-08-23k: hand-off packet localization TAIL (ADR 0104, closing ADR 0101's own
 // "what remains" #3 and #5) — an ELEVENTH behaviour change the same day, so the
 // revision takes the next `k` suffix (ADR 0021 §5). Two fixes, both scoped to
-// `publishIndexHtml`'s own `00-START-HERE.html`, both applied only for an RTL/Arabic
+// `publishIndexHtml`'s own `start.html`, both applied only for an RTL/Arabic
 // packet: (1) the index page's own hand-built manifest table (File / What it is /
 // SHA-256) now reverses its header/row cell arrays in code for RTL, mirroring
 // `deliverableExports.ts`'s `tablePage()` reversal exactly (same `reorder` technique),
@@ -1252,7 +1139,7 @@ export function publishItemHasContent(item: PublishItem, context: PublishContext
 // `n` suffix (ADR 0021 §5). OWNER DECISION, overriding the ASCII-only entry-name rule
 // `publishFolderName`/`publishEntryFilename`'s own doc comments state: for an RTL
 // (Arabic) delivery only, every folder and file name inside the ZIP — and the matching
-// heading/path on `00-START-HERE.html` — is now BILINGUAL, Arabic term first, then a
+// heading/path on `start.html` — is now BILINGUAL, Arabic term first, then a
 // hyphen, then the English word (`قائمة-اللقطات-shot-list.csv`), through two new shared
 // helpers (`localizedFolderSegment`, `localizedLeaf`) both `publishArchive` and
 // `publishIndexHtml` call, fed by a new optional `arabicName` field on `PublishFolder`/
@@ -1329,7 +1216,7 @@ export function publishItemHasContent(item: PublishItem, context: PublishContext
 // Later that day: a part's sound cue goes out in the prompter's file and the script (ADR 0238).
 // 2026-12-26: the keyed strings carry their translations, a column for each language in the CSV and a
 // JSON file for each (ADR 0212). A document with none is unchanged.
-const PUBLISH_BUILDER_REVISION = '2026-12-26'
+const PUBLISH_BUILDER_REVISION = '2026-12-29'
 
 /**
  * The recipe as a STATIC Deliverable Set — everything it can make, in declared order.
@@ -1401,12 +1288,6 @@ export function publishItemsForArchive(options: PublishRegistryOptions): Publish
       }))
       return { ...item, files: [...item.files, ...files] }
     }
-    const stringsFile = item.files.find((file) => file.artifactId === 'publish.copy.strings-json')
-    if (stringsFile) {
-      const languages = translatedStrings(options.context.document)
-      const stems = languageStems(languages.map(({ register, code, language }) => ({ name: register || code || language || 'translation' })))
-      return { ...item, files: [...item.files, ...languages.map(({ id }, index): PublishFile => ({ ...stringsFile, artifactId: `${STRINGS_ARTIFACT_PREFIX}${id}`, filename: `copy-strings-${stems[index]}.json` }))] }
-    }
     const captionsFile = item.files.find((file) => file.artifactId === 'publish.deliverables.captions')
     if (!captionsFile) return item
     const stems = languageStems(translations.map(({ language, code }) => ({ name: language || 'translation', code })))
@@ -1459,26 +1340,6 @@ function perTranslationCaptionSerializer(artifactId: string): PublishSerializer 
 const roomsOf = (document: StudioDocument, format: Format | null | undefined): [string, number][] =>
   format?.givesRoom ? document.sections.flatMap((section) => (roomOf(section) === null ? [] : [[section.id, roomOf(section)!]])) : []
 
-/** The languages with a string to hand over. */
-const translatedStrings = (document: StudioDocument) =>
-  translationsOf(document).filter(({ sections }) => document.sections.some(({ id, body }) => body.trim() !== '' && (sections[id] ?? '').trim() !== ''))
-
-const STRINGS_ARTIFACT_PREFIX = 'publish.copy.strings-json#'
-
-/** One language of the keyed strings, under the same keys. A string with no translation yet is left
- *  out, so whoever loads the file falls back to the copy itself, as a localization file does. */
-function stringsInALanguage(artifactId: string): PublishSerializer | undefined {
-  if (!artifactId.startsWith(STRINGS_ARTIFACT_PREFIX)) return undefined
-  return ({ document, format, typed = document }) => {
-    const into = translationsOf(typed).find(({ id }) => id === artifactId.slice(STRINGS_ARTIFACT_PREFIX.length))
-    const strings = copyStringRows(document, format, undefined, typed).flatMap(({ id, key }) => {
-      const words = (into?.sections[id] ?? '').trim()
-      return words ? [[key, words] as const] : []
-    })
-    return strings.length > 0 ? `${JSON.stringify(Object.fromEntries(strings), null, 2)}\n` : ''
-  }
-}
-
 function daptSerializer(artifactId: string): PublishSerializer | undefined {
   if (!artifactId.startsWith(DAPT_ARTIFACT_PREFIX)) return undefined
   return (context) => {
@@ -1510,7 +1371,7 @@ export function publishFiles(options: PublishRegistryOptions): WrittenPublishFil
   return publishItemsForArchive(options).flatMap((item) =>
     item.files.flatMap((file) => {
       const made = options.context.made?.files[file.artifactId]
-      const serialize = made !== undefined ? () => made : (PUBLISH_SERIALIZERS[file.artifactId] ?? perTranslationCaptionSerializer(file.artifactId) ?? stringsInALanguage(file.artifactId) ?? daptSerializer(file.artifactId))
+      const serialize = made !== undefined ? () => made : (PUBLISH_SERIALIZERS[file.artifactId] ?? perTranslationCaptionSerializer(file.artifactId) ?? daptSerializer(file.artifactId))
       const content = serialize?.(options.context) ?? ''
       return serialize && holds(content) ? [{ item, file, serialize, content }] : []
     }),
@@ -1705,7 +1566,7 @@ export function publishFolderName(
  * anything is joined to it (ADR 0021 refuses any filename holding a separator, and that
  * guard is worth keeping). `publishRecipes.ts` is unchanged pack data.
  *
- * `00-START-HERE.html` deliberately does NOT go through this: it is the one file meant
+ * `start.html` deliberately does NOT go through this: it is the one file meant
  * to be found by its own name, and it is already the index and the manifest.
  */
 export function publishEntryFilename(projectSlug: string, filename: string): string {
@@ -1748,11 +1609,10 @@ export function publishDocumentFolderNames(documentTitles: readonly string[]): s
  *
  * The date joins with an em dash — Frame.io's own worked file-naming examples
  * separate fields the same way, so `Why Chernobyl Exploded — 2026-08-23.zip` still
- * reads as one title, one date. Two hand-offs made the same day still share a name
- * (the studio has no revision counter to add) — the assessment's own named honest
- * limit, not a defect.
+ * reads as one title, one date. The second of one
+ * day has its hour too (`again`, ADR 0259 point 9).
  */
-export function publishArchiveFilename(projectTitle: string, generatedAt?: string): string {
+export function publishArchiveFilename(projectTitle: string, generatedAt?: string, again = false): string {
   const cleaned = projectTitle
     .trim()
     // The intersection of what Windows, macOS and Linux refuse, plus control
@@ -1761,7 +1621,13 @@ export function publishArchiveFilename(projectTitle: string, generatedAt?: strin
     .replace(/\s+/gu, ' ')
     .replace(/^[. ]+|[. ]+$/gu, '')
   const base = cleaned || 'project'
-  return generatedAt ? `${base} ${DASH} ${publishDateStamp(generatedAt)}.zip` : `${base}.zip`
+  return generatedAt ? `${base} ${DASH} ${publishDateStamp(generatedAt)}${again ? ` ${hourStamp(generatedAt)}` : ''}.zip` : `${base}.zip`
+}
+
+/** The hour of the day, where a second folder of one day would have the first one's name: `2140`. */
+const hourStamp = (iso: string): string => {
+  const at = new Date(iso)
+  return `${String(at.getHours()).padStart(2, '0')}${String(at.getMinutes()).padStart(2, '0')}`
 }
 
 /** What a folder is of, for its names and its first page: the project, and the document too where
@@ -1771,9 +1637,9 @@ export const handedTitle = (recipe: PublishRecipe, projectTitle: string, documen
 
 /** The names every file and the folder itself begin with, from `handedTitle`: what Hand off shows
  *  before it is pressed and what the archive then holds. */
-export function handedNames(recipe: PublishRecipe, title: string, generatedAt: string | undefined, rtl: boolean): { slug: string; root: string } {
+export function handedNames(recipe: PublishRecipe, title: string, generatedAt: string | undefined, rtl: boolean, again = false): { slug: string; root: string } {
   const named = recipe.oneDocument ? title.replace(' · ', ' ') : title
-  return { slug: publishFolderName(named, 'project', undefined, rtl), root: publishFolderName(named, 'project', generatedAt, rtl) }
+  return { slug: publishFolderName(named, 'project', undefined, rtl), root: `${publishFolderName(named, 'project', generatedAt, rtl)}${again && generatedAt ? `-${hourStamp(generatedAt)}` : ''}` }
 }
 
 /* ---- the report you read BEFORE you hand off (`FR-U059`, ADR 0036 §5) ------------- */

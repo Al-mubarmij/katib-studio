@@ -123,7 +123,7 @@ async function main() {
   if (existsSync(OUT_ROOT)) rmSync(OUT_ROOT, { recursive: true })
   mkdirSync(OUT_ROOT, { recursive: true })
   cpSync(folder, join(OUT_ROOT, name), { recursive: true })
-  writeFileSync(MANIFEST, JSON.stringify({ folder: name, indexPath: `/sample/${name}/00-START-HERE.html` }, null, 2) + '\n')
+  writeFileSync(MANIFEST, JSON.stringify({ folder: name, indexPath: `/sample/${name}/start.html` }, null, 2) + '\n')
   console.log(`Sample packet: public/sample/${name}`)
   console.log(`Manifest: src/assets/sample-manifest.json`)
 }

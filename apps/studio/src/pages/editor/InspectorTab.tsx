@@ -1989,8 +1989,13 @@ export function TypeRows({ at, section, tempo, push }: Pick<TypeRowProps, 'secti
   const { activeDocument, activeFormat } = useStudio()
   const rows = useType()?.parts.rows
   if (!rows || !activeDocument || !activeFormat) return null
+  // A row may be fetched when it is first drawn. It waits here: past this the editor itself would.
   return rows.map(({ at: place, Row: TypeRow }, index) =>
-    place === at ? <TypeRow key={index} document={activeDocument} format={activeFormat} section={section} tempo={tempo} push={push} /> : null,
+    place === at ? (
+      <Suspense key={index}>
+        <TypeRow document={activeDocument} format={activeFormat} section={section} tempo={tempo} push={push} />
+      </Suspense>
+    ) : null,
   )
 }
 
@@ -2023,7 +2028,7 @@ export function InspectorTab({
   const { activeDocument } = useStudio()
   const Facts = useTypeFacts()
   const line = useChosenLine()
-  if (Facts) return <div className="ed-insp"><Facts /></div>
+  if (Facts) return <div className="ed-insp"><Suspense><Facts /></Suspense></div>
   if (line?.trim())
     return (
       <div className="ed-insp">

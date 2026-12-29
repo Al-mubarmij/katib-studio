@@ -8,6 +8,7 @@
     ".": "./src/index.ts",
     "./campaign": "./src/campaign.ts",
     "./count": "./src/count.ts",
+    "./folderItems": "./src/folderItems.ts",
     "./notebook": "./src/notebook.ts",
     "./podcast": "./src/podcast.ts",
     "./standUp": "./src/standUp.ts",

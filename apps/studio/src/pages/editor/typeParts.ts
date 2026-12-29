@@ -249,6 +249,9 @@ export interface TypeParts {
     view: TypeViewId
     parts: () => Promise<AskedParts>
   }
+  /** A file dropped on the project and not on its materials: what the type reads it as, or `otherwise`, which
+   *  keeps it as one of them. */
+  takesFile?: (file: File, acts: TypeActs, otherwise: () => void) => Promise<void>
   /** Under a material's kept file, where it is read. */
   Material?: ComponentType<{ material: MaterialItem; phone: boolean }>
   /** What stands in the sidebar in place of the project's own name and tree (`NavigatorDock`), for a

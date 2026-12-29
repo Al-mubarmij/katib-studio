@@ -1,16 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
-  assembleProductionPacket,
-  buildPublishRegistry,
   createDocument,
   markSourceNeed,
-  publishFiles,
   publishPreflight,
   setHandoffNote,
   type Format,
-  type ProductionPacket,
   type PublishContext,
-  type Sha256Digest,
   type StudioDocument,
 } from '@katib/core'
 import {
@@ -31,6 +26,7 @@ import {
   MICROCOPY_FORMAT,
 } from '@katib/packs/campaign'
 import { exportLabelsFor } from '@/pages/editor/deliverables/exportLabels'
+import { jobFiles } from '@/pages/editor/publish/jobFiles'
 
 /**
  * THE COPY DECK GROWS UP (ADR 0195, roadmap M12, pain 12) — three things, and each one
@@ -45,11 +41,6 @@ import { exportLabelsFor } from '@/pages/editor/deliverables/exportLabels'
  */
 
 const NOW = '2026-09-04T09:00:00.000Z'
-
-const sha256: Sha256Digest = async (value) => {
-  const bytes = await globalThis.crypto.subtle.digest('SHA-256', new TextEncoder().encode(value))
-  return [...new Uint8Array(bytes)].map((byte) => byte.toString(16).padStart(2, '0')).join('')
-}
 
 /** The second section's id — minted by `createDocument`, so never hardcoded. */
 function secondSectionId(document: StudioDocument): string {
@@ -91,62 +82,46 @@ function withNote(document: StudioDocument, note: string): StudioDocument {
   return setHandoffNote(document, secondSectionId(document), note)
 }
 
-/** Build one document's packet and return its files by leaf name. */
-async function packetFiles(
-  document: StudioDocument,
-  recipe = CAMPAIGN_PUBLISH_RECIPE,
-  languageCode: string | null = null,
-): Promise<Map<string, string>> {
+/** What is made of these pages for the folder. */
+function madeOf(pages: readonly StudioDocument[], recipe = CAMPAIGN_PUBLISH_RECIPE, languageCode: string | null = null) {
   const delivery = publishRecipeFor(recipe, languageCode)
-  const options = {
+  return jobFiles({
+    project: { id: 'p', title: 'Bakery', documentIds: pages.map(({ id }) => id) },
+    title: 'Bakery',
+    who: '',
+    at: NOW,
     recipe: delivery,
-    context: contextFor(document, recipe, languageCode),
+    contexts: pages.map((page) => contextFor(page, recipe, languageCode)),
+    typed: pages,
+    changedSince: new Set(),
+    made: undefined,
+    projects: languageCode === 'ar' ? 'ar' : 'en',
     selection: defaultPublishSelection(delivery),
-  }
-  const assembly = await assembleProductionPacket({
-    document,
-    format: formatFor(document.formatId),
-    definitionId: delivery.id,
-    registry: buildPublishRegistry(options),
-    generatedAt: NOW,
-    sha256,
-  })
-  expect(assembly.issues.filter((issue) => issue.severity === 'error')).toEqual([])
-  const packet = assembly.packet as ProductionPacket
-  return new Map(
-    packet.artifacts.map((artifact) => [
-      artifact.filename,
-      typeof artifact.content === 'string' ? artifact.content : '',
-    ]),
-  )
+    versionOf: () => undefined,
+  }).made
+}
+
+/** Its files, by the names they have there. */
+function filesOf(page: StudioDocument, recipe = CAMPAIGN_PUBLISH_RECIPE, languageCode: string | null = null): Map<string, string> {
+  const { files } = madeOf([page], recipe, languageCode)
+  return new Map(recipe.items.flatMap((item) => item.files).map(({ artifactId, filename }) => [filename, String(files[artifactId] ?? '')]))
 }
 
 describe('the note the writer wrote for the next person goes out', () => {
-  it('prints in the deck, under the section it belongs to', async () => {
-    const message = withNote(aMessage(), 'Sits under the fold, beside the photo.')
-    const files = await packetFiles(message)
-    const deck = files.get('copy.md')!
-    expect(deck).toContain('## Baked the same morning')
-    expect(deck).toContain('Notes: Sits under the fold, beside the photo.')
-    // Under ITS OWN section, after the copy — not collected at the end of the file.
-    expect(deck.indexOf('Every loaf leaves the oven')).toBeLessThan(deck.indexOf('Notes:'))
+  it('prints in the pages, beside the part it belongs to', () => {
+    const page = filesOf(withNote(aMessage(), 'Sits under the fold, beside the photo.')).get('pages.html')!
+    expect(page).toContain('Baked the same morning')
+    expect(page.indexOf('Every loaf leaves the oven')).toBeLessThan(page.indexOf('Sits under the fold, beside the photo.'))
   })
 
-  it('prints an Arabic note, and the heading in Arabic when the packet is Arabic', async () => {
+  it('prints an Arabic note as it was written, whichever language the folder is in', () => {
     const note = 'يوضع تحت الطية، بجانب الصورة.'
-    const message = withNote(aMessage(), note)
-    const arabic = await packetFiles(message, CAMPAIGN_PUBLISH_RECIPE, 'ar')
-    const deck = arabic.get('copy.md')!
-    expect(deck).toContain(note)
-    expect(deck).toContain('ملاحظات:')
-    // The writer's own note is never translated, whichever language the packet speaks.
-    const english = await packetFiles(withNote(aMessage(), note))
-    expect(english.get('copy.md')).toContain(note)
+    expect(filesOf(withNote(aMessage(), note), CAMPAIGN_PUBLISH_RECIPE, 'ar').get('pages.html')).toContain(note)
+    expect(filesOf(withNote(aMessage(), note)).get('pages.html')).toContain(note)
   })
 
-  it('is absent from a deck where the writer wrote none, with no empty heading left behind', async () => {
-    const files = await packetFiles(aMessage())
-    expect(files.get('copy.md')).not.toContain('Notes')
+  it('is absent where the writer wrote none, with no empty heading left behind', () => {
+    expect(filesOf(aMessage()).get('pages.html')!.split('</style>')[1]).not.toContain('Note')
   })
 
   it('changes nothing for a production kind whose recipe declares no note', () => {
@@ -163,7 +138,7 @@ describe('the report before hand off says what the deck is missing', () => {
     const delivery = publishRecipeFor(recipe, null)
     return publishPreflight({
       recipe: delivery,
-      context: contextFor(document, recipe),
+      context: { ...contextFor(document, recipe), made: madeOf([document], recipe) },
       selection: defaultPublishSelection(delivery),
       document,
       format: formatFor(document.formatId),
@@ -258,52 +233,51 @@ describe('the report before hand off says what the deck is missing', () => {
 })
 
 describe('the copy as keyed strings — what makes a developer’s pack real', () => {
-  it('keys every written section from the document and section titles', async () => {
-    const files = await packetFiles(aMessage())
-    const json = JSON.parse(files.get('copy-strings.json')!) as Record<string, string>
-    expect(json['message.baked-the-same-morning']).toBe('Every loaf leaves the oven before seven.')
-    // A section with nothing written in it is not a row: there is nothing to implement.
-    expect(Object.values(json)).not.toContain('')
+  /** The Message is built into nothing, so what is keyed is a page's own words. */
+  const aPage = (): StudioDocument => {
+    const page = createDocument(findFormat('format.landing-page')!, { id: 'page-1', title: 'Message', now: NOW })
+    const [first, second] = page.sections
+    page.sections = [
+      { ...first!, body: 'Bread worth the walk.' },
+      { ...second!, title: 'Baked the same morning', body: 'Every loaf leaves the oven before seven.' },
+    ]
+    return page
+  }
+  const stringsIn = (page: StudioDocument, languageCode: string | null = null) =>
+    JSON.parse(filesOf(page, CAMPAIGN_PUBLISH_RECIPE, languageCode).get('strings.json')!) as Record<string, Record<string, string>>
+
+  it('keys every written section from the document and section titles', () => {
+    expect(stringsIn(aPage())['message.baked-the-same-morning']).toEqual({ en: 'Every loaf leaves the oven before seven.' })
   })
 
-  it('carries the note beside the copy in the sheet a person reads', async () => {
-    const message = withNote(aMessage(), 'Sits under the fold.')
-    const csv = (await packetFiles(message)).get('copy-strings.csv')!
+  it('carries the note beside the copy in the sheet a person reads', () => {
+    const csv = filesOf(withNote(aPage(), 'Sits under the fold.')).get('strings.csv')!
     expect(csv).toContain('Key')
     expect(csv).toContain('Sits under the fold.')
   })
 
-  it('gives two sections with the same title two different keys', async () => {
-    const message = aMessage()
-    message.sections[0]!.title = 'Baked the same morning'
-    const json = JSON.parse((await packetFiles(message)).get('copy-strings.json')!) as Record<
-      string,
-      string
-    >
-    expect(Object.keys(json)).toEqual([
-      'message.baked-the-same-morning',
-      'message.baked-the-same-morning-2',
-    ])
+  it('gives two sections with the same title two different keys', () => {
+    const page = aPage()
+    page.sections[0]!.title = 'Baked the same morning'
+    expect(Object.keys(stringsIn(page))).toEqual(['message.baked-the-same-morning', 'message.baked-the-same-morning-2'])
   })
 
-  it('hands over each translation under the same keys, a column in the sheet and a file of its own', () => {
-    const message = aMessage()
-    const [first, second] = message.sections
+  it('hands over each translation in the same row, under the same key', () => {
+    const page = aPage()
+    const [first, second] = page.sections
     first!.title = 'Opening'
     first!.body = 'Bread.'
-    message.translations = [{ id: 'en', language: 'Arabic', code: 'ar', sections: { [second!.id]: 'يخرج كل رغيف قبل السابعة.' } }]
-    const files = publishFiles({ recipe: CAMPAIGN_PUBLISH_RECIPE, context: contextFor(message), selection: new Set(['strings']) })
-    expect(files.map(({ file }) => file.filename)).toEqual(['copy-strings.csv', 'copy-strings.json', 'copy-strings-ar.json'])
-    const [csv, , arabic] = files.map(({ content }) => String(content))
-    expect(csv).toContain('"Copy","Arabic","Note"')
-    expect(csv).toContain('"Every loaf leaves the oven before seven.","يخرج كل رغيف قبل السابعة."')
+    page.translations = [{ id: 'en', language: 'Arabic', code: 'ar', sections: { [second!.id]: 'يخرج كل رغيف قبل السابعة.' } }]
+    expect(filesOf(page).get('strings.csv')).toContain('"Every loaf leaves the oven before seven.","يخرج كل رغيف قبل السابعة."')
     // The one not translated yet is left out, so the page falls back to the copy.
-    expect(JSON.parse(arabic!)).toEqual({ 'message.baked-the-same-morning': 'يخرج كل رغيف قبل السابعة.' })
+    expect(stringsIn(page)).toEqual({
+      'message.opening': { en: 'Bread.' },
+      'message.baked-the-same-morning': { en: 'Every loaf leaves the oven before seven.', ar: 'يخرج كل رغيف قبل السابعة.' },
+    })
   })
 
-  it('translates the sheet’s headers and never the keys', async () => {
-    const arabic = await packetFiles(aMessage(), CAMPAIGN_PUBLISH_RECIPE, 'ar')
-    const csv = arabic.get('copy-strings.csv')!
+  it('translates the sheet’s headers and never the keys', () => {
+    const csv = filesOf(aPage(), CAMPAIGN_PUBLISH_RECIPE, 'ar').get('strings.csv')!
     expect(csv).toContain('المفتاح')
     expect(csv).toContain('message.baked-the-same-morning')
   })
@@ -313,17 +287,19 @@ describe('the copy as keyed strings — what makes a developer’s pack real', (
     const document = createDocument(format, { id: 'msg-1', title: 'Message', now: NOW, language: 'ar' })
     return { ...document, sections: document.sections.map((section) => ({ ...section, body: 'نص' })) }
   }
-  const keysOf = async (format: Format) =>
-    Object.keys(JSON.parse((await packetFiles(startedInArabic(format), CAMPAIGN_PUBLISH_RECIPE, 'ar')).get('copy-strings.json')!) as object)
 
-  it('keys a part an Arabic page started as the English page’s same part', async () => {
-    expect(await keysOf(MESSAGE_FORMAT)).toEqual(['message.proposition', 'message.pillar'])
-    expect(await keysOf(findFormat('format.newsletter')!)).toEqual(['message.subject', 'message.dek', 'message.section', 'message.untitled', 'message.section-2'])
+  it('keys a part an Arabic page started as the English page’s same part', () => {
+    const format = findFormat('format.landing-page')!
+    expect(Object.keys(stringsIn(startedInArabic(format), 'ar'))).toEqual(['headline', 'subhead', 'call-to-action', 'section', 'proof', 'objections', 'closing-call-to-action'].map((part) => `message.${part}`))
   })
 
-  it('names the kind of each string in an Arabic sheet’s own words', async () => {
-    const csv = (await packetFiles(startedInArabic(findFormat('format.microcopy')!), CAMPAIGN_PUBLISH_RECIPE, 'ar')).get('copy-strings.csv')!
-    expect(csv).toContain('"رسالة الخطأ","رسالة الخطأ","نص"')
+  it('has no string of the Message, which nobody builds', () => {
+    expect(filesOf(aMessage()).get('strings.csv')).toBe('')
+  })
+
+  it('names the kind of each string in an Arabic sheet’s own words', () => {
+    const csv = filesOf(startedInArabic(findFormat('format.microcopy')!), CAMPAIGN_PUBLISH_RECIPE, 'ar').get('strings.csv')!
+    expect(csv).toContain('"رسالة الخطأ"')
     expect(csv).not.toContain('Error message')
   })
 })
@@ -333,11 +309,14 @@ describe('the three packs are three different things', () => {
     const presets = CAMPAIGN_PUBLISH_RECIPE.turnoverPresets!
     const by = (id: string) => presets.find((preset) => preset.id === id)!.itemIds
     // The client chooses between the lines, so the ones set aside go too.
-    expect([...by('client')].sort()).toEqual(['copy', 'options'])
+    expect([...by('client')].sort()).toEqual(['options', 'pages'])
     // The designer lays them out: the notes they need are inside the deck, and a carousel's on its sheet (ADR 0258).
-    expect([...by('designer')].sort()).toEqual(['copy', 'slides'])
+    expect([...by('designer')].sort()).toEqual(['pages', 'pictures', 'slides'])
     // The developer implements them, which is what the keyed strings are for.
-    expect([...by('developer')].sort()).toEqual(['copy', 'strings'])
+    expect([...by('developer')].sort()).toEqual(['pages', 'pictures', 'strings'])
+    // Whoever buys the ads has the ads, and whoever sends has what is sent.
+    expect([...by('ads')].sort()).toEqual(['ads', 'pictures'])
+    expect([...by('emails')].sort()).toEqual(['emails', 'messages'])
   })
 
   it('names each pack in Arabic too', () => {
@@ -346,12 +325,16 @@ describe('the three packs are three different things', () => {
       'للعميل',
       'للمصمّم',
       'للمطوّر',
+      'لمن يشتري الإعلانات',
+      'لمن يرسل الرسائل',
     ])
     // And the machinery is untranslated, exactly as every other overlay leaves it.
     expect(arabic.turnoverPresets?.map((preset) => preset.id)).toEqual([
       'client',
       'designer',
       'developer',
+      'ads',
+      'emails',
     ])
   })
 

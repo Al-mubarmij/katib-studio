@@ -721,6 +721,7 @@ const FACTS: HelpPage = {
       items: [
         { term: 'Where it stands', note: 'Every place on every page that says it, in either language. An amount is found however it is written: 89 ريالًا, ٨٩ and SAR 89 are one price. 1890 and 89 reviews are not.' },
         { term: 'When it changes', note: 'Type the new words. The places that still say the old ones are listed first, each with Replace, and Replace all does them together. A page marked Final is replaced one place at a time. A page that was sent or published is left as it is, under Not changed. One Undo takes it back.' },
+        { term: 'Handed over as it was', note: 'Who was given a folder with the old words, and when.' },
         { term: 'Said in other words', note: 'Select them and choose Edit ▸ Link to a fact. The place is listed with the others and is never rewritten for you. Still right says you have read it since the fact changed.', phone: { note: 'Select them, tap Insert and choose Link to a fact. The place is listed with the others and is never rewritten for you. Still right says you have read it since the fact changed.' } },
         { term: 'Settled and overruled', note: 'State, with who decided, on which day and why. An overruled fact stays in the list, crossed out, and the places that say it are under Still said. While a fact is not decided, For and By put it in Catch up.' },
         { term: 'Only if', note: 'The condition it is true under. It is in Properties wherever the words are, and Review writing lists a page that says the fact and not its condition.' },
@@ -1249,15 +1250,24 @@ function handoffPage(): HelpPage {
     blocks: [
       {
         kind: 'para',
-        text: 'File > Hand off writes one .zip holding the project’s finished material in a readable folder: an index page at the top, then the script, the packaging text and what the edit needs. A podcast’s is of the episode that is open: its script, its run of show and its guest’s sheet. It opens with a double click and needs nothing installed.',
+        text: 'File > Hand off writes one .zip holding the project’s finished material. start.html opens it: it says what each file is. pages.html has every page, two languages beside each other. A campaign’s folder also has a sheet for its strings, its emails and its ads, and its pictures; a video’s has the script, the packaging text and what the edit needs. A podcast’s is of the episode that is open: its script, its run of show and its guest’s sheet. It opens with a double click and needs nothing installed.',
+      },
+      {
+        // ADR 0259 point 9 (C9-11): what changed since.
+        kind: 'para',
+        text: 'Write in For who the folder is for. The next time you make one for the same person, What changed lists what is different from the last one they were given, with the old words over the new, and start.html says the same. Since chooses an earlier one. Pages you did not change are listed by name. If you never sent the folder, press Undo beside Kept as given to….',
       },
       {
         kind: 'para',
-        text: 'Your own working material is held back by default. The brief, the research and the comments are listed by name with a tick box beside each, unticked — tick one and it goes in. Cuts and versions are never included at all, and the view says so rather than leaving you to wonder.',
+        text: 'A string’s name and an ad’s name stay as they were the first time they went out, even when you rename or move the page.',
       },
       {
         kind: 'para',
-        text: 'The index page is also the manifest: it names every file, what it is for, and its SHA-256 — the same digest `shasum -a 256` returns — and it states what was held back.',
+        text: 'Your own working material is held back by default. The brief, the research and the comments are listed by name with a tick box beside each, unticked — tick one and it goes in. Cuts and versions are never included.',
+      },
+      {
+        kind: 'para',
+        text: 'start.html also names what was held back, and at its foot has each file’s SHA-256, the same digest `shasum -a 256` returns.',
       },
       {
         // Moved from the Hand off view's own header (PublishView.tsx; N6 had put it
@@ -1265,7 +1275,7 @@ function handoffPage(): HelpPage {
         // research/view-headers-and-standing-explainers.md: no surveyed tool prints a
         // standing explanation permanently under a title.
         kind: 'para',
-        text: 'Every file inside starts with the project’s name, so it still says where it came from once somebody forwards it on its own. The names keep your title as you wrote it, Arabic included, and the zip marks them as UTF-8, so an unzipping tool shows them as written.',
+        text: 'In a video’s or a podcast’s folder each file starts with the project’s name, so it still says where it came from once somebody forwards it on its own. The names keep your title as you wrote it, Arabic included, and the zip marks them as UTF-8, so an unzipping tool shows them as written.',
       },
       {
         kind: 'facts',

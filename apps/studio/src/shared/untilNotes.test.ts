@@ -19,13 +19,13 @@ const held = (doc: StudioDocument): StudioDocument => {
 describe('the hand-over', () => {
   it('has both wordings and the hour in the notes of their part, after what was written there', () => {
     const { document, sectionNote } = withUntilNotes(held(page()), null, 'en', { label: 'Notes' })
-    expect(plain(document.sections[0]!.handoffNote!)).toBe('The button goes to checkout.\nUntil Tuesday, March 16, 12:00: “this week”. After: “next week”.')
+    expect(plain(document.sections[0]!.handoffNote!)).toBe('The button goes to checkout.\n\nUntil Tuesday, March 16, 12:00: “this week”. After: “next week”.')
     expect(document.sections[1]!.handoffNote).toBeUndefined()
     expect(plain(toMarkdown(document, { sectionNote }))).toContain('After: “next week”.')
   })
   it('says it in Arabic where the folder is', () => {
     const { document } = withUntilNotes(held(page()), null, 'ar', { label: 'ملاحظات' })
-    expect(plain(document.sections[0]!.handoffNote!)).toMatch(/\nحتى الثلاثاء، 16 مارس، 12:00: «this week»\. وبعده: «next week»\.$/)
+    expect(plain(document.sections[0]!.handoffNote!)).toMatch(/\nحتى الثلاثاء، ١٦ مارس، ١٢:٠٠: «this week»\. وبعده: «next week»\.$/)
   })
   it('in a type with no such note, is all there is of it', () => {
     const { document, sectionNote } = withUntilNotes(held(page()), null, 'en', undefined)

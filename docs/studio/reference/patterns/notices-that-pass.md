@@ -112,6 +112,7 @@ Every message the studio shows, as ADR 0237 C-4 left it: its words, with each va
 | Sorry, a [format] could not be made from this document. | stays | The same, when it fails | `StudioProvider.tsx`, `newFromScript` |
 | Sorry, that document could not be opened. | stays | Opening a document that is gone or does not read | `StudioProvider.tsx`, `openDocument` |
 | Moved "[title]" to Trash | toast with Undo | Move a document or a project to Trash | `StudioProvider.tsx`, `deleteDocument`, `deleteProject` |
+| Moved "[title]" to Trash[. Given to names] | toast with Undo | Move a document to Trash that went out in a folder (ADR 0259 point 9) | `StudioProvider.tsx`, `deleteDocument` |
 | Moved "[title]" and [its document / its n documents] to Trash | toast with Undo | Move a project that holds documents to Trash | `StudioProvider.tsx`, `deleteProject` |
 | Sorry, that document could not be moved to Trash. Your work was kept. | stays | Move a document to Trash, when it fails | `StudioProvider.tsx`, `deleteDocument` |
 | Sorry, that project could not be moved to Trash. Your work was kept. | stays | Move a project to Trash, when it fails | `StudioProvider.tsx`, `deleteProject` |

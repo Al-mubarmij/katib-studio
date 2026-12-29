@@ -85,7 +85,7 @@ export function wrongIn({ file, files }: Folder, language: ShowLanguage, show: s
     wrong.push(...theirs.filter((each) => file(sheet).includes(each)).map((each) => `${sheet.source} tells the guest “${each}”`))
   }
   for (const [path, content] of files) {
-    if (!path.endsWith('START-HERE.html') && content.includes(cut)) wrong.push(`${path} still has the part that was cut`)
+    if (!path.endsWith('start.html') && content.includes(cut)) wrong.push(`${path} still has the part that was cut`)
     for (const kept of [w.who, w.leaveOut, w.about]) if (content.includes(kept)) wrong.push(`${path} has “${kept}”, which was not ticked`)
   }
   return wrong

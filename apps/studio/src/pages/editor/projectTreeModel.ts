@@ -549,7 +549,10 @@ export function buildProjectTree(input: ProjectTreeInput): TreeRow[] {
       listed = true
       const held = heldBy(node, loose)
       const page = pageOf(node, held)
-      if (page) pushPage(node, page, input, push, isOpen)
+      if (node.reads) {
+        const { view, reads } = node
+        if (view && input.documents.some(({ formatId }) => reads.includes(formatId ?? ''))) push({ id: rootNodeId(node.id), label: node.label, depth: 0, action: { kind: 'open-view', view: view.id }, current: input.activeView === view.id })
+      } else if (page) pushPage(node, page, input, push, isOpen)
       // A page whose document was deleted has no row until it is put back.
       else if (!node.page || held.length > 0) pushDocuments(input, push, isOpen, rootNodeId(node.id), node.label, held, node === first ? folders : [], node.empty, node.view?.id)
       continue

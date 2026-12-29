@@ -106,7 +106,7 @@ describe('an episode’s folder', () => {
     expect(archive.filename).toBe('Bread and Salt · The bakery that never closed — 2026-12-25.zip')
     const root = 'bread-and-salt-the-bakery-that-never-closed'
     expect([...archive.paths].sort()).toEqual(
-      ['00-START-HERE.html', `01-script/${root}-script.md`, `01-script/${root}-teleprompter.txt`, `02-run-of-show/${root}-run-of-show.csv`, `02-run-of-show/${root}-run-of-show.html`, `03-for-the-guest/${root}-guests-sheet.docx`, `03-for-the-guest/${root}-guests-sheet.html`].map((path): unknown => expect.stringMatching(new RegExp(`(^|/)${path.replaceAll('.', '\\.')}$`))),
+      [`01-script/${root}-script.md`, `01-script/${root}-teleprompter.txt`, `02-run-of-show/${root}-run-of-show.csv`, `02-run-of-show/${root}-run-of-show.html`, `03-for-the-guest/${root}-guests-sheet.docx`, `03-for-the-guest/${root}-guests-sheet.html`, 'start.html'].map((path): unknown => expect.stringMatching(new RegExp(`(^|/)${path.replaceAll('.', '\\.')}$`))),
     )
   })
 
@@ -152,7 +152,6 @@ describe('an episode’s folder', () => {
     expect(text.get('publish.run-of-show-html')).toContain('<html lang="ar" dir="rtl">')
     const words = TYPE_DATA.recipeIn!.ar!
     for (const { id } of RECIPE.items) expect(words.items[id], id).toBeDefined()
-    expect(words.neverIncluded).toHaveLength(RECIPE.neverIncluded.length)
   })
 
   it('has no file for a template nobody has written in, and no sheet without a guest or with nothing on it', async () => {

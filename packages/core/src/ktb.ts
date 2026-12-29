@@ -35,6 +35,7 @@ import {
   type Verdict,
 } from './document'
 import { questionFields } from './catchUp'
+import { isHandOver, isOutPage } from './handOver'
 import { readFact } from './projectFacts'
 import { goneMaterials, withoutMaterials, type GoneMaterials } from './deleteForGood'
 import { isValidBreathPosition, type BreathMark } from './breathMarks'
@@ -1311,7 +1312,7 @@ function parseVersionSnapshot(value: unknown, path: string, expectedDocumentId: 
   if (sequenceStep) snapshot.sequenceStep = sequenceStep
   // An episode's place in its show and a post's in its month, as written: `episodes.ts` and
   // `posts.ts` read past a damaged value.
-  for (const field of ['episodeStage', 'season', 'episodeNumber', 'episodeType', 'day', 'hour', 'makes', 'pinned', 'creator', 'picture', 'place', 'goesTo'] as const) {
+  for (const field of ['episodeStage', 'season', 'episodeNumber', 'episodeType', 'day', 'hour', 'makes', 'pinned', 'creator', 'picture', 'place', 'goesTo', 'leadsTo'] as const) {
     if (['string', 'number', 'boolean'].includes(typeof value[field])) Object.assign(snapshot, { [field]: value[field] })
   }
   if (typeof value.fromIdea === 'string') snapshot.fromIdea = value.fromIdea
@@ -1846,6 +1847,13 @@ export function validateKtbAggregate(bundle: KtbBundle): KtbBundle {
     const facts = (Array.isArray(project.facts) ? project.facts : []).flatMap((fact: unknown) => readFact(fact) ?? [])
     if (facts.length > 0) project.facts = facts
     else delete project.facts
+  }
+  // Nor on what went out (ADR 0259 point 9).
+  for (const [field, reads] of [['handOvers', isHandOver], ['wentOut', isOutPage]] as const) {
+    if (project[field] === undefined) continue
+    const kept: unknown[] = (Array.isArray(project[field]) ? project[field] : []).filter(reads)
+    if (kept.length > 0) Object.assign(project, { [field]: kept })
+    else delete project[field]
   }
 
   const elsewhere = bundle.ktbFormatVersion >= 2 ? acrossPages([project.sharedMaterials, ...bundle.documents.map((document) => document?.materials)]) : []

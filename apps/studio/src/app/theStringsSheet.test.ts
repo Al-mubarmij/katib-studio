@@ -1,12 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
   createDocument,
+  DEFAULT_PUBLISH_LANGUAGE,
   hasKeyedStrings,
   isSpokenSurface,
-  publishFileContent,
   repurposeTargetsFor,
   runChecks,
-  type PublishContext,
   type StudioDocument,
 } from '@katib/core'
 import {
@@ -14,35 +13,24 @@ import {
   findFormat,
   formatFor,
   listFormats,
-  publishChromeFor,
   publishLanguageFor,
   standaloneFormatsFor,
 } from '@katib/packs'
 import {
-  CAMPAIGN_BRIEF_PROFILE,
   CAMPAIGN_PROJECT_TYPE,
   MESSAGE_FORMAT,
   MICROCOPY_FORMAT,
   NAMING_FORMAT,
 } from '@katib/packs/campaign'
-import { exportLabelsFor } from '@/pages/editor/deliverables/exportLabels'
+import { stringsCsv, stringsJson } from '@katib/core/outFiles'
+import { outGroups } from '@katib/core/outPages'
 
-/** The developer's file, built exactly the way the packet engine builds it. */
-function stringsFile(
-  document: StudioDocument,
-  which: 'csv' | 'json' = 'csv',
-  languageCode: string | null = null,
-): string {
-  const context: PublishContext = {
-    document,
-    labels: exportLabelsFor(null),
-    chapterClock: { speakingWpm: 240, heldSecondsForSection: () => 0 },
-    briefFields: CAMPAIGN_BRIEF_PROFILE.fields.map((field) => ({ id: field.id, label: field.label })),
-    format: formatFor(document.formatId),
-    language: publishLanguageFor(languageCode),
-    chrome: publishChromeFor(languageCode),
-  }
-  return publishFileContent(`publish.copy.strings-${which}`, context)
+/** The developer's files, made the way Hand off makes them (`jobFiles.ts`). The JSON's is one language of it. */
+function stringsFile(document: StudioDocument, which: 'csv' | 'json' = 'csv', languageCode: string | null = null): string {
+  const groups = outGroups(null, [{ typed: document, shown: document, format: formatFor(document.formatId) }], 'en')
+  if (which === 'csv') return stringsCsv(groups, publishLanguageFor(languageCode) ?? DEFAULT_PUBLISH_LANGUAGE)
+  const all = stringsJson(groups)
+  return all && JSON.stringify(Object.fromEntries(Object.entries(JSON.parse(all) as Record<string, Record<string, string>>).map(([key, said]) => [key, said.en ?? said.ar])))
 }
 
 /**
@@ -221,9 +209,9 @@ describe('the room a string has (ADR 0259)', () => {
 
   it('goes out with it beside its words, and by how much each language is over', () => {
     const [head, skip, greeting] = stringsFile(button()).trim().split('\r\n')
-    expect(head).toContain('"English","Room","Over by",')
-    expect(skip).toContain('Skip this week, and only this one","18","English 15",')
-    expect(greeting).toContain('"Hello {name}","","",')
+    expect(head).toContain('"English","Arabic","Room","Over, English","Over, Arabic",')
+    expect(skip).toContain('Skip this week, and only this one","تخطَّ هذا الأسبوع","18","15","",')
+    expect(greeting).toMatch(/"Hello \{name\}","[^"]*","","","",/)
     // A placeholder reaches the developer as she wrote it, in both languages.
     expect(greeting).toContain('أهلًا {name}')
   })

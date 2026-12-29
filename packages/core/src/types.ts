@@ -563,9 +563,8 @@ export interface Format {
    * The one fact that separates a product-copy sheet from every other document in the
    * studio. Elsewhere a section title is a heading a reader sees; here it is an
    * identifier a developer types, and the file the campaign hands the developer is built
-   * out of those pairs. `copyStringRows` in `publish.ts` — ADR 0195's, the one the copy
-   * deck's `copy-strings.csv` and `copy-strings.json` already come out of, and the only
-   * one — reads this and nothing else, so core still holds no list of Format ids and a
+   * out of those pairs. `keysOf` in `outPages.ts`, which names every string of `strings.csv`
+   * and `strings.json`, reads this and nothing else, so core still holds no list of Format ids and a
    * second product-copy Format — a mobile app's strings, a device's on-screen text —
    * gets the same hand-off by declaring the same word (CLAUDE.md's
    * availability-is-data rule).

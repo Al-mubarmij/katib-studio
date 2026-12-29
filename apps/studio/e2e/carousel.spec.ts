@@ -295,7 +295,7 @@ for (const language of LANGUAGES) {
     test(`${language}: the designer's two files from Hand off, ${translated ? 'with' : 'with no'} translation`, async ({ page }) => {
       await openCarousel(page, language, { translated })
       await page.getByRole('button', { name: 'Hand off', exact: true }).click()
-      const item = page.getByRole('checkbox', { name: /Slides for the designer/ })
+      const item = page.getByRole('checkbox', { name: /Words on the pictures/ })
       await expect(item).toBeChecked()
       await item.scrollIntoViewIfNeeded()
       await shot(page, `carousel-${language}-hand-off`)
@@ -305,11 +305,11 @@ for (const language of LANGUAGES) {
       const zip = test.info().outputPath('folder.zip')
       await (await saved).saveAs(zip)
       extractZip(zip, out)
-      const files = readdirSync(out, { recursive: true }).map(String).filter((file) => /slides-for-the-designer|الشرائح-للمصمم/.test(file.normalize('NFC')) && /\.(html|docx)$/.test(file))
+      const files = readdirSync(out, { recursive: true }).map(String).filter((file) => /\/designer\/.+\.(html|docx)$/.test(file))
       expect(files).toHaveLength(2)
       const [html, docx] = [files.find((file) => file.endsWith('.html'))!, files.find((file) => file.endsWith('.docx'))!]
-      if (arabic) expect(html.normalize('NFC')).toContain('الشرائح-للمصمم')
-      else expect(html).toContain('slides-for-the-designer')
+      // Each is called what its page is, in one folder of plain names (ADR 0259 point 9).
+      expect(html.replace(/\.html$/, '')).toBe(docx.replace(/\.docx$/, ''))
 
       const read = await page.context().newPage()
       await read.goto(`file://${join(out, html)}`)

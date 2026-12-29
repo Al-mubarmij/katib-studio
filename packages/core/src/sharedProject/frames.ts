@@ -109,8 +109,13 @@ export const ACCESS_ENDED_CLOSE_CODE = 4403
  * Protocol 11 (C9-8, ADR 0259 point 8) keeps the shape too: a section may hold words that stand until a
  * day, with the usual ones under them (`until:`, `usual:`, `ends:`). A copy on 10 would not move the mark
  * with its words, and drops the usual words of the second part where it joins two.
+ *
+ * Protocol 12 (C9-11, ADR 0259 point 9) keeps the shape: what went out is two collections more
+ * (`handOvers`, `wentOut`). A server on 11 refuses a change that writes one (`mayWriteCollection`), and a
+ * project that holds one, so a studio on 12 waits for the server as for any newer one. The server still
+ * serves 11: that studio reads past both, sends only what it changed, and so takes nothing away.
  */
-export const SHARED_PROJECT_PROTOCOL = 11
+export const SHARED_PROJECT_PROTOCOL = 12
 
 /** The oldest protocol the server still serves. A studio below it is refused with
  *  `UPDATE_REQUIRED_CLOSE_CODE`. Raised with the protocol to 2 (ADR 0245 §5): a copy on 1, or

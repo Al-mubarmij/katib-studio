@@ -1,6 +1,6 @@
 # ADR 0198 — The version panel and the change note
 
-- **Status:** Accepted; landed whole (round one 2026-09-04, round two 2026-09-05)
+- **Status:** Accepted; landed whole (round one 2026-09-04, round two 2026-09-05). Amended by ADR 0259 point 9 (2026-12-29): the panel stands under its page's title in `pages.html`, and the first page says instead what changed since that person was last given the folder.
 - **Date:** 2026-09-04, completed 2026-09-05
 - **Extends:** ADR 0004 (a plain labelled value, never a score or a number the studio does
   not hold), ADR 0002 (a capability that belongs to some project types is pack DATA),
@@ -54,8 +54,8 @@ a fact it holds (ADR 0004). Nothing invents a number.
    over the versions actually stored; `versionBefore` names the one saved immediately
    before it. Both are pure, both return `null` for an unknown id.
 4. **The panel is a recipe declaration.** `PublishRecipe.versionPanel` is the seam. Only
-   `CAMPAIGN_PUBLISH_RECIPE` sets it. `publishIndexHtml` prints the panel when the recipe
-   declares one **and** the caller passes a version — either half missing renders the empty
+   `CAMPAIGN_PUBLISH_RECIPE` sets it. `pagesHtml` (`core/outFiles.ts`) prints it under the page's
+   title when the recipe declares one **and** the caller passes a version — either half missing renders the empty
    string, so a recipe that declares none is unchanged to the byte.
 5. **Each line drops when the studio does not hold it.** No note, no note line. A first
    save has no version before it, so no "Since V…" line. And when the live document has
@@ -63,7 +63,7 @@ a fact it holds (ADR 0004). Nothing invents a number.
    which version this is would otherwise read the folder as that version exactly.
 6. **The Campaign's own promise is amended in the same commit.** Its `neverIncluded`
    entry for Versions still says the saved versions themselves are not in the folder; it
-   now also names what the start-here page does say, so the page and the promise cannot
+   now also names what `pages.html` does say, so the page and the promise cannot
    disagree.
 
 ## Round two, 2026-09-05 — the two halves that were missing
@@ -86,7 +86,7 @@ above.
    studio counts sections and words on its own and prints those beside the note, and the
    sentence saying what the round was for is the writer's, in either script.
 8. **The handed-off version travels from the view to the page.** `PublishArchiveOptions`
-   gains `version`, passed straight through to `publishIndexHtml`; `PublishView` builds it
+   had `version` for the first page; since ADR 0259 `PublishView` hands it to `pagesHtml`. It is built
    from the open document's saved versions with one pure helper, `versionPanelFrom`
    (`compareVersions.ts`), which is the ONE place the decision is made — the view holds no
    version logic of its own. It names the writer's LATEST save, because that is the writing
@@ -101,7 +101,7 @@ above.
    a renderer with no caller is not a finished feature.
 
 **Where the panel comes from when a job hands off several documents.** Each document has its
-own, under its own name on the start-here page, read from its own saves; one never saved has
+own, under its own title in `pages.html`, read from its own saves; one never saved has
 none. (Until 2026-12-26 one panel spoke for the whole folder, the open document's: in the coffee
 campaign it said the Message's "V14 of 14" over a page saved twice.)
 

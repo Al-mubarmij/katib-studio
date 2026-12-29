@@ -93,8 +93,8 @@ export const files: NonNullable<TypeParts['files']> = async ({ document: open, l
   const answers = await repliesFiles(read.filter(({ formatId }) => formatId === REPLIES_PAGE.id), activeProject, language)
   for (const id of REPLIES_FILES) if (!answers[id]) why[id] = 'No replies yet.'
   const dated = read.filter(onDays)
+  const ideas = read.filter(({ formatId }) => formatId === MESSAGE_PAGE.id).flatMap(ideasIn)
   if (posts.length > 0 || dated.some(({ sections }) => sections.some(fromOf))) {
-    const ideas = read.filter(({ formatId }) => formatId === MESSAGE_PAGE.id).flatMap(ideasIn)
     made[CALENDAR_FILE] = calendarCsv(dated, ideas, language.code.startsWith('ar'), creatorsIn(read))
   } else why[CALENDAR_FILE] = 'No posts yet.'
   const [{ picturesOnIt, postingSheetOf }, { picturesToSend }, { postingSheetHtml }, { sheetScript }] = await Promise.all([import('./postingSheet'), import('../pictures/toSend'), import('@katib/core/postingSheet'), import('@katib/core/postingSheetPage')])
@@ -103,7 +103,11 @@ export const files: NonNullable<TypeParts['files']> = async ({ document: open, l
   const sheet = sheetWith((await picturesToSend(studio.materialSeam, picturesOnIt(sheetWith(), onSheet), 'own', 'file')).of)
   if (sheet.posts.length > 0) made[POSTING_FILE] = postingSheetHtml(sheet, {}, { script: sheetScript() })
   else why[POSTING_FILE] = posts.length === 0 ? 'No posts yet.' : 'No post has a day yet.'
-  return { files: { ...made, ...films.files, ...answers }, why, of }
+  const { fileBytes } = await import('@/features/session/materialFileActs')
+  return { files: { ...made, ...films.files, ...answers }, why, of, ideas, read: async (document, file) => {
+    const kept = await fileBytes(studio.materialSeam, document, file)
+    return kept && new Uint8Array(kept.bytes)
+  } }
 }
 
 const REPLIES_FILES = ['publish.campaign.replies-html', 'publish.campaign.replies-csv'] as const

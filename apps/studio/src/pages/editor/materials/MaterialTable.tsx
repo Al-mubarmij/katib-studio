@@ -6,11 +6,10 @@
  * Precedent: `reference/patterns/a-table-read-and-filtered.md`. Fetched with the first table (ADR 0129).
  */
 import { lazy, Suspense, useEffect, useState } from 'react'
-import { chromeCount } from '@katib/core'
 import { autoDir, Bidi } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { FactsDot } from '@/shared/FactsDot'
-import { TABLE_LIMITS } from '@/shared/tableFile'
+import { TABLE_PROBLEMS } from '@/shared/tableFile'
 import { useWrites } from '@/shared/projectLimit'
 import { fileFacts } from './fileFacts'
 import { readHeld, withRows, type HeldTable } from './heldTable'
@@ -21,12 +20,7 @@ import './tablePage.css'
 const TablePage = lazy(() => import('./TablePage'))
 const PhoneTable = lazy(() => import('./PhoneTable'))
 
-const PROBLEM = {
-  password: 'This file has a password.',
-  long: `This table is over ${chromeCount(TABLE_LIMITS.rows)} rows, ${TABLE_LIMITS.columns} columns or ${TABLE_LIMITS.bytes / 1_000_000} MB of text.`,
-  unreadable: 'This file could not be read.',
-  missing: 'That file could not be opened. Try again.',
-}
+const PROBLEM = { ...TABLE_PROBLEMS, missing: 'That file could not be opened. Try again.' }
 
 export default function MaterialTable(props: MaterialPageProps) {
   const { material, phone } = props

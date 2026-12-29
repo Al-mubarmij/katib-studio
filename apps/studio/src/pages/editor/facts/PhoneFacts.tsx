@@ -33,7 +33,7 @@ import { useFactFields, type FactState } from './FactFacts'
 import { FactLine } from './FactLine'
 import { useHeldText } from './heldText'
 import { NotChanged } from '../find/NotChanged'
-import { leftOf, nowCalled, partsOf, replaceOne, stateOf, STATES, stillCalled, useFacts, type FactRow, type Facts } from './useFacts'
+import { HANDED_OVER, leftOf, nowCalled, partsOf, replaceOne, stateOf, STATES, stillCalled, useFacts, useHolders, type FactRow, type Facts } from './useFacts'
 import { waitForProof } from './waitingProof'
 import './facts.css'
 
@@ -119,6 +119,7 @@ function FactScreen({ fact, facts }: { fact: Fact; facts: Facts }) {
   const rows = facts.rowsOf(fact.id)
   const { old, all, passed, now } = partsOf(rows)
   const earlier = earlierOf(fact)
+  const holders = useHolders(fact, facts)
   const material = studio.projectMaterials.find((one) => one.id === fact.proof?.materialId)
   const read = (materialId: string, words?: { start: number; end: number }) => studio.activeDocument && acts.goToView(studio.activeDocument.id, 'material', materialId, words)
   const page = pageOfFact(fact)
@@ -146,6 +147,13 @@ function FactScreen({ fact, facts }: { fact: Fact; facts: Facts }) {
         </Places>
       ) : null}
       <NotChanged rows={passed.map((row) => row.passed)} phone onOpen={({ place }) => goToPlace(acts, place, facts.pageOf(place.pageId))} replace={replaceOne(passed, facts)} />
+      {holders.length > 0 ? (
+        <ListGroup heading={HANDED_OVER}>
+          {holders.map(({ who, facts: said }) => (
+            <ListRow key={who} title={who || 'Nobody named'} detail={<Joined facts={said} />} />
+          ))}
+        </ListGroup>
+      ) : null}
       {now.length > 0 ? <Places title={nowCalled(fact)} rows={now} facts={facts} /> : null}
       <ListGroup>
         <ChoiceRow label="State" answer={stateOf(fact)} onPress={() => setChoosing('state')} />

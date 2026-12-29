@@ -6,8 +6,9 @@
  *
  * Precedent: `reference/patterns/a-month-of-posts.md`.
  */
-import { insertSectionAt } from '@katib/core'
+import { insertSectionAt, projectIdOf } from '@katib/core'
 import { bioOf, MESSAGE_PAGE, placeOf, POST_FORMATS, PROFILE_PAGE } from '@katib/packs/posts'
+import { bringSheet, isAdPage } from '../ads/adsHere'
 import type { TypeParts } from '../typeParts'
 import { partOn, partRows, type Context } from './partRows'
 import { toSameIdea } from './monthActs'
@@ -78,5 +79,14 @@ export const commands: NonNullable<TypeParts['commands']> = (acts, studio) => {
       },
     })),
     ...partRows(acts, studio),
+    {
+      id: 'type.project.ads',
+      needs: 'edit',
+      label: 'Bring in an ad sheet…',
+      menu: ['File'],
+      group: 'export',
+      visible: () => studio().documents.some((doc) => projectIdOf(doc) === studio().activeProject?.id && isAdPage(doc.formatId)),
+      run: () => bringSheet(acts),
+    },
   ]
 }

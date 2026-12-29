@@ -687,11 +687,6 @@ span.count-times {
   max-block-size: calc(100dvh - 6rem);
 }
 
-/* A notice stands over the answers and never covers one: over the desk's status bar and them. */
-:root:has(.ed-statusbar):has(.count-foot) .toast-region[style*='--toast-foot'] {
-  inset-block-end: calc(24px + 2 * var(--w-space-1) + 1px + var(--toast-foot) + var(--w-space-2));
-}
-
 /* ---- A version of it, in Version history ----------------------------------------------------- */
 .count-version .count-question {
   margin: 0;

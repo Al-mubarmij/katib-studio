@@ -136,17 +136,8 @@ export const PUBLISH_CHROME_AR: PublishChrome = {
   },
   // ADR 0195. "المفتاح" is the ordinary Arabic word for a key/identifier; the key VALUES
   // themselves stay in Latin letters, because they are typed into code.
-  copyStrings: {
-    keyHeader: 'المفتاح',
-    sectionHeader: 'القسم',
-    copyHeader: 'النص',
-    roomHeader: 'المساحة بالأحرف',
-    overHeader: 'الزيادة بالأحرف',
-    noteHeader: 'ملاحظة',
-    note: 'صف واحد لكل قسم، ومفتاحه مبني من عنوان المستند وعنوان القسم. تبقى المفاتيح ثابتة ما دام العنوانان ثابتين.',
-    untilTemplate: 'حتى {day}: «{now}». وبعده: «{words}».',
-    afterTemplate: 'بعد {day}: «{words}».',
-  },
+  sectionHeader: 'القسم',
+  until: { template: 'حتى {day}: «{now}». وبعده: «{words}».', afterTemplate: 'بعد {day}: «{words}».', noteHeader: 'ملاحظة' },
   packaging: {
     chosenPrefix: 'المختار: ',
     alsoConsideredPrefix: 'بدائل أخرى: ',
@@ -158,7 +149,6 @@ export const PUBLISH_CHROME_AR: PublishChrome = {
   // First-pass MSA, NOT native-speaker-verified (the same flag as the rest of this
   // catalog, ADR 0101; HANDOFF.md's standing note). ADR 0198.
   version: {
-    heading: 'النسخة',
     panelTemplate: '{label} — النسخة {number} من {total}، حُفظت بتاريخ {date}.',
     unnamedTemplate: 'النسخة {number} من {total}، حُفظت بتاريخ {date}.',
     sinceTemplate:
@@ -183,7 +173,7 @@ export const PUBLISH_CHROME_AR: PublishChrome = {
     whatItIsHeader: 'ما هو',
     sha256Header: 'SHA-256',
     footer:
-      'القيمة المكتوبة بجانب كل ملف تحت SHA-256 هي بصمة التحقق الخاصة بمحتوى ذلك الملف بالضبط. نفّذ الأمر <code>shasum -a 256 &lt;file&gt;</code> (أو <code>Get-FileHash</code> على ويندوز) وستحصل على القيمة نفسها؛ فإن اختلفت القيمة فقد تغيّر الملف منذ كتابته. لم يتم التحقق من صحة أي شيء في هذا المجلد؛ المصادر المذكورة هي إسنادات الكاتب فقط.',
+      'قيمة SHA-256 المكتوبة تحت اسم كل ملف هي بصمة التحقق الخاصة بمحتوى ذلك الملف بالضبط. نفّذ الأمر <code>shasum -a 256 &lt;file&gt;</code> (أو <code>Get-FileHash</code> على ويندوز) وستحصل على القيمة نفسها؛ فإن اختلفت القيمة فقد تغيّر الملف منذ كتابته. لم يتم التحقق من صحة أي شيء في هذا المجلد؛ المصادر المذكورة هي إسنادات الكاتب فقط.',
     // First-pass MSA, NOT native-speaker-verified (same flag as the rest of PUBLISH_CHROME_AR, ADR 0101).
     runtimeTemplate: 'يبلغ زمن تشغيل هذا النص نحو {runtime}.',
   },

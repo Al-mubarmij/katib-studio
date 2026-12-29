@@ -8,10 +8,10 @@
  *
  * Precedent: `reference/patterns/an-email-that-was-sent.md`.
  */
-import { lazy, Suspense } from 'react'
+import { lazy } from 'react'
 import { Decoration } from 'prosemirror-view'
-import { pageMark, type DocumentVersion, type StudioDocument } from '@katib/core'
-import { goneOut, WENT } from '@katib/core/goneOut'
+import type { DocumentVersion, StudioDocument } from '@katib/core'
+import { goneOut } from '@katib/core/goneOut'
 import { dayWordsIn } from '@katib/core/posts'
 import { formatFor } from '@katib/packs'
 import type { useStudio } from '@/features/session/StudioProvider'
@@ -19,6 +19,7 @@ import { speaksTheInterface } from '../canvas/sectionTools'
 import type { TypeOnPage, TypeParts, TypeRowProps } from '../typeParts'
 import { bothOnPage } from '../typeViews/bothOnPage'
 import { outWords } from '@/shared/outWords'
+import { changedSince, sinceItWas, wentOf } from './wentAs'
 import './went.css'
 
 const rows = () => import('./WentFacts')
@@ -30,40 +31,11 @@ const isOut = (page: StudioDocument) => {
   return format.goesOut !== undefined && goneOut(page, format) !== null
 }
 const Day = (props: TypeRowProps) =>
-  isOut(props.document) && !props.format.sentAs ? (
-    <Suspense fallback={null}>
-      <WentDay {...props} />
-    </Suspense>
-  ) : null
+  isOut(props.document) && !props.format.sentAs ? <WentDay {...props} /> : null
 const Card = (props: TypeRowProps) =>
-  isOut(props.document) ? (
-    <Suspense fallback={null}>
-      <AsItWent {...props} />
-    </Suspense>
-  ) : null
-
-/** The version it went as: the newest one kept as it went, or, where its history came from elsewhere, the first
- *  save of it as gone. With none from before it went, as in a project duplicated without its history, nobody knows. */
-export function wentAs(page: StudioDocument, versions: readonly DocumentVersion[]): DocumentVersion | null {
-  const format = formatFor(page.formatId)
-  const kept = versions.find(({ id, snapshot }) => id.startsWith(WENT) && goneOut(snapshot, format))
-  if (kept) return kept
-  const since = versions.findIndex(({ snapshot }) => !goneOut(snapshot, format))
-  return versions[since - 1] ?? null
-}
-/** Its words are not the ones that went. */
-export const changedSince = (page: StudioDocument, went: DocumentVersion): boolean => pageMark(page) !== pageMark(went.snapshot)
+  isOut(props.document) ? <AsItWent {...props} /> : null
 
 type Studio = ReturnType<typeof useStudio>
-/** The same of a page of the studio's. Its versions are read once for each time one is kept, and never as a letter
- *  is typed: `versions` is a new function then. */
-const read = new WeakMap<Studio['versions'], Map<string, DocumentVersion | null>>()
-export function wentOf({ versions }: Pick<Studio, 'versions'>, page: StudioDocument): DocumentVersion | null {
-  const of = read.get(versions) ?? read.set(versions, new Map()).get(versions)!
-  let went = of.get(page.id)
-  if (went === undefined) of.set(page.id, (went = wentAs(page, versions(page.id))))
-  return went
-}
 /** Opens the version it went as, or that version beside the page as it is now. */
 export const showWent = (studio: Studio, page: StudioDocument, went: DocumentVersion, compare: boolean): void =>
   void import('../versionHistoryModel').then(({ savedEntry }) => studio.showComparison({ documentId: page.id, beforeVersionId: went.id, afterVersionId: null, view: { entry: savedEntry(went), base: compare ? 'page' : null } }))
@@ -88,7 +60,7 @@ const onPage: NonNullable<TypeParts['page']> = ({ document: page, project, langu
         speaksTheInterface(line)
         line.append(Object.assign(document.createElement('bdi'), { dir: 'ltr', textContent: said }))
         if (changed) {
-          line.append(Object.assign(document.createElement('span'), { className: 'wt-changed', textContent: `Changed since it was ${goneOut(page, formatFor(page.formatId))!.label.toLowerCase()}` }))
+          line.append(Object.assign(document.createElement('span'), { className: 'wt-changed', textContent: sinceItWas(goneOut(page, formatFor(page.formatId))!.label) }))
           const compare = Object.assign(document.createElement('button'), { type: 'button', className: 'ed-control', textContent: 'Compare' })
           // The press is the button's: the caret stays where it was.
           compare.addEventListener('mousedown', (event) => event.preventDefault())

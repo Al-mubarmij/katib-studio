@@ -39,6 +39,7 @@
 import type { SavedLine } from '../craft'
 import type { DeletedMaterial } from '../deleteForGood'
 import type { MaterialItem, RangeComment, Section, StudioDocument } from '../document'
+import type { HandOver, OutPage } from '../handOver'
 import { isFact, type Fact } from '../projectFacts'
 import type { Project } from '../project'
 import type { DocTakes, Take, TakeAnchor } from '../takes'
@@ -49,6 +50,8 @@ import {
   FACT_COMMENTS,
   factCommentToRecord,
   FACTS_COLLECTION,
+  HAND_OVERS_COLLECTION,
+  WENT_OUT_COLLECTION,
   metadataFromRecord,
   DOCUMENT_ARRAY_COLLECTIONS,
   DOCUMENT_COLLECTION,
@@ -209,6 +212,12 @@ export function readFacts(view: RecordsView): Fact[] {
     .sort((a, b) => compare(a.createdAt, b.createdAt) || compare(a.id, b.id))
 }
 
+/** Records that are only made and let go, each once by its own id: two people can have written the same one. */
+function readKept<T extends { id: string }>(view: RecordsView, collection: string): T[] {
+  const kept = new Map(entries(view, collection).map(({ properties }) => [properties.id as string, present(collection, properties) as unknown as T]))
+  return [...kept].sort(([a], [b]) => compare(a, b)).map(([, one]) => one)
+}
+
 /** The project, as `Project`. `sharedId`, never on the server, is the caller's to give. */
 export function readProject(view: RecordsView, sharedId?: string): Project | null {
   const id = sharedProjectRecordId(view)
@@ -222,6 +231,8 @@ export function readProject(view: RecordsView, sharedId?: string): Project | nul
   }
   const deletedMaterials = readDeletedMaterials(view)
   const facts = readFacts(view)
+  const handOvers = readKept<HandOver>(view, HAND_OVERS_COLLECTION)
+  const wentOut = readKept<OutPage>(view, WENT_OUT_COLLECTION)
   return {
     ...(out as Pick<Project, 'title' | 'createdAt' | 'updatedAt' | 'metadata'>),
     id,
@@ -231,6 +242,8 @@ export function readProject(view: RecordsView, sharedId?: string): Project | nul
     ),
     ...(deletedMaterials.length === 0 ? {} : { deletedMaterials }),
     ...(facts.length === 0 ? {} : { facts }),
+    ...(handOvers.length === 0 ? {} : { handOvers }),
+    ...(wentOut.length === 0 ? {} : { wentOut }),
     ...(sharedId === undefined ? {} : { sharedId }),
   }
 }
@@ -557,7 +570,22 @@ export function projectChanges(view: RecordsView, project: Project, newKey: NewK
     ops.push(...listChanges(PROJECT_MATERIALS_COLLECTION, entries(view, PROJECT_MATERIALS_COLLECTION), project.sharedMaterials.map((material) => ({ ...material })), newKey))
   }
   if (!previous || previous.facts !== project.facts) ops.push(...factChanges(view, project.facts ?? [], previous ? (previous.facts ?? []) : readFacts(view), newKey))
+  for (const [field, collection] of [['handOvers', HAND_OVERS_COLLECTION], ['wentOut', WENT_OUT_COLLECTION]] as const)
+    if (!previous || previous[field] !== project[field]) ops.push(...keptChanges(view, collection, project[field] ?? [], previous ? (previous[field] ?? []) : readKept<{ id: string }>(view, collection), newKey))
   return ops
+}
+
+/** Only what differs between now and before on this device: one somebody else has added since stays. */
+function keptChanges(view: RecordsView, collection: string, now: readonly { id: string }[], before: readonly { id: string }[], newKey: NewKey): RecordOp[] {
+  const records = new Map<string, string[]>()
+  for (const { id, properties } of entries(view, collection)) records.set(properties.id as string, [...(records.get(properties.id as string) ?? []), id])
+  const had = new Map(before.map((one) => [one.id, one]))
+  const ops = now.flatMap((one) => {
+    const old = had.get(one.id)
+    had.delete(one.id)
+    return old === one ? [] : recordChanges(view, collection, records.get(one.id)?.[0] ?? newKey(), { ...one }, old && { ...old })
+  })
+  return [...ops, ...[...had.keys()].flatMap((id) => (records.get(id) ?? []).map((record): RecordOp => ({ op: 'delete', collection, id: record })))]
 }
 
 /**

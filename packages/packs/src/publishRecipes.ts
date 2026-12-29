@@ -20,7 +20,7 @@
  *
  * The folder names are numbered on purpose. A numbered prefix is what post-production
  * folder templates and research-data packages both use to make a folder read in the
- * order the work happens rather than in alphabetical order, and `00-START-HERE.html`
+ * order the work happens rather than in alphabetical order, and `start.html`
  * is the entry file that sorts above all of them.
  *
  * The `artifactId`s below name serializers in `@katib/core`'s publish registry. An id
@@ -62,7 +62,7 @@ export const LONG_VIDEO_PUBLISH_RECIPE: PublishRecipe = {
   id: 'publish.long-video',
   label: 'YouTube video handoff',
   // One sentence, on purpose (owner order, 2026-08-31; ADR 0027 addendum): the old
-  // second sentence told the reader of 00-START-HERE.html to open 00-START-HERE.html
+  // second sentence told the reader of start.html to open start.html
   // and then described the listing sitting right under it — the page talking about
   // itself. The filename already does that work.
   blurb: 'Everything needed to record, edit and publish this video.',
@@ -105,7 +105,7 @@ export const LONG_VIDEO_PUBLISH_RECIPE: PublishRecipe = {
     {
       id: 'script-sources',
       label: 'Script with its sources',
-      note: 'The same script with its sources credited underneath: what each one is and where it came from. Your notes on those sources are not in it. The sources are attributions; nothing has been checked.',
+      note: 'The same script with its sources under each part: what each one is and where it came from.',
       folder: '01-script',
       nature: 'out',
       files: [{ artifactId: 'publish.script.sources', filename: 'script-with-sources.md' }],
@@ -326,7 +326,7 @@ export const LONG_VIDEO_PUBLISH_RECIPE: PublishRecipe = {
     {
       id: 'brief',
       label: 'Brief',
-      note: 'The one idea, who it is for, what they should do, and the angle. Yours. Send it only if you want the recipient reading the script against it.',
+      note: 'The one idea, who it is for, what they should do, and the angle.',
       folder: '04-working-notes',
       nature: 'internal',
       // The JOB's, not the document's (ADR 0037 §1): one idea for the video and for
@@ -338,7 +338,7 @@ export const LONG_VIDEO_PUBLISH_RECIPE: PublishRecipe = {
     {
       id: 'prep-sheet',
       label: 'Prep sheet',
-      note: 'The brief, your materials with the passages you marked, the names and the keywords, on one page.',
+      note: 'The brief, the materials with the passages marked in them, the names and the keywords, on one page.',
       folder: '04-working-notes',
       nature: 'internal',
       // The project's, as the brief is: made from every document it has.
@@ -348,7 +348,7 @@ export const LONG_VIDEO_PUBLISH_RECIPE: PublishRecipe = {
     {
       id: 'wording-rules',
       label: 'Wording rules',
-      note: 'Your rules for words, and why.',
+      note: 'The rules for words, and why.',
       folder: '04-working-notes',
       nature: 'internal',
       scope: 'job',
@@ -357,7 +357,7 @@ export const LONG_VIDEO_PUBLISH_RECIPE: PublishRecipe = {
     {
       id: 'research',
       label: 'Research',
-      note: 'Your sources and the working notes you kept about them.',
+      note: 'The sources, and the notes kept about them.',
       folder: '04-working-notes',
       nature: 'internal',
       files: [{ artifactId: 'publish.internal.research', filename: 'research.txt' }],
@@ -365,7 +365,7 @@ export const LONG_VIDEO_PUBLISH_RECIPE: PublishRecipe = {
     {
       id: 'comments',
       label: 'Comments',
-      note: 'Your margin notes on the script, open and resolved.',
+      note: 'The comments on the script, open and resolved.',
       folder: '04-working-notes',
       nature: 'internal',
       files: [{ artifactId: 'publish.internal.comments', filename: 'comments.csv' }],
@@ -431,15 +431,9 @@ export const LONG_VIDEO_PUBLISH_RECIPE: PublishRecipe = {
   // The page this recipe can send as a link is named in `pagesToSend.ts` (ADR 0235 L-2).
 }
 
-const RECIPES: Record<string, PublishRecipe> = {
-  [LONG_VIDEO_PUBLISH_RECIPE.id]: LONG_VIDEO_PUBLISH_RECIPE,
-}
-
-/** Strict lookup. An unknown or absent id means this project has nothing to publish. */
-export function findPublishRecipe(id: string | null | undefined): PublishRecipe | undefined {
-  if (!id) return undefined
-  return RECIPES[id] ?? arrivedTypes().find(({ recipe }) => recipe?.id === id)?.recipe
-}
+/** The recipe whole, for the surfaces that make the folder (`findPublishRecipe` is what the start knows of it). */
+export const wholePublishRecipe = (id: string): PublishRecipe | undefined =>
+  id === LONG_VIDEO_PUBLISH_RECIPE.id ? LONG_VIDEO_PUBLISH_RECIPE : arrivedTypes().find(({ recipe }) => recipe?.id === id)?.recipe
 
 /** The items in one folder, in declared order — how the index page groups them. */
 export function publishItemsInFolder(

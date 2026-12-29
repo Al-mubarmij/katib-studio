@@ -9,6 +9,11 @@ import { formatSeconds } from './runtime'
 import { DEFAULT_PUBLISH_CHROME, DEFAULT_PUBLISH_LANGUAGE, formatChromeTemplate, inCalendar, localizeDigits, type PublishChrome, type PublishLanguage } from './publishChrome'
 import { type ProductionPacket } from './deliverables'
 import { escapeHtml } from './export'
+import { CHANGES_STYLE, changesHtml } from './changesPage'
+import type { OutUntil } from './handOver'
+import type { PageChange } from './outChanges'
+import { momentIn, outWordsFor } from './folderWords'
+import { aboutLine } from './sheetPage'
 import { ZIP_MIME, type ZipEntry, zipArchive } from './zip'
 // The studio's own already-shipped Arabic-script detector (COMIC-010's own reasoning
 // in `research/rtl-and-localization.md`: one detector, not two) — reused here to check
@@ -16,7 +21,7 @@ import { ZIP_MIME, type ZipEntry, zipArchive } from './zip'
 // trusting a new regex (ADR 0104).
 import { arabicScriptShare } from './searchNormalization'
 import { englishLocale } from './englishLocale'
-import { type PublishScope, type PublishItem, type PublishRecipe, localizedFolderSegment, localizedLeaf, publishEntryFilename, publishDocumentFolderNames, publishArchiveFilename, handedNames } from './publish'
+import { type PublishFile, type PublishScope, type PublishItem, type PublishRecipe, localizedFolderSegment, localizedLeaf, publishEntryFilename, publishDocumentFolderNames, publishArchiveFilename, handedNames } from './publish'
 
 /* ---- the index page -------------------------------------------------------------- */
 
@@ -42,8 +47,6 @@ export interface PublishIndexPart {
    * Format and for the job block, which have no runtime.
    */
   runtimeSeconds?: number
-  /** The saved version of this document the folder was made at (ADR 0198). */
-  version?: PublishVersionPanel
 }
 
 /**
@@ -105,6 +108,20 @@ export interface PublishIndexOptions {
    * never what it had to fit. Absent leaves every row exactly as it was.
    */
   caps?: Readonly<Record<string, LengthCap>>
+  handing?: PublishHanding
+  /** The items there is something in: one with nothing written was not held back. */
+  available?: ReadonlySet<string>
+}
+
+/** Whom it goes to, and what changed since they were last given it (ADR 0259 point 9). */
+export interface PublishHanding {
+  who: string
+  /** Null the first time. */
+  changes: { since: string; pages: readonly PageChange[] } | null
+  approvedOf: (page: string) => string | null
+  titleOf: (page: string, typed: string) => string
+  labelIn: (page: string, label: string) => string
+  untilIn: (until: OutUntil) => string
 }
 
 /**
@@ -211,13 +228,14 @@ function gregorianAt(date: Date, language: PublishLanguage): string {
 }
 
 /**
- * `00-START-HERE.html` — the one file a recipient is asked to open first.
+ * `start.html` — the one file a recipient is asked to open first.
  *
  * It is deliberately BOTH things a packaging standard usually splits in two: the
  * human-readable entry file (RO-Crate's preview, a bag's `bag-info`) and the
  * checksum manifest (BagIt's `manifest-sha256.txt`). Splitting them would mean a
  * second file that the person opening the folder cannot read and will not check.
- * The digests here are the packet engine's own, copied, not recomputed.
+ * The digests stand at its foot, where whoever checks a file looks for them, and not beside each file, where
+ * whoever opens the folder reads.
  *
  * It also says what is NOT in the folder. A recipient who cannot see the writer's
  * comments should be told that they exist and were kept back, rather than being left
@@ -229,43 +247,7 @@ export function publishIndexHtml(options: PublishIndexOptions): string {
   const rtl = language.dir === 'rtl'
   const documentParts = options.parts.filter((part) => part.job !== true)
   const many = documentParts.length > 1
-  // THE VERSION PANEL (ADR 0198). Printed only when the recipe declares one AND the part has
-  // one, so a recipe that declares none is unchanged to the byte. Every line is a fact the
-  // studio holds: the version's own name and place in the saved run, the writer's note in
-  // their own words, the counts derived from the comparison, and, when the document has moved
-  // on since, one sentence saying so. One document's stands at the top of the page under its
-  // heading; several documents each have their own, since a page's version says nothing of the
-  // page beside it.
-  const versionLines = (version: PublishVersionPanel | undefined): string =>
-    options.recipe.versionPanel === true && version
-      ? [
-          `<p class="note" dir="auto">${escapeHtml(
-            formatChromeTemplate(version.label ? chrome.version.panelTemplate : chrome.version.unnamedTemplate, {
-              label: version.label ?? '',
-              number: localizeDigits(String(version.number), language),
-              total: localizeDigits(String(version.total), language),
-              date: publishGeneratedAtDisplay(version.savedAt, language),
-            }),
-          )}</p>`,
-          version.note ? `<p dir="auto">${escapeHtml(version.note)}</p>` : '',
-          version.since
-            ? `<p class="note">${escapeHtml(
-                formatChromeTemplate(chrome.version.sinceTemplate, {
-                  number: localizeDigits(String(version.since.number), language),
-                  added: localizeDigits(String(version.since.addedSections), language),
-                  removed: localizeDigits(String(version.since.removedSections), language),
-                  changed: localizeDigits(String(version.since.changedSections), language),
-                  before: localizeDigits(String(version.since.wordsBefore), language),
-                  after: localizeDigits(String(version.since.wordsAfter), language),
-                }),
-              )}</p>`
-            : '',
-          version.unsaved ? `<p class="note">${escapeHtml(chrome.version.unsaved)}</p>` : '',
-        ]
-          .filter((line) => line.length > 0)
-          .join('\n')
-      : ''
-
+  const checks: { path: string; digest: string }[] = []
   const sections = options.parts
     .map((part) => {
       const digests = new Map(part.manifest.map((entry) => [entry.id, entry]))
@@ -312,10 +294,11 @@ export function publishIndexHtml(options: PublishIndexOptions): string {
                         )
                         .join(' ')
                     : ''
+                  const path = [part.folder, folder.name && localizedFolderSegment(folder.name, folder.arabicName, rtl), shown].filter(Boolean).join('/')
+                  checks.push({ path, digest: entry?.digest ?? '' })
                   const cells = [
-                    `<td class="file"><code>${escapeHtml(shown)}</code></td>`,
+                    `<td class="file"><a href="${escapeHtml(path.split('/').map(encodeURIComponent).join('/'))}"><code>${escapeHtml(shown)}</code></a></td>`,
                     `<td>${escapeHtml(capLine ? `${described} ${capLine}` : described)}</td>`,
-                    `<td class="sha"><code>${escapeHtml(entry?.digest ?? '')}</code></td>`,
                   ]
                   return `<tr>${cells.join('')}</tr>`
                 }),
@@ -331,11 +314,10 @@ export function publishIndexHtml(options: PublishIndexOptions): string {
           const headerCells = [
             `<th scope="col">${escapeHtml(chrome.index.fileHeader)}</th>`,
             `<th scope="col">${escapeHtml(chrome.index.whatItIsHeader)}</th>`,
-            `<th scope="col">${escapeHtml(chrome.index.sha256Header)}</th>`,
           ]
           return [
-            `<h${many ? 3 : 2}><code>${escapeHtml(path)}/</code></h${many ? 3 : 2}>`,
-            `<p class="note">${escapeHtml(folder.label)}</p>`,
+            // What stands beside this page has no folder to name.
+            ...(folder.name === '' ? [] : [`<h${many ? 3 : 2}><code>${escapeHtml(path)}/</code></h${many ? 3 : 2}>`, `<p class="note">${escapeHtml(folder.label)}</p>`]),
             `<table><thead><tr>${headerCells.join('')}</tr></thead><tbody>`,
             rows,
             '</tbody></table>',
@@ -359,26 +341,23 @@ export function publishIndexHtml(options: PublishIndexOptions): string {
               }),
             )}</p>\n`
           : ''
-      const version = many ? versionLines(part.version) : ''
-      return many || part.job === true
-        ? `<h2 dir="auto">${escapeHtml(part.documentTitle)}</h2>\n${version && `${version}\n`}${runtimeLine}${folders}`
+      return (many || part.job === true) && !options.recipe.oneFolder
+        ? `<h2 dir="auto">${escapeHtml(part.documentTitle)}</h2>\n${runtimeLine}${folders}`
         : `${runtimeLine}${folders}`
     })
     .filter((block) => block.length > 0)
     .join('\n')
 
-  const oneVersion = many ? '' : versionLines(documentParts[0]?.version)
-  const versionBlock = oneVersion && `<h2>${escapeHtml(chrome.version.heading)}</h2>\n${oneVersion}`
+  const { handing } = options
 
   // What was held back is a fact about the JOB, so an item counts as included only
   // when at least one document actually carried it.
   const includedIds = new Set(options.parts.flatMap((part) => part.items.map((item) => item.id)))
-  const held = [
-    ...options.recipe.items
-      .filter((item) => !includedIds.has(item.id))
-      .map((item) => ({ label: item.label, reason: item.note })),
-    ...options.recipe.neverIncluded,
-  ]
+  // Whoever is sent it reads this: by name, what goes out and was not ticked, which they might look for. The
+  // writer's own material, and what is never in a folder, are the studio's to say (`PublishView.tsx`).
+  const held = options.recipe.items
+    .filter((item) => item.nature === 'out' && !includedIds.has(item.id) && (options.available?.has(item.id) ?? true))
+    .map(({ label }) => escapeHtml(label))
 
   return [
     '<!doctype html>',
@@ -396,19 +375,29 @@ export function publishIndexHtml(options: PublishIndexOptions): string {
     'th,td{border:1px solid #d0d0d0;padding:.45rem .6rem;text-align:start;vertical-align:top}',
     'th{background:#f4f4f4;font-size:.85rem}',
     'td.file{white-space:nowrap}',
-    'td.sha code{font-size:.7rem;color:#666;word-break:break-all}',
+    'code{unicode-bidi:isolate}',
+    'a{color:#9a3a22}',
+    'details code{font-size:.75rem;word-break:break-all}',
+    'tbody th{background:none;font-weight:400;font-size:1rem}',
+    ...CHANGES_STYLE,
+    '@media(max-width:40rem){td.file{white-space:normal;overflow-wrap:anywhere;min-width:8.5rem}.changes table,.changes tbody,.changes tr,.changes th,.changes td{display:block;border:0;padding:.2rem 0}.changes thead{position:absolute;clip-path:inset(50%)}.changes tr{border-top:1px solid #d0d0d0;padding-block:.5rem}.changes td:empty{display:none}.changes td::before{content:attr(data-head);display:block;color:#555;font-size:.8rem}}',
     'ul{margin:0 0 1rem;padding-inline-start:1.2rem}',
     'footer{margin-top:2.5rem;color:#666;font-size:.85rem;border-top:1px solid #e2e2e2;padding-top:1rem}',
     '</style>',
     '</head>',
     '<body>',
     `<h1 dir="auto">${escapeHtml(options.projectTitle)}</h1>`,
-    `<p class="note">${escapeHtml(options.recipe.blurb)}</p>`,
+    ...(handing
+      ? [`<p class="note" dir="auto">${escapeHtml(aboutLine([...(handing.who ? [outWordsFor(language).for(handing.who)] : []), momentIn(options.generatedAt, language)], language.dir))}</p>`]
+      : []),
+    ...(handing?.changes
+      ? ['<div class="changes">', ...changesHtml(handing.changes.pages, { ...handing, language, since: handing.changes.since, linked: includedIds.has('pages') }), '</div>', `<h2>${escapeHtml(outWordsFor(language).inFolder)}</h2>`]
+      : [`<p class="note">${escapeHtml(options.recipe.blurb)}</p>`]),
     // `{names}` carries the writer's own `<bdi>`-wrapped document titles, which must
     // stay UNESCAPED markup — so it is filled in AFTER `escapeHtml` runs over the
     // template's own chrome text, never before (escaping the finished HTML would turn
     // every `<bdi>` into visible text).
-    `<p class="note">${escapeHtml(
+    options.recipe.oneFolder ? '' : `<p class="note">${escapeHtml(
       formatChromeTemplate(
         documentParts.length === 1
           ? chrome.index.madeFromOneTemplate
@@ -426,20 +415,17 @@ export function publishIndexHtml(options: PublishIndexOptions): string {
     // two) this paragraph also explained the file- and folder-naming scheme, on Harvard
     // HMS's and SciLifeLab's README guidance — the owner ruled that an explanation
     // nobody asked for: the listing shows the names. Only the order remains.
-    `<p class="note">${escapeHtml(options.recipe.folderOrder ?? chrome.index.namingRule)}</p>`,
-    versionBlock,
+    options.recipe.oneFolder ? '' : `<p class="note">${escapeHtml(options.recipe.folderOrder ?? chrome.index.namingRule)}</p>`,
     sections,
     held.length > 0 ? `<h2>${escapeHtml(chrome.index.notInFolderHeading)}</h2>` : '',
     held.length > 0
-      ? `<ul>${held
-          .map((entry) => `<li><strong>${escapeHtml(entry.label)}</strong>: ${escapeHtml(entry.reason)}</li>`)
-          .join('')}</ul>`
+      ? `<p>${held.join(language.dir === 'rtl' ? '، ' : ', ')}</p>`
       : '',
     // `chrome.index.footer` is trusted markup, exactly like the naming-rule paragraph
     // above was before ADR 0101 — it carries its own `<code>` tags for the shasum/
     // Get-FileHash commands, so it is spliced in directly rather than run through
     // `escapeHtml` (which would double-escape the `&lt;file&gt;` placeholder inside it).
-    `<footer>${chrome.index.footer}</footer>`,
+    `<footer><details><summary>${escapeHtml(outWordsFor(language).checks)}</summary><p>${chrome.index.footer}</p><ul>${checks.map(({ path, digest }) => `<li><code>${escapeHtml(path)}</code><br><code>${escapeHtml(digest)}</code></li>`).join('')}</ul></details></footer>`,
     '</body>',
     '</html>',
     '',
@@ -463,8 +449,6 @@ export interface PublishPart {
    * disagree (ADR 0042). Present only for a SPOKEN document; absent otherwise.
    */
   runtimeSeconds?: number
-  /** The saved version of this document the folder was made at (ADR 0198). */
-  version?: PublishVersionPanel
 }
 
 export interface PublishArchiveOptions {
@@ -496,7 +480,7 @@ export interface PublishArchiveOptions {
    */
   sha256(content: string | Uint8Array): string | Promise<string>
   /**
-   * The packet's own delivery language (ADR 0101), for `00-START-HERE.html` alone —
+   * The packet's own delivery language (ADR 0101), for `start.html` alone —
    * the artifacts themselves are already built with whatever language `PublishContext`
    * carried when they were serialized. Absent means English, unchanged.
    */
@@ -508,6 +492,10 @@ export interface PublishArchiveOptions {
    * Forwarded verbatim to the index page, which is the only thing that reads it.
    */
   caps?: Readonly<Record<string, LengthCap>>
+  handing?: PublishHanding
+  available?: ReadonlySet<string>
+  /** It went out before on the same day, so the folder's name has the hour too. */
+  again?: boolean
 }
 
 export interface PublishedArchive {
@@ -550,7 +538,7 @@ export async function publishArchive(options: PublishArchiveOptions): Promise<Pu
   // title survives Arabic-preserved (ADR 0107); an LTR delivery keeps the exact ASCII
   // slug it always produced.
   const { shownTitle = (title: string) => title } = options
-  const { slug, root } = handedNames(options.recipe, options.projectTitle, options.generatedAt, rtl)
+  const { slug, root } = handedNames(options.recipe, options.projectTitle, options.generatedAt, rtl, options.again)
   const many = options.parts.length > 1
   const documentFolders = publishDocumentFolderNames(
     options.parts.map((part) => part.documentTitle),
@@ -566,11 +554,14 @@ export async function publishArchive(options: PublishArchiveOptions): Promise<Pu
   // Job-scoped items are the whole job's, so they are written ONCE and only from the
   // first chosen document (ADR 0037). The brief is the only one today.
   const writtenJobArtifacts = new Set<string>()
+  // In one folder the first page lists the files of one kind together, each by the page it is of.
+  const flatFiles = new Map<string, PublishFile[]>()
   const jobItems: PublishItem[] = []
   const jobManifest: { id: string; filename: string; digest: string }[] = []
 
   for (const [index, part] of options.parts.entries()) {
     const documentFolder = many ? (documentFolders[index] ?? `document-${index + 1}`) : ''
+    const ownName = documentFolders[index]!
     const prefix = documentFolder ? `${slug}-${documentFolder}` : slug
     const folderOf = new Map<string, string>()
     const subfolderOf = new Map<string, string | undefined>()
@@ -604,7 +595,10 @@ export async function publishArchive(options: PublishArchiveOptions): Promise<Pu
       // 0030) — and which document inside it, once there is more than one (ADR 0037). A
       // job file carries the project's slug alone, because it is not any one document's.
       const localizedFilename = localizedLeaf(artifact.filename, fileArabicNameOf.get(artifact.id), rtl)
-      const entryName = publishEntryFilename(job ? slug : prefix, localizedFilename)
+      // In one folder a file has a plain name: what stands at its root is read by name, by a person or a
+      // program, and a page's own file is called what the page is.
+      const flat = options.recipe.oneFolder === true || folder === ''
+      const entryName = !flat ? publishEntryFilename(job ? slug : prefix, localizedFilename) : job || folder === '' ? artifact.filename : `${ownName}${/\.[^.]+$/.exec(artifact.filename)?.[0] ?? ''}`
       // A subfolder is DATA the recipe declared for this artifact (ADR 0086), one level
       // inside its own folder — `03-deliverables/shot-list/`, never a hardcoded list.
       const subfolder = subfolderOf.get(artifact.id)
@@ -613,10 +607,8 @@ export async function publishArchive(options: PublishArchiveOptions): Promise<Pu
         ? localizedFolderSegment(subfolder, subfolderArabicNameOf.get(artifact.id), rtl)
         : undefined
       const folderPath = localizedSubfolder ? `${localizedFolder}/${localizedSubfolder}` : localizedFolder
-      const path =
-        documentFolder && !job
-          ? `${root}/${documentFolder}/${folderPath}/${entryName}`
-          : `${root}/${folderPath}/${entryName}`
+      const path = [root, ...(documentFolder && !job && !flat ? [documentFolder] : []), ...(folderPath ? [folderPath] : []), entryName].join('/')
+      if (entries.some((entry) => entry.path === path)) throw new Error(`Two files would be “${path}”.`)
       entries.push({ path, content: artifact.content })
       const line = {
         id: artifact.id,
@@ -629,6 +621,12 @@ export async function publishArchive(options: PublishArchiveOptions): Promise<Pu
       if (job) {
         writtenJobArtifacts.add(artifact.id)
         jobManifest.push(line)
+      } else if (options.recipe.oneFolder) {
+        const id = `${artifact.id} ${index}`
+        jobManifest.push({ ...line, id })
+        const item = part.items.find(({ files }) => files.some((file) => file.artifactId === artifact.id))!
+        flatFiles.set(item.id, [...(flatFiles.get(item.id) ?? []), { artifactId: id, filename: entryName, note: shownTitle(part.documentTitle) }])
+        if (!jobItems.some((known) => known.id === item.id)) jobItems.push(item)
       } else {
         manifest.push(line)
       }
@@ -637,13 +635,13 @@ export async function publishArchive(options: PublishArchiveOptions): Promise<Pu
       if (item.scope !== 'job') continue
       if (!jobItems.some((known) => known.id === item.id)) jobItems.push(item)
     }
+    if (options.recipe.oneFolder) continue
     indexParts.push({
       documentTitle: shownTitle(part.documentTitle),
       folder: documentFolder,
       items: part.items.filter((item) => item.scope !== 'job'),
       manifest,
       runtimeSeconds: part.runtimeSeconds,
-      version: part.version,
     })
   }
 
@@ -654,7 +652,7 @@ export async function publishArchive(options: PublishArchiveOptions): Promise<Pu
       documentTitle: shownTitle(options.projectTitle),
       job: true,
       folder: '',
-      items: jobItems,
+      items: options.recipe.oneFolder ? options.recipe.items.flatMap((item) => jobItems.filter(({ id }) => id === item.id).map((had) => ({ ...had, files: flatFiles.get(had.id) ?? had.files }))) : jobItems,
       manifest: jobManifest,
     })
   }
@@ -663,7 +661,7 @@ export async function publishArchive(options: PublishArchiveOptions): Promise<Pu
   // stays at the ROOT however many documents there are: it is the one file a recipient
   // is told to open first, and one job has one front door.
   entries.push({
-    path: `${root}/00-START-HERE.html`,
+    path: `${root}/start.html`,
     content: publishIndexHtml({
       recipe: options.recipe,
       projectTitle: shownTitle(options.projectTitle),
@@ -672,10 +670,12 @@ export async function publishArchive(options: PublishArchiveOptions): Promise<Pu
       language: options.language,
       chrome: options.chrome,
       caps: options.caps,
+      handing: options.handing,
+      available: options.available,
     }),
   })
   return {
-    filename: publishArchiveFilename(options.projectTitle, options.generatedAt),
+    filename: publishArchiveFilename(options.projectTitle, options.generatedAt, options.again),
     mime: ZIP_MIME,
     bytes: zipArchive(entries, options.generatedAt),
     paths: entries.map((entry) => entry.path),

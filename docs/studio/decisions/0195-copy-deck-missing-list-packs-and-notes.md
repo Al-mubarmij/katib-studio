@@ -1,6 +1,6 @@
 # ADR 0195 — The copy deck grows up: the note that goes out, the missing-list, and three packs
 
-- **Status:** Accepted. Built, gated, and walked through in a real browser on a real Campaign. Words with a last day put both wordings and the day in a section's note as it goes out (ADR 0259 point 8, 2026-12-29).
+- **Status:** Accepted. Built, gated, and walked through in a real browser on a real Campaign. §1 and §3 amended by ADR 0259 point 9 (2026-12-29): the notes are in `pages.html`, the strings are `strings.csv` and `strings.json` with every language under one key, a key is fixed when it first goes out, and there are five packs. Words with a last day put both wordings and the day in a section’s note as it goes out (ADR 0259 point 8, 2026-12-29).
 - **Date:** 2026-09-04
 - **Numbering:** 0195, claimed on the `adr-numbers` ledger before this ADR was
   written (ADR 0185), so no other branch can hold it.
@@ -66,7 +66,7 @@ production kind whose recipe declares no note has no such card anywhere in the s
 video project's Inspector is unchanged, which the browser walkthrough confirmed by
 counting its cards.
 
-Where it goes: **inside the deck**, under the section it belongs to (`copy.md`), and
+Where it goes: **inside the deck**, beside the section it belongs to (`pages.html`), and
 beside its section on the hand-off page (`editorHandoffHtml`, for any recipe that carries
 that page). Not in a file of its own, and that is the sources' own finding rather than a
 convenience: "there is no separate 'designer notes' document — the same deck serves the
@@ -102,9 +102,11 @@ own rule).
 
 ### 3. Three packs, and the file that makes the third one real
 
-`publish.campaign` now declares `turnoverPresets`: **For the client** (the copy and the
-brief it is approved against), **For the designer** (the copy; their notes are inside it),
-**For the developer** (the copy and the keyed strings). The preset row itself is the
+`publish.campaign` declares `turnoverPresets`: **For the client** (the pages and the options
+considered), **For the designer** (the pages with their notes, the slides and the pictures),
+**For the developer** (the pages, the strings and the pictures), and since ADR 0259 **For whoever
+buys the ads** (their sheet and the pictures) and **For whoever sends the emails** (the emails and
+the phone messages). The preset row itself is the
 control ADR 0103 already shipped — this unit adds only data.
 
 `ADR 0158`'s own test asserted the opposite of this, in these words: *"offers no
@@ -112,19 +114,17 @@ per-recipient packs yet, because two of the three have nothing in them"*. That w
 It stopped being true when this unit built the missing artifact, so the test was rewritten
 to assert the rule it was really protecting — that no two packs tick the same boxes.
 
-**The keyed strings** (`02-for-the-developer/copy-strings.csv` and `.json`) are the copy in
+**The keyed strings** (`strings.csv` and `strings.json`) are the copy in
 the form the person implementing it consumes: a stable key beside each string. Transcribed
 from Ditto's shipped **Dev IDs** (research §2.3). The key is derived from the writing —
 the document title and the section title, slugified, with a numeral appended when two
-sections in one document share a title — so it is readable and deterministic, and it is
-stable exactly as long as those titles are, which the CSV's own note says out loud rather
-than implying a permanence the studio cannot promise. The section id is deliberately not
+sections in one document share a title — so it is readable. It is made the first time it goes
+out and kept on the project, so a new title or another place does not change it (ADR 0259). The section id is deliberately not
 used: a UUID is stable and unreadable, and nobody types one into a template. A section
 with nothing written in it is not a row.
 
-The campaign's folders are now `01-copy-deck`, `02-for-the-developer` and
-`03-working-notes` — the working-notes folder moved from `02` to keep the numbered order
-the index page promises ("ordered the way you would use them").
+The campaign's files are at the root of its folder (ADR 0259); `pictures`, `slides`, `creators`
+and `working-notes` are folders of their own.
 
 ## What this does NOT do, and why
 

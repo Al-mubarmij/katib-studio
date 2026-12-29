@@ -36,7 +36,7 @@ import './versionHistory.css'
  * version (`NameCurrentVersionWindow.tsx`).
  *
  * The CHANGE NOTE on a saved version is ADR 0198's: the writer's own account of what changed,
- * which a copy deck's start-here page prints verbatim; its form is the Inspector's comment
+ * which the hand-off's `pages.html` prints verbatim; its form is the Inspector's comment
  * composer.
  *
  * Precedent: Google Docs' version history, copied from

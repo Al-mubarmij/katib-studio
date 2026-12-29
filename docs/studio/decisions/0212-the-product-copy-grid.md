@@ -1,6 +1,6 @@
 # ADR 0212 — The product-copy grid, as keyed strings in a campaign
 
-- **Status:** Accepted Superseded in part by ADR 0250 (2026-09-27): the Skim lens this reads as the grid is now the Outline, and `preview.skim` is `preview.outline`.
+- **Status:** Accepted. The strings' files are `strings.csv` and `strings.json`, every language under one key, since ADR 0259 point 9 (2026-12-29). Superseded in part by ADR 0250 (2026-09-27): the Skim lens this reads as the grid is now the Outline, and `preview.skim` is `preview.outline`.
 - **Date:** 2026-09-05
 - **Numbering:** 0212, claimed on the `adr-numbers` ledger before this ADR was
   written (ADR 0185), so no other branch can hold it. 0210 and 0211 were not free to
@@ -58,9 +58,9 @@ Format's section titles are keys. It is what the serializers read, so core still
 list of Format ids and a second product-copy Format — a mobile app's strings, a device's
 on-screen text — gets the same hand off by declaring the same word.
 
-**No new exporter.** `copyStringRows` in `packages/core/src/publish.ts` — ADR 0195's, the
-one the copy deck's `copy-strings.csv` and `copy-strings.json` already come out of — now
-takes the document's Format. Where that Format declares `keyedStrings`, the key is the
+**No new exporter.** The one that makes `strings.csv` and `strings.json` (`keysOf` in
+`packages/core/src/outPages.ts` since ADR 0259; ADR 0195's `copyStringRows` before it) reads the
+document's Format. Where that Format declares `keyedStrings`, the key is the
 section title VERBATIM, not slugified and not prefixed with the document; and the column
 that carries a section's title for every other document carries the slot's label instead,
 because repeating the key there would say nothing. Every other Format's bytes are
@@ -85,9 +85,8 @@ on every button that cancels is what a product's strings are supposed to do. Bot
 are in `research/ui-text-kinds-and-published-guidance.md` (§2 and §3b).
 
 **Translations.** A document translated into other languages hands over each of them under the
-same keys: a column for each in `copy-strings.csv`, and `copy-strings-<language>.json` beside the
-copy's own. A string with no translation yet is left out of that file, so the page falls back to
-the copy. With no translation, nothing changes.
+same keys: a column for each in `strings.csv`, and a language of its own in `strings.json`. A string
+with no translation yet is left out of that language, so the page falls back to the copy. With no translation, nothing changes.
 
 ## 1. Why the key is the section title, and not a field
 

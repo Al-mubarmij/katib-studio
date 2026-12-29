@@ -5,12 +5,14 @@
  */
 import { useMemo } from 'react'
 import { projectBriefOf, statusOf } from '@katib/core'
+import { holdersOfFact } from '@katib/core/factHolders'
 import { untilsOf } from '@katib/core/lastDay'
 import { canSayNow, factChanges, factsOnPage, findFacts, numberOf, type FactPlace } from '@katib/core/factPlaces'
 import { changeFact, earlierOf, FACT_LANGUAGES, factsOf, linkIsRight, readNow, wordingOf, type Fact } from '@katib/core/projectFacts'
 import { BRIEF, searchedBrief, type PageChange } from '@katib/core/projectPlaces'
 import { formatFor } from '@katib/packs'
 import { useStudio } from '@/features/session/StudioProvider'
+import { momentIn } from '@katib/core/folderWords'
 import { endsWords, stageIn } from '@/shared/outWords'
 import { isPassed, passedRow, titleOf, whereIn, type PlaceRow, type Why } from '../find/placeRows'
 import { noticeOf, some, useKnown } from '../find/useKnown'
@@ -44,6 +46,8 @@ const calledBy = (words: readonly string[], other: string): string => {
   return numbers.size === 1 && number ? number : other
 }
 /** Where somebody ruled against it, every place that says it is one to change. */
+/** Over the people who were given it so. */
+export const HANDED_OVER = 'Handed over as it was'
 export const nowCalled = (fact: Fact) => (fact.state === 'overruled' ? 'Still said' : calledBy(FACT_LANGUAGES.map((language) => wordingOf(fact, language)).filter(Boolean), 'Now'))
 export function stillCalled(fact: Fact, rows: readonly FactRow[]): string {
   const old = new Set(rows.flatMap(({ place }) => place.wording?.words ?? []))
@@ -134,6 +138,15 @@ export function useFacts() {
     /** The words the writer linked were read against the fact as it is now, and are right. */
     right: ({ pageId, link, fact }: FactPlace) => link && change(pageId, (doc) => linkIsRight(doc, link, readNow(fact))),
   }
+}
+/** Who was handed pages that say a fact as it was, a row each. */
+export function useHolders(fact: Fact, { facts }: Pick<Facts, 'facts'>) {
+  const { activeProject } = useStudio()
+  const { handOvers, wentOut } = activeProject ?? {}
+  return useMemo(
+    () => holdersOfFact({ handOvers, wentOut }, fact, facts).map(({ who, at, places }) => ({ who, facts: [some(places, 'place'), momentIn(at, { code: 'en', dir: 'ltr' })] })),
+    [handOvers, wentOut, fact, facts],
+  )
 }
 export type Facts = ReturnType<typeof useFacts>
 

@@ -45,6 +45,7 @@ import {
   type Project,
   type StudioDocument,
 } from '@katib/core'
+import { withoutPagesWords } from '@katib/core/handOver'
 import { pageStored, projectMaterials, readAgainst, withMaterialsOf, withMoved, type MaterialMoved, type ProjectMaterials } from '@katib/core/projectMaterials'
 import type { Cut } from '@/shared/persistence/cutsStore'
 import { removeMaterial } from './materialRemoval'
@@ -510,7 +511,8 @@ export function materialsHere(door: () => MaterialsDoor) {
   }
 }
 
-export { withMaterialsOf }
+/** The project once a page of it is deleted for good. */
+export const withoutPage = (project: Project, page: StudioDocument): Project => withoutPagesWords(withMaterialsOf(project, page), new Set([page.id]))
 
 export type MaterialsHere = ReturnType<typeof materialsHere>
 export type MaterialActs = MaterialsHere['acts']

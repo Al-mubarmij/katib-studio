@@ -80,8 +80,8 @@ describe('the sheet a designer lays the slides out from', () => {
 
   it('says why where nothing is there to lay out', async () => {
     const empty = post({ sections: post().sections.map((section) => ({ ...section, body: '' })) })
-    expect((await filesOf(empty)).why).toBe('No slide is written yet.')
-    expect((await filesOf(post({ sections: [post().sections[3]] }))).why).toBe('This page has no slides.')
+    expect((await filesOf(empty)).why).toBe('Nothing is written on its pictures yet.')
+    expect((await filesOf(post({ sections: [post().sections[3]] }))).why).toBe('This page has no words on a picture.')
   })
 
   it('has the words of one picture too, with no count of slides', async () => {

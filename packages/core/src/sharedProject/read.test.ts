@@ -391,6 +391,42 @@ describe('writing the studio\'s changes as record changes', () => {
     expect(countedOf(read()).map(({ answer }) => answer)).toEqual([undefined, 'no', 'no'])
   })
 
+  it('keeps each folder that went by itself, so two who hand over at once both keep theirs, and Undo takes only its own (ADR 0259 point 9)', () => {
+    const start = content()
+    const { view, apply } = server(start)
+    const before = start.project
+    const went = (who: string): Pick<Project, 'handOvers' | 'wentOut'> => ({
+      handOvers: [{ id: `h-${who}`, at: AT, for: who, items: ['pages'], language: 'en', pages: { d1: `d1:${who}` } }],
+      wentOut: [{ id: `d1:${who}`, page: 'd1', title: 'Document d1', parts: [{ id: 's1', label: 'Hook', words: `As ${who} has it` }] }],
+    })
+    const fromAna = projectChanges(view, { ...before, ...went('Omar') }, newKey, before)
+    const fromBen = projectChanges(view, { ...before, ...went('Sara') }, newKey, before)
+    apply(fromAna)
+    apply(fromBen)
+    const both = readProject(view)!
+    expect(both.handOvers!.map((one) => one.for).sort()).toEqual(['Omar', 'Sara'])
+    expect(both.wentOut!.map((one) => one.id).sort()).toEqual(['d1:Omar', 'd1:Sara'])
+    // Ana's was never sent. Her device had not heard of Ben's.
+    apply(projectChanges(view, before, newKey, { ...before, ...went('Omar') }))
+    expect(readProject(view)).toMatchObject(went('Sara'))
+  })
+
+  it('takes nothing away that an older studio reads past: what went out, an ad’s names and figures, and where it leads (protocol 11)', () => {
+    const start = content()
+    const { view, apply } = server(start)
+    const metadata = { adNames: { d1: 'B-2' }, outKeys: { s1: 'cta' }, refused: { r1: { why: 'A claim', words: [] } }, adFigures: { 'd1 Cost': { said: '2,310', at: AT } } }
+    const out = { handOvers: [{ id: 'h1', at: AT, for: 'Sara', items: ['pages'], language: 'en', pages: { d1: 'd1:a' } }], wentOut: [{ id: 'd1:a', page: 'd1', title: 'Ad', parts: [] }] }
+    apply(projectChanges(view, { ...start.project, ...out, metadata: { ...start.project.metadata, ...metadata } }, newKey, start.project))
+    apply([{ op: 'set', collection: 'document', id: 'd1', properties: { leadsTo: 'd2' } }])
+    // What it holds is what it knows the names of; it writes a title, and a status.
+    const read = start.project
+    apply(projectChanges(view, { ...read, title: 'Renamed' }, newKey, read))
+    const page = start.documents.find(({ id }) => id === 'd1')!
+    apply(documentChanges(view, { ...page, status: 'final' }, newKey, page))
+    expect(readProject(view)).toMatchObject({ title: 'Renamed', ...out, metadata })
+    expect(view.record('document', 'd1')).toMatchObject({ status: 'final', leadsTo: 'd2' })
+  })
+
   it('leaves what somebody else changed in the project\'s own facts when this person only wrote a day\'s note', () => {
     const start = content()
     const { view, apply } = server(start)

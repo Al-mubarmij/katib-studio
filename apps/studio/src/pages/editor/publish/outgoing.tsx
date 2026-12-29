@@ -13,7 +13,7 @@ import { formatFor, publishLanguageFor, publishRecipeFor, type OutgoingOption } 
 import { Bidi } from '@katib/ui'
 import { writesUnder } from '@/shared/projectLimit'
 import { outFact } from '@/shared/outWords'
-import { withUntilNotes, type SectionNote } from '@/shared/untilNotes'
+import { untilIn, withUntilNotes, type SectionNote } from '@/shared/untilNotes'
 import type { prepPageOf } from '../brief/prepFile'
 import type * as CountFile from './countFile'
 import type { PublishViewProps } from './PublishView'
@@ -41,6 +41,8 @@ export function useOutgoing({ project, onChangeProject, deliverablesProfile, scr
     },
     [scriptVariety, numerals, project, languageCode],
   )
+  /** A page as it is kept of a hand-over: as it was typed, and nothing said in its notes but what the writer did. */
+  const asTyped = useCallback((doc: StudioDocument) => inItsVariety(withRowsNamed(doc, formatFor(doc.formatId)), scriptVariety), [scriptVariety])
   /** A title as the folder's first page has it. */
   const shownTitle = numerals ? (title: string, of: StudioDocument) => inShownNumerals({ ...of, title }, numerals).title : undefined
   const setting = (field: keyof Outgoing, label: string, options: readonly OutgoingOption[] = []): OutgoingSetting => ({
@@ -53,21 +55,25 @@ export function useOutgoing({ project, onChangeProject, deliverablesProfile, scr
   const settings = deliverablesProfile ? [setting('numerals', 'Numerals', deliverablesProfile.scriptNumerals), setting('calendar', 'Dates', deliverablesProfile.calendars)] : []
   /** What a row of Which documents says of its page: its kind, that it has gone out, and its size. */
   const days = useMemo(() => dayWordsIn(projectLanguage, project), [projectLanguage, project])
-  const aboutPage = (page: StudioDocument, bytes: string) => [formatFor(page.formatId).label, ...outFact(page, days), `about ${bytes}`].join(' · ')
-  return { language, written, shownTitle, settings, aboutPage }
+  const aboutPage = (page: StudioDocument, bytes: string | null) => [formatFor(page.formatId).label, ...outFact(page, days), ...(bytes ? [`about ${bytes}`] : [])].join(' · ')
+  /** Words with a last day, said in the folder's language. */
+  const sayUntil = useMemo(() => untilIn(languageCode, dayWordsIn(languageCode, project)), [languageCode, project])
+  return { language, written, asTyped, sayUntil, shownTitle, settings, aboutPage }
 }
 
 /** The folder's file name, or its own with a slash after it. An Arabic title would turn the date after it round (24-12-2026.zip), so
- *  the date and the ending stand on their own, left to right and on one line. */
+ *  the date, the hour of a second one and the ending stand on their own, left to right and on one line. Where the whole of it has no room it goes to the next line, in one piece. */
 export function ArchiveName({ name }: { name: string }) {
-  const tail = /[\d-]*(\.\w+|\/)$/.exec(name)?.index ?? name.length
+  const tail = /[\d-]*(?: \d{4})?(\.\w+|\/)$/.exec(name)?.index ?? name.length
   return (
-    <Bidi text={name}>
-      {name.slice(0, tail)}
-      <bdi dir="ltr" style={{ whiteSpace: 'nowrap' }}>
-        {name.slice(tail)}
-      </bdi>
-    </Bidi>
+    <span style={{ display: 'inline-flex' }}>
+      <Bidi text={name}>
+        {name.slice(0, tail)}
+        <bdi dir="ltr" style={{ whiteSpace: 'nowrap' }}>
+          {name.slice(tail)}
+        </bdi>
+      </Bidi>
+    </span>
   )
 }
 

@@ -13,6 +13,7 @@
  *  - `sharedMaterials`: one record per shared material, its id the material's id, holding the
  *    material whole and its `order`.
  *  - `deletedMaterials`: one record per material deleted for good, its id the material's id.
+ *  - `handOvers`, `wentOut`: one record per hand-over, and per page as it went, by its id.
  *  - `document`: one record per document, its id the document's id, holding the document's
  *    `record` fields (`DOCUMENT_FIELD_HOMES`).
  *  - `sections`: one record per section that has fields the manuscript does not hold (its
@@ -62,6 +63,8 @@ import {
   FACT_COMMENTS,
   factCommentToRecord,
   FACTS_COLLECTION,
+  HAND_OVERS_COLLECTION,
+  WENT_OUT_COLLECTION,
   DOCUMENT_ARRAY_COLLECTIONS,
   DOCUMENT_COLLECTION,
   DOCUMENT_FIELD_HOMES,
@@ -222,6 +225,9 @@ export function projectRecords(content: LocalProjectContent): SeedCollections {
     put(collections, FACTS_COLLECTION, fact.id, { ...fact })
     for (const comment of comments ?? []) put(collections, 'comments', documentRecordId(FACT_COMMENTS, comment.id), factCommentToRecord(fact.id, comment))
   }
+
+  for (const over of project.handOvers ?? []) put(collections, HAND_OVERS_COLLECTION, over.id, { ...over })
+  for (const state of project.wentOut ?? []) put(collections, WENT_OUT_COLLECTION, state.id, { ...state })
 
   // A deleted document is every other document's records, and no place in the project.
   const deletedAt = new Map(deleted.map(({ document, deletedAt: at }) => [document.id, at]))

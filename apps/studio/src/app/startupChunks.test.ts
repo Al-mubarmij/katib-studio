@@ -577,7 +577,15 @@ const PH1_CHUNKS: readonly { row: string; glob: string; module: string; importer
   { row: "A page's other language chunk (gzip, on demand)", glob: 'dist/assets/languageParts-*.js', module: 'apps/studio/src/pages/editor/otherLanguage/languageParts.tsx', importer: 'apps/studio/src/pages/editor/folders/folderParts.ts', reach: "import('../otherLanguage/languageParts')", phone: false },
   { row: "The other language in Properties chunk (gzip, on demand)", glob: 'dist/assets/PairRows-*.js', module: 'apps/studio/src/pages/editor/otherLanguage/PairRows.tsx', importer: 'apps/studio/src/pages/editor/otherLanguage/languageParts.tsx', reach: "import('./PairRows')", phone: false },
   { row: "Two pages side by side chunk (gzip, on demand)", glob: 'dist/assets/TwoPages-*.js', module: 'apps/studio/src/pages/editor/otherLanguage/TwoPages.tsx', importer: 'apps/studio/src/pages/editor/otherLanguage/languageParts.tsx', reach: "import('./TwoPages')", phone: false },
-  { row: "Which part is which in two languages chunk (gzip, on demand)", glob: 'dist/assets/level-*.js', module: 'apps/studio/src/pages/editor/otherLanguage/level.ts', importer: 'apps/studio/src/pages/editor/otherLanguage/TwoPages.tsx', reach: "from './level'", phone: false },
+  // One folder, what changed since, and the ad sheet out and back (C9-11, ADR 0259 point 9).
+  { row: "Ads chunk (gzip, on demand)", glob: 'dist/assets/AdsView-*.js', module: 'apps/studio/src/pages/editor/ads/AdsView.tsx', importer: 'apps/studio/src/pages/editor/calendar/campaignParts.ts', reach: "import('../ads/AdsView')", phone: false },
+  { row: "What is known of an ad chunk (gzip, on demand)", glob: 'dist/assets/AdFacts-*.js', module: 'apps/studio/src/pages/editor/ads/AdFacts.tsx', importer: 'apps/studio/src/pages/editor/calendar/campaignParts.ts', reach: "import('../ads/AdFacts')", phone: false },
+  { row: "Ads on a phone chunk (gzip, on demand)", glob: 'dist/assets/PhoneAds-*.js', module: 'apps/studio/src/pages/editor/ads/PhoneAds.tsx', importer: 'apps/studio/src/pages/editor/ads/AdsView.tsx', reach: "import('./PhoneAds')", phone: false },
+  { row: "A sheet that came back chunk (gzip, on demand)", glob: 'dist/assets/SheetBack-*.js', module: 'apps/studio/src/pages/editor/ads/SheetBack.tsx', importer: 'apps/studio/src/pages/editor/ads/AdsView.tsx', reach: "import('./SheetBack')", phone: false },
+  { row: "The ads and what came back of them chunk (gzip, on demand)", glob: 'dist/assets/useAds-*.js', module: 'apps/studio/src/pages/editor/ads/useAds.ts', importer: 'apps/studio/src/pages/editor/ads/AdsView.tsx', reach: "from './useAds'", phone: false },
+  { row: "What one folder is made from chunk (gzip, on demand)", glob: 'dist/assets/jobFiles-*.js', module: 'apps/studio/src/pages/editor/publish/jobFiles.ts', importer: 'apps/studio/src/pages/editor/publish/useFolder.ts', reach: "import('./jobFiles')", phone: false },
+  // One folder, what changed since, and the ad sheet out and back (C9-11, ADR 0259 point 9).
+  { row: "Who is in the project, for a name chunk (gzip, on demand)", glob: 'dist/assets/useMembers-*.js', module: 'apps/studio/src/pages/editor/catchUp/useMembers.ts', importer: 'apps/studio/src/pages/editor/publish/Handing.tsx', reach: "from '../catchUp/useMembers'", phone: false },
   { row: "A page somebody else is writing in chunk (gzip, on demand)", glob: 'dist/assets/written-*.js', module: 'apps/studio/src/pages/editor/typeViews/written.ts', importer: 'apps/studio/src/pages/editor/otherLanguage/other.ts', reach: "from '../typeViews/written'", phone: false },
   { row: "Pages into folders and pairs chunk (gzip, on demand)", glob: 'dist/assets/pageFolders-*.js', module: 'packages/core/src/pageFolders.ts', importer: 'apps/studio/src/pages/editor/folders/arrange.ts', reach: "from '@katib/core/pageFolders'", phone: false },
   { row: 'Compare, in the menus chunk (gzip, on demand)', glob: 'dist/assets/compareParts-*.js', module: 'apps/studio/src/pages/editor/compare/compareParts.tsx', importer: 'apps/studio/src/pages/editor/otherLanguage/PairRows.tsx', reach: "from '../compare/compareParts'", phone: false },
@@ -779,6 +787,15 @@ const CORE_CHUNKS: readonly { row: string; module: string; takes: string; home?:
   { row: 'One list of materials for the project chunk (gzip, on demand)', module: 'projectMaterials', takes: 'projectMaterials' },
   { row: 'What is done to a material chunk (gzip, on demand)', module: 'materialActs', takes: 'addMaterial' },
   { row: 'Parts put into another page chunk (gzip, on demand)', module: 'copyParts', takes: 'withParts' },
+  // One folder and the ad sheet (C9-11, ADR 0259 point 9), shared by Hand off, Ads, a fact and the Trash.
+  { row: "An ad sheet, written and read chunk (gzip, on demand)", module: 'adSheet', takes: 'withNews' },
+  { row: "What went out, to whom and when chunk (gzip, on demand)", module: 'handOver', takes: 'withHandOver' },
+  { row: "The pages as they go out chunk (gzip, on demand)", module: 'outPages', takes: 'outGroups' },
+  { row: "The words of what goes out chunk (gzip, on demand)", module: 'folderWords', takes: 'momentIn' },
+  { row: "The files of one folder chunk (gzip, on demand)", module: 'outFiles', takes: 'pagesHtml' },
+  { row: "A file of rows, read chunk (gzip, on demand)", module: 'csvRead', takes: 'csvRows' },
+  { row: "The items of one folder chunk (gzip, on demand)", module: 'folderItems', takes: 'withPages', home: 'packs' },
+  { row: "Which part is which in two languages chunk (gzip, on demand)", module: 'levelRows', takes: 'levelRows' },
   // What an answer covers and whose stand (C9-5), shared by the page's parts, the pages sent and
   // what comes home from them; and the deliverables' words in each language, which a page sent has too.
   // Every place a word stands in a project (C10-6), read by its view and by the act that writes there.
@@ -786,7 +803,6 @@ const CORE_CHUNKS: readonly { row: string; module: string; takes: string; home?:
   { row: 'What an answer covers chunk (gzip, on demand)', module: 'answers', takes: 'answersBySection' },
   // What waits, for whom, and what moved (C9-7), worked out for every surface that shows it.
   { row: 'What waits, and for whom chunk (gzip, on demand)', module: 'catchUp', takes: 'changedSince' },
-  { row: "A sent page's comments on the document chunk (gzip, on demand)", module: 'pageComments', takes: 'pageCommentsOntoDocument' },
   // The sheet somebody posts from (C10-7): core's page and what its script does, and the parts every
   // sheet has; the packs' and the studio's own files of the name are chunks on the first row too.
   { row: 'The sheet somebody posts from chunk (gzip, on demand)', module: 'postingSheet', takes: 'postingSheetHtml' },

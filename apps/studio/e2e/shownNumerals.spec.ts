@@ -180,7 +180,7 @@ for (const language of LANGUAGES) {
       const table = async (choice: string) => {
         await dates(page).selectOption(choice)
         const files = await folder(page, choice.replaceAll(' ', '-'))
-        return { sources: [...files].find(([name, text]) => name.endsWith('.html') && text.includes('Who counted?'))?.[1] ?? '', start: ending(files, 'START-HERE.html') }
+        return { sources: [...files].find(([name, text]) => name.endsWith('.html') && text.includes('Who counted?'))?.[1] ?? '', start: ending(files, 'start.html') }
       }
       const hijri = await table('Hijri')
       const both = await table('Gregorian and Hijri')

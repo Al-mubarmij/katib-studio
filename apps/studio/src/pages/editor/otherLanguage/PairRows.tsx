@@ -18,7 +18,7 @@ import type { MenuBarItem } from '../MenuBar'
 import { useType, type TypeRowProps } from '../typeParts'
 import { Row } from '../typeViews/facts'
 import { MenuButton } from '../typeViews/MenuButton'
-import { sameParts } from './level'
+import { sameParts } from '@katib/core/levelRows'
 import { LANGUAGE, nameIn, notThis, PANE, tie, useOther, writeOther, writeThere, type Language } from './other'
 
 const HEADING = 'Other language'

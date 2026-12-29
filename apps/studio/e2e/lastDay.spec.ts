@@ -194,8 +194,8 @@ for (const language of LANGUAGES) {
     await page.getByRole('button', { name: 'Make the folder' }).click()
     const folder = test.info().outputPath('folder')
     extractZip((await (await saved).path()), folder)
-    const said = readdirSync(folder, { recursive: true, withFileTypes: true }).filter((one) => one.isFile() && /\.(md|csv)$/.test(one.name)).map((one) => readFileSync(join(one.parentPath, one.name), 'utf8').replace(/[\u2066-\u2069]/g, ''))
-    const both = language === 'ar' ? `حتى الثلاثاء، 16 مارس، 12:00: «${w.thisWeek}». وبعده: «${w.nextWeek}».` : `Until Tuesday, March 16, 12:00: “${w.thisWeek}”. After: “${w.nextWeek}”.`
+    const said = readdirSync(folder, { recursive: true, withFileTypes: true }).filter((one) => one.isFile() && /^(pages\.html|strings\.csv)$/.test(one.name)).map((one) => readFileSync(join(one.parentPath, one.name), 'utf8').replace(/[\u2066-\u2069]/g, ''))
+    const both = language === 'ar' ? `حتى الثلاثاء، ١٦ مارس، ١٢:٠٠: «${w.thisWeek}». وبعده: «${w.nextWeek}».` : `Until Tuesday, March 16, 12:00: “${w.thisWeek}”. After: “${w.nextWeek}”.`
     expect(said.filter((text) => text.includes(both))).toHaveLength(2)
 
     // 12:01.
