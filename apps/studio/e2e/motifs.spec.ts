@@ -62,6 +62,9 @@ const runAgain = (page: Page) => shelf(page).getByRole('button', { name: 'Run ag
 async function markWords(page: Page, words: string): Promise<void> {
   await caretBefore(page, words, true)
   await menu(page, 'Markers', /^Mark as motif/)
+  // The menu gives the cursor back to the page, and in the frame after, once more.
+  await expect(page.locator('.ProseMirror').first()).toBeFocused()
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
 }
 async function rule(scope: Locator, name: 'At least' | 'At most', value: string): Promise<void> {
   await field(scope, name).fill(value)

@@ -33,6 +33,11 @@ const add = async (page: Page) => {
  *  show's screen, and a document's over it. */
 const ON_A_DOCUMENT = 2
 const screensDeep = (page: Page) => page.evaluate(() => (history.state as { katibStack: number }).katibStack)
+/** Back from a page just made, once the cursor is in it: that is the last of its opening. */
+const backFromNew = async (page: Page) => {
+  await expect(page.locator('.ProseMirror')).toBeFocused()
+  await page.goBack()
+}
 /** A tap on the first words of a part, where its line starts. Beside a short line is
  *  `phone-tap-beside-a-line.spec.ts`'s. */
 const tapWords = async (page: Page, at: number) => {
@@ -68,7 +73,7 @@ for (const size of PHONE_SIZES)
         await expect(words(page, 0)).toHaveText(s.intro)
         await expectNoSidewaysScroll(page, 'a new episode')
         await shot(page, `${language}-${size.width}-a-new-interview`)
-        await page.goBack()
+        await backFromNew(page)
         await expect(project(page)).toContainText('13')
         await (await add(page)).getByRole('menuitem', { name: 'New idea' }).tap()
         await expect(headings(page)).toHaveText([...w.ideas, ''])
@@ -138,7 +143,7 @@ for (const size of PHONE_SIZES)
       await page.getByRole('menuitem', { name: 'Solo', exact: true }).tap()
       await expect(headings(page)).toHaveText(['Intro', '', 'Break', 'Outro'])
       await expect.poll(() => screensDeep(page)).toBe(ON_A_DOCUMENT)
-      await page.goBack()
+      await backFromNew(page)
       await project(page).getByText('Episode template', { exact: true }).tap()
       await expect(headings(page).nth(1)).toHaveText('The episode')
       await expect(page.locator('.ep-place')).toHaveAttribute('contenteditable', 'false')
