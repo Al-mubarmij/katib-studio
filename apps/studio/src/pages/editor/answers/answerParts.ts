@@ -20,8 +20,7 @@ export { AskFields, AskedLine } from '../catchUp/AskFields'
 /** The type's parts, or none, and the answers with them. */
 export const withAnswers = (parts: TypeParts | null): TypeParts => withCatchUp({
   ...parts,
-  // Beside the type's own, which stays up as these arrive (`EditorPage`).
-  Over: AnswersOver,
+  overs: [...(parts?.overs ?? []), AnswersOver],
   Material: PictureAnswers,
   rows: [...(parts?.rows ?? []), { at: 'section-end', Row: SectionAnswers }, { at: 'card', Row: AnswersCard }],
   commands: (acts, studio) => [...(parts?.commands?.(acts, studio) ?? []), ...commands(acts, studio)],

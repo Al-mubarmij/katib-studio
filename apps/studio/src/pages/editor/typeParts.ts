@@ -217,6 +217,9 @@ export interface TypeParts {
   /** Drawn with the page while the parts are here: the windows `acts.over` opens, and a bar of the
    *  page's at a phone's foot (`page`: the document is what a phone shows). */
   Over?: ComponentType<{ page: boolean; tempo: number }>
+  /** The same of the parts that join every type's, each beside the others: none goes, or starts again, as
+   *  another arrives. */
+  overs?: readonly NonNullable<TypeParts['Over']>[]
   /** The pages of the type's own that Send a page… sends, beside one to approve (`answers/SendPages.tsx`). */
   sends?: readonly SentByType[]
   /** The type's pages that are approved one by one, each as its readers will see it, listed over the

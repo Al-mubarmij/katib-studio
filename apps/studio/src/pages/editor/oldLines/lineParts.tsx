@@ -12,30 +12,16 @@ export { focusSearch } from './Lines'
 /** What is up over a phone's page (`TypeActs.over`). */
 export const LINES = 'lines'
 
-type Over = NonNullable<TypeParts['Over']>
-/** The windows of the type's own, with this screen: the same component for the same type each time. */
-const both = new Map<Over | undefined, Over>()
-function withScreen(Own: Over | undefined): Over {
-  const made =
-    both.get(Own) ??
-    function Overs(props) {
-      const acts = useType()?.acts
-      return (
-        <>
-          {Own ? <Own {...props} /> : null}
-          {acts?.over === LINES ? <PhoneLines onClose={() => acts.showOver(null)} /> : null}
-        </>
-      )
-    }
-  both.set(Own, made)
-  return made
+function Over() {
+  const acts = useType()?.acts
+  return acts?.over === LINES ? <PhoneLines onClose={() => acts.showOver(null)} /> : null
 }
 
 /** The type's parts, or none, and the search with them. */
 export const withLines = (parts: TypeParts | null): TypeParts => ({
   ...parts,
   Dock: LinesDock,
-  Over: withScreen(parts?.Over),
+  overs: [...(parts?.overs ?? []), Over],
   page: (read) => {
     const own = parts?.page?.(read) ?? null
     const line = lineOnPage(read)

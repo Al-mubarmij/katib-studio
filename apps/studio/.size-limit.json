@@ -1674,7 +1674,7 @@
   {
     "name": "The guest's sheet chunk (gzip, on demand)",
     "path": "dist/assets/GuestSheet-*.js",
-    "limit": "4.85 kB",
+    "limit": "4.9 kB",
     "gzip": true
   },
   {

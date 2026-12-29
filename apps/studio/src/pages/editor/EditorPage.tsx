@@ -8643,8 +8643,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
         </span>
       </footer>
       )}
-      {ownParts?.Over ? <ownParts.Over page={phonePage} tempo={spokenTempo} /> : null}
-      {typeParts?.Over && typeParts.Over !== ownParts?.Over ? <typeParts.Over page={phonePage} tempo={spokenTempo} /> : null}
+      {[typeParts?.Over, ...(typeParts?.overs ?? [])].map((Over, at) => (Over ? <Over key={at} page={phonePage} tempo={spokenTempo} /> : null))}
       </div>
     {editLimit === null ? null : (
       <Suspense>
