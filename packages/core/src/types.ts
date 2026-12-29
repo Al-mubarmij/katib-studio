@@ -368,6 +368,8 @@ export interface Format {
    * page asks for one. Pack data (ADR 0002).
    */
   ownPage?: string
+  /** What Find in project calls the words of that page that stand under none of its rows. */
+  ownWords?: string
   /** Its own drawing of the page, wherever such a document is opened (`apps/studio`'s
    *  `partsOfTypes.ts`): a note has no headings. Pack data (ADR 0002). */
   drawnBy?: string

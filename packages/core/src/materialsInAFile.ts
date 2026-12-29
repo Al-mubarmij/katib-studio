@@ -9,6 +9,9 @@
  *
  * FORMAT 3 IS A FILE WITH OTHER ENDINGS, CALLBACKS OR A SET IN IT (ADR 0262). The readers before it leave out
  * what they do not know of a section, which here is somebody's words, so they answer that it is newer too.
+ *
+ * FORMAT 4 IS A FILE WITH A NIGHT IN IT, for the same reason: the words a take had on the night it was told
+ * are kept there alone once it is deleted, and how each part went is nowhere else.
  */
 import type { MaterialItem, Section, StudioDocument } from './document'
 import type { KtbBundle } from './ktbFormat'
@@ -16,6 +19,9 @@ import { materialsNamed, materialsOfProject, readAgainst } from './projectMateri
 
 /** What a reader of format 2 would leave out of a section. */
 const isNewer = (section: Section): boolean => section.standsFor !== undefined || Object.keys(section).some((key) => /^(line|take|calls):/.test(key))
+
+/** And a reader of format 3. */
+const isOfANight = (section: Section): boolean => section.outcome !== undefined || section.publishedOn !== undefined || Object.keys(section).some((key) => /^(tells|went):/.test(key))
 
 export function settledForAFile(bundle: KtbBundle): KtbBundle {
   const all = new Map(materialsOfProject(bundle.documents, bundle.project.sharedMaterials).map((one) => [one.id, one]))
@@ -45,6 +51,6 @@ export function settledForAFile(bundle: KtbBundle): KtbBundle {
     }),
   )
   const parts = [...documents, ...Object.values(versions).flatMap((history) => history.map(({ snapshot }) => snapshot))].flatMap(({ sections }) => sections)
-  const newer = [...parts, ...Object.values(cuts).flatMap((list) => list.map(({ section }) => section))].some(isNewer)
-  return { ...bundle, ktbFormatVersion: newer ? 3 : across ? 2 : 1, documents, versions, ...(bundle.cuts && { cuts }) }
+  const every = [...parts, ...Object.values(cuts).flatMap((list) => list.map(({ section }) => section))]
+  return { ...bundle, ktbFormatVersion: every.some(isOfANight) ? 4 : every.some(isNewer) ? 3 : across ? 2 : 1, documents, versions, ...(bundle.cuts && { cuts }) }
 }

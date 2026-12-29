@@ -28,12 +28,13 @@ import { updateSection } from './document'
 import { editInPlace, exactQuotesIn, isQuoted } from './editsInPlace'
 import { isOnlyItsKind, rowSlotOf, unitsOf } from './numberedRows'
 import { linesIn } from './lineTakes'
+import { isToldKey } from './pins'
 import { findSearchSpans } from './searchNormalization'
 import type { Format } from './types'
 
 /** What a text is, on its page. The studio has the words for each. */
 export type TextKind =
-  | 'title' | 'heading' | 'words' | 'take' | 'handoffNote' | 'meaning' | 'mustSay' | 'soundCue'
+  | 'title' | 'place' | 'heading' | 'words' | 'take' | 'handoffNote' | 'meaning' | 'mustSay' | 'soundCue'
   | 'titleOption' | 'thumbnailText' | 'description' | 'tags' | 'pinnedComment' | 'chapter' | 'sponsor'
   | 'shot' | 'onScreen' | 'quoteCard' | 'short' | 'teaser'
   | 'translation' | 'translationNote'
@@ -97,6 +98,7 @@ export function textsOf(doc: StudioDocument): Text[] {
   }
 
   add('title', ['title'])
+  add('place', ['place'])
   const comments = (doc.comments ?? []).map((comment) => [comment.anchor.sectionId, comment] as const)
   for (const section of doc.sections) {
     const at = ['sections', { id: section.id }] as const
@@ -104,6 +106,8 @@ export function textsOf(doc: StudioDocument): Text[] {
     add('heading', [...at, 'title'], more)
     add('words', [...at, 'body'], more)
     for (const id of untold(section)) add('take', [...at, `take:${id}`, 'words'], { ...more, fixed: true })
+    // The words a take had on the night it was told, which may be nowhere else now.
+    for (const key of Object.keys(section)) if (isToldKey(key)) add('take', [...at, key, 'words'], { ...more, fixed: true })
     for (const note of ['meaning', 'handoffNote', 'mustSay', 'soundCue'] as const) add(note, [...at, note], more)
     for (const [, comment] of comments.filter(([sectionId]) => sectionId === section.id)) commentTexts(comment.id, more)
   }
@@ -465,27 +469,67 @@ export const theWayBack = (changes: readonly TextChange[]): TextChange[] =>
 
 /* ---- One act on several pages ------------------------------------------------------------- */
 
-/** What one act does to one page, or to the Brief: words changed in its texts, or the stage it is at.
+/** One property of a part put there, changed or taken away; or, with no key, the part itself, which goes
+ *  after the last. */
+export interface PartChange {
+  id: string
+  key: keyof Section | null
+  from: unknown
+  to: unknown
+}
+
+/** What one act does to one page, or to the Brief: words changed in its texts, what its parts hold beside
+ *  their words, or the stage it is at.
  *  It holds what was there and what goes there, so the same act can be taken back and made again. */
 export interface PageChange {
   /** The page's id, or `BRIEF`. */
   id: string
   texts: readonly TextChange[]
+  parts?: readonly PartChange[]
   stage?: { from: string | undefined; to: string | undefined }
+}
+
+/** What was put there is still what is there: a mark on words by its id, since the words around it move it. */
+const stands = (key: PartChange['key'], a: unknown, b: unknown): boolean =>
+  JSON.stringify(a) === JSON.stringify(b) || (key?.startsWith('went:') === true && (a as { id?: string } | undefined)?.id === (b as { id?: string } | undefined)?.id)
+
+function changeParts(doc: StudioDocument, changes: readonly PartChange[]): { doc: StudioDocument; done: PartChange[] } {
+  let sections = doc.sections
+  const done: PartChange[] = []
+  for (const change of changes) {
+    const { id, key, from, to } = change
+    const part = sections.find((one) => one.id === id)
+    if (!stands(key, key === null ? part : part?.[key], from) || (key !== null && !part)) continue
+    if (key === null) sections = to === undefined ? sections.filter((one) => one !== part) : [...sections, to as Section]
+    else {
+      const { [key]: _was, ...rest } = part as unknown as Record<string, unknown>
+      const next = (to === undefined ? rest : { ...rest, [key]: to }) as unknown as Section
+      sections = sections.map((one) => (one === part ? next : one))
+    }
+    done.push(change)
+  }
+  return { doc: sections === doc.sections ? doc : { ...doc, sections }, done }
 }
 
 /** The change made, as far as the page still is what it was made for; `done` is what was. */
 export function changePage<T extends object>(held: T, change: PageChange): { held: T; done: PageChange; missed: number } {
-  const { held: next, done, missed } = makeChanges(held, change.texts)
+  // What a part holds on its words is put on the words it was made for, and taken off again after they are back.
+  const parts = change.parts && changeParts(held as unknown as StudioDocument, change.parts)
+  const { held: next, done, missed } = makeChanges(parts ? (parts.doc as unknown as T) : held, change.texts)
   const { stage } = change
   const moves = stage && (next as { episodeStage?: string }).episodeStage === stage.from
   const { episodeStage: _was, ...rest } = next as { episodeStage?: string }
   return {
     held: moves ? ({ ...rest, ...(stage.to !== undefined && { episodeStage: stage.to }) } as T) : next,
-    done: { id: change.id, texts: done, ...(moves && { stage }) },
-    missed,
+    done: { id: change.id, texts: done, ...(parts && { parts: parts.done }), ...(moves && { stage }) },
+    missed: missed + (change.parts?.length ?? 0) - (parts?.done.length ?? 0),
   }
 }
 
 /** The change that takes this one back. */
-export const undone = ({ id, texts, stage }: PageChange): PageChange => ({ id, texts: theWayBack(texts), ...(stage && { stage: { from: stage.to, to: stage.from } }) })
+export const undone = ({ id, texts, parts, stage }: PageChange): PageChange => ({
+  id,
+  texts: theWayBack(texts),
+  ...(parts && { parts: parts.map(({ from, to, ...one }) => ({ ...one, from: to, to: from })).reverse() }),
+  ...(stage && { stage: { from: stage.to, to: stage.from } }),
+})

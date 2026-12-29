@@ -108,6 +108,8 @@ export interface ProjectDocumentsNode {
   /** The list stays closed when one of its documents opens, and its row is then the current one: a
    *  month of posts is read in the Calendar, and thirty rows would push the rest of the tree away. */
   shut?: true
+  /** Its documents stand by their day, the last first, and each is named by it: "17 Dec · Bar Nour". */
+  byDay?: true
 }
 
 /**

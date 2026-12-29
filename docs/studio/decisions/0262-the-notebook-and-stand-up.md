@@ -63,6 +63,33 @@ A set is a page of its own whose rows are sections, each standing for a joke by 
 - An older copy of the studio does not know the type: on one device it opens a set as a page of empty sections and keeps the rows. A shared project and a file answer it as they do for a take on a line.
 - Find in project finds a joke by its name, its words and the endings that are not told; those are found and not replaced, and opening one goes to its line. The materials a note names come with it when it turns into a joke.
 
+### A gig (SU-3)
+
+A gig is a night: a page of its own whose title is the place and whose `day` is the day. Each row is a section standing for a joke, as a set's is, and it keeps what a set does not: the name the joke had, the take told of each line that has several (`tells:<line>`, with its words), how it went (`outcome`), and in its body what came out new, a line at a time (`packages/core/src/nights.ts`). So it is a record. A mark is hers: nothing adds them up, sorts by them or colours one as better.
+
+A set says where and when it is told next (`place`, `day`). Done, at the end of On stage, makes the gig of the set as it stood, and clears both. File › New gig makes one with no stage and no set; choosing its set brings the jokes.
+
+| What happens | What the gig does |
+|---|---|
+| The joke is renamed, changed, or another take is told after | It keeps the name and the take of that night, with the words the take had. |
+| The joke is cut or deleted for good, or the take told is deleted | The same. The row says In Cuts or Deleted joke, and a new line under it can only be a joke of its own. |
+| The set is changed or deleted after | Nothing. The gig has the name the set had. |
+| Another set is chosen for the gig | Its jokes come in its order; a row with a mark or words stays, the others go. |
+| A joke was told that was not in the set, or one was dropped | Add joke, Remove from the gig, or Not told. |
+| Two gigs on one night | Two pages, the later made one first. |
+| The same club is written two ways | Two are one place where Find would read them as the same (letters large or small, Arabic vowel marks and forms of alef). Any other difference is another place until she says Same place as…, which changes the name on every gig and set there, with one Undo. |
+| It is past midnight | The gig is of the day its first joke was told on, or of the day the set gave it, up to six in the morning. |
+| The battery dies halfway | A phone keeps each mark as it is pressed, and opens at the same joke for three hours. |
+| Two people mark one joke at once | The later mark stands. Rows and words of both are kept. |
+| A new line is added to the joke, kept as a take or made a joke | It says which, and leads there. Undo takes it back, unless the joke's words were changed since. |
+| The project is copied | The copy's gigs are of the copy's jokes. |
+
+- **What a room has heard** is read from its gigs up to today, and stored nowhere: every joke on them but those marked Not told. A gig with no marks counts as told. A gig still to come does not.
+- **Published** is a day on the joke (`publishedOn`), said on its row in every set. The film and the Notebook know a day only of a whole page, and a clip of one joke is no page here, so it is the joke's own; a note that was out brings its day when it turns into a joke.
+- On a phone the page is dark between six in the evening and six in the morning while the gig is under three hours old, whatever the theme, and the keyboard comes only with the pencil.
+- Protocol 9 stands: an older copy of the studio keeps the new properties and does not show them. A file with a gig or a Published day in it says format 4, since an older reader leaves out of a section what it does not know: the marks and the words a deleted take had.
+- Takes of a whole joke (ADR 0140) are not on a gig, which has the takes of its lines.
+
 ## Units
 
 | Unit | What a writer has when it lands | State |
@@ -74,7 +101,7 @@ A set is a page of its own whose rows are sections, each standing for a joke by 
 | NB-5 | Points, and a batch on the teleprompter | landed 2026-12-28 |
 | SU-1 | Jokes, with takes on a line | landed 2026-12-28 |
 | SU-2 | Sets and On stage | landed 2026-12-28 |
-| SU-3 | Gigs | planned |
+| SU-3 | Gigs | landed 2026-12-29 |
 | SU-4 | A joke in two languages | planned |
 
 NB-1 and NB-2 reach writers together: a note that can become nothing is a notes app.

@@ -1,0 +1,360 @@
+/*
+ * A gig (ADR 0262 SU-3; drawings 08 and 09): its page at the desk and on a phone. Warraq tokens and logical
+ * properties only.
+ */
+
+/* ---- The page ------------------------------------------------------------------------------- */
+.gg-head,
+.gg-rows {
+  max-inline-size: 45rem;
+  margin-inline: auto;
+}
+.gg-place {
+  inline-size: 100%;
+  min-inline-size: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--w-radius-control);
+  background: none;
+  color: var(--w-ink-primary);
+}
+.gg-place::placeholder {
+  color: var(--w-ink-secondary);
+}
+.gg-place:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
+}
+.gg-facts {
+  margin: var(--w-space-1) 0 0;
+}
+.gg-night {
+  margin-block-start: var(--w-space-2);
+}
+.gg-head > .is-right {
+  text-align: right;
+}
+.gg-night__write {
+  padding: 0;
+  min-block-size: var(--w-space-6);
+  border: 0;
+  border-radius: var(--w-radius-control);
+  background: none;
+  font-family: var(--w-font-ui);
+  font-size: var(--w-text-body-sm);
+  color: var(--w-ink-secondary);
+  cursor: pointer;
+}
+.gg-night__write:hover {
+  color: var(--w-ink-primary);
+}
+.gg-rows {
+  margin-block: var(--w-space-4) 0;
+  padding: 0;
+  list-style: none;
+  border-block-start: 1px solid var(--w-line-strong);
+}
+.gg-row {
+  padding: var(--w-space-4) var(--w-space-1);
+  border-block-end: 1px solid var(--w-line-hairline);
+}
+.gg-row.is-selected {
+  background-color: var(--w-surface-sunken);
+}
+.gg-top {
+  display: flex;
+  align-items: center;
+  gap: var(--w-space-2);
+}
+.gg-name {
+  flex: 1;
+  min-inline-size: 0;
+  margin: 0;
+  font-family: var(--w-font-reading);
+  overflow-wrap: anywhere;
+}
+.gg-name .ep-open {
+  white-space: normal;
+}
+.gg-none {
+  max-inline-size: 45rem;
+  margin: var(--w-space-6) auto;
+}
+.gg-write {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--w-space-8);
+  block-size: var(--w-space-8);
+  padding: 0;
+  border: 0;
+  border-radius: var(--w-radius-control);
+  background: none;
+  color: var(--w-ink-secondary);
+  cursor: pointer;
+}
+.gg-write:hover {
+  color: var(--w-ink-primary);
+}
+.gg-write:focus-visible,
+.gg-night__write:focus-visible,
+.gg-line__words:focus-visible,
+button.gg-went:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 1px;
+}
+
+/* How it went: three beside each other, the chosen one filled. No colour says that one is better. */
+.gg-marks {
+  flex: none;
+  display: inline-flex;
+  direction: ltr;
+  border: 1px solid var(--w-line-control);
+  border-radius: var(--w-radius-control);
+  overflow: hidden;
+}
+.gg-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--w-space-2) var(--w-space-3);
+  font-family: var(--w-font-ui);
+  font-size: var(--w-text-meta);
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--w-ink-secondary);
+  cursor: pointer;
+}
+.gg-mark + .gg-mark {
+  border-inline-start: 1px solid var(--w-line-control);
+}
+.gg-mark:hover {
+  color: var(--w-ink-primary);
+}
+.gg-mark.is-active {
+  background-color: var(--w-ink-primary);
+  font-weight: var(--w-weight-semibold);
+  color: var(--w-surface-page);
+}
+.gg-mark:has(:focus-visible) {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: -2px;
+}
+.gg-mark.is-active:has(:focus-visible) {
+  outline-color: var(--w-surface-page);
+  outline-offset: -4px;
+}
+
+/* What came out new. */
+.gg-lines {
+  margin: var(--w-space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.gg-line {
+  padding-block: var(--w-space-1);
+}
+.gg-line__words {
+  max-inline-size: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: var(--w-font-reading);
+  font-size: var(--w-text-subtitle);
+  line-height: var(--w-leading-subtitle);
+  text-align: start;
+  overflow-wrap: anywhere;
+  color: var(--w-ink-primary);
+  cursor: pointer;
+}
+.gg-line__words:hover,
+.gg-line__words[aria-expanded='true'] {
+  background-color: var(--w-accent-nile-tint);
+  text-decoration: underline;
+  text-decoration-color: var(--w-accent-nile);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+}
+.gg-went {
+  display: block;
+  min-block-size: var(--w-space-6);
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: start;
+}
+button.gg-went {
+  cursor: pointer;
+}
+button.gg-went:hover {
+  color: var(--w-ink-primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.gg-writing {
+  display: block;
+  box-sizing: border-box;
+  inline-size: 100%;
+  margin-block-start: var(--w-space-2);
+  padding: var(--w-space-2);
+  border: 1px solid var(--w-line-control);
+  border-radius: var(--w-radius-control);
+  background-color: var(--w-surface-card);
+  font-family: var(--w-font-reading);
+  font-size: var(--w-text-subtitle);
+  line-height: var(--w-leading-subtitle);
+  color: var(--w-ink-primary);
+  resize: none;
+  overflow: hidden;
+  unicode-bidi: plaintext;
+  text-align: start;
+}
+.gg-writing:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 0;
+}
+
+/* ---- Beside it ------------------------------------------------------------------------------ */
+.gg-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--w-space-2);
+  margin-block-start: var(--w-space-3);
+}
+.gg-phone-acts {
+  padding-inline: var(--w-gutter-phone);
+}
+.gg-off {
+  margin: 0;
+}
+.gg-select {
+  flex: 1;
+  min-inline-size: 0;
+  text-overflow: ellipsis;
+}
+
+/* ---- With a finger -------------------------------------------------------------------------- */
+@media (pointer: coarse) {
+  .gg-write {
+    inline-size: var(--w-touch-target);
+    block-size: var(--w-touch-target);
+  }
+  .gg-mark {
+    min-block-size: var(--w-touch-target);
+  }
+  .gg-line__words,
+  .gg-went,
+  .gg-night__write {
+    min-block-size: var(--w-touch-target);
+  }
+}
+
+/* ---- On a phone ----------------------------------------------------------------------------- */
+.gg-phone {
+  min-block-size: 100dvh;
+  padding-block-end: calc(var(--w-space-8) + env(safe-area-inset-bottom));
+  background-color: var(--w-surface-page);
+  color: var(--w-ink-primary);
+}
+.gg-phone .gg-rows {
+  margin-block-start: 0;
+  border-block-start: 0;
+}
+.gg-phone .gg-row {
+  padding: var(--w-space-2) var(--w-gutter-phone) var(--w-space-4);
+}
+.gg-phone .gg-name {
+  font-family: var(--w-font-ui);
+  font-size: var(--w-text-subtitle);
+  font-weight: var(--w-weight-regular);
+}
+.gg-phone .gg-marks {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--w-space-2);
+  border: 0;
+  border-radius: 0;
+  overflow: visible;
+}
+.gg-phone .gg-mark {
+  min-block-size: 52px;
+  padding-inline: var(--w-space-1);
+  border: 0;
+  border-radius: var(--w-radius-card);
+  background-color: var(--w-surface-sunken);
+  font-size: var(--w-text-body-sm);
+}
+[data-theme='ink'] .gg-phone .gg-mark {
+  background-color: var(--w-surface-card);
+}
+.gg-phone .gg-mark.is-active,
+[data-theme='ink'] .gg-phone .gg-mark.is-active {
+  background-color: var(--w-ink-primary);
+}
+.gg-phone .gg-line__words,
+.gg-phone .gg-writing {
+  font-size: var(--w-text-body);
+  line-height: var(--w-leading-body);
+}
+.gg-phone .gg-line {
+  padding-inline-start: var(--w-space-3);
+  border-inline-start: 2px solid var(--w-accent-nile);
+}
+.gg-phone .gg-night {
+  padding: var(--w-space-3) var(--w-gutter-phone);
+}
+.gg-phone .gg-night:empty {
+  display: none;
+}
+.gg-place-field {
+  flex: 1 1 60%;
+  min-inline-size: 0;
+  min-block-size: 40px;
+  padding-inline: var(--w-space-1);
+  border: 0;
+  border-radius: var(--w-radius-control);
+  background: none;
+  font-family: var(--w-font-ui);
+  font-size: var(--w-text-body);
+  text-align: right;
+  color: var(--w-ink-primary);
+}
+.gg-place-field:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 1px;
+}
+
+/* ---- As it was ------------------------------------------------------------------------------ */
+.gg-version__rows {
+  margin: var(--w-space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.gg-version__rows > li {
+  padding-block: var(--w-space-2);
+  border-block-start: 1px solid var(--w-line-hairline);
+}
+.gg-version__name {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--w-space-3);
+  margin: 0;
+  font-weight: var(--w-weight-semibold);
+}
+/* The name on the side its own words are read from, by what was written under it. */
+.gg-version__name.is-right > :first-child {
+  flex: 1;
+  text-align: right;
+}
+
+/* ---- press states (ADR 0146; census: app/pressStates.test.ts) ----------- */
+.gg-write:active,
+.gg-night__write:active,
+.gg-line__words:active,
+button.gg-went:active {
+  background-color: var(--w-press-surface);
+}
+.gg-mark:active {
+  transform: translateY(var(--w-press-shift));
+}

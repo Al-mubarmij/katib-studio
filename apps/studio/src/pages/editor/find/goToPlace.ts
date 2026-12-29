@@ -28,7 +28,8 @@ export function goToPlace(acts: TypeActs, { pageId, text, start, found }: Place,
   if (at === undefined) return
   // A page the Format draws itself is told which of its own it is.
   if (page && formatFor(page.formatId).ownPage && kind !== 'title') {
-    placeFound(pageId, sectionId ? null : (path[1] as { id: string }).id)
+    const row = page.sections.find(({ id, standsFor }) => id === sectionId && standsFor !== undefined)
+    placeFound(pageId, sectionId ? (row?.id ?? null) : (path[1] as { id: string }).id)
     return acts.goToSection(pageId, at)
   }
   if (kind === 'words') return acts.goToSection(pageId, at, { start, end: start + found.length })

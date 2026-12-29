@@ -35,10 +35,24 @@ export interface LineTake {
   at: string
 }
 
-export type PinKey = `need:${string}` | `asked:${string}` | `line:${string}`
-export const isPinKey = (key: string): key is PinKey => /^(need|asked|line):/.test(key)
+/** The take of a line that was told one night, with the words it had then: a property of its row by the
+ *  line's id (`tells:<id>`, `nights.ts`). */
+export interface ToldTake {
+  take: string
+  words: string
+}
+/** What became of a line written after a night: added to the part, kept as a take of one of its lines, or a
+ *  part of its own; and which part that is. */
+export interface WentLine extends Pin {
+  to: 'part' | 'take' | 'new'
+  part: string
+}
+
+export type PinKey = `need:${string}` | `asked:${string}` | `line:${string}` | `went:${string}`
+export const isPinKey = (key: string): key is PinKey => /^(need|asked|line|went):/.test(key)
 export const isCallKey = (key: string): key is `calls:${string}` => key.startsWith('calls:')
 export const isTakeKey = (key: string): key is `take:${string}` => key.startsWith('take:')
+export const isToldKey = (key: string): key is `tells:${string}` => key.startsWith('tells:')
 export const isLine = (pin: Pin): pin is KeptLine => typeof (pin as KeptLine).told === 'string'
 
 /** Does a stored value hold a place in the words? Nothing else is read of a damaged one. */

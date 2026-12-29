@@ -57,7 +57,7 @@ import { type Project } from './project'
 import { type DocTakes } from './takes'
 import { type DocumentVersion } from './version'
 import { type Lineage } from './lineage'
-import { isCallKey, isPinKey, isTakeKey } from './pins'
+import { isCallKey, isPinKey, isTakeKey, isToldKey } from './pins'
 import { type FindingDismissal } from './findingDismissals'
 import { durableTextRangeIntegrity } from './textRange'
 import { readTextMarks } from './textMarks'
@@ -894,7 +894,10 @@ function parseSection(value: unknown, path: string): Section {
   // questions (ADR 0238), the same way (`sourceNeedsOf`, `usesIn`), and its lines with their takes
   // (ADR 0262, `linesIn`); the parts it calls back to, and the one it stands for in a set (`lineUp.ts`).
   if (typeof value.standsFor === 'string') section.standsFor = value.standsFor
-  for (const [key, pin] of Object.entries(value)) if (isPinKey(key) || isTakeKey(key) || isCallKey(key)) Object.assign(section, { [key]: pin })
+  // How a part went one night, and the day it was published (`nights.ts`).
+  if (value.outcome !== undefined) section.outcome = value.outcome as Section['outcome']
+  if (typeof value.publishedOn === 'string') section.publishedOn = value.publishedOn
+  for (const [key, pin] of Object.entries(value)) if (isPinKey(key) || isTakeKey(key) || isCallKey(key) || isToldKey(key)) Object.assign(section, { [key]: pin })
   return section
 }
 
@@ -1300,10 +1303,11 @@ function parseVersionSnapshot(value: unknown, path: string, expectedDocumentId: 
   if (sequenceStep) snapshot.sequenceStep = sequenceStep
   // An episode's place in its show and a post's in its month, as written: `episodes.ts` and
   // `posts.ts` read past a damaged value.
-  for (const field of ['episodeStage', 'season', 'episodeNumber', 'episodeType', 'day', 'hour', 'makes', 'pinned', 'creator', 'picture'] as const) {
+  for (const field of ['episodeStage', 'season', 'episodeNumber', 'episodeType', 'day', 'hour', 'makes', 'pinned', 'creator', 'picture', 'place'] as const) {
     if (['string', 'number', 'boolean'].includes(typeof value[field])) Object.assign(snapshot, { [field]: value[field] })
   }
   if (typeof value.fromIdea === 'string') snapshot.fromIdea = value.fromIdea
+  if (isPlainObject(value.toldFrom) && typeof value.toldFrom.id === 'string' && typeof value.toldFrom.title === 'string') snapshot.toldFrom = { id: value.toldFrom.id, title: value.toldFrom.title }
   if (typeof value.publishedAt === 'string') snapshot.publishedAt = value.publishedAt
   // Who is on it, the same way (`guestIdsOf`).
   if (Array.isArray(value.guestIds)) snapshot.guestIds = value.guestIds as string[]
@@ -2107,7 +2111,7 @@ function parseVersions(value: unknown, documentIds: ReadonlySet<string>, elsewhe
 /**
  * Parse + VALIDATE `.ktb` v1 file text into a `KtbBundle`. Throws `KtbFormatError`
  * on: text that is not JSON; a top level that is not an object; a
- * `ktbFormatVersion` that is missing or is none of `1`, `2` and `3` (the forward-compat gate —
+ * `ktbFormatVersion` that is missing or is none of `1` to `4` (the forward-compat gate —
  * an unknown FUTURE version is rejected, never silently accepted); a missing
  * `project` or `documents`. The optional arrays are tolerant: an absent
  * `materials` defaults to `[]`, an absent `versions` to `{}`, and an absent
@@ -2136,7 +2140,7 @@ export function parseKtb(text: string): KtbBundle {
     throw new KtbFormatError('Not a valid .ktb file: expected a JSON object at the top level.')
   }
   const format = raw.ktbFormatVersion
-  if (format !== 1 && format !== 2 && format !== KTB_FORMAT_VERSION) {
+  if (format !== 1 && format !== 2 && format !== 3 && format !== KTB_FORMAT_VERSION) {
     throw new KtbFormatError(
       `Unsupported .ktb format version: this build reads up to version ${KTB_FORMAT_VERSION}, ` +
         `but the file says ${JSON.stringify(raw.ktbFormatVersion)}.`,

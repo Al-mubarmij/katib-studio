@@ -33,6 +33,7 @@ import { soundLength } from '@/shared/soundLength'
 import { type DocumentMaterialUsage, type Section } from '@katib/core'
 import { SHORTS_DELIVERABLE_ID, deliverableListNodes, type ProjectDocumentsNode, type ProjectRootNodeId, type ProjectType } from '@katib/packs'
 import { type Cut } from '@/shared/persistence/cutsStore'
+import { dayShort } from '@/shared/when'
 
 /** What clicking a row does. `branch` rows only expand; they are not a destination. */
 export type TreeAction =
@@ -255,6 +256,8 @@ export interface TreeDocument {
   formatLabel: string
   /** Its Format, for a type whose rows each hold their own (`ProjectDocumentsNode`). */
   formatId?: string
+  /** Its day (`posts.ts`), where it has one. */
+  day?: string | undefined
   /**
    * Where this one stands in the job, in the caller's own words (ADR 0231), or absent —
    * which is what a job with nothing to choose between says, and what every project made
@@ -380,7 +383,17 @@ const rootNodeId = (node: string): string => `node:${node}`
 const pageOf = (node: ProjectDocumentsNode, held: readonly TreeDocument[]): TreeDocument | undefined =>
   node.page && held.length === 1 ? held[0] : undefined
 const heldBy = (node: ProjectDocumentsNode, documents: readonly TreeDocument[]): TreeDocument[] =>
-  documents.filter((doc) => node.formatIds.includes(doc.formatId ?? ''))
+  inTheirOrder(node, documents.filter((doc) => node.formatIds.includes(doc.formatId ?? '')))
+
+/** Documents that stand by their day (`ProjectDocumentsNode.byDay`): the last first, one with no day yet
+ *  before them, and each named by its day and then by its own name. Two of one day are the later made first. */
+const inTheirOrder = (node: ProjectDocumentsNode, documents: TreeDocument[]): TreeDocument[] =>
+  node.byDay
+    ? documents
+        .reverse()
+        .sort((a, b) => ((a.day ?? '~') < (b.day ?? '~') ? 1 : (a.day ?? '~') > (b.day ?? '~') ? -1 : 0))
+        .map((doc) => ({ ...doc, title: [doc.day && dayShort(doc.day), doc.title.trim()].filter(Boolean).join(' · ') }))
+    : documents
 
 /** A type's own rows of documents, in its order, each with the documents it holds. */
 export const documentsNodes = (type: ProjectType): ProjectDocumentsNode[] =>

@@ -3,6 +3,7 @@
  * one page with a section to a joke, written as it is said.
  *
  * A Set is a page of its own, whose rows stand for jokes on that page (`core/lineUp.ts`), as many as she has nights.
+ * A Gig is one of those nights: the place, the day and how each joke went (`core/nights.ts`).
  *
  * WHAT IT DECLARES, and why a comic wants it: the Teleprompter, where she says the jokes aloud and her own
  * read of each is kept; the Outline, to go down a hundred of them; Takes of a whole joke, for one written
@@ -58,6 +59,16 @@ export const SET_FORMAT: Format = {
   methodTags: [],
 }
 
+/** One night: the jokes as they were told, a mark on each and what came out new. Its title is the place. */
+export const GIG_FORMAT: Format = {
+  ...SET_FORMAT,
+  id: 'format.gig',
+  label: 'Gig',
+  word: 'gig',
+  ownPage: 'gig',
+  ownWords: 'About the night',
+}
+
 export const STAND_UP_PROJECT_TYPE: ProjectType = {
   id: 'project.stand-up',
   partsId: 'jokes',
@@ -66,13 +77,13 @@ export const STAND_UP_PROJECT_TYPE: ProjectType = {
   documents: [{ title: 'Jokes', formatId: JOKES_FORMAT.id, landing: true }],
   singleDocumentFormatIds: [JOKES_FORMAT.id],
   standaloneFormatIds: [JOKES_FORMAT.id],
-  rootNodes: [{ id: 'sets', label: 'Sets', formatIds: [SET_FORMAT.id], empty: 'No sets yet.' }, { id: 'jokes', label: 'Jokes', formatIds: [JOKES_FORMAT.id], page: 'parts', lead: true }, 'documents', 'materials'],
+  rootNodes: [{ id: 'sets', label: 'Sets', formatIds: [SET_FORMAT.id], empty: 'No sets yet.' }, { id: 'gigs', label: 'Gigs', formatIds: [GIG_FORMAT.id], empty: 'No gigs yet.', byDay: true }, { id: 'jokes', label: 'Jokes', formatIds: [JOKES_FORMAT.id], page: 'parts', lead: true }, 'documents', 'materials'],
   deliverableSetIds: [],
   handsOff: false,
 }
 
 export const TYPE_DATA: TypeData = {
   type: STAND_UP_PROJECT_TYPE,
-  formats: [JOKES_FORMAT, SET_FORMAT],
+  formats: [JOKES_FORMAT, SET_FORMAT, GIG_FORMAT],
   help: [STAND_UP_HELP],
 }

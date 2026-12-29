@@ -12,11 +12,22 @@ export const DAY_AND_TIME = { ...DAY, hour: 'numeric', minute: '2-digit' } as co
 export const DAY_AND_YEAR = { ...DAY, year: 'numeric' } as const
 export const TIME = { hour: 'numeric', minute: '2-digit' } as const
 
+/** Each form once: the browser takes longer to make one than to write two hundred days with it. */
+const forms = new Map<string, Intl.DateTimeFormat>()
 /** A moment in those parts, or whole with none named; `none` where it is no moment. */
 export function when(at: string | number | Date, parts?: Intl.DateTimeFormatOptions, none = ''): string {
   const date = new Date(at)
-  return Number.isNaN(date.getTime()) ? none : date.toLocaleString(englishLocale(), parts)
+  if (Number.isNaN(date.getTime())) return none
+  const locale = englishLocale()
+  if (!parts) return date.toLocaleString(locale)
+  const key = `${locale}${JSON.stringify(parts)}`
+  const form = forms.get(key) ?? new Intl.DateTimeFormat(locale, parts)
+  forms.set(key, form)
+  return form.format(date)
 }
+
+/** A calendar day ("2026-12-17"): "17 Dec", with its year where that is not this one. */
+export const dayShort = (day: string, now = new Date()): string => when(`${day}T00:00:00`, day.startsWith(`${now.getFullYear()}-`) ? DAY : DAY_AND_YEAR)
 
 const MINUTE = 60
 const HOUR = 60 * MINUTE

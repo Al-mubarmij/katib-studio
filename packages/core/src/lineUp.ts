@@ -7,7 +7,7 @@
  * What calls back to what is said once, on the part that calls (`calls:<id>`), and is true in every order.
  */
 import { insertSectionAt, reorderSections, type Section, type StudioDocument } from './document'
-import { isCallKey } from './pins'
+import { isCallKey, type WentLine } from './pins'
 import { countWords, runtimeMinutesForText } from './runtime'
 import { readChanged } from './rehearsal'
 import { sectionReadOf } from './sectionRead'
@@ -112,9 +112,15 @@ export function runOf(order: Pick<StudioDocument, 'sections'>, parts: readonly S
 /** A copy's rows and calls, pointed at the copy's own parts; one whose part was not copied keeps it. */
 export function standingFor(section: Section, copyOf: (id: string) => string | undefined): Section {
   const calls = callsOf(section)
-  if (typeof section.standsFor !== 'string' && calls.length === 0) return section
+  // What was added from a night's page is in the copy's own part.
+  const went = Object.keys(section).filter((key): key is `went:${string}` => key.startsWith('went:'))
+  if (typeof section.standsFor !== 'string' && calls.length === 0 && went.length === 0) return section
   const next: Record<string, unknown> = { ...section }
   if (typeof section.standsFor === 'string') next.standsFor = copyOf(section.standsFor) ?? section.standsFor
+  for (const key of went) {
+    const line: WentLine = section[key]!
+    next[key] = { ...line, part: copyOf(line.part) ?? line.part }
+  }
   for (const to of calls) {
     const own = copyOf(to)
     if (!own || own === to) continue

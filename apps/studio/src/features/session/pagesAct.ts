@@ -75,7 +75,8 @@ export async function actOnPages(changes: readonly PageChange[], door: Door, tur
       all.map(async (change) => {
         const { id } = change
         if (id === BRIEF) return door.brief(make(change))
-        const versioned = keeps && change.texts.length > 0 && !door.leftOpen(id)
+        // Words that go are kept as a version; words put after the others take none away.
+        const versioned = keeps && change.texts.some(({ places }) => places.some((edits) => edits.some(({ start, end }) => end > start))) && !door.leftOpen(id)
         const saved = await door.closed(
           id,
           make(change, (doc) => {

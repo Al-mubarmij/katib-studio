@@ -6,6 +6,7 @@
  */
 import { useEffect, useRef } from 'react'
 import { linesGone, type LineWithTakes } from '@katib/core/lineTakes'
+import type { NightOfPart } from '@katib/core/nights'
 import type { Section, StudioDocument } from '@katib/core'
 import { Bidi, cn } from '@katib/ui'
 import { infoNotice } from '@/features/session/notice'
@@ -15,6 +16,8 @@ import { ListGroup, ListRow } from '@/shared/phone/rows'
 import { useWrites } from '@/shared/projectLimit'
 import { Tooltip } from '@/shared/Tooltip'
 import { useType, type TypeRowProps } from '../typeParts'
+import { takeNights } from '../gigs/NightsCard'
+import { useNights } from '../gigs/useNights'
 import { addTake, HEADING, linesOfPart, putBack, removeTake, tell, whyNoTake } from './lines'
 import './jokes.css'
 
@@ -23,8 +26,10 @@ const NO_WORDS = 'No words'
 export function LineTakesCard({ section, push }: TypeRowProps) {
   const type = useType()
   const edits = useWrites()
+  const { of } = useNights()
   if (!section || !type) return null
   const { acts } = type
+  const nights = of.get(section.id) ?? []
   const lines = linesOfPart(section)
   if (push) {
     return lines.map((line) => (
@@ -34,6 +39,7 @@ export function LineTakesCard({ section, push }: TypeRowProps) {
             key={id}
             title={words.trim() || NO_WORDS}
             titleWraps
+            detail={takeNights(nights, id) || undefined}
             checked={told && line.onPage}
             checkAt="leading"
             writes
@@ -64,28 +70,34 @@ export function LineTakesCard({ section, push }: TypeRowProps) {
         </button>
       </div>
       {lines.map((line) => (
-        <Line key={line.id} line={line} />
+        <Line key={line.id} line={line} nights={nights} />
       ))}
     </section>
   )
 }
 
-function Line({ line }: { line: LineWithTakes }) {
+function Line({ line, nights }: { line: LineWithTakes; nights: readonly NightOfPart[] }) {
   const { acts } = useType()!
   const edits = useWrites()
   return (
     <div className="lt-group">
       {line.onPage ? null : <h4 className="w-label lt-off">Not on the page</h4>}
       <ul className="lt-list">
-        {line.takes.map(({ id, words, told }) => (
+        {line.takes.map(({ id, words, told }) => {
+          const when = takeNights(nights, id)
+          return (
           <li key={id} className="lt-take">
             <button type="button" className="lt-tell" aria-pressed={told && line.onPage} {...(line.onPage ? edits.press(() => tell(acts, line, id)) : { disabled: true })}>
               <span className="lt-tick">{told && line.onPage ? <CheckIcon size={14} /> : null}</span>
-              <Bidi className={cn(!words.trim() && 'lt-none')}>{words.trim() || NO_WORDS}</Bidi>
+              <span className="lt-said">
+                <Bidi className={cn(!words.trim() && 'lt-none')}>{words.trim() || NO_WORDS}</Bidi>
+                {when ? <span className="w-meta lt-when">{when}</span> : null}
+              </span>
             </button>
             <Delete line={line} take={id} />
           </li>
-        ))}
+          )
+        })}
       </ul>
       {line.onPage ? null : (
         <button type="button" className="ed-control" {...edits.press(() => putBack(acts, line))}>

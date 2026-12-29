@@ -22,7 +22,7 @@ const OF_A_PART = {
   title: SEEN,
   body: NEVER, marks: NEVER, paragraphDirections: NEVER, threads: NEVER, reel: NEVER, intention: NEVER, obstacle: NEVER, handoffNote: NEVER, stage: NEVER,
   read: NEVER, spoken: NEVER, plannedSeconds: NEVER, mustSay: NEVER, soundCue: NEVER, meaning: NEVER, cutRank: NEVER,
-  speaker: NEVER, from: NEVER, picture: NEVER, standsFor: NEVER, 'need:1': NEVER, 'asked:1': NEVER,
+  speaker: NEVER, from: NEVER, picture: NEVER, standsFor: NEVER, outcome: NEVER, publishedOn: NEVER, 'need:1': NEVER, 'asked:1': NEVER,
 } satisfies Partial<Record<keyof Section, Told>>
 
 const OF_AN_EPISODE = {
@@ -32,7 +32,7 @@ const OF_AN_EPISODE = {
   promises: NEVER, motifs: NEVER, keptPromises: NEVER, heldBeats: NEVER, comments: NEVER, breathMarks: NEVER, passageLinks: NEVER, markedPassages: NEVER, notes: NEVER,
   materials: NEVER, links: NEVER, projectId: NEVER, sectionLinks: NEVER, ancestry: NEVER, importRecord: NEVER, dismissedFindings: NEVER, beatSheet: NEVER, scaffoldSheets: NEVER,
   sequenceStep: NEVER, episodeStage: NEVER, season: NEVER, episodeNumber: NEVER, episodeType: NEVER, fromIdea: NEVER, guestIds: NEVER,
-  day: NEVER, hour: NEVER, makes: NEVER, pinned: NEVER, creator: NEVER, publishedAt: NEVER, piles: NEVER, counted: NEVER,
+  day: NEVER, hour: NEVER, makes: NEVER, pinned: NEVER, creator: NEVER, place: NEVER, toldFrom: NEVER, publishedAt: NEVER, piles: NEVER, counted: NEVER,
   spark: NEVER, worries: NEVER, obviousTakes: NEVER, constraints: NEVER, packaging: NEVER, deliverables: NEVER, target: NEVER, brief: NEVER, translations: NEVER, translatorNotes: NEVER, picture: NEVER,
 } satisfies Record<keyof StudioDocument, Told>
 
@@ -44,7 +44,7 @@ const OF_THE_SHOW = {
 } satisfies Record<keyof Project, Told>
 
 /** The parts' table is whole too, and the keys with a name of their own in them: all but these. */
-type Unsaid = Exclude<keyof Section, keyof typeof OF_A_PART | `need:${string}` | `asked:${string}` | `line:${string}` | `take:${string}` | `calls:${string}`>
+type Unsaid = Exclude<keyof Section, keyof typeof OF_A_PART | `need:${string}` | `asked:${string}` | `line:${string}` | `take:${string}` | `calls:${string}` | `tells:${string}` | `went:${string}`>
 const everyPartFieldIsNamed: [Unsaid] extends [never] ? true : Unsaid = true
 
 const words = (table: Record<string, Told>, of: string) => Object.fromEntries(Object.entries(table).flatMap(([field, told]) => (told === NEVER ? [[field, `secret-${of}-${field}`]] : [])))

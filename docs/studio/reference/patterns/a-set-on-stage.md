@@ -30,7 +30,8 @@ _A pattern record (ADR 0237), written from `TEMPLATE.md` for Stand-up (ADR 0262 
 1. The comic opens On stage before she goes on. The first joke's name is largest and the clock is at nothing.
 2. She taps as she begins. The clock starts, and the second name is the largest.
 3. She taps as she begins each one. The names move up, and the next one is always in the same look.
-4. She closes it, or the phone does. Opened again that night it is at the same joke, and the clock has gone on.
+4. After the last joke Next is Done. It makes the gig and opens it ([a-gig-and-what-came-of-it](a-gig-and-what-came-of-it.md)).
+5. She closes it before that, or the phone does. Opened again that night it is at the same joke, and the clock has gone on.
 
 ## Sizes, states and gestures
 
@@ -48,4 +49,5 @@ _A pattern record (ADR 0237), written from `TEMPLATE.md` for Stand-up (ADR 0262 
 | 1 | [On stage]: [set] | The screen's name for whoever cannot see it. | ADR 0046 |
 | 7 | Start | Before the first joke, when the press starts the clock too. | ADR 0262 SU-2 |
 | — | Start again | Offered when it opens in the middle, for a second show on one night. | ADR 0262 SU-2 |
+| 7 | Done | After the last joke, in Next's place: the gig of that night opens, and Close leads there too. | ADR 0262 SU-3 |
 | 8 | Print list | The list and not the page. | ADR 0262 SU-2 |

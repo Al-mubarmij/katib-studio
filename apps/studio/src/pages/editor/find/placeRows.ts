@@ -36,6 +36,7 @@ const CALLED: Partial<Record<TextKind, string>> = {
   take: 'Another take',
   comment: 'Comment',
   pile: 'Pile',
+  place: 'Next gig',
   example: 'Example',
 }
 
@@ -130,7 +131,8 @@ function ofPart(place: Place, page: StudioDocument, known: Known): PlaceRow {
   const { where, ...rest } = whereIn(place, page, known)
   const format = formatFor(page.formatId)
   const section = page.sections.find(({ id }) => id === place.text.sectionId)
-  const name = format.ownPage && place.text.kind === 'words' ? 'Your sentence' : section ? (rowOfPlace(place, page.sections, format) ? partTitle(section, page.sections, format) : partName(section, page)) : ''
+  const name = section?.standsFor !== undefined ? section.title.trim() || 'Untitled joke'
+    : format.ownPage && place.text.kind === 'words' ? (format.ownWords ?? 'Your sentence') : section ? (rowOfPlace(place, page.sections, format) ? partTitle(section, page.sections, format) : partName(section, page)) : ''
   // A part's own words need no more than its name; another text of it says what it is.
   return { place, name: name || where, facts: name && place.text.kind !== 'words' ? [where] : [], ...rest, where: place.restsOn === undefined ? '' : where, can: canTick(place) }
 }

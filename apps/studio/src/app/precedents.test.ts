@@ -492,6 +492,13 @@ const FROM_PATTERN: readonly string[] = [
   'pages/editor/sets/SetSidebar.tsx',
   'pages/editor/sets/OnStage.tsx',
   'pages/editor/jokes/CallsCard.tsx',
+  // A gig (SU-3, ADR 0262), from `a-gig-and-what-came-of-it.md`.
+  'pages/editor/gigs/GigView.tsx',
+  'pages/editor/gigs/PhoneGig.tsx',
+  'pages/editor/gigs/NewLines.tsx',
+  'pages/editor/gigs/NightsCard.tsx',
+  'pages/editor/gigs/SamePlace.tsx',
+  'pages/editor/sets/NextGig.tsx',
   // Find in project (C10-6, ADR 0258), from `words-found-across-the-project.md` (Scrivener's Project
   // Search, Visual Studio Code's replace across files): the desk's list, a phone's screen and its sheet.
   'pages/editor/find/FindView.tsx',

@@ -332,6 +332,10 @@
       "!dist/assets/jokeActs-*.js",
       "!dist/assets/lineTakes-*.js",
       "!dist/assets/setParts-*.js",
+      "!dist/assets/gigParts-*.js",
+      "!dist/assets/PhoneGig-*.js",
+      "!dist/assets/NightsCard-*.js",
+      "!dist/assets/nights-*.js",
       "!dist/assets/lineUp-*.js",
       "!dist/assets/LineByLine-*.js",
       "!dist/assets/rowGrid-*.js",
@@ -716,7 +720,7 @@
   {
     "name": "Shared project chunk (gzip, on demand)",
     "path": "dist/assets/sharedManuscript-*.js",
-    "limit": "26.65 kB",
+    "limit": "26.7 kB",
     "gzip": true
   },
   {
@@ -1764,8 +1768,9 @@
       "!dist/assets/choosing-*.css",
       "!dist/assets/DeskCalendar-*.css",
       "!dist/assets/PhoneNoteDays-*.css",
-      "!dist/assets/jokeActs-*.css",
+      "!dist/assets/NightsCard-*.css",
       "!dist/assets/setParts-*.css",
+      "!dist/assets/PhoneGig-*.css",
       "!dist/assets/LineByLine-*.css",
       "!dist/assets/rowGrid-*.css",
       "!dist/assets/MaterialTable-*.css",
@@ -2184,7 +2189,7 @@
   {
     "name": "The pages of a project held together chunk (gzip, on demand)",
     "path": "dist/assets/heldPages-*.js",
-    "limit": "930 B",
+    "limit": "960 B",
     "gzip": true
   },
   {
@@ -2214,7 +2219,7 @@
   {
     "name": "Where each type's parts are chunk (gzip, on demand)",
     "path": "dist/assets/partsOfTypes-*.js",
-    "limit": "2.5 kB",
+    "limit": "2.65 kB",
     "gzip": true
   },
   {
@@ -2493,7 +2498,7 @@
   {
     "name": "Find in project chunk (gzip, on demand)",
     "path": "dist/assets/findParts-*.js",
-    "limit": "9.8 kB",
+    "limit": "9.85 kB",
     "gzip": true
   },
   {
@@ -2505,7 +2510,7 @@
   {
     "name": "Every place a word stands, and a number with its noun chunk (gzip, on demand)",
     "path": "dist/assets/projectPlaces-*.js",
-    "limit": "6.85 kB",
+    "limit": "7.2 kB",
     "gzip": true
   },
   {
@@ -2589,19 +2594,19 @@
   {
     "name": "The parts of a page of jokes chunk (gzip, on demand)",
     "path": "dist/assets/jokesParts-*.js",
-    "limit": "2.55 kB",
+    "limit": "2.9 kB",
     "gzip": true
   },
   {
     "name": "A note put into a project as a part of a page chunk (gzip, on demand)",
     "path": "dist/assets/noteToPart-*.js",
-    "limit": "1.1 kB",
+    "limit": "1.65 kB",
     "gzip": true
   },
   {
     "name": "Stand-up's records and its Help chunk (gzip, on demand)",
     "path": "dist/assets/standUp-*.js",
-    "limit": "1.65 kB",
+    "limit": "2.1 kB",
     "gzip": true
   },
   {
@@ -2612,8 +2617,8 @@
   },
   {
     "name": "What a page of jokes and a set both do, styles (gzip, on demand)",
-    "path": "dist/assets/jokeActs-*.css",
-    "limit": "900 B",
+    "path": "dist/assets/NightsCard-*.css",
+    "limit": "1.05 kB",
     "gzip": true
   },
   {
@@ -2625,7 +2630,7 @@
   {
     "name": "The parts of a set chunk (gzip, on demand)",
     "path": "dist/assets/setParts-*.js",
-    "limit": "7.9 kB",
+    "limit": "8.65 kB",
     "gzip": true
   },
   {
@@ -2635,15 +2640,45 @@
     "gzip": true
   },
   {
+    "name": "The parts of a gig chunk (gzip, on demand)",
+    "path": "dist/assets/gigParts-*.js",
+    "limit": "2.55 kB",
+    "gzip": true
+  },
+  {
+    "name": "What a gig and a set both draw chunk (gzip, on demand)",
+    "path": "dist/assets/PhoneGig-*.js",
+    "limit": "5.95 kB",
+    "gzip": true
+  },
+  {
+    "name": "What a gig and a set both draw, styles (gzip, on demand)",
+    "path": "dist/assets/PhoneGig-*.css",
+    "limit": "1.8 kB",
+    "gzip": true
+  },
+  {
+    "name": "Where a joke has been chunk (gzip, on demand)",
+    "path": "dist/assets/NightsCard-*.js",
+    "limit": "1.85 kB",
+    "gzip": true
+  },
+  {
+    "name": "The record of a night chunk (gzip, on demand)",
+    "path": "dist/assets/nights-*.js",
+    "limit": "2.25 kB",
+    "gzip": true
+  },
+  {
     "name": "An order of parts and its times chunk (gzip, on demand)",
     "path": "dist/assets/lineUp-*.js",
-    "limit": "1.05 kB",
+    "limit": "1.1 kB",
     "gzip": true
   },
   {
     "name": "One line or one name at a time chunk (gzip, on demand)",
     "path": "dist/assets/LineByLine-*.js",
-    "limit": "1.35 kB",
+    "limit": "1.4 kB",
     "gzip": true
   },
   {

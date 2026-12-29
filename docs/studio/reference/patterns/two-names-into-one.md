@@ -58,3 +58,6 @@ _A pattern record (ADR 0237), written from `TEMPLATE.md` for unit VD-3 of ADR 02
 | 2 | Merged into “[name]”. | The notice after Merge on a phone, whose record has no Undo in its bar. | ADR 0247; ADR 0257 |
 | 4 | Split “[spelling]” out of “[name]”. | The notice after a split on a phone. | ADR 0247; ADR 0257 |
 | 2 | Undo | The act in those two notices, as in the notice after a removal. | `notices-that-pass.md` |
+| 2 | Same place as… | On a gig (ADR 0262 SU-3): two names of one room. The menu has the other places played; every gig there, and every set to be told there, takes the name chosen. | ADR 0262 SU-3 |
+| 2 | “[name]” is now “[name]”. | The notice after it. | ADR 0262 SU-3 |
+| 2 | Sorry, that could not be changed. | The device would not keep it; both names are as they were. | [notices-that-pass](notices-that-pass.md) |

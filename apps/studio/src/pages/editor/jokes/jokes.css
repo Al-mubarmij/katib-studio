@@ -138,6 +138,13 @@
   line-height: var(--w-leading-body-sm);
   overflow-wrap: anywhere;
 }
+.lt-said {
+  flex: 1;
+  min-inline-size: 0;
+}
+.lt-when {
+  display: block;
+}
 .lt-tick {
   flex: none;
   inline-size: 14px;
@@ -169,4 +176,15 @@
   inline-size: 44px;
   block-size: 44px;
   margin: 0;
+}
+
+/* ---- A list of jokes to add ------------------------------------------------------------------ */
+.st-none {
+  padding: var(--w-space-3);
+}
+.st-find {
+  min-block-size: var(--w-touch-target);
+}
+.st-find .nb-side__field {
+  font-size: var(--w-text-body);
 }

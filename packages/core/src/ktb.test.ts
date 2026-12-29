@@ -126,7 +126,7 @@ function makeBundle(): KtbBundle {
 
 describe('constants', () => {
   it('exposes the newest format version, mime, and extension', () => {
-    expect(KTB_FORMAT_VERSION).toBe(3)
+    expect(KTB_FORMAT_VERSION).toBe(4)
     expect(KTB_MIME).toBe('application/vnd.katib.project+json')
     expect(KTB_EXTENSION).toBe('.ktb')
   })
@@ -465,8 +465,8 @@ describe('parseKtb validation', () => {
   })
 
   it('throws KtbFormatError on an unknown future version (does not silently accept)', () => {
-    const text = JSON.stringify({ ktbFormatVersion: 4, project: {}, documents: [] })
-    expect(() => parseKtb(text)).toThrow(/reads up to version 3, but the file says 4/)
+    const text = JSON.stringify({ ktbFormatVersion: 5, project: {}, documents: [] })
+    expect(() => parseKtb(text)).toThrow(/reads up to version 4, but the file says 5/)
   })
 
   it('throws KtbFormatError when the project is missing', () => {
@@ -1560,6 +1560,7 @@ describe('a project file carries every field there is', () => {
     marks: [{ kind: 'bold', start: 0, end: 7 }], paragraphDirections: [{ start: 0, end: body.length, dir: 'rtl' }],
     read: { seconds: 4, words: 4, on: '2026-12-26', mark: 1 }, spoken: 'free', plannedSeconds: 30, mustSay: 'ships across Jordan', soundCue: 'Theme', cutRank: 2, offSheet: true,
     meaning: 'We roast after you order.', speaker: 'هالة', from: '2027-03-14', picture: 'm1', standsFor: 's9', 'calls:s8': true,
+    outcome: 'laugh', publishedOn: '2026-11-02', 'tells:l1': { take: 't2', words: 'Good.' }, 'went:w1': { id: 'w1', start: 0, end: 2, quote: body.slice(0, 2), prefix: '', suffix: body.slice(2, 34), state: 'attached', to: 'take', part: 's8' },
   }
   const material: Required<MaterialItem> = {
     id: 'm1', title: 'Lina’s email', sources: [{ id: 'x1', text: 'email' }], body: 'By Thursday.', address: 'https://rawa.example', kind: 'interview', proof: 'q',

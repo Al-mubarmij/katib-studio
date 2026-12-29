@@ -152,6 +152,9 @@ export function duplicateDocument(doc: StudioDocument, opts: DuplicateDocumentOp
   if (doc.finalFor !== undefined) copy.finalFor = doc.finalFor
   // The copy of an episode is a new one: in its season, and at no stage and with no number yet.
   if (doc.season !== undefined) copy.season = doc.season
+  // A set for the same room again, on a day of its own; and a night of the same set.
+  if (doc.place !== undefined) copy.place = doc.place
+  if (doc.toldFrom !== undefined) copy.toldFrom = { ...doc.toldFrom }
   if (doc.picture !== undefined) copy.picture = doc.picture
   if (doc.episodeType !== undefined) copy.episodeType = doc.episodeType
   if (doc.guestIds !== undefined) copy.guestIds = [...doc.guestIds]

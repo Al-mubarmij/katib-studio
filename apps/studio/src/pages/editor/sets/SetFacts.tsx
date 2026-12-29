@@ -7,6 +7,8 @@ import { Calls } from '../jokes/CallsCard'
 import { useType, type TypePage } from '../typeParts'
 import { Row } from '../typeViews/facts'
 import { useWrites } from '@/shared/projectLimit'
+import { NightsCard } from '../gigs/NightsCard'
+import { NextGig } from './NextGig'
 import { ON_STAGE } from './OnStage'
 import { PhoneSetFacts } from './PhoneSet'
 import { printList } from './printList'
@@ -72,6 +74,7 @@ export function SetFacts({ push }: { push?: (page: TypePage) => void }) {
           </button>
         </div>
       </section>
+      <NextGig set={set} />
       {joke ? (
         <>
           <section className="ed-insp-card" aria-label="Joke">
@@ -86,6 +89,7 @@ export function SetFacts({ push }: { push?: (page: TypePage) => void }) {
               <span className="w-value ed-insp-val">{shown(selected.length)}</span>
             </Row>
           </section>
+          <NightsCard nights={set.nightsOf(joke.id)} />
           <Calls joke={joke} jokes={set.jokes} onCall={(to, calls) => set.call(joke.id, to, calls)} />
         </>
       ) : null}

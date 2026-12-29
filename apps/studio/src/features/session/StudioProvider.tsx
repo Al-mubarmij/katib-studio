@@ -74,13 +74,10 @@ import {
   createBreathMark as createBreathMarkPure,
   removeBreathMark as removeBreathMarkPure,
   breathMarksForSection,
-  removeBreathMarksForSection,
   restoreBreathMarks,
   deliverablesOf,
   repurposeTargetsFor,
   deliverablesSliceForSection,
-  removeDeliverablesForSection,
-  removeSectionLink,
   restoreDeliverables,
   editScreenNote as editScreenNotePure,
   setScreenNoteHoldSeconds as setScreenNoteHoldSecondsPure,
@@ -144,17 +141,13 @@ import {
   passageLinksForSection,
   removePromise as removePromisePure,
   removeSavedLine as removeSavedLinePure,
-  removeSection as removeSectionPure,
+  removeSectionAndItsRecords,
   splitSectionAt as splitSectionAtPure,
   removeHeldBeat as removeHeldBeatPure,
-  removeHeldBeatsForSection,
   removeRangeComment as removeRangeCommentPure,
   addCommentReply as addCommentReplyPure,
   updateCommentReply as updateCommentReplyPure,
   removeCommentReply as removeCommentReplyPure,
-  removeRangeCommentsForSection,
-  removeLinksForSection,
-  removePassageLinksForSection,
   renameProject as renameProjectPure,
   withProjectNamed,
   reopenPromise as reopenPromisePure,
@@ -5203,20 +5196,9 @@ export function StudioProvider({
             ),
             title,
           })
-          // The birth record goes with its section (ADR 0149) — residue-free, like every
-          // other section-keyed sweep in this chain. Stated limit, recorded in the ADR:
-          // the Cuts tray does not carry the link, so a tray restore returns the words
-          // without it (a whole-document undo returns everything).
-          next = [
-            removeHeldBeatsForSection,
-            removeRangeCommentsForSection,
-            removeBreathMarksForSection,
-            removeLinksForSection,
-            removePassageLinksForSection,
-            removeDeliverablesForSection,
-            removeSectionLink,
-            removeSectionPure,
-          ].reduce((left, sweep) => sweep(left, removed.id), next)
+          // Stated limit (ADR 0149): the Cuts tray does not carry the birth record, so a tray restore
+          // returns the words without it (a whole-document undo returns everything).
+          next = removeSectionAndItsRecords(next, removed.id)
         }
         const filed = takesRef.current
         commitSnapshot(

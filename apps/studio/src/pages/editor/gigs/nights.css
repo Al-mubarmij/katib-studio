@@ -1,0 +1,55 @@
+/*
+ * A joke's gigs beside it (ADR 0262 SU-3, drawing 06), with the jokes, the sets and the gigs. Warraq tokens
+ * and logical properties only.
+ */
+.ni-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ni-row {
+  display: flex;
+  align-items: baseline;
+  gap: var(--w-space-3);
+  border-block-start: 1px solid var(--w-line-hairline);
+}
+.ni-row:first-child {
+  border-block-start: 0;
+}
+.ni-open {
+  flex: 1;
+  min-inline-size: 0;
+  padding-block: var(--w-space-2);
+  padding-inline: 0;
+  border: 0;
+  border-radius: var(--w-radius-control);
+  background: none;
+  text-align: start;
+}
+button.ni-open {
+  cursor: pointer;
+}
+button.ni-open:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.ni-open:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 1px;
+}
+.ni-name {
+  overflow-wrap: anywhere;
+}
+.ni-mark {
+  flex: none;
+}
+@media (pointer: coarse) {
+  .ni-open {
+    min-block-size: var(--w-touch-target);
+  }
+}
+
+/* ---- press states (ADR 0146; census: app/pressStates.test.ts) ----------- */
+button.ni-open:active {
+  background-color: var(--w-press-surface);
+}

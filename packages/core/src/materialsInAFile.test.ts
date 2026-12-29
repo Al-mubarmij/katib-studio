@@ -61,6 +61,15 @@ describe('a .ktb of a project whose materials are the project’s', () => {
     expect(read(written(back))).toEqual(back)
   })
 
+  it('says 4 where it has a night in it, and brings back how each part went and the words told', () => {
+    const night = file()
+    Object.assign(night.documents[0]!.sections[0]!, { standsFor: 'a', outcome: 'no-laugh', 'tells:l': { take: 't1', words: 'As it was said' } })
+    Object.assign(night.documents[0]!, { toldFrom: { id: 'set', title: 'Thursday' }, day: '2026-12-17', place: 'The Cellar Door' })
+    const text = written(night)
+    expect(JSON.parse(text).ktbFormatVersion).toBe(4)
+    expect(read(text).documents[0]).toMatchObject(night.documents[0]!)
+  })
+
   it.each([
     ['a version', (bundle: KtbBundle) => Object.assign(Object.values(bundle.versions)[0]![0]!.snapshot, { links: [{ id: 'v', materialId: bundle.project.sharedMaterials[0]!.id, sectionId: bundle.documents[0]!.sections[0]!.id, createdAt: 'then' }] })],
     ['a cut', (bundle: KtbBundle) => { const cut = Object.values(bundle.cuts!)[0]![0]!; cut.links = [{ id: 'c', materialId: bundle.project.sharedMaterials[0]!.id, sectionId: cut.section.id, createdAt: 'then' }] }],

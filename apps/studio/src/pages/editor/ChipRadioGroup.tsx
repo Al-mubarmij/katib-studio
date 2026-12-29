@@ -28,8 +28,11 @@ interface ChipRadioGroupProps<T extends string> {
   /** Unique per group on the page, so two chip groups never merge into one native set. */
   name: string
   options: readonly ChipRadioOption<T>[]
-  value: T
+  /** One of them, or none yet. */
+  value: T | null
   onChange: (id: T) => void
+  /** The chosen one pressed again, where none is an answer too. */
+  onClear?: () => void
   /** The choice changes the project, so a role that may not make it sees it greyed. */
   writes?: boolean
   /** The row's own class — defaults to the Inspector Status / Materials filter shape. */
@@ -44,6 +47,7 @@ export function ChipRadioGroup<T extends string>({
   options,
   value,
   onChange,
+  onClear,
   writes = false,
   className = 'ed-status',
   optionClassName = 'ed-status-btn',
@@ -63,6 +67,7 @@ export function ChipRadioGroup<T extends string>({
               value={option.id}
               checked={checked}
               {...edits.tick(() => onChange(option.id))}
+              {...(checked && onClear && edits.limit === null ? { onClick: onClear } : {})}
             />
             {option.label}
           </label>

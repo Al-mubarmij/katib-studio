@@ -20,6 +20,7 @@
     "./askedQuestions": "./src/askedQuestions.ts",
     "./lineTakes": "./src/lineTakes.ts",
     "./lineUp": "./src/lineUp.ts",
+    "./nights": "./src/nights.ts",
     "./episodes": "./src/episodes.ts",
     "./posts": "./src/posts.ts",
     "./pictures": "./src/pictures.ts",

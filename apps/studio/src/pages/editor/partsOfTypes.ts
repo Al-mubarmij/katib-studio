@@ -11,7 +11,12 @@ const PARTS: Readonly<Record<string, () => Promise<{ PARTS: TypeParts }>>> = {
 }
 const PAGES: typeof PARTS = {
   count: () => import('./count/countParts'),
-  set: () => import('./sets/setParts'),
+  // The gig after it comes with it: a club's basement may have no connection.
+  set: () => {
+    void import('./gigs/gigParts').catch(() => undefined)
+    return import('./sets/setParts')
+  },
+  gig: () => import('./gigs/gigParts'),
 }
 
 const DRAWN: typeof PARTS = {

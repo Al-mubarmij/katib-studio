@@ -108,7 +108,7 @@ import { partLength, plansLengths } from './plannedLength'
 import { type SectionRead } from './sectionRead'
 import type { AskedQuestion } from './askedQuestions'
 import type { Counted, Pile } from './count'
-import { linesFollow, pinAfterEdit, placePins, takesFollow, type KeptLine, type LineTake } from './pins'
+import { linesFollow, pinAfterEdit, placePins, takesFollow, type KeptLine, type LineTake, type ToldTake, type WentLine } from './pins'
 import { type SourceNeed } from './sourceNeeds'
 import { seedStructure } from './structureInLanguage'
 
@@ -305,6 +305,13 @@ export interface Section {
   standsFor?: string
   /** The parts it calls back to, by id. */
   [call: `calls:${string}`]: true
+  /** On a night's page (ADR 0262, `nights.ts`), where it stands for a part told there: how that went; of
+   *  each line that had takes, the one told, by the line's id; and what became of a line of its own words. */
+  outcome?: 'laugh' | 'no-laugh' | 'not-told'
+  [tells: `tells:${string}`]: ToldTake
+  [went: `went:${string}`]: WentLine
+  /** The day it was published by itself, a joke's clip (ADR 0262). */
+  publishedOn?: string
 }
 
 /**
@@ -940,6 +947,10 @@ export interface StudioDocument {
   makes?: string
   pinned?: true
   creator?: string
+  /** Where it is told next, beside its `day` (ADR 0262, `nights.ts`). A night's own place is its title. */
+  place?: string
+  /** The order a night told, by its id and with the name it had. */
+  toldFrom?: { id: string; title: string }
   /** The picture the page itself is seen with, a post's or a film's cover: the id of one of its own
    *  `materials`. One whose material is gone stays, so Undo and Restore bring it back. Read it through
    *  `pictureIn` (`pictures.ts`). */

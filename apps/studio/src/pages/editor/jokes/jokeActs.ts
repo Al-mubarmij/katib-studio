@@ -1,18 +1,16 @@
 /**
- * The rows a page of jokes has in the menus and the palette (ADR 0262): New joke and New set with File's other new
- * things, which a phone's create button takes, and Add take of the selection beside Add take.
+ * The rows a page of jokes has in the menus and the palette (ADR 0262): New joke, New set and New gig with
+ * File's other new things, which a phone's create button takes, and Add take of the selection beside Add take.
  */
 import { insertSectionAt } from '@katib/core'
 import { JOKES_FORMAT, SET_FORMAT } from '@katib/packs/standUp'
 import type { useStudio } from '@/features/session/StudioProvider'
 import type { TypeActs, TypeParts } from '../typeParts'
+import { newGig } from '../gigs/gigActs'
+import { isJokes, jokesPage } from './jokesPage'
 import { addTake, whyNoTake } from './lines'
 
 type Studio = ReturnType<typeof useStudio>
-
-export const isJokes = (formatId: string | null | undefined) => formatId === JOKES_FORMAT.id
-/** The project's page of jokes, as the list has it. */
-export const jokesPage = ({ documents, activeProject }: Pick<Studio, 'documents' | 'activeProject'>) => documents.find((doc) => isJokes(doc.formatId) && doc.projectId === activeProject?.id)
 
 /** The caret in the joke and not in its name: it is written as it is said, and named after or never. */
 const WRITE = { start: 0, end: 0 }
@@ -48,6 +46,7 @@ async function newSet({ activeProject: project, createDocument }: Studio, acts: 
 export const commands: NonNullable<TypeParts['commands']> = (acts, studio) => [
   { id: 'type.new.joke', needs: 'edit', label: 'New joke', menu: ['File'], group: 'new', run: () => void newJoke(studio(), acts.goToSection) },
   { id: 'type.new.set', needs: 'edit', label: 'New set', menu: ['File'], group: 'new', run: () => void newSet(studio(), acts) },
+  { id: 'type.new.gig', needs: 'edit', label: 'New gig', menu: ['File'], group: 'new', run: () => void newGig(studio(), acts) },
   {
     id: 'type.keep.take',
     needs: 'edit',

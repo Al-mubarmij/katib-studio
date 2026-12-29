@@ -131,6 +131,8 @@ const DELIVERABLES_BY_FORMAT: Record<string, readonly string[]> = {
   'format.jokes': SPOKEN,
   // Its sets are orders of them, with no words of their own.
   'format.set': [],
+  // A night they were told, which is a record.
+  'format.gig': [],
   // A note (ADR 0262). Written, so the same two if a video's job ever held one.
   'format.note': ['deliverable.translations', 'deliverable.handoff'],
   // The campaign's web page (ADR 0210). Written, not shot or spoken, so the same two —

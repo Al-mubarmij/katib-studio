@@ -6,15 +6,19 @@
 import { useMemo, type DragEvent } from 'react'
 import { clockTempos, formatLength, runtimeTargetOf, setTargetMinutes, spokenWpm, type Section } from '@katib/core'
 import { lengthOfPart, moveIn, putIn, runOf, setCall, takeOut, type Call } from '@katib/core/lineUp'
+import { publishedOn } from '@katib/core/nights'
+import { dayOf, setDay, type Day } from '@katib/core/posts'
 import { JOKES_FORMAT } from '@katib/packs/standUp'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import { useStudio } from '@/features/session/StudioProvider'
 import { useStudioStorage } from '@/shared/persistence/studioStorage'
+import { dayShort } from '@/shared/when'
+import { useNights, useToldAt } from '../gigs/useNights'
+import { isJokes } from '../jokes/jokesPage'
 import { isWritten, jokeName, firstLine } from '../jokes/jokeName'
 import { useType } from '../typeParts'
 import { changed, useHeldPages } from '../typeViews/heldPages'
 
-const isJokes = (formatId: string) => formatId === JOKES_FORMAT.id
 
 /** A row of the set. `title` is the name a drag says. */
 export interface SetRow {
@@ -28,6 +32,9 @@ export interface SetRow {
   /** Off its page: in Cuts, or gone. */
   gone: boolean
   calls: { to: string; told: Call['told']; name: string }[]
+  /** The room of its next gig has had it, and when; and that a clip of it is out: "told here 10 Dec". */
+  heard: boolean
+  facts: string[]
 }
 
 /** The row pressed, kept while the studio is open. */
@@ -45,6 +52,10 @@ export function useSet() {
   const acts = useType()?.acts
   const { pages, ready, change } = useHeldPages(isJokes)
 
+  const { gigs, places, of: nights } = useNights()
+  const place = set?.place ?? ''
+  const heard = useToldAt(gigs, place)
+
   const jokes = useMemo(() => pages.flatMap(({ sections }) => sections).filter(isWritten), [pages])
   const wpm = pages[0] ? spokenWpm(pages[0], JOKES_FORMAT, pace) : clockTempos(JOKES_FORMAT, pace).speakingWpm
   const run = useMemo(() => set && runOf(set, jokes, wpm), [set, jokes, wpm])
@@ -56,6 +67,10 @@ export function useSet() {
     const joke = byId.get(id) ?? cut?.get(id)
     return joke ? jokeName(joke) : 'Deleted joke'
   }
+  const factsOf = (id: string): string[] => {
+    const out = byId.get(id) && publishedOn(byId.get(id)!)
+    return [...(heard.has(id) ? [`told here ${dayShort(heard.get(id)!)}`] : []), ...(out ? [`published ${dayShort(out)}`] : [])]
+  }
   const rows = run.rows.map(
     ({ id, of, part, start, length, calls }): SetRow => ({
       id,
@@ -66,6 +81,8 @@ export function useSet() {
       length: length && time(length.seconds, length.about),
       gone: part === null,
       calls: calls.map(({ to, told }) => ({ to, told, name: nameOf(to) })),
+      heard: heard.has(of),
+      facts: factsOf(of),
     }),
   )
   const minutes = runtimeTargetOf(set)?.minutes
@@ -93,6 +110,13 @@ export function useSet() {
       const length = lengthOfPart(joke, wpm)
       return length && time(length.seconds, length.about)
     },
+    factsOf,
+    nightsOf: (of: string) => nights.get(of) ?? [],
+    place,
+    places,
+    day: dayOf(set),
+    setPlace: (value: string) => edit(({ place: _was, ...doc }) => (value === '' ? doc : { ...doc, place: value }), 'place'),
+    setDay: (day: Day | null) => edit((doc) => setDay(doc, day)),
     has: (of: string) => rows.some((row) => row.of === of),
     add: (of: string, before?: string) => edit((doc) => putIn(doc, of, crypto.randomUUID(), before)),
     remove: (of: string) => edit((doc) => takeOut(doc, of)),

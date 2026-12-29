@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { jokeName } from '../jokes/jokeName'
-import { found } from './found'
+import { found } from '../jokes/found'
 import { listHtml, printList } from './printList'
 import { keepPlace, placeOf } from './stagePlace'
 import type { SetRow } from './useSet'
@@ -55,7 +55,7 @@ describe('the list for the floor', () => {
   })
   it('leaves out a joke that is gone, and prints nothing of an empty set', () => {
     const print = vi.spyOn(window, 'print').mockImplementation(() => undefined)
-    const row = (title: string, gone = false) => ({ id: title, of: title, title, line: '', start: '0:00', length: null, gone, calls: [] }) as SetRow
+    const row = (title: string, gone = false) => ({ id: title, of: title, title, line: '', start: '0:00', length: null, gone, calls: [], heard: false, facts: [] }) satisfies SetRow
     printList('Thursday', [row('The gym', true)])
     expect(print).not.toHaveBeenCalled()
     printList('Thursday', [row('The wifi'), row('The gym', true)])

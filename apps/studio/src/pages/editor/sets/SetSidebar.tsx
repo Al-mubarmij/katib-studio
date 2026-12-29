@@ -8,13 +8,14 @@ import { memo, useMemo, useRef, useState } from 'react'
 import type { Section } from '@katib/core'
 import { autoDir, cn } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
+import { factsLine } from '@/shared/FactsDot'
 import { CheckIcon, CloseIcon, PlusIcon, SearchIcon } from '@/shared/icons'
 import { useWrites } from '@/shared/projectLimit'
 import { Tooltip } from '@/shared/Tooltip'
 import { newJoke } from '../jokes/jokeActs'
-import { jokeName } from '../jokes/jokeName'
+import { isRight, jokeName } from '../jokes/jokeName'
 import { useType } from '../typeParts'
-import { found } from './found'
+import { found } from '../jokes/found'
 import { shown, liftJoke, useSet } from './useSet'
 import '../notes/searchField.css'
 import './set.css'
@@ -65,7 +66,7 @@ export function SetSidebar() {
       </div>
       <ul className="st-jokes" aria-label="Jokes to add">
         {listed.map((joke) => (
-          <JokeRow key={joke.id} joke={joke} length={set.lengthOf(joke)} isIn={set.has(joke.id)} can={edits.limit === null} act={act} />
+          <JokeRow key={joke.id} joke={joke} facts={[shown(set.lengthOf(joke)), ...set.factsOf(joke.id)].join(' · ')} isIn={set.has(joke.id)} can={edits.limit === null} act={act} />
         ))}
       </ul>
       {set.ready && listed.length === 0 ? <p className="w-empty st-none">{typed.trim() ? 'No matches.' : 'No jokes yet.'}</p> : null}
@@ -73,7 +74,7 @@ export function SetSidebar() {
   )
 }
 
-const JokeRow = memo(function JokeRow({ joke, length, isIn, can, act }: { joke: Section; length: string | null; isIn: boolean; can: boolean; act: { add: (id: string) => void; open: (id: string) => void } }) {
+const JokeRow = memo(function JokeRow({ joke, facts, isIn, can, act }: { joke: Section; facts: string; isIn: boolean; can: boolean; act: { add: (id: string) => void; open: (id: string) => void } }) {
   const name = jokeName(joke)
   return (
     <li className={cn('st-joke-row', isIn && 'is-in')} draggable={can && !isIn} onDragStart={(event) => liftJoke(event, joke.id)}>
@@ -81,7 +82,7 @@ const JokeRow = memo(function JokeRow({ joke, length, isIn, can, act }: { joke: 
         <span className="st-joke-row__name" {...autoDir(name)}>
           {name}
         </span>
-        <span className="w-meta st-joke-row__length">{shown(length)}</span>
+        <span className={cn('w-meta st-joke-row__length', isRight(name) && 'is-right')}>{factsLine(facts)}</span>
       </button>
       {isIn ? (
         <span className="st-joke-row__add">

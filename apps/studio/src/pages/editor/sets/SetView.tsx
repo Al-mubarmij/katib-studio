@@ -7,10 +7,10 @@
  * Precedent: `reference/patterns/a-set-against-its-minutes.md`.
  */
 import { useRef, useState, type DragEvent, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
-import { firstStrongDirection } from '@katib/core'
 import { autoDir, cn } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { ReorderIcon } from '@/shared/phone/icons'
+import { factsLine } from '@/shared/FactsDot'
 import type { TopBarBack } from '@/shared/phone/TopBar'
 import { useWrites } from '@/shared/projectLimit'
 import { useCompactShell } from '@/shared/useCompactShell'
@@ -18,6 +18,7 @@ import { ContextMenu } from '../ContextMenu'
 import type { MenuBarItem } from '../MenuBar'
 import { useRowGrid } from '../typeViews/rowGrid'
 import { CallWords } from './CallWords'
+import { isRight } from '../jokes/jokeName'
 import { PhoneSet } from './PhoneSet'
 import { rowMenu } from './rowMenu'
 import { shown, isJokeDrag, jokeOf, useSet, type OpenSet, type SetRow } from './useSet'
@@ -170,12 +171,13 @@ function DeskSet({ set }: { set: OpenSet }) {
                               )}
                             </span>
                             {row.line ? (
-                              <span className="w-meta st-first" {...autoDir(row.line)}>
+                              <span className={cn('w-meta st-first', isRight(row.title) && 'is-right')} {...autoDir(row.line)}>
                                 {row.line}
                               </span>
                             ) : null}
+                            {row.facts.length > 0 ? <span className={cn('w-meta st-first', isRight(row.title) && 'is-right')}>{factsLine(row.facts.join(' · '))}</span> : null}
                             {row.calls.map((call) => (
-                              <span key={call.to} className={cn('w-meta st-call', call.told !== 'before' && 'is-out', firstStrongDirection(row.title) === 'rtl' && 'is-right')}>
+                              <span key={call.to} className={cn('w-meta st-call', call.told !== 'before' && 'is-out', isRight(row.title) && 'is-right')}>
                                 <CallWords call={call} />
                               </span>
                             ))}

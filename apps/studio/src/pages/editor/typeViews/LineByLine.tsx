@@ -51,10 +51,12 @@ interface OneByOneProps {
   /** The two at the foot, where they say something else than Previous and Next. */
   back?: { label: string; run: () => void }
   next?: string
+  /** After the last there is something to do: it stands in Next's place, and only a press on it does it. */
+  end?: { label: string; run: () => void }
   children: ReactNode
 }
 
-export function OneByOne({ label, className, at, first, last, onGo, onLeave, clock, aside, back, next = 'Next', children }: OneByOneProps) {
+export function OneByOne({ label, className, at, first, last, onGo, onLeave, clock, aside, back, next = 'Next', end, children }: OneByOneProps) {
   const stage = useRef<HTMLDivElement>(null)
   useWakeLock()
   const go = useRef((_by: number) => {})
@@ -120,8 +122,8 @@ export function OneByOne({ label, className, at, first, last, onGo, onLeave, clo
         <button type="button" className="line-by-line__act" disabled={!back && at === first} onClick={back?.run ?? (() => go.current(-1))}>
           {back?.label ?? 'Previous'}
         </button>
-        <button type="button" className="line-by-line__act line-by-line__act--next" disabled={at === last} onClick={() => go.current(1)}>
-          {next}
+        <button type="button" className="line-by-line__act line-by-line__act--next" disabled={at === last && !end} onClick={at === last && end ? end.run : () => go.current(1)}>
+          {at === last && end ? end.label : next}
         </button>
       </footer>
     </FullScreen>

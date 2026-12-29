@@ -82,11 +82,13 @@ export function useHeldPages(wanted: (formatId: string, row: DocumentSummary) =>
     [live],
   )
 
+  // Typing on a page of another kind changes none of these.
+  const open = rows.some(({ id }) => id === openId) ? activeDocument : null
   const pages = useMemo(
-    () => rows.map((row): StudioDocument => (row.id === openId ? activeDocument! : (kept.get(row.id)?.doc ?? ({ ...row, sections: [] } as unknown as StudioDocument)))),
+    () => rows.map((row): StudioDocument => (row.id === open?.id ? open : (kept.get(row.id)?.doc ?? ({ ...row, sections: [] } as unknown as StudioDocument)))),
     // `now` says a page that is not open was read or changed.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [rows, activeDocument, openId, now],
+    [rows, open, now],
   )
 
   /** Change one page, open or not. `key` joins one field's typing into one step of Undo. */

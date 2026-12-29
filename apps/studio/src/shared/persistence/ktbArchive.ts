@@ -1368,6 +1368,8 @@ export async function importKtbIntoLibrary(
     for (const held of [planned.document, ...planned.versions.map(({ snapshot }) => snapshot)]) {
       // A set's rows stand for the jokes of another page, and a joke calls back to another (ADR 0262).
       held.sections = held.sections.map(standing)
+      // The set a night told; one the file did not carry keeps its name.
+      if (held.toldFrom) held.toldFrom = { ...held.toldFrom, id: remappedDocuments.get(held.toldFrom.id)?.documentId ?? held.toldFrom.id }
       if (Array.isArray(held.guestIds)) held.guestIds = held.guestIds.flatMap((id) => remappedDocuments.get(id)?.documentId ?? [])
       // Nor is the creator a post goes out with (ADR 0258).
       if (held.creator !== undefined) {

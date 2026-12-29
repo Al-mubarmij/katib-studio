@@ -167,5 +167,36 @@ test('a note that quotes a material takes it along when it turns into a joke', a
     return linksOf(pages, materialsOf({ projects: act, documents: pages })).join()
   }
   await expect.poll(joke).toContain('attached attached')
+
+  // Another goes to the same Jokes, and Undo takes back what came with it: the note, its joke and its material.
+  const kept = async () => {
+    const { projects, documents } = await stored(page)
+    const act = projects.filter(({ metadata }) => (metadata as { projectTypeId?: string } | undefined)?.projectTypeId === 'project.stand-up')
+    return { jokes: documents.filter(({ projectId }) => act.some(({ id }) => id === projectId)).flatMap(({ sections }) => (sections as { body: string }[]).filter(({ body }) => body)).length, materials: materialsOf({ projects: act, documents: documents.filter(({ projectId }) => act.some(({ id }) => id === projectId)) }).length }
+  }
+  await expect.poll(kept).toEqual({ jokes: 1, materials: 1 })
+  await page.getByRole('button', { name: 'Back to the Library' }).click()
+  await page.getByRole('button', { name: /^Notebook/ }).click()
+  if (await pageOf(page).getByText(/\S/).count()) await page.getByRole('button', { name: 'New note' }).first().click()
+  await expect(pageOf(page)).toBeFocused()
+  await typeLines(page, [JOKE.en.lines[1]])
+  if (!(await pane(page).isVisible())) await page.getByRole('button', { name: 'Materials', exact: true }).first().click()
+  // It opens at the material read last.
+  await pane(page).getByRole('button', { name: 'Materials', exact: true }).click()
+  await page.getByRole('menu', { name: 'Materials' }).getByRole('menuitem', { name: 'Paste text' }).click()
+  await expect(pane(page).getByRole('textbox', { name: /the source’s text/ })).toBeFocused()
+  await page.keyboard.insertText(w.said)
+  await page.keyboard.press('Escape')
+  await dragAcross(page, '#mr-pane .mr-page', w.said)
+  await page.locator('.mr-selection-acts').getByRole('button', { name: /into the writing/ }).click()
+  await expect(pageOf(page).locator('.pc-source-passage')).toHaveText(w.said)
+  await page.getByRole('menuitem', { name: 'Turn into' }).click()
+  await page.getByRole('menuitem', { name: 'Joke', exact: true }).click()
+  await expect.poll(kept).toEqual({ jokes: 2, materials: 2 })
+  await expect(page.getByText(/^Moved to .?Stand-up.?$/)).toBeVisible()
+  await page.locator('.toast-region').getByRole('button', { name: 'Undo' }).click()
+  await expect(page.locator('header').getByText('Note', { exact: true })).toBeVisible()
+  await expect(pageOf(page).locator('.pc-source-passage')).toHaveText(w.said)
+  await expect.poll(kept).toEqual({ jokes: 1, materials: 1 })
   expect(errors).toEqual([])
 })

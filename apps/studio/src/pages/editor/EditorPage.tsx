@@ -4019,6 +4019,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
         title: doc.id === activeDocument.id ? activeDocument.title : doc.title,
         formatLabel: formatFor(doc.formatId).label,
         formatId: doc.formatId,
+        day: doc.id === activeDocument.id ? activeDocument.day : doc.day,
         ...standingWith(documentStanding.get(doc.id), doc.id === activeDocument.id ? openApproved : doc.approved, doc.formatId),
       }))
   }, [documents, activeDocument, activeProject, inHome, documentStanding, openApproved])
@@ -5587,7 +5588,10 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
       } else openNavigatorPanel('cuts')
       return
     }
-    setProjectView(view)
+    // A page's own view is the page itself, and no view over it.
+    const page = view === ownPage
+    setProjectView(page ? null : view)
+    if (page) setPhoneScreen('document')
     setActiveDeliverableId(view === 'material' ? null : id)
     if (view === 'material') {
       setActiveMaterialId(id)
@@ -5595,7 +5599,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
       setMaterialWords(words ? { ...words, token: besideRevealTokenRef.current } : null)
     }
     if (view === 'deliverables' && activeDocId) setExpandedNodes((current) => new Set(current).add(deliverablesNodeId(activeDocId)))
-  }, [pendingView, activeDocId, projectMaterials, isCompact, openNavigatorPanel])
+  }, [pendingView, activeDocId, projectMaterials, isCompact, openNavigatorPanel, ownPage])
 
   /** The prep sheet over the Brief, and the way back to it (ADR 0257 VD-20). After the resets above,
    *  for their reason: it shows the Brief again once its document has opened. */
@@ -8632,7 +8636,8 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
         </span>
       </footer>
       )}
-      {typeParts?.Over ? <typeParts.Over page={phonePage} tempo={spokenTempo} /> : null}
+      {ownParts?.Over ? <ownParts.Over page={phonePage} tempo={spokenTempo} /> : null}
+      {typeParts?.Over && typeParts.Over !== ownParts?.Over ? <typeParts.Over page={phonePage} tempo={spokenTempo} /> : null}
       </div>
     {editLimit === null ? null : (
       <Suspense>
