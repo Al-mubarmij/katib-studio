@@ -9,7 +9,8 @@ import { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type * as StudioStorageModule from '@/shared/persistence/studioStorage'
 
-const fakeStorage = { id: 'fake-storage' }
+/** The stores the shared projects' door reads the acts of, as the app starts. */
+const fakeStorage = { id: 'fake-storage', takes: {}, cuts: {}, savedLines: {}, versions: {} }
 const createBrowserStorage = vi.fn(() => fakeStorage)
 vi.mock('@/shared/persistence/studioStorage', async (importOriginal) => {
   const actual = await importOriginal<typeof StudioStorageModule>()
