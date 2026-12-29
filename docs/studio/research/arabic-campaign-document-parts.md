@@ -49,6 +49,14 @@ is a part in two of five, so it is offered and not started with. What customers 
 names here. «آراء العملاء» is the one a page itself carries (Salla's help, §5); «الدليل
 الاجتماعي» is the trade's name for the idea.
 
+**The words a page has outside itself** (claude-opus-5-6, 2026-12-30, each page read that day). Zid's
+help, intercom.help/zid/ar, 7903017: «عنوان الصفحة» (Page title) and «وصف الصفحة» (Page Description),
+under «تحسين الظهور في محركات البحث»; Salla's, help.salla.sa, the same «عنوان الصفحة». Google Search
+Central in Arabic, docs/appearance/snippet: «الوصف التعريفي» for the meta description, which the studio
+prints, since «وصف الصفحة» can be taken for the page's own subhead. For a shared link, the fields of
+fotopdf.com/p/open-graph-preview.html: «عنوان المشاركة» (og:title) and «وصف المشاركة». One small site for
+the last two, so a native copywriter reads them first. «النص البديل» is in `arabic-section-role-words.md`.
+
 ## 4. The sales page
 
 | Source | Its parts, in its order |

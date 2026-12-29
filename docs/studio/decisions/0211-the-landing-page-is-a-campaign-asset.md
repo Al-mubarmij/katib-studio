@@ -106,7 +106,7 @@ publishes no length, and it may show a title it made itself. The first holds and
 said in Help._
 
 A page of a site has five more parts, offered and never seeded, each with its Arabic name: **SEO title**
-(«العنوان في البحث»), **Meta description** («الوصف التعريفي»), **Social title** («عنوان المشاركة»), **Social
+(«عنوان الصفحة»), **Meta description** («الوصف التعريفي»), **Social title** («عنوان المشاركة»), **Social
 description** («وصف المشاركة») and **Alt text** («النص البديل»), which a page may have as often as it has
 pictures. The Landing page, the Web page and the Sales page say them once between them (`packs/src/onAPage.ts`).
 

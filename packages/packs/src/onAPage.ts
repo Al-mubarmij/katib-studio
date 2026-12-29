@@ -28,7 +28,7 @@ export const ON_A_PAGE: readonly SectionSlot[] = [
 
 /** The same in Arabic (`campaignInArabic.ts`). */
 export const ON_A_PAGE_IN_ARABIC = [
-  [SEARCH.title, 'العنوان في البحث'],
+  [SEARCH.title, 'عنوان الصفحة'],
   [SEARCH.description, 'الوصف التعريفي'],
   [SHARED.title, 'عنوان المشاركة'],
   [SHARED.description, 'وصف المشاركة'],
