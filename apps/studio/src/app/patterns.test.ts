@@ -367,6 +367,10 @@ const PATTERNS: SharedPattern[] = [
         why: "a search's results beside the page, its nothing-found line and the line that says it could not search, as the Library's own. It is read where it stands and changes in place.",
       },
       {
+        path: /^apps\/studio\/src\/pages\/editor\/folders\/findPage\.tsx$/,
+        why: "the filter's nothing-found line, where the tree's rows were. It is read where it stands and changes in place.",
+      },
+      {
         path: /^apps\/studio\/src\/pages\/editor\/oldLines\/Lines\.tsx$/,
         why: "the lines found beside the page, how many, its nothing-found line and the line that says it could not search, as the Library's own. It is read where it stands and changes in place.",
       },

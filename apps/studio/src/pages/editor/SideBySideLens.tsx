@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useMemo, useState, type CSSProperties } from 'react'
-import { projectIdOf, type StudioDocument } from '@katib/core'
+import { otherLanguageOf, pageOrder, projectIdOf, type StudioDocument } from '@katib/core'
 import { formatFor } from '@katib/packs'
 import { Bidi, autoDir } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
@@ -98,13 +98,16 @@ export function useSideBySide() {
   const allColumns = useMemo<Column[]>(() => {
     if (!activeProject || liveDocument.formatId === null) return []
     const aside = new Set(liveDocument.setAsideIds)
-    const order = activeProject.documentIds
+    const order = pageOrder(activeProject)
+    // The chosen one in the other language is not one to choose against it (ADR 0259 point 12).
+    const same = liveDocument.id && otherLanguageOf(activeProject, liveDocument.id)?.id
     const ofFormat = documents
       .filter(
         (doc) =>
           projectIdOf(doc) === activeProject.id &&
           doc.formatId === liveDocument.formatId &&
-          !aside.has(doc.id),
+          !aside.has(doc.id) &&
+          doc.id !== same,
       )
       .sort((left, right) => {
         const l = order.indexOf(left.id)

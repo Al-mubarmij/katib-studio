@@ -117,6 +117,8 @@ import {
   migrateDocTakes,
   projectIdOf,
   projectTypeIdOf,
+  folderOf,
+  withPageIn,
   reconcileProjectDocumentOrder,
   reorderProjectDocuments,
   reanchorTakes,
@@ -230,6 +232,7 @@ import {
   liveDocumentFormatFor,
   projectLanguageChoiceById,
   projectLanguageChoiceFor,
+  joinsFolder,
   projectTypeFor,
   type ProjectLanguageChoice,
 } from '@katib/packs'
@@ -478,7 +481,7 @@ export interface StudioValue {
    */
   createDocument: (formatId: string, projectId: string, title?: string, shape?: DocumentShape) => Promise<void>
   /** The Notebook (ADR 0262): a new note on the page, the place itself, and whether a phone shows its list. */
-  startNote: () => Promise<void>
+  startNote: (folder?: string) => Promise<void>
   openHome: () => Promise<void>
   /** The account's Notebook, opened behind the Library: its list and what was deleted from it. */
   reachHome: () => Promise<void>
@@ -1016,6 +1019,8 @@ export interface StudioValue {
   /** One change to the open project's own record, and one step of Undo; the same project back is
    *  no change. A key folds a run of typing into that one step. */
   changeProject: (change: (project: Project) => Project, coalesceKey?: string) => void
+  /** The same to any project, open or not, and no step of Undo: a page just made is put in its folder. */
+  setProject: (projectId: string, change: (project: Project) => Project) => void
   /**
    * The one line of why on this document (ADR 0232) — typed, so it coalesces into one
    * undo step per document the way every other field in this studio does. Emptying it
@@ -3052,6 +3057,25 @@ export function StudioProvider({
     return () => clearTimeout(timer)
   }, [activeDocument, dirty, writeBackup, clearBanner])
 
+  const setProject = useCallback(
+    (id: string, change: (project: Project) => Project) => {
+      const now = projectsRef.current.find((project) => project.id === id)
+      const next = now && change(now)
+      if (next && next !== now) writeProject(next)
+    },
+    [writeProject],
+  )
+  /** A page just made stands in the folder of the page it was made from (ADR 0259 point 12). */
+  const joinFolder = useCallback(
+    (made: StudioDocument) => {
+      const from = activeDocRef.current
+      const id = projectIdOf(made)
+      if (from && projectIdOf(from) === id)
+        setProject(id, (project) => (joinsFolder(projectTypeFor(projectTypeIdOf(project)), made.formatId) ? withPageIn(project, made.id, folderOf(project, from.id)) : project))
+    },
+    [setProject],
+  )
+
   /**
    * Make a document — and it is BORN IN A PROJECT (ADR 0049 §2).
    *
@@ -3108,10 +3132,14 @@ export function StudioProvider({
       const shaped = shape && (await shape(materialsRef.current?.wholeOf(filed) ?? filed))
       const homed = shaped && (materialsRef.current?.closed(() => shaped)(filed) ?? shaped)
       const doc = homed ? (materialsRef.current?.arrived(homed) ?? homed) : filed
-      if (keep) await repository.save(doc)
+      // A note is put in the folder its list shows, by the list.
+      if (keep) {
+        await repository.save(doc)
+        joinFolder(doc)
+      }
       return doc
     },
-    [repository, documentsInProjectOrder, typeDataOf],
+    [repository, documentsInProjectOrder, typeDataOf, joinFolder],
   )
   /** The document a project was opened on, or 'new' for the one a new project is about to be. */
   const openedAsProjectRef = useRef<string | null>(null)
@@ -3182,16 +3210,18 @@ export function StudioProvider({
     if (homeShown && signedIn) void reachHome()
   }, [homeShown, signedIn, reachHome])
   /** A new note, empty, on the page. */
-  const startNote = useCallback(async () => {
+  const startNote = useCallback(async (folder?: string) => {
     if (!protectVisibleWork('start a new note')) return
     const { startANote } = await import('./notes')
     await reachHome()
     const doc = await startANote(projectsRef.current, makeDocument)
     if (!doc) return setNotice(partNotLoaded())
     untouchedRef.current = doc.id
+    // In the folder its list shows.
+    if (folder !== undefined) setProject(projectIdOf(doc), (project) => withPageIn(project, doc.id, folder))
     if (phoneRef.current) showHome(true)
     showNewDocument(doc)
-  }, [makeDocument, showNewDocument, protectVisibleWork, reachHome])
+  }, [makeDocument, showNewDocument, protectVisibleWork, reachHome, setProject])
   /** The Notebook: its list on a phone, and wider the note last written in, its list beside it. */
   const openHome = useCallback(async () => {
     if (phoneRef.current) return showHome(true)
@@ -3233,6 +3263,7 @@ export function StudioProvider({
         const made = shortFrom(doc, sectionId, madeIn(doc))
         if (!made) return
         await repository.save(made)
+        joinFolder(made)
         // The new document is in the project tree too, so the way to it passes with the
         // toast (`notices-that-pass.md` rows 5 and step 4); pressing it closes the toast.
         setNotice({
@@ -3246,7 +3277,7 @@ export function StudioProvider({
       await refreshLibrary()
       await refreshProjects()
     },
-    [repository, refreshLibrary, refreshProjects, madeIn],
+    [repository, refreshLibrary, refreshProjects, madeIn, joinFolder],
   )
 
   /**
@@ -3282,6 +3313,7 @@ export function StudioProvider({
         // Newest first, which is what `listVersions` promises.
         made = documentFrom(doc, target, sectionId, listVersions(doc.id)[0], madeIn(doc))
         await repository.save(made)
+        joinFolder(made)
       } catch {
         setNotice(errorNotice(`Sorry, a ${target.label} could not be made from this document.`))
         return
@@ -3293,7 +3325,7 @@ export function StudioProvider({
       await refreshLibrary()
       await refreshProjects()
     },
-    [repository, refreshLibrary, refreshProjects, showNewDocument, protectVisibleWork, madeIn, listVersions],
+    [repository, refreshLibrary, refreshProjects, showNewDocument, protectVisibleWork, madeIn, joinFolder, listVersions],
   )
 
   /**
@@ -6671,6 +6703,7 @@ export function StudioProvider({
     projectLanguage,
     setProjectLanguage,
     changeProject,
+    setProject,
     setDocumentReason,
     editProjectTerms,
     renameTermEverywhere,

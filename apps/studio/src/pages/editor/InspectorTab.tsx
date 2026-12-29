@@ -69,6 +69,7 @@ import {
   type Take,
   roleWordIn,
   chromeCount,
+  languageOfPage,
 } from '@katib/core'
 import type { findLaneCarriers } from '@katib/core/jobFindings'
 import { ladderFor, projectTypeFor } from '@katib/packs'
@@ -1544,7 +1545,7 @@ function TwoClocksRow() {
  * option rather than silently dropped: nothing is lost because a pack changed.
  */
 function SectionRoleRow({ section, format }: { section: Section; format: Format | null }) {
-  const { setSectionRole, projectLanguage } = useStudio()
+  const { setSectionRole, projectLanguage, activeProject, activeDocument } = useStudio()
   const slots = rolesToChoose(format, section)
   if (!slots) return null
   return (
@@ -1553,7 +1554,7 @@ function SectionRoleRow({ section, format }: { section: Section; format: Format 
       label="Role"
       none="No role"
       value={section.role}
-      choices={slots.map((slot) => ({ id: slot.role, label: roleInLists(slot.role, format, projectLanguage.language) }))}
+      choices={slots.map((slot) => ({ id: slot.role, label: roleInLists(slot.role, format, languageOfPage(activeProject, activeDocument?.id, projectLanguage.language)) }))}
       onChoose={(role) => setSectionRole(section.id, role)}
     />
   )

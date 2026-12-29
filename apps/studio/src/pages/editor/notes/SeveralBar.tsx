@@ -29,7 +29,7 @@ export interface SeveralAct {
 
 /** The acts on the notes chosen, and the window one of them asks its question in. `out` is the list of
  *  what went out, which stays as it went; `showView` is the desk's, which reads in the page's place. */
-export function useSeveral(choosing: Choosing, out: boolean, showView?: (view: typeof READ_VIEW) => void): { acts: SeveralAct[]; asking: ReactNode } {
+export function useSeveral(choosing: Choosing, out: boolean, showView?: (view: typeof READ_VIEW) => void, inFolder = false): { acts: SeveralAct[]; asking: ReactNode } {
   const studio = useStudio()
   const storage = useStudioStorage()
   const latest = useRef(studio)
@@ -77,7 +77,7 @@ export function useSeveral(choosing: Choosing, out: boolean, showView?: (view: t
       </Suspense>
     ) : moving ? (
       <Suspense fallback={null}>
-        <MoveWindow onClose={() => setMoving(null)} onMove={(to) => run(async () => (await import('./moveNote')).moveNotes(now, storage, moving, to))} />
+        <MoveWindow onClose={() => setMoving(null)} onMove={(to) => run(async () => (await import('./moveNote')).moveNotes(now, storage, moving, to))} inFolder={inFolder} {...(!out && { onFolder: (folder) => run(async () => (await import('../folders/arrange')).moveIn(now(), moving, folder)) })} />
       </Suspense>
     ) : null,
   }

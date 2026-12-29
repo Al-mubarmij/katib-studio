@@ -40,6 +40,7 @@ _A pattern record (ADR 0237), written from `TEMPLATE.md` for Turn into, Copy, Op
 | 2 | Project, New project, Projects | A page of a project, one there is or a new one. | ADR 0262 |
 | 2 | Joke | It goes to the page of jokes of the Stand-up project there is, or a new one; where there are several, element 3's window asks, under the name Joke. The note goes to the Trash: "Moved to [project]", with Undo. | ADR 0262 SU-1 |
 | 3 | Move to a project… | It says where. The window is named without the dots. | ADR 0262 |
+| 3 | Move to a project | The window's name. | ADR 0262 |
 | 3 | Move | The window's own act. | ADR 0237 |
 | 3 | A file did not come with it. It is still in the Notebook. | Said where a source's file could not be fetched or sent with the note that names it. | ADR 0259 |
 | 3 | Cancel | The studio's word for closing a window with nothing done. | ADR 0237 |

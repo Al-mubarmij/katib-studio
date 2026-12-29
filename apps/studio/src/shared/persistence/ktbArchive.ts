@@ -62,6 +62,7 @@ import {
   answerMovedTo,
   notHome,
 } from '@katib/core'
+import { withPageIds } from '@katib/core/pageFolders'
 import { withoutMaterials } from '@katib/core/deleteForGood'
 import { standingFor } from '@katib/core/lineUp'
 import { deletedOnThisDevice } from '../deletedOnThisDevice'
@@ -1541,7 +1542,8 @@ export async function importKtbIntoLibrary(
     const orderedIds = (original?.documentIds ?? [])
       .map((oldId) => documentIds.get(oldId))
       .filter((id): id is string => id !== undefined)
-    return { ...project, documentIds: orderedIds }
+    // Its folders, its pairs and what goes in the hand-off are said of its pages by their ids (ADR 0259 point 12).
+    return { ...withPageIds(project, (id) => documentIds.get(id)), documentIds: orderedIds }
   })
 
   // 3b. The bytes of the files the materials keep (ADR 0244 §1), decoded before anything

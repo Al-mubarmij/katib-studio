@@ -233,6 +233,9 @@ export const CONTEXT_MENUS: Record<ContextMenuKind, ContextMenuSpec> = {
       'document.bringBack',
       SEPARATOR,
       'file.rename',
+      { ownRows: 'type.document.folder' },
+      SEPARATOR,
+      'file.delete',
     ],
   },
 

@@ -8,7 +8,8 @@
  * One tab stop: the arrows move through the rows and Return opens one, as in any list.
  *
  * Precedent: `reference/patterns/a-notebook-and-its-notes.md`, with
- * `reference/patterns/several-rows-chosen.md` for the choosing.
+ * `reference/patterns/several-rows-chosen.md` for the choosing and
+ * `reference/patterns/folders-in-the-project-tree.md` for its folders.
  */
 import { Fragment, memo, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
 import { Bidi, autoDir, cn } from '@katib/ui'
@@ -18,12 +19,13 @@ import { useStudio } from '@/features/session/StudioProvider'
 import { useOpenSharedProject } from '@/features/sharing/react/useOpenSharedProject'
 import { useWritingSearch } from '@/pages/library/useWritingSearch'
 import { FactsDot } from '@/shared/FactsDot'
-import { ChevronLeftIcon, CloseIcon, MoreIcon, PlusIcon, SearchIcon } from '@/shared/icons'
+import { ChevronLeftIcon, CloseIcon, FolderIcon, MoreIcon, PlusIcon, SearchIcon } from '@/shared/icons'
 import { FailedLine } from '@/shared/NoticeToast'
 import { useKebabMenu } from '@/shared/overflowCollapse'
 import { dropKeyboard, holdKeyboard } from '@/shared/phone/heldKeyboard'
 import { Tooltip } from '@/shared/Tooltip'
 import { ContextMenu } from '../ContextMenu'
+import type { MenuBarItem } from '../MenuBar'
 import { useType } from '../typeParts'
 import { byDay, byMonth, factsOf, midnight, type NoteDay } from './noteDays'
 import { listMenu } from './listMenu'
@@ -31,6 +33,7 @@ import { useDayRows } from './noteDay'
 import { CALENDAR, CALENDAR_VIEW, howMany, NEW_NOTE, PUBLISHED } from './noteWords'
 import { Mark, SeveralBar, severalRows, useSeveral, type SeveralAct } from './SeveralBar'
 import { useChoosing, type Choosing } from './useChoosing'
+import { useNoteFolders } from './useNoteFolders'
 import { useNotes, type NoteRow } from './useNotes'
 import './notes.css'
 import './choosing.css'
@@ -42,28 +45,36 @@ export function NotebookSidebar() {
   const account = useAccountContext()
   const openShared = useOpenSharedProject(account)
   const search = useWritingSearch()
-  const { notes, published, openId } = useNotes()
+  const { notes: written, published, openId } = useNotes()
+  const folders = useNoteFolders(written)
+  const { notes, shown, show: showFolder } = folders
   const page = useType()?.acts
-  const planned = useMemo(() => notes.filter(({ day }) => day !== undefined).length, [notes])
+  const planned = useMemo(() => written.filter(({ day }) => day !== undefined).length, [written])
   const inMonth = page?.view === CALENDAR_VIEW
   const [out, setOut] = useState(false)
   const showsOut = out && published.length > 0
   const listed = showsOut ? published : notes
   const choosing = useChoosing(listed, openId)
-  const { acts, asking } = useSeveral(choosing, showsOut, page?.showView)
+  const { acts, asking } = useSeveral(choosing, showsOut, page?.showView, shown !== null)
   const more = useKebabMenu(true)
   const { changeDocument, showNotice, deleteDocument } = studio
   const changes = useMemo(() => ({ changeDocument, showNotice }), [changeDocument, showNotice])
-  const show = (next: boolean) => {
+  const show = (next: boolean, folder: string | null = null) => {
     choosing.end()
     setOut(next)
+    showFolder(folder)
   }
+  const [folderMenu, setFolderMenu] = useState<{ id: string; x: number; y: number } | null>(null)
 
+  const latestRow = useRef(folders.moveRow)
+  latestRow.current = folders.moveRow
+  const moveRow = useCallback((id: string) => latestRow.current(id), [])
   const newNote = () => {
     // An iPad's keyboard comes up in the press.
     holdKeyboard()
-    show(false)
-    void startNote().catch(dropKeyboard)
+    if (showsOut) show(false)
+    choosing.end()
+    void startNote(shown?.id).catch(dropKeyboard)
   }
   const showView = page?.showView
   const open = useCallback((id: string) => (id === openId ? showView?.(null) : void openDocument(id)), [openDocument, openId, showView])
@@ -95,15 +106,15 @@ export function NotebookSidebar() {
         </header>
       ) : (
       <header className="ed-dock-head">
-        {showsOut ? (
+        {showsOut || shown ? (
           <Tooltip label="Back to the notes">
             <button type="button" className="ed-dock-collapse nb-side__back" aria-label="Back to the notes" onClick={() => show(false)}>
               <ChevronLeftIcon size={16} />
             </button>
           </Tooltip>
         ) : null}
-        <span className="w-card-title ed-dock-title">{showsOut ? PUBLISHED : 'Notebook'}</span>
-        {listed.length > 0 ? (
+        <span className="w-card-title ed-dock-title">{showsOut ? PUBLISHED : shown ? <Bidi>{shown.name}</Bidi> : 'Notebook'}</span>
+        {listed.length > 0 || shown ? (
           <Tooltip label="More actions">
             <button
               type="button"
@@ -126,7 +137,7 @@ export function NotebookSidebar() {
         </Tooltip>
       </header>
       )}
-      {more.at ? <ContextMenu label="Notebook" items={listMenu(studio, choosing, open)} x={more.at.x} y={more.at.y} onClose={more.close} /> : null}
+      {more.at ? <ContextMenu label="Notebook" items={listMenu(studio, choosing, open, shown ? folders.menuOf(shown.id) : [folders.newRow])} x={more.at.x} y={more.at.y} onClose={more.close} /> : null}
       <div className="nb-side__search" role="search">
         <span aria-hidden="true" className="nb-side__glyph">
           <SearchIcon size={16} />
@@ -176,13 +187,40 @@ export function NotebookSidebar() {
             )}
           </div>
         ) : (
-          <NoteDays key={String(showsOut)} notes={listed} by={showsOut ? byMonth : byDay} openId={inMonth ? null : openId} choosing={choosing} acts={acts} onOpen={open} onTrash={deleteDocument} studio={changes} />
+          <>
+          {!showsOut && folders.rows.length > 0 ? (
+            <ul className="nb-rows" aria-label="Folders">
+              {folders.rows.map(({ id, name, count }) => (
+                <li key={id} className="nb-row">
+                  <button
+                    type="button"
+                    className="nb-side__out"
+                    onClick={() => show(false, id)}
+                    onContextMenu={(event) => {
+                      event.preventDefault()
+                      event.stopPropagation()
+                      const box = event.currentTarget.getBoundingClientRect()
+                      setFolderMenu({ id, x: event.clientX || box.left + 24, y: event.clientY || box.bottom })
+                    }}
+                  >
+                    <FolderIcon />
+                    <Bidi className="nb-side__folder">{name}</Bidi>
+                    {count > 0 ? <span className="w-meta">{chromeCount(count)}</span> : null}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          <NoteDays key={showsOut ? 'out' : (shown?.id ?? 'notes')} notes={listed} by={showsOut ? byMonth : byDay} openId={inMonth ? null : openId} choosing={choosing} acts={acts} onOpen={open} onTrash={deleteDocument} studio={changes} moveRow={showsOut ? undefined : moveRow} />
+          </>
         )}
       </div>
       {asking}
+      {folders.asking}
+      {folderMenu ? <ContextMenu label="Folder" items={folders.menuOf(folderMenu.id)} x={folderMenu.x} y={folderMenu.y} opensAtPointer onClose={() => setFolderMenu(null)} /> : null}
       {choosing.way && !search.active ? (
         <SeveralBar acts={acts} />
-      ) : showsOut || search.active ? null : (
+      ) : showsOut || shown || search.active ? null : (
         <div className="nb-side__foot">
           {planned > 0 || inMonth ? (
             <button type="button" className="nb-side__out" aria-current={inMonth ? 'page' : undefined} onClick={() => page?.showView(CALENDAR_VIEW)}>
@@ -210,11 +248,12 @@ interface NoteDaysProps {
   acts: readonly SeveralAct[]
   onOpen: (id: string) => void
   onTrash: (id: string) => Promise<void>
+  moveRow?: (id: string) => MenuBarItem
   studio: Parameters<typeof useDayRows>[0]
 }
 
 /** The notes under their days. Drawn again only when a row of them changes. */
-const NoteDays = memo(function NoteDays({ notes, by, openId, choosing, acts, onOpen, onTrash, studio }: NoteDaysProps) {
+const NoteDays = memo(function NoteDays({ notes, by, openId, choosing, acts, onOpen, onTrash, studio, moveRow }: NoteDaysProps) {
   const list = useRef<HTMLDivElement>(null)
   const [at, setAt] = useState<string | null>(null)
   const [menu, setMenu] = useState<{ id: string; x: number; y: number } | null>(null)
@@ -272,7 +311,7 @@ const NoteDays = memo(function NoteDays({ notes, by, openId, choosing, acts, onO
       {menu ? (
         <ContextMenu
           label={order.has(menu.id) ? howMany(choosing.ids.length) : 'Note'}
-          items={order.has(menu.id) ? severalRows(acts) : [...(held ? day.rows(held, menu) : []), { kind: 'action', id: 'note-trash', label: 'Move to trash', run: () => void onTrash(menu.id) }]}
+          items={order.has(menu.id) ? severalRows(acts) : [...(held ? day.rows(held, menu) : []), ...(moveRow ? [moveRow(menu.id)] : []), { kind: 'action', id: 'note-trash', label: 'Move to trash', run: () => void onTrash(menu.id) }]}
           destructive={['note-trash', 'notes-trash']}
           x={menu.x}
           y={menu.y}

@@ -11,7 +11,7 @@
  * on beside it.
  */
 import { useMemo } from 'react'
-import { isDefaultProject, projectIdOf, projectTypeIdOf, type StudioDocument } from '@katib/core'
+import { isDefaultProject, pageOrder, projectIdOf, projectTypeIdOf, type StudioDocument } from '@katib/core'
 import { fetchTypeData, findFormat, landingSeed, listOfferedProjectTypes, projectLanguageChoiceFor, projectTypeFor } from '@katib/packs'
 import { errorNotice, partNotLoaded } from '@/features/session/notice'
 import { useStudio } from '@/features/session/StudioProvider'
@@ -39,7 +39,7 @@ export function useWriteFromIt(doc: StudioDocument, found: Found) {
 
   /** The documents of its project somebody writes in, in the tree's order. */
   const pages = useMemo((): Choice[] => {
-    const order = project?.documentIds ?? []
+    const order = pageOrder(project)
     const place = (id: string) => (order.includes(id) ? order.indexOf(id) : order.length)
     return documents
       .filter((one) => projectIdOf(one) === project?.id && !liveDocument.setAsideIds.includes(one.id) && findFormat(one.formatId)?.ownPage === undefined)

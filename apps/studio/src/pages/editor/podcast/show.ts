@@ -86,9 +86,12 @@ export function useShow() {
   const { projectId, openId, pages, ready, change } = useHeldPages(isEpisode)
 
   const guests = useMemo(() => showGuests({ activeProject, activeDocument, documents }), [activeProject, activeDocument, documents])
+  const order = activeProject?.documentIds
   const episodes = useMemo<Episode[]>(() => {
-    const numbers = episodeNumbers(pages)
-    return inSeasonOrder(pages).map((doc) => {
+    // Its place in the season counts, whichever folder it is in.
+    const own = [...pages].sort((a, b) => (order?.indexOf(a.id) ?? -1) - (order?.indexOf(b.id) ?? -1))
+    const numbers = episodeNumbers(own)
+    return inSeasonOrder(own).map((doc) => {
       const format = formatFor(doc.formatId)
       const target = runtimeTargetOf(doc)
       const seconds = Math.round(documentPlayableRuntimeMinutes(doc, targetWpm(target, format, pace), format) * 60)
@@ -108,7 +111,7 @@ export function useShow() {
         reason: sequenceStepOf(doc)?.reason ?? '',
       }
     })
-  }, [pages, guests, pace])
+  }, [pages, order, guests, pace])
 
   const seen = look.projectId === projectId ? look.now : FRESH
   const seasons = seasonsOf(episodes)

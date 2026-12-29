@@ -3,7 +3,7 @@ import type { EditorCommandBridge } from '@/pages/editor/EditorPage'
 import {
   NO_BRIEF_WHY,
   NO_DELIVERABLES_WHY,
-  NO_LIVE_DOCUMENT_WHY,
+  NO_OTHER_LANGUAGE_WHY,
   NO_PACKAGING_WHY,
   NO_PREVIEW_FRAME_WHY,
 } from '@/shared/commandFacts'
@@ -219,7 +219,7 @@ describe('the six lens rows go there from anywhere (ADR 0137)', () => {
       'view.lens.reels': 'This format does not use Shorts.',
       'view.lens.teleprompter': 'This format is not read off a prompter.',
       'view.lens.preview': NO_PREVIEW_FRAME_WHY,
-      'view.lens.sideBySide': NO_LIVE_DOCUMENT_WHY,
+      'view.lens.sideBySide': NO_OTHER_LANGUAGE_WHY,
     }
     for (const [id, why] of Object.entries(expected)) {
       const row = byId(text, id)!
@@ -310,12 +310,12 @@ describe('the Side by side row is gated on the project type (ADR 0232)', () => {
   })
 
   it('greys with the sentence the File menu’s cull rows already use, never a second wording', () => {
-    // One fact, one home: `NO_LIVE_DOCUMENT_WHY` was written for ADR 0231's three File
+    // One fact, one home: `NO_OTHER_LANGUAGE_WHY` was written for ADR 0231's three File
     // rows, and this row reads the same string rather than spelling it again.
     const video = editorCtx()
     expect(commandEnabled(byId(video, 'view.lens.sideBySide')!, video)).toBe(false)
     expect(commandUnavailableReason(byId(video, 'view.lens.sideBySide')!, video)).toBe(
-      NO_LIVE_DOCUMENT_WHY,
+      NO_OTHER_LANGUAGE_WHY,
     )
   })
 

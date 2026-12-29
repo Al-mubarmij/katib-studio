@@ -147,7 +147,7 @@ const PROJECT_TREE: HelpPage = {
   title: 'The project tree',
   summary: 'The list down the left is how you move around a project.',
   section: 'Start here',
-  keywords: ['navigator', 'sidebar', 'binder', 'dock', 'panel', 'left'],
+  keywords: ['navigator', 'sidebar', 'binder', 'dock', 'panel', 'left', 'folder', 'filter', 'Arabic', 'English', 'other language'],
   blocks: [
     {
       kind: 'para',
@@ -163,6 +163,20 @@ const PROJECT_TREE: HelpPage = {
         {
           term: 'Documents',
           note: 'Your script, and anything cut from it. Each document opens out into its Sections, Shorts to cut, Cuts and Versions.',
+        },
+        // ADR 0259 point 12.
+        {
+          term: 'Folders',
+          note: 'File > New folder makes one. Drag a document onto its row, or right-click the document and choose Move to a folder. Remove folder, in the folder’s own menu, keeps the documents.',
+          phone: { note: 'Hold a document and choose Move to a folder. Remove folder, in the folder’s own menu, keeps the documents.' },
+        },
+        {
+          term: 'One page in two languages',
+          note: 'Other language, in Properties, ties a page to another of its kind or makes a new one. The two are one row in the tree, and AR and EN at its end open each.',
+        },
+        {
+          term: 'Filter',
+          note: 'A project with 20 documents or more has a field over the tree. Type part of a name to see only the rows that have it.',
         },
         {
           term: 'Materials',
@@ -440,7 +454,7 @@ const CRAFT: HelpPage = {
           // it shows and what you do in it. Which kinds of project offer it is the greyed
           // row's own sentence, not a second line here.
           term: 'Side by side (View > Side by side)',
-          note: 'The alternatives you wrote from one brief, read against each other section by section. Pick the one that goes in the hand-off, and write one line about why.',
+          note: 'A page and the same page in its other language, section by section. Press in either to write there, and press + where one has no such section to add it. In a campaign it also shows the alternatives you wrote from one brief: pick the one that goes in the hand-off, and write one line about why.',
         },
         {
           term: 'Review writing (View > Review writing)',

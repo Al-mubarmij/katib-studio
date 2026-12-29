@@ -87,6 +87,8 @@ export interface ProjectTreeProps {
   onActivate: (row: TreeRow, moveFocus: boolean) => void
   /** Move one reorderable row to another's place — the binder's drag, kept (ADR 0008). */
   onReorder: (fromId: string, toId: string) => void
+  /** Move a page or a folder (ADR 0259 point 12). */
+  onArrange: (move: Arranged) => void
   /** A material's row was lifted, to be dropped on a section and link it (ADR 0257 VD-21). Absent
    *  for someone who may not change the project, whose rows cannot be lifted. */
   onDragMaterial?: (source: { materialId: string }) => void
@@ -102,9 +104,32 @@ export interface ProjectTreeProps {
    * Rename… (`a-document-in-the-project-tree.md`, row 7), as VS Code's Explorer, the Finder
    * and Scrivener's binder rename in the row. The document's name is not a line of the page
    * (`canvas/titleOffPage.ts`), so this row is where it is renamed. `onDone` hears the new
-   * name, or null when the writer kept the old one.
+   * name, or null when the writer kept the old one. A closed document's row, and a folder's,
+   * are renamed the same way.
    */
   renaming?: { documentId: string; name: string; onDone: (name: string | null) => void }
+}
+
+/** A page to the place of another or into a folder, or a folder to the place of another. */
+export type Arranged = { page: string; to: string } | { page: string; into: string | null } | { folder: string; to: string }
+
+/** What is moved, by the group its row is in: `pages/<list>`, `folders`, or a document's sections. */
+const kindOf = (row: TreeRow | undefined) => row?.reorder && (row.reorder.group.startsWith('pages/') ? 'page' : row.reorder.group === 'folders' ? 'folder' : 'section')
+
+/** What letting `dragged` go on `row` does, or null: a section moves among its own page's, a page beside a
+ *  page, into a folder or out of all of them (on the list's own row), and a folder beside a folder. */
+function dropOn(dragged: TreeRow | undefined, row: TreeRow): Arranged | 'section' | null {
+  const [kind, on] = [kindOf(dragged), kindOf(row)]
+  if (!dragged?.reorder || dragged.id === row.id) return null
+  const { id, group } = dragged.reorder
+  if (kind === 'page') {
+    if (row.folder !== undefined) return { page: id, into: row.folder }
+    // One loose page has no place among another list's.
+    if (on === 'page') return row.depth > 1 || dragged.depth > 1 || group === row.reorder!.group ? { page: id, to: row.reorder!.id } : null
+    return row.takesPages && dragged.depth > 1 ? { page: id, into: null } : null
+  }
+  if (kind === 'folder') return on === 'folder' ? { folder: id, to: row.reorder!.id } : null
+  return group === row.reorder?.group ? 'section' : null
 }
 
 /**
@@ -151,6 +176,7 @@ export function ProjectTree({
   onToggle,
   onActivate,
   onReorder,
+  onArrange,
   onDragMaterial,
   addMaterialMenu,
   renaming,
@@ -278,6 +304,12 @@ export function ProjectTree({
   // The tab stop: the focused row, or the first one before anything has been focused.
   const tabStopId = focusedId && rows.some((row) => row.id === focusedId) ? focusedId : rows[0]?.id
   const positions = siblingPositions(rows)
+  const dragging = rows.find((row) => row.id === draggingId)
+  const reorder = (from: TreeRow, to: TreeRow) => {
+    const done = dropOn(from, to)
+    if (done === 'section') onReorder(from.reorder!.id, to.reorder!.id)
+    else if (done) onArrange(done)
+  }
 
   return (
     <div className="pt-tree" role="tree" aria-label="Project">
@@ -294,7 +326,7 @@ export function ProjectTree({
         const position = positions[index]
         const labelId = `${row.id}--label`
         const renamingHere =
-          renaming !== undefined && row.action.kind === 'open-document' && row.action.documentId === renaming.documentId
+          renaming !== undefined && (row.folder ?? (row.action.kind === 'open-document' && row.action.documentId)) === renaming.documentId
 
         // Reorder neighbours: the rows sharing this row's group, in tree order. Only a
         // row that declares a group participates, so nothing else can be dragged.
@@ -304,18 +336,19 @@ export function ProjectTree({
         const here = group ? siblings.findIndex((other) => other.id === row.id) : -1
         const previous = here > 0 ? siblings[here - 1] : undefined
         const next = here !== -1 ? siblings[here + 1] : undefined
-        const dragging = rows.find((other) => other.id === draggingId)
-        const sameGroup = dragging?.reorder?.group === group
-        const isOver = overId === row.id && draggingId !== null && draggingId !== row.id && sameGroup
+        const lands = dropOn(dragging, row)
+        const isOver = overId === row.id && lands !== null
+        const goesIn = isOver && lands !== 'section' && 'into' in lands
         // `reorderSections` drops AFTER the target when moving down the list and BEFORE
         // it when moving up, so the indicator line matches where the row will land.
         const fromIndex = dragging ? siblings.findIndex((other) => other.id === dragging.id) : -1
         const after = isOver && fromIndex !== -1 && fromIndex < here
-        const before = isOver && !after
+        const before = isOver && !after && !goesIn
 
         return (
           <div
-            key={row.id}
+            // The two of a pair are one row, whichever is open.
+            key={row.pair?.[0]!.id ?? row.id}
             ref={(el) => registerRow(row.id, el)}
             role="treeitem"
             // A row being renamed holds a field, whose words a drag would carry off.
@@ -335,16 +368,16 @@ export function ProjectTree({
               event.dataTransfer.setData('application/x-katib-row', row.reorder.id)
             }}
             onDragOver={(event) => {
-              if (!row.reorder || !sameGroup || draggingId === null || draggingId === row.id) return
+              if (lands === null) return
               event.preventDefault()
               event.dataTransfer.dropEffect = 'move'
               setOverId(row.id)
             }}
             onDragLeave={() => setOverId((current) => (current === row.id ? null : current))}
             onDrop={(event) => {
-              if (!row.reorder || !dragging?.reorder || !sameGroup) return
+              if (!dragging || lands === null) return
               event.preventDefault()
-              if (dragging.id !== row.id) onReorder(dragging.reorder.id, row.reorder.id)
+              reorder(dragging, row)
               clearDrag()
             }}
             onDragEnd={clearDrag}
@@ -383,6 +416,7 @@ export function ProjectTree({
             data-tree-material-id={
               row.action.kind === 'open-material' ? row.action.materialId : undefined
             }
+            data-tree-folder-id={row.folder}
             // The Materials branch itself, where a file dragged in from the computer lands
             // as a material (ADR 0244 §2). The page listens for the drop; the tree only
             // says which row this is, the same posture as the handles above.
@@ -398,6 +432,7 @@ export function ProjectTree({
               draggingId === row.id && 'is-dragging',
               before && 'drop-before',
               after && 'drop-after',
+              goesIn && 'drop-in',
             )}
             // The indent is the tree's depth made visible. A logical property, so the
             // nesting still reads inward if the chrome is ever mirrored.
@@ -500,7 +535,7 @@ export function ProjectTree({
                   aria-label={`Move ${row.label} up`}
                   {...edits.press((event) => {
                     event.stopPropagation()
-                    if (previous?.reorder && row.reorder) onReorder(row.reorder.id, previous.reorder.id)
+                    if (previous) reorder(row, previous)
                   }, !previous)}
                 >
                   <ChevronUpIcon />
@@ -511,11 +546,34 @@ export function ProjectTree({
                   aria-label={`Move ${row.label} down`}
                   {...edits.press((event) => {
                     event.stopPropagation()
-                    if (next?.reorder && row.reorder) onReorder(row.reorder.id, next.reorder.id)
+                    if (next) reorder(row, next)
                   }, !next)}
                 >
                   <ChevronDownIcon />
                 </button>
+              </span>
+            )}
+
+            {/* The page in each language, and which is open: the row itself opens the one it names.
+                Last in the row, so that neither moves when the Move pair shows. */}
+            {row.pair && (
+              <span className="pt-pair">
+                {row.pair.map((page) => (
+                  <button
+                    key={page.id}
+                    type="button"
+                    className="pt-pair__page"
+                    aria-label={page.in === 'ar' ? 'Arabic' : 'English'}
+                    aria-pressed={page.open}
+                    data-tree-document-id={page.id}
+                    onClick={(event) => {
+                      event.stopPropagation()
+                      onActivate({ ...row, action: { kind: 'open-document', documentId: page.id } }, true)
+                    }}
+                  >
+                    {page.in.toUpperCase()}
+                  </button>
+                ))}
               </span>
             )}
 

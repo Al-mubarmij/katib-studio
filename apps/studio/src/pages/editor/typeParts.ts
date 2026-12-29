@@ -157,6 +157,9 @@ export interface AskedParts {
   changed: (row: SentPage, job: readonly StudioDocument[], project: Project, language: { code: string; dir: 'ltr' | 'rtl' }) => string | undefined
 }
 
+/** The pane that is a page in its other language (`otherLanguage/languageParts.tsx`). */
+export const LANGUAGE_PANE = 'language'
+
 export interface TypeParts {
   /** The acts of the page that take a row of a table whole (`SectionSlot.rows.across`), for the row a
    *  part is in, or null for a part in none. */
@@ -218,6 +221,8 @@ export interface TypeParts {
     standing?: (format: Format | null) => string | null
     /** That one is not there until Preview is pressed. */
     waits?: (format: Format | null) => boolean
+    /** That one is drawn in the page's own column, which makes room for it, and takes none beside it. */
+    inPage?: (id: string, format: Format | null) => boolean
     Pane: ComponentType<ReadBesidePaneProps & { shown: string }>
   }
   /** What each of the project's facts is called, for the tree (`facts/factParts.ts`). */

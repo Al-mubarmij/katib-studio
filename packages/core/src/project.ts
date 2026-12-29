@@ -17,6 +17,7 @@
 import type { DeletedMaterial } from './deleteForGood'
 import type { Fact } from './projectFacts'
 import { type MaterialItem } from './document'
+import { pageOrder } from './pageOrder'
 
 export interface Project {
   id: string
@@ -281,7 +282,7 @@ export function groupDocumentsByProject<T extends object>(
     target?.documents.push(doc)
   }
   for (const group of groups) {
-    const position = new Map(group.project.documentIds.map((id, index) => [id, index]))
+    const position = new Map(pageOrder(group.project).map((id, index) => [id, index]))
     group.documents.sort((a, b) => {
       const aPos = position.get((a as { id?: string }).id ?? '')
       const bPos = position.get((b as { id?: string }).id ?? '')

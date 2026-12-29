@@ -1,6 +1,6 @@
 # ADR 0232 — Side by side
 
-- **Status:** Accepted
+- **Status:** Accepted. Widened by ADR 0259 point 12 (2026-12-29): Side by side is two languages of one page as well as a campaign's alternatives, and two languages are written in there. The Decision below is as it now is.
 - **Date:** 2026-09-11
 - **Numbering:** 0232, claimed on the `adr-numbers` ledger before this ADR was written
   (ADR 0185), so no other branch can hold it.
@@ -24,6 +24,21 @@ happened to be open. That is the one place the choice cannot be judged: you choo
 things by looking at them together.
 
 ## Decision
+
+### 0. One name, two things to stand beside each other
+
+*Side by side*, in `View`, in the status bar, in the menu of a page and in Properties, is one
+act: the open page and what belongs beside it.
+
+- **A page with another language** (ADR 0259 point 12), in every project type: the two pages
+  beside each other, English at the left and Arabic at the right, each part level with the
+  other's part of the same role. The page is written in as always and a press in the other
+  goes there, with the caret at the word pressed. It is the page itself, with room made in
+  it, and no read lens: §§1 to 5 and §7 do not speak of it.
+- **A campaign's Message, otherwise:** its alternatives, read and chosen between, which is the
+  lens the rest of this Decision describes. On a Message that has another language the lens
+  has a row of its own, *Alternatives side by side*, so neither takes the other's place.
+- **Greyed** where a page has neither, with its reason (§6).
 
 ### 1. A seventh read lens, in the exclusive family
 
@@ -89,14 +104,15 @@ load dropped rather than drawn as an empty column). The OPEN document's column c
 
 ### 6. Availability is the project type's, in the sentence that already has a home
 
-Gated on `liveDocumentDeclared` — ADR 0231's `liveDocumentFormatId`, resolved through
+A page with another language has it whatever its type. The alternatives are gated on `liveDocumentDeclared` — ADR 0231's `liveDocumentFormatId`, resolved through
 `liveDocumentFormatFor`. A campaign names the Message as the document it hands off, so its
 Messages are a set of alternatives; a video job names none and hands off every document it
 holds, so there is no such set. Greyed with its reason, never hidden (ADR 0013), in the
 menu and in the status bar and inside the overflow kebab.
 
-The reason is `NO_LIVE_DOCUMENT_WHY` — "This kind of project hands off every document in
-it." — and **this is the one place the build did not do what the brief pinned.** The brief
+The reason is now "Choose this document’s other language in Properties first.", since that is
+what turns the row on in every type. As first built it was `NO_LIVE_DOCUMENT_WHY` — "This
+kind of project hands off every document in it." — and **this is the one place the build did not do what the brief pinned.** The brief
 pinned a fresh sentence, "This kind of project has one document to hand off.", which is
 false of the kind of project that would read it: a video job hands off its Script, its
 Shorts, its newsletter and its thread. The true sentence for this exact condition was

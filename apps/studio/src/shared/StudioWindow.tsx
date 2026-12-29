@@ -184,6 +184,8 @@ export function StudioWindow({
         if (panel?.isConnected) return
         // The window's act took the writer elsewhere; that place takes the keyboard.
         if (!returnsFocusRef.current) return
+        // A window its act opened in its place has the keyboard.
+        if (document.activeElement?.closest('[aria-modal="true"]')) return
         target?.focus()
       })
     }

@@ -22,6 +22,7 @@
     "./lineUp": "./src/lineUp.ts",
     "./inTwoLanguages": "./src/inTwoLanguages.ts",
     "./nights": "./src/nights.ts",
+    "./pageFolders": "./src/pageFolders.ts",
     "./episodes": "./src/episodes.ts",
     "./posts": "./src/posts.ts",
     "./pictures": "./src/pictures.ts",

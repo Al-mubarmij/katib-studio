@@ -5,7 +5,6 @@ import { CAMPAIGN_PROJECT_TYPE } from '@katib/packs/campaign'
 import { PODCAST_IDEAS_FORMAT, PODCAST_PROJECT_TYPE } from '@katib/packs/podcast'
 import { type Cut } from '@/shared/persistence/cutsStore'
 import {
-  buildPhoneProjectScreen,
   buildProjectTree,
   defaultExpanded,
   documentBranchIds,
@@ -17,6 +16,7 @@ import {
   type ProjectTreeInput,
   type TreeRow,
 } from './projectTreeModel'
+import { buildPhoneProjectScreen } from '@/pages/phone/projectScreenModel'
 
 /**
  * The tree MODEL is where the product rules live — which rows exist, what each one
@@ -333,7 +333,7 @@ describe('the project tree model', () => {
 
   it('keeps the outline reorderable — the binder"s drag, carried over', () => {
     const rows = buildProjectTree(input())
-    const outline = rows.filter((row) => row.reorder !== undefined)
+    const outline = rows.filter((row) => row.action.kind === 'locate-section')
     expect(outline.map((row) => row.reorder?.id)).toEqual(['s1', 's2'])
     // All in one group, so a section can never be dropped onto a cut.
     expect(new Set(outline.map((row) => row.reorder?.group)).size).toBe(1)
@@ -346,7 +346,7 @@ describe('the project tree model', () => {
         section({ id: 's2', title: 'Why I quit', role: 'sponsor' }),
       ],
     }))
-    const outline = rows.filter((row) => row.reorder !== undefined)
+    const outline = rows.filter((row) => row.action.kind === 'locate-section')
     // "Hook" already says Hook — printing it again would read "Hook Hook" down the page.
     expect(outline[0]?.note).toBeUndefined()
     expect(outline[1]?.note).toBe('Sponsor read')

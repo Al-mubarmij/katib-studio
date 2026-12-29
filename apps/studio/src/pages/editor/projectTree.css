@@ -361,6 +361,53 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* The page in each of its two languages, at the row's end (ADR 0259 point 12): the open one in the row's
+   own ink and the other quiet. */
+.pt-pair {
+  flex: none;
+  display: inline-flex;
+  margin-inline-start: auto;
+}
+.pt-row:hover .pt-move + .pt-pair,
+.pt-row:focus-within .pt-move + .pt-pair {
+  margin-inline-start: 0;
+}
+.pt-pair__page {
+  min-inline-size: var(--w-space-6);
+  block-size: var(--w-space-6);
+  padding: 0;
+  border: none;
+  border-radius: var(--w-radius-control);
+  background: none;
+  font-family: inherit;
+  font-size: var(--w-text-caption);
+  color: var(--w-ink-faint);
+  cursor: pointer;
+}
+.pt-pair__page[aria-pressed='true'] {
+  font-weight: var(--w-weight-semibold);
+  color: inherit;
+  text-decoration: underline;
+}
+.pt-row.is-selected .pt-pair__page {
+  color: inherit;
+}
+.pt-pair__page:hover {
+  background-color: var(--w-surface-card);
+  color: var(--w-ink-primary);
+}
+.pt-pair__page:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: -2px;
+}
+.pt-pair__page:active {
+  background-color: var(--w-press-surface);
+}
+.ed-root--touch .pt-pair__page {
+  min-inline-size: var(--w-touch-target);
+  block-size: var(--w-touch-target);
+}
+
 /* Drag-reorder, carried over from the binder: the dragged row fades, and a hairline
    shows exactly where it will land. */
 /* The drag affordance at REST (ADR 0146). The whole row is the drag handle here, so
@@ -387,6 +434,10 @@
 }
 .pt-row.drop-after {
   box-shadow: inset 0 -2px 0 var(--w-accent-nile);
+}
+/* A page over the folder it will go into, as a file over the Materials branch is drawn. */
+.pt-row.drop-in {
+  box-shadow: inset 0 0 0 2px var(--w-accent-nile);
 }
 /* A file dragged in from the computer over the Materials branch or one of its materials,
    where it will land as a material (ADR 0244 §2): the same colour, round the branch's

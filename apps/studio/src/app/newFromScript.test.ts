@@ -168,7 +168,9 @@ describe('the document row’s right-click menu (ADR 0038)', () => {
     // Rename… joined last, in a group of its own, when the page stopped drawing the
     // document's name (the owner's ruling, 2026-09-26): the row shows the name, so its own
     // menu renames it there.
-    expect(labels.slice(3)).toEqual(['Use this one in the hand-off', 'Set aside', 'Bring back', 'Rename…'])
+    // Move to a folder… (a page that is not its type's own single one) comes from the folders' part, and the
+    // delete is last, as in a closed page's menu (ADR 0259 point 12).
+    expect(labels.slice(3)).toEqual(['Use this one in the hand-off', 'Set aside', 'Bring back', 'Rename…', 'Delete "Why Chernobyl exploded"'])
     expect(menu.items.findIndex((item) => item.kind === 'separator')).toBe(3)
     expect(menu.items[menu.items.length - 2]?.kind).toBe('separator')
   })

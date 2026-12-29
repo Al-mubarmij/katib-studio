@@ -12,6 +12,7 @@ import { useStudio } from '@/features/session/StudioProvider'
 import type { ReadBesidePaneProps } from '../materials/ReadBesidePane'
 import { useType } from '../typeParts'
 import { BesidePane } from '../typeViews/BesidePane'
+import { useWritten } from '../typeViews/written'
 import { comparedParts } from './comparing'
 import './compare.css'
 
@@ -20,7 +21,8 @@ export function ComparePane({ of, ...pane }: ReadBesidePaneProps & { of: string 
   const [other, setOther] = useState<StudioDocument | null>(null)
   const acts = useType()?.acts
   const row = documents.find(({ id }) => id === of)
-  const written = row?.updatedAt
+  const saved = row?.updatedAt
+  const written = useWritten(of)
   useEffect(() => {
     let live = true
     void readDocument(of).then(
@@ -30,7 +32,7 @@ export function ComparePane({ of, ...pane }: ReadBesidePaneProps & { of: string 
     return () => {
       live = false
     }
-  }, [of, written, readDocument])
+  }, [of, saved, written, readDocument])
   if (!activeDocument || other?.id !== of) return null
   const parts = comparedParts(activeDocument, other, activeFormat)
   const go = (sectionId: string) => acts?.goToSection(other.id, sectionId, { start: 0, end: 0 })

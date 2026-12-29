@@ -212,6 +212,7 @@ describe('the project tree (F5, C-076)', () => {
         onToggle={() => undefined}
         onActivate={() => undefined}
         onReorder={() => undefined}
+        onArrange={() => undefined}
         addMaterialMenu={{
           at: null,
           buttonRef: { current: null },

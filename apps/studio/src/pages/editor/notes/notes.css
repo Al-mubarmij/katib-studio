@@ -188,3 +188,13 @@
 .nb-read .tp-scroll {
   --tp-box: 100cqb;
 }
+
+/* A folder's row over the notes (ADR 0259 point 12): its name gives way, and its count stays. */
+.nb-side__folder {
+  flex: 1;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

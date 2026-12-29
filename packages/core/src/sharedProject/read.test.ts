@@ -7,6 +7,8 @@ import { mergeLexiconEntries, splitLexiconSpelling } from '../lexiconMerge'
 import { fieldWordsOf, senderOf, withFieldWords, withSender } from '../mergeFields'
 import { owedOf, setOwing } from '../owes'
 import { dayNotesOf, withDayNote } from '../posts'
+import { withFolder, withFolderAt, withOtherLanguage, withoutFolder, withPagesIn } from '../pageFolders'
+import { folderOf, foldersOf, otherLanguageOf } from '../pageOrder'
 import type { Project } from '../project'
 import { RecordsStore, type RecordOp } from './records'
 import {
@@ -308,6 +310,32 @@ describe('writing the studio\'s changes as record changes', () => {
     apply(projectChanges(view, { ...theirs, title: 'Renamed' }, newKey, theirs))
     expect(dayNotesOf(readProject(view))).toEqual({ '2027-03-12': 'Left open', '2027-03-07': 'Lawyer reads' })
     expect(readProject(view)!.metadata?.projectTypeId).toEqual(start.project.metadata?.projectTypeId)
+  })
+
+  it('keeps where each page stands by itself, so two people who move two pages, or tie and rename, keep both (ADR 0259 point 12)', () => {
+    const start = content()
+    const begun = withFolder(withFolder(start.project, 'f1', 'Page'), 'f2', 'Ads')
+    const { view, apply } = server({ ...start, project: begun })
+    const now = () => readProject(view)!
+    expect(now().metadata).toEqual(begun.metadata)
+    expect(projectChanges(view, begun, newKey, begun)).toEqual([])
+    const both = (...changes: ((project: typeof begun) => typeof begun)[]) => {
+      const from = now()
+      for (const ops of changes.map((change) => projectChanges(view, change(from), newKey, from))) apply(ops)
+    }
+    // Two pages into two folders, one folder named while the other person moves it.
+    both((p) => withPagesIn(p, ['d1'], 'f1'), (p) => withPagesIn(p, ['d2'], 'f2'))
+    both((p) => withFolder(p, 'f2', 'الإعلانات'), (p) => withFolderAt(p, 'f2', 'f1'))
+    expect([folderOf(now(), 'd1'), folderOf(now(), 'd2'), foldersOf(now())]).toEqual(['f1', 'f2', [{ id: 'f2', name: 'الإعلانات' }, { id: 'f1', name: 'Page' }]])
+    // One takes a folder away while the other moves a page into it: the page stands in none, and is in it again
+    // when the folder is back.
+    both((p) => withoutFolder(p, 'f1'), (p) => withPagesIn(p, ['d2'], 'f1'))
+    expect([folderOf(now(), 'd1'), folderOf(now(), 'd2')]).toEqual([null, null])
+    both((p) => withFolder(p, 'f1', 'Page'))
+    expect([folderOf(now(), 'd1'), folderOf(now(), 'd2')]).toEqual(['f1', 'f1'])
+    // Both tie the same page to two others: the last to reach the server stands, and the third page is alone.
+    both((p) => withOtherLanguage(p, 'd1', 'd2', { its: 'ar', others: 'en' }), (p) => withOtherLanguage(p, 'd1', 'd3', { its: 'ar', others: 'en' }))
+    expect(['d1', 'd2', 'd3'].map((id) => otherLanguageOf(now(), id)?.id ?? null)).toEqual(['d3', null, 'd1'])
   })
 
   it('keeps what stands for a field, and who it is from, each by itself (ADR 0259)', () => {

@@ -10,7 +10,7 @@
  * What is held is held for as long as the studio is open, by the page's own id.
  */
 import { useEffect, useMemo, useSyncExternalStore } from 'react'
-import { projectIdOf, type DocumentSummary, type StudioDocument } from '@katib/core'
+import { pageOrder, projectIdOf, type DocumentSummary, type StudioDocument } from '@katib/core'
 import { errorNotice } from '@/features/session/notice'
 import { useStudio } from '@/features/session/StudioProvider'
 import { useStudioStorage } from '@/shared/persistence/studioStorage'
@@ -36,19 +36,19 @@ const listen = (tell: () => void) => {
 /** Which drawing of them this is: whatever reads them is drawn again with each. */
 export const useChanged = () => useSyncExternalStore(listen, () => turn)
 
-/** The pages `wanted` answers yes to, by their Format or their row, in the project's order. `wanted` is a function
+/** The pages `wanted` answers yes to, by their Format or their row, as the tree has them (`pageOrder`). `wanted` is a function
  *  that stays the same from one drawing to the next. */
 export function useHeldPages(wanted: (formatId: string, row: DocumentSummary) => boolean) {
   const { documents, activeDocument, activeProject, readDocument, changeDocument, showNotice } = useStudio()
   const now = useChanged()
   const projectId = activeProject?.id ?? null
-  const order = activeProject?.documentIds
   const openId = activeDocument?.id
 
   const rows = useMemo(() => {
-    const place = (id: string) => (order?.indexOf(id) ?? -1) >>> 0
+    const order = pageOrder(activeProject)
+    const place = (id: string) => order.indexOf(id) >>> 0
     return documents.filter((doc) => projectIdOf(doc) === projectId && wanted(doc.formatId, doc)).sort((a, b) => place(a.id) - place(b.id))
-  }, [documents, order, projectId, wanted])
+  }, [documents, activeProject, projectId, wanted])
 
   const stale = rows.filter((row) => row.id !== openId && !saving.has(row.id) && kept.get(row.id)?.at !== row.updatedAt)
   const staleKey = stale.map((row) => `${row.id} ${row.updatedAt}`).join()

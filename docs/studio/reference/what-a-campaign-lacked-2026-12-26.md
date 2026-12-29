@@ -322,7 +322,7 @@ A client's yes by link, with a typed name and no account, was decided in ADR 025
 - ADR 0205 says a Campaign has no date (part f, 1).
 - ADR 0225 says a rename matches the exact case. It stands, and gains the list of what was passed over.
 - ADR 0258's C10-8 builds the answer itself. It uses C9-5's record if that lands first, and gives it if it does not.
-- ADR 0232 says Side by side is for reading and only for the Message. C9-9 widens it.
+- ADR 0232 said Side by side is for reading and only for the Message. C9-9 widened it (2026-12-29).
 
 ## h. Words with no source
 

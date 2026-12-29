@@ -45,7 +45,7 @@ import type { MenuBarAction, MenuBarItem } from '@/pages/editor/MenuBar'
 import { ADD_MATERIAL_ROW, LOCAL_ACTS, type LibraryMenu, type LibraryMenus, type LocalActs } from '@/pages/phone/localActs'
 import { BookIcon, PlusIcon } from '@/shared/icons'
 import { DocumentIcon } from '@/shared/phone/icons'
-import { NO_LIVE_DOCUMENT_WHY, NO_PREVIEW_FRAME_WHY } from '@/shared/commandFacts'
+import { NO_LIVE_DOCUMENT_WHY, NO_OTHER_LANGUAGE_WHY, NO_PREVIEW_FRAME_WHY } from '@/shared/commandFacts'
 import {
   commandEnabled,
   commandLabel,
@@ -81,6 +81,7 @@ export const NEVER_IN_THIS_TYPE: readonly string[] = [
   'This format is not read off a prompter.',
   NO_PREVIEW_FRAME_WHY,
   NO_LIVE_DOCUMENT_WHY,
+  NO_OTHER_LANGUAGE_WHY,
 ]
 
 /** Families that stay on the desk: an id, or a prefix ending in "." (§1.6's last paragraph). */
@@ -187,7 +188,7 @@ const PROJECT: readonly Entry[] = [
 /** A document row's menu on the project's screen (Part 5): the open document's, as the desk's
  *  tree row menu is (`contextMenus.ts`, `tree-document`), in the design's order. */
 const DOCUMENT_ROW: readonly Entry[] = [
-  { ids: ['file.rename'] },
+  { ids: ['file.rename', 'type.document.folder'] },
   'break',
   { ids: ['document.useInHandoff', 'document.setAside', 'document.bringBack'] },
   'break',

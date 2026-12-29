@@ -76,6 +76,7 @@ import {
   type Section,
   type StudioDocument,
   type Take,
+  languageOfPage,
 } from '@katib/core'
 import { ladderFor } from '@katib/packs'
 import { autoDir, Bidi, cn } from '@katib/ui'
@@ -422,7 +423,7 @@ function Inspector(props: PhonePropertiesProps & { push: (page: Page) => void; o
 
 /** The section's own group, headed by its title: what it is, then its facts (mock 23). */
 function SectionGroup({ section, tempo, push }: PhonePropertiesProps & { section: Section; push: (page: Page) => void }) {
-  const { activeDocument, activeFormat, projectLanguage, toggleReel } = useStudio()
+  const { activeDocument, activeFormat, activeProject, projectLanguage, toggleReel } = useStudio()
   const format = activeFormat
   const roles = rolesToChoose(format, section)
   const ladder = ladderFor(format?.sectionLadderId)
@@ -435,7 +436,7 @@ function SectionGroup({ section, tempo, push }: PhonePropertiesProps & { section
   return (
     <ListGroup heading={(activeDocument && partTitle(section, activeDocument.sections, format)) || titleOfSection(section)} typedHeading footer={cap ? cap.limitSource : undefined}>
       {roles ? (
-        <ChoiceRow label="Role" answer={section.role ? roleInLists(section.role, format, projectLanguage.language) : 'No role'} onPress={() => push({ kind: 'role' })} />
+        <ChoiceRow label="Role" answer={section.role ? roleInLists(section.role, format, languageOfPage(activeProject, activeDocument?.id, projectLanguage.language)) : 'No role'} onPress={() => push({ kind: 'role' })} />
       ) : null}
       {ladder ? (
         <ChoiceRow label="Awareness" answer={rung?.label ?? (section.stage ? capitalize(section.stage) : 'Not marked')} onPress={() => push({ kind: 'awareness' })} />
@@ -985,8 +986,8 @@ const orNone = (none: string, answers: readonly { id: string; label: string }[],
 
 /** The job a section does, chosen from its Format's. */
 export function RolePage({ section, pop }: { section: Section; pop: () => void }) {
-  const { activeFormat: format, projectLanguage, setSectionRole } = useStudio()
-  const roles = (rolesToChoose(format, section) ?? []).map(({ role }) => ({ id: role, label: roleInLists(role, format, projectLanguage.language) }))
+  const { activeDocument, activeFormat: format, activeProject, projectLanguage, setSectionRole } = useStudio()
+  const roles = (rolesToChoose(format, section) ?? []).map(({ role }) => ({ id: role, label: roleInLists(role, format, languageOfPage(activeProject, activeDocument?.id, projectLanguage.language)) }))
   return (
     <OptionList
       legend="Role"

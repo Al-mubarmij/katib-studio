@@ -25,7 +25,8 @@
  * for the sidebar button; `reference/patterns/a-status-readout.md` for Word count and the
  * counter; `reference/patterns/rows-and-lists-on-a-phone.md` for the project's screen,
  * `reference/patterns/a-long-press-menu-on-a-row.md` for a document row's menu and
- * `reference/patterns/a-create-button-and-its-menu.md` for Add.
+ * `reference/patterns/a-create-button-and-its-menu.md` for Add; `reference/patterns/folders-in-the-project-tree.md`
+ * for its folders and a page's two languages.
  */
 import { lazy, Suspense, useEffect, useLayoutEffect, useState, type ReactNode } from 'react'
 import {
@@ -48,11 +49,14 @@ import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import { useStudio } from '@/features/session/StudioProvider'
 import { ContextMenu, type ScreenBarActs } from '@/pages/editor/ContextMenu'
 import type { MenuBarAction, MenuBarItem } from '@/pages/editor/MenuBar'
-import { isTypeView, type PhoneProjectScreen, type TreeRow } from '@/pages/editor/projectTreeModel'
+import { isTypeView, type TreeRow } from '@/pages/editor/projectTreeModel'
+import type { PhoneProjectScreen } from './projectScreenModel'
+export { buildPhoneProjectScreen } from './projectScreenModel'
+import { ask, type Asked } from '@/pages/editor/folders/asked'
 import { useType } from '@/pages/editor/typeParts'
 import { RUNTIME_TARGET_LABEL } from '@/pages/editor/RuntimeTargetPointer'
 import { HANDOFF_LABEL } from '@/shared/commandFacts'
-import { PanelLeftIcon, PanelRightIcon } from '@/shared/icons'
+import { FolderIcon, PanelLeftIcon, PanelRightIcon } from '@/shared/icons'
 import type { LiveSaveState } from '@/shared/persistence/studioStorage'
 import { RedoIcon, UndoIcon } from '@/shared/phone/icons'
 import { takeLanding, useHistoryLayer } from '@/shared/phone/historyStack'
@@ -388,6 +392,9 @@ export interface ProjectScreenProps {
   projectTitle: string
   /** Its rows, from the project tree's model (`buildPhoneProjectScreen`). */
   screen: PhoneProjectScreen
+  /** The field over a long list (`folders/findPage.tsx`), and what it keeps while something is typed. */
+  find?: ReactNode
+  found?: readonly TreeRow[] | null
   /** A row that goes to a page (a document, a view, a material, a section): the page's own
    *  act, which then shows the document's screen. */
   onOpen: (row: TreeRow) => void
@@ -434,6 +441,8 @@ const backToProject = (title: string) => `Back to “${title}”`
 export function ProjectScreen({
   projectTitle,
   screen,
+  find,
+  found,
   onOpen,
   documentMenu,
   renaming,
@@ -464,7 +473,8 @@ export function ProjectScreen({
     else onOpen(row)
   }
   const all = typePartsLost ? undefined : screen.documentsAll
-  const parts = useType()?.parts
+  const type = useType()
+  const parts = type?.parts
   const FirstRows = all?.action.kind === 'open-view' && isTypeView(all.action.view) ? parts?.views?.[all.action.view]?.Rows : undefined
   const documentRow = (row: TreeRow, facts?: readonly string[]) =>
     row.current && renaming ? (
@@ -472,10 +482,19 @@ export function ProjectScreen({
         {renaming}
       </li>
     ) : (
-      <DocumentRow key={row.id} row={row} facts={facts} onOpen={() => onOpen(row)} menu={row.current ? documentMenu : undefined} />
+      <DocumentRow key={row.pair?.[0]!.id ?? row.id} row={row} facts={facts} onOpen={onOpen} menu={row.current ? documentMenu : undefined} onHold={hold(row)} />
     )
+  const over = (asked: Asked) => type?.acts.showOver(ask(asked))
+  /** A folder's menu, or a document's that is not the open one. */
+  const hold = ({ folder, action }: TreeRow) => {
+    const id = folder ?? (action.kind === 'open-document' ? action.documentId : null)
+    return id === null ? undefined : () => over({ kind: 'menu', id, ...(folder !== undefined && { folder: true }), x: 0, y: 0 })
+  }
+  const inFolder = pushed !== null && list?.folder
   return (
     <div className="phone-project-screen" hidden={hidden}>
+      {find}
+      {found ? <PlainList>{found.map((row) => (row.folder !== undefined || row.action.kind === 'open-document' ? <DocumentRow key={row.id} row={row} onOpen={tap} onHold={hold(row)} /> : null))}</PlainList> : <>
       {parts?.Top ? (
         <Suspense fallback={null}>
           <parts.Top onOpen={onOpen} />
@@ -483,8 +502,9 @@ export function ProjectScreen({
       ) : null}
       {leadRows.length > 0 ? <ListGroup>{leadRows.map((row) => documentRow(row))}</ListGroup> : null}
       {screen.head || documents.length > 0 || leadRows.length === 0 ? <ListGroup heading={screen.head?.label ?? 'Documents'}>
+        {all ? documents.map((row) => (row.folder === undefined ? null : <DocumentRow key={row.id} row={row} onOpen={tap} onHold={hold(row)} />)) : null}
         {!all ? (
-          documents.map((row) => documentRow(row))
+          documents.map((row) => (row.folder === undefined ? documentRow(row) : <DocumentRow key={row.id} row={row} onOpen={tap} onHold={hold(row)} />))
         ) : FirstRows ? (
           <Suspense fallback={null}>
             <FirstRows
@@ -519,7 +539,8 @@ export function ProjectScreen({
           ))}
         </ListGroup>
       ) : null}
-      {addMenu ? (
+      </>}
+      {addMenu && !found ? (
         <CreateButton
           label="Add"
           items={() => addMenu().map((row) => (row.id === ADD_MATERIAL_ROW || !onAdded ? row : thenShow(row, onAdded)))}
@@ -540,11 +561,12 @@ export function ProjectScreen({
                 <p className="phone-project-list__nothing">{list.empty}</p>
               ) : (
                 <PlainList>
-                  {list.rows.map((row) => (
-                    <ListRow key={row.id} title={row.label} detail={row.note} chevron onPress={() => onOpen(row)} />
-                  ))}
+                  {list.rows.map((row) =>
+                    row.action.kind === 'open-document' ? documentRow(row) : <ListRow key={row.id} title={row.label} detail={row.note} chevron onPress={() => onOpen(row)} />,
+                  )}
                 </PlainList>
               )}
+              {inFolder ? <CreateButton label="Add" onPress={() => over({ kind: 'add', id: inFolder, folder: true, x: 0, y: 0 })} /> : null}
             </>
             ))}
         </div>
@@ -575,27 +597,41 @@ function ProjectRow({ row, onPress }: { row: TreeRow; onPress: () => void }) {
 /**
  * A document's row: its name (and its Format where the project mixes Formats, and where it
  * stands in the hand-off), marked current when it is the document last open. That row's held
- * press lifts it with its menu, as the desk's tree row's right-click opens its own.
+ * press lifts it with its menu, as the desk's tree row's right-click opens its own. The page in each
+ * of its two languages has its own press at the row's end.
  */
-function DocumentRow({ row, facts, onOpen, menu }: { row: TreeRow; facts?: readonly string[]; onOpen: () => void; menu?: () => MenuBarItem[] }) {
+function DocumentRow({ row, facts, onOpen, menu, onHold }: { row: TreeRow; facts?: readonly string[]; onOpen: (row: TreeRow) => void; menu?: () => MenuBarItem[]; onHold?: () => void }) {
   const [item, setItem] = useState<HTMLLIElement | null>(null)
   const [held, setHeld] = useState(false)
-  const holdRef = useLongPress(() => setHeld(true))
+  const holdRef = useLongPress(() => (menu ? setHeld(true) : onHold?.()))
   const detail = [row.note, row.standing].filter(Boolean).join(' · ')
   return (
     <>
       <ListRow
         rowRef={(element) => {
           setItem(element)
-          if (menu) holdRef(element)
+          if (element) element.dataset.rowId = row.folder ?? (row.action.kind === 'open-document' ? row.action.documentId : row.id)
+          holdRef(element)
         }}
+        glyph={row.folder === undefined ? undefined : <FolderIcon size={24} />}
         title={row.label}
         detail={facts ? <Facts facts={facts} /> : detail || undefined}
         count={row.count}
         current={row.current}
-        chevron
-        onPress={onOpen}
+        chevron={!row.pair}
+        onPress={() => onOpen(row)}
         className="phone-document-row"
+        trailing={
+          row.pair && (
+            <span className="phone-pair">
+              {row.pair.map((page) => (
+                <button key={page.id} type="button" className="phone-pair__page" aria-label={page.in === 'ar' ? 'Arabic' : 'English'} aria-pressed={page.open} onClick={() => onOpen({ ...row, action: { kind: 'open-document', documentId: page.id } })}>
+                  {page.in.toUpperCase()}
+                </button>
+              ))}
+            </span>
+          )
+        }
       />
       {held && menu ? <ContextMenu label="Document" items={menu()} x={0} y={0} lift={item} onClose={() => setHeld(false)} /> : null}
     </>

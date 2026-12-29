@@ -100,6 +100,9 @@ interface NavigatorDockProps {
   resizerDefault: number
   onResizerChange: (next: number) => void
 
+  /** The field over a long tree (`folders/findPage.tsx`). */
+  find?: ReactNode
+
   // The project tree
   rows: readonly TreeRow[]
   treeFocusedId: string | null
@@ -110,6 +113,8 @@ interface NavigatorDockProps {
   onActivateNode: (row: TreeRow, moveFocus: boolean) => void
   /** Drag/keyboard reorder inside a reorderable group (the section outline today). */
   onReorderNode: (fromId: string, toId: string) => void
+  /** A page or a folder moved (`ProjectTreeProps.onArrange`). */
+  onArrangeNode: ProjectTreeProps['onArrange']
   /** A material's row lifted to link a section (`ProjectTreeProps.onDragMaterial`). */
   onDragMaterial?: ProjectTreeProps['onDragMaterial']
   /**
@@ -243,6 +248,7 @@ export function NavigatorDock({
   resizerMax,
   resizerDefault,
   onResizerChange,
+  find,
   rows,
   treeFocusedId,
   onTreeFocusedIdChange,
@@ -251,6 +257,7 @@ export function NavigatorDock({
   onToggleNode,
   onActivateNode,
   onReorderNode,
+  onArrangeNode,
   onDragMaterial,
   panels,
   collapsedSections,
@@ -275,6 +282,7 @@ export function NavigatorDock({
       onToggle={onToggleNode}
       onActivate={onActivateNode}
       onReorder={onReorderNode}
+      onArrange={onArrangeNode}
       onDragMaterial={onDragMaterial}
       addMaterialMenu={addMaterialMenu}
       renaming={renaming}
@@ -308,6 +316,7 @@ export function NavigatorDock({
         {touch ? (
           <section className="ed-nav-section ed-nav-section--tree">
             <div className="ed-nav-section__body" ref={treeHold}>
+              {find}
               {tree}
             </div>
           </section>
@@ -318,6 +327,7 @@ export function NavigatorDock({
             expanded={!collapsedSections.has('tree')}
             onToggle={() => onToggleSection('tree')}
           >
+            {find}
             {tree}
           </DockSection>
         )}

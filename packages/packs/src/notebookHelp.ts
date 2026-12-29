@@ -19,6 +19,7 @@ export const NOTEBOOK_HELP: HelpPage = {
         { term: 'Saving', note: 'A note saves as you write it.' },
         { term: 'The list', note: 'Your notes stand by the day you last changed them, the newest first.' },
         { term: 'Search', note: 'The field over the list looks through every note you have written. An Arabic word is found with or without its marks, and however its alif or hamza is written.' },
+        { term: 'Folders', note: 'New folder is in the menu over the list. A note you put in one leaves the list of days. Remove folder keeps its notes.' },
         { term: 'Two languages', note: 'Each line stands on the side its own words are read from.' },
         { term: 'Where you left it', note: 'The studio opens on the page you were writing.' },
       ],

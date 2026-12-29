@@ -17,11 +17,12 @@ import { listMenu } from '@/pages/editor/notes/listMenu'
 import { CALENDAR, howMany, PUBLISHED } from '@/pages/editor/notes/noteWords'
 import { SeveralBar, useSeveral } from '@/pages/editor/notes/SeveralBar'
 import { useChoosing } from '@/pages/editor/notes/useChoosing'
+import { useNoteFolders } from '@/pages/editor/notes/useNoteFolders'
 import { useNotes } from '@/pages/editor/notes/useNotes'
 import { CreateButton } from '@/pages/phone/CreateButton'
 import { MoreButton } from '@/pages/phone/MoreButton'
-import { PrompterIcon, TrashIcon } from '@/shared/icons'
-import { FolderIcon, MergeIcon } from '@/shared/phone/icons'
+import { FolderIcon, PrompterIcon, TrashIcon } from '@/shared/icons'
+import { MergeIcon } from '@/shared/phone/icons'
 import { ListRow, PlainList } from '@/shared/phone/rows'
 import { TopBar } from '@/shared/phone/TopBar'
 import { useHistoryLayer } from '@/shared/phone/historyStack'
@@ -33,25 +34,31 @@ const PhoneNoteDays = lazy(() => import('./PhoneNoteDays'))
 /** Which of its screens was up, for a page opened from it to go back to. */
 type Screen = 'notes' | 'published' | 'calendar'
 let was: Screen = 'notes'
+let wasIn: string | null = null
 
-export function PhoneNotebook({ search, results, searching, onBack, onNew }: { search: ReactNode; results: ReactNode; searching: boolean; onBack: () => void; onNew: () => void }) {
+export function PhoneNotebook({ search, results, searching, onBack, onNew }: { search: ReactNode; results: ReactNode; searching: boolean; onBack: () => void; onNew: (folder?: string) => void }) {
   const studio = useStudio()
   const { openDocument, deleteDocument } = studio
-  const { notes, published } = useNotes()
+  const { notes: written, published } = useNotes()
+  const folders = useNoteFolders(written, wasIn)
+  const { notes } = folders
   const [asked, setAsked] = useState(was)
-  const planned = useMemo(() => notes.filter(({ day }) => day !== undefined).length, [notes])
+  const planned = useMemo(() => written.filter(({ day }) => day !== undefined).length, [written])
   const out = asked === 'published' && published.length > 0
   const inMonth = asked === 'calendar' && planned > 0
   const listed = out ? published : notes
   const choosing = useChoosing(listed, null)
-  const { acts, asking } = useSeveral(choosing, out)
+  const shown = out ? null : folders.shown
+  const { acts, asking } = useSeveral(choosing, out, undefined, shown !== null)
   const several = choosing.way !== null && !searching
-  const show = (next: Screen) => {
+  const show = (next: Screen, folder: string | null = null) => {
     choosing.end()
     was = next
+    wasIn = folder
     setAsked(next)
+    folders.show(folder)
   }
-  useHistoryLayer(out || inMonth, () => show('notes'))
+  useHistoryLayer(out || inMonth || shown !== null, () => show('notes'))
   useHistoryLayer(several, choosing.end)
   const order = useMemo(() => new Map(choosing.ids.map((id, at) => [id, at + 1])), [choosing.ids])
   const days = useMemo(() => (out ? byMonth(published, new Date()) : byDay(notes, new Date())), [notes, published, out])
@@ -75,16 +82,19 @@ export function PhoneNotebook({ search, results, searching, onBack, onNew }: { s
         />
       ) : (
         <TopBar
-          title={out ? PUBLISHED : 'Notebook'}
-          back={out ? { accessibleName: 'Back to the Notebook', onBack: () => show('notes') } : { accessibleName: 'Back to the Library', onBack }}
-          actions={listed.length > 0 ? <MoreButton items={() => listMenu(studio, choosing, (id) => void openDocument(id))} menuLabel="Notebook" /> : null}
+          title={out ? PUBLISHED : (shown?.name ?? 'Notebook')}
+          back={out || shown ? { accessibleName: 'Back to the Notebook', onBack: () => show('notes') } : { accessibleName: 'Back to the Library', onBack }}
+          actions={listed.length > 0 || shown ? <MoreButton items={() => listMenu(studio, choosing, (id) => void openDocument(id), shown ? folders.menuOf(shown.id) : [folders.newRow])} menuLabel="Notebook" /> : null}
         />
       )}
       {several ? null : search}
-      {results === null && !out && !several && planned + published.length > 0 ? (
+      {results === null && !out && !shown && !several && planned + published.length + folders.rows.length > 0 ? (
         <PlainList className="phone-library__list">
           {planned > 0 ? <ListRow title={CALENDAR} count={chromeCount(planned)} chevron onPress={() => show('calendar')} /> : null}
           {published.length > 0 ? <ListRow title={PUBLISHED} count={chromeCount(published.length)} chevron onPress={() => show('published')} /> : null}
+          {folders.rows.map(({ id, name, count }) => (
+            <ListRow key={id} glyph={<FolderIcon size={24} />} title={name} {...(count > 0 && { count: chromeCount(count) })} chevron onPress={() => show('notes', id)} />
+          ))}
         </PlainList>
       ) : null}
       {results ??
@@ -95,13 +105,14 @@ export function PhoneNotebook({ search, results, searching, onBack, onNew }: { s
             </div>
             <PlainList className="phone-library__list">
               {day.notes.map((note) => (
-                <PhoneNoteRow key={note.id} note={note} marks={several} order={order.get(note.id)} onToggle={choosing.toggle} onOpen={openDocument} onTrash={deleteDocument} />
+                <PhoneNoteRow key={note.id} note={note} marks={several} order={order.get(note.id)} onToggle={choosing.toggle} onOpen={openDocument} onTrash={deleteDocument} moveRow={out ? undefined : folders.moveRow} />
               ))}
             </PlainList>
           </section>
         ))}
-      {several ? <SeveralBar acts={acts} icons={ICONS} /> : searching || out ? null : <CreateButton label="New note" onPress={onNew} />}
+      {several ? <SeveralBar acts={acts} icons={ICONS} /> : searching || out ? null : <CreateButton label="New note" onPress={() => onNew(shown?.id)} />}
       {asking}
+      {folders.asking}
     </main>
   )
 }

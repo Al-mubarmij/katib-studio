@@ -96,6 +96,39 @@ Two people tried seventy jobs of one real campaign in the studio. Two could be d
    - **Room** is one number on a string, held against its words in every language. A page speaks only of a string that is over.
    - **Two versions of one idea** are compared by *Compare with another page*, in View: the next page of the same kind beside the open one, part by part, with the words marked that the open one does not have. Every kind of page of a Campaign has it.
 
+12. **Two pages are one in two languages, and pages stand in folders** (C9-9).
+   - **Where it is kept.** On the project, beside the order of its pages, and on no page: `metadata.folders` (a name to a folder), `folderOrder`, `inFolder` (a folder to a page) and `otherLanguage` (the page it is tied to, and its own language). A version put back would otherwise take a page out of its folder or untie it, and forty pages put in a folder would be forty pages saved. Each line is a property of its own in a shared project. Nothing is a new collection and the server checks none of it. `core/pageOrder.ts` reads it, `core/pageFolders.ts` changes it.
+   - **Two people.** Two different lines both stand, whoever was offline. Of the same page moved twice, or tied twice, the last to reach the server stands. A tie is one when both pages say so, so the third page of a double tie stands alone, whole. A page moved into a folder that somebody else took away stands with the pages in none, and is in it again when Undo brings the folder back. A folder renamed by one and filled by the other has both.
+   - **A folder** holds pages and no folders: one level is what forty-five pages need. It stands in the type's first list, over the pages that are in none, in the writer's own order, as Google Drive, Apple Notes and Visual Studio Code have it. A page is in one folder or none. What stands by its day or is one of its kind stays where it is: a campaign's posts, a gig, a show's own pages. A podcast's episodes have folders. *Remove folder* keeps its pages; its notice has Undo.
+   - **Made, filled and moved** from the File menu, a row's own menu, by dragging, with the keyboard, and on a phone from a held row. A page made while one in a folder is open stands in that folder. *Add document…* in a folder's menu makes one in it.
+   - **One order** is read everywhere (`pageOrder`): the folders' pages, folder after folder, then those in none, the two of a pair one after the other. The tree, Cmd-K, Hand off, Send a page, Catch up, Compare, Find in project, the Trash's way back and the page that opens next all have it, and so have a fact's places and what Before you hand off asks. An episode's number stays by the project's own order.
+   - **The filter** stands over the tree from 20 pages on, and on a phone over the project's screen. It looks in names, a pair's two among them, with or without Arabic's marks and hamzas (`foldedText`). What it finds in a closed folder is shown under the folder, which stays closed after. Escape clears it.
+   - **The Notebook** has the same folders, by the same code, over its days. Notes in one leave the list of days.
+   - **A page's other language** is a page of its own, of the same kind, that the writer ties in Properties or makes from there with the parts of its own language. The languages are read from the words, and the row's menu corrects them. Each names its parts in its own language, whatever the project's is. The two are one row in the tree under the name of the open one, with AR and EN at its end; each opens its own, and each has its own menu there. A pair moves, and goes into a folder, together. It counts as one. One of them in the Trash leaves the other an ordinary row, and they are two again when it is back. *Remove* unties and deletes neither. A page a type draws by itself, a post and a note have no such row. A translation under Deliverables is what it was (ADR 0169).
+   - **Side by side** (ADR 0232) opens on any page that has another language. English stands at the left and Arabic at the right, whichever is written in. The parts of one role stand level, the first with the first and the second with the second; five against three leaves two places. A part the writer tied by hand, in Properties under *In English* or *In Arabic*, or wrote from the other with **+**, is that one whatever its role (`also:<section>` on the part, as with a joke's two tellings, ADR 0262). Where the two have another order, as many as can stand level do, and the rest say where the other one is. A part only one of them has leaves a place in the other, whose **+** writes it there with its role and its name in that language.
+   - **One is written in at a time.** A press in the other opens it there with the caret at the word that was pressed, and the page does not move. There is no second editor. The two scroll as one. In a shared project the other page changes as somebody types in it.
+   - **What differs is seen.** Nothing is coloured, counted or called missing.
+   - **A phone** has the other page as a sheet over the one being written, at the part that is being read. A page that is a table has it in the pane beside.
+   - **Limits.** A page has one other, Arabic or English. The Navigator gives way at 1440, as with every pane beside the writing (ADR 0244 §3), and the writer may bring it back. Not built of the drawing: each page's own standing (Draft, Approved) over its column, which Properties and the tree have. A fact said in both is under Facts (point 5): changed there, the page that still says the old one is listed, whichever its language; a figure typed over on one page alone changes no fact and tells nobody.
+
+### What each does with folders and a page's other language (C9-9)
+
+| Where | Folders | Two pages in two languages |
+|---|---|---|
+| Duplicate a project, and Add a Project Copy | go along, with every page in its own | go along, tied to each other and not to the first two |
+| A page made from another (a Short, a newsletter) | in the folder of the page it was made from, where its kind has one | tied to none; the first stays tied |
+| A note moved to a project | leaves the Notebook's folder, and stands with the pages in none | a note has none |
+| `.ktb` | carried, a page's line under its new id, and the file says the format it said before; an older studio opens one list | carried the same way; an older studio shows two pages |
+| A version, and restoring one | the page stays where it is now | stays as it is now; which part is which comes back with the parts |
+| Trash | the folder stays; the page is in it again when restored | the other stands alone until it is back |
+| A page deleted for good | its line names nothing | the other stands alone |
+| A shared project | a name, a place and a page's folder are a property each | each page's tie is a property |
+| Who may only comment or read | sees them and opens them; the acts are grey | goes from one to the other, sees the two side by side; **+** and the rows are grey |
+| Hand off, Send a page | the pages in the one order; no folder in what goes out | two pages, one after the other |
+| An older studio in the same shared project | shows one list, and leaves the lines as they are | shows two pages |
+
+The server and the protocol are as they were, so the app is released alone. Nothing is migrated: a project with neither has no line of it.
+
 The design's part e says what is not built, and why. Of C9-10 it is the path of a refused card, read in order: no part of the studio reads strings as a path yet.
 
 ### What each does with the small forms (C9-10)

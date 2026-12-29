@@ -58,6 +58,10 @@ export const NO_DELIVERABLES_WHY = 'This kind of project has no deliverables to 
  */
 export const NO_LIVE_DOCUMENT_WHY = 'This kind of project hands off every document in it.'
 
+/** Why Side by side is greyed: the page has no other to stand beside, and Properties is where it is given
+ *  one (ADR 0259 point 12). In a campaign there are always its alternatives. */
+export const NO_OTHER_LANGUAGE_WHY = 'Choose this document’s other language in Properties first.'
+
 /**
  * Why the Preview lens is greyed (ADR 0233). The condition is the FORMAT's own
  * declaration this time, not the project type's: a video frame through

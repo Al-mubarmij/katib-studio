@@ -174,3 +174,27 @@
   flex: 1 1 auto;
   min-inline-size: 0;
 }
+
+/* The page in each of its two languages, at its row's end (ADR 0259 point 12): a finger's width each. */
+.phone-pair {
+  display: flex;
+}
+.phone-pair__page {
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  padding: 0;
+  border: none;
+  border-radius: var(--w-radius-control);
+  background: none;
+  font-family: inherit;
+  font-size: var(--w-text-meta);
+  color: var(--w-ink-secondary);
+}
+.phone-pair__page[aria-pressed='true'] {
+  font-weight: var(--w-weight-semibold);
+  color: var(--w-ink-primary);
+  text-decoration: underline;
+}
+.phone-pair__page:active {
+  background-color: var(--w-press-surface);
+}

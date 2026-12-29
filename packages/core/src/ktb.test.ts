@@ -1512,12 +1512,12 @@ describe("a material's kept file survives a .ktb round-trip (ADR 0244 §1)", () 
 })
 
 describe("a post's place in its month survives a .ktb round-trip (ADR 0258)", () => {
-  it('carries its day, hour, stage, maker, pin and creator, its Arabic words, and what the project says of its days', () => {
+  it('carries its day, hour, stage, maker, pin and creator, its Arabic words, and what the project says of its days and of where its pages stand', () => {
     const place = { day: '2027-03-14', hour: '20:00', episodeStage: 'approved', makes: 'عمر', pinned: true as const, creator: 'dana-page', picture: 'cover-1', goesTo: 'قائمة الرياض', publishedAt: '2027-03-14T18:00:00.000Z' }
     const bundle = makeBundle()
     bundle.documents[0] = { ...bundle.documents[0]!, ...place }
     bundle.versions = { [bundle.documents[0].id]: [makeVersion(bundle.documents[0], NOW, 'first save')] }
-    const days = { dayNotes: { '2027-03-14': 'نفتح اليوم' }, weekStarts: 6, timeZone: 'Asia/Riyadh', mergeFields: { '{الاسم}': { example: 'ريم', missing: 'بك' } }, senders: { sms: 'روا' } }
+    const days = { dayNotes: { '2027-03-14': 'نفتح اليوم' }, weekStarts: 6, timeZone: 'Asia/Riyadh', mergeFields: { '{الاسم}': { example: 'ريم', missing: 'بك' } }, senders: { sms: 'روا' }, folders: { f1: 'الصفحة' }, folderOrder: { f1: 'a0' }, inFolder: { 'doc-1': 'f1' }, otherLanguage: { 'doc-1': { page: 'doc-2', in: 'ar' }, 'doc-2': { page: 'doc-1', in: 'en' } } }
     bundle.project = { ...bundle.project, metadata: { ...bundle.project.metadata, ...days } }
     const read = parseKtb(serializeKtb(bundle))
     expect(read.documents[0]).toMatchObject(place)

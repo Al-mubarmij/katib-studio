@@ -2,7 +2,7 @@
  *  the same kind in the project's order, or the one before the last. The menu of the pane's title has the
  *  others. */
 import { Suspense, lazy } from 'react'
-import { projectIdOf, type DocumentSummary } from '@katib/core'
+import { pageOrder, projectIdOf, type DocumentSummary } from '@katib/core'
 import type { useStudio } from '@/features/session/StudioProvider'
 import type { TypeParts } from '../typeParts'
 
@@ -15,7 +15,8 @@ const ComparePane = lazy(() => import('./ComparePane').then((m) => ({ default: m
 /** The other pages of the open one's kind, from the one after it round to the one before it. */
 export function sameKind({ activeDocument: doc, activeProject, documents }: Studio): DocumentSummary[] {
   if (!doc) return []
-  const place = (id: string) => (activeProject?.documentIds?.indexOf(id) ?? -1) >>> 0
+  const order = pageOrder(activeProject)
+  const place = (id: string) => order.indexOf(id) >>> 0
   const kind = documents.filter((one) => one.formatId === doc.formatId && projectIdOf(one) === projectIdOf(doc)).sort((a, b) => place(a.id) - place(b.id))
   const at = kind.findIndex(({ id }) => id === doc.id)
   return at < 0 ? kind : [...kind.slice(at + 1), ...kind.slice(0, at)]

@@ -118,6 +118,24 @@ export interface ProjectDocumentsNode {
   byDay?: true
 }
 
+type RootNodes = Pick<ProjectType, 'rootNodes'>
+/** The type's own row that holds documents of this Format, or undefined: they stand under Documents. */
+export const documentsNodeOf = ({ rootNodes }: RootNodes, formatId: string | null | undefined): ProjectDocumentsNode | undefined =>
+  rootNodes.find((node): node is ProjectDocumentsNode => typeof node !== 'string' && node.formatIds.includes(formatId ?? ''))
+/** The first of a type's lists: its Documents, or its own. The writer's folders stand in it (ADR 0259 point 12), and it
+ *  heads a phone's project screen. */
+export const firstListOf = ({ rootNodes }: RootNodes) => rootNodes.find((node) => (typeof node === 'string' ? node === 'documents' : !node.page))
+/** Whether a page of this Format can stand in a folder and be moved by hand: not one that is a row of the
+ *  project's own, nor one that stands by its day. */
+export const standsByHand = (type: RootNodes, formatId: string | null | undefined): boolean => {
+  const node = documentsNodeOf(type, formatId)
+  return !node || !(node.page || node.byDay || node.shut)
+}
+/** Whether one just made goes in the folder of the page it was made from: an episode does, and its guest goes to
+ *  the Guests. */
+export const joinsFolder = (type: RootNodes, formatId: string): boolean =>
+  standsByHand(type, formatId) && (documentsNodeOf(type, formatId) ?? 'documents') === firstListOf(type)
+
 /**
  * The nodes that hang under EACH DOCUMENT rather than under the project (ADR 0037).
  *

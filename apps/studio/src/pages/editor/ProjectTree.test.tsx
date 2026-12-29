@@ -42,6 +42,7 @@ function renderTree(overrides: Partial<Parameters<typeof ProjectTree>[0]> = {}) 
   root = createRoot(container)
   const onActivate = vi.fn()
   const onReorder = vi.fn()
+  const onArrange = vi.fn()
   const onToggle = vi.fn()
   const onFocusedIdChange = vi.fn()
   act(() => {
@@ -55,12 +56,13 @@ function renderTree(overrides: Partial<Parameters<typeof ProjectTree>[0]> = {}) 
         onToggle={onToggle}
         onActivate={onActivate}
         onReorder={onReorder}
+        onArrange={onArrange}
         addMaterialMenu={menuStub().menu}
         {...overrides}
       />,
     )
   })
-  return { onActivate, onReorder, onToggle, onFocusedIdChange }
+  return { onActivate, onReorder, onArrange, onToggle, onFocusedIdChange }
 }
 
 describe('ProjectTree row keydown guards its own nested buttons', () => {

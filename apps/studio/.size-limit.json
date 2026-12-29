@@ -388,9 +388,22 @@
       "!dist/assets/factPlaces-*.js",
       "!dist/assets/owes-*.js",
       "!dist/assets/pagesTogether-*.js",
-      "!dist/assets/approvalSheet-*.js"
+      "!dist/assets/approvalSheet-*.js",
+      "!dist/assets/folderParts-*.js",
+      "!dist/assets/FolderWindows-*.js",
+      "!dist/assets/AskFolder-*.js",
+      "!dist/assets/ChooseWindow-*.js",
+      "!dist/assets/arrange-*.js",
+      "!dist/assets/findPage-*.js",
+      "!dist/assets/languageParts-*.js",
+      "!dist/assets/PairRows-*.js",
+      "!dist/assets/TwoPages-*.js",
+      "!dist/assets/level-*.js",
+      "!dist/assets/written-*.js",
+      "!dist/assets/pageFolders-*.js",
+      "!dist/assets/compareParts-*.js"
     ],
-    "limit": "496 kB",
+    "limit": "498.6 kB",
     "gzip": true
   },
   {
@@ -486,7 +499,7 @@
   {
     "name": "Help window chunk (gzip, on demand)",
     "path": "dist/assets/HelpWindow-*.js",
-    "limit": "33.25 kB",
+    "limit": "33.5 kB",
     "gzip": true
   },
   {
@@ -516,7 +529,7 @@
   {
     "name": "Version history page chunk (gzip, on demand)",
     "path": "dist/assets/VersionLens-*.js",
-    "limit": "7.35 kB",
+    "limit": "7.4 kB",
     "gzip": true
   },
   {
@@ -634,7 +647,7 @@
   {
     "name": "What was deleted for good leaves this device chunk (gzip, on demand)",
     "path": "dist/assets/deletedMaterials-*.js",
-    "limit": "1.65 kB",
+    "limit": "1.7 kB",
     "gzip": true
   },
   {
@@ -772,7 +785,7 @@
   {
     "name": "The account's export chunk (gzip, on demand)",
     "path": "dist/assets/accountExport-*.js",
-    "limit": "1.4 kB",
+    "limit": "1.45 kB",
     "gzip": true
   },
   {
@@ -842,7 +855,7 @@
   {
     "name": "Editor's phone screens chunk (gzip, on demand)",
     "path": "dist/assets/editorScreens-*.js",
-    "limit": "5.2 kB",
+    "limit": "6.7 kB",
     "gzip": true
   },
   {
@@ -1004,7 +1017,7 @@
   {
     "name": "Duplicate chunk (gzip, on demand)",
     "path": "dist/assets/duplicateProject-*.js",
-    "limit": "750 B",
+    "limit": "780 B",
     "gzip": true
   },
   {
@@ -1064,7 +1077,7 @@
   {
     "name": "Properties on a phone chunk (gzip, on demand)",
     "path": "dist/assets/propertiesSheet-*.js",
-    "limit": "10.15 kB",
+    "limit": "10.2 kB",
     "gzip": true
   },
   {
@@ -1601,7 +1614,7 @@
       "dist/assets/PhoneTable-*.js",
       "dist/assets/PhoneTable-*.css"
     ],
-    "limit": "167.25 kB",
+    "limit": "168.9 kB",
     "gzip": true
   },
   {
@@ -1817,9 +1830,11 @@
       "!dist/assets/SentFacts-*.css",
       "!dist/assets/facts-*.css",
       "!dist/assets/mustSay-*.css",
-      "!dist/assets/AskFields-*.css"
+      "!dist/assets/AskFields-*.css",
+      "!dist/assets/TwoPages-*.css",
+      "!dist/assets/findPage-*.css"
     ],
-    "limit": "41.2 kB",
+    "limit": "41.3 kB",
     "gzip": true
   },
   {
@@ -1843,7 +1858,7 @@
   {
     "name": "The Notebook's records and its Help chunk (gzip, on demand)",
     "path": "dist/assets/notebook-*.js",
-    "limit": "2 kB",
+    "limit": "2.05 kB",
     "gzip": true
   },
   {
@@ -1853,7 +1868,7 @@
       "dist/assets/noteActs-*.js",
       "dist/assets/partRows-*.js"
     ],
-    "limit": "9.8 kB",
+    "limit": "10 kB",
     "gzip": true
   },
   {
@@ -1867,7 +1882,7 @@
       "dist/assets/noteWords-*.js",
       "dist/assets/choosing-*.js"
     ],
-    "limit": "6.3 kB",
+    "limit": "6.85 kB",
     "gzip": true
   },
   {
@@ -1968,7 +1983,7 @@
       "dist/assets/NoteDayRows-*.js",
       "dist/assets/dayRow-*.js"
     ],
-    "limit": "3.55 kB",
+    "limit": "3.65 kB",
     "gzip": true
   },
   {
@@ -1996,7 +2011,7 @@
       "dist/assets/PhoneReadSeveral-*.js",
       "dist/assets/toRead-*.js"
     ],
-    "limit": "3.4 kB",
+    "limit": "3.45 kB",
     "gzip": true
   },
   {
@@ -2038,7 +2053,7 @@
   {
     "name": "Same idea chunk (gzip, on demand)",
     "path": "dist/assets/SameIdea-*.js",
-    "limit": "1.8 kB",
+    "limit": "1.85 kB",
     "gzip": true
   },
   {
@@ -2260,7 +2275,7 @@
   {
     "name": "Where each type's parts are chunk (gzip, on demand)",
     "path": "dist/assets/partsOfTypes-*.js",
-    "limit": "2.87 kB",
+    "limit": "2.95 kB",
     "gzip": true
   },
   {
@@ -3098,6 +3113,96 @@
     "name": "A sent page's day, hour and names, styles (gzip, on demand)",
     "path": "dist/assets/SentFacts-*.css",
     "limit": "200 B",
+    "gzip": true
+  },
+  {
+    "name": "Folders in the menus and a row's press chunk (gzip, on demand)",
+    "path": "dist/assets/folderParts-*.js",
+    "limit": "1.3 kB",
+    "gzip": true
+  },
+  {
+    "name": "A row's menu in the tree chunk (gzip, on demand)",
+    "path": "dist/assets/FolderWindows-*.js",
+    "limit": "1.45 kB",
+    "gzip": true
+  },
+  {
+    "name": "A folder asked for chunk (gzip, on demand)",
+    "path": "dist/assets/AskFolder-*.js",
+    "limit": "1.2 kB",
+    "gzip": true
+  },
+  {
+    "name": "One of a list, or a new one, to choose chunk (gzip, on demand)",
+    "path": "dist/assets/ChooseWindow-*.js",
+    "limit": "900 B",
+    "gzip": true
+  },
+  {
+    "name": "Moving a page or a folder chunk (gzip, on demand)",
+    "path": "dist/assets/arrange-*.js",
+    "limit": "600 B",
+    "gzip": true
+  },
+  {
+    "name": "The filter over a long tree chunk (gzip, on demand)",
+    "path": "dist/assets/findPage-*.js",
+    "limit": "1.15 kB",
+    "gzip": true
+  },
+  {
+    "name": "A page's other language chunk (gzip, on demand)",
+    "path": "dist/assets/languageParts-*.js",
+    "limit": "2.45 kB",
+    "gzip": true
+  },
+  {
+    "name": "The other language in Properties chunk (gzip, on demand)",
+    "path": "dist/assets/PairRows-*.js",
+    "limit": "2.2 kB",
+    "gzip": true
+  },
+  {
+    "name": "Two pages side by side chunk (gzip, on demand)",
+    "path": "dist/assets/TwoPages-*.js",
+    "limit": "3 kB",
+    "gzip": true
+  },
+  {
+    "name": "Which part is which in two languages chunk (gzip, on demand)",
+    "path": "dist/assets/level-*.js",
+    "limit": "650 B",
+    "gzip": true
+  },
+  {
+    "name": "A page somebody else is writing in chunk (gzip, on demand)",
+    "path": "dist/assets/written-*.js",
+    "limit": "250 B",
+    "gzip": true
+  },
+  {
+    "name": "Pages into folders and pairs chunk (gzip, on demand)",
+    "path": "dist/assets/pageFolders-*.js",
+    "limit": "1.3 kB",
+    "gzip": true
+  },
+  {
+    "name": "Two pages side by side, styles (gzip, on demand)",
+    "path": "dist/assets/TwoPages-*.css",
+    "limit": "850 B",
+    "gzip": true
+  },
+  {
+    "name": "The filter over a long tree, styles (gzip, on demand)",
+    "path": "dist/assets/findPage-*.css",
+    "limit": "200 B",
+    "gzip": true
+  },
+  {
+    "name": "Compare, in the menus chunk (gzip, on demand)",
+    "path": "dist/assets/compareParts-*.js",
+    "limit": "1.35 kB",
     "gzip": true
   }
 ]

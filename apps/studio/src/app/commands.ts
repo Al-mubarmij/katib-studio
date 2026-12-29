@@ -36,6 +36,7 @@ import type { ProjectRole } from '@katib/core/sharedProject/roles'
 import { roleLimit } from '@/features/sharing/roleLimits'
 import type { EditorCommandBridge } from '@/pages/editor/EditorPage'
 import type { MenuBarAction, MenuBarItem, MenuBarMenu, MenuBarSubmenu } from '@/pages/editor/MenuBar'
+import { addedAs } from '@/pages/editor/folders/addedAs'
 import { OUTLINE_COLUMNS } from '@/pages/editor/outlineColumns'
 import {
   ADD_COMMENT_SHORTCUT,
@@ -58,6 +59,7 @@ import {
   PARAGRAPH_DIRECTION_WHY,
   NO_BRIEF_WHY,
   NO_DELIVERABLES_WHY,
+  NO_OTHER_LANGUAGE_WHY,
   NO_LIVE_DOCUMENT_WHY,
   NO_PACKAGING_WHY,
   NO_PREVIEW_FRAME_WHY,
@@ -577,11 +579,6 @@ const NOT_BUILT_YET = (what: string) =>
  */
 export type CommandEntry = Command | ((ctx: CommandContext) => Command[])
 
-/** A Format as File ▸ Add document adds it: "a Short", "a Solo episode", "an Ideas page". */
-const addedAs = ({ label, word }: { label: string; word?: string }): string => {
-  const named = (word === 'page' || word === 'episode') && !label.toLowerCase().endsWith(word) ? `${label} ${word}` : label
-  return `${/^[aeiou]/i.test(named) ? 'an' : 'a'} ${named}`
-}
 
 /** In the editor and nowhere else — the library greys these out rather than hiding them. */
 const inEditor = (ctx: CommandContext): boolean => ctx.editor !== null
@@ -2625,11 +2622,13 @@ const REGISTRY: CommandEntry[] = [
     // hidden (ADR 0013), in the SAME sentence the three File-menu cull rows already grey
     // with — one fact, one home (`commandFacts.ts`).
     ...NEEDS_DECLARED_VIEW(
-      (c) => c.editor?.liveDocumentDeclared === true,
-      NO_LIVE_DOCUMENT_WHY,
+      (c) => c.editor?.liveDocumentDeclared === true || c.editor?.languages != null,
+      NO_OTHER_LANGUAGE_WHY,
     ),
-    checked: (c) => c.editor?.manuscriptOnScreen !== false && (c.editor?.sideBySideLens ?? false),
-    run: (c) => c.editor?.toggleSideBySideLens(),
+    // A page that has another language stands beside it, to write in both (ADR 0259 point 12), and the job's
+    // alternatives have a row of their own then (`otherLanguage/languageParts.tsx`).
+    checked: (c) => (c.editor?.languages ? c.editor.languages.showing : c.editor?.manuscriptOnScreen !== false && (c.editor?.sideBySideLens ?? false)),
+    run: (c) => (c.editor?.languages ? c.editor.languages.toggle() : c.editor?.toggleSideBySideLens()),
   },
 
   /**

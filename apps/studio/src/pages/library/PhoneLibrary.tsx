@@ -148,9 +148,9 @@ export default function PhoneLibrary({
     return <TrashPage {...trashProps} screen={(trash) => <PhoneTrash {...trash} menus={menus} onBack={back} />} />
   }
 
-  const newNote = () => {
+  const newNote = (folder?: string) => {
     holdKeyboard()
-    void startNote().catch(dropKeyboard)
+    void startNote(folder).catch(dropKeyboard)
   }
   const searchBand = search ? (
     <SearchBand
@@ -258,7 +258,7 @@ export default function PhoneLibrary({
           <PlainList className="phone-library__list">{hereOnly}</PlainList>
         </section>
       ) : null}
-      {searching ? null : <CreateButton label="New note" onPress={newNote} />}
+      {searching ? null : <CreateButton label="New note" onPress={() => newNote()} />}
       <PhoneImportWindow {...importWriting} />
       {offlineBanner}
     </main>

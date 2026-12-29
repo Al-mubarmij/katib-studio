@@ -408,7 +408,7 @@ describe("the document's More (§6.9)", () => {
   it('pins the registry\'s sentences for a view a type does not declare', () => {
     const ctx = context()
     const commands = resolveCommands(ctx)
-    const reasons = ['view.lens.reels', 'view.lens.teleprompter', 'view.lens.preview', 'view.lens.sideBySide'].map((id) => {
+    const reasons = ['view.lens.reels', 'view.lens.teleprompter', 'view.lens.preview', 'document.useInHandoff', 'view.lens.sideBySide'].map((id) => {
       const command = commands.find((candidate) => candidate.id === id)
       return command ? commandUnavailableReason(command, ctx) : null
     })

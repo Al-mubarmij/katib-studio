@@ -36,6 +36,8 @@ import {
   type RefObject,
 } from 'react'
 import { flushSync } from 'react-dom'
+import type * as FindPageModule from './folders/findPage'
+import type * as TouchScreensModule from '@/pages/phone/editorScreens'
 import type { EditorView } from 'prosemirror-view'
 import {
   ContextMenu,
@@ -76,6 +78,9 @@ import {
   type ScreenNote,
   type ScreenNoteKind,
   packagingOf,
+  folderOf,
+  otherLanguageOf,
+  pageOrder,
   projectIdOf,
   readSequence,
   sequenceStepOf,
@@ -122,6 +127,7 @@ import {
   approvedOf,
   partsApproved,
   statusOf,
+  languageOfPage,
 } from '@katib/core'
 import {
   deliverableNodeFor,
@@ -164,7 +170,7 @@ import {
   HANDOFF_NO_RECIPE_WHY,
   NO_BRIEF_WHY,
   NO_DELIVERABLES_WHY,
-  NO_LIVE_DOCUMENT_WHY,
+  NO_OTHER_LANGUAGE_WHY,
   NO_PACKAGING_WHY,
   NO_PREVIEW_FRAME_WHY,
   NO_WRITING_PAGE_WHY,
@@ -205,13 +211,13 @@ import { may } from '@katib/core/sharedProject/roles'
 import type { AskedForGood } from './materials/ForGoodWindow'
 import { ProjectLimit, writesUnder } from '@/shared/projectLimit'
 import {
-  buildPhoneProjectScreen,
   buildProjectTree,
   defaultExpanded,
   cutsNodeId,
   deliverablesNodeId,
   documentBranchIds,
   documentListId,
+  folderNodeId,
   listsOpenedWith,
   documentsNodes,
   MATERIALS_ID,
@@ -259,59 +265,54 @@ import { roleInLists } from './InspectorTab'
  * A Format that declares no packaging, no deliverables and no recipe never fetches any
  * of it, and neither does a writer who opens a script and writes.
  */
+/** One of a module's components, fetched the first time it is drawn. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- `lazy`'s own bound; each keeps its own props
+const part = <Name extends string, Held extends Record<Name, ComponentType<any>>>(load: () => Promise<Held>, name: Name) => lazy(() => load().then((module) => ({ default: module[name] })))
 const ForGoodWindow = lazy(() => import('./materials/ForGoodWindow'))
-const PackagingView = lazy(() =>
-  import('./handoffSurfaces').then((m) => ({ default: m.PackagingView })),
-)
-const DeliverablesView = lazy(() =>
-  import('./handoffSurfaces').then((m) => ({ default: m.DeliverablesView })),
-)
+const PackagingView = part(() => import('./handoffSurfaces'), 'PackagingView')
+const DeliverablesView = part(() => import('./handoffSurfaces'), 'DeliverablesView')
 // Which deliverable screens draw their own bar on a phone (ADR 0247 P3A): a few bytes, read
 // here so the document's bar stands aside for exactly the screens the view draws.
-const PublishView = lazy(() =>
-  import('./handoffSurfaces').then((m) => ({ default: m.PublishView })),
-)
+const PublishView = part(() => import('./handoffSurfaces'), 'PublishView')
 /** Names and terms with a name's own page, and then Keywords, the Brief and the Sequence: the
  *  project rows that replace the page, fetched on the first open (`projectViews.ts`, ADR 0129's
  *  budget). */
-const TermsView = lazy(() => import('./terms/TermsView').then((m) => ({ default: m.TermsView })))
-const ProjectNodeView = lazy(() =>
-  import('./projectViews').then((m) => ({ default: m.ProjectNodeView })),
-)
-const KeywordBoardView = lazy(() =>
-  import('./projectViews').then((m) => ({ default: m.KeywordBoardView })),
-)
-const BriefView = lazy(() => import('./projectViews').then((m) => ({ default: m.BriefView })))
-const SequenceView = lazy(() => import('./projectViews').then((m) => ({ default: m.SequenceView })))
+const TermsView = part(() => import('./terms/TermsView'), 'TermsView')
+const ProjectNodeView = part(() => import('./projectViews'), 'ProjectNodeView')
+const KeywordBoardView = part(() => import('./projectViews'), 'KeywordBoardView')
+const BriefView = part(() => import('./projectViews'), 'BriefView')
+const SequenceView = part(() => import('./projectViews'), 'SequenceView')
 // A derived document's own line, and only its (ADR 0129).
-const LineageLine = lazy(() => import('./LineageLine').then((m) => ({ default: m.LineageLine })))
-const Shelf = lazy(() => import('./Shelf').then((m) => ({ default: m.Shelf })))
+const LineageLine = part(() => import('./LineageLine'), 'LineageLine')
+const Shelf = part(() => import('./Shelf'), 'Shelf')
 /** The page as it was (S-7): Version history's read lens, fetched when a version is picked,
  *  with `prosemirror-changeset` inside it. */
-const VersionLens = lazy(() => import('./VersionLens').then((m) => ({ default: m.VersionLens })))
+const VersionLens = part(() => import('./VersionLens'), 'VersionLens')
 /** Version history's list (S-14), in the Properties dock's place while it is open, and File ▸
  *  Version history ▸ Name current version's window: each fetched when it is first opened. */
-const VersionHistoryPanel = lazy(() => import('./VersionHistoryPanel').then((m) => ({ default: m.VersionHistoryPanel })))
-const NameCurrentVersionWindow = lazy(() => import('./NameCurrentVersionWindow').then((m) => ({ default: m.NameCurrentVersionWindow })))
+const VersionHistoryPanel = part(() => import('./VersionHistoryPanel'), 'VersionHistoryPanel')
+const NameCurrentVersionWindow = part(() => import('./NameCurrentVersionWindow'), 'NameCurrentVersionWindow')
 const LimitReasons = lazy(() => import('@/shared/limitReasons'))
-const NoAccessWindow = lazy(() => import('@/pages/share/NoAccessWindow').then((m) => ({ default: m.NoAccessWindow })))
+const NoAccessWindow = part(() => import('@/pages/share/NoAccessWindow'), 'NoAccessWindow')
 /** Find and replace, fetched the first time Find opens (ADR 0129's budget); the bar takes the
  *  caret itself as it appears, so the first ⌘F lands in its field as every later one does. */
-const FindReplaceBar = lazy(() => import('./FindReplaceBar').then((m) => ({ default: m.FindReplaceBar })))
+const FindReplaceBar = part(() => import('./FindReplaceBar'), 'FindReplaceBar')
 // Read Aloud (ADR 0257 VD-7), its reader with it, fetched the first time it opens.
 const ReadAloudBar = lazy(() => import('./readAloud/ReadAloudBar'))
 /** A material's page and the pane beside the writing: one module, fetched the first time a
  *  material is opened (ADR 0129's budget; ADR 0244). A writer who never opens one never
  *  loads it. */
-const MaterialView = lazy(() => import('./materials/MaterialReader').then((m) => ({ default: m.MaterialView })))
-const ReadBesidePane = lazy(() => import('./materials/ReadBesidePane').then((m) => ({ default: m.ReadBesidePane })))
+const MaterialView = part(() => import('./materials/MaterialReader'), 'MaterialView')
+const ReadBesidePane = part(() => import('./materials/ReadBesidePane'), 'ReadBesidePane')
 /** Materials on a phone (ADR 0247 P2G): the list the project screen pushes (mock 61), a
  *  material's page (mock 63) and the sheet beside the writing (mock 29), drawn in the desk's
  *  page and pane's places. One chunk behind one door, fetched only on a phone. */
 const phoneMaterials = () => import('./materials/PhoneMaterials')
-const PhoneMaterials = lazy(() => phoneMaterials().then((m) => ({ default: m.PhoneMaterials })))
-const PhoneMaterialPage = lazy(() => phoneMaterials().then((m) => ({ default: m.PhoneMaterialPage })))
-const PhoneMaterialBeside = lazy(() => phoneMaterials().then((m) => ({ default: m.PhoneMaterialBeside })))
+const PhoneMaterials = part(phoneMaterials, 'PhoneMaterials')
+const PhoneMaterialPage = part(phoneMaterials, 'PhoneMaterialPage')
+const PhoneMaterialBeside = part(phoneMaterials, 'PhoneMaterialBeside')
+/** Folders in the tree and a page's other language (ADR 0259 point 12): the one door to all of it. */
+const folderParts = () => import('./folders/folderParts')
 /** The acts on a material's kept file (ADR 0244 §1), fetched the first time one runs. */
 const materialFileActsOnDemand = () => import('@/features/session/materialFileActs')
 /** The editor's screens under 840 (ADR 0247): each screen's top bar, the panel sheets, and
@@ -319,25 +320,25 @@ const materialFileActsOnDemand = () => import('@/features/session/materialFileAc
  *  (ADR 0129's budget), with the stack's history entries (`historyStack.ts`). The desk loads
  *  none of it. */
 const touchScreens = () => import('@/pages/phone/editorScreens')
-const EditorTopBar = lazy(() => touchScreens().then((m) => ({ default: m.EditorTopBar })))
-const ProjectTopBar = lazy(() => touchScreens().then((m) => ({ default: m.ProjectTopBar })))
-const SidebarHead = lazy(() => touchScreens().then((m) => ({ default: m.SidebarHead })))
-const PanelSheet = lazy(() => touchScreens().then((m) => ({ default: m.PanelSheet })))
-const ProjectScreen = lazy(() => touchScreens().then((m) => ({ default: m.ProjectScreen })))
-const DocumentWordCount = lazy(() => touchScreens().then((m) => ({ default: m.DocumentWordCount })))
-const ScreenLayer = lazy(() => import('@/shared/phone/historyStack').then((m) => ({ default: m.HistoryLayer })))
+const EditorTopBar = part(touchScreens, 'EditorTopBar')
+const ProjectTopBar = part(touchScreens, 'ProjectTopBar')
+const SidebarHead = part(touchScreens, 'SidebarHead')
+const PanelSheet = part(touchScreens, 'PanelSheet')
+const ProjectScreen = part(touchScreens, 'ProjectScreen')
+const DocumentWordCount = part(touchScreens, 'DocumentWordCount')
+const ScreenLayer = part(() => import('@/shared/phone/historyStack'), 'HistoryLayer')
 /** The document's own top bar on a phone, in its three states (the phone design's §6.2),
  *  fetched only at a phone's size. */
-const DocumentTopBar = lazy(() => import('@/pages/phone/documentScreen').then((m) => ({ default: m.DocumentTopBar })))
+const DocumentTopBar = part(() => import('@/pages/phone/documentScreen'), 'DocumentTopBar')
 /** A phone's comments (§6.11): the Comments sheet and the box for a new one, fetched the first
  *  time a phone opens them. */
-const PhoneComments = lazy(() => import('@/pages/phone/commentsSheet').then((m) => ({ default: m.PhoneComments })))
+const PhoneComments = part(() => import('@/pages/phone/commentsSheet'), 'PhoneComments')
 /** A phone's Properties (§6.12): the Inspector and Craft as rows in a panel sheet, fetched the
  *  first time a phone opens them. */
-const PhoneProperties = lazy(() => import('@/pages/phone/propertiesSheet').then((m) => ({ default: m.PhoneProperties })))
+const PhoneProperties = part(() => import('@/pages/phone/propertiesSheet'), 'PhoneProperties')
 /** A phone's Review writing (§6.13): Findings and Rhythm as rows in a panel sheet, and a
  *  finding's bar at the page's foot, fetched the first time a phone opens them. */
-const PhoneReview = lazy(() => import('@/pages/phone/reviewSheet').then((m) => ({ default: m.PhoneReview })))
+const PhoneReview = part(() => import('@/pages/phone/reviewSheet'), 'PhoneReview')
 
 /** The room of a bar that is still being fetched, at the height it will have (`.phone-bar`,
  *  `.tablet-sidebar-head`): without it the page dropped as the bar came, and a tap on a row under
@@ -381,7 +382,8 @@ import { answerKey, keyAnswered } from '@/shared/answeredKeys'
 import { anchoredChooserRows } from './anchoredRecords'
 import { useClosedParts } from './closedParts'
 import type { ReadBesidePaneProps } from './materials/ReadBesidePane'
-import { TypeContext, useTypeParts, type TypeActs, type TypePage, type TypeParts } from './typeParts'
+import { ask as askFolders } from './folders/asked'
+import { LANGUAGE_PANE, TypeContext, useTypeParts, type TypeActs, type TypePage, type TypeParts } from './typeParts'
 import { type MenuBarAction, type MenuBarItem } from './MenuBar'
 import { materialName } from './materials/materialName'
 import { chooseFile } from '@/shared/chooseFile'
@@ -501,6 +503,8 @@ const NO_SECTION_MENU: BuiltContextMenu = { label: '', items: [] }
 
 // Docked panel sizes — sensible defaults, clamped, persisted in localStorage so the
 // writer's chosen layout survives reloads. The dividers drag within these bounds.
+/** From how many documents the tree has a field over it: more than a laptop's window shows at once. */
+const LONG_TREE = 20
 const LEFT_DEFAULT = 232
 const LEFT_MIN = 180
 const LEFT_MAX = 360
@@ -939,6 +943,9 @@ export interface EditorCommandBridge {
   rehearse?: (kind: RehearsalKind) => void
   /** Turning Preview on puts whichever other read lens was up away (ADR 0074). */
   togglePreviewLens: () => void
+  /** The open page and the same one in the other language, side by side (ADR 0259 point 12): null for a page
+   *  that has none. */
+  languages?: { showing: boolean; toggle: () => void } | null
   /** And again for Side by side — one lens up at a time, whichever door it came through. */
   toggleSideBySideLens: () => void
   defaultLayout: () => void
@@ -1499,15 +1506,16 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   // beside what it is called. Built here, from the pack, through the one function that
   // already owns that answer (`roleLabel`), so the tree model needs no vocabulary of
   // its own and the outline can never disagree with the manuscript's section marker.
+  const pageLanguage = languageOfPage(activeProject, activeDocument?.id, projectLanguage.language)
   const sectionRoleLabels = useMemo(() => {
     const labels: Record<string, string> = {}
     for (const slot of activeFormat?.structureTemplate ?? []) {
-      labels[slot.role] = roleInLists(slot.role, activeFormat, projectLanguage.language)
+      labels[slot.role] = roleInLists(slot.role, activeFormat, pageLanguage)
     }
     // A heading the studio started is its part's own name, as it is on the page (`ProseCanvas`).
-    for (const { role, title } of activeFormat?.structureIn?.[projectLanguage.language!] ?? []) labels[role + title] = title
+    for (const { role, title } of activeFormat?.structureIn?.[pageLanguage!] ?? []) labels[role + title] = title
     return labels
-  }, [activeFormat, projectLanguage.language])
+  }, [activeFormat, pageLanguage])
   /**
    * THE FIRST-SAVE NAME (2026-08-17). A typed project is named after its type until
    * the writer says otherwise, which is how a Library fills up with four projects all
@@ -2229,7 +2237,9 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   const chosenHere = chosenPane !== null && (standing === null || typeParts?.pane?.has(chosenPane, activeFormat, studio)) ? chosenPane : null
   const ownPane = chosenHere ?? (besideOpen || standingClosed || standingWaits || projectView !== null ? null : standing)
   const OwnPane = ownPane !== null && typeParts?.pane?.has(ownPane, activeFormat, studio) ? typeParts.pane.Pane : undefined
-  const besideShowing = besideMaterial !== null || besideEmpty || OwnPane !== undefined
+  // One drawn in the page's own column takes no place beside it.
+  const inPage = !isCompact && OwnPane !== undefined && typeParts?.pane?.inPage?.(ownPane!, activeFormat) === true
+  const besideShowing = !inPage && (besideMaterial !== null || besideEmpty || OwnPane !== undefined)
 
   /**
    * Show one material in the pane beside the writing (ADR 0244 §3). A second one takes
@@ -2343,6 +2353,8 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
       // No project node to re-open on the way: the tree roots at the project's children,
       // so Documents is the outermost thing that can be collapsed at all.
       for (const id of listsOpenedWith(activeProjectType, activeDocFormatId)) next.add(id)
+      const folder = folderOf(activeProject, activeDocId)
+      if (folder !== null) next.add(folderNodeId(folder))
       return next
     })
     // A project of a type that opens on a view opens there; a phone opens the project's screen.
@@ -2436,6 +2448,10 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     // it, and the dock comes back. A phone's list is a screen of its own, left by its Back.
     if (target !== 'comparison' && !isCompact) setPropertiesTab((tab) => (tab === 'history' ? 'inspector' : tab))
   }, [isCompact])
+  /** Something is read in the page's place. */
+  const inLens = outlineLens || reelsLens || prompterLens !== false || previewLens || sideBySideLens || chosenLens !== null || versionView !== null
+  /** Two texts to read across the stage, whichever draws the second. */
+  const twoAcross = besideShowing || (inPage && !inLens)
   const leaveLens = useCallback(() => transitionReadLens('manuscript'), [transitionReadLens])
   const showOwnLens = useCallback((id: string | null) => {
     if (id !== null) setProjectView(null)
@@ -2565,7 +2581,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   const docksAreColumns = !touchShell
   const paneFloor = Math.min(besideWidth, readingFloorPx(bodyRoom.readingPx))
   const docksGive =
-    besideShowing && docksAreColumns
+    twoAcross && docksAreColumns
       ? docksGivingWay(
           bodyRoom.width,
           showNavigator ? { width: leftWidth, kept: navigatorKept } : null,
@@ -2594,7 +2610,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
         { width: rightWidth, shown: showProperties },
         pageFloor,
         tabletLast,
-        besideShowing ? paneFloor : 0,
+        twoAcross ? paneFloor : 0,
       )
     : NO_DOCK_GIVES_WAY
   const navigatorFloats = tabletGive.navigator
@@ -2662,7 +2678,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     : showProperties && !docksGive.properties && !tabletGive.properties
   // The pane closed or the room came back: a dock the writer kept gives way again next time.
   const roomForEveryDock =
-    !besideShowing ||
+    !twoAcross ||
     !docksAreColumns ||
     docksGivingWay(
       bodyRoom.width,
@@ -2930,8 +2946,9 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     setRenamingDocument('bar')
   }, [naming, activeDocId, chosenView])
   // The lists a phone's project screen pushes are the open document's, but Materials: another
-  // document opens with none pushed.
-  useEffect(() => setPhoneList(null), [activeDocId])
+  // document opens with none pushed, but the folder it is in.
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- where it is as it opens
+  useEffect(() => setPhoneList((now) => (now === folderNodeId(folderOf(activeProject, activeDocId ?? '') ?? '') ? now : null)), [activeDocId])
 
   // The scroll-spy's observer lives in a ref so THIS funnel can keep it aimed at the
   // live elements. A document restore (or any canvas rebuild) replaces the section
@@ -3325,6 +3342,22 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `pickComment`, made further down, is the same for good
   }), [moveSectionAndShow, projectView, ownLens, showOwnLens, ownPane, over, standing, standingWaits, locateSectionInDocument, revealInProperties, isCompact, revealSection, closedParts, showViewOf, showBeside, openFact, showFact])
   const type = useMemo(() => (typeParts ? { parts: typeParts, acts: typeActs } : null), [typeParts, typeActs])
+  const inTwoLanguages = typeParts?.pane?.has(LANGUAGE_PANE, activeFormat, studio) === true
+  const languagesShowing = inTwoLanguages && ownPane === LANGUAGE_PANE && projectView === null && !inLens
+  const languages = useMemo(
+    () =>
+      inTwoLanguages
+        ? {
+            showing: languagesShowing,
+            toggle: () => {
+              if (languagesShowing) return closeBeside()
+              transitionReadLens('manuscript')
+              typeActs.showPane(LANGUAGE_PANE)
+            },
+          }
+        : null,
+    [inTwoLanguages, languagesShowing, closeBeside, transitionReadLens, typeActs],
+  )
   const previewing = standing === null ? previewLens : projectView === null && ownPane === standing
   const pressPreview = useCallback(
     () => (standing === null ? pressReadLens('preview', previewLens) : previewing ? closeBeside() : typeActs.showPane(standing)),
@@ -3541,6 +3574,15 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   useEffect(() => {
     if (answered) onDemand(() => import('./answers/answerParts'), (acts) => join(acts.withAnswers))
   }, [answered, onDemand])
+  // Folders, and a page's other language, join once the page is up.
+  useEffect(() => {
+    void folderParts()
+      .then((part) => {
+        join(part.withFolders)
+        return part.otherLanguage()
+      })
+      .then((part) => join(part.withLanguages), () => {})
+  }, [])
   const findInProject = useCallback(
     () =>
       onDemand(() => import('./find/findParts'), (part) => {
@@ -4049,7 +4091,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     const projectId = projectIdOf(activeDocument)
     // The Notebook's list has the others, and there may be a thousand.
     const members = documents.filter((doc) => (inHome ? doc.id === activeDocument.id : projectIdOf(doc) === projectId))
-    const order = activeProject?.documentIds ?? []
+    const order = pageOrder(activeProject)
     return [...members]
       .sort((left, right) => {
         const l = order.indexOf(left.id)
@@ -4081,7 +4123,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   const sequenceRows = useMemo(() => {
     if (!sequenceProfile || !activeDocument) return []
     const projectId = projectIdOf(activeDocument)
-    const order = activeProject?.documentIds ?? []
+    const order = pageOrder(activeProject)
     const members = documents
       .filter((doc) => projectIdOf(doc) === projectId)
       .sort((left, right) => {
@@ -4124,8 +4166,10 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   const publishScopeDocuments = useMemo(() => {
     if (!activeDocument) return []
     const projectId = projectIdOf(activeDocument)
-    const order = activeProject?.documentIds ?? []
+    const order = pageOrder(activeProject)
     const aside = new Set(liveDocument.setAsideIds)
+    // The one that goes is in two languages where its page is (ADR 0259 point 12).
+    const liveInOther = liveDocument.id && otherLanguageOf(activeProject, liveDocument.id)?.id
     return documents
       .filter((doc) => (inHome ? doc.id === activeDocument.id : projectIdOf(doc) === projectId))
       .filter(
@@ -4133,7 +4177,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
           !aside.has(doc.id) &&
           // A page of a Format's own is not a piece: what a piece took from it is among its materials (ADR 0261).
           !formatFor(doc.formatId).ownPage &&
-          (doc.formatId !== liveDocument.formatId || doc.id === liveDocument.id),
+          (doc.formatId !== liveDocument.formatId || doc.id === liveDocument.id || doc.id === liveInOther),
       )
       .sort((left, right) => {
         const l = order.indexOf(left.id)
@@ -4236,6 +4280,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
             activeFactId: openFact,
             projectType: activeProjectType,
             documents: projectDocuments,
+            project: activeProject,
             unsaved,
             activeDocumentId: activeDocument.id,
             sections: namedParts!,
@@ -4273,6 +4318,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
       activeDocument,
       activeProjectType,
       projectDocuments,
+      activeProject,
       unsaved,
       closedParts,
       partNotes,
@@ -4296,12 +4342,33 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
       projectMaterials,
     ],
   )
+  // What is typed over a long tree keeps the rows that have it (ADR 0259 point 12), in this project only.
+  const [typed, setTyped] = useState({ words: '', project: '' })
+  const filtering = typed.project === activeProject?.id ? typed.words : ''
+  const setFiltering = (words: string) => setTyped({ words, project: activeProject?.id ?? '' })
+  const longTree = projectDocuments.length >= LONG_TREE
+  const [filter, setFilter] = useState<typeof FindPageModule | null>(null)
+  useEffect(() => {
+    if (longTree) void folderParts().then((part) => part.filterOver()).then(setFilter, () => {})
+  }, [longTree])
+  const filtered = useMemo(() => (treeInput && filter && longTree && filtering.trim() ? filter.narrowTree(treeInput, filtering) : null), [treeInput, filter, longTree, filtering])
+  // Its place is there before it is, so no row moves from under a press as it comes.
+  const findOver = (phone?: boolean) =>
+    longTree && (filter ? <filter.FindPage phone={phone} value={filtering} onChange={setFiltering} none={filtered?.length === 0} /> : <div style={{ height: phone ? 52 : 64 }} />)
   const treeRows = useMemo(
-    () => (treeInput ? buildProjectTree({ ...treeInput, expanded: expandedNodes }) : []),
-    [treeInput, expandedNodes],
+    () => filtered ?? (treeInput ? buildProjectTree({ ...treeInput, expanded: expandedNodes }) : []),
+    [filtered, treeInput, expandedNodes],
   )
   /** The project's own screen on a phone (the phone design's Part 5). */
-  const phoneProject = useMemo(() => (isCompact && treeInput ? buildPhoneProjectScreen(landed ? { ...treeInput, activeDocumentId: '' } : treeInput) : null), [isCompact, landed, treeInput])
+  // The project's own screen on a phone, its rows made by the module that draws them.
+  const [phoneScreens, setPhoneScreens] = useState<typeof TouchScreensModule | null>(null)
+  useEffect(() => {
+    if (isCompact) void touchScreens().then(setPhoneScreens, () => {})
+  }, [isCompact])
+  const phoneProject = useMemo(
+    () => (isCompact && phoneScreens && treeInput ? phoneScreens.buildPhoneProjectScreen(landed ? { ...treeInput, activeDocumentId: '' } : treeInput) : null),
+    [isCompact, phoneScreens, landed, treeInput],
+  )
 
   /**
    * ONE router for every tree row, so a node's behaviour is decided by its own declared
@@ -6181,14 +6248,16 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
        *
        * It does not pick the row first, unlike a section row below: `Add document from Script`
        * reads the OPEN document, and opening a closed document just to fill a menu would be
-       * a navigation the writer did not ask for and would carry them out of their words. So
-       * the menu is offered on the open document's row, and a closed one keeps the
-       * browser's — the same restraint ADR 0023 put on auto-reveal.
+       * a navigation the writer did not ask for and would carry them out of their words. A
+       * closed one, and a folder, have a menu of their own (`folders/FolderWindows.tsx`).
        */
-      const documentRow = target.closest('[data-tree-document-id]')
+      const documentRow = target.closest('[data-tree-document-id], [data-tree-folder-id]')
       if (documentRow) {
         const id = documentRow.getAttribute('data-tree-document-id')
-        if (id && id === activeDocId) open('tree-document')
+        const folder = documentRow.getAttribute('data-tree-folder-id')
+        if (id && id === activeDocId) return open('tree-document')
+        event.preventDefault()
+        showOver(askFolders({ kind: 'menu', id: (id ?? folder)!, ...(folder !== null && { folder: true }), x: event.clientX, y: event.clientY }))
         return
       }
 
@@ -6366,6 +6435,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
       togglePrompterLens: () => pressReadLens('prompter', !!prompterLens),
       rehearse: moveRehearsal,
       togglePreviewLens: pressPreview,
+      languages,
       toggleSideBySideLens: () => pressReadLens('sideBySide', sideBySideLens),
       defaultLayout: applyDefaultLayout,
       hidePanels: applyFocusLayout,
@@ -6519,6 +6589,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
       previewing,
       pressPreview,
       sideBySideLens,
+      languages,
       marks,
       setAllMarks,
       toggleMark,
@@ -6677,10 +6748,9 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     // video frame or one of the ad cards — and the sentence comes from the one home that
     // spells it, the way Side by side's does below.
     { kind: 'toggle', label: 'Preview', Icon: PlayIcon, pressed: manuscriptOnScreen && previewing, disabled: !previewFrameDeclared, disabledReason: NO_PREVIEW_FRAME_WHY, press: pressPreview },
-    // Side by side's condition is the PROJECT's, not the Format's (ADR 0232) — the same
-    // sentence its View-menu row greys with, from the one home that already spells it
-    // (`NO_LIVE_DOCUMENT_WHY`, written for ADR 0231's three File rows).
-    { kind: 'toggle', label: 'Side by side', Icon: ColumnsIcon, pressed: manuscriptOnScreen && sideBySideLens, disabled: !liveDocumentDeclared, disabledReason: NO_LIVE_DOCUMENT_WHY, press: () => pressReadLens('sideBySide', sideBySideLens) },
+    // Side by side is the page in its other language, where it has one, or a campaign's
+    // alternatives (ADR 0232), and greys with its View-menu row's own sentence.
+    { kind: 'toggle', label: 'Side by side', Icon: ColumnsIcon, pressed: languages ? languages.showing : manuscriptOnScreen && sideBySideLens, disabled: !liveDocumentDeclared && !languages, disabledReason: NO_OTHER_LANGUAGE_WHY, press: () => (languages ? languages.toggle() : pressReadLens('sideBySide', sideBySideLens)) },
     { kind: 'separator', id: 'sep-views' },
     ...(
       [
@@ -7041,7 +7111,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
       ) : phoneInstrumentBar && !phoneVersions ? null : isCompact ? (
         <DocumentTopBar
           title={documentTitle}
-          back={backToPrep ?? backToTerm ?? { ...phoneBackToProject.back, label: activeProjectTitle }}
+          back={pushedList?.folder ? backToProjectOrPushedList : (backToPrep ?? backToTerm ?? { ...phoneBackToProject.back, label: activeProjectTitle })}
           titleField={phoneNameField}
           readingView={phoneReadingView}
           role={editLimit === null ? null : liveRole === 'viewer' ? 'viewer' : 'commenter'}
@@ -7365,6 +7435,8 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
               hidden={phoneScreen !== 'project'}
               projectTitle={activeProjectTitle}
               screen={phoneProject}
+              find={findOver(true)}
+              found={filtered}
               onOpen={openFromProjectScreen}
               documentMenu={buildProjectMenu ? () => buildProjectMenu('document-row') : undefined}
               renaming={
@@ -7448,12 +7520,22 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
             resizerMax={LEFT_MAX}
             resizerDefault={LEFT_DEFAULT}
             onResizerChange={setLeftWidth}
+            find={findOver()}
             rows={treeRows}
             treeFocusedId={treeFocusedId}
             onTreeFocusedIdChange={setTreeFocusedId}
             treeSelectedId={treeSelectedId}
             expanded={expandedNodes}
-            onToggleNode={toggleNode}
+            // A folder that was found opens where it stands, as the Finder shows one.
+            onToggleNode={
+              filtered
+                ? (id) => {
+                    setFiltering('')
+                    setExpandedNodes((prev) => new Set(prev).add(id))
+                    setTreeFocusedId(id)
+                  }
+                : toggleNode
+            }
             onActivateNode={
               navigatorOverPage
                 ? (row, moveFocus) => {
@@ -7466,6 +7548,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
                 : activateTreeRow
             }
             onReorderNode={moveSectionAndShow}
+            onArrangeNode={(move) => onDemand(() => folderParts().then((part) => part.arranging()), (acts) => acts.arrange(studioRef.current, activeProject!.id, move))}
             onDragMaterial={editLimit === null ? dragSource : undefined}
             panels={navigatorPanels}
             collapsedSections={navigatorCollapsed}
@@ -7664,7 +7747,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
             and nothing else in the grid moves. It never shows while a project view is up,
             because there is no manuscript beside it to be beside. It lists the materials and
             adds one (the owner, 2026-09-26), and with none it opens empty, with its add. */}
-        {besideShowing && (
+        {twoAcross && (
           <Suspense fallback={null}>
           <Beside
             shown={ownPane ?? ''}

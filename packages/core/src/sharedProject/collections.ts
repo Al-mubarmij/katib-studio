@@ -277,9 +277,10 @@ export const factCommentToRecord = (factId: string, comment: RangeComment): Reco
  * What a project says a line at a time is a property to a line in its record, as a comment's replies
  * are, so two people who write two of them at once both keep theirs: its days (`posts.ts`,
  * `metadata.dayNotes`), what stands for a field a mailer fills in, who its emails and its messages
- * come from (`mergeFields.ts`), and which kinds of piece owe a Must say line (`owes.ts`).
+ * come from (`mergeFields.ts`), which kinds of piece owe a Must say line (`owes.ts`), and how its
+ * pages stand (`pageOrder.ts`).
  */
-const LINE_BY_LINE = [['dayNotes', 'dayNote:'], ['mergeFields', 'field:'], ['senders', 'sender:'], ['owed', 'owed:']] as const
+const LINE_BY_LINE = [['dayNotes', 'dayNote:'], ['mergeFields', 'field:'], ['senders', 'sender:'], ['owed', 'owed:'], ['folders', 'folder:'], ['folderOrder', 'folderAt:'], ['inFolder', 'inFolder:'], ['otherLanguage', 'other:']] as const
 
 /** A project's record fields as its record holds them. */
 export function projectToRecord({ metadata, ...fields }: Readonly<Record<string, unknown>>): Record<string, unknown> {
