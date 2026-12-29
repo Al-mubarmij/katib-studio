@@ -38,13 +38,17 @@
 
 import type { SavedLine } from '../craft'
 import type { DeletedMaterial } from '../deleteForGood'
-import type { MaterialItem, Section, StudioDocument } from '../document'
+import type { MaterialItem, RangeComment, Section, StudioDocument } from '../document'
+import { isFact, type Fact } from '../projectFacts'
 import type { Project } from '../project'
 import type { DocTakes, Take, TakeAnchor } from '../takes'
 import {
   commentFromRecord,
   commentToRecord,
   DELETED_MATERIALS_COLLECTION,
+  FACT_COMMENTS,
+  factCommentToRecord,
+  FACTS_COLLECTION,
   metadataFromRecord,
   DOCUMENT_ARRAY_COLLECTIONS,
   DOCUMENT_COLLECTION,
@@ -186,6 +190,25 @@ export function readDeletedMaterials(view: RecordsView): DeletedMaterial[] {
     .sort((a, b) => compare(a.at, b.at) || compare(a.id, b.id))
 }
 
+/** The facts, the first one kept first, each with what was answered and asked about it. */
+export function readFacts(view: RecordsView): Fact[] {
+  const comments = new Map<string, RangeComment[]>()
+  for (const { properties } of entries(view, 'comments')) {
+    if (typeof properties.factId !== 'string') continue
+    const list = comments.get(properties.factId) ?? []
+    list.push(commentFromRecord(present('comments', properties, ['factId', 'order'])) as unknown as RangeComment)
+    comments.set(properties.factId, list)
+  }
+  return entries(view, FACTS_COLLECTION)
+    .map(({ properties }) => present(FACTS_COLLECTION, properties) as unknown as Fact)
+    .filter(isFact)
+    .map((fact) => {
+      const about = comments.get(fact.id)?.sort((a, b) => compare(a.createdAt, b.createdAt) || compare(a.id, b.id))
+      return about ? { ...fact, comments: about } : fact
+    })
+    .sort((a, b) => compare(a.createdAt, b.createdAt) || compare(a.id, b.id))
+}
+
 /** The project, as `Project`. `sharedId`, never on the server, is the caller's to give. */
 export function readProject(view: RecordsView, sharedId?: string): Project | null {
   const id = sharedProjectRecordId(view)
@@ -198,6 +221,7 @@ export function readProject(view: RecordsView, sharedId?: string): Project | nul
     if (home === 'record' && fields[field] !== undefined) out[field] = fields[field]
   }
   const deletedMaterials = readDeletedMaterials(view)
+  const facts = readFacts(view)
   return {
     ...(out as Pick<Project, 'title' | 'createdAt' | 'updatedAt' | 'metadata'>),
     id,
@@ -206,6 +230,7 @@ export function readProject(view: RecordsView, sharedId?: string): Project | nul
       (entry) => present(PROJECT_MATERIALS_COLLECTION, entry.properties, ['order']) as unknown as MaterialItem,
     ),
     ...(deletedMaterials.length === 0 ? {} : { deletedMaterials }),
+    ...(facts.length === 0 ? {} : { facts }),
     ...(sharedId === undefined ? {} : { sharedId }),
   }
 }
@@ -531,6 +556,38 @@ export function projectChanges(view: RecordsView, project: Project, newKey: NewK
   if (!previous || previous.sharedMaterials !== project.sharedMaterials) {
     ops.push(...listChanges(PROJECT_MATERIALS_COLLECTION, entries(view, PROJECT_MATERIALS_COLLECTION), project.sharedMaterials.map((material) => ({ ...material })), newKey))
   }
+  if (!previous || previous.facts !== project.facts) ops.push(...factChanges(view, project.facts ?? [], previous ? (previous.facts ?? []) : readFacts(view), newKey))
+  return ops
+}
+
+/**
+ * The changes that make the facts hold `facts`, where they were `before` on this device: only what
+ * differs between the two, so a fact, a wording or an answer that came from somebody else since stays.
+ */
+function factChanges(view: RecordsView, facts: readonly Fact[], before: readonly Fact[], newKey: NewKey): RecordOp[] {
+  const ops: RecordOp[] = []
+  const recordOf = (collection: string, id: string) => entries(view, collection).find(({ properties }) => properties.id === id)?.id
+  const list = <T extends { id: string }>(collection: string, now: readonly T[], was: readonly T[], record: (one: T) => Record<string, unknown>, freshId: () => string) => {
+    const had = new Map(was.map((one) => [one.id, one]))
+    for (const one of now) {
+      const old = had.get(one.id)
+      had.delete(one.id)
+      if (old !== one) ops.push(...recordChanges(view, collection, recordOf(collection, one.id) ?? freshId(), record(one), old && record(old)))
+    }
+    for (const id of had.keys()) {
+      const gone = recordOf(collection, id)
+      if (gone !== undefined) ops.push({ op: 'delete', collection, id: gone })
+    }
+  }
+  const fact = ({ comments: _comments, ...rest }: Fact): Record<string, unknown> => rest
+  list(FACTS_COLLECTION, facts, before, fact, newKey)
+  const had = new Map(before.map((one) => [one.id, one.comments]))
+  for (const { id, comments = [] } of facts) {
+    const was = had.get(id) ?? []
+    had.delete(id)
+    if (comments !== was) list('comments', comments, was, (comment) => factCommentToRecord(id, comment), () => documentRecordId(FACT_COMMENTS, newKey()))
+  }
+  for (const [id, was] of had) if (was) list('comments', [], was, (comment) => factCommentToRecord(id, comment), newKey)
   return ops
 }
 

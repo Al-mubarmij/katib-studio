@@ -3,6 +3,7 @@
  * video with something of everything a writer can put in one, so that every surface has its controls
  * to try, and a campaign, for the surfaces only a campaign has. Not a `.spec` file.
  */
+import { askAboutFact, type Fact } from '@katib/core/projectFacts'
 import type { DocTakes, MaterialItem, MaterialPassageLink, StudioDocument } from '@katib/core'
 import { canvasSchema, PARAGRAPH_BREAK } from '@katib/core/canvasSchema'
 import { buildProjectSeed } from '@katib/core/sharedProject'
@@ -225,9 +226,14 @@ export function campaignSeed(language: RolesLanguage): unknown {
   ]
   const project = {
     id: 'project-campaign', title: words.campaign, createdAt: NOW, updatedAt: NOW, documentIds: documents.map(({ id }) => id), sharedMaterials: [],
+    // One settled that the pages still say as it was, and one nobody has ruled on (C9-6).
+    facts: [
+      { id: 'homes', createdAt: NOW, name: words.name, state: 'settled', settledBy: 'maya', on: '2026-01-02', condition: words.line, 'wording:was': { language, words: words.claim, at: NOW }, 'wording:now': { language, words: words.kept, at: '2026-02-01T00:00:00.000Z' } },
+      askAboutFact({ id: 'door', createdAt: NOW, 'wording:door': { language, words: words.phrase, at: NOW } }, { for: { name: 'Lina' } }, { id: 'asked', now: NOW, author: WRITER }),
+    ] satisfies Fact[],
     metadata: {
       projectTypeId: 'project.campaign', language: [language],
-      brief: { fields: { objective: 'acquire', 'key-message': words.kept, audience: words.said, 'market-sophistication': 'plain-claim', 'read-back': words.line } },
+      brief: { fields: { mandatories: `${words.phrase}\n${words.said}`, objective: 'acquire', 'key-message': words.kept, audience: words.said, 'market-sophistication': 'plain-claim', 'read-back': words.line } },
       liveDocument: { liveId: 'message', setAsideIds: ['ad'], reasons: { ad: words.comment } },
       constraints: [{ id: 'say-instead', rules: [{ avoid: [words.keyword], instead: words.said, reason: words.comment }] }],
     },

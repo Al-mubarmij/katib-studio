@@ -327,6 +327,7 @@ export const SHORT_VIDEO_FORMAT: Format = {
 
 export const NEWSLETTER_FORMAT: Format = {
   id: 'format.newsletter',
+  piece: 'emails',
   family: 'newsletter',
   label: 'Newsletter',
   lengthUnit: 'read-min',
@@ -561,6 +562,7 @@ export const THREAD_FORMAT: Format = {
  */
 export const ARTICLE_FORMAT: Format = {
   id: 'format.article',
+  piece: 'pages',
   family: 'article',
   label: 'Article',
   lengthUnit: 'words',

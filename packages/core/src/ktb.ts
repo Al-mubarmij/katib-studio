@@ -35,6 +35,7 @@ import {
   type Verdict,
 } from './document'
 import { questionFields } from './catchUp'
+import { readFact } from './projectFacts'
 import { goneMaterials, withoutMaterials, type GoneMaterials } from './deleteForGood'
 import { isValidBreathPosition, type BreathMark } from './breathMarks'
 import {
@@ -1836,6 +1837,12 @@ export function validateKtbAggregate(bundle: KtbBundle): KtbBundle {
       gone = goneMaterials(deleted)
     } else delete project.deletedMaterials
   }
+  // Nor on a fact: a passage linked to one that is not there is only not linked (ADR 0259 point 5).
+  if (project.facts !== undefined) {
+    const facts = (Array.isArray(project.facts) ? project.facts : []).flatMap((fact: unknown) => readFact(fact) ?? [])
+    if (facts.length > 0) project.facts = facts
+    else delete project.facts
+  }
 
   const elsewhere = bundle.ktbFormatVersion >= 2 ? acrossPages([project.sharedMaterials, ...bundle.documents.map((document) => document?.materials)]) : []
   const documentIds = new Set<string>()
@@ -2114,7 +2121,7 @@ function parseVersions(value: unknown, documentIds: ReadonlySet<string>, elsewhe
 /**
  * Parse + VALIDATE `.ktb` v1 file text into a `KtbBundle`. Throws `KtbFormatError`
  * on: text that is not JSON; a top level that is not an object; a
- * `ktbFormatVersion` that is missing or is none of `1` to `4` (the forward-compat gate —
+ * `ktbFormatVersion` that is missing or is none of `1` to `5` (the forward-compat gate —
  * an unknown FUTURE version is rejected, never silently accepted); a missing
  * `project` or `documents`. The optional arrays are tolerant: an absent
  * `materials` defaults to `[]`, an absent `versions` to `{}`, and an absent
@@ -2143,7 +2150,7 @@ export function parseKtb(text: string): KtbBundle {
     throw new KtbFormatError('Not a valid .ktb file: expected a JSON object at the top level.')
   }
   const format = raw.ktbFormatVersion
-  if (format !== 1 && format !== 2 && format !== 3 && format !== KTB_FORMAT_VERSION) {
+  if (format !== 1 && format !== 2 && format !== 3 && format !== 4 && format !== KTB_FORMAT_VERSION) {
     throw new KtbFormatError(
       `Unsupported .ktb format version: this build reads up to version ${KTB_FORMAT_VERSION}, ` +
         `but the file says ${JSON.stringify(raw.ktbFormatVersion)}.`,

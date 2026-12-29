@@ -15,6 +15,7 @@
  * layer does that on apply.
  */
 import type { DeletedMaterial } from './deleteForGood'
+import type { Fact } from './projectFacts'
 import { type MaterialItem } from './document'
 
 export interface Project {
@@ -35,6 +36,8 @@ export interface Project {
    * when, so that nothing that comes back later brings one with it. Absent until there is one.
    */
   deletedMaterials?: DeletedMaterial[]
+  /** What the project keeps once and says in many places (ADR 0259 point 5, `projectFacts.ts`). */
+  facts?: Fact[]
   /**
    * The project's id on the studio's server, once the writer has shared it (S-5, ADR 0236
    * §1 point 2): the one field that links this machine's copy to the shared project. The

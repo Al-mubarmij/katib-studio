@@ -1,6 +1,6 @@
 # ADR 0191 — Checks are declared per Format, and copy's own checks arrive
 
-- **Status:** Accepted
+- **Status:** Accepted. Which pages a Must say line is asked of is ADR 0259 point 6 since 2026-12-29: §2 below, last paragraph.
 - **Date:** 2026-09-04
 - **Numbering:** 0191, claimed on the `adr-numbers` ledger before this ADR was
   written (ADR 0185), so no other branch can hold it.
@@ -106,6 +106,13 @@ required line the check works with no code touched.
 blank one, and strips a leading `-`, `•` or `1.` because that is what people type in a text
 box. Nothing else is parsed: no marker that flips a line to must-NOT-say (there is a second
 field for that), no quoting, no wildcards.
+
+**A line is asked of the pieces that owe it** (ADR 0259 point 6). A brief profile may name the kinds of piece it asks
+(`BriefProfile.mustSayKinds`), and a Format which kind it is (`Format.piece`). In a Campaign a page owes every line, an
+email, an ad and a post those ticked for them at the line's end, and every piece only the lines in a language it has words
+in. The caller hands `runChecks` the lines this page owes, so the check itself still takes plain words. A profile that
+names no kinds asks every page for every line. A fact's condition is asked by the same check, on any page that says the
+fact.
 
 ## 3. What the two checks say, and in which languages
 

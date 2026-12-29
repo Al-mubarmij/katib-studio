@@ -90,6 +90,8 @@ import {
   commentAuthorId,
   cutsChanges,
   DELETED_MATERIALS_COLLECTION,
+  FACT_COMMENTS,
+  FACTS_COLLECTION,
   DOCUMENT_COLLECTION,
   documentChanges,
   documentRecordId,
@@ -473,7 +475,7 @@ function documentOfRecord(recordId: string): string {
   return colon === -1 ? recordId : recordId.slice(0, colon)
 }
 
-const PROJECT_LEVEL = new Set(['project', 'sharedMaterials', DELETED_MATERIALS_COLLECTION])
+const PROJECT_LEVEL = new Set(['project', 'sharedMaterials', DELETED_MATERIALS_COLLECTION, FACTS_COLLECTION])
 
 /** How a linked local copy's adoption went: `withheld`, a file the account had no room for,
  *  kept on this device only, in the limit's own sentence (`projectFiles.ts`). */
@@ -870,7 +872,8 @@ export function createSharedProjectsDoor(
     let list = false
     let savedLines = false
     for (const { collection, id } of changed) {
-      if (PROJECT_LEVEL.has(collection)) projects = true
+      // What was answered or asked about a fact is the project's, as the fact is.
+      if (PROJECT_LEVEL.has(collection) || (collection === 'comments' && documentOfRecord(id) === FACT_COMMENTS)) projects = true
       else if (collection === 'projectDocuments') {
         projects = true
         list = true

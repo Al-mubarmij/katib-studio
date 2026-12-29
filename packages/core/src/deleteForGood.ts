@@ -114,6 +114,11 @@ function without(value: unknown, gone: GoneMaterials, field: string): unknown {
       changed = true
       continue
     }
+    // The passage that proves a fact is the material's words (`projectFacts.ts`).
+    if (key === 'proof' && isFields(held) && typeof held.materialId === 'string' && here.ids.has(held.materialId)) {
+      changed = true
+      continue
+    }
     const next = without(held, here, key)
     changed ||= next !== held
     if (next !== held && LINK_LISTS.has(key) && (next as unknown[]).length === 0) continue

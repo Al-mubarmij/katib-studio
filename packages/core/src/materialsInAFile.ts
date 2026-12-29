@@ -12,6 +12,9 @@
  *
  * FORMAT 4 IS A FILE WITH A NIGHT IN IT, for the same reason: the words a take had on the night it was told
  * are kept there alone once it is deleted, and how each part went is nowhere else.
+ *
+ * FORMAT 5 IS A FILE WITH A FACT IN IT (ADR 0259 point 5). An older reader would leave out what was settled,
+ * its proof and everybody's answers.
  */
 import type { MaterialItem, Section, StudioDocument } from './document'
 import type { KtbBundle } from './ktbFormat'
@@ -22,6 +25,9 @@ const isNewer = (section: Section): boolean => section.standsFor !== undefined |
 
 /** And a reader of format 3. */
 const isOfANight = (section: Section): boolean => section.outcome !== undefined || section.publishedOn !== undefined || Object.keys(section).some((key) => /^(tells|went):/.test(key))
+
+/** And a reader of format 4. */
+const restsOnAFact = (section: Section): boolean => Object.keys(section).some((key) => key.startsWith('fact:'))
 
 export function settledForAFile(bundle: KtbBundle): KtbBundle {
   const all = new Map(materialsOfProject(bundle.documents, bundle.project.sharedMaterials).map((one) => [one.id, one]))
@@ -52,5 +58,6 @@ export function settledForAFile(bundle: KtbBundle): KtbBundle {
   )
   const parts = [...documents, ...Object.values(versions).flatMap((history) => history.map(({ snapshot }) => snapshot))].flatMap(({ sections }) => sections)
   const every = [...parts, ...Object.values(cuts).flatMap((list) => list.map(({ section }) => section))]
-  return { ...bundle, ktbFormatVersion: every.some(isOfANight) ? 4 : every.some(isNewer) ? 3 : across ? 2 : 1, documents, versions, ...(bundle.cuts && { cuts }) }
+  const facts = Boolean(bundle.project.facts?.length) || every.some(restsOnAFact)
+  return { ...bundle, ktbFormatVersion: facts ? 5 : every.some(isOfANight) ? 4 : every.some(isNewer) ? 3 : across ? 2 : 1, documents, versions, ...(bundle.cuts && { cuts }) }
 }

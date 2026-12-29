@@ -15,6 +15,11 @@
    for the whole studio rather than per component. See the file's own header. */
 @import './type.css';
 
+/* WebKit gives a list's rows the side of the list, so Arabic under one stood at the left. */
+li {
+  text-align: inherit;
+}
+
 /*
  * Studio accent — terracotta in both themes: `--w-accent-nile` below for Paper and in
  * the `[data-theme='ink']` block for Ink (ADR 0148 addendum 3, owner ruling

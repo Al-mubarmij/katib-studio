@@ -4,11 +4,10 @@
  * replaced.
  */
 import { useEffect, useMemo } from 'react'
-import { isolateAuto, projectBriefOf, projectTypeIdOf, type StudioDocument } from '@katib/core'
-import { dayWordsIn } from '@katib/core/posts'
+import { projectBriefOf, type StudioDocument } from '@katib/core'
+import { factsOf, searchedFacts } from '@katib/core/projectFacts'
 import { BRIEF, canReplace, changesAt, finderFor, putAt, searchedBrief, searchedCuts, searchedMaterials, writingsOf, type PageChange, type Place } from '@katib/core/projectPlaces'
-import { briefFieldFor, briefProfileFor, findPublishRecipe, formatFor, projectTypeFor } from '@katib/packs'
-import { errorNotice, infoNotice } from '@/features/session/notice'
+import { formatFor } from '@katib/packs'
 import type { PagesActed } from '@/features/session/pagesAct'
 import { useStudio } from '@/features/session/StudioProvider'
 import { isTableFile } from '@/shared/clientFile'
@@ -17,10 +16,10 @@ import { documentsNodes } from '../projectTreeModel'
 import { useHeldPages } from '../typeViews/heldPages'
 import { cutOf, useCuts } from './cuts'
 import { EVERY, isTicked, look, looking, madeAgain, MOST, NONE, useSearch, withTick, type Looking } from './looking'
-import { againRows, groupsOf, stageIn, titleOf, type Known } from './placeRows'
+import { againRows, groupsOf, stageIn } from './placeRows'
+import { noticeOf, some, useKnown } from './useKnown'
 
 const everyPage = () => true
-const some = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`
 
 /** What these pages are called, one and several: posts where all of them are. */
 function called(pages: readonly StudioDocument[]): [string, string] {
@@ -30,26 +29,14 @@ function called(pages: readonly StudioDocument[]): [string, string] {
 }
 
 export function useFind() {
-  const { activeProject, projectBrief, projectLanguage, projectMaterials, materialSeam, actOnPages, showNotice } = useStudio()
+  const { activeProject, projectBrief, projectMaterials, materialSeam, actOnPages, showNotice } = useStudio()
   const { projectId, pages, ready } = useHeldPages(everyPage)
   const now = looking(projectId)
   const { typed, to, ticks, found, last } = now
   const see = (next: Partial<Looking>) => look(projectId, next)
 
   const cutsOn = useCuts()
-  const type = useMemo(() => projectTypeFor(activeProject ? projectTypeIdOf(activeProject) : null), [activeProject])
-  const profile = useMemo(() => briefProfileFor(type.briefProfileId), [type])
-  const known = useMemo(
-    (): Known => ({
-      pages: new Map(pages.map((page) => [page.id, page])),
-      days: dayWordsIn(projectLanguage.language, activeProject),
-      brief: profile?.label ?? 'Brief',
-      field: (id) => (profile ? briefFieldFor(profile, id)?.label : undefined),
-      note: findPublishRecipe(type.publishRecipeId)?.sectionNote?.label,
-      cut: (place) => cutOf(cutsOn, place),
-    }),
-    [pages, projectLanguage.language, activeProject, profile, type, cutsOn],
-  )
+  const { known, type, profile } = useKnown(pages, (place) => cutOf(cutsOn, place), cutsOn)
   const pageOf = (id: string) => known.pages.get(id)
 
   const finder = useMemo(() => finderFor(typed), [typed])
@@ -57,9 +44,10 @@ export function useFind() {
     () => [searchedBrief(profile ? ((activeProject && projectBriefOf(activeProject)) ?? projectBrief).fields : {})],
     [profile, activeProject, projectBrief],
   )
+  const facts = factsOf(activeProject)
   const after = useMemo(
-    () => [searchedMaterials(projectMaterials), ...pages.map(({ id }) => () => searchedCuts(id, cutsOn(id)))],
-    [projectMaterials, pages, cutsOn],
+    () => [searchedFacts(facts), searchedMaterials(projectMaterials), ...pages.map(({ id }) => () => searchedCuts(id, cutsOn(id)))],
+    [facts, projectMaterials, pages, cutsOn],
   )
   useSearch(projectId, finder, pages, before, after)
   // A spreadsheet kept before its rows were read has them read now, so its words are found (ADR 0259 point 4).
@@ -78,13 +66,14 @@ export function useFind() {
     ...(profile ? [{ id: 'brief', label: known.brief }] : []),
     { id: 'documents', label: 'Documents' },
     ...nodes.map(({ id, label }) => ({ id, label })),
+    ...(type.rootNodes.includes('facts') ? [{ id: 'facts', label: 'Facts' }] : []),
     { id: 'materials', label: 'Materials' },
     { id: 'cuts', label: 'Cuts' },
   ]
   const scope = scopes.some(({ id }) => id === now.scope) ? now.scope : ''
   const groups = useMemo(() => {
     const scopeOf = ({ pageId, text }: Place) =>
-      text.kind === 'material' ? 'materials' : text.kind === 'cut' ? 'cuts' : pageId === BRIEF ? 'brief' : (nodes.find(({ formatIds }) => formatIds.includes(known.pages.get(pageId)?.formatId ?? ''))?.id ?? 'documents')
+      text.kind === 'material' ? 'materials' : text.kind === 'fact' ? 'facts' : text.kind === 'cut' ? 'cuts' : pageId === BRIEF ? 'brief' : (nodes.find(({ formatIds }) => formatIds.includes(known.pages.get(pageId)?.formatId ?? ''))?.id ?? 'documents')
     return groupsOf((found?.places ?? []).filter((place) => scope === '' || scopeOf(place) === scope), known)
   }, [found, scope, known, nodes])
   const rows = useMemo(() => groups.flatMap((group) => group.rows), [groups])
@@ -93,16 +82,7 @@ export function useFind() {
   const act = async (changes: PageChange[], done: (acted: PagesActed) => string, keep?: (acted: PagesActed) => void, turned?: (stands: boolean) => void) => {
     const acted = await actOnPages(changes, turned)
     keep?.(acted)
-    const titled = (ids: Iterable<string>) => [...ids].map((id) => `“${isolateAuto(id === BRIEF ? known.brief : titleOf(pageOf(id)))}”`).join(', ')
-    const missed = [...acted.missed.values()].reduce((sum, count) => sum + count, 0)
-    const left = missed > 0 || acted.failed.length > 0
-    const any = acted.done.some(({ texts, stage }) => texts.length > 0 || stage)
-    const text = [
-      ...(any ? [done(acted)] : []),
-      ...(missed > 0 ? [`${some(missed, 'place')} changed since and ${missed === 1 ? 'was' : 'were'} left, in ${titled(acted.missed.keys())}.`] : []),
-      ...(acted.failed.length > 0 ? [`${titled(acted.failed)} could not be saved.`] : []),
-    ].join(' ')
-    showNotice({ ...(left ? errorNotice(text) : infoNotice(text)), ...(any && { action: { label: 'Undo', run: () => void acted.travel(true) } }) })
+    showNotice(noticeOf(acted, done, known))
   }
 
   /** The pages a ticked place stands in that can wait, and do not yet. */

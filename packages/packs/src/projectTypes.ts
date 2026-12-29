@@ -64,6 +64,12 @@ export type ProjectRootNodeId =
    */
   | 'terms'
   /**
+   * What the job says is true, each thing kept once with every place that says it (ADR 0259
+   * point 5). Declared by a type whose pages say the same thing many times over, in two
+   * languages, and are answered for by somebody else: a Campaign.
+   */
+  | 'facts'
+  /**
    * Every keyword in the job, with the places that carry it, and the rename that merges
    * two of them into one (ADR 0229).
    *

@@ -3,6 +3,7 @@
 import { TextSelection } from 'prosemirror-state'
 import { useMemo } from 'react'
 import type { PageChanged, Question, Waiting } from '@katib/core/catchUp'
+import { factsOf } from '@katib/core/projectFacts'
 import type { HistoryPerson, HistoryVersion } from '@katib/core/sharedProject'
 import { errorNotice, infoNotice } from '@/features/session/notice'
 import { useStudio } from '@/features/session/StudioProvider'
@@ -75,6 +76,7 @@ export function useLineActs() {
 
   const go = ({ pageId, of }: Entry) => {
     if (!acts) return
+    if (factsOf(studio.activeProject).some(({ id }) => id === pageId)) return acts.showFact(pageId)
     if (!('kind' in of)) {
       const first = pages.get(pageId)?.sections[0]
       return first && acts.goToSection(pageId, first.id)

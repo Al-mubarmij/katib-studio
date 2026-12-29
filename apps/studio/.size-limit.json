@@ -364,9 +364,33 @@
       "!dist/assets/message-*.js",
       "!dist/assets/RoomRows-*.js",
       "!dist/assets/ComparePane-*.js",
-      "!dist/assets/underPart-*.js"
+      "!dist/assets/underPart-*.js",
+      "!dist/assets/FactsView-*.js",
+      "!dist/assets/PhoneFacts-*.js",
+      "!dist/assets/FactFacts-*.js",
+      "!dist/assets/FactsChoices-*.js",
+      "!dist/assets/SaidHereCard-*.js",
+      "!dist/assets/OnSourceWords-*.js",
+      "!dist/assets/factParts-*.js",
+      "!dist/assets/factActs-*.js",
+      "!dist/assets/useFacts-*.js",
+      "!dist/assets/heldText-*.js",
+      "!dist/assets/MustSayLines-*.js",
+      "!dist/assets/PhoneMustSay-*.js",
+      "!dist/assets/OwedBy-*.js",
+      "!dist/assets/mustSay-*.js",
+      "!dist/assets/owing-*.js",
+      "!dist/assets/AskFields-*.js",
+      "!dist/assets/placeRows-*.js",
+      "!dist/assets/useKnown-*.js",
+      "!dist/assets/goToPlace-*.js",
+      "!dist/assets/projectFacts-*.js",
+      "!dist/assets/factPlaces-*.js",
+      "!dist/assets/owes-*.js",
+      "!dist/assets/pagesTogether-*.js",
+      "!dist/assets/approvalSheet-*.js"
     ],
-    "limit": "494 kB",
+    "limit": "496 kB",
     "gzip": true
   },
   {
@@ -462,7 +486,7 @@
   {
     "name": "Help window chunk (gzip, on demand)",
     "path": "dist/assets/HelpWindow-*.js",
-    "limit": "32.35 kB",
+    "limit": "33.25 kB",
     "gzip": true
   },
   {
@@ -514,7 +538,7 @@
       "dist/assets/CommentCard-*.js",
       "dist/assets/SuggestionCard-*.js"
     ],
-    "limit": "7.65 kB",
+    "limit": "7.75 kB",
     "gzip": true
   },
   {
@@ -574,7 +598,7 @@
   {
     "name": "Acts on words in a source chunk (gzip, on demand)",
     "path": "dist/assets/actsOnWords-*.js",
-    "limit": "1.65 kB",
+    "limit": "1.7 kB",
     "gzip": true
   },
   {
@@ -640,7 +664,7 @@
   {
     "name": "Project views chunk (gzip, on demand)",
     "path": "dist/assets/projectViews-*.js",
-    "limit": "5.85 kB",
+    "limit": "6 kB",
     "gzip": true
   },
   {
@@ -730,7 +754,7 @@
   {
     "name": "Shared project chunk (gzip, on demand)",
     "path": "dist/assets/sharedManuscript-*.js",
-    "limit": "26.8 kB",
+    "limit": "27.3 kB",
     "gzip": true
   },
   {
@@ -770,7 +794,7 @@
       "dist/assets/projectFiles-*.js",
       "dist/assets/accountExport-*.js"
     ],
-    "limit": "53.2 kB",
+    "limit": "53.75 kB",
     "gzip": true
   },
   {
@@ -980,7 +1004,7 @@
   {
     "name": "Duplicate chunk (gzip, on demand)",
     "path": "dist/assets/duplicateProject-*.js",
-    "limit": "720 B",
+    "limit": "750 B",
     "gzip": true
   },
   {
@@ -1004,7 +1028,7 @@
   {
     "name": "Comments on a phone chunk (gzip, on demand)",
     "path": "dist/assets/commentsSheet-*.js",
-    "limit": "4.5 kB",
+    "limit": "4.55 kB",
     "gzip": true
   },
   {
@@ -1070,7 +1094,7 @@
   {
     "name": "The Brief on a phone chunk (gzip, on demand)",
     "path": "dist/assets/PhoneBrief-*.js",
-    "limit": "2.2 kB",
+    "limit": "2.9 kB",
     "gzip": true
   },
   {
@@ -1577,7 +1601,7 @@
       "dist/assets/PhoneTable-*.js",
       "dist/assets/PhoneTable-*.css"
     ],
-    "limit": "166.4 kB",
+    "limit": "167.25 kB",
     "gzip": true
   },
   {
@@ -1769,7 +1793,6 @@
       "!dist/assets/PictureOn-*.css",
       "!dist/assets/catchUpList-*.css",
       "!dist/assets/DayField-*.css",
-      "!dist/assets/answerParts-*.css",
       "!dist/assets/notes-*.css",
       "!dist/assets/notebookParts-*.css",
       "!dist/assets/postParts-*.css",
@@ -1791,7 +1814,10 @@
       "!dist/assets/ComparePane-*.css",
       "!dist/assets/underPart-*.css",
       "!dist/assets/sentParts-*.css",
-      "!dist/assets/SentFacts-*.css"
+      "!dist/assets/SentFacts-*.css",
+      "!dist/assets/facts-*.css",
+      "!dist/assets/mustSay-*.css",
+      "!dist/assets/AskFields-*.css"
     ],
     "limit": "41.2 kB",
     "gzip": true
@@ -2066,7 +2092,7 @@
   {
     "name": "A creator's page chosen for one link chunk (gzip, on demand)",
     "path": "dist/assets/CreatorChoices-*.js",
-    "limit": "1.9 kB",
+    "limit": "1.95 kB",
     "gzip": true
   },
   {
@@ -2317,7 +2343,7 @@
   },
   {
     "name": "Whom a comment asks, and the answers' notes, styles (gzip, on demand)",
-    "path": "dist/assets/answerParts-*.css",
+    "path": "dist/assets/AskFields-*.css",
     "limit": "420 B",
     "gzip": true
   },
@@ -2337,6 +2363,162 @@
     "name": "What waits, and for whom chunk (gzip, on demand)",
     "path": "dist/assets/catchUp-*.js",
     "limit": "1.8 kB",
+    "gzip": true
+  },
+  {
+    "name": "Facts chunk (gzip, on demand)",
+    "path": "dist/assets/FactsView-*.js",
+    "limit": "3.65 kB",
+    "gzip": true
+  },
+  {
+    "name": "Facts on a phone chunk (gzip, on demand)",
+    "path": "dist/assets/PhoneFacts-*.js",
+    "limit": "3.75 kB",
+    "gzip": true
+  },
+  {
+    "name": "What is known of a fact chunk (gzip, on demand)",
+    "path": "dist/assets/FactFacts-*.js",
+    "limit": "2.9 kB",
+    "gzip": true
+  },
+  {
+    "name": "Facts chosen for one link chunk (gzip, on demand)",
+    "path": "dist/assets/FactsChoices-*.js",
+    "limit": "3.75 kB",
+    "gzip": true
+  },
+  {
+    "name": "The facts said in a section chunk (gzip, on demand)",
+    "path": "dist/assets/SaidHereCard-*.js",
+    "limit": "1.3 kB",
+    "gzip": true
+  },
+  {
+    "name": "A fact from the words of a source chunk (gzip, on demand)",
+    "path": "dist/assets/OnSourceWords-*.js",
+    "limit": "850 B",
+    "gzip": true
+  },
+  {
+    "name": "Where the parts of facts are chunk (gzip, on demand)",
+    "path": "dist/assets/factParts-*.js",
+    "limit": "2.3 kB",
+    "gzip": true
+  },
+  {
+    "name": "What is done to a fact chunk (gzip, on demand)",
+    "path": "dist/assets/factActs-*.js",
+    "limit": "1.25 kB",
+    "gzip": true
+  },
+  {
+    "name": "Facts with their places on the screen chunk (gzip, on demand)",
+    "path": "dist/assets/useFacts-*.js",
+    "limit": "1.55 kB",
+    "gzip": true
+  },
+  {
+    "name": "Words kept when they are finished chunk (gzip, on demand)",
+    "path": "dist/assets/heldText-*.js",
+    "limit": "350 B",
+    "gzip": true
+  },
+  {
+    "name": "Must say, a line to a row chunk (gzip, on demand)",
+    "path": "dist/assets/MustSayLines-*.js",
+    "limit": "1.65 kB",
+    "gzip": true
+  },
+  {
+    "name": "Must say on a phone chunk (gzip, on demand)",
+    "path": "dist/assets/PhoneMustSay-*.js",
+    "limit": "1.5 kB",
+    "gzip": true
+  },
+  {
+    "name": "The pages that owe a line chunk (gzip, on demand)",
+    "path": "dist/assets/OwedBy-*.js",
+    "limit": "1.2 kB",
+    "gzip": true
+  },
+  {
+    "name": "Must say, read and written chunk (gzip, on demand)",
+    "path": "dist/assets/mustSay-*.js",
+    "limit": "550 B",
+    "gzip": true
+  },
+  {
+    "name": "What the checks ask of a page here chunk (gzip, on demand)",
+    "path": "dist/assets/owing-*.js",
+    "limit": "600 B",
+    "gzip": true
+  },
+  {
+    "name": "Whom a question is for, and by when chunk (gzip, on demand)",
+    "path": "dist/assets/AskFields-*.js",
+    "limit": "4.25 kB",
+    "gzip": true
+  },
+  {
+    "name": "What a place is called chunk (gzip, on demand)",
+    "path": "dist/assets/placeRows-*.js",
+    "limit": "1.95 kB",
+    "gzip": true
+  },
+  {
+    "name": "What the lists of places share chunk (gzip, on demand)",
+    "path": "dist/assets/useKnown-*.js",
+    "limit": "800 B",
+    "gzip": true
+  },
+  {
+    "name": "To the words of a place chunk (gzip, on demand)",
+    "path": "dist/assets/goToPlace-*.js",
+    "limit": "850 B",
+    "gzip": true
+  },
+  {
+    "name": "Facts, as a project keeps them chunk (gzip, on demand)",
+    "path": "dist/assets/projectFacts-*.js",
+    "limit": "2.2 kB",
+    "gzip": true
+  },
+  {
+    "name": "Every place a fact stands chunk (gzip, on demand)",
+    "path": "dist/assets/factPlaces-*.js",
+    "limit": "4.4 kB",
+    "gzip": true
+  },
+  {
+    "name": "Which pieces owe a line chunk (gzip, on demand)",
+    "path": "dist/assets/owes-*.js",
+    "limit": "1.2 kB",
+    "gzip": true
+  },
+  {
+    "name": "Several pages on one link chunk (gzip, on demand)",
+    "path": "dist/assets/pagesTogether-*.js",
+    "limit": "2 kB",
+    "gzip": true
+  },
+  {
+    "name": "The page of things to approve chunk (gzip, on demand)",
+    "path": "dist/assets/approvalSheet-*.js",
+    "limit": "2.95 kB",
+    "gzip": true
+  },
+  {
+    "name": "Facts, styles (gzip, on demand)",
+    "path": "dist/assets/facts-*.css",
+    "limit": "1.35 kB",
+    "gzip": true
+  },
+  {
+    "name": "Must say, styles (gzip, on demand)",
+    "path": "dist/assets/mustSay-*.css",
+    "limit": "450 B",
     "gzip": true
   },
   {
@@ -2372,7 +2554,7 @@
   {
     "name": "Send a page chunk (gzip, on demand)",
     "path": "dist/assets/SendPageWindow-*.js",
-    "limit": "3.8 kB",
+    "limit": "3.85 kB",
     "gzip": true
   },
   {
@@ -2384,7 +2566,7 @@
   {
     "name": "Answers coming home from a link chunk (gzip, on demand)",
     "path": "dist/assets/bringHome-*.js",
-    "limit": "1.65 kB",
+    "limit": "1.7 kB",
     "gzip": true
   },
   {
@@ -2459,7 +2641,7 @@
   {
     "name": "Who answered a page chunk (gzip, on demand)",
     "path": "dist/assets/AnsweredBy-*.js",
-    "limit": "1.3 kB",
+    "limit": "1.4 kB",
     "gzip": true
   },
   {
@@ -2519,7 +2701,7 @@
   {
     "name": "Find in project on a phone chunk (gzip, on demand)",
     "path": "dist/assets/PhoneFind-*.js",
-    "limit": "2.42 kB",
+    "limit": "2.5 kB",
     "gzip": true
   },
   {
@@ -2687,7 +2869,7 @@
   {
     "name": "One part in two languages chunk (gzip, on demand)",
     "path": "dist/assets/inTwoLanguages-*.js",
-    "limit": "470 B",
+    "limit": "480 B",
     "gzip": true
   },
   {

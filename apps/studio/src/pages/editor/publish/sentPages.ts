@@ -70,6 +70,9 @@ export interface SentToRead {
   writtenAt: string
 }
 
+/** Facts sent to be answered (ADR 0259 point 5): what Update needs, as posts to approve have it. */
+export type SentFacts = Pick<SentPosts, 'projectId' | 'at' | 'shown' | 'writtenAt'>
+
 export interface SentPage {
   id: string
   url: string
@@ -89,6 +92,7 @@ export interface SentPage {
   sheet?: SentSheet
   posts?: SentPosts
   read?: SentToRead
+  facts?: SentFacts
 }
 
 type Stored = Record<string, SentPage[]>

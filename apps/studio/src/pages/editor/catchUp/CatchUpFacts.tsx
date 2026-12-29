@@ -8,8 +8,10 @@ import { useId } from 'react'
 import { resolveRangeComment } from '@katib/core'
 import { autoDir } from '@katib/ui'
 import { withQuestion, type QuestionChange } from '@katib/core/catchUp'
+import { factsOf } from '@katib/core/projectFacts'
 import { useStudio } from '@/features/session/StudioProvider'
 import { errorNotice } from '@/features/session/notice'
+import { changePageOrFact } from '../facts/changePageOrFact'
 import { Row } from '../typeViews/facts'
 import { ByField, ForField, HoldsField } from './AskFields'
 import { useCaught, useSelected } from './caught'
@@ -29,14 +31,16 @@ export function CatchUpFacts() {
 function Facts({ line }: { line: Entry }) {
   const { go } = useLineActs()
   const { pages } = useCaught()
-  const { changeDocument, mayChangeComment, showNotice } = useStudio()
+  const studio = useStudio()
+  const { mayChangeComment, showNotice } = studio
+  const isFact = factsOf(studio.activeProject).some(({ id }) => id === line.pageId)
   const id = useId()
   const { of } = line
   const kind = 'kind' in of ? KIND[of.kind] : 'Changed'
   const question = 'kind' in of && of.kind === 'question' ? of.comment : null
   const edits = question !== null && mayChangeComment(question)
-  const write = async (run: Parameters<typeof changeDocument>[1]) => {
-    if (!(await changeDocument(line.pageId, run))) showNotice(errorNotice('Sorry, that could not be changed.'))
+  const write = async (run: Parameters<typeof changePageOrFact>[2]) => {
+    if (!(await changePageOrFact(studio, line.pageId, run))) showNotice(errorNotice('Sorry, that could not be changed.'))
   }
   const change = (next: QuestionChange) => question && void write((doc) => withQuestion(doc, question.id, next))
   const holds = question && heldUp(question, pages)
@@ -65,7 +69,7 @@ function Facts({ line }: { line: Entry }) {
         </Row>
       ) : null}
       {question && !edits && holds ? <p className="w-meta">{holds}</p> : null}
-      <Row label="Page">
+      <Row label={isFact ? 'Fact' : 'Page'}>
         <bdi className="w-value ed-insp-val">{titleOf(pages.get(line.pageId))}</bdi>
       </Row>
       <div className="cu-acts">

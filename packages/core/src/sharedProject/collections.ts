@@ -112,6 +112,9 @@ export const PROJECT_FIELD_HOMES = {
   // One record per material deleted for good, its id the material's id, written by the project
   // server alone (`apps/share/src/projectRoom.ts`, `deleteMaterials`).
   deletedMaterials: 'collection',
+  // One record per fact, its id the fact's id; what was answered and asked about it is among the
+  // comments (`factToRecord`).
+  facts: 'collection',
   metadata: 'record',
   // The link from this machine's copy to the server (S-5): meaningless on the server.
   sharedId: 'local',
@@ -133,6 +136,9 @@ export const PROJECT_MATERIALS_COLLECTION = 'sharedMaterials'
 
 /** The materials deleted for good, one record per material (ADR 0259 point 2). */
 export const DELETED_MATERIALS_COLLECTION = 'deletedMaterials'
+
+/** What the project keeps once (ADR 0259 point 5), one record per fact. */
+export const FACTS_COLLECTION = 'facts'
 
 /** A record per document for its `record` fields, its id the document's id. */
 export const DOCUMENT_COLLECTION = 'document'
@@ -168,6 +174,7 @@ export const SHARED_COLLECTIONS = [
   PROJECT_DOCUMENTS_COLLECTION,
   PROJECT_MATERIALS_COLLECTION,
   DELETED_MATERIALS_COLLECTION,
+  FACTS_COLLECTION,
   DOCUMENT_COLLECTION,
   SECTIONS_COLLECTION,
   ...DOCUMENT_ARRAY_COLLECTIONS,
@@ -258,12 +265,21 @@ export function commentFromRecord(properties: Readonly<Record<string, unknown>>)
 }
 
 /**
+ * A fact's record is the fact without its comments, a property to each thing it holds and to each way
+ * it was said (ADR 0259 point 5). What was answered and asked about it is among the project's comments,
+ * each naming the fact and no document, so who may answer and what an answer keeps is decided by the
+ * same rule as for a page's (`mayWriteRecord`).
+ */
+export const FACT_COMMENTS = 'fact'
+export const factCommentToRecord = (factId: string, comment: RangeComment): Record<string, unknown> => ({ ...commentToRecord({ ...comment }), factId })
+
+/**
  * What a project says a line at a time is a property to a line in its record, as a comment's replies
  * are, so two people who write two of them at once both keep theirs: its days (`posts.ts`,
- * `metadata.dayNotes`), what stands for a field a mailer fills in, and who its emails and its messages
- * come from (`mergeFields.ts`).
+ * `metadata.dayNotes`), what stands for a field a mailer fills in, who its emails and its messages
+ * come from (`mergeFields.ts`), and which kinds of piece owe a Must say line (`owes.ts`).
  */
-const LINE_BY_LINE = [['dayNotes', 'dayNote:'], ['mergeFields', 'field:'], ['senders', 'sender:']] as const
+const LINE_BY_LINE = [['dayNotes', 'dayNote:'], ['mergeFields', 'field:'], ['senders', 'sender:'], ['owed', 'owed:']] as const
 
 /** A project's record fields as its record holds them. */
 export function projectToRecord({ metadata, ...fields }: Readonly<Record<string, unknown>>): Record<string, unknown> {

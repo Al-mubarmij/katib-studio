@@ -21,6 +21,7 @@ export function goToPlace(acts: TypeActs, { pageId, text, start, found }: Place,
   if (pageId === BRIEF) return acts.goToView(acts.studio().activeDocument!.id, 'brief')
   const { kind, sectionId, path } = text
   if (kind === 'material') return acts.goToView(acts.studio().activeDocument!.id, 'material', (path[1] as { id: string }).id, path[2] === 'body' ? { start, end: start + found.length } : undefined)
+  if (kind === 'fact') return acts.showFact((path[1] as { id: string }).id)
   if (kind === 'cut') return acts.goToView(pageId, 'cuts', (path[1] as { id: string }).id)
   if (PACKAGING.has(kind)) return acts.goToView(pageId, 'packaging')
   if (DELIVERABLE[kind]) return acts.goToView(pageId, 'deliverables', DELIVERABLE[kind])

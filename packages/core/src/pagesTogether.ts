@@ -45,7 +45,8 @@ export function asksOf({ pages, pictures }: Pick<PagesTogether, 'pages' | 'pictu
   return things.map((thing, index) => ({ on: String(index + 1), ...thing }))
 }
 
-const STYLE = [
+/** How every page with answers looks (`factsPage.ts` is another). */
+export const ANSWERS_STYLE = [
   ':root{color-scheme:light}',
   'body{font:18px/1.6 system-ui,sans-serif;margin:0 auto;max-width:42rem;padding:1.5rem 1.25rem 4rem;color:#1b1a17;background:#fbfaf6;overflow-wrap:anywhere}',
   'h1{font-size:1.6rem;line-height:1.3;margin:0 0 1.5rem}',
@@ -56,6 +57,8 @@ const STYLE = [
   'article+article{border-top:1px solid #d9d5c9;padding-top:1.75rem;margin-top:.5rem}',
   'section{margin:0 0 1.25rem}',
   'pre{font:inherit;margin:0;white-space:pre-wrap;text-align:start}',
+  // Safari gives a list's rows the page's own side, whatever language stands in them.
+  'li{text-align:inherit}',
   'img{display:block;max-width:100%;height:auto;border-radius:8px}',
   '.katib-handoff-banner{display:flex;flex-wrap:wrap;gap:0 1rem;font-size:.8rem;color:#5f5b52;margin:0 0 1.5rem}',
   '.katib-handoff-banner p{margin:0}',
@@ -86,8 +89,9 @@ export function pagesTogetherHtml(input: PagesTogether, asks: readonly Asked[] =
   const nameOf = (thing: (typeof things)[number]) => ('page' in thing ? thing.page.document.title : thing.picture.material.title).trim()
   const alone = things.length === 1
   const title = (alone && nameOf(things[0]!)) || project || (things[0] ? nameOf(things[0]) : '')
-  const fromLine = from?.trim() ? (rtl ? `من ${from.trim()}` : `From ${from.trim()}`) : ''
-  const small = [alone && project !== title ? project : '', fromLine].filter(Boolean)
+  const bdi = (words: string) => `<bdi${attrs(words)}>${escapeHtml(words)}</bdi>`
+  // The page's own word before a name runs the page's way, whichever letters the name is in.
+  const small = [...(alone && project && project !== title ? [bdi(project)] : []), ...(from?.trim() ? [`${rtl ? 'من' : 'From'} ${bdi(from.trim())}`] : [])]
 
   const words = ({ document, format }: PagesTogether['pages'][number], level: number): string[] => {
     const shown = inShownNumerals(withRowsNamed(document, format), numerals)
@@ -115,10 +119,10 @@ export function pagesTogetherHtml(input: PagesTogether, asks: readonly Asked[] =
     '<meta charset="utf-8">',
     '<meta name="viewport" content="width=device-width,initial-scale=1">',
     `<title>${escapeHtml(title)}</title>`,
-    `<style>${STYLE}</style>`,
+    `<style>${ANSWERS_STYLE}</style>`,
     '</head>',
     '<body>',
-    ...(small.length > 0 ? [`<p class="from">${small.map((part) => `<bdi${attrs(part)}>${escapeHtml(part)}</bdi>`).join(' · ')}</p>`] : []),
+    ...(small.length > 0 ? [`<p class="from">${small.join(' · ')}</p>`] : []),
     heading(1, title),
     ...things.flatMap((thing, index) => {
       const mark = asks[index]?.on

@@ -5,6 +5,7 @@ import type { StudioDocument } from '../document'
 import { projectLexiconOf, withProjectLexicon, type LexiconEntry } from '../lexicon'
 import { mergeLexiconEntries, splitLexiconSpelling } from '../lexiconMerge'
 import { fieldWordsOf, senderOf, withFieldWords, withSender } from '../mergeFields'
+import { owedOf, setOwing } from '../owes'
 import { dayNotesOf, withDayNote } from '../posts'
 import type { Project } from '../project'
 import { RecordsStore, type RecordOp } from './records'
@@ -321,6 +322,20 @@ describe('writing the studio\'s changes as record changes', () => {
     const read = readProject(view)
     expect([fieldWordsOf(read, '{name}'), fieldWordsOf(read, '{الاسم}')]).toEqual([{ missing: 'there' }, { example: 'ريم' }])
     expect([senderOf(read, 'email'), senderOf(read, 'sms')]).toEqual(['Rawa', 'روا'])
+  })
+
+  it('keeps which pieces owe a line, so two people ticking at two lines both keep theirs (ADR 0259)', () => {
+    const start = content()
+    const kinds = [{ id: 'pages', label: 'Pages', owes: true as const }, { id: 'ads', label: 'Ads' }]
+    const from = setOwing(withDayNote(start.project, '2027-03-14', 'We open'), 'Terms apply', 'ads', true, kinds)
+    const { view, apply } = server({ ...start, project: from })
+    expect(readProject(view)!.metadata).toEqual(from.metadata)
+    const mine = projectChanges(view, setOwing(from, 'Tax is in it', 'ads', true, kinds), newKey, from)
+    const theirs = projectChanges(view, setOwing(setOwing(from, 'Terms apply', 'ads', false, kinds), 'On Thursday', 'pages', false, kinds), newKey, from)
+    apply(mine)
+    apply(theirs)
+    expect(owedOf(readProject(view))).toEqual({ 'Tax is in it': ['pages', 'ads'], 'On Thursday': [] })
+    expect(dayNotesOf(readProject(view))).toEqual({ '2027-03-14': 'We open' })
   })
 
   it('keeps an answer to an example, so two people counting one pile both keep theirs (ADR 0261)', () => {

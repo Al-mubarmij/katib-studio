@@ -90,8 +90,10 @@ export function groupsOf(places: readonly Place[], known: Known): Group[] {
   const on = new Map<string, Place[]>()
   const sources: PlaceRow[] = []
   const cuts: PlaceRow[] = []
+  const facts: PlaceRow[] = []
   for (const place of places) {
     if (place.text.kind === 'material') sources.push({ ...PLAIN, place, name: place.text.of?.trim() || 'Untitled' })
+    else if (place.text.kind === 'fact') facts.push({ ...PLAIN, place, name: place.text.of?.trim() || 'Untitled' })
     else if (place.text.kind === 'cut') cuts.push({ ...PLAIN, place, name: place.text.of?.trim() || 'Untitled section', facts: [titleOf(pages.get(place.pageId)), `Cut ${relativeTime(known.cut(place)?.cutAt ?? '')}`] })
     else if (on.has(place.pageId)) on.get(place.pageId)!.push(place)
     else on.set(place.pageId, [place])
@@ -111,6 +113,7 @@ export function groupsOf(places: readonly Place[], known: Known): Group[] {
     { id: 'brief', name: known.brief, typed: false, rows: brief },
     ...here.filter((page) => !stageIn(page)).map((page) => ({ id: page.id, name: titleOf(page), typed: page.title.trim() !== '', rows: on.get(page.id)!.map((place) => ofPart(place, page, known)) })),
     ...[...out].map(([name, rows]) => ({ id: `out ${name}`, name, typed: false, rows })),
+    { id: 'facts', name: 'Facts', typed: false, rows: facts },
     { id: 'materials', name: 'Materials', typed: false, rows: sources },
     { id: 'cuts', name: 'Cuts', typed: false, rows: cuts },
   ].filter(({ rows }) => rows.length > 0)
@@ -147,7 +150,7 @@ function partName(section: Section, page: StudioDocument): string {
 }
 
 /** What the words of a place are, on their page. */
-function whereIn(place: Place, page: StudioDocument, known: Known): Pick<PlaceRow, 'where' | 'made' | 'row' | 'by'> {
+export function whereIn(place: Place, page: StudioDocument, known: Known): Pick<PlaceRow, 'where' | 'made' | 'row' | 'by'> {
   const { kind, of } = place.text
   const format = formatFor(page.formatId)
   const section = page.sections.find(({ id }) => id === place.text.sectionId)

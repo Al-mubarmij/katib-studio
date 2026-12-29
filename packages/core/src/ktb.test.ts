@@ -126,7 +126,7 @@ function makeBundle(): KtbBundle {
 
 describe('constants', () => {
   it('exposes the newest format version, mime, and extension', () => {
-    expect(KTB_FORMAT_VERSION).toBe(4)
+    expect(KTB_FORMAT_VERSION).toBe(5)
     expect(KTB_MIME).toBe('application/vnd.katib.project+json')
     expect(KTB_EXTENSION).toBe('.ktb')
   })
@@ -465,8 +465,8 @@ describe('parseKtb validation', () => {
   })
 
   it('throws KtbFormatError on an unknown future version (does not silently accept)', () => {
-    const text = JSON.stringify({ ktbFormatVersion: 5, project: {}, documents: [] })
-    expect(() => parseKtb(text)).toThrow(/reads up to version 4, but the file says 5/)
+    const text = JSON.stringify({ ktbFormatVersion: 6, project: {}, documents: [] })
+    expect(() => parseKtb(text)).toThrow(/reads up to version 5, but the file says 6/)
   })
 
   it('throws KtbFormatError when the project is missing', () => {

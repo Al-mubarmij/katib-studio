@@ -13,7 +13,7 @@
  * writing waits in until the writer selects the words it rests on. A writer who only reads
  * a source never loads them.
  */
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react'
+import { Suspense, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react'
 import { type MarkedPassage, type MaterialItem } from '@katib/core'
 import { Bidi } from '@katib/ui'
 import { answerKey, keyAnswered } from '@/shared/answeredKeys'
@@ -21,6 +21,7 @@ import { KeywordField } from '../KeywordField'
 import { InsertPassageButton } from './InsertPassageButton'
 import type { MaterialReaderProps, PageSelection } from './MaterialReader'
 import { rangeAt } from './pageText'
+import { useType } from '../typeParts'
 import { useWrites } from '@/shared/projectLimit'
 
 /* ---- the pending link target: "Linking from the script" ----------------------- */
@@ -136,6 +137,7 @@ export function SelectionActs({
   insertUnavailableReason: MaterialReaderProps['insertUnavailableReason']
 }) {
   const actsRef = useRef<HTMLDivElement>(null)
+  const Own = useType()?.parts.OnSourceWords
   const [place, setPlace] = useState<CSSProperties>({})
   // The mark already on these exact words, if there is one, with each keyword's remove.
   const here = selection
@@ -191,6 +193,11 @@ export function SelectionActs({
           onDismiss()
         }}
       />
+      {Own ? (
+        <Suspense fallback={null}>
+          <Own material={material} start={selection.start} end={selection.end} onDone={onDismiss} />
+        </Suspense>
+      ) : null}
     </div>
   )
 }

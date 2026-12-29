@@ -217,6 +217,7 @@ import {
   MATERIALS_ID,
   NAVIGATOR_PANELS,
   documentNodeId,
+  FACTS_VIEW,
   isTypeView,
   projectViewTitle,
   type NavigatorPanelId,
@@ -1456,7 +1457,16 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   const ownParts = useTypeParts(activeProjectType.partsId, activeFormat?.ownPage, drawnBy, activeFormat?.sentAs)
   const [over, showOver] = useState<string | null>(null)
   const [joined, setJoined] = useState<readonly ((parts: TypeParts | null) => TypeParts)[]>([])
-  const typeParts = useMemo(() => ownParts === undefined ? ownParts : joined.reduce<TypeParts | null>((parts, join) => join(parts), ownParts), [joined, ownParts])
+  /** What a type that keeps facts has of them, in a project of such a type alone (`facts/factParts.ts`). */
+  const keepsFacts = activeProjectType.rootNodes.includes('facts')
+  const [withFacts, setWithFacts] = useState<{ parts: (parts: TypeParts | null) => TypeParts } | null>(null)
+  useEffect(() => {
+    if (keepsFacts && !withFacts) void import('./facts/factParts').then((facts) => setWithFacts({ parts: facts.withFacts }), () => showNotice(partNotLoaded()))
+  }, [keepsFacts, withFacts, showNotice])
+  const typeParts = useMemo(
+    () => ownParts === undefined ? ownParts : [...(keepsFacts && withFacts ? [withFacts.parts] : []), ...joined].reduce<TypeParts | null>((parts, join) => join(parts), ownParts),
+    [joined, ownParts, keepsFacts, withFacts],
+  )
   /**
    * What the chrome CALLS the project you are inside — the resolved record's own current
    * name, never a constant.
@@ -2066,13 +2076,23 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
    * opens where they left it; on a phone, the document's Back returns to it.
    */
   const [openTerm, setOpenTerm] = useState<OpenTerm | null>(null)
-  /** Find in project's view, once it has shown: a phone goes back to it from what it opened. */
-  const [findView, setFindView] = useState<ProjectViewId | null>(null)
+  /** Find in project's view, once it has shown, or the facts': a phone goes back to it from what it opened. */
+  const [findView, setFindView] = useState<TypeViewId | null>(null)
+  /** The fact whose own page the facts' view shows, or null for their list (ADR 0259 point 5). */
+  const [openFact, setOpenFact] = useState<string | null>(null)
+  const showFact = useCallback((id: string | null) => {
+    setOpenFact(id)
+    setProjectView(FACTS_VIEW)
+    setFindView(FACTS_VIEW)
+    setActiveDeliverableId(null)
+    if (isCompactRef.current) setPhoneScreen('document')
+  }, [])
   const [prepHeld, setPrepHeld] = useState<HeldPrep | null>(null)
   const openTermEntry = openTerm && projectTerms.find((entry) => entry.id === openTerm.id)
   useEffect(() => {
     if (phoneScreen !== 'project') return
     setOpenTerm(null)
+    setOpenFact(null)
     setFindView(null)
     setPhonePlace(null)
   }, [phoneScreen])
@@ -3295,20 +3315,25 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
       if (isCompact) revealSection(sectionId, { at: start, to: end, title, pulse: false })
     },
     moveSection: moveSectionAndShow,
+    fact: openFact,
+    showFact,
     tellTree: setWaiting,
     pickComment: (id) => pickComment(id),
     sectionMenu: (id, button) => sectionMenuRef.current(id, button),
     studio: () => studioRef.current,
     parts: closedParts,
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `pickComment`, made further down, is the same for good
-  }), [moveSectionAndShow, projectView, ownLens, showOwnLens, ownPane, over, standing, standingWaits, locateSectionInDocument, revealInProperties, isCompact, revealSection, closedParts, showViewOf, showBeside])
+  }), [moveSectionAndShow, projectView, ownLens, showOwnLens, ownPane, over, standing, standingWaits, locateSectionInDocument, revealInProperties, isCompact, revealSection, closedParts, showViewOf, showBeside, openFact, showFact])
   const type = useMemo(() => (typeParts ? { parts: typeParts, acts: typeActs } : null), [typeParts, typeActs])
   const previewing = standing === null ? previewLens : projectView === null && ownPane === standing
   const pressPreview = useCallback(
     () => (standing === null ? pressReadLens('preview', previewLens) : previewing ? closeBeside() : typeActs.showPane(standing)),
     [standing, previewLens, previewing, pressReadLens, closeBeside, typeActs],
   )
-  const typeRows = useMemo(() => typeParts?.commands?.(typeActs, () => studioRef.current), [typeParts, typeActs])
+  const factNames = useMemo(() => (activeProject ? typeParts?.factNames?.(activeProject) : undefined), [typeParts, activeProject])
+  // Again as a fact is kept, renamed or let go: each has a row of its own.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const typeRows = useMemo(() => typeParts?.commands?.(typeActs, () => studioRef.current), [typeParts, typeActs, factNames])
   const OwnLens = projectView === null && ownLens !== null ? typeParts?.lenses?.[ownLens]?.Lens : undefined
   const showsTypeView = projectView !== null && isTypeView(projectView)
   // A deliverable the type draws itself, where this document's Format carries it.
@@ -3512,7 +3537,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   // Answers to a page (`answers/`) and Catch up, once a project has somebody to give one, or one has
   // come, or a page of it has a question.
   const answered =
-    over !== null || studio.liveRole !== null || activeDocument?.comments?.some((comment) => comment.verdict || comment.for || comment.by) || documents.some(({ asks }) => asks) || /"(asks|sheet)":/.test(viewState.get('katib.sentPages.v1') ?? '')
+    over !== null || studio.liveRole !== null || activeDocument?.comments?.some((comment) => comment.verdict || comment.for || comment.by) || documents.some(({ asks }) => asks) || activeProject?.facts?.some(({ comments }) => comments?.length) || /"(asks|sheet)":/.test(viewState.get('katib.sentPages.v1') ?? '')
   useEffect(() => {
     if (answered) onDemand(() => import('./answers/answerParts'), (acts) => join(acts.withAnswers))
   }, [answered, onDemand])
@@ -3657,7 +3682,12 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   const runChecksOver = useCallback(async (doc: StudioDocument, terms = projectTermsRef.current) => {
     // The checks come with their first run (ADR 0129).
     const run = ++checksRunRef.current
-    const engine = await import('@katib/core/checks').catch(() => null)
+    const { activeProject: project } = studioRef.current
+    const [engine, owing] = await Promise.all([
+      import('@katib/core/checks').catch(() => null),
+      // What this piece owes of the Brief's lines, and of the facts it says (ADR 0259 point 6).
+      briefProfile?.mustSayKinds || project?.facts ? import('./brief/owing').catch(() => null) : null,
+    ])
     if (run !== checksRunRef.current || activeDocumentRef.current?.id !== doc.id) return
     // A browser remembers a part it could not fetch, so a second press would fail as this one did.
     if (!engine) return showNotice({ ...errorNotice('Sorry, the checks could not load.'), action: { label: 'Reload', run: () => window.location.reload() } })
@@ -3702,11 +3732,10 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     // which of its own fields hold the job's must-say and must-not-say lines. Both are
     // pack data, so no field id and no check id is written out here — a project type that
     // declares neither simply gets neither, with nothing to change on this screen.
+    const asked = briefProfile?.mustSayFieldId ? briefTerms(briefField(brief, briefProfile.mustSayFieldId)) : []
     const inputs = {
       format: formatFor(doc.formatId),
-      mustSay: briefProfile?.mustSayFieldId
-        ? briefTerms(briefField(brief, briefProfile.mustSayFieldId))
-        : [],
+      mustSay: owing ? owing.mustSayOn(doc, formatFor(doc.formatId), asked, briefProfile, project) : asked,
       mustNotSay: briefProfile?.mustNotSayFieldId
         ? briefTerms(briefField(brief, briefProfile.mustNotSayFieldId))
         : [],
@@ -3738,7 +3767,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     // A motif's uses (VD-16) are told against the writer's own rules, and Echo leaves them, once
     // everything else has been said.
     const planted = inputs.format?.checkIds?.includes('motif') && !!doc.motifs && loadMotifUses().catch(nothing)
-    const ask = (arabicStems?: ArabicStemLexicon) => runChecks(doc, { ...inputs, arabicStems })
+    const ask = (arabicStems?: ArabicStemLexicon) => [...runChecks(doc, { ...inputs, arabicStems }), ...(owing?.conditionsOn(doc, inputs.format, project) ?? [])]
     if (!arabic && !forms && !quotes && !passages && !needs && !planted) withJob(judged(ask()))
     else
       void Promise.all([arabic || undefined, forms || undefined, quotes || undefined, passages || undefined, needs || undefined, planted || undefined]).then(([stems, found, quoted, asked, marked, motifs]) => {
@@ -4203,6 +4232,8 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
             // A shared project always has the row, so it stands from the first and moves none of the others
             // down under a press as Catch up arrives.
             catchUp: waiting ?? (liveRole === null ? null : NOTHING_WAITS),
+            facts: factNames,
+            activeFactId: openFact,
             projectType: activeProjectType,
             documents: projectDocuments,
             unsaved,
@@ -4246,6 +4277,8 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
       closedParts,
       partNotes,
       waiting,
+      factNames,
+      openFact,
       sectionRoleLabels,
       documentCuts,
       historyVersions.length,
@@ -4316,6 +4349,9 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
           // The Brief pressed while its prep sheet shows is its fields.
           if (action.view === 'brief') setPrepHeld(null)
           break
+        case 'open-fact':
+          showFact(action.factId)
+          break
         case 'open-deliverable':
           if (action.documentId !== activeDocId) {
             void openDocument(action.documentId)
@@ -4363,6 +4399,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
       locateSectionInDocument,
       restoreCutAndShow,
       openVersions,
+      showFact,
       showNotice,
     ],
   )
@@ -5930,6 +5967,9 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
         onBack: () => setActiveDeliverableId(null),
       }
     }
+    if (projectView === FACTS_VIEW && openFact !== null) {
+      return { label: 'Facts', accessibleName: 'Back to Facts', onBack: () => setOpenFact(null) }
+    }
     if (projectView === 'terms' && openTermEntry) {
       return { label: 'Names and terms', accessibleName: 'Back to Names and terms', onBack: () => setOpenTerm(null) }
     }
@@ -5947,7 +5987,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
         setActiveDeliverableId(null)
       },
     }
-  }, [chosenView, projectView, activeDeliverableId, openTermEntry, activeDocument?.title, activeProjectType, landed, closeDocument, backToPrep, prepShows, briefProfile])
+  }, [chosenView, projectView, activeDeliverableId, openTermEntry, openFact, activeDocument?.title, activeProjectType, landed, closeDocument, backToPrep, prepShows, briefProfile])
 
   /**
    * THE WAY IN TO THE EXPORT STEP (F6, C-044) — the same seam, the opposite direction.
@@ -6854,7 +6894,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   const toFind = isCompact && findView !== null && projectView !== findView
   const phoneBackToProject = {
     back: toFind
-      ? { accessibleName: 'Back to Find in project', onBack: () => setProjectView(findView) }
+      ? { accessibleName: `Back to ${typeParts?.views?.[findView]?.title}`, onBack: () => setProjectView(findView) }
       : inHome
         ? { accessibleName: homeShown ? 'Back to the Notebook' : 'Back to the Library', onBack: closeDocument }
         : { accessibleName: `Back to “${activeProjectTitle}”`, onBack: () => setPhoneScreen('project') },

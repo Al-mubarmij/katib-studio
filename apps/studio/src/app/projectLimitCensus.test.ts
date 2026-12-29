@@ -81,6 +81,8 @@ const THE_READERS_FIELDS: Record<string, string> = {
   'pages/editor/notes/MoveWindow.tsx': 'where the writer’s own page goes, in a window its command opens',
   'pages/editor/notes/NotebookSidebar.tsx': 'the words to search for',
   'pages/editor/oldLines/Lines.tsx': 'the words to search for',
+  'pages/editor/facts/FactFacts.tsx': 'a change asked for, which is a comment’s, opened by its greyed button',
+  'pages/editor/facts/FactsChoices.tsx': 'the facts this person sends',
   'pages/editor/podcast/EpisodesView.tsx': 'which season and stage to see',
   'pages/editor/publish/PublishView.tsx': 'what goes in the folder this person downloads',
   'pages/editor/publish/SendPageWindow.tsx': 'the page this person sends',

@@ -70,6 +70,17 @@ describe('a .ktb of a project whose materials are the project’s', () => {
     expect(read(text).documents[0]).toMatchObject(night.documents[0]!)
   })
 
+  it('says 5 where the project keeps a fact or a passage rests on one, and brings both back (ADR 0259)', () => {
+    const [facts, passage] = [file(), file()]
+    facts.project.facts = [{ id: 'price', createdAt: 'then', 'wording:w': { language: 'ar', words: '٨٩ ريالًا', at: 'then' } }]
+    const pin = { ...mark('p', file().project.sharedMaterials[0]!, words.sharedBody, []).material, id: 'p', fact: 'price' }
+    Object.assign(Object.values(passage.cuts!).flat()[0]!.section, { standsFor: 'a', 'fact:p': pin })
+    const texts = [facts, passage].map(written)
+    expect(texts.map((text) => JSON.parse(text).ktbFormatVersion)).toEqual([5, 5])
+    expect(read(texts[0]!).project.facts).toEqual(facts.project.facts)
+    expect(Object.values(read(texts[1]!).cuts!).flat()[0]!.section).toMatchObject({ 'fact:p': pin })
+  })
+
   it.each([
     ['a version', (bundle: KtbBundle) => Object.assign(Object.values(bundle.versions)[0]![0]!.snapshot, { links: [{ id: 'v', materialId: bundle.project.sharedMaterials[0]!.id, sectionId: bundle.documents[0]!.sections[0]!.id, createdAt: 'then' }] })],
     ['a cut', (bundle: KtbBundle) => { const cut = Object.values(bundle.cuts!)[0]![0]!; cut.links = [{ id: 'c', materialId: bundle.project.sharedMaterials[0]!.id, sectionId: cut.section.id, createdAt: 'then' }] }],

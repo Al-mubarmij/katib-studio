@@ -255,6 +255,7 @@ describe('the type declares a whole production out of pack data', () => {
     // to this type alone, because only a type declaring a sequence profile has the node.
     // `keywords` joined on 2026-09-11 (ADR 0229) on `terms`' own footing: a keyword sits
     // on a section in every kind of project, so the board reads what is already there.
+    // `facts` joined on 2026-12-29 (ADR 0259 point 5): what the campaign claims, and no destination.
     // The Calendar joined on 2026-12-26 (ADR 0258): where its posts stand, by day, and not a place
     // anything is sent from, so it is no destination either.
     expect(CAMPAIGN_PROJECT_TYPE.rootNodes.map((node) => (typeof node === 'string' ? node : node.id))).toEqual([
@@ -263,6 +264,7 @@ describe('the type declares a whole production out of pack data', () => {
       'calendar',
       'sequence',
       'materials',
+      'facts',
       'terms',
       'keywords',
     ])

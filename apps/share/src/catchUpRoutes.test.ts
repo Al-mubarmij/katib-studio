@@ -175,6 +175,20 @@ describe.skipIf(!DatabaseSync)('Remind', () => {
     expect(emails.sent).toHaveLength(2)
   })
 
+  it('reminds of a question about a fact, told apart from another fact\'s by the fact (C9-6)', async () => {
+    const { call, room, emails } = await build()
+    const [reem, yusuf] = [room.open('reem', 'reem', 'owner'), room.open('yusuf', 'yusuf', 'commenter')]
+    await room.settle()
+    const about = (id: string, factId: string, extra: Record<string, unknown> = {}) => ({ op: 'create' as const, collection: 'comments' as const, id: `fact:${factId}:${id}`, properties: { id, factId, body: 'The price', anchor: { sectionId: '', start: 0, end: 9, quote: 'The price' }, author: { id: 'reem', name: 'reem' }, state: 'open', for: { id: 'yusuf', name: 'yusuf' }, createdAt: '2026-12-20T00:00:00.000Z', updatedAt: 'x', order: 'a0', ...extra } })
+    reem.client.changeRecords([about('q1', 'f1'), about('q2', 'f2')])
+    await room.settle()
+    yusuf.client.changeRecords([about('a2', 'f2', { for: undefined, verdict: { said: 'approved', whole: true, covers: [] }, author: { id: 'yusuf', name: 'yusuf' }, createdAt: '2026-12-21T00:00:00.000Z' })])
+    await room.settle()
+    expect(await call('reem', 'POST', 'p1/remind', { commentId: 'q2' })).toMatchObject({ status: 409, json: { error: 'answered' } })
+    expect(await call('reem', 'POST', 'p1/remind', { commentId: 'q1' })).toMatchObject({ status: 200 })
+    expect(emails.sent[0]!.text).toContain('“The price”')
+  })
+
   it('refuses a question that is answered, resolved or no question, one for nobody here, and somebody who may not', async () => {
     const { call, emails } = await build()
     const reminds = async (person: string, commentId: unknown) => {

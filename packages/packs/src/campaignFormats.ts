@@ -275,6 +275,7 @@ const GOOGLE_PATH_CAP: LengthCap = {
 
 export const GOOGLE_SEARCH_AD_FORMAT: Format = inArabic({
   id: 'format.google-search-ad',
+  piece: 'ads',
   family: 'advertising',
   label: 'Google search ad',
   word: 'ad',
@@ -400,6 +401,7 @@ const MICROSOFT_PATH_CAP: LengthCap = {
 
 export const MICROSOFT_SEARCH_AD_FORMAT: Format = inArabic({
   id: 'format.microsoft-search-ad',
+  piece: 'ads',
   family: 'advertising',
   label: 'Microsoft search ad',
   word: 'ad',
@@ -477,6 +479,7 @@ export const MICROSOFT_SEARCH_AD_FORMAT: Format = inArabic({
  */
 export const META_AD_FORMAT: Format = inArabic({
   id: 'format.meta-ad',
+  piece: 'ads',
   family: 'advertising',
   label: 'Meta ad',
   word: 'ad',
@@ -844,6 +847,7 @@ export const LINE_SHEET_FORMAT: Format = inArabic({
  */
 export const LANDING_PAGE_FORMAT: Format = inArabic({
   id: 'format.landing-page',
+  piece: 'pages',
   // The first member of the WEB PAGE family the feature map names (§4). A campaign's
   // landing page is one web page written for one campaign; the about, feature and pricing
   // pages of that same family are that type's own unit, not this one's.
@@ -1020,6 +1024,7 @@ export const LANDING_PAGE_FORMAT: Format = inArabic({
  */
 export const WEB_PAGE_FORMAT: Format = inArabic({
   id: 'format.web-page',
+  piece: 'pages',
   family: 'web',
   label: 'Web page',
   // Read, not spoken — so the Article's unit and the Article's citation, for the Article's
@@ -1376,6 +1381,7 @@ export const MICROCOPY_FORMAT: Format = inArabic({
  */
 export const SALES_PAGE_FORMAT: Format = inArabic({
   id: 'format.sales-page',
+  piece: 'pages',
   // The archive's own tier for this kind of writing (§1D, "Long-form & sequenced"), which
   // is also where the spot and the VSL land when they arrive as timed variants of this
   // surface (§2A, line 85) — grouping only, and it groups the right things.

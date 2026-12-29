@@ -310,6 +310,14 @@ export interface StructurePart {
   seed?: false
 }
 
+/** A kind of piece a project hands over, and whether it owes every Must say line until the writer says
+ *  otherwise (ADR 0259 point 6). Its label is a plural, as the end of a line reads it: Pages. */
+export interface PieceKind {
+  id: string
+  label: string
+  owes?: true
+}
+
 /**
  * A Format is pure DATA. One record reshapes the length ticker, the editor
  * surface, the starting structure — and (as they land) the preview / ship /
@@ -380,6 +388,9 @@ export interface Format {
   /** Each part has the room it must fit in, as a number (`Section.room`): a string on a button, a line on a
    *  cup. Pack data (ADR 0002). */
   givesRoom?: true
+  /** The kind of piece a page of it is, which decides what the Brief asks of it (`owes.ts`): one of the
+   *  Brief's own `PieceKind`s, by its id. Absent where a page is owed nothing. Pack data (ADR 0002). */
+  piece?: string
   /** Where words written with nothing chosen go when a page becomes one of these (`turnInto.ts`): the
    *  part that takes them; `each`, a part to a paragraph, of which the `first` may have a role of its own. */
   plainWords?: { role: string; first?: string; each?: true }

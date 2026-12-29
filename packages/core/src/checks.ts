@@ -1081,6 +1081,9 @@ function dropContainedSpans<T extends { span: Span }>(hits: readonly T[]): T[] {
   )
 }
 
+/** Are these words among those? As Must say reads them. */
+export const saysTerm = (words: string, term: string): boolean => termSpans(normalize(words), term).length > 0
+
 /**
  * MUST SAY — a term the brief says the copy has to carry, and this document does not.
  *
@@ -1099,9 +1102,9 @@ function dropContainedSpans<T extends { span: Span }>(hits: readonly T[]): T[] {
  */
 export function findMustSay(doc: StudioDocument, terms: readonly string[]): CheckFinding[] {
   if (terms.length === 0) return []
-  const whole = normalize(doc.sections.map((section) => `${section.title}\n${section.body}`).join('\n\n'))
+  const whole = normalize(arabicTokenKey(doc.sections.map((section) => `${section.title}\n${section.body}`).join('\n\n')))
   return terms
-    .filter((term) => termSpans(whole, term).length === 0)
+    .filter((term) => termSpans(whole, arabicTokenKey(term)).length === 0)
     .map((term) =>
       makeFinding(
         'must-say',

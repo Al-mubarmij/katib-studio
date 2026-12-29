@@ -22,7 +22,7 @@
  * Built on `InstrumentScreen`, the same idiom `PhonePackaging.tsx` set for a project-level
  * instrument (ADR 0247 P3C).
  */
-import { useCallback, useState } from 'react'
+import { Suspense, lazy, useCallback, useState } from 'react'
 import { briefField, setBriefField } from '@katib/core'
 import { type BriefField } from '@katib/packs'
 import { Bidi, autoDir } from '@katib/ui'
@@ -37,6 +37,10 @@ import { InstrumentScreen, PlainHeading, menuAct } from '../deliverables/phoneIn
 import { readableDay, type BriefViewProps } from './BriefView'
 import { useWrites } from '@/shared/projectLimit'
 
+// Must say a line at a time, where the lines are owed by some kinds of piece (ADR 0259 point 6).
+const PhoneMustSay = lazy(() => import('./PhoneMustSay').then((m) => ({ default: m.PhoneMustSay })))
+const PhoneMustSayLine = lazy(() => import('./PhoneMustSay').then((m) => ({ default: m.PhoneMustSayLine })))
+
 export interface PhoneBriefSeam {
   /** Back from the Brief: the project's own screen. */
   back: TopBarBack
@@ -46,21 +50,21 @@ export interface PhoneBriefProps extends BriefViewProps {
   phone: PhoneBriefSeam
 }
 
-type Screen = { kind: 'overview' } | { kind: 'choice'; fieldId: string } | { kind: 'fill'; state: FillState }
+type Screen = { kind: 'overview' } | { kind: 'choice'; fieldId: string } | { kind: 'line'; row: number } | { kind: 'fill'; state: FillState }
 type FillState = { kind: 'running' } | { kind: 'done'; outcome: BriefFileImportOutcome }
 
 interface FieldGroup {
-  kind: 'choices' | 'text'
+  kind: 'choices' | 'text' | 'lines'
   fields: BriefField[]
 }
 
 /** Consecutive fields of the same shape share one group — a run of `choice` fields draws as
  *  one card of rows (mock 71b's "What the reader already knows" beside "How worn the claims
  *  are"), a run of `line`/`block` fields as one run of plain fields (`.phone-fields`). */
-function groupFields(fields: readonly BriefField[]): readonly FieldGroup[] {
+function groupFields(fields: readonly BriefField[], linesId: string | undefined): readonly FieldGroup[] {
   const groups: FieldGroup[] = []
   for (const field of fields) {
-    const kind: FieldGroup['kind'] = field.shape === 'choice' ? 'choices' : 'text'
+    const kind: FieldGroup['kind'] = field.id === linesId ? 'lines' : field.shape === 'choice' ? 'choices' : 'text'
     const last = groups.at(-1)
     if (last && last.kind === kind) last.fields.push(field)
     else groups.push({ kind, fields: [field] })
@@ -92,6 +96,15 @@ export function PhoneBrief(props: PhoneBriefProps) {
       })
     })
   }, [onImportFile, profile.fields])
+
+  const linesId = profile.mustSayKinds && profile.mustSayFieldId
+  const linesLabel = profile.fields.find(({ id }) => id === linesId)?.label ?? ''
+  if (screen.kind === 'line')
+    return (
+      <Suspense fallback={null}>
+        <PhoneMustSayLine profile={profile} brief={brief} label={linesLabel} row={screen.row} onBack={() => setScreen({ kind: 'overview' })} />
+      </Suspense>
+    )
 
   if (screen.kind === 'choice') {
     const field = profile.fields.find((candidate) => candidate.id === screen.fieldId)
@@ -136,8 +149,12 @@ export function PhoneBrief(props: PhoneBriefProps) {
       helpTopic="brief"
       rows={[edits.row(menuAct('brief.fillFromFile', 'Fill from a file…', runImport)), ...(prep ? [menuAct('brief.prepSheet', 'Prep sheet', () => prep.onVisit({ ticked: [] }))] : [])]}
     >
-      {groupFields(profile.fields).map((group, index) =>
-        group.kind === 'choices' ? (
+      {groupFields(profile.fields, linesId).map((group, index) =>
+        group.kind === 'lines' ? (
+          <Suspense key="lines" fallback={null}>
+            <PhoneMustSay profile={profile} brief={brief} label={linesLabel} onOpen={(row) => setScreen({ kind: 'line', row })} />
+          </Suspense>
+        ) : group.kind === 'choices' ? (
           <ListGroup key={`choices-${group.fields[0]?.id ?? index}`}>
             {group.fields.map((field) => (
               <ChoiceRow

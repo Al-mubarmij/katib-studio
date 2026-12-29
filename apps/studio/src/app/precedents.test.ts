@@ -564,6 +564,19 @@ const FROM_PATTERN: readonly string[] = [
   'pages/editor/catchUp/CatchUpFacts.tsx',
   'pages/editor/catchUp/CatchUpTop.tsx',
   'pages/editor/catchUp/AskFields.tsx',
+  // Facts (C9-6, ADR 0259 point 5), from `a-fact-and-its-places.md` (Veeva's claims and Where Used, a name's
+  // own page): the list and a fact's page, its cards, a phone's screens, the facts sent on a link, the card in
+  // Properties, and the acts over words selected in a source.
+  'pages/editor/facts/FactsView.tsx',
+  'pages/editor/facts/FactFacts.tsx',
+  'pages/editor/facts/PhoneFacts.tsx',
+  'pages/editor/facts/FactsChoices.tsx',
+  'pages/editor/facts/SaidHereCard.tsx',
+  'pages/editor/facts/OnSourceWords.tsx',
+  // Must say, and who owes each line (C9-6, ADR 0259 point 6), from `a-line-and-the-pieces-that-owe-it.md`.
+  'pages/editor/brief/MustSayLines.tsx',
+  'pages/editor/brief/PhoneMustSay.tsx',
+  'pages/editor/brief/OwedBy.tsx',
   // A name's own page and its places (VD-2, ADR 0257), outside the suffix net, from
   // `a-names-own-page.md` (Notion's row opened as a page, Obsidian's aliases and mentions): the
   // desk's page, and the parts of it a phone's record of the name holds.

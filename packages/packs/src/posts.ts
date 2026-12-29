@@ -163,6 +163,7 @@ const SPOTLIGHT_COUNTS: PostCounts = {
 /** What a post of any kind has in common. */
 const POST = {
   family: 'social',
+  piece: 'posts',
   stages: POST_STAGES,
   word: 'post',
   timelineLanes: ['threads', 'takes'],
@@ -322,6 +323,7 @@ const WORDING: Part = { role: 'wording', label: 'Wording', ar: 'النص' }
 export const PHONE_MESSAGE = page('format.phone-message', 'Phone message', [{ role: WORDING.role, label: WORDING.label, labels: { ar: WORDING.ar } }], {
   word: 'message',
   sentAs: 'sms',
+  piece: 'messages',
   partsInLanguage: true,
   structureIn: { ar: [{ role: WORDING.role, title: WORDING.ar }] },
   previewLenses: [PHONE_FRAME.id, 'preview.outline'],

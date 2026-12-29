@@ -1,0 +1,279 @@
+/*
+ * The project's facts (ADR 0259 point 5), fetched with them: their list, one fact with how it is said and
+ * its places, and its cards in the Inspector. Warraq tokens and logical properties only.
+ */
+.fc-view {
+  /* A place's columns: the page, the line, what is done there. */
+  --fc-columns: minmax(9rem, 1fr) minmax(0, 2fr);
+}
+.fc-name {
+  min-inline-size: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-overflow: ellipsis;
+}
+.fc-name:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: var(--w-space-1);
+}
+.fc-wordings {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--w-space-4);
+  margin-block-end: var(--w-space-4);
+}
+.fc-wording {
+  min-block-size: 3.5rem;
+  padding: var(--w-space-3) var(--w-space-4);
+  border-radius: var(--w-radius-card);
+  font-family: var(--w-font-reading);
+  font-size: var(--w-text-body-lg, 1.125rem);
+  line-height: 1.7;
+  field-sizing: content;
+  resize: none;
+  overflow: hidden;
+}
+
+.fc-list,
+.fc-here {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fc-list {
+  margin-block-end: var(--w-space-3);
+  border-block-start: 1px solid var(--w-line-hairline);
+}
+.fc-list > li {
+  border-block-end: 1px solid var(--w-line-hairline);
+}
+.fc-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--w-space-3);
+  min-block-size: var(--w-space-8);
+  padding-block: var(--w-space-2);
+}
+.fc-head > h2 {
+  margin: 0;
+}
+
+.fc-fact,
+.fc-place__go,
+.fc-here__go {
+  border: 0;
+  background: none;
+  color: inherit;
+  font-family: inherit;
+  line-height: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.fc-fact {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--w-space-4);
+  inline-size: 100%;
+  padding: var(--w-space-3) var(--w-space-2);
+}
+.fc-fact:hover,
+.fc-place:hover {
+  background-color: var(--w-surface-sunken);
+}
+.fc-fact:focus-visible,
+.fc-place__go:focus-visible,
+.fc-here__go:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: -2px;
+}
+.fc-fact__said,
+.fc-fact__where {
+  display: grid;
+  gap: var(--w-space-1);
+  justify-items: start;
+}
+.fc-fact__where {
+  justify-items: end;
+}
+.fc-fact__where > span:empty {
+  display: none;
+}
+.fc-fact__name {
+  font-size: var(--w-text-body-sm);
+  font-weight: var(--w-weight-semibold);
+  overflow-wrap: anywhere;
+}
+.fc-fact__words {
+  font-family: var(--w-font-reading);
+  font-size: var(--w-text-body-sm);
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.fc-fact__said--overruled :is(.fc-fact__name, .fc-fact__words),
+.fc-was {
+  color: var(--w-ink-secondary);
+  text-decoration: line-through;
+}
+.fc-old {
+  color: var(--w-status-warn);
+}
+
+/* The lines of all the rows end at one edge, whatever is done at the end of each. */
+.fc-list--places {
+  display: grid;
+  grid-template-columns: var(--fc-columns) auto;
+}
+.fc-place {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: start;
+}
+.fc-place__go {
+  display: grid;
+  grid-column: 1 / -2;
+  grid-template-columns: subgrid;
+  gap: var(--w-space-4);
+  padding: var(--w-space-3) var(--w-space-2);
+}
+.fc-place__page {
+  display: grid;
+  gap: var(--w-space-1);
+  justify-items: start;
+  align-content: start;
+}
+.fc-place__line {
+  font-family: var(--w-font-reading);
+  font-size: var(--w-text-body-sm);
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.fc-place__acts {
+  display: flex;
+  align-items: center;
+  justify-content: end;
+  gap: var(--w-space-2);
+  padding: var(--w-space-2);
+}
+.fc-lit {
+  padding: 3px 2px;
+  border-radius: 2px;
+  background-color: var(--w-accent-nile);
+  color: var(--w-ink-on-accent);
+}
+.fc-lit--linked {
+  padding-inline: 0;
+  border-radius: 0;
+  background-color: color-mix(in srgb, var(--w-accent-nile) 20%, transparent);
+  box-shadow: inset 0 -1px 0 var(--w-accent-nile);
+  color: inherit;
+}
+.fc-lit--now {
+  padding-inline: 0;
+  background: none;
+  color: inherit;
+  font-weight: var(--w-weight-semibold);
+}
+
+/* Beside the panels of a small window, the line stands under its page. */
+@container (inline-size < 40rem) {
+  .fc-view {
+    --fc-columns: minmax(0, 1fr);
+  }
+  .fc-place__go {
+    row-gap: var(--w-space-1);
+  }
+  .fc-wordings {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--w-space-3);
+  }
+}
+@media (pointer: coarse) {
+  :is(.fc-view, .fc-here, .fc-acts, .fc-before) .ed-control,
+  .fc-name,
+  .fc-card :is(input, button) {
+    min-block-size: var(--w-touch-target);
+  }
+  /* WebKit gives a pop-up its own least height. */
+  .fc-card select {
+    block-size: var(--w-touch-target);
+  }
+}
+
+/* ---- In the Inspector ------------------------------------------------------------------- */
+.ed-insp-number.fc-text {
+  flex: 1;
+  inline-size: auto;
+  min-inline-size: 0;
+}
+/* The value's own edge, whichever way it runs. */
+.fc-text:dir(rtl) {
+  text-align: start;
+}
+.fc-note {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--w-space-1);
+  justify-items: start;
+}
+.fc-note > .ed-insp-note-input {
+  inline-size: 100%;
+  min-block-size: 0;
+  field-sizing: content;
+}
+.fc-quote {
+  overflow-wrap: anywhere;
+}
+.fc-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--w-space-2);
+}
+.fc-before + .fc-before {
+  margin-block-start: var(--w-space-3);
+}
+.fc-before__words {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: var(--w-space-2);
+  overflow-wrap: anywhere;
+}
+.fc-here__go {
+  display: grid;
+  flex: 1;
+  justify-items: start;
+  min-inline-size: 0;
+  padding: var(--w-space-1) 0;
+  overflow-wrap: anywhere;
+}
+
+/* ---- On a phone ------------------------------------------------------------------------ */
+.fc-phone-words {
+  display: block;
+}
+.fc-phone-row .phone-item__line3 {
+  white-space: normal;
+}
+.fc-phone-row--overruled :is(.phone-item__line1, .phone-item__line2) {
+  text-decoration: line-through;
+}
+.fc-phone-old {
+  display: block;
+}
+.fc-phone-act {
+  align-self: center;
+  min-block-size: var(--w-touch-target);
+  margin-inline-end: var(--w-gutter-phone);
+}
+
+/* ---- press states (ADR 0146; census: app/pressStates.test.ts) ----------- */
+.fc-fact:active,
+.fc-place__go:active,
+.fc-here__go:active {
+  background-color: var(--w-press-surface);
+}

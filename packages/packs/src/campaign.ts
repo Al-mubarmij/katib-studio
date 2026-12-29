@@ -91,6 +91,7 @@ export const CAMPAIGN_PROJECT_TYPE: ProjectType = {
     CALENDAR_NODE,
     'sequence',
     'materials',
+    'facts',
     'terms',
     'keywords',
   ],
@@ -456,6 +457,14 @@ export const CAMPAIGN_BRIEF_PROFILE: BriefProfile = {
   promiseFieldId: 'key-message',
   // The two the copy checks read (ADR 0191).
   mustSayFieldId: 'mandatories',
+  // A page is read whole and alone. The others are short or one of several, and owe what is ticked for them.
+  mustSayKinds: [
+    { id: 'pages', label: 'Pages', owes: true },
+    { id: 'emails', label: 'Emails' },
+    { id: 'ads', label: 'Ads' },
+    { id: 'posts', label: 'Posts' },
+    { id: 'messages', label: 'Phone messages' },
+  ],
   mustNotSayFieldId: 'must-not-say',
   // The one aim the job is cut to, and the restatement the client confirms (ADR 0226).
   // Both are named here rather than known anywhere else, so the video brief — which

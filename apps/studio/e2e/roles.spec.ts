@@ -172,6 +172,7 @@ function videoPlaces(language: RolesLanguage): Place[] {
 function campaignPlaces(language: RolesLanguage): Place[] {
   const words = ROLES[language]
   const message = writing(words.message)
+  const fact = (name: string) => async (page: Page) => (await byRow('Facts')(page), await page.locator(STAGE).getByRole('list', { name: 'Facts' }).getByRole('button').filter({ hasText: name }).first().click())
   return [
     ...craft('Campaign: Craft', async (page) => (await message(page), await page.getByRole('tab', { name: 'Craft', exact: true }).click())),
     { name: 'Campaign: Navigator', root: LEFT, open: message },
@@ -180,6 +181,9 @@ function campaignPlaces(language: RolesLanguage): Place[] {
     { name: 'Campaign: Side by side', root: 'main', open: async (page) => (await message(page), await byMenu('View', /^Side by side/)(page)) },
     { name: 'Campaign: Brief', root: STAGE, open: byRow('Brief') },
     { name: 'Campaign: Sequence', root: STAGE, open: byRow('Sequence') },
+    { name: 'Campaign: Facts', root: STAGE, open: byRow('Facts') },
+    { name: 'Campaign: a fact', root: `${STAGE}, ${RIGHT}`, open: fact(words.name) },
+    { name: 'Campaign: a fact nobody has ruled on', root: `${STAGE}, ${RIGHT}`, open: fact(words.phrase) },
     { name: 'Campaign: Names and terms', root: STAGE, open: byRow('Names and terms') },
     { name: 'Campaign: Keywords', root: STAGE, open: byRow('Keywords') },
   ]

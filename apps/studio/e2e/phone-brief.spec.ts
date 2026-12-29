@@ -44,9 +44,8 @@ async function openBrief(page: Page): Promise<void> {
   await openInstrument(page, 'Brief')
 }
 
-/** The overview's own choice cards: `.phone-group` sections are only ever a run of
- *  `ChoiceRow`s (`groupFields`'s own split, `PhoneBrief.tsx`) — a run of plain fields draws
- *  as a bare `.phone-fields` div instead, so this never catches one of those. */
+/** The overview's own cards, `.phone-group`: runs of `ChoiceRow`s, and Must say's lines between them
+ *  (`groupFields`, `PhoneBrief.tsx`). A run of plain fields is a bare `.phone-fields` div instead. */
 const choiceCards = (page: Page) => page.locator('.phone-instrument > .phone-group')
 
 for (const size of PHONE_SIZES) {
@@ -59,7 +58,7 @@ for (const size of PHONE_SIZES) {
       expect(await moreRows(page)).toEqual(['Fill from a file…', 'Studio help'])
 
       const cards = choiceCards(page)
-      await expect(cards).toHaveCount(2)
+      await expect(cards).toHaveCount(3)
 
       await expect(cards.nth(0).locator('.phone-item')).toHaveCount(1)
       await expect(cards.nth(0).locator('.phone-choice__label')).toHaveText('What this copy must do')
@@ -69,15 +68,17 @@ for (const size of PHONE_SIZES) {
       await expectField(page, 'Who it’s for')
       await expectField(page, 'What they should do')
       await expectField(page, 'Tone of voice')
-      await expectField(page, 'Must say')
+      // A line at a time, since pieces of some kinds owe it (ADR 0259 point 6).
+      await expect(cards.nth(1).getByRole('heading')).toHaveText('Must say')
+      await expect(cards.nth(1).getByRole('button', { name: 'Add a line' })).toBeVisible()
       await expectField(page, 'Must not say')
 
-      await expect(cards.nth(1).locator('.phone-item')).toHaveCount(2)
-      const secondCardLabels = cards.nth(1).locator('.phone-choice__label')
+      await expect(cards.nth(2).locator('.phone-item')).toHaveCount(2)
+      const secondCardLabels = cards.nth(2).locator('.phone-choice__label')
       await expect(secondCardLabels.nth(0)).toHaveText('What the reader already knows')
       await expect(secondCardLabels.nth(1)).toHaveText('How worn the claims are')
-      await expect(cards.nth(1).locator('.phone-choice__answer').nth(0)).toHaveText('Not decided yet')
-      await expect(cards.nth(1).locator('.phone-choice__answer').nth(1)).toHaveText('Not decided yet')
+      await expect(cards.nth(2).locator('.phone-choice__answer').nth(0)).toHaveText('Not decided yet')
+      await expect(cards.nth(2).locator('.phone-choice__answer').nth(1)).toHaveText('Not decided yet')
 
       await expectField(page, 'What happened last time')
       await expectField(page, 'The brief in your own words')
@@ -108,24 +109,24 @@ for (const size of PHONE_SIZES) {
       await openBrief(page)
       const cards = choiceCards(page)
 
-      await cards.nth(1).locator('.phone-item').nth(0).locator('.phone-item__main').tap()
+      await cards.nth(2).locator('.phone-item').nth(0).locator('.phone-item__main').tap()
       await expectBar(page, 'What the reader already knows', size)
       const awareness = page.locator('.phone-option')
       await expect(awareness).toHaveCount(5)
       await expect(awareness.nth(0).locator('.phone-item__line1')).toHaveText('Nothing at all')
       await chooseAnswer(page, 'That fixes like this exist')
       await expectBar(page, 'Brief', size)
-      await expect(cards.nth(1).locator('.phone-choice__answer').nth(0)).toHaveText('That fixes like this exist')
-      await expect(cards.nth(1).locator('.phone-choice__answer').nth(1)).toHaveText('Not decided yet')
+      await expect(cards.nth(2).locator('.phone-choice__answer').nth(0)).toHaveText('That fixes like this exist')
+      await expect(cards.nth(2).locator('.phone-choice__answer').nth(1)).toHaveText('Not decided yet')
 
-      await cards.nth(1).locator('.phone-item').nth(1).locator('.phone-item__main').tap()
+      await cards.nth(2).locator('.phone-item').nth(1).locator('.phone-item__main').tap()
       await expectBar(page, 'How worn the claims are', size)
       const sophistication = page.locator('.phone-option')
       await expect(sophistication).toHaveCount(5)
       await chooseAnswer(page, 'The claim is worn out')
       await expectBar(page, 'Brief', size)
-      await expect(cards.nth(1).locator('.phone-choice__answer').nth(0)).toHaveText('That fixes like this exist')
-      await expect(cards.nth(1).locator('.phone-choice__answer').nth(1)).toHaveText('The claim is worn out')
+      await expect(cards.nth(2).locator('.phone-choice__answer').nth(0)).toHaveText('That fixes like this exist')
+      await expect(cards.nth(2).locator('.phone-choice__answer').nth(1)).toHaveText('The claim is worn out')
       await expectNoSidewaysScroll(page, 'the two-choice card')
     })
 

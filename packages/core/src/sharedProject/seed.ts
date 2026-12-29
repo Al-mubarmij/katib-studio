@@ -9,6 +9,7 @@
  *    (`PROJECT_FIELD_HOMES`: the title, the two times, the metadata).
  *  - `projectDocuments`: one record per document, its id the document's id, holding `order`,
  *    an order key (`orderKey.ts`) for the document's place in the project.
+ *  - `facts`: one record per fact, its id the fact's id, and its comments among the project's.
  *  - `sharedMaterials`: one record per shared material, its id the material's id, holding the
  *    material whole and its `order`.
  *  - `deletedMaterials`: one record per material deleted for good, its id the material's id.
@@ -58,6 +59,9 @@ import { isNamedVersion, type DocumentVersion } from '../version'
 import {
   commentToRecord,
   DELETED_MATERIALS_COLLECTION,
+  FACT_COMMENTS,
+  factCommentToRecord,
+  FACTS_COLLECTION,
   DOCUMENT_ARRAY_COLLECTIONS,
   DOCUMENT_COLLECTION,
   DOCUMENT_FIELD_HOMES,
@@ -213,6 +217,11 @@ export function projectRecords(content: LocalProjectContent): SeedCollections {
   const materialOrder = orderKeys(project.sharedMaterials.length)
   project.sharedMaterials.forEach((material, index) => put(collections, PROJECT_MATERIALS_COLLECTION, material.id, { ...material, order: materialOrder[index] }))
   for (const deletedMaterial of project.deletedMaterials ?? []) put(collections, DELETED_MATERIALS_COLLECTION, deletedMaterial.id, { ...deletedMaterial })
+
+  for (const { comments, ...fact } of project.facts ?? []) {
+    put(collections, FACTS_COLLECTION, fact.id, { ...fact })
+    for (const comment of comments ?? []) put(collections, 'comments', documentRecordId(FACT_COMMENTS, comment.id), factCommentToRecord(fact.id, comment))
+  }
 
   // A deleted document is every other document's records, and no place in the project.
   const deletedAt = new Map(deleted.map(({ document, deletedAt: at }) => [document.id, at]))

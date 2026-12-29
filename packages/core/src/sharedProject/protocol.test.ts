@@ -276,6 +276,8 @@ const SPOKEN: readonly { readonly protocol: number; readonly schemaVersion: numb
   { protocol: 8, schemaVersion: 3, schema: 'c2c4f9b5865234c1a409e9ed79eaee03593a3c5e811947e0b6c578d93056c6e6', wire: 'afe515915949e0b2ba3c20f237cff65b79172742428a26fcdb653c8e1f803892' },
   // The same shape; a section holds lines with other takes, which a copy on 8 would drop (SU-1, ADR 0262).
   { protocol: 9, schemaVersion: 3, schema: 'c2c4f9b5865234c1a409e9ed79eaee03593a3c5e811947e0b6c578d93056c6e6', wire: 'afe515915949e0b2ba3c20f237cff65b79172742428a26fcdb653c8e1f803892' },
+  // The same shape; a section holds passages linked to facts, which a copy on 9 would drop (C9-6, ADR 0259).
+  { protocol: 10, schemaVersion: 3, schema: 'c2c4f9b5865234c1a409e9ed79eaee03593a3c5e811947e0b6c578d93056c6e6', wire: 'afe515915949e0b2ba3c20f237cff65b79172742428a26fcdb653c8e1f803892' },
 ]
 
 describe('the protocol (G-1): a change to the schema or a frame is a new protocol', () => {
@@ -332,8 +334,9 @@ describe('the protocol (G-1): a change to the schema or a frame is a new protoco
     // And from 5 (S-17) a studio that cannot read a suggestion is told to update.
     // and from 6 (VD-18) one that would drop which Arabic a paragraph is in, and from 8 (C9-2) one
     // that shows a link to a material another page stores as one whose material is gone, and from 9
-    // (SU-1) one that would drop a line's other takes.
-    expect(MIN_SHARED_PROJECT_PROTOCOL).toBe(9)
+    // (SU-1) one that would drop a line's other takes, and from 10 (C9-6) which words rest on a fact.
+    expect(MIN_SHARED_PROJECT_PROTOCOL).toBe(10)
+    expect(protocolAnswer('9')).toBe('update-required')
     expect(protocolAnswer('8')).toBe('update-required')
     expect(protocolAnswer('7')).toBe('update-required')
     expect(protocolAnswer('4')).toBe('update-required')

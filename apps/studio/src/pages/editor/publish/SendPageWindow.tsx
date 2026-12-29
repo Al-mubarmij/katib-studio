@@ -88,6 +88,8 @@ export interface PageToSend {
   posts?: Omit<NonNullable<SentPage['posts']>, 'writtenAt'>
   /** And of a page only read. */
   read?: Omit<NonNullable<SentPage['read']>, 'writtenAt'>
+  /** And of facts to answer. */
+  facts?: Omit<NonNullable<SentPage['facts']>, 'writtenAt'>
 }
 
 export interface SendPageWindowProps {
@@ -130,7 +132,7 @@ export function sentFacts(page: SentPage, now: number, changed?: string): string
   const when = hasExpired(page, now) ? 'Expired' : `Expires ${shownDate(page.expiresAt)}`
   const seen = views === 1 ? '1 view' : `${views} views`
   const said = comments === 1 ? '1 comment' : `${comments} comments`
-  const again = page.sheet ?? page.posts ?? page.read
+  const again = page.sheet ?? page.posts ?? page.read ?? page.facts
   const updated = [...(!again || again.writtenAt === page.createdAt ? [] : [`Updated ${asWhen(again.writtenAt, DAY_AND_TIME)}`]), ...(changed ? [changed] : [])]
   const answers = page.answerCount ? [page.answerCount === 1 ? '1 answer' : `${page.answerCount} answers`] : []
   return [when, seen, ...(page.sheet || page.read ? [] : [said, ...answers]), ...updated].join(' · ')
@@ -279,7 +281,7 @@ export function SendPageWindow({ open, onClose, documentId, projectId, page, chi
       setFailed({ at: 'create', why: given })
       return
     }
-    const { html, lang, dir, pictures, asks, sheet, posts, read } = given
+    const { html, lang, dir, pictures, asks, sheet, posts, read, facts } = given
     const { createPage } = await client()
     const answer = await createPage({ html, forWhom: name, expiresInDays: days, lang, dir }, pictures)
     setBusy(false)
@@ -300,6 +302,7 @@ export function SendPageWindow({ open, onClose, documentId, projectId, page, chi
       ...(sheet ? { sheet: { ...sheet, writtenAt: answer.createdAt } } : {}),
       ...(posts ? { posts: { ...posts, writtenAt: answer.createdAt } } : {}),
       ...(read ? { read: { ...read, writtenAt: answer.createdAt } } : {}),
+      ...(facts ? { facts: { ...facts, writtenAt: answer.createdAt } } : {}),
     }
     keep([row, ...readSentPages(viewState, documentId, projectId).filter((old) => old.id !== row.id)])
     setMade(answer.url)
@@ -419,7 +422,7 @@ export function SendPageWindow({ open, onClose, documentId, projectId, page, chi
                   now={today}
                   onCopy={() => copy(row.url, `row:${row.id}`)}
                   onDelete={() => void remove(row)}
-                  {...(own && (row.sheet || row.posts || row.read) ? { changed: own.changed(row), updating: updating === row.id, onUpdate: () => void update(row) } : {})}
+                  {...(own && (row.sheet || row.posts || row.read || row.facts) ? { changed: own.changed(row), updating: updating === row.id, onUpdate: () => void update(row) } : {})}
                   failed={failedAt(`row:${row.id}`)}
                 />
               ))}

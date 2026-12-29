@@ -26,6 +26,8 @@ _A pattern record (ADR 0237), written from `TEMPLATE.md` on 2026-09-26 for the a
 3. With a note open, they press Add to Note (row 4). The words are in the note, linked back to their place.
 4. They select other words; the popup comes with them.
 
+In a project that keeps facts the same bar has Keep as a fact and Proof of…, whose words are in `a-fact-and-its-places.md`.
+
 ## Differences
 
 | Element | Studio's words | Reason | Ruling |

@@ -109,6 +109,7 @@ import { type SectionRead } from './sectionRead'
 import type { AskedQuestion } from './askedQuestions'
 import type { Counted, Pile } from './count'
 import { linesFollow, pinAfterEdit, placePins, takesFollow, type KeptLine, type LineTake, type ToldTake, type WentLine } from './pins'
+import type { FactLink } from './projectFacts'
 import { type SourceNeed } from './sourceNeeds'
 import { seedStructure } from './structureInLanguage'
 
@@ -301,6 +302,8 @@ export interface Section {
   [need: `need:${string}`]: SourceNeed
   /** Its questions that came from the show's (ADR 0238), the same way (`askedQuestions.ts`). */
   [asked: `asked:${string}`]: AskedQuestion
+  /** Its words that rest on a fact of the project's and write it another way (ADR 0259, `projectFacts.ts`). */
+  [fact: `fact:${string}`]: FactLink
   /** Its lines that have other takes (ADR 0262), and each of the takes (`lineTakes.ts`). */
   [line: `line:${string}`]: KeptLine
   [take: `take:${string}`]: LineTake

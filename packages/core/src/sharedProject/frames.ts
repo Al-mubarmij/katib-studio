@@ -102,8 +102,11 @@ export const ACCESS_ENDED_CLOSE_CODE = 4403
  *
  * Protocol 9 (SU-1, ADR 0262) keeps the shape too: a section may hold lines with other takes (`line:`,
  * `take:`). A copy on 8 does not move them with their words, and drops the second joke's where it joins two.
+ *
+ * Protocol 10 (C9-6, ADR 0259 point 5) keeps the shape as well: a section may hold passages linked to
+ * facts (`fact:`), which a copy on 9 would leave behind their words, and lose in the same way.
  */
-export const SHARED_PROJECT_PROTOCOL = 9
+export const SHARED_PROJECT_PROTOCOL = 10
 
 /** The oldest protocol the server still serves. A studio below it is refused with
  *  `UPDATE_REQUIRED_CLOSE_CODE`. Raised with the protocol to 2 (ADR 0245 §5): a copy on 1, or
@@ -111,8 +114,9 @@ export const SHARED_PROJECT_PROTOCOL = 9
  *  copy on 4 or below cannot read a suggestion's marks, so it updates before it opens a project.
  *  And to 6 (VD-18): a copy on 5 would drop which Arabic a paragraph is in from what it writes. And
  *  to 8 with it (C9-2): a person on 7 would mend or take off links that are whole, for everyone. And
- *  to 9 (SU-1): a person on 8 could lose another's ending without a word to either. */
-export const MIN_SHARED_PROJECT_PROTOCOL = 9
+ *  to 9 (SU-1): a person on 8 could lose another's ending without a word to either, and
+ *  to 10 (C9-6): one on 9 could lose which words rest on a fact. */
+export const MIN_SHARED_PROJECT_PROTOCOL = 10
 
 /**
  * The close code the server ends a socket with when the studio is older than the server serves

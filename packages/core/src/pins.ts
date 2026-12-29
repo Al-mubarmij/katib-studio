@@ -1,9 +1,10 @@
 /**
  * Katib core: WHAT A SECTION KEEPS ON WORDS OF ITS OWN: the marks that ask for a source (ADR 0257
- * VD-15, `sourceNeeds.ts`), the questions taken from a show's own (ADR 0238, `askedQuestions.ts`) and
- * the lines that have other takes (ADR 0262, `lineTakes.ts`).
+ * VD-15, `sourceNeeds.ts`), the questions taken from a show's own (ADR 0238, `askedQuestions.ts`),
+ * the lines that have other takes (ADR 0262, `lineTakes.ts`) and the words that rest on a fact (ADR 0259
+ * point 5, `projectFacts.ts`).
  *
- * Each is a property of the section (`need:<id>`, `asked:<id>`, `line:<id>`), so it goes where the section goes:
+ * Each is a property of the section (`need:<id>`, `asked:<id>`, `line:<id>`, `fact:<id>`), so it goes where the section goes:
  * the project file, a version, a cut, a copy and a shared project, where a section's record keeps
  * the last value of each property and two people who each add one both keep theirs.
  *
@@ -48,8 +49,8 @@ export interface WentLine extends Pin {
   part: string
 }
 
-export type PinKey = `need:${string}` | `asked:${string}` | `line:${string}` | `went:${string}`
-export const isPinKey = (key: string): key is PinKey => /^(need|asked|line|went):/.test(key)
+export type PinKey = `need:${string}` | `asked:${string}` | `line:${string}` | `went:${string}` | `fact:${string}`
+export const isPinKey = (key: string): key is PinKey => /^(need|asked|line|went|fact):/.test(key)
 export const isCallKey = (key: string): key is `calls:${string}` => key.startsWith('calls:')
 export const isAlsoKey = (key: string): key is `also:${string}` => key.startsWith('also:')
 export const isTakeKey = (key: string): key is `take:${string}` => key.startsWith('take:')

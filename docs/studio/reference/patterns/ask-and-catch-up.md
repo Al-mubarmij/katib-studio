@@ -86,6 +86,7 @@ _A pattern record (ADR 0237), written from `TEMPLATE.md` for unit C9-7 (ADR 0259
 | 8 | holds up [pages] | The same, on a line and in the field. | ADR 0259 point 7 |
 | 8 | [n] pages | The same, on a line and in the field. | ADR 0259 point 7 |
 | 8 | None | The same, on a line and in the field. | ADR 0259 point 7 |
+| 8 | Fact | What the question is about, on a line about a fact and in its facts. How a fact is kept is `a-fact-and-its-places.md`. | ADR 0259 point 5 |
 | 9 | Ask somebody | Docs' Assign gives a member a task. This asks a question, of somebody outside the project too. No source has the words. | ADR 0259 point 7 |
 | 10 | Resolve | The studio's word for the end of a comment. | `comments-in-a-document.md` row 16 |
 | 11 | [n] suggestions waiting | Under Before you hand off. | ADR 0259 point 7 |

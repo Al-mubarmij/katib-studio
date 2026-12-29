@@ -39,17 +39,17 @@ export type TextKind =
   | 'shot' | 'onScreen' | 'quoteCard' | 'short' | 'teaser'
   | 'translation' | 'translationNote'
   | 'pile' | 'example'
-  | 'comment' | 'material' | 'cut' | 'brief'
+  | 'comment' | 'material' | 'cut' | 'brief' | 'fact'
 
 /** Where a text is kept: names of fields, and `{ id }` for the one of a list with that id. */
 type Path = readonly (string | { id: string })[]
 
-interface Text {
+export interface Text {
   kind: TextKind
   path: Path
   text: string
   sectionId?: string
-  /** The language of a translation, the person of a comment, the title of a material or a cut, the pile of an example. */
+  /** The language of a translation, the person of a comment, the title of a material or a cut, the name of a fact, the pile of an example. */
   of?: string
   /** Found, and never replaced. */
   fixed?: true

@@ -619,7 +619,12 @@ const BRIEF: HelpPage = {
         },
         {
           term: 'In a Campaign',
-          note: 'What this copy must do, which is its one objective, the tone of voice, and what it must and must not say. Review writing looks for those last two in every document.',
+          note: 'What this copy must do, which is its one objective, the tone of voice, and what it must and must not say. Review writing looks for what it must not say in every document, and for what it must say where it is asked.',
+        },
+        {
+          term: 'Must say, in a Campaign',
+          note: 'One line to a row. At its end are the kinds of page that have to say it: Pages at first, and Emails, Ads, Posts and Phone messages when you tick them. Properties lists those pages, and whether each says the line. A line is asked only of pages in its language.',
+          phone: { note: 'Tap a line to change it, and to turn on the kinds of page that have to say it: Pages at first, and Emails, Ads, Posts and Phone messages when you want them. Under them are those pages, and whether each says the line. A line is asked only of pages in its language.' },
         },
         {
           term: 'In a Podcast',
@@ -681,6 +686,33 @@ const NAMES_AND_TERMS: HelpPage = {
     {
       kind: 'para',
       text: 'An Arabic word is matched as you wrote it, with the marks and the tatweel taken off and nothing else changed. Adding a word spelled with one hamza seat does not quiet a different seat: which seat is right is a question the spelling check already refuses to answer, and a list cannot answer it either.',
+    },
+  ],
+}
+
+const FACTS: HelpPage = {
+  id: 'facts',
+  title: 'Facts',
+  summary: 'What a campaign claims, kept once: its words in Arabic and English, when it is true, who said so, and every place it stands.',
+  section: 'The pipeline',
+  keywords: ['claim', 'price', 'offer', 'condition', 'proof', 'lawyer', 'legal', 'settled', 'overruled', 'source', 'must say', 'approve'],
+  blocks: [
+    {
+      kind: 'para',
+      text: 'Select the words on a page or in a source and choose Edit ▸ Keep as a fact. Facts is in the project tree. Click one to open it; Add a fact starts one with no words yet, such as a price nobody has decided.',
+      phone: 'Select the words on a page, tap Insert and choose Keep as a fact. Facts is on the project’s screen. Tap one to open it; Add a fact starts one with no words yet, such as a price nobody has decided.',
+    },
+    {
+      kind: 'facts',
+      items: [
+        { term: 'Where it stands', note: 'Every place on every page that says it, in either language. An amount is found however it is written: 89 ريالًا, ٨٩ and SAR 89 are one price. 1890 and 89 reviews are not.' },
+        { term: 'When it changes', note: 'Type the new words. The places that still say the old ones are listed first, each with Replace, and Replace all does them together. A page marked Final is replaced one place at a time, and a published page is left as it is. One Undo takes it back.' },
+        { term: 'Said in other words', note: 'Select them and choose Edit ▸ Link to a fact. The place is listed with the others and is never rewritten for you. Still right says you have read it since the fact changed.', phone: { note: 'Select them, tap Insert and choose Link to a fact. The place is listed with the others and is never rewritten for you. Still right says you have read it since the fact changed.' } },
+        { term: 'Settled and overruled', note: 'State, with who decided, on which day and why. An overruled fact stays in the list, crossed out, and the places that say it are under Still said. While a fact is not decided, For and By put it in Catch up.' },
+        { term: 'Only if', note: 'The condition it is true under. It is in Properties wherever the words are, and Review writing lists a page that says the fact and not its condition.' },
+        { term: 'Proof', note: 'The words of a source that show it. Choose… opens Materials: select the words there, and the button over them keeps them.' },
+        { term: 'Approve', note: 'Send a page… sends the facts you choose, with every sentence they stand in, to somebody with no account. They approve each one or ask for a change, and the answer stands on the fact. A yes is for the words as they were then.' },
+      ],
     },
   ],
 }
@@ -1955,7 +1987,8 @@ export function buildHelpPages(): HelpPage[] {
     CRAFT,
     BRIEF,
     NAMES_AND_TERMS,
-    FIND_IN_PROJECT,
+    FACTS,
+  FIND_IN_PROJECT,
     ASK_AND_CATCH_UP,
     KEYWORDS,
     packagingPage(),

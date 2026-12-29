@@ -18,7 +18,7 @@ import { autoDir, cn } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { FactsDot } from '@/shared/FactsDot'
 import { useProjectDocuments } from './useProjectDocuments'
-import { OpenToAll } from '@/shared/projectLimit'
+import { OpenToAll, ProjectLimit, writesUnder } from '@/shared/projectLimit'
 import { DayField } from '../calendar/DayField'
 import type { MenuBarItem } from '../MenuBar'
 import { MenuButton } from '../typeViews/MenuButton'
@@ -38,8 +38,9 @@ function useMembers(): { person: AskedPerson; name: string }[] {
   return people.map(({ userId, name, email }) => ({ person: { id: userId, name }, name: email ? `${name} (${email})` : name }))
 }
 
-/** `everyLetter`: the box for a new comment, whose words are not posted yet. */
-export function ForField({ id, value, onChange, everyLetter = false, focus = false }: { id: string; value: AskedPerson | undefined; onChange: (person: AskedPerson | null) => void; everyLetter?: boolean; focus?: boolean }) {
+/** `everyLetter`: the box for a new comment, whose words are not posted yet. `limit`: why this person may not
+ *  ask here, where the question is not in the box or on a card that shows it only to be read. */
+export function ForField({ id, value, onChange, everyLetter = false, focus = false, limit = null }: { limit?: string | null; id: string; value: AskedPerson | undefined; onChange: (person: AskedPerson | null) => void; everyLetter?: boolean; focus?: boolean }) {
   const members = useMembers()
   const shown = (value && members.find(({ person }) => person.id === value.id)?.name) ?? value?.name ?? ''
   const [typed, setTyped] = useState<string | null>(null)
@@ -66,10 +67,10 @@ export function ForField({ id, value, onChange, everyLetter = false, focus = fal
         list={members.length > 0 ? list : undefined}
         {...autoDir(now)}
         value={now}
-        onChange={({ target }) => {
+        {...writesUnder(limit).type(({ target }) => {
           setTyped(target.value)
           if (everyLetter || members.some(({ name }) => name === target.value)) give(target.value)
-        }}
+        })}
         onBlur={() => {
           if (typed !== null) give(typed)
           setTyped(null)
@@ -90,13 +91,13 @@ export function ForField({ id, value, onChange, everyLetter = false, focus = fal
   )
 }
 
-export function ByField({ id, value, onChange }: { id: string; value: Day | undefined; onChange: (day: Day | null) => void }) {
+export function ByField({ id, value, onChange, limit = null }: { limit?: string | null; id: string; value: Day | undefined; onChange: (day: Day | null) => void }) {
   const { days } = useDays()
   return (
     // Whoever wrote the comment may change its day, and not only those who may change the page.
-    <OpenToAll>
+    <ProjectLimit.Provider value={limit}>
       <DayField id={id} value={value ?? null} words={{ ...days, day: (day) => `${days.weekday(day)} ${days.short(day)}` }} onChange={onChange} />
-    </OpenToAll>
+    </ProjectLimit.Provider>
   )
 }
 

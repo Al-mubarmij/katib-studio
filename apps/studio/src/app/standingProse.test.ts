@@ -92,34 +92,34 @@ const TABLE: StandingNoteRow[] = [
   },
   {
     file: 'apps/studio/src/pages/editor/brief/BriefView.tsx',
-    line: 222,
+    line: 224,
     classes: 'w-note br-field__help',
     reason: 'field.help — the one-sentence description beside the input it names (ADR 0026).',
   },
   {
     file: 'apps/studio/src/pages/editor/brief/BriefView.tsx',
-    line: 373,
+    line: 379,
     classes: 'w-note br-choice__help',
     reason:
       'choice.help — what ONE answer of a closed-choice field means, on the row it names (ADR 0192). The same class-(a) qualifier the field help above is, one level down: it says what picking this rung claims about the reader, which is the whole content of the choice.',
   },
   {
     file: 'apps/studio/src/pages/editor/brief/PhoneBrief.tsx',
-    line: 224,
+    line: 241,
     classes: 'w-note phone-brief__fill-note',
     reason:
       'The whole `FillOutcome` component is only ever mounted once a file has been read (`{outcome ? <FillOutcome outcome={outcome} /> : …}`, PhoneBrief.tsx\'s own fill screen) — a caller\'s choice the JSX-local guard cannot see, the same limit `ProjectNodeView`\'s row states. This branch is the file\'s own reason it could not be read (`UnreadableBriefFileError`\'s sentence, `fileImports.ts`), a live fact about the file just chosen, not standing explanation.',
   },
   {
     file: 'apps/studio/src/pages/editor/brief/PhoneBrief.tsx',
-    line: 227,
+    line: 244,
     classes: 'w-note phone-brief__fill-note',
     reason:
       'Same component-level condition as the row above — what the import found, in the desk\'s own words (`BriefView.tsx`\'s `BriefFileImport`, ADR 0046): which fields the file just chosen filled, a live consequence of that file, not standing explanation.',
   },
   {
     file: 'apps/studio/src/pages/editor/brief/PhoneBrief.tsx',
-    line: 248,
+    line: 265,
     classes: 'w-note phone-brief__unplaced-text',
     reason:
       'A passage\'s own exact text, one per unplaced heading — the manifest-row shape, repeated by `.map()` the way `publishRecipes.ts`\'s checklist rows already are (a second mechanical limit on top of the row above\'s: the guard also stops at a `.map()` callback\'s own function boundary). Shown only once `outcome.unplaced.length > 0`, inside the same caller-guarded `FillOutcome`.',
@@ -212,14 +212,14 @@ const TABLE: StandingNoteRow[] = [
   },
   {
     file: 'apps/studio/src/pages/editor/InspectorTab.tsx',
-    line: 967,
+    line: 968,
     classes: 'w-note ed-insp-note-blurb',
     reason:
       'The declared note’s own one-sentence description, straight from the pack (`PublishRecipe.sectionNote.blurb`, ADR 0195) — the field-caption shape the Brief’s `field.help` row above already licenses, beside the field it names.',
   },
   {
     file: 'apps/studio/src/pages/editor/InspectorTab.tsx',
-    line: 1515,
+    line: 1516,
     classes: 'w-note ed-insp-note',
     reason:
       'The clock method line — ADR 0034 §5’s own named example of a value qualifier that stays. It states two clocks on a spoken Format and the reading one alone on a written Format (ADR 0169); either way it qualifies the value beside it.',
@@ -286,7 +286,7 @@ const TABLE: StandingNoteRow[] = [
   },
   {
     file: 'apps/studio/src/pages/editor/InspectorTab.tsx',
-    line: 1643,
+    line: 1644,
     classes: 'w-note ed-insp-note',
     reason:
       'Whose limit the Length row above it counts against (ADR 0208) — the same value-qualifier shape as the clock method line, and the fact that makes the number readable as somebody else’s rule rather than the studio’s opinion.',

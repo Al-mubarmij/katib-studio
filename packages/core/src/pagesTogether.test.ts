@@ -46,7 +46,7 @@ const input: PagesTogether = {
 describe('pages sent together', () => {
   it('holds the chosen words, a mark for each page, and nothing else', () => {
     const html = pagesTogetherHtml(input)
-    for (const words of ['روا في الرياض', 'من نورة', 'هالة تشرح', 'ما نحمّصها إلا إذا طلبتها', 'رنا، عمّان', 'خلصت قهوتك؟', 'data-answer="1"', 'data-answer="2"', 'data-section-id="a-s"']) expect(html).toContain(words)
+    for (const words of ['روا في الرياض', 'من <bdi dir="rtl">نورة</bdi>', 'هالة تشرح', 'ما نحمّصها إلا إذا طلبتها', 'رنا، عمّان', 'خلصت قهوتك؟', 'data-answer="1"', 'data-answer="2"', 'data-section-id="a-s"']) expect(html).toContain(words)
     expect(html).not.toContain('SECRET')
     expect(html).not.toContain('data-answer="3"')
     expect(html).toContain('<html lang="ar" dir="rtl">')

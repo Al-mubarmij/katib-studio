@@ -54,7 +54,9 @@ function places(language: RolesLanguage): readonly (readonly ['video' | 'campaig
     video(),
     campaign(words.ad, 'More', 'Properties'),
     campaign(words.ad),
-    ...['Brief', 'Sequence'].map((name) => campaign(starts(name))),
+    campaign(/^Brief/, new RegExp(words.phrase)),
+    ...[words.name, words.phrase].map((name) => campaign(/^Facts/, new RegExp(name))),
+    ...['Brief', 'Sequence', 'Facts'].map((name) => campaign(starts(name))),
     campaign(),
   ]
 }

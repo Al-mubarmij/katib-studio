@@ -15,6 +15,8 @@ import { pageAnswersOntoDocument } from '@katib/core/answers'
 import { HANDOFF_PAGE_LIMITS } from '@katib/core/handoffPage'
 import { pageCommentId, pageCommentsOntoDocument } from '@katib/core/pageComments'
 import type { KeyValueStore } from '@/shared/persistence/studioStorage'
+import { factsOf } from '@katib/core/projectFacts'
+import { changePageOrFact } from '../facts/changePageOrFact'
 import { readPageAnswers, readPageComments } from '../publish/pagesClient'
 import { allSentPages, replaceSentPage, type SentPage } from '../publish/sentPages'
 import type { TypeParts } from '../typeParts'
@@ -31,7 +33,7 @@ export interface BroughtHome {
 type Came = Pick<BroughtHome, 'answers' | 'comments' | 'moved'>
 
 /** One link's; null when the server did not answer. */
-export async function bringHome(row: SentPage, studio: Pick<Studio, 'changeDocument' | 'activeDocument' | 'liveRole' | 'unsaved' | 'keepVersion' | 'readDocument'>): Promise<BroughtHome | null> {
+export async function bringHome(row: SentPage, studio: Pick<Studio, 'activeProject' | 'changeProject' | 'changeDocument' | 'activeDocument' | 'liveRole' | 'unsaved' | 'keepVersion' | 'readDocument'>): Promise<BroughtHome | null> {
   const asks = row.asks ?? []
   const [answers, comments] = await Promise.all([readPageAnswers(row.id, row.ownerKey), readPageComments(row.id, row.ownerKey)])
   if (!answers || !comments) return null
@@ -50,7 +52,7 @@ export async function bringHome(row: SentPage, studio: Pick<Studio, 'changeDocum
       const there: string[] = []
       const came: string[] = []
       const made: { moved?: Moved; now?: StudioDocument } = {}
-      const done = await studio.changeDocument(documentId, (doc) => {
+      const done = await changePageOrFact(studio, documentId, (doc) => {
         const next = pageCommentsOntoDocument(pageAnswersOntoDocument(doc, origin, asks, newAnswers), origin, newComments).document
         const had = new Set(doc.comments?.map(({ id }) => id))
         const has = new Set(next.comments?.map(({ id }) => id))
@@ -113,7 +115,7 @@ export const together = (all: readonly Came[]): Came => ({
 export async function bringProjectHome(store: KeyValueStore, studio: () => Studio, sends?: TypeParts['sends']): Promise<string | null> {
   const { documents, activeDocument, activeProject } = studio()
   if (!activeDocument || !activeProject) return null
-  const mine = new Set([activeDocument.id, ...activeProject.documentIds, ...documents.filter(({ projectId }) => projectId === activeProject.id).map(({ id }) => id)])
+  const mine = new Set([activeDocument.id, ...activeProject.documentIds, ...documents.filter(({ projectId }) => projectId === activeProject.id).map(({ id }) => id), ...factsOf(activeProject).map(({ id }) => id)])
   const came: BroughtHome[] = []
   const said: string[] = []
   for (const row of allSentPages(store)) {

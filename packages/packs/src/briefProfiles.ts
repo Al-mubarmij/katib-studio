@@ -43,7 +43,7 @@
  * what the studio offers — the craft drawer puts the sheets that suit the chosen stage
  * first — which is a different act from scoring.
  */
-import type { PrepPart } from '@katib/core'
+import type { PieceKind, PrepPart } from '@katib/core'
 import { arrivedTypes } from './lateTypes'
 
 export type BriefFieldShape = 'line' | 'block' | 'choice'
@@ -138,6 +138,9 @@ export interface BriefProfile {
    * rather than reading a field that means something else.
    */
   mustSayFieldId?: string
+  /** The kinds of piece a line of it is asked of, each line by its own ticks (`owes.ts`). Absent asks every
+   *  page for every line. */
+  mustSayKinds?: readonly PieceKind[]
   /** Which field holds the terms the copy must NEVER carry. The mirror of the line above. */
   mustNotSayFieldId?: string
   /**

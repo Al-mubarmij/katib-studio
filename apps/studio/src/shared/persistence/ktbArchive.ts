@@ -1272,6 +1272,8 @@ export async function importKtbIntoLibrary(
       id: freshId,
       documentIds: [],
       sharedMaterials: project.sharedMaterials.map((material) => ({ ...material, id: mapMaterialId(material.id) })),
+      // A fact keeps its id, which the passages linked to it name.
+      ...(project.facts && { facts: project.facts.map((fact) => (fact.proof ? { ...fact, proof: { ...fact.proof, materialId: mapMaterialId(fact.proof.materialId) } } : fact)) }),
     })
   }
 

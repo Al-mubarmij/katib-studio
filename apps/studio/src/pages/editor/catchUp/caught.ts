@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from 'react'
 import { catchUp, changedSince, type PageChanged, type PageRead, type Question, type Waiting } from '@katib/core/catchUp'
 import type { DocumentSummary, StudioDocument } from '@katib/core'
+import { factsOf, pageOfFact } from '@katib/core/projectFacts'
 import { may } from '@katib/core/sharedProject/roles'
 import { pageSuggestions, type PageSuggestion } from '@katib/core/sharedProject/suggestions'
 import type { Node as PMNode } from 'prosemirror-model'
@@ -23,6 +24,7 @@ export interface Caught {
   projectId: string | null
   /** Its id on the server, or null in a project of the writer's own. */
   sharedId: string | null
+  /** By their ids, and the facts somebody said something of, each read as a page is (`pageOfFact`). */
   pages: ReadonlyMap<string, StudioDocument>
   forYou: readonly Waiting[]
   fromOthers: readonly Question[]
@@ -88,6 +90,7 @@ export function CatchUp({ onPhone }: { onPhone: boolean }) {
   const openId = activeDocument?.id
   const wanted = useCallback((_: string, row: DocumentSummary) => sharedId !== null || row.asks === true || row.id === openId, [sharedId, openId])
   const { projectId, pages, ready } = useHeldPages(wanted)
+  const facts = factsOf(activeProject)
   const [server, turn] = useServerAnswer(sharedId)
   const board = useSuggestionBoard()
   // A visitor with no account is nobody a question can wait for.
@@ -96,7 +99,8 @@ export function CatchUp({ onPhone }: { onPhone: boolean }) {
 
   const now = useMemo((): Caught => {
     if (sharedId !== null && me === null) return { ...NOTHING, projectId, sharedId }
-    const reads = pages.map((one): PageRead => ({ page: one, suggestions: sharedId === null ? [] : suggestionsOn(live, one.id) }))
+    const said = facts.filter(({ comments }) => comments?.length).map(pageOfFact)
+    const reads = [...pages, ...said].map((one): PageRead => ({ page: one, suggestions: sharedId === null || one.formatId === '' ? [] : suggestionsOn(live, one.id) }))
     const answer = server?.answer ?? null
     const members = answer && new Set(answer.people.map(({ userId }) => userId))
     const at = (pageId: string) => (server ? openedAt(server, pageId) : null)
@@ -107,7 +111,7 @@ export function CatchUp({ onPhone }: { onPhone: boolean }) {
     return {
       projectId,
       sharedId,
-      pages: new Map(pages.map((one) => [one.id, one])),
+      pages: new Map([...pages, ...said].map((one) => [one.id, one])),
       ...catchUp(reads, { id: sharedId === null ? null : me, edits }, members),
       changed,
       since: answer && sinceOf(changed, answer.opened, at),
@@ -116,7 +120,7 @@ export function CatchUp({ onPhone }: { onPhone: boolean }) {
     }
     // `board` and `turn` say that a suggestion or the server's answer changed.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [projectId, sharedId, me, edits, pages, ready, live, server, turn, board])
+  }, [projectId, sharedId, me, edits, pages, facts, ready, live, server, turn, board])
 
   // The tree is drawn again only when what it shows changes, not with each letter typed.
   const told = useRef('')

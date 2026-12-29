@@ -92,6 +92,8 @@
   flex: 1;
   min-inline-size: 0;
   min-block-size: 100%;
+  /* The frame round it never scrolls, so a project with more rows than the phone is tall scrolls here. */
+  overflow-y: auto;
   background: var(--w-surface-page);
 }
 /* The open document's row, renamed in place (its menu's Rename…). */

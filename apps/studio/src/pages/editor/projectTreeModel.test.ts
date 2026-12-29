@@ -721,7 +721,7 @@ describe("a project's own screen on a phone (Part 5)", () => {
     expect(labels(screen.documentRows!.rows)).toEqual(['Translations', 'Cuts'])
     expect(screen.documentRows!.rows[0]!.action).toMatchObject({ kind: 'open-deliverable', deliverable: 'deliverable.translations' })
     // The project's rows are the type's own, in its order, Documents left out.
-    expect(labels(screen.projectRows)).toEqual(['Brief', 'Sequence', 'Materials', 'Names and terms', 'Keywords'])
+    expect(labels(screen.projectRows)).toEqual(['Brief', 'Sequence', 'Materials', 'Facts', 'Names and terms', 'Keywords'])
   })
 
   it('counts the materials and pushes the one Materials list, which draws its own rows (P2G)', () => {
@@ -866,7 +866,7 @@ describe("a campaign's posts, under its Calendar (ADR 0258)", () => {
   it('28 posts add one row to the tree, after Documents, and none of them stands under Documents', () => {
     const rows = buildProjectTree(campaign())
     expect(rows.filter(({ depth }) => depth === 0).map(({ label, count }) => [label, count])).toEqual([
-      ['Brief', undefined], ['Documents', 2], ['Calendar', 29], ['Sequence', undefined], ['Materials', campaign().materials.length || undefined], ['Names and terms', undefined], ['Keywords', undefined],
+      ['Brief', undefined], ['Documents', 2], ['Calendar', 29], ['Sequence', undefined], ['Materials', campaign().materials.length || undefined], ['Facts', undefined], ['Names and terms', undefined], ['Keywords', undefined],
     ])
     expect(rows.filter(({ action }) => action.kind === 'open-document').map(({ label }) => label)).toEqual(['Message', 'Lines'])
     expect(find(rows, 'Calendar')).toMatchObject({ action: { kind: 'open-view', view: 'type.calendar' }, expandable: true })

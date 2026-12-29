@@ -19,6 +19,8 @@ export const LINK_STYLE = [
   'h1{font-size:1rem;font-weight:400;color:#5f5b52}',
   'h2:focus{outline:none}',
   'pre{font:inherit;margin:0;white-space:pre-wrap;unicode-bidi:plaintext;text-align:start}',
+  // Safari gives a list's rows the page's own side, whatever language stands in them.
+  'li{text-align:inherit}',
   'a{color:#9c432c}',
   ':focus-visible{outline:3px solid #1b1a17;outline-offset:2px}',
   'button{min-width:6.5rem;min-height:48px;padding:.5rem 1rem;font:inherit;font-weight:600;color:#1b1a17;background:#fff;border:1px solid #8a857a;border-radius:10px;cursor:pointer;touch-action:manipulation}',

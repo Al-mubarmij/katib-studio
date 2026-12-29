@@ -103,6 +103,7 @@ import './clips.css'
 import './promises.css'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import { useWrites } from '@/shared/projectLimit'
+import { useChosenLine } from './brief/chosenLine'
 import { useType, useTypeFacts, type TypeParts, type TypeRowProps } from './typeParts'
 import { DAY_AND_TIME, relativeTime, when } from '@/shared/when'
 
@@ -1968,6 +1969,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 /** Written in by a press, and fetched with it (ADR 0129). */
 const HeldBeatForm = lazy(() => import('./HeldBeatForm'))
 const KeptRead = lazy(() => import('./rehearsal/YourRead'))
+const OwedByLine = lazy(() => import('./brief/OwedBy').then((m) => ({ default: m.OwedByLine })))
 
 /** A kept read (ADR 0257 VD-8), of the section or of the whole, and the recording of it (VD-9);
  *  drawn, and so fetched, only where there is one. */
@@ -2018,7 +2020,16 @@ export function InspectorTab({
 }: InspectorTabProps) {
   const { activeDocument } = useStudio()
   const Facts = useTypeFacts()
+  const line = useChosenLine()
   if (Facts) return <div className="ed-insp"><Facts /></div>
+  if (line?.trim())
+    return (
+      <div className="ed-insp">
+        <Suspense fallback={null}>
+          <OwedByLine line={line} />
+        </Suspense>
+      </div>
+    )
   const documentCard = (
     <section className="ed-insp-card" aria-label="Document">
       <h3 className="w-card-title ed-insp-card-title">Document</h3>

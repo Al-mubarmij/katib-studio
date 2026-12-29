@@ -12,7 +12,8 @@
  * ANSWERS TO A PAGE are not one type's, so they join whatever parts the open type has, once there
  * is something to answer (`answers/answerParts.ts`, ADR 0259 point 3; `EditorPage` fetches them). So
  * does Catch up, with them (`catchUp/catchUpParts.tsx`, point 7), and Find in project, on its first press (`find/findParts.ts`, ADR 0258 point 13), and the search of all
- * the writing beside a page (`oldLines/lineParts.tsx`, ADR 0262 point 6).
+ * the writing beside a page (`oldLines/lineParts.tsx`, ADR 0262 point 6). A type that keeps facts
+ * (`rootNodes`) has theirs beside its own (`facts/factParts.ts`, ADR 0259 point 5).
  *
  * A part is given what a phone's screens are given, so each holds its own phone form.
  */
@@ -68,6 +69,9 @@ export interface TypeActs {
   sectionMenu: (sectionId: string, button: HTMLElement) => void
   /** The work as it is when a key or a button is pressed. */
   studio: () => ReturnType<typeof useStudio>
+  /** The fact that shows while the view is theirs, or null for their list; and to go to one (ADR 0259 point 5). */
+  fact: string | null
+  showFact: (id: string | null) => void
   /** The row Catch up has in the tree, and the pages it marks there. */
   tellTree: (waiting: CatchUpInTree | null) => void
   /** The card of a comment or a suggestion on the open page, as a press on its words opens it. */
@@ -216,6 +220,10 @@ export interface TypeParts {
     waits?: (format: Format | null) => boolean
     Pane: ComponentType<ReadBesidePaneProps & { shown: string }>
   }
+  /** What each of the project's facts is called, for the tree (`facts/factParts.ts`). */
+  factNames?: (project: Project) => readonly { id: string; title: string }[]
+  /** At words selected in a source, after its own two acts. */
+  OnSourceWords?: ComponentType<{ material: MaterialItem; start: number; end: number; onDone: () => void }>
   /** Drawn with the page while the parts are here: the windows `acts.over` opens, and a bar of the
    *  page's at a phone's foot (`page`: the document is what a phone shows). */
   Over?: ComponentType<{ page: boolean; tempo: number }>

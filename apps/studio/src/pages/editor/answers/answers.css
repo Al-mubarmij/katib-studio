@@ -178,3 +178,10 @@
 .an-again .send-page-facts {
   white-space: normal;
 }
+
+/* What somebody asked to be changed, whole, under their name on a phone. */
+.an-asked {
+  display: block;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

@@ -6,7 +6,7 @@
  * Precedent: Google Docs' approvals pane (`reference/patterns/an-approval.md`).
  */
 import type { StudioDocument } from '@katib/core'
-import { answerers, writtenUnits, type Answerer } from '@katib/core/answers'
+import { answerers, answersTo, writtenUnits, type Answerer } from '@katib/core/answers'
 import { samePictures } from '@katib/core/pictures'
 import { formatFor } from '@katib/packs'
 import { autoDir, Bidi } from '@katib/ui'
@@ -15,22 +15,24 @@ import { answeredWhen } from './answering'
 import './answers.css'
 
 /** `of` is null for a page of a picture and no words that is another now. */
-const said = ({ approved, asked, last }: Answerer, of: number | null): string =>
-  asked ? 'Asked for a change' : last.verdict?.said === 'change' ? 'Changed since they asked' : approved === of ? 'Approved' : approved === 0 ? 'Changed since approved' : `${approved} of ${of} approved`
+const said = ({ approved, asked, last }: Answerer, of: number | null, whole: boolean): string =>
+  asked ? 'Asked for a change' : last.verdict?.said === 'change' ? 'Changed since they asked' : approved === of ? 'Approved' : approved === 0 || whole ? 'Changed since approved' : `${approved} of ${of} approved`
 
-export function AnsweredBy({ document: page, phone, words = false }: { document: StudioDocument; phone: boolean; words?: boolean }) {
+/** `words` says what they wrote with it. `whole`: an answer is to all of it or to none, as one to a fact is. */
+export function AnsweredBy({ document: page, phone, words = false, whole = false }: { document: StudioDocument; phone: boolean; words?: boolean; whole?: boolean }) {
   const format = formatFor(page.formatId)
   const written = writtenUnits(page, format).length
   const partsOf = ({ last }: Answerer) => (written > 0 || samePictures(page, last.verdict!) ? written : null)
-  return answerers(page, format).map((one) => {
-    const asked = words && one.last.verdict?.said === 'change' ? one.last.body : ''
-    if (phone) return <ListRow key={one.who} title={one.name} detail={[said(one, partsOf(one)), answeredWhen(one.last), ...(asked ? [asked] : [])].join(' · ')} />
+  const stands = (one: Answerer) => (whole && one.asked ? { ...one, asked: page.sections.every((part) => answersTo(page, part).get(one.who)?.is === 'change') } : one)
+  return answerers(page, format).map(stands).map((one) => {
+    const asked = !words ? '' : one.last.verdict?.said === 'change' ? one.last.body : (one.last.replies?.find(({ id }) => id === `${one.last.id}-note`)?.body ?? '')
+    if (phone) return <ListRow key={one.who} title={one.name} detail={[said(one, partsOf(one), whole), answeredWhen(one.last)].join(' · ')} extra={asked ? <span className="an-asked" {...autoDir(asked)}>{asked}</span> : undefined} />
     return (
       <li key={one.who} className="ed-insp-row an-person">
         <span className="w-value an-name">
           <Bidi>{one.name}</Bidi>
         </span>
-        <span className="w-value">{said(one, partsOf(one))}</span>
+        <span className="w-value">{said(one, partsOf(one), whole)}</span>
         <span className="w-meta an-when">{answeredWhen(one.last)}</span>
         {asked ? (
           <span className="w-body-sm an-when" {...autoDir(asked)}>

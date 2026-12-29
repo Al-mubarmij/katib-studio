@@ -86,6 +86,8 @@ export type TreeAction =
    * writer made, so its id can never be a closed union.
    */
   | { kind: 'open-material'; materialId: string }
+  /** Show one of the project's facts, or their list (ADR 0259 point 5). */
+  | { kind: 'open-fact'; factId: string | null }
   /** Reveal a list in the container that already owns it (Versions → Version history). */
   | { kind: 'reveal'; target: 'history' }
   /** Jump to a section and pulse it. */
@@ -133,6 +135,8 @@ const VIEW_TITLES: Record<StudioViewId, string> = {
   sequence: 'Sequence',
 }
 
+/** The view of the project's facts. */
+export const FACTS_VIEW: TypeViewId = 'type.facts'
 export const isTypeView = (view: ProjectViewId): view is TypeViewId => view.startsWith('type.')
 
 /** What this view is called. */
@@ -283,6 +287,10 @@ export interface ProjectTreeInput {
    * can name the project even by accident (the bar above owns that fact — ADR 0013).
    */
   projectType: ProjectType
+  /** The project's facts, each by its name, where the type keeps them and what names them is here. */
+  facts?: readonly { id: string; title: string }[]
+  /** The one that shows, while `activeView` is theirs. */
+  activeFactId?: string | null
   /** Every document in this project, in the project's own display order. */
   documents: readonly TreeDocument[]
   /** The documents with words that wait for Save: each one's row says so, wherever it stands. */
@@ -434,6 +442,7 @@ const ROOT_LABELS: Record<ProjectRootNodeId, string> = {
   // beside its decided spellings; a show's glossary keeps character names beside its
   // invented terms — research/writers-own-words-dictionaries-and-glossaries.md §2, §4).
   terms: 'Names and terms',
+  facts: 'Facts',
   // The studio's own word for this vocabulary, plural because the row opens the whole
   // job's set (ADR 0229). "Keyword" is what the Inspector's card, the lane menu and the
   // source reader already call it, so the row names the thing rather than the page.
@@ -507,6 +516,10 @@ export function buildProjectTree(input: ProjectTreeInput): TreeRow[] {
     }
     if (node === 'materials') {
       pushMaterials(input, push, isOpen)
+      continue
+    }
+    if (node === 'facts') {
+      pushFacts(input, push, isOpen)
       continue
     }
     // The Brief is the JOB's, so it stays at the root — it is the one record ADR 0029
@@ -666,6 +679,16 @@ function pushMaterials(
       ...(material.file?.seconds !== undefined && { standing: soundLength(material.file.seconds) }),
     })
   }
+}
+
+/** Facts, and one row for each: the row opens their list, as a Calendar's does, and lists them where
+ *  there are any. */
+function pushFacts(input: ProjectTreeInput, push: (row: TreeRow) => void, isOpen: (id: string) => boolean): void {
+  const facts = input.facts ?? []
+  const [id, shows] = [rootNodeId('facts'), input.activeView === FACTS_VIEW]
+  push({ id, label: ROOT_LABELS.facts, depth: 0, action: { kind: 'open-fact', factId: null }, count: countOf(facts.length), ...(facts.length > 0 && { expandable: true }), current: shows && !(input.activeFactId && isOpen(id)) })
+  if (!isOpen(id)) return
+  for (const fact of facts) push({ id: `${id}/${fact.id}`, label: fact.title.trim() || 'Untitled', depth: 1, action: { kind: 'open-fact', factId: fact.id }, current: shows && input.activeFactId === fact.id })
 }
 
 /**
@@ -1145,7 +1168,12 @@ export function buildPhoneProjectScreen(input: Omit<ProjectTreeInput, 'expanded'
       lists[MATERIALS_ID] = { title: ROOT_LABELS.materials, rows: [], empty: EMPTY_NOTES.materials }
       continue
     }
-    projectRows.push({ id: rootNodeId(node), label: ROOT_LABELS[node], depth: 0, action: { kind: 'open-view', view: node } })
+    projectRows.push({
+      id: rootNodeId(node),
+      label: ROOT_LABELS[node],
+      depth: 0,
+      ...(node === 'facts' ? { action: { kind: 'open-fact', factId: null }, count: countOf(input.facts?.length ?? 0) } : { action: { kind: 'open-view', view: node } }),
+    })
   }
   return {
     head,

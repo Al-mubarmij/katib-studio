@@ -1898,12 +1898,12 @@ export class ProjectRoomCore {
    * of a question still open, for a member who has not answered since.
    */
   remind(commentId: string, by: { userId: string; role: ProjectRole }): { ok: true; question: AskedQuestion } | { ok: false; reason: 'gone' | 'not-allowed' | 'answered' | 'reminded' } {
-    const comments = this.store.recordsOf('comments').map(({ properties }) => ({ documentId: properties.documentId, comment: commentFromRecord(properties) as unknown as RangeComment }))
+    const comments = this.store.recordsOf('comments').map(({ properties }) => ({ about: properties.factId ?? properties.documentId, comment: commentFromRecord(properties) as unknown as RangeComment }))
     const found = comments.find(({ comment }) => comment.id === commentId)
     const comment = found?.comment
     if (!found || !comment || typeof comment.for?.id !== 'string') return { ok: false, reason: 'gone' }
     if (comment.author?.id !== by.userId && !may(by.role, 'edit')) return { ok: false, reason: 'not-allowed' }
-    const page = { comments: comments.filter(({ documentId }) => documentId === found.documentId).map((one) => one.comment) } as StudioDocument
+    const page = { comments: comments.filter(({ about }) => about === found.about).map((one) => one.comment) } as StudioDocument
     if (comment.state !== 'open' || saidBack(page, comment)) return { ok: false, reason: 'answered' }
     const now = this.deps.nowMs()
     this.store.forgetReminded(now - REMINDED_FOR_MS)

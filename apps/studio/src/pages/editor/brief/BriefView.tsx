@@ -21,6 +21,8 @@ import { DAY_AND_YEAR, when } from '@/shared/when'
 const PhoneBrief = lazy(() => import('./PhoneBrief').then((m) => ({ default: m.PhoneBrief })))
 // The prep sheet (ADR 0257 VD-20), fetched when it is opened.
 const PrepSheetView = lazy(() => import('./PrepSheetView').then((m) => ({ default: m.PrepSheetView })))
+// A line at a time, where the Brief's lines are owed by some kinds of piece (ADR 0259 point 6).
+const MustSayLines = lazy(() => import('./MustSayLines').then((m) => ({ default: m.MustSayLines })))
 const PhonePrepSheet = lazy(() => import('./PhonePrepSheet').then((m) => ({ default: m.PhonePrepSheet })))
 
 /**
@@ -225,7 +227,11 @@ function DeskBriefView({
                     to discover: this is the line that pins above the manuscript. */}
                 {pins ? (profile.promiseLabel ? ' It stays in view while you write.' : ' It pins to the promise strip while you write.') : ''}
               </p>
-              {field.shape === 'choice' ? (
+              {field.id === profile.mustSayFieldId && profile.mustSayKinds ? (
+                <Suspense fallback={null}>
+                  <MustSayLines profile={profile} brief={brief} id={id} placeholder={field.placeholder} />
+                </Suspense>
+              ) : field.shape === 'choice' ? (
                 <ChoiceField field={field} id={id} value={value} onChoose={write} />
               ) : field.shape === 'line' ? (
                 <input

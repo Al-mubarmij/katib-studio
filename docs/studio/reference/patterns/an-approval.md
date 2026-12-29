@@ -49,6 +49,7 @@ _A pattern record (ADR 0237), written from `TEMPLATE.md` for unit C9-5 (ADR 0259
 - On a phone, Approve and Request a change are docked at the foot of the page for somebody who reads and does not write: Figma's and Drive's phone apps keep a review's acts there. Each is at least 44 px high.
 - Someone who may only read sees the acts greyed, with the reason.
 - A page set to Final takes the same rule: when its words change it reads Revised, and Undo makes it Final again.
+- A fact is answered by the same two words, and the page of facts sent to a lawyer is one link of several: `a-fact-and-its-places.md`.
 
 ## Differences
 
