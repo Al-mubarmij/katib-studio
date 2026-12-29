@@ -1,5 +1,5 @@
 /** A COMIC'S NIGHTS (ADR 0262 SU-3), as a project from another device would arrive: the act, and its gigs. */
-import { expect, type Page } from '@playwright/test'
+import { expect, type Locator, type Page } from '@playwright/test'
 import type { Section, StudioDocument } from '@katib/core'
 import { storedDocuments } from './countSeed'
 import { nameOf } from './setSeed'
@@ -47,6 +47,15 @@ export async function press(page: Page, joke: string, mark: string): Promise<voi
   await page.getByRole('radiogroup', { name: `How “${joke}” went` }).getByText(mark, { exact: true }).click()
 }
 export const told = (page: Page) => page.getByRole('list', { name: 'Jokes told' })
+/** Which side of the row a name or a line stands on: where its first letter is, in either language. */
+export const sideOf = (locator: Locator) =>
+  locator.evaluate((one) => {
+    const range = document.createRange()
+    range.selectNodeContents(one)
+    const words = range.getBoundingClientRect()
+    const box = (one.closest('li') ?? one).getBoundingClientRect()
+    return words.left - box.left > box.right - words.right ? 'right' : 'left'
+  })
 export const expectMark = async (page: Page, joke: string, mark: string | null) => {
   for (const label of ['Laugh', 'No laugh', 'Not told']) await expect(markOf(page, joke, label)).toBeChecked({ checked: label === mark })
 }

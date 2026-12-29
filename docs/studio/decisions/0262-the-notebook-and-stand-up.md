@@ -86,7 +86,7 @@ A set says where and when it is told next (`place`, `day`). Done, at the end of 
 
 - **What a room has heard** is read from its gigs up to today, and stored nowhere: every joke on them but those marked Not told. A gig with no marks counts as told. A gig still to come does not.
 - **Published** is a day on the joke (`publishedOn`), said on its row in every set. The film and the Notebook know a day only of a whole page, and a clip of one joke is no page here, so it is the joke's own; a note that was out brings its day when it turns into a joke.
-- On a phone the page is dark between six in the evening and six in the morning while the gig is under three hours old, whatever the theme, and the keyboard comes only with the pencil.
+- On a phone the page is dark between six in the evening and six in the morning while the gig is under three hours old and on the screen, whatever the theme, and the keyboard comes only with the pencil.
 - Protocol 9 stands: an older copy of the studio keeps the new properties and does not show them. A file with a gig or a Published day in it says format 4, since an older reader leaves out of a section what it does not know: the marks and the words a deleted take had.
 - Takes of a whole joke (ADR 0140) are not on a gig, which has the takes of its lines.
 

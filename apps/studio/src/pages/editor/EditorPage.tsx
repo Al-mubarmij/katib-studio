@@ -8024,7 +8024,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
             phone={phoneBackToProject}
           />
         ) : isTypeView(projectView) ? (
-          OwnView ? <OwnView phone={projectView === ownPage ? { ...phoneBackToProject, titleField: phoneNameField, more: () => buildMore?.('document') ?? [] } : phoneBackToProject} /> : <p className="app-shell__view-loading">Opening…</p>
+          OwnView ? <OwnView phone={projectView === ownPage ? { ...phoneBackToProject, titleField: phoneNameField, away: phoneScreen === 'project', more: () => buildMore?.('document') ?? [] } : phoneBackToProject} /> : <p className="app-shell__view-loading">Opening…</p>
         ) : (
           <ProjectNodeView view={projectView} />
         )}

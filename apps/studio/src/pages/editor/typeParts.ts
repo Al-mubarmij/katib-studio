@@ -171,8 +171,8 @@ export interface TypeParts {
   views?: Readonly<Record<TypeViewId, {
     title: string
     /** `more` is the document's own More, and `titleField` its name while Rename… is under way, given
-     *  to the page of a Format that has its own. */
-    View: ComponentType<{ phone: { back: { accessibleName: string; onBack: () => void }; more?: () => MenuBarItem[]; titleField?: ReactNode } }>
+     *  to the page of a Format that has its own, and `away` while the project's screen is up in front of it. */
+    View: ComponentType<{ phone: { back: { accessibleName: string; onBack: () => void }; more?: () => MenuBarItem[]; titleField?: ReactNode; away?: boolean } }>
     /** A version of the document of a Format that has a page of its own, to read. */
     Version?: ComponentType<{ document: StudioDocument }>
     Facts?: ComponentType<{ push?: (page: TypePage) => void }>

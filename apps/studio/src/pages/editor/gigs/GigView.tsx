@@ -28,6 +28,7 @@ export interface GigPhone {
   back: TopBarBack
   more?: () => MenuBarItem[]
   titleField?: ReactNode
+  away?: boolean
 }
 
 export const NO_JOKES = 'No jokes yet.'

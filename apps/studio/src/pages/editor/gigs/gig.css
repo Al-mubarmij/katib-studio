@@ -58,6 +58,12 @@
   padding: var(--w-space-4) var(--w-space-1);
   border-block-end: 1px solid var(--w-line-hairline);
 }
+/* WebKit gives a list's rows the left edge, whatever stands in them. */
+.gg-row,
+.gg-line,
+.gg-version__rows > li {
+  text-align: start;
+}
 .gg-row.is-selected {
   background-color: var(--w-surface-sunken);
 }

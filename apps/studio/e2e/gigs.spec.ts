@@ -5,7 +5,7 @@
  */
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
-import { expectMark, gigDocument, gigsKept, NIGHT, press, told } from './gigSeed'
+import { expectMark, gigDocument, gigsKept, NIGHT, press, sideOf, told } from './gigSeed'
 import { errorsOf, pageOf, shot } from './notebookSeed'
 import { ACT, actDocuments, nameOf, writeAct } from './setSeed'
 import { COMICS, jokesKept, save, type Comic } from './standUpSeed'
@@ -101,6 +101,7 @@ for (const comic of COMICS)
     await to(page, 'Gigs', new RegExp(w.club))
     await expect(told(page)).toBeVisible()
     const row = told(page).getByRole('listitem').filter({ has: page.getByRole('heading', { name: name(0) }) }).first()
+    if (comic !== 'mixed') expect(await sideOf(row.getByRole('button', { name: w.more }))).toBe(comic === 'ar' ? 'right' : 'left')
     await row.getByRole('button', { name: w.found }).click()
     await page.waitForTimeout(150)
     await shot(page, `${comic}-morning`)

@@ -305,6 +305,10 @@ button.st-joke-row__add:hover {
   padding-inline-start: 0;
   line-height: var(--w-leading-body);
 }
+/* WebKit gives a list's rows the left edge, whatever stands in them. */
+.st-version__names > li {
+  text-align: start;
+}
 
 /* ---- The list for the floor ----------------------------------------------------------------- */
 .st-trial {

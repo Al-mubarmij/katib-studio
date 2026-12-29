@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import { storedDocuments } from './countSeed'
 import { CUPBOARD } from './cupboard'
+import { sideOf } from './gigSeed'
 import { openLibrary } from './library'
 import { errorsOf, pageOf, shot, typeLines } from './notebookSeed'
 import { linksOf, materialsOf, stored } from './oldMaterialsHelpers'
@@ -113,6 +114,7 @@ test('an act goes out as a file and comes back whole, is duplicated, and an earl
   await menu(page, 'File', 'Version history', 'See version history')
   await page.locator('.vh-pick', { hasText: 'One' }).click()
   await expect(page.locator('.st-version li')).toHaveCount(6)
+  expect(await sideOf(page.locator('.st-version li').first())).toBe('right')
   await shot(page, 'version-of-a-set', ['paper'])
   await page.locator('.vh-lens').getByRole('button', { name: 'Restore this version' }).click()
   await page.locator('.vh-lens').getByRole('button', { name: 'Restore', exact: true }).click()

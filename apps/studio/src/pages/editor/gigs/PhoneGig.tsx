@@ -44,18 +44,20 @@ export function PhoneGig({ gig, phone }: { gig: OpenGig; phone: GigPhone }) {
     goTo(row)
     keepGigPlace(viewState, { gig: id, at: Date.now(), row })
   }, [drawn, id, viewState])
-  // Dark, with its menus and its sheets, whatever the studio's own theme: she is on her way home.
+  // Dark, with its menus and its sheets, whatever the studio's own theme: she is on her way home. The page stays
+  // behind the project's screen, which is as light as it was.
   const [tonight] = useState(() => isTonight(gig.gig))
   useLayoutEffect(() => {
     const { dataset } = document.documentElement
     const was = dataset.theme
-    if (!tonight || was === 'ink') return
+    if (!tonight || phone.away || was === 'ink') return
     dataset.theme = 'ink'
     return () => void (dataset.theme = was)
-  }, [tonight])
+  }, [tonight, phone.away])
   const touch = (row: string) => keepGigPlace(viewState, { gig: id, at: Date.now(), row })
   return (
-    <div className="phone-list-screen gg-phone">
+    // Said on the page as well: WebKit draws one that is only just there in the theme the studio had.
+    <div className="phone-list-screen gg-phone" data-theme={tonight ? 'ink' : undefined}>
       <TopBar
         title={gig.name}
         titleField={phone.titleField}

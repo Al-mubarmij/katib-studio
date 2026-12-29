@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs'
 import { expect, test, type Browser, type Page } from '@playwright/test'
 import { buildProjectSeed } from '@katib/core/sharedProject'
 import { storedDocuments } from './countSeed'
-import { expectMark, gigDocument, gigsKept, markOf, NIGHT, press, told } from './gigSeed'
+import { expectMark, gigDocument, gigsKept, markOf, NIGHT, press, sideOf, told } from './gigSeed'
 import { openLibrary } from './library'
 import { errorsOf, pageOf, shot } from './notebookSeed'
 import { manuscript } from './rolesSeed'
@@ -146,6 +146,7 @@ test('two nights in one day go out as a file and come back, are duplicated, and 
   await page.locator('.vh-pick', { hasText: 'One' }).click()
   await expect(page.locator('.gg-version li')).toHaveCount(3)
   await expect(page.locator('.gg-version')).toContainText('Laugh')
+  expect(await sideOf(page.locator('.gg-version__rows p:not(.gg-version__name)').first())).toBe('right')
   await shot(page, 'version', ['paper'])
   await page.locator('.vh-lens').getByRole('button', { name: 'Restore this version' }).click()
   await page.locator('.vh-lens').getByRole('button', { name: 'Restore', exact: true }).click()

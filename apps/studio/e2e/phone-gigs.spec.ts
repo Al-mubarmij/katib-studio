@@ -3,8 +3,8 @@
  * lines the next day. No keyboard comes up until it is asked for, and a phone that locked comes back to the row.
  */
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Page } from '@playwright/test'
-import { expectMark, gigDocument, gigsKept, NIGHT, press, told } from './gigSeed'
+import { expect, test, type Locator, type Page } from '@playwright/test'
+import { expectMark, gigDocument, gigsKept, NIGHT, press, sideOf, told } from './gigSeed'
 import { errorsOf, pageOf, shot } from './notebookSeed'
 import { boxOf, expectNoSidewaysScroll, longPress, topBarOf } from './phoneHelpers'
 import { ACT, actDocuments, nameOf, writeAct } from './setSeed'
@@ -12,6 +12,7 @@ import { COMICS, jokesKept, type Comic } from './standUpSeed'
 
 test.use({ viewport: { width: 375, height: 667 }, serviceWorkers: 'block' })
 const violations = async (page: Page) => (await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).disableRules(['scrollable-region-focusable']).analyze()).violations.map(({ id, nodes }) => `${id}: ${nodes[0]?.html}`)
+const groundOf = (locator: Locator) => locator.evaluate((one) => getComputedStyle(one).backgroundColor)
 const home = (page: Page) => page.locator('.phone-project-screen')
 const act = (page: Page, name: string) => page.getByRole('menuitem', { name, exact: true }).or(page.getByRole('dialog').getByRole('button', { name, exact: true })).first()
 const typing = (page: Page) => page.evaluate(() => /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName ?? '') && (document.activeElement as HTMLInputElement).type !== 'radio')
@@ -48,6 +49,8 @@ for (const comic of COMICS)
     expect(await told(page).locator('.gg-name').allInnerTexts()).toEqual([0, 1, 2, 3, 4, 5, 6, 7].map(name))
     // Dark whatever the phone's own theme is, with the three presses a thumb's size, and no keyboard.
     expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe('ink')
+    // And drawn so before anything else asks for its colours: WebKit kept the light page under light words.
+    expect(await groundOf(page.locator('.gg-phone'))).toBe(await groundOf(page.locator('body')))
     for (const box of await told(page).locator('.gg-mark').evaluateAll((all) => all.map((one) => one.getBoundingClientRect().toJSON() as DOMRect))) {
       expect(box.height).toBeGreaterThanOrEqual(48)
       expect(box.width).toBeGreaterThanOrEqual(96)
@@ -78,6 +81,12 @@ for (const comic of COMICS)
     await expectMark(page, name(1), 'No laugh')
     await expect(told(page).getByRole('button', { name: w.found })).toBeInViewport()
     expect(await typing(page)).toBe(false)
+
+    // Out of the gig the studio is light again, ground and words.
+    await topBarOf(page).getByRole('button').first().tap()
+    await expect(told(page)).toHaveCount(0)
+    expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe('paper')
+    expect(await violations(page)).toEqual([])
     expect(errors).toEqual([])
   })
 
@@ -94,6 +103,8 @@ for (const comic of COMICS)
     await expect(told(page)).toBeVisible()
     // The next day it is as light as the rest of the studio.
     expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe('paper')
+    // An Arabic line stands at the right, in Safari too.
+    if (comic !== 'mixed') expect(await sideOf(told(page).getByRole('button', { name: w.more }))).toBe(comic === 'ar' ? 'right' : 'left')
     await told(page).getByRole('button', { name: w.found }).tap()
     await page.waitForTimeout(400)
     await shot(page, `${comic}-line-pressed`)
