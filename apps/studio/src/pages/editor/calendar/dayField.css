@@ -9,6 +9,11 @@
   max-inline-size: 11rem;
   color: inherit;
 }
+/* The device writes the date its own way, whatever language the studio is in. Safari in Arabic ends each
+ * stroke with a mark of that direction, which turned the next number and stroke round: "31 01//2027". */
+.cal-field::-webkit-datetime-edit-text {
+  unicode-bidi: isolate;
+}
 .cal-field[type='text'] {
   /* Where every value in the Inspector ends, whichever way its own words run. */
   text-align: right;

@@ -114,8 +114,15 @@ export const ACCESS_ENDED_CLOSE_CODE = 4403
  * (`handOvers`, `wentOut`). A server on 11 refuses a change that writes one (`mayWriteCollection`), and a
  * project that holds one, so a studio on 12 waits for the server as for any newer one. The server still
  * serves 11: that studio reads past both, sends only what it changed, and so takes nothing away.
+ *
+ * Protocol 13 (C9-12, ADR 0259 point 10) adds to the project frame what somebody was invited to where
+ * it is not the whole project, or not for good (`ProjectFrame.limits`). A copy on 11 or 12 is served as it
+ * was; one whose person has some pages only is refused, since it would show the rest as gone.
  */
-export const SHARED_PROJECT_PROTOCOL = 12
+export const SHARED_PROJECT_PROTOCOL = 13
+
+/** The first protocol whose studio can stand on some of a project's pages. */
+export const SOME_PAGES_PROTOCOL = 13
 
 /** The oldest protocol the server still serves. A studio below it is refused with
  *  `UPDATE_REQUIRED_CLOSE_CODE`. Raised with the protocol to 2 (ADR 0245 §5): a copy on 1, or
@@ -289,6 +296,16 @@ export interface ProjectFrame {
   readonly collections: RecordsCollections
   readonly documents: readonly ProjectDocument[]
   readonly colors: Readonly<Record<string, number>>
+  /** Absent for somebody on the whole project with no end. Protocol 13 on. */
+  readonly limits?: PlaceLimits
+}
+
+/** What somebody has of a project where it is less than all of it: some of its pages, and until when.
+ *  `now` is the server's clock as it said so, since the moment is by that clock. */
+export interface PlaceLimits {
+  readonly somePages: boolean
+  readonly until: number | null
+  readonly now: number
 }
 
 export type RecordsCollections = Readonly<Record<string, Readonly<Record<string, RecordProperties>>>>
@@ -625,14 +642,21 @@ function parseProjectDocuments(value: unknown): readonly ProjectDocument[] | nul
 }
 
 function parseProject(value: Record<string, unknown>): ProjectFrame | null {
-  if (!hasExactlyKeys(value, ['t', 'role', 'ref', 'seq', 'collections', 'documents', 'colors'])) return null
-  if (!isProjectRole(value.role) || !isCount(value.ref) || !isCount(value.seq)) return null
+  if (!hasExactlyKeys(value, withOptional(value, ['t', 'role', 'ref', 'seq', 'collections', 'documents', 'colors'], ['limits']))) return null
+  const limits = 'limits' in value ? parsePlaceLimits(value.limits) : undefined
+  if (limits === null || !isProjectRole(value.role) || !isCount(value.ref) || !isCount(value.seq)) return null
   const collections = parseCollections(value.collections)
   const documents = parseProjectDocuments(value.documents)
   // Each person's colour by their id; an id is only ever looked up, so its colour is all to check.
   const colors = value.colors
   if (!collections || !documents || !isPlainObject(colors) || !Object.values(colors).every(isCount)) return null
-  return { t: 'project', role: value.role, ref: value.ref, seq: value.seq, collections, documents, colors: colors as Record<string, number> }
+  return { t: 'project', role: value.role, ref: value.ref, seq: value.seq, collections, documents, colors: colors as Record<string, number>, ...(limits && { limits }) }
+}
+
+export function parsePlaceLimits(value: unknown): PlaceLimits | null {
+  if (!isPlainObject(value) || !hasExactlyKeys(value, ['somePages', 'until', 'now'])) return null
+  if (typeof value.somePages !== 'boolean' || !isCountOrNull(value.until) || !isCount(value.now)) return null
+  return { somePages: value.somePages, until: value.until, now: value.now }
 }
 
 function parseConfirmedSteps(value: Record<string, unknown>): ConfirmedStepsFrame | null {

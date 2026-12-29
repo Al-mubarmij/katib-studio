@@ -207,7 +207,7 @@ describe.skipIf(!Sqlite)('a restore, tried', () => {
     await start.core.onAlarm()
     expect(await start.core.putFile('m1', new TextEncoder().encode('the interview').buffer as ArrayBuffer, 'application/pdf')).toBe('ok')
     await typeAndLeave(start, 'ana', 'A')
-    const before = start.core.listHistory('d1', null, 50).versions
+    const before = start.core.listHistory('d1', null, 50, null)!.versions
     const timeOfA = start.now
     object.recovery.mark(timeOfA)
     start.now += 60_000
@@ -237,15 +237,15 @@ describe.skipIf(!Sqlite)('a restore, tried', () => {
     // Read back whole, from the restored object in its new session.
     const restored = object.harness
     expect(manuscript(restored)).toBe('OneA')
-    const versions = restored.core.listHistory('d1', null, 50).versions
+    const versions = restored.core.listHistory('d1', null, 50, null)!.versions
     expect(versions).toEqual(before)
     for (const version of versions) {
-      const reading = await restored.core.historyVersion('d1', version.id)
+      const reading = await restored.core.historyVersion('d1', version.id, null)
       expect(reading, `version ${version.id}`).not.toBeNull()
     }
-    const latest = (await restored.core.historyVersion('d1', versions[0]!.id))!
+    const latest = (await restored.core.historyVersion('d1', versions[0]!.id, null))!
     expect(sectionText(canvasSchema.nodeFromJSON(latest.doc), 's1')).toBe('OneA')
-    const file = (await restored.core.getFile('m1'))!
+    const file = (await restored.core.getFile('m1', null))!
     expect(new TextDecoder().decode(file.bytes)).toBe('the interview')
     expect(file.contentType).toBe('application/pdf')
     // Brought back to the first buckets, so nothing waits on the copy any more, and only what the
@@ -270,12 +270,12 @@ describe.skipIf(!Sqlite)('a restore, tried', () => {
 
     const first = (await (await restore({ at: timeOfA }))!.json()) as { undo: string }
     expect(manuscript(object.harness)).toBe('OneA')
-    expect(object.harness.core.listHistory('d1', null, 50).versions).toHaveLength(2)
+    expect(object.harness.core.listHistory('d1', null, 50, null)!.versions).toHaveLength(2)
 
     const undone = (await restore({ bookmark: first.undo }))!
     expect(undone.status).toBe(200)
     expect(manuscript(object.harness)).toBe('OneAB')
-    expect(object.harness.core.listHistory('d1', null, 50).versions).toHaveLength(3)
+    expect(object.harness.core.listHistory('d1', null, 50, null)!.versions).toHaveLength(3)
   })
 
   it('answers 500 with the undo bookmark when the copy cannot be read back, so nothing is lost', async () => {
@@ -314,8 +314,8 @@ describe.skipIf(!Sqlite)('a restore, tried', () => {
     expect(body.broughtBack.fromCopy).toBe(0)
     expect(body.broughtBack.files).toBe(0)
     expect(manuscript(object.harness)).toBe('OneA')
-    for (const version of object.harness.core.listHistory('d1', null, 50).versions) {
-      expect(await object.harness.core.historyVersion('d1', version.id)).not.toBeNull()
+    for (const version of object.harness.core.listHistory('d1', null, 50, null)!.versions) {
+      expect(await object.harness.core.historyVersion('d1', version.id, null)).not.toBeNull()
     }
     expect(object.history.copy.objects.size).toBe(0)
     expect(rows()).toEqual([])

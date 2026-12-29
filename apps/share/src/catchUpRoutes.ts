@@ -17,14 +17,15 @@
  * The same CORS, session and roles as every other `/api/projects` route.
  */
 
-import { ALL_ANONYMOUS_USERS, isId, isSignedOutUserId, type ProjectRole } from '@katib/core/sharedProject'
+import { ALL_ANONYMOUS_USERS, isId, isSignedOutUserId } from '@katib/core/sharedProject'
+import { accessNow, type Access, type AccessRow } from '@katib/core/sharedProject/reach'
 import { API_SECURITY_HEADERS, credentialedCorsHeaders, jsonResponse, preflightResponse } from './accountRoutes'
 import { commentLink, notificationsLink } from './commentNoticeMailer'
 import { logFailure } from './failureLog'
 import { ANONYMOUS_EDITORS } from './historyRoutes'
 import { hourOf } from './limits'
 import type { NoticeSetting } from './noticeSettings'
-import { roleOn } from './projectRoles'
+import { accessFrom, accessHeader, accessOn } from './projectRoles'
 import type { AskedQuestion, ProjectRoomCore } from './projectRoom'
 import { shownName } from './projectsStore'
 import { buildCommentEmail } from './sharingEmails'
@@ -75,11 +76,11 @@ export async function handleCatchUpRequest(request: Request, url: URL, deps: Sha
   const projectId = decodeURIComponent(found[1]!)
   const project = isId(projectId) ? await deps.store.project(projectId) : null
   if (!project) return answer({ error: 'not-found' }, 404)
-  const role = await roleOn(deps.store, projectId, person.id)
-  if (!role) return answer({ error: 'no-access' }, 403)
   const now = deps.nowMs()
-  const ask = (path: string, body?: unknown) =>
-    deps.rooms.get(deps.rooms.idFromName(projectId)).fetch(new Request(`${PROJECT_CATCH_UP_URL}${path}`, body === undefined ? undefined : { method: 'POST', body: JSON.stringify(body) }))
+  const access = await accessOn(deps.store, projectId, person.id, now)
+  if (!access) return answer({ error: 'no-access' }, 403)
+  const ask = (path: string, body?: unknown): Promise<Response> =>
+    deps.rooms.get(deps.rooms.idFromName(projectId)).fetch(new Request(`${PROJECT_CATCH_UP_URL}${path}`, { headers: accessHeader(access), ...(body !== undefined && { method: 'POST', body: JSON.stringify(body) }) }))
 
   if (route === 'opened') {
     const { pages } = await bodyOf(request)
@@ -89,12 +90,14 @@ export async function handleCatchUpRequest(request: Request, url: URL, deps: Sha
   }
 
   if (route === 'catch-up') {
-    const [opened, people] = await Promise.all([store.openedBy(projectId, person.id), deps.store.people(projectId)])
+    const [opened, everyone] = await Promise.all([store.openedBy(projectId, person.id), deps.store.people(projectId)])
     const times = Object.values(opened)
     const since = times.length > 0 ? Math.min(...times) : null
     const room = await ask(`?${new URLSearchParams({ userId: person.id, ...(since === null ? {} : { since: String(since) }) }).toString()}`)
     if (!room.ok) return answer({ error: 'not-read' }, 500)
-    const { wrote, reminded } = (await room.json()) as ReturnType<ProjectRoomCore['catchUp']>
+    // Whoever has some pages is told of the owner and of themselves, and of times on those pages.
+    const people = access.only === null ? everyone : everyone.filter((row) => row.role === 'owner' || row.userId === person.id)
+    const { wrote, reminded, pages } = (await room.json()) as ReturnType<ProjectRoomCore['catchUp']>
     const names = new Map(people.map((row) => [row.userId, shownName(row.name, row.email)]))
     // Somebody who has left the project, or came by the link, wrote it all the same; everyone
     // without an account is one, as in Version history (S-13).
@@ -106,7 +109,7 @@ export async function handleCatchUpRequest(request: Request, url: URL, deps: Sha
     }
     return answer({
       now,
-      opened,
+      opened: pages === null ? opened : Object.fromEntries(Object.entries(opened).filter(([page]) => pages.includes(page))),
       wrote: wrote.map(({ documentId, userId: id, at }) => {
         const userId = isSignedOutUserId(id) ? ANONYMOUS_EDITORS : id
         return { documentId, userId, name: names.get(userId) ?? others.get(userId) ?? '', at }
@@ -125,7 +128,7 @@ export async function handleCatchUpRequest(request: Request, url: URL, deps: Sha
   if (!isId(commentId)) return answer({ error: 'bad-request' }, 400)
   const limit = await limitOfSending(deps, person.id, 1, now)
   if (limit) return limitAnswer(limit, corsHeaders)
-  const marked = await ask('/remind', { commentId, userId: person.id, role })
+  const marked = await ask('/remind', { commentId, userId: person.id })
   const outcome = (await marked.json()) as ReturnType<ProjectRoomCore['remind']>
   if (!outcome.ok) return answer({ error: outcome.reason }, outcome.reason === 'not-allowed' ? 403 : outcome.reason === 'gone' ? 404 : 409)
   const { question } = outcome
@@ -134,7 +137,10 @@ export async function handleCatchUpRequest(request: Request, url: URL, deps: Sha
     return answer({ error }, status)
   }
   const to = (await deps.store.people(projectId)).find((row) => row.userId === question.forUserId)
-  if (!to) return refuse('not-a-member', 409)
+  // Somebody whose day has passed, or who was not given the page, has nothing to answer there.
+  const theirs = to && accessNow({ generalAccess: project.generalAccess, memberRole: to.role, only: to.limits.only, until: to.limits.until } satisfies AccessRow, now)
+  const seen = theirs && (theirs.only === null || (await ask('/sees', { only: theirs.only, question })).ok)
+  if (!to || !seen) return refuse('not-a-member', 409)
   const setting = await store.noticeSetting(to.userId)
   if (setting.choice === 'none') return refuse('no-emails', 409)
   try {
@@ -174,14 +180,20 @@ export async function handleRoomCatchUpRequest(core: ProjectRoomCore, request: R
   const url = new URL(request.url)
   if (url.pathname !== '/catch-up' && !url.pathname.startsWith('/catch-up/')) return null
   const answer = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
+  const access = accessFrom(request.headers)
+  if (!access) return answer({ error: 'bad-request' }, 400)
   if (url.pathname === '/catch-up') {
     const since = url.searchParams.get('since')
-    return answer(core.catchUp(since === null ? null : Number(since), url.searchParams.get('userId') ?? ''))
+    return answer(core.catchUp(since === null ? null : Number(since), url.searchParams.get('userId') ?? '', access.only))
   }
   const body = await bodyOf(request)
   if (url.pathname === '/catch-up/not-reminded') {
     core.notReminded(body as unknown as AskedQuestion)
     return answer({ ok: true })
   }
-  return answer(core.remind(String(body.commentId), { userId: String(body.userId), role: body.role as ProjectRole }))
+  if (url.pathname === '/catch-up/sees') {
+    const { only, question } = body as unknown as { only: Access['only']; question: AskedQuestion }
+    return answer({}, core.sees(only, { kind: 'comment', ...question }) ? 200 : 404)
+  }
+  return answer(core.remind(String(body.commentId), { userId: String(body.userId), ...access }))
 }

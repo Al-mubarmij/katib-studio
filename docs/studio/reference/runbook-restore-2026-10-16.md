@@ -31,6 +31,8 @@ The server runs without its copies until they exist: a deploy that names a bucke
 
 When a deploy raises the protocol (ADR 0240 §1), the server deploys first and the app second.
 
+When it brings a migration, the migration is first of all: `pnpm exec wrangler d1 migrations apply katib-share --remote`, then the server, then the app. The server that is running does not mind tables it does not know; the new one opens no project without them (C9-12's is 0014).
+
 ## 2. Rehearsal: D1 into a scratch copy
 
 Tried on 2026-10-16 with `--local` in place of `--remote` (wrangler 4.133), on a database with migrations 0001 to 0010 applied and one account, one project, one member and one `copy_deletion` row: the scratch copy read back the same counts, and `migrations list` on it had nothing to apply, since the export carries the `d1_migrations` table. Run it on the live database once, at a quiet hour: the export stops other requests while it runs.
@@ -79,7 +81,10 @@ A project deleted forever has also lost its rows in D1, so it cannot be opened a
 
 ## 6. When a bad deploy damaged projects
 
-1. Roll the server back: `npx wrangler deployments list`, then `npx wrangler rollback <the version before>`.
+1. Roll the server back: `npx wrangler deployments list`, then `npx wrangler rollback <the version before>`. The migration stays.
+   - Back past a raised protocol (ADR 0240 §1), put the app back too, by the same two commands run from the repository's root, and push nothing to `main` until it is mended, since a push builds the app again. With only the server back, no studio on the newer protocol can sync, whoever its writer is: it works offline, asks again every minute, and sends what waits when the server is forward again or its app is back. C9-12 raised it to 13; the app before it opens the same data on the device.
+   - Back past C9-12, whoever has some pages or a last day is let in to nothing until the server goes forward again; their places are kept.
+   - That server cannot delete the account of somebody with a row in `limited_member`: the database refuses it. For that person first: `npx wrangler d1 execute katib-share --remote --command "DELETE FROM limited_member WHERE user_id = '<their id>'"`.
 2. If D1 was damaged, part 4.
 3. Each damaged project, part 5 with a time before the deploy. The Workers Logs lines `project-restore`, `history-from-copy` and `files-from-copy` (dashboard ▸ Workers ▸ katib-share ▸ Logs) show what the server had to read from the copies.
 

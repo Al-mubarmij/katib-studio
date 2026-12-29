@@ -39,6 +39,7 @@ import { PaneMaterial, type PaneMaterialProps } from './MaterialReader'
 import { materialName } from './materialName'
 import { MATERIALS, PaneSwitch, materialRows } from './PaneSwitch'
 import { useWrites } from '@/shared/projectLimit'
+import { OfMaterial } from './ofMaterial'
 
 export interface ReadBesidePaneProps extends Omit<PaneMaterialProps, 'material' | 'takeFocus' | 'switcher'> {
   /** The material shown, or null while the document has none to read. */
@@ -105,13 +106,14 @@ export function ReadBesidePane(props: ReadBesidePaneProps) {
         onResizeStart={onResizeStart}
       />
       {material ? (
+        <OfMaterial key={material.id} id={material.id}>
         <PaneMaterial
-          key={material.id}
           {...props}
           material={material}
           takeFocus={takeFocus === 'add' ? null : takeFocus}
           switcher={<PaneSwitch rows={[...(props.otherRows ?? []), ...materialRows(props.materials, material.id, props.onShow), { kind: 'separator', id: 'material.show-separator' }, ...props.addRows]} />}
         />
+        </OfMaterial>
       ) : (
         <PaneEmpty {...props} />
       )}

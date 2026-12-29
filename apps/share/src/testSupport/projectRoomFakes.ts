@@ -11,6 +11,7 @@ import type { DatabaseSync } from 'node:sqlite'
 import type { Node as PMNode } from 'prosemirror-model'
 import { canvasSchema, type CanvasVersioning } from '@katib/core/canvasSchema'
 import { HISTORY_QUIET_MS, SHARED_PROJECT_PROTOCOL, SharedProjectClient, type ProjectRole, type ProjectStanding } from '@katib/core/sharedProject'
+import type { Access } from '@katib/core/sharedProject/reach'
 import {
   ProjectRoomCore,
   type HistoryBucket,
@@ -260,10 +261,12 @@ export class Harness {
       protocol = SHARED_PROJECT_PROTOCOL,
       picture = null,
       requestsWaiting = 0,
-    }: { standing?: ProjectStanding; protocol?: number; picture?: string | null; requestsWaiting?: number } = {},
+      only = null,
+      until = null,
+    }: Partial<Pick<Access, 'only' | 'until'>> & { standing?: ProjectStanding; protocol?: number; picture?: string | null; requestsWaiting?: number } = {},
   ): Pipe {
     const socket = new FakeSocket()
-    this.core.accept(socket, { userId, name, role, standing, protocol, picture, requestsWaiting } satisfies ProjectPerson)
+    this.core.accept(socket, { userId, name, role, only, until, standing, protocol, picture, requestsWaiting } satisfies ProjectPerson)
     const studio = client ?? new SharedProjectClient({ clientId: `${userId}:${name}` })
     const pipe: Pipe = { name, userId, standing, protocol, client: studio, socket, toServer: [] }
     this.pipes.push(pipe)
@@ -290,10 +293,10 @@ export class Harness {
   }
 
   /** The same studio connects again on a new socket. */
-  reopen(pipe: Pipe, role: ProjectRole): void {
+  reopen(pipe: Pipe, role: ProjectRole, { only = null, until = null }: Partial<Pick<Access, 'only' | 'until'>> = {}): void {
     const socket = new FakeSocket()
     socket.onSend = pipe.socket.onSend
-    this.core.accept(socket, { userId: pipe.userId, name: pipe.name, role, standing: pipe.standing, protocol: pipe.protocol, picture: null, requestsWaiting: 0 })
+    this.core.accept(socket, { userId: pipe.userId, name: pipe.name, role, only, until, standing: pipe.standing, protocol: pipe.protocol, picture: null, requestsWaiting: 0 })
     pipe.socket = socket
     pipe.toServer = []
     pipe.client.connect((text) => pipe.toServer.push(text))

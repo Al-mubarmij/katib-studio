@@ -60,6 +60,10 @@
  *    `author_id` is still written, and nothing reads it now. `key` names the comment or reply,
  *    so the same one is never waiting twice. A row goes once its email is sent.
  *
+ *  - `gone_material` (C9-12): each material that was taken out, by its own id, with the page it stood on. A
+ *    deleted record keeps its key and not what it held, and that key says the page and not the material. So
+ *    Undo can put one back on a page somebody sees, and nobody else opens the words quoted from it by its id.
+ *
  * Durable Objects hold a row, string or BLOB of at most 2 MB ("Maximum string, BLOB or table
  * row size | 2 MB", developers.cloudflare.com/durable-objects/platform/limits/, read
  * 2026-09-23); `MAX_ROW_BYTES` keeps every write under it with room to spare.
@@ -138,10 +142,19 @@ export const PROJECT_ROOM_SCHEMA: readonly string[] = [
   // C9-5: every answer this project has held, by a digest of who gave it, when and to which words
   // (`answerText`). It stays when the answer is deleted, so Undo can bring that one back.
   `CREATE TABLE IF NOT EXISTS answer (digest TEXT PRIMARY KEY)`,
+  // C9-12: the files somebody with some pages sent, or took off a page of theirs, until a record of
+  // theirs names them (`ProjectRoomCore.fileIsTheirs`).
+  `CREATE TABLE IF NOT EXISTS own_file (user_id TEXT NOT NULL, key TEXT NOT NULL, PRIMARY KEY (user_id, key))`,
+  // C9-12: the materials taken out, the project's own (`shared`) and a page's.
+  `CREATE TABLE IF NOT EXISTS gone_material (id TEXT NOT NULL, shared INTEGER NOT NULL, page TEXT NOT NULL, PRIMARY KEY (id, shared, page))`,
 ]
 
+/** The files one person with some pages has waiting for a record to name them, the last ones: the owner's
+ *  1 GB in files of one megabyte. */
+export const MOST_OWN_FILES = 1_000
+
 /** Every table the schema makes, for `clear`. */
-export const PROJECT_ROOM_TABLES = ['meta', 'document', 'step_batch', 'record', 'change', 'client', 'first_change', 'person_color', 'history', 'notice', 'answer'] as const
+export const PROJECT_ROOM_TABLES = ['meta', 'document', 'step_batch', 'record', 'change', 'client', 'first_change', 'person_color', 'history', 'notice', 'answer', 'own_file', 'gone_material'] as const
 
 export const PROJECT_ROOM_SQL = {
   getMeta: `SELECT value FROM meta WHERE key = ?`,
@@ -182,6 +195,12 @@ export const PROJECT_ROOM_SQL = {
   listLiveRecords: `SELECT collection, id, properties FROM record WHERE properties IS NOT NULL ORDER BY collection, id`,
   // C9-4: one collection's records; and the changes whose body holds a word, for what is deleted
   // for good to leave the log too.
+  /** Every material by its own id, with its page, those taken out too; the project's own have none (C9-12). */
+  listMaterialIds: `SELECT json_extract(properties, '$.id') AS id, CASE collection WHEN 'materials' THEN COALESCE(json_extract(properties, '$.documentId'), '') END AS page, 0 AS gone
+    FROM record WHERE collection IN ('materials', 'sharedMaterials') AND properties IS NOT NULL
+    UNION ALL SELECT id, CASE shared WHEN 0 THEN page END, 1 FROM gone_material`,
+  keepGoneMaterial: `INSERT INTO gone_material (id, shared, page) VALUES (?, ?, ?) ON CONFLICT(id, shared, page) DO NOTHING`,
+  recordHolding: `SELECT 1 AS found FROM record WHERE properties IS NOT NULL AND instr(properties, ?) > 0 LIMIT 1`,
   listRecordsOf: `SELECT id, properties FROM record WHERE collection = ? AND properties IS NOT NULL ORDER BY id`,
   changesHolding: `SELECT seq FROM change WHERE kind IN ('records', 'restore') AND instr(body, ?) > 0 ORDER BY seq`,
   changeBody: `SELECT body FROM change WHERE seq = ?`,
@@ -236,6 +255,13 @@ export const PROJECT_ROOM_SQL = {
   trimStaleClients: `DELETE FROM client WHERE at < ?`,
   keepAnswer: `INSERT INTO answer (digest) VALUES (?) ON CONFLICT(digest) DO NOTHING`,
   findAnswer: `SELECT 1 AS found FROM answer WHERE digest = ?`,
+  keepOwnFile: `INSERT INTO own_file (user_id, key) VALUES (?, ?) ON CONFLICT(user_id, key) DO NOTHING`,
+  findOwnFile: `SELECT 1 AS found FROM own_file WHERE user_id = ? AND key = ?`,
+  trimOwnFiles: `DELETE FROM own_file WHERE user_id = ?1 AND rowid NOT IN (SELECT rowid FROM own_file WHERE user_id = ?1 ORDER BY rowid DESC LIMIT ?2)`,
+  dropOwnFile: `DELETE FROM own_file WHERE user_id = ? AND key = ?`,
+  dropFile: `DELETE FROM own_file WHERE key = ?`,
+  ownFilePeople: `SELECT DISTINCT user_id FROM own_file`,
+  dropFilesOf: `DELETE FROM own_file WHERE user_id = ?`,
   // S-9: comment emails waiting.
   insertNotice: `INSERT INTO notice (key, due_at, author_id, body) VALUES (?, ?, ?, ?) ON CONFLICT(key) DO NOTHING`,
   nextNoticeDue: `SELECT MIN(due_at) AS due_at FROM notice`,
@@ -454,9 +480,24 @@ export class ProjectRoomStore {
   /** `properties` is the JSON text already measured by the caller, or `null` for a delete. Every
    *  way in comes through here, so an answer kept is an answer known from then on. */
   putRecord(collection: string, id: string, properties: string | null): void {
+    if (collection === 'materials' || collection === 'sharedMaterials') this.keepGoneMaterial(collection, id, properties)
     this.sql.exec(PROJECT_ROOM_SQL.putRecord, collection, id, properties)
     const answer = collection === 'comments' && properties !== null ? answerText(JSON.parse(properties) as RecordProperties) : null
     if (answer !== null) this.sql.exec(PROJECT_ROOM_SQL.keepAnswer, digestOf(answer))
+  }
+
+  /** A material that stood here and does no more, by its own id and its page. */
+  private keepGoneMaterial(collection: string, id: string, properties: string | null): void {
+    const was = this.record(collection, id)
+    if (!was || was.deleted) return
+    const placeOf = (one: RecordProperties | null) => (typeof one?.id === 'string' ? [one.id, collection === 'sharedMaterials' ? 1 : 0, typeof one.documentId === 'string' ? one.documentId : ''] as const : null)
+    const [before, after] = [placeOf(was.properties), placeOf(properties === null ? null : (JSON.parse(properties) as RecordProperties))]
+    if (before && JSON.stringify(before) !== JSON.stringify(after)) this.sql.exec(PROJECT_ROOM_SQL.keepGoneMaterial, ...before)
+  }
+
+  /** Does something here name this material as what it rests on? */
+  namesMaterial(id: string): boolean {
+    return this.sql.exec(PROJECT_ROOM_SQL.recordHolding, `"materialId":${JSON.stringify(id)}`).length > 0
   }
 
   /** Whether this project has held this answer (`answerText`), deleted since or not. */
@@ -471,6 +512,31 @@ export class ProjectRoomStore {
       collection[row.id] = JSON.parse(row.properties) as RecordProperties
     }
     return collections
+  }
+
+  // C9-12: whose a file is while nothing they see names it.
+  keepOwnFile(userId: string, key: string): void {
+    this.sql.exec(PROJECT_ROOM_SQL.keepOwnFile, userId, key)
+    this.sql.exec(PROJECT_ROOM_SQL.trimOwnFiles, userId, MOST_OWN_FILES)
+  }
+
+  hasOwnFile(userId: string, key: string): boolean {
+    return this.sql.exec(PROJECT_ROOM_SQL.findOwnFile, userId, key).length > 0
+  }
+
+  /** Named again by a record of theirs, or, with no person, deleted for good. */
+  dropOwnFile(key: string, userId?: string): void {
+    if (userId === undefined) this.sql.exec(PROJECT_ROOM_SQL.dropFile, key)
+    else this.sql.exec(PROJECT_ROOM_SQL.dropOwnFile, userId, key)
+  }
+
+  /** Everybody's, but of those this says still have some pages. */
+  dropOwnFiles(unless: (userId: string) => boolean): void {
+    for (const { user_id } of this.sql.exec<{ user_id: string }>(PROJECT_ROOM_SQL.ownFilePeople)) if (!unless(user_id)) this.sql.exec(PROJECT_ROOM_SQL.dropFilesOf, user_id)
+  }
+
+  materialIds(): { id: string; page: string | null; gone: boolean }[] {
+    return this.sql.exec<{ id: string | null; page: string | null; gone: number }>(PROJECT_ROOM_SQL.listMaterialIds).flatMap(({ id, page, gone }) => (typeof id === 'string' ? [{ id, page, gone: gone === 1 }] : []))
   }
 
   recordsOf(collection: string): { id: string; properties: RecordProperties }[] {

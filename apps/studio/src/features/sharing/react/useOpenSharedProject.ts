@@ -46,7 +46,7 @@ export function useOpenSharedProject(
     async (sharedId: string, userId: string | null, name: string, documentId?: string, comment?: CommentLink | null) => {
       const outcome = await live.open(sharedId, userId, name)
       if (!outcome.ok) {
-        studioRef.current.showNotice(errorNotice('This project could not be opened. Try again.'))
+        if (outcome.reason === 'failed') studioRef.current.showNotice(errorNotice('This project could not be opened. Try again.'))
         return
       }
       live.keepOnly(sharedId)

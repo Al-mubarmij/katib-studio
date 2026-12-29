@@ -93,6 +93,7 @@ const SERVER_EXAMPLES: Examples<ServerFrame> = {
     seq: 7,
     collections: { comments: { 'u1:c': { text: 'hi' } } },
     documents: [{ documentId: 'd1', version: 3, doc: DOC }],
+    limits: { somePages: true, until: 1_790_000_000_000, now: 1_789_000_000_000 },
   },
   steps: { t: 'steps', documentId: 'd1', version: 3, steps: [STEP], clientIDs: ['server'], move: { origin: 'u1:a', ref: 2 } },
   document: { t: 'document', documentId: 'd1', version: 3, doc: DOC },
@@ -231,11 +232,12 @@ const WRITTEN = {
     },
     server: {
       project: {
-        '.': ['collections', 'colors', 'documents', 'ref', 'role', 'seq', 't'],
+        '.': ['collections', 'colors', 'documents', 'limits?', 'ref', 'role', 'seq', 't'],
         collections: 'open',
         colors: 'open',
         'documents[]': ['doc', 'documentId', 'version'],
         'documents[].doc': 'open',
+        limits: ['now', 'somePages', 'until'],
       },
       steps: { '.': ['clientIDs', 'documentId', 'move?', 'steps', 't', 'version'], 'steps[]': 'open', move: ['origin', 'ref'] },
       document: { '.': ['doc', 'documentId', 't', 'version'], doc: 'open' },
@@ -281,6 +283,8 @@ const SPOKEN: readonly { readonly protocol: number; readonly schemaVersion: numb
   { protocol: 11, schemaVersion: 3, schema: 'c2c4f9b5865234c1a409e9ed79eaee03593a3c5e811947e0b6c578d93056c6e6', wire: 'afe515915949e0b2ba3c20f237cff65b79172742428a26fcdb653c8e1f803892' },
   // The same shape; two collections more, which a server on 11 refuses (C9-11, ADR 0259).
   { protocol: 12, schemaVersion: 3, schema: 'c2c4f9b5865234c1a409e9ed79eaee03593a3c5e811947e0b6c578d93056c6e6', wire: 'afe515915949e0b2ba3c20f237cff65b79172742428a26fcdb653c8e1f803892' },
+  // Somebody may have some of the pages, or the project until a day: the join's answer says so (C9-12, ADR 0259).
+  { protocol: 13, schemaVersion: 3, schema: 'c2c4f9b5865234c1a409e9ed79eaee03593a3c5e811947e0b6c578d93056c6e6', wire: 'a1af69140c496a7b33fdaf2269f12d06d263a67b6cca86a3dc61a0a22a500b00' },
 ]
 
 describe('the protocol (G-1): a change to the schema or a frame is a new protocol', () => {

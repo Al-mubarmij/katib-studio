@@ -95,6 +95,7 @@
     "./canvasSchema": "./src/canvasSchema.ts",
     "./passageLanguage": "./src/passageLanguage.ts",
     "./sharedProject": "./src/sharedProject/index.ts",
+    "./sharedProject/reach": "./src/sharedProject/reach.ts",
     "./sharedProject/roles": "./src/sharedProject/roles.ts",
     "./sharedProject/frames": "./src/sharedProject/frames.ts",
     "./sharedProject/limits": "./src/sharedProject/limits.ts",

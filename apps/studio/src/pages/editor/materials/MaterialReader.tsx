@@ -83,7 +83,8 @@ import { chooseFile } from '@/shared/chooseFile'
 import { isTableFile, recordingType } from '@/shared/clientFile'
 import { useKebabMenu, withoutOrphanSeparators } from '@/shared/overflowCollapse'
 import { Tooltip } from '@/shared/Tooltip'
-import { useWrites } from '@/shared/projectLimit'
+import { useProjectWrites, useWrites } from '@/shared/projectLimit'
+import { OfMaterial } from './ofMaterial'
 import { useInlineRename } from '@/shared/useInlineRename'
 import type { TopBarBack } from '@/shared/phone/TopBar'
 import { ContextMenu } from '../ContextMenu'
@@ -310,7 +311,7 @@ function WordsPage({
   phone = false,
 }: MaterialPageProps) {
   const Own = useType()?.parts.Material
-  const edits = useWrites()
+  const edits = useProjectWrites()
   const Drawn = useWordsPart(material)
   const readRef = useRef<HTMLDivElement>(null)
   const editRef = useRef<HTMLDivElement>(null)
@@ -521,7 +522,7 @@ function MaterialAddress({
   onEdit: MaterialReaderProps['onEdit']
   onRemove: MaterialReaderProps['onRemove']
 }) {
-  const edits = useWrites()
+  const edits = useProjectWrites()
   if (material.address === undefined) return null
   const blank = !material.address.trim() && !material.title.trim() && !material.body.trim() && material.sources.length === 0
   return (
@@ -758,7 +759,7 @@ function MaterialSourceRow({
   onMoveSource: MaterialReaderProps['onMoveSource']
   onRemoveSource: MaterialReaderProps['onRemoveSource']
 }) {
-  const edits = useWrites()
+  const edits = useProjectWrites()
   // The row's ordinal is its accessible name, not visible text: one field per row, and
   // the ordinal is what tells a screen reader one row from the next.
   const position = `${index + 1} of ${count}`
@@ -827,7 +828,7 @@ function MaterialSources({
   onMoveSource: MaterialReaderProps['onMoveSource']
   onRemoveSource: MaterialReaderProps['onRemoveSource']
 }) {
-  const edits = useWrites()
+  const edits = useProjectWrites()
   const sources = sourcesOf(material)
   return (
     <section className="mr-sources">
@@ -862,7 +863,7 @@ function MaterialSources({
 /* ---- the material's ⋮: its acts (`an-attached-file-in-a-list.md` rows 5 and 11) ---- */
 
 function MaterialMenu({ reader, state, name }: { reader: MaterialReaderProps; state: ReaderState; name: string }) {
-  const edits = useWrites()
+  const edits = useProjectWrites()
   const shown = withoutOrphanSeparators(
     menuRows({
       edits,
@@ -989,7 +990,7 @@ export function useReaderState(material: MaterialItem, reveal: PageReveal | null
   const editable = materialEditable(material)
   // A new material with nothing in it yet opens ready for its text.
   const [asked, setEditing] = useState(() => editable && !material.file && material.body === '')
-  const editing = useWrites().limit === null && asked
+  const editing = useProjectWrites().limit === null && asked
   const [selection, setSelection] = useState<PageSelection | null>(null)
   /** A selection being dragged out in the read page: its acts wait for the release. */
   const [selecting, setSelecting] = useState(false)
@@ -1203,7 +1204,11 @@ function useFocusLinkRow(container: RefObject<HTMLElement | null>, links: readon
  * fetched only there), with these same props and `phone`.
  */
 export function MaterialView(props: MaterialViewProps) {
-  return <DeskMaterialView {...props} />
+  return (
+    <OfMaterial id={props.material.id}>
+      <DeskMaterialView {...props} />
+    </OfMaterial>
+  )
 }
 
 export type MaterialViewProps = MaterialReaderProps & {
@@ -1223,6 +1228,7 @@ export type MaterialViewProps = MaterialReaderProps & {
 function DeskMaterialView(given: MaterialViewProps) {
   const props = withEveryPage(given)
   const edits = useWrites()
+  const ours = useProjectWrites()
   const { material, onEdit, reveal, sectionLinks = [], onJumpSection, onUnlinkSection, sourceJumpLinkId = null, onSourceJumpHandled } =
     props
   const viewRef = useRef<HTMLDivElement>(null)
@@ -1247,7 +1253,7 @@ function DeskMaterialView(given: MaterialViewProps) {
             {...autoDir(material.title)}
             aria-label="Title"
             placeholder="e.g. a report or interview"
-            {...edits.type((event) => onEdit(material.id, { title: event.target.value }))}
+            {...ours.type((event) => onEdit(material.id, { title: event.target.value }))}
           />
         </h2>
         <MaterialMenu reader={props} state={state} name={materialName(material)} />
@@ -1330,7 +1336,7 @@ export interface PaneMaterialProps extends MaterialReaderProps {
 /** One material in the pane beside the writing (ADR 0031, ADR 0244 §3), named by the pane. */
 export function PaneMaterial(given: PaneMaterialProps) {
   const props = withEveryPage(given)
-  const edits = useWrites()
+  const edits = useProjectWrites()
   const { material, onEdit, passageTarget, onClose, onOpenFull, takeFocus, onFocusTaken, reveal } = props
   const bodyRef = useRef<HTMLDivElement>(null)
   const idPrefix = `mr-pane-${material.id}`

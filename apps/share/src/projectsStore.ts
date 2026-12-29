@@ -17,16 +17,15 @@
  */
 
 import {
-  effectiveRole,
   isGeneralAccess,
   isGrantableRole,
   isProjectRole,
   type GeneralAccess,
   type GrantableRole,
   type ProjectAccessReader,
-  type ProjectAccessRow,
   type ProjectRole,
 } from './projectRoles'
+import { accessNow, chosenFrom, type AccessRow, type Chosen, type Place } from '@katib/core/sharedProject/reach'
 import { PAGES_REMEMBERED, type CatchUpStore } from './catchUpRoutes'
 import type { NoticeDirectory } from './commentNoticeMailer'
 import { DEFAULT_NOTICE_SETTING, isNoticeChoice, type NoticeSetting } from './noticeSettings'
@@ -41,10 +40,14 @@ function isAccessRequestState(value: string): value is AccessRequestState {
 }
 
 export const PROJECTS_SQL = {
-  accessFor: `SELECT p.general_access AS general_access, m.role AS member_role
+  /** One person's way in (C9-12: whole in `project_member`, or limited in `limited_member`, and never in
+   *  both; were they in both, the limits stand). */
+  accessFor: `SELECT p.general_access AS general_access, COALESCE(l.role, m.role) AS member_role,
+      l.pages AS pages, l.until_day AS until_day, l.until_at AS until_at, l.user_id IS NOT NULL AS limited
     FROM shared_project p
-    LEFT JOIN project_member m ON m.project_id = p.id AND m.user_id = ?
-    WHERE p.id = ?`,
+    LEFT JOIN project_member m ON m.project_id = p.id AND m.user_id = ?1
+    LEFT JOIN limited_member l ON l.project_id = p.id AND l.user_id = ?1
+    WHERE p.id = ?2`,
   /** Every project this person owns, whose server data goes with the account (S-12,
    *  `deleting-an-account-that-owns-shared-items.md`: the confirmation has named them). */
   owned: `SELECT p.id AS id FROM shared_project p WHERE p.owner_user_id = ? ORDER BY p.created_at, p.id`,
@@ -53,27 +56,36 @@ export const PROJECTS_SQL = {
   /** S-8: every ownership transfer to or from this person, before their account goes. */
   deleteTransfersOf: `DELETE FROM ownership_transfer WHERE from_user_id = ? OR to_user_id = ?`,
   deleteMemberships: `DELETE FROM project_member WHERE user_id = ?`,
+  deleteLimitedMemberships: `DELETE FROM limited_member WHERE user_id = ?`,
   /** S-9: which comment emails the person chose, before their account goes. */
   deleteNoticeChoice: `DELETE FROM notification_choice WHERE user_id = ?`,
   deleteAccessRequests: `DELETE FROM access_request WHERE user_id = ?`,
   clearInvitedBy: `UPDATE invitation SET invited_by = NULL WHERE invited_by = ?`,
+  clearLimitedInvitedBy: `UPDATE limited_invitation SET invited_by = NULL WHERE invited_by = ?`,
   /** S-3: a new shared project, general access off, and its owner's `owner` row. */
   insertProject: `INSERT INTO shared_project (id, name, owner_user_id, general_access, created_at, updated_at, project_type, bytes, trashed_at) VALUES (?, ?, ?, 'off', ?, ?, ?, ?, ?)`,
   insertOwner: `INSERT INTO project_member (project_id, user_id, role, added_at) VALUES (?, ?, 'owner', ?)`,
   /** S-3: takes back a project whose content could not be stored; its member rows go with it. */
   deleteProject: `DELETE FROM shared_project WHERE id = ?`,
   /** S-4: "Download your data" — every project this person belongs to, with its own name. */
-  membershipsFor: `SELECT m.project_id AS project_id, p.name AS project_name, m.role AS role, m.added_at AS added_at
+  membershipsFor: `SELECT m.project_id AS project_id, p.name AS project_name, m.role AS role, m.added_at AS added_at, NULL AS until_day
     FROM project_member m
     JOIN shared_project p ON p.id = m.project_id
-    WHERE m.user_id = ?
-    ORDER BY m.added_at`,
+    WHERE m.user_id = ?1
+    UNION ALL SELECT l.project_id, p.name, l.role, l.added_at, l.until_day
+    FROM limited_member l
+    JOIN shared_project p ON p.id = l.project_id
+    WHERE l.user_id = ?1
+    ORDER BY 4`,
   /** S-4: the invitations this person sent (never one addressed TO them — an invitation is
    *  by email, not by account, until it is accepted, and accepting is S-5's own route). */
   invitationsSentBy: `SELECT id, project_id AS project_id, email, role, created_at AS created_at, expires_at AS expires_at, accepted_at AS accepted_at
     FROM invitation
-    WHERE invited_by = ?
-    ORDER BY created_at`,
+    WHERE invited_by = ?1
+    UNION ALL SELECT id, project_id, email, role, created_at, COALESCE(until_at, ${Number.MAX_SAFE_INTEGER}), accepted_at
+    FROM limited_invitation
+    WHERE invited_by = ?1
+    ORDER BY 5`,
   /** S-4: the requests to join a project this person made. */
   accessRequestsBy: `SELECT project_id AS project_id, created_at AS created_at, state, note
     FROM access_request
@@ -85,12 +97,20 @@ export const PROJECTS_SQL = {
   projectsFor: `SELECT p.id AS id, p.name AS name, p.owner_user_id AS owner_id, u.name AS owner_name, u.email AS owner_email,
       p.general_access AS general_access, m.role AS member_role, p.updated_at AS updated_at,
       m.added_at AS shared_at, p.trashed_at AS trashed_at, p.project_type AS project_type,
-      (SELECT COUNT(*) FROM project_member x WHERE x.project_id = p.id) AS members
+      (SELECT COUNT(*) FROM project_member x WHERE x.project_id = p.id) + (SELECT COUNT(*) FROM limited_member x WHERE x.project_id = p.id) AS members,
+      NULL AS pages, NULL AS until_day, NULL AS until_at, 0 AS limited
     FROM project_member m
     JOIN shared_project p ON p.id = m.project_id
     JOIN "user" u ON u.id = p.owner_user_id
-    WHERE m.user_id = ?
-    ORDER BY p.updated_at DESC, p.id`,
+    WHERE m.user_id = ?1
+    UNION ALL SELECT p.id, p.name, p.owner_user_id, u.name, u.email, p.general_access, l.role, p.updated_at, l.added_at, p.trashed_at, p.project_type,
+      (SELECT COUNT(*) FROM project_member x WHERE x.project_id = p.id) + (SELECT COUNT(*) FROM limited_member x WHERE x.project_id = p.id),
+      l.pages, l.until_day, l.until_at, 1
+    FROM limited_member l
+    JOIN shared_project p ON p.id = l.project_id
+    JOIN "user" u ON u.id = p.owner_user_id
+    WHERE l.user_id = ?1
+    ORDER BY 8 DESC, 1`,
   /** S-5: one project's own row, with its owner's name; S-12: whether it is in the Trash. */
   projectById: `SELECT p.id AS id, p.name AS name, p.owner_user_id AS owner_id, u.name AS owner_name, u.email AS owner_email,
       p.general_access AS general_access, p.updated_at AS updated_at, p.trashed_at AS trashed_at
@@ -98,20 +118,80 @@ export const PROJECTS_SQL = {
     JOIN "user" u ON u.id = p.owner_user_id
     WHERE p.id = ?`,
   /** S-5: the people with access by membership, the owner first. */
-  peopleOf: `SELECT m.user_id AS user_id, u.name AS name, u.email AS email, m.role AS role
+  peopleOf: `SELECT m.user_id AS user_id, u.name AS name, u.email AS email, m.role AS role, NULL AS pages, NULL AS until_day, NULL AS until_at, 0 AS limited,
+      CASE m.role WHEN 'owner' THEN 0 ELSE 1 END AS place, m.added_at AS added_at
     FROM project_member m
     JOIN "user" u ON u.id = m.user_id
-    WHERE m.project_id = ?
-    ORDER BY CASE m.role WHEN 'owner' THEN 0 ELSE 1 END, m.added_at, u.email`,
+    WHERE m.project_id = ?1
+    UNION ALL SELECT l.user_id, u.name, u.email, l.role, l.pages, l.until_day, l.until_at, 1, 1, l.added_at
+    FROM limited_member l
+    JOIN "user" u ON u.id = l.user_id
+    WHERE l.project_id = ?1
+    ORDER BY 9, 10, 3`,
   /** S-5: invitations to addresses with no account yet, still waiting. */
-  pendingOf: `SELECT id, email, role FROM invitation
-    WHERE project_id = ? AND accepted_at IS NULL
-    ORDER BY created_at, email`,
+  pendingOf: `SELECT id, email, role, NULL AS pages, NULL AS until_day, NULL AS until_at, 0 AS limited, created_at FROM invitation
+    WHERE project_id = ?1 AND accepted_at IS NULL
+    UNION ALL SELECT id, email, role, pages, until_day, until_at, 1, created_at FROM limited_invitation
+    WHERE project_id = ?1 AND accepted_at IS NULL
+    ORDER BY 8, 2`,
   userIdByEmail: `SELECT id FROM "user" WHERE email = ?`,
-  memberRole: `SELECT role FROM project_member WHERE project_id = ? AND user_id = ?`,
-  /** A person who is already a member keeps the role they have. */
-  addMember: `INSERT INTO project_member (project_id, user_id, role, added_at) VALUES (?, ?, ?, ?)
+  memberRole: `SELECT role FROM project_member WHERE project_id = ?1 AND user_id = ?2
+    UNION ALL SELECT role FROM limited_member WHERE project_id = ?1 AND user_id = ?2`,
+  /** A person who is already a member keeps the role they have, and the limits. */
+  addMember: `INSERT INTO project_member (project_id, user_id, role, added_at)
+    SELECT ?1, ?2, ?3, ?4 WHERE NOT EXISTS (SELECT 1 FROM limited_member WHERE project_id = ?1 AND user_id = ?2)
     ON CONFLICT (project_id, user_id) DO NOTHING`,
+  // ---- C9-12: some pages, until a day (`0014_limited_access.sql`) ----
+  addLimitedMember: `INSERT INTO limited_member (project_id, user_id, role, added_at, pages, until_day, until_at)
+    SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7 WHERE NOT EXISTS (SELECT 1 FROM project_member WHERE project_id = ?1 AND user_id = ?2)
+    ON CONFLICT (project_id, user_id) DO NOTHING`,
+  /** A member is given limits, five statements in one batch: into the other table, with what was
+   *  remembered of the pages they opened; the limits as they are now; and out of the first. */
+  limitMember: `INSERT INTO limited_member (project_id, user_id, role, added_at, pages, until_day, until_at)
+    SELECT project_id, user_id, role, added_at, ?3, ?4, ?5 FROM project_member WHERE project_id = ?1 AND user_id = ?2 AND role != 'owner'
+    ON CONFLICT (project_id, user_id) DO NOTHING`,
+  setMemberLimits: `UPDATE limited_member SET pages = ?3, until_day = ?4, until_at = ?5 WHERE project_id = ?1 AND user_id = ?2`,
+  keepOpenedLimited: `INSERT INTO limited_page_opened (project_id, user_id, page_id, at)
+    SELECT o.project_id, o.user_id, o.page_id, o.at FROM page_opened o
+    WHERE o.project_id = ?1 AND o.user_id = ?2 AND EXISTS (SELECT 1 FROM limited_member l WHERE l.project_id = ?1 AND l.user_id = ?2)
+    ON CONFLICT (project_id, user_id, page_id) DO NOTHING`,
+  dropLimitedFromMembers: `DELETE FROM project_member WHERE project_id = ?1 AND user_id = ?2 AND role != 'owner'
+    AND EXISTS (SELECT 1 FROM limited_member l WHERE l.project_id = ?1 AND l.user_id = ?2)`,
+  /** The limits are taken off: back among the members, the same way. */
+  unlimitMember: `INSERT INTO project_member (project_id, user_id, role, added_at)
+    SELECT project_id, user_id, role, added_at FROM limited_member WHERE project_id = ?1 AND user_id = ?2
+    ON CONFLICT (project_id, user_id) DO NOTHING`,
+  keepOpened: `INSERT INTO page_opened (project_id, user_id, page_id, at)
+    SELECT o.project_id, o.user_id, o.page_id, o.at FROM limited_page_opened o
+    WHERE o.project_id = ?1 AND o.user_id = ?2 AND EXISTS (SELECT 1 FROM project_member m WHERE m.project_id = ?1 AND m.user_id = ?2)
+    ON CONFLICT (project_id, user_id, page_id) DO NOTHING`,
+  removeLimitedMember: `DELETE FROM limited_member WHERE project_id = ?1 AND user_id = ?2`,
+  setLimitedMemberRole: `UPDATE limited_member SET role = ? WHERE project_id = ? AND user_id = ?`,
+  removeAllLimited: `DELETE FROM limited_member WHERE project_id = ?`,
+  deleteLimitedInvitations: `DELETE FROM limited_invitation WHERE project_id = ?`,
+  /** An address waits once: in the one table or in the other. */
+  removePendingByEmail: `DELETE FROM invitation WHERE project_id = ? AND email = ? AND accepted_at IS NULL`,
+  removeLimitedPendingByEmail: `DELETE FROM limited_invitation WHERE project_id = ? AND email = ? AND accepted_at IS NULL`,
+  insertLimitedPending: `INSERT INTO limited_invitation (id, project_id, email, role, invited_by, created_at, accepted_at, pages, until_day, until_at)
+    VALUES (?, ?, ?, ?, ?, ?, NULL, ?, ?, ?)`,
+  setLimitedPendingRole: `UPDATE limited_invitation SET role = ? WHERE id = ? AND project_id = ? AND accepted_at IS NULL`,
+  removeLimitedPending: `DELETE FROM limited_invitation WHERE id = ? AND project_id = ? AND accepted_at IS NULL`,
+  limitPending: `INSERT INTO limited_invitation (id, project_id, email, role, invited_by, created_at, accepted_at, pages, until_day, until_at)
+    SELECT id, project_id, email, role, invited_by, created_at, NULL, ?3, ?4, ?5 FROM invitation WHERE id = ?1 AND project_id = ?2 AND accepted_at IS NULL
+    ON CONFLICT (id) DO NOTHING`,
+  setPendingLimits: `UPDATE limited_invitation SET pages = ?3, until_day = ?4, until_at = ?5 WHERE id = ?1 AND project_id = ?2 AND accepted_at IS NULL`,
+  unlimitPending: `INSERT INTO invitation (id, project_id, email, role, invited_by, token_hash, created_at, expires_at, accepted_at)
+    SELECT id, project_id, email, role, invited_by, id, created_at, ${Number.MAX_SAFE_INTEGER}, NULL FROM limited_invitation WHERE id = ?1 AND project_id = ?2 AND accepted_at IS NULL
+    ON CONFLICT (id) DO NOTHING`,
+  claimLimited: `INSERT INTO limited_member (project_id, user_id, role, added_at, pages, until_day, until_at)
+    SELECT i.project_id, u.id, i.role, ?1, i.pages, i.until_day, i.until_at
+    FROM limited_invitation i
+    JOIN "user" u ON u.email = i.email
+    WHERE u.id = ?2 AND u.emailVerified = 1 AND i.accepted_at IS NULL
+      AND NOT EXISTS (SELECT 1 FROM project_member m WHERE m.project_id = i.project_id AND m.user_id = u.id)
+    ON CONFLICT (project_id, user_id) DO NOTHING`,
+  acceptLimited: `UPDATE limited_invitation SET accepted_at = ?
+    WHERE accepted_at IS NULL AND email = (SELECT email FROM "user" WHERE id = ? AND emailVerified = 1)`,
   /** A second invitation to an address still waiting changes the one it has. */
   updatePendingByEmail: `UPDATE invitation SET role = ?, invited_by = ?
     WHERE project_id = ? AND email = ? AND accepted_at IS NULL`,
@@ -123,14 +203,19 @@ export const PROJECTS_SQL = {
    * until it is accepted or taken back, as a pending share does in Google Docs.
    */
   insertPending: `INSERT INTO invitation (id, project_id, email, role, invited_by, token_hash, created_at, expires_at, accepted_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL)`,
+    SELECT ?1, ?2, ?3, ?4, ?5, ?1, ?6, ?7, NULL
+    WHERE NOT EXISTS (SELECT 1 FROM invitation WHERE project_id = ?2 AND email = ?3 AND accepted_at IS NULL)`,
   setMemberRole: `UPDATE project_member SET role = ? WHERE project_id = ? AND user_id = ? AND role != 'owner'`,
   removeMember: `DELETE FROM project_member WHERE project_id = ? AND user_id = ? AND role != 'owner'`,
   setPendingRole: `UPDATE invitation SET role = ? WHERE id = ? AND project_id = ? AND accepted_at IS NULL`,
   removePending: `DELETE FROM invitation WHERE id = ? AND project_id = ? AND accepted_at IS NULL`,
   setGeneralAccess: `UPDATE shared_project SET general_access = ? WHERE id = ?`,
-  /** Every member's role, for the project's object when access changes. */
-  memberRoles: `SELECT user_id AS user_id, role FROM project_member WHERE project_id = ?`,
+  /** The number of the next list of the project's people (`accessTold`): it grows, and past the time
+   *  too, so that the lists after a restore of this database are later than those before it. */
+  nextAccessNumber: `UPDATE shared_project SET access_number = MAX(access_number + 1, ?) WHERE id = ? RETURNING access_number, general_access`,
+  /** What every member has, for the project's object when access changes. */
+  memberAccess: `SELECT user_id, role, NULL AS pages, NULL AS until_day, NULL AS until_at, 0 AS limited FROM project_member WHERE project_id = ?1
+    UNION ALL SELECT user_id, role, pages, until_day, until_at, 1 FROM limited_member WHERE project_id = ?1`,
   /**
    * The first time someone signs in with a verified address, every invitation still waiting for
    * that address becomes a membership at the invited role (a membership already held stays as
@@ -141,6 +226,7 @@ export const PROJECTS_SQL = {
     FROM invitation i
     JOIN "user" u ON u.email = i.email
     WHERE u.id = ? AND u.emailVerified = 1 AND i.accepted_at IS NULL
+      AND NOT EXISTS (SELECT 1 FROM limited_member l WHERE l.project_id = i.project_id AND l.user_id = u.id)
     ON CONFLICT (project_id, user_id) DO NOTHING`,
   acceptPending: `UPDATE invitation SET accepted_at = ?
     WHERE accepted_at IS NULL AND email = (SELECT email FROM "user" WHERE id = ? AND emailVerified = 1)`,
@@ -154,6 +240,7 @@ export const PROJECTS_SQL = {
     JOIN "user" u ON u.id = r.user_id
     WHERE r.project_id = ? AND r.state = 'pending'
     AND NOT EXISTS (SELECT 1 FROM project_member m WHERE m.project_id = r.project_id AND m.user_id = r.user_id AND m.role IN ('owner', 'editor'))
+    AND NOT EXISTS (SELECT 1 FROM limited_member l WHERE l.project_id = r.project_id AND l.user_id = r.user_id AND l.role IN ('owner', 'editor') AND (l.until_at IS NULL OR l.until_at > ?))
     ORDER BY r.created_at`,
   resolveRequest: `UPDATE access_request SET state = ? WHERE project_id = ? AND user_id = ? AND state = 'pending'`,
   /** A person's name and address, for the emails that name them. */
@@ -181,14 +268,16 @@ export const PROJECTS_SQL = {
   deleteTransferTo: `DELETE FROM ownership_transfer WHERE project_id = ? AND to_user_id = ?`,
   /**
    * Accepting a transfer, four statements in one batch, each landing only while the transfer
-   * is still waiting for this person from the project's owner: the owner becomes an editor,
+   * is still waiting for this person from the project's owner: the owner becomes an editor (never
+   * for somebody who is no longer among the members: the project would be left with no owner),
    * the person the owner (never while another owner row stands), the project names its new
    * owner (only once that row is theirs), and the transfer is done.
    */
   acceptOldOwner: `UPDATE project_member SET role = 'editor'
-    WHERE project_id = ? AND role = 'owner'
+    WHERE project_id = ?1 AND role = 'owner'
+    AND EXISTS (SELECT 1 FROM project_member m WHERE m.project_id = ?1 AND m.user_id = ?2)
     AND user_id = (SELECT t.from_user_id FROM ownership_transfer t JOIN shared_project p ON p.id = t.project_id
-      WHERE t.project_id = ? AND t.to_user_id = ? AND p.owner_user_id = t.from_user_id)`,
+      WHERE t.project_id = ?1 AND t.to_user_id = ?2 AND p.owner_user_id = t.from_user_id)`,
   acceptNewOwner: `UPDATE project_member SET role = 'owner'
     WHERE project_id = ? AND user_id = ?
     AND EXISTS (SELECT 1 FROM ownership_transfer WHERE project_id = ? AND to_user_id = ?)
@@ -204,14 +293,21 @@ export const PROJECTS_SQL = {
   putNoticeChoice: `INSERT INTO notification_choice (user_id, comments, lang, updated_at) VALUES (?, ?, ?, ?)
     ON CONFLICT (user_id) DO UPDATE SET comments = excluded.comments, lang = excluded.lang, updated_at = excluded.updated_at`,
   // ---- C9-7: when a member last opened each page (`0013_page_opened.sql`) ----
-  openedBy: `SELECT page_id, at FROM page_opened WHERE project_id = ? AND user_id = ?`,
+  openedBy: `SELECT page_id, at FROM page_opened WHERE project_id = ?1 AND user_id = ?2
+    UNION ALL SELECT page_id, at FROM limited_page_opened WHERE project_id = ?1 AND user_id = ?2`,
   /** A member's alone, and of no more pages than are remembered. */
   markOpened: `INSERT INTO page_opened (project_id, user_id, page_id, at)
     SELECT m.project_id, m.user_id, ?, ? FROM project_member m
     WHERE m.project_id = ? AND m.user_id = ?
       AND (SELECT COUNT(*) FROM page_opened o WHERE o.project_id = m.project_id AND o.user_id = m.user_id) < ?
     ON CONFLICT (project_id, user_id, page_id) DO UPDATE SET at = MAX(at, excluded.at)`,
-  pagesOpenedBy: `SELECT project_id, page_id, at FROM page_opened WHERE user_id = ? ORDER BY project_id, at`,
+  markOpenedLimited: `INSERT INTO limited_page_opened (project_id, user_id, page_id, at)
+    SELECT m.project_id, m.user_id, ?, ? FROM limited_member m
+    WHERE m.project_id = ? AND m.user_id = ?
+      AND (SELECT COUNT(*) FROM limited_page_opened o WHERE o.project_id = m.project_id AND o.user_id = m.user_id) < ?
+    ON CONFLICT (project_id, user_id, page_id) DO UPDATE SET at = MAX(at, excluded.at)`,
+  pagesOpenedBy: `SELECT project_id, page_id, at FROM page_opened WHERE user_id = ?1
+    UNION ALL SELECT project_id, page_id, at FROM limited_page_opened WHERE user_id = ?1 ORDER BY 1, 3`,
   // ---- G-2: limits on use (`0009_limits.sql`, `limits.ts`) ----
   /** What a person sent in the hours after `?` (the last 24 buckets, with the current one). */
   sentSince: `SELECT COALESCE(SUM(count), 0) AS n FROM sent_by_person WHERE user_id = ? AND hour > ?`,
@@ -225,8 +321,9 @@ export const PROJECTS_SQL = {
   markFirstShared: `UPDATE shared_project SET first_shared_at = ? WHERE id = ? AND first_shared_at IS NULL`,
   /** A project's people, its invitations waiting, and whether someone else was ever added. */
   projectCounts: `SELECT p.first_shared_at AS first_shared_at,
-      (SELECT COUNT(*) FROM project_member m WHERE m.project_id = p.id) AS members,
-      (SELECT COUNT(*) FROM invitation i WHERE i.project_id = p.id AND i.accepted_at IS NULL) AS waiting
+      (SELECT COUNT(*) FROM project_member m WHERE m.project_id = p.id) + (SELECT COUNT(*) FROM limited_member l WHERE l.project_id = p.id) AS members,
+      (SELECT COUNT(*) FROM invitation i WHERE i.project_id = p.id AND i.accepted_at IS NULL)
+        + (SELECT COUNT(*) FROM limited_invitation i WHERE i.project_id = p.id AND i.accepted_at IS NULL) AS waiting
     FROM shared_project p WHERE p.id = ?`,
   /** What the projects a person owns hold on the server. */
   bytesOwnedBy: `SELECT COALESCE(SUM(bytes), 0) AS n FROM shared_project WHERE owner_user_id = ?`,
@@ -242,16 +339,48 @@ export const PROJECTS_SQL = {
   deleteSharedOf: `DELETE FROM shared_by_person WHERE user_id = ?`,
 } as const
 
-export interface AccessRow {
+/** A person's limits as their row holds them (C9-12); every query that reads a person reads these. */
+interface LimitsRow {
+  limited: number
+  pages: string | null
+  until_day: string | null
+  until_at: number | null
+}
+
+/** Somebody's pages and last day. Both `null`: the whole project, with no end. */
+export interface Limits {
+  only: Chosen | null
+  /** The day as it was chosen, and the moment it ends. */
+  untilDay: string | null
+  until: number | null
+}
+export const NO_LIMITS: Limits = { only: null, untilDay: null, until: null }
+
+/** A limited row that says no limit is one that cannot be read: nothing of the project, and over. */
+function rowToLimits(row: LimitsRow): Limits {
+  if (!row.limited) return NO_LIMITS
+  if (row.pages === null && row.until_at === null) return { only: chosenFrom(''), untilDay: null, until: 0 }
+  return { only: chosenFrom(row.pages), untilDay: row.until_day, until: row.until_at }
+}
+const limitValues = ({ only, untilDay, until }: Limits) => [only === null ? null : JSON.stringify(only), untilDay, until] as const
+const isLimited = ({ only, until }: Limits) => only !== null || until !== null
+
+export interface PersonAccessRow extends LimitsRow {
   general_access: string
   member_role: string | null
 }
 
-/** A D1 row to `ProjectAccessRow`, refusing any value the migration's CHECKs would not allow. */
-export function rowToAccess(row: AccessRow): ProjectAccessRow {
-  if (!isGeneralAccess(row.general_access)) throw new Error(`Unknown general access value: ${row.general_access}`)
+function accessOf(value: string): GeneralAccess {
+  if (!isGeneralAccess(value)) throw new Error(`Unknown general access value: ${value}`)
+  return value
+}
+
+/** A D1 row to `AccessRow`, refusing any value the migration's CHECKs would not allow. */
+export function rowToAccess(row: PersonAccessRow): AccessRow {
+  const generalAccess = accessOf(row.general_access)
   if (row.member_role !== null && !isProjectRole(row.member_role)) throw new Error(`Unknown role: ${row.member_role}`)
-  return { generalAccess: row.general_access, memberRole: row.member_role }
+  const { only, until } = rowToLimits(row)
+  return { generalAccess, memberRole: row.member_role, only, until }
 }
 
 export interface NewSharedProject {
@@ -284,6 +413,8 @@ export interface AccountExportMembership {
   projectName: string
   role: ProjectRole
   addedAt: number
+  /** C9-12: the last day they were given, where they were given one. */
+  untilDay?: string
 }
 
 export interface AccountExportInvitation {
@@ -332,8 +463,8 @@ export interface ProjectStore extends ProjectAccessReader, ProjectCreator, Accou
 export class D1ProjectStore implements ProjectStore {
   constructor(private readonly db: D1Database) {}
 
-  async accessFor(projectId: string, userId: string): Promise<ProjectAccessRow | null> {
-    const row = await this.db.prepare(PROJECTS_SQL.accessFor).bind(userId, projectId).first<AccessRow>()
+  async accessFor(projectId: string, userId: string): Promise<AccessRow | null> {
+    const row = await this.db.prepare(PROJECTS_SQL.accessFor).bind(userId, projectId).first<PersonAccessRow>()
     return row ? rowToAccess(row) : null
   }
 
@@ -362,7 +493,9 @@ export class D1ProjectStore implements ProjectStore {
   async claimPending(userId: string, at: number): Promise<void> {
     // One batch, one transaction: the memberships and the invitations marked accepted together.
     await this.db.batch([
+      this.db.prepare(PROJECTS_SQL.claimLimited).bind(at, userId),
       this.db.prepare(PROJECTS_SQL.claimPending).bind(at, userId),
+      this.db.prepare(PROJECTS_SQL.acceptLimited).bind(at, userId),
       this.db.prepare(PROJECTS_SQL.acceptPending).bind(at, userId),
     ])
   }
@@ -373,9 +506,11 @@ export class D1ProjectStore implements ProjectStore {
       this.db.prepare(PROJECTS_SQL.deleteOwned).bind(userId),
       this.db.prepare(PROJECTS_SQL.deleteTransfersOf).bind(userId, userId),
       this.db.prepare(PROJECTS_SQL.deleteMemberships).bind(userId),
+      this.db.prepare(PROJECTS_SQL.deleteLimitedMemberships).bind(userId),
       this.db.prepare(PROJECTS_SQL.deleteNoticeChoice).bind(userId),
       this.db.prepare(PROJECTS_SQL.deleteAccessRequests).bind(userId),
       this.db.prepare(PROJECTS_SQL.clearInvitedBy).bind(userId),
+      this.db.prepare(PROJECTS_SQL.clearLimitedInvitedBy).bind(userId),
       // G-2: what they sent and shared was counted for them alone.
       this.db.prepare(PROJECTS_SQL.deleteSentOf).bind(userId),
       this.db.prepare(PROJECTS_SQL.deleteSharedOf).bind(userId),
@@ -403,11 +538,12 @@ interface MembershipRow {
   project_name: string
   role: string
   added_at: number
+  until_day: string | null
 }
 
 function rowToMembership(row: MembershipRow): AccountExportMembership {
   if (!isProjectRole(row.role)) throw new Error(`Unknown role: ${row.role}`)
-  return { projectId: row.project_id, projectName: row.project_name, role: row.role, addedAt: row.added_at }
+  return { projectId: row.project_id, projectName: row.project_name, role: row.role, addedAt: row.added_at, ...(row.until_day !== null && { untilDay: row.until_day }) }
 }
 
 interface InvitationRow {
@@ -468,6 +604,8 @@ export interface ProjectListing {
   members: number
   /** S-12b: the studio's project type, or `null` when the project's record named none. */
   type: string | null
+  /** C9-12: their last day, where they have one. */
+  untilDay?: string
 }
 
 /** A project's own row, as the sharing routes need it. */
@@ -487,13 +625,17 @@ export interface ProjectPersonRow {
   name: string
   email: string
   role: ProjectRole
+  limits: Limits
 }
 
 export interface PendingRow {
   id: string
   email: string
   role: GrantableRole
+  limits: Limits
 }
+
+
 
 export interface WaitingRequest {
   userId: string
@@ -518,7 +660,7 @@ export interface TransferRow {
 }
 
 export interface SharingStore extends ProjectAccessReader {
-  projectsFor(userId: string): Promise<ProjectListing[]>
+  projectsFor(userId: string, now: number): Promise<ProjectListing[]>
   /** What the projects a person owns hold on the server, the ones in the Trash too (ACCT-7). */
   bytesOwnedBy(userId: string): Promise<number>
   project(projectId: string): Promise<ProjectSummary | null>
@@ -528,18 +670,24 @@ export interface SharingStore extends ProjectAccessReader {
   userIdByEmail(email: string): Promise<string | null>
   memberRole(projectId: string, userId: string): Promise<ProjectRole | null>
   /** `false` when the person was already a member (their role is left as it is). */
-  addMember(projectId: string, userId: string, role: GrantableRole, at: number): Promise<boolean>
-  /** A new pending invitation, or the role of the one already waiting for this address. */
-  putPending(invitation: { id: string; projectId: string; email: string; role: GrantableRole; invitedBy: string; at: number }): Promise<void>
+  addMember(projectId: string, userId: string, role: GrantableRole, at: number, limits?: Limits): Promise<boolean>
+  /** A new pending invitation, or the role and the limits of the one already waiting for this address. */
+  putPending(invitation: { id: string; projectId: string; email: string; role: GrantableRole; invitedBy: string; at: number; limits?: Limits }): Promise<void>
+  /** Somebody's pages and last day, given or taken off (C9-12). `false` when there is no such member,
+   *  or they are the owner. An ownership offer that waits for them goes. */
+  setMemberLimits(projectId: string, userId: string, limits: Limits): Promise<boolean>
+  setPendingLimits(projectId: string, invitationId: string, limits: Limits): Promise<boolean>
   /** `false` when there is no such member, or they are the owner. */
   setMemberRole(projectId: string, userId: string, role: GrantableRole): Promise<boolean>
   removeMember(projectId: string, userId: string): Promise<boolean>
   setPendingRole(projectId: string, invitationId: string, role: GrantableRole): Promise<boolean>
   removePending(projectId: string, invitationId: string): Promise<boolean>
   setGeneralAccess(projectId: string, access: GeneralAccess): Promise<void>
-  memberRoles(projectId: string): Promise<Record<string, ProjectRole>>
+  /** Who may be in the project now, for its object, with the list's number: read in one transaction, so
+   *  that of two lists the higher number is the later one. `null`: there is no such project. */
+  accessTold(projectId: string, at: number): Promise<{ number: number; generalAccess: GeneralAccess; members: Record<string, Place>; requestsWaiting: number } | null>
   requestAccess(projectId: string, userId: string, at: number, note: string): Promise<void>
-  pendingRequests(projectId: string): Promise<WaitingRequest[]>
+  pendingRequests(projectId: string, at: number): Promise<WaitingRequest[]>
   /** `false` when there is no request waiting from this person. */
   resolveRequest(projectId: string, userId: string, state: 'granted' | 'declined'): Promise<boolean>
   touch(projectId: string, at: number): Promise<void>
@@ -588,7 +736,7 @@ export interface ProjectCounts {
   firstSharedAt: number | null
 }
 
-interface ListingRow {
+interface ListingRow extends LimitsRow {
   id: string
   name: string
   owner_id: string
@@ -642,32 +790,33 @@ export function shownName(name: string, email: string): string {
   return name.trim() === '' ? email : name
 }
 
-function rowToListing(row: ListingRow): ProjectListing {
-  const access = rowToAccess({ general_access: row.general_access, member_role: row.member_role })
-  // A member always has a role, so the stronger of their two routes in is never null.
-  const role = access.memberRole!
+/** A person's project as their list has it, or `null` once their day has passed with the link closed. */
+function rowToListing(row: ListingRow, now: number): ProjectListing | null {
+  const access = accessNow(rowToAccess(row), now)
+  if (!access) return null
   return {
     id: row.id,
     name: row.name,
-    role: effectiveRole(role, access.generalAccess)!,
+    role: access.role,
     ownerId: row.owner_id,
     ownerName: shownName(row.owner_name, row.owner_email),
     updatedAt: row.updated_at,
     sharedAt: row.shared_at,
     trashedAt: row.trashed_at ?? null,
-    members: Number(row.members),
+    // Somebody with some pages is told of its owner and themselves, and of nobody else (C9-12).
+    members: access.only === null ? Number(row.members) : 2,
     type: row.project_type ?? null,
+    ...(access.until !== null && row.until_day !== null && { untilDay: row.until_day }),
   }
 }
 
 function rowToSummary(row: SummaryRow): ProjectSummary {
-  if (!isGeneralAccess(row.general_access)) throw new Error(`Unknown general access value: ${row.general_access}`)
   return {
     id: row.id,
     name: row.name,
     ownerId: row.owner_id,
     ownerName: shownName(row.owner_name, row.owner_email),
-    generalAccess: row.general_access,
+    generalAccess: accessOf(row.general_access),
     updatedAt: row.updated_at,
     trashedAt: row.trashed_at ?? null,
   }
@@ -690,13 +839,13 @@ export class D1SharingStore implements SharingStore {
     this.access = new D1ProjectStore(db)
   }
 
-  accessFor(projectId: string, userId: string): Promise<ProjectAccessRow | null> {
+  accessFor(projectId: string, userId: string): Promise<AccessRow | null> {
     return this.access.accessFor(projectId, userId)
   }
 
-  async projectsFor(userId: string): Promise<ProjectListing[]> {
+  async projectsFor(userId: string, now: number): Promise<ProjectListing[]> {
     const rows = await this.db.prepare(PROJECTS_SQL.projectsFor).bind(userId).all<ListingRow>()
-    return rows.results.map(rowToListing)
+    return rows.results.map((row) => rowToListing(row, now)).filter((listing) => listing !== null)
   }
 
   async project(projectId: string): Promise<ProjectSummary | null> {
@@ -705,13 +854,13 @@ export class D1SharingStore implements SharingStore {
   }
 
   async people(projectId: string): Promise<ProjectPersonRow[]> {
-    const rows = await this.db.prepare(PROJECTS_SQL.peopleOf).bind(projectId).all<{ user_id: string; name: string; email: string; role: string }>()
-    return rows.results.map((row) => ({ userId: row.user_id, name: row.name, email: row.email, role: roleOf(row.role) }))
+    const rows = await this.db.prepare(PROJECTS_SQL.peopleOf).bind(projectId).all<LimitsRow & { user_id: string; name: string; email: string; role: string }>()
+    return rows.results.map((row) => ({ userId: row.user_id, name: row.name, email: row.email, role: roleOf(row.role), limits: rowToLimits(row) }))
   }
 
   async pending(projectId: string): Promise<PendingRow[]> {
-    const rows = await this.db.prepare(PROJECTS_SQL.pendingOf).bind(projectId).all<{ id: string; email: string; role: string }>()
-    return rows.results.map((row) => ({ id: row.id, email: row.email, role: grantableOf(row.role) }))
+    const rows = await this.db.prepare(PROJECTS_SQL.pendingOf).bind(projectId).all<LimitsRow & { id: string; email: string; role: string }>()
+    return rows.results.map((row) => ({ id: row.id, email: row.email, role: grantableOf(row.role), limits: rowToLimits(row) }))
   }
 
   async person(userId: string): Promise<PersonRow | null> {
@@ -728,61 +877,117 @@ export class D1SharingStore implements SharingStore {
     return row ? roleOf(row.role) : null
   }
 
-  async addMember(projectId: string, userId: string, role: GrantableRole, at: number): Promise<boolean> {
-    const result = await this.db.prepare(PROJECTS_SQL.addMember).bind(projectId, userId, role, at).run()
-    return result.meta.changes > 0
+  async addMember(projectId: string, userId: string, role: GrantableRole, at: number, limits: Limits = NO_LIMITS): Promise<boolean> {
+    const added = isLimited(limits)
+      ? this.db.prepare(PROJECTS_SQL.addLimitedMember).bind(projectId, userId, role, at, ...limitValues(limits))
+      : this.db.prepare(PROJECTS_SQL.addMember).bind(projectId, userId, role, at)
+    return (await added.run()).meta.changes > 0
   }
 
-  async putPending(invitation: { id: string; projectId: string; email: string; role: GrantableRole; invitedBy: string; at: number }): Promise<void> {
-    const updated = await this.db
-      .prepare(PROJECTS_SQL.updatePendingByEmail)
-      .bind(invitation.role, invitation.invitedBy, invitation.projectId, invitation.email)
-      .run()
-    if (updated.meta.changes > 0) return
-    await this.db
-      .prepare(PROJECTS_SQL.insertPending)
-      .bind(invitation.id, invitation.projectId, invitation.email, invitation.role, invitation.invitedBy, invitation.id, invitation.at, PENDING_STANDS_UNTIL)
-      .run()
+  async setMemberLimits(projectId: string, userId: string, limits: Limits): Promise<boolean> {
+    const one = (sql: string, ...values: (string | number | null)[]) => this.db.prepare(sql).bind(projectId, userId, ...values)
+    if (!isLimited(limits)) {
+      // Nothing to take off is no failure: they are a member as they were.
+      await this.db.batch([one(PROJECTS_SQL.unlimitMember), one(PROJECTS_SQL.keepOpened), one(PROJECTS_SQL.removeLimitedMember)])
+      return (await this.memberRole(projectId, userId)) !== null
+    }
+    const values = limitValues(limits)
+    const results = await this.db.batch([
+      one(PROJECTS_SQL.limitMember, ...values),
+      one(PROJECTS_SQL.setMemberLimits, ...values),
+      one(PROJECTS_SQL.keepOpenedLimited),
+      one(PROJECTS_SQL.dropLimitedFromMembers),
+      one(PROJECTS_SQL.deleteTransferTo),
+    ])
+    return (results[1]?.meta.changes ?? 0) > 0
+  }
+
+  async setPendingLimits(projectId: string, invitationId: string, limits: Limits): Promise<boolean> {
+    const one = (sql: string, ...values: (string | number | null)[]) => this.db.prepare(sql).bind(invitationId, projectId, ...values)
+    if (!isLimited(limits)) {
+      await this.db.batch([one(PROJECTS_SQL.unlimitPending), one(PROJECTS_SQL.removeLimitedPending)])
+      return (await this.pending(projectId)).some((row) => row.id === invitationId)
+    }
+    const values = limitValues(limits)
+    const results = await this.db.batch([one(PROJECTS_SQL.limitPending, ...values), one(PROJECTS_SQL.setPendingLimits, ...values), one(PROJECTS_SQL.removePending)])
+    return (results[1]?.meta.changes ?? 0) > 0
+  }
+
+  async putPending(invitation: { id: string; projectId: string; email: string; role: GrantableRole; invitedBy: string; at: number; limits?: Limits }): Promise<void> {
+    const { projectId, email, limits = NO_LIMITS } = invitation
+    if (isLimited(limits)) {
+      await this.db.batch([
+        this.db.prepare(PROJECTS_SQL.removePendingByEmail).bind(projectId, email),
+        this.db.prepare(PROJECTS_SQL.removeLimitedPendingByEmail).bind(projectId, email),
+        this.db.prepare(PROJECTS_SQL.insertLimitedPending).bind(invitation.id, projectId, email, invitation.role, invitation.invitedBy, invitation.at, ...limitValues(limits)),
+      ])
+      return
+    }
+    await this.db.batch([
+      this.db.prepare(PROJECTS_SQL.removeLimitedPendingByEmail).bind(projectId, email),
+      this.db.prepare(PROJECTS_SQL.updatePendingByEmail).bind(invitation.role, invitation.invitedBy, projectId, email),
+      this.db.prepare(PROJECTS_SQL.insertPending).bind(invitation.id, projectId, email, invitation.role, invitation.invitedBy, invitation.at, PENDING_STANDS_UNTIL),
+    ])
   }
 
   async setMemberRole(projectId: string, userId: string, role: GrantableRole): Promise<boolean> {
-    return (await this.db.prepare(PROJECTS_SQL.setMemberRole).bind(role, projectId, userId).run()).meta.changes > 0
+    return this.eitherChanged([this.db.prepare(PROJECTS_SQL.setMemberRole).bind(role, projectId, userId), this.db.prepare(PROJECTS_SQL.setLimitedMemberRole).bind(role, projectId, userId)])
+  }
+
+  /** The same change of a person in the one table and in the other: they are in one of them. */
+  private async eitherChanged(statements: ReturnType<D1Database['prepare']>[]): Promise<boolean> {
+    return (await this.db.batch(statements)).some((result) => result.meta.changes > 0)
   }
 
   async removeMember(projectId: string, userId: string): Promise<boolean> {
     // One batch: a transfer waiting for the person goes with their membership (S-8).
-    const [removed] = await this.db.batch([
+    const [removed, limited] = await this.db.batch([
       this.db.prepare(PROJECTS_SQL.removeMember).bind(projectId, userId),
+      this.db.prepare(PROJECTS_SQL.removeLimitedMember).bind(projectId, userId),
       this.db.prepare(PROJECTS_SQL.deleteTransferTo).bind(projectId, userId),
     ])
-    return (removed?.meta.changes ?? 0) > 0
+    return (removed?.meta.changes ?? 0) + (limited?.meta.changes ?? 0) > 0
   }
 
   async setPendingRole(projectId: string, invitationId: string, role: GrantableRole): Promise<boolean> {
-    return (await this.db.prepare(PROJECTS_SQL.setPendingRole).bind(role, invitationId, projectId).run()).meta.changes > 0
+    return this.eitherChanged([this.db.prepare(PROJECTS_SQL.setPendingRole).bind(role, invitationId, projectId), this.db.prepare(PROJECTS_SQL.setLimitedPendingRole).bind(role, invitationId, projectId)])
   }
 
   async removePending(projectId: string, invitationId: string): Promise<boolean> {
-    return (await this.db.prepare(PROJECTS_SQL.removePending).bind(invitationId, projectId).run()).meta.changes > 0
+    return this.eitherChanged([this.db.prepare(PROJECTS_SQL.removePending).bind(invitationId, projectId), this.db.prepare(PROJECTS_SQL.removeLimitedPending).bind(invitationId, projectId)])
   }
 
   async setGeneralAccess(projectId: string, access: GeneralAccess): Promise<void> {
     await this.db.prepare(PROJECTS_SQL.setGeneralAccess).bind(access, projectId).run()
   }
 
-  async memberRoles(projectId: string): Promise<Record<string, ProjectRole>> {
-    const rows = await this.db.prepare(PROJECTS_SQL.memberRoles).bind(projectId).all<{ user_id: string; role: string }>()
-    return Object.fromEntries(rows.results.map((row) => [row.user_id, roleOf(row.role)]))
+  async accessTold(projectId: string, at: number) {
+    const [project, rows, requests] = await this.db.batch<unknown>([
+      this.db.prepare(PROJECTS_SQL.nextAccessNumber).bind(at, projectId),
+      this.db.prepare(PROJECTS_SQL.memberAccess).bind(projectId),
+      this.db.prepare(PROJECTS_SQL.pendingRequests).bind(projectId, at),
+    ])
+    const told = project?.results[0] as { access_number: number; general_access: string } | undefined
+    if (!told) return null
+    // Were somebody in both tables, the limits would stand: they are read last.
+    const members = Object.fromEntries(
+      (rows!.results as (LimitsRow & { user_id: string; role: string })[]).map((row): [string, Place] => {
+        const { only, until } = rowToLimits(row)
+        const role = roleOf(row.role)
+        return [row.user_id, row.limited ? { role, only, until } : role]
+      }),
+    )
+    return { number: told.access_number, generalAccess: accessOf(told.general_access), members, requestsWaiting: requests!.results.length }
   }
 
   async requestAccess(projectId: string, userId: string, at: number, note: string): Promise<void> {
     await this.db.prepare(PROJECTS_SQL.requestAccess).bind(projectId, userId, at, note).run()
   }
 
-  async pendingRequests(projectId: string): Promise<WaitingRequest[]> {
+  async pendingRequests(projectId: string, at: number): Promise<WaitingRequest[]> {
     const rows = await this.db
       .prepare(PROJECTS_SQL.pendingRequests)
-      .bind(projectId)
+      .bind(projectId, at)
       .all<{ user_id: string; name: string; email: string; created_at: number; note: string }>()
     return rows.results.map((row) => ({ userId: row.user_id, name: row.name, email: row.email, createdAt: row.created_at, note: row.note }))
   }
@@ -818,7 +1023,7 @@ export class D1SharingStore implements SharingStore {
   async acceptTransfer(projectId: string, toUserId: string): Promise<boolean> {
     // D1 runs a batch as one transaction; each statement lands only while the one before it did.
     const results = await this.db.batch([
-      this.db.prepare(PROJECTS_SQL.acceptOldOwner).bind(projectId, projectId, toUserId),
+      this.db.prepare(PROJECTS_SQL.acceptOldOwner).bind(projectId, toUserId),
       this.db.prepare(PROJECTS_SQL.acceptNewOwner).bind(projectId, toUserId, projectId, toUserId, projectId),
       this.db.prepare(PROJECTS_SQL.acceptProjectOwner).bind(toUserId, projectId, projectId, toUserId),
       this.db.prepare(PROJECTS_SQL.deleteTransferTo).bind(projectId, toUserId),
@@ -829,7 +1034,9 @@ export class D1SharingStore implements SharingStore {
   async endSharing(projectId: string): Promise<void> {
     await this.db.batch([
       this.db.prepare(PROJECTS_SQL.removeAllButOwner).bind(projectId),
+      this.db.prepare(PROJECTS_SQL.removeAllLimited).bind(projectId),
       this.db.prepare(PROJECTS_SQL.deleteInvitations).bind(projectId),
+      this.db.prepare(PROJECTS_SQL.deleteLimitedInvitations).bind(projectId),
       this.db.prepare(PROJECTS_SQL.deleteRequests).bind(projectId),
       this.db.prepare(PROJECTS_SQL.deleteTransfer).bind(projectId),
       this.db.prepare(PROJECTS_SQL.setGeneralAccess).bind('off', projectId),
@@ -962,7 +1169,8 @@ export class D1NoticeStore implements NoticeDirectory, NoticeChoiceStore, CatchU
   }
 
   async markOpened(projectId: string, userId: string, pages: readonly string[], at: number): Promise<void> {
-    await this.db.batch(pages.map((page) => this.db.prepare(PROJECTS_SQL.markOpened).bind(page, at, projectId, userId, PAGES_REMEMBERED)))
+    // Whichever of the two tables they are in takes it.
+    await this.db.batch(pages.flatMap((page) => [PROJECTS_SQL.markOpened, PROJECTS_SQL.markOpenedLimited].map((sql) => this.db.prepare(sql).bind(page, at, projectId, userId, PAGES_REMEMBERED))))
   }
 
   async setNoticeSetting(userId: string, setting: NoticeSetting, at: number): Promise<void> {

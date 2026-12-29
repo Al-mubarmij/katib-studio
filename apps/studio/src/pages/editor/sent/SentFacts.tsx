@@ -16,10 +16,10 @@ import { autoDir, Bidi } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { ChoiceRow, FactRow, PhoneField } from '@/shared/phone/controls'
 import { ListRow } from '@/shared/phone/rows'
-import { useWrites } from '@/shared/projectLimit'
+import { useProjectWrites, useWrites } from '@/shared/projectLimit'
 import { DayField, HourField, PickerRow } from '../calendar/DayField'
 import type { TypeRowProps } from '../typeParts'
-import { Row } from '../typeViews/facts'
+import { ProjectsOwn, Row } from '../typeViews/facts'
 import { charactersOf, messagesOf, readMessage } from './message'
 import './sentFacts.css'
 
@@ -42,7 +42,8 @@ function useSent(document: StudioDocument, as: 'email' | 'sms') {
 
 function TextPage({ which, as }: { which: keyof typeof LABELS; as: 'email' | 'sms' }) {
   const { activeDocument } = useStudio()
-  return activeDocument ? <TextField document={activeDocument} which={which} as={as} /> : null
+  const field = activeDocument && <TextField document={activeDocument} which={which} as={as} />
+  return which === 'from' ? <ProjectsOwn>{field}</ProjectsOwn> : field
 }
 function TextField({ document, which, as }: { document: StudioDocument; which: keyof typeof LABELS; as: 'email' | 'sms' }) {
   const { value, keep } = useSent(document, as)[which]
@@ -55,6 +56,7 @@ function TextField({ document, which, as }: { document: StudioDocument; which: k
 
 export function SentRows({ document, format, push }: TypeRowProps) {
   const edits = useWrites()
+  const ours = useProjectWrites()
   const id = useId()
   const as = format.sentAs!
   const { words, day, hour, ...typed } = useSent(document, as)
@@ -85,7 +87,7 @@ export function SentRows({ document, format, push }: TypeRowProps) {
       </Row>
       {texts.map((which) => (
         <Row key={which} label={LABELS[which]} htmlFor={`${id}-${which}`}>
-          <input id={`${id}-${which}`} type="text" className="w-value ed-insp-number cal-field" autoComplete="off" {...autoDir(typed[which].value)} value={typed[which].value} {...edits.type((event) => typed[which].keep(event.target.value))} />
+          <input id={`${id}-${which}`} type="text" className="w-value ed-insp-number cal-field" autoComplete="off" {...autoDir(typed[which].value)} value={typed[which].value} {...(which === 'from' ? ours : edits).type((event) => typed[which].keep(event.target.value))} />
         </Row>
       ))}
     </>
@@ -101,13 +103,13 @@ const STANDS: readonly { key: keyof FieldWords; label: string }[] = [
 
 export function FieldsCard({ document, push }: TypeRowProps) {
   const { activeProject, changeProject } = useStudio()
-  const edits = useWrites()
+  const edits = useProjectWrites()
   const id = useId()
   const fields = fieldsIn(document.sections.map(({ body }) => body).join('\n'))
   if (fields.length === 0) return null
   const keep = (field: string, key: keyof FieldWords, text: string) => changeProject((project) => withFieldWords(project, field, key, text), `sent:field:${field}:${key}`)
   if (push)
-    return fields.map((field) => (
+    return <ProjectsOwn>{fields.map((field) => (
       <section key={field} className="phone-group phone-properties__note sent-fields">
         <h2 className="phone-group__heading sent-field">
           <Bidi>{field}</Bidi>
@@ -116,7 +118,7 @@ export function FieldsCard({ document, push }: TypeRowProps) {
           <PhoneField key={key} label={label} value={fieldWordsOf(activeProject, field)[key] ?? ''} onChange={(text) => keep(field, key, text)} />
         ))}
       </section>
-    ))
+    ))}</ProjectsOwn>
   return (
     <section className="ed-insp-card" aria-label="Fields">
       <h3 className="w-card-title ed-insp-card-title">Fields</h3>

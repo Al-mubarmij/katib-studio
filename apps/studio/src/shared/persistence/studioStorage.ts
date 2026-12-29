@@ -57,11 +57,13 @@ import {
   type DocumentRepository,
   type DocumentVersion,
   type KtbBundle,
+  type DocumentSummary,
   type Project,
   type ProjectRepository,
   type SavedLine,
   type StudioDocument,
 } from '@katib/core'
+import type { ProjectType } from '@katib/packs'
 import { createRepository } from './index'
 import { createBrowserSharedCopies, createMemorySharedCopies, type DevicePerson, type SharedCopies, type SharedCopyListing } from './sharedCopiesStore'
 import { storeChanges, type LocalStore, type StoreChanges } from './storeChanges'
@@ -207,6 +209,12 @@ export interface DeletedDocument {
   document: StudioDocument
 }
 
+/** For somebody with some of a project's pages (`refusals.ts`): why a command, or with none named anything
+ *  of the project's own, is not theirs, or null (of a material: that one); and its type as they have it. */
+export interface PagesLimit {
+  (command?: string, materialId?: string): string | null
+  type(whole: ProjectType, project: Project | null, documents: readonly DocumentSummary[]): ProjectType
+}
 /** A change the server would not take, of the kinds a person can cause (S-6b): their role
  *  does not allow it, it changes a comment someone else wrote (a commenter's), the section it
  *  moves is gone, it is too large to keep, or it would take a document out of its shared
@@ -253,14 +261,16 @@ export type LiveChange =
   | { kind: 'requests'; sharedId: string; waiting: number }
   /** Offline work is on the server: this person's, or somebody else's whose changes took out
    *  words this person had written since (C9-1). `notice` says it, with Review where there is
-   *  something to review: its words come with the shared projects' own code (`offlineNotice.ts`). */
+   *  something to review: its words come with the shared projects' own code (`offlineNotice.ts`).
+   *  The same carries what else that code has to tell (C9-12). */
   | { kind: 'synced'; conflicts: boolean; review: OfflineReview | null; notice: (review: (() => void) | null) => OfflineNotice }
-  /** `documentId`: a new document the server did not add, gone from the project again (G-2). */
-  | { kind: 'refused'; reason: LiveRefusal; role: ProjectRole | null; documentId?: string }
+  /** `text`: what is said of it, if anything (`refusals.ts`). `documentId`: a new document the server did not add, gone from the project again (G-2). */
+  | { kind: 'refused'; reason: LiveRefusal; text: string | null; documentId?: string }
   /** The server ended this person's access (S-8): they were removed, or the owner deleted it
    *  forever. The project is closed here and this device's copy of it is gone (S-12: removal
-   *  only ends access); the provider shows "You need access" (`access-ended.md`). */
-  | { kind: 'ended'; sharedId: string; projectId: string; title: string }
+   *  only ends access); the provider shows "You need access" (`access-ended.md`). `opening`: their last day passed
+   *  while the studio was closed, and it is being opened now (C9-12). */
+  | { kind: 'ended'; sharedId: string; projectId: string; title: string; opening?: true }
   /** A project reached the person's list on the server from here (ACCT-2): the library reads
    *  the list again. */
   | { kind: 'listed' }
@@ -299,10 +309,10 @@ export interface LivePerson {
   readonly away: boolean
 }
 
-/** How opening a shared project went. `documentId` is the one to land on. */
+/** How opening a shared project went. `documentId` is the one to land on; `ended` is told already. */
 export type LiveOpenOutcome =
   | { ok: true; projectId: string; documentId: string | null }
-  | { ok: false; reason: 'failed' }
+  | { ok: false; reason: 'failed' | 'ended' }
 
 /**
  * A project's move to the account (ACCT-2; `live.moveToAccount`): its id there, or why it is not
@@ -540,6 +550,8 @@ export interface StudioStorage {
     keepOnly: (sharedId: string | null) => void
     /** This person's role in the shared project a document is in; `null` for the writer's own. */
     role: (documentId: string) => ProjectRole | null
+    /** They have some of that project's pages, and not all of it (C9-12). */
+    pagesLimit: (documentId: string) => PagesLimit | null
     /** The signed-in person, in the shared project a document is in: a comment's author. */
     me: (documentId: string) => CommentAuthor | null
     /** Everyone else in the shared project a document is in, one each, in the order they came. */
@@ -554,8 +566,9 @@ export interface StudioStorage {
      *  and what the server says of it afterwards is not news. */
     release: (sharedId: string) => void
     /** Leaving it, or its owner deleting it forever (S-12): this studio lets the project go,
-     *  and this device's copy of it (`sharedCopies`, this person's) goes with it. */
-    forget: (sharedId: string, userId: string) => Promise<void>
+     *  and this device's copy of it (`sharedCopies`, this person's) goes with it. `keep`: it was
+     *  not their own act, so what they wrote and had not sent goes to their Notebook first. */
+    forget: (sharedId: string, userId: string, keep?: boolean) => Promise<void>
     /**
      * The person signed out here (ADR 0248 point 8, ACCT-4;
      * `signing-out-where-the-account-keeps-a-copy.md`): every project of theirs open here closes
@@ -598,10 +611,10 @@ export interface StudioStorage {
      *  its saving states and its changes reach the page again. */
     handOver: (sharedId: string) => void
     /** Every document of this person's shared projects as this device's copies hold them (and as
-     *  the server has them, for one open here), each with its project's id on the server: the
+     *  the server has them, for one open here), each with its project and its id on the server: the
      *  library's search finds the writing of a shared project, which then opens through the server
      *  (S-6b's search, S-12's one project). */
-    copiedDocuments: (userId: string) => Promise<{ sharedId: string; document: StudioDocument }[]>
+    copiedDocuments: (userId: string) => Promise<{ sharedId: string; project: Project; document: StudioDocument }[]>
     /**
      * The documents deleted from inside a shared project (S-12,
      * `restoring-a-deleted-page-inside-a-shared-item.md`): out of the project for everyone, and
@@ -664,6 +677,7 @@ export function noSharedProjects(signedIn: () => CommentAuthor | null = () => nu
     withoutAccount: () => false,
     keepOnly: () => {},
     role: () => null,
+    pagesLimit: () => null,
     me: () => signedIn(),
     people: () => [],
     goTo: () => null,
@@ -1355,7 +1369,7 @@ export function createMemoryStorage(): StudioStorage {
     materialFiles: materialFilesOnDemand(false),
     recordings: recordingsOnDemand(viewState, false, changes),
     sharedCopies: here.copies,
-    live: noSharedProjects(here.me),
+    live: { ...noSharedProjects(here.me), forget: (sharedId, userId) => here.copies.remove(userId, sharedId) },
   })
 }
 

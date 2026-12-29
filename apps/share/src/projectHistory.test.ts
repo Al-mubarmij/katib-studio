@@ -69,7 +69,7 @@ describe.skipIf(!DatabaseSync)('a shared document\'s version history', () => {
     await harness.drop(ben)
     await harness.historyDue() // two minutes after the last change: the history is written
 
-    const d1 = harness.core.listHistory('d1', null, 50)
+    const d1 = harness.core.listHistory('d1', null, 50, null)!
     expect(d1.versions.map((version) => version.editors)).toEqual([['ana', 'ben'], ['owner']])
     expect(d1.versions[0]!.at).toBe(harness.now)
     expect(d1.versions[0]!.id).toBeGreaterThan(d1.versions[1]!.id)
@@ -77,13 +77,13 @@ describe.skipIf(!DatabaseSync)('a shared document\'s version history', () => {
     expect(d1.next).toBeNull()
     expect(d1.colors).toEqual({ owner: 0, ana: 1, ben: 2 })
     // The other document did not change: it has only the version it was shared as.
-    expect(harness.core.listHistory('d2', null, 50).versions.map((version) => version.editors)).toEqual([['owner']])
+    expect(harness.core.listHistory('d2', null, 50, null)!.versions.map((version) => version.editors)).toEqual([['owner']])
 
     // A page at a time.
-    const first = harness.core.listHistory('d1', null, 1)
+    const first = harness.core.listHistory('d1', null, 1, null)!
     expect(first.versions).toHaveLength(1)
     expect(first.next).toBe(first.versions[0]!.id)
-    const second = harness.core.listHistory('d1', first.next, 1)
+    const second = harness.core.listHistory('d1', first.next, 1, null)!
     expect(second.versions.map((version) => version.editors)).toEqual([['owner']])
     expect(second.named).toBeNull()
     expect(second.next).toBeNull()
@@ -97,8 +97,8 @@ describe.skipIf(!DatabaseSync)('a shared document\'s version history', () => {
     await harness.settle()
     await harness.drop(ana)
     await harness.historyDue()
-    expect(harness.core.listHistory('d1', null, 50).versions).toHaveLength(1)
-    expect(harness.core.listHistory('d2', null, 50).versions).toHaveLength(1)
+    expect(harness.core.listHistory('d1', null, 50, null)!.versions).toHaveLength(1)
+    expect(harness.core.listHistory('d2', null, 50, null)!.versions).toHaveLength(1)
   })
 
   it('fetches one version as it was: its manuscript, its records, the one before, and whose each step is', async () => {
@@ -111,13 +111,13 @@ describe.skipIf(!DatabaseSync)('a shared document\'s version history', () => {
     ben.client.moveSection('d1', 's2', 's1')
     await harness.settle()
     await harness.historyDue()
-    const [latest, first] = harness.core.listHistory('d1', null, 50).versions
+    const [latest, first] = harness.core.listHistory('d1', null, 50, null)!.versions
     // Later changes do not reach back into it.
     type(ana, 'd1', 's1', 'z')
     await harness.settle()
     await harness.historyDue()
 
-    const reading = (await harness.core.historyVersion('d1', latest!.id))!
+    const reading = (await harness.core.historyVersion('d1', latest!.id, null))!
     expect(text(reading.doc, 's1')).toBe('Onea')
     expect(text(reading.doc, 's2')).toBe('Twob')
     expect(Object.keys(reading.records.comments ?? {})).toEqual(['d1:c0'])
@@ -132,10 +132,10 @@ describe.skipIf(!DatabaseSync)('a shared document\'s version history', () => {
     expect(doc.toJSON()).toEqual(reading.doc)
     expect(reading.colors).toEqual({ ana: 1, ben: 2 })
 
-    const oldest = (await harness.core.historyVersion('d1', first!.id))!
+    const oldest = (await harness.core.historyVersion('d1', first!.id, null))!
     expect(oldest.previous).toBeNull()
     expect(oldest.steps).toBeNull()
-    expect(await harness.core.historyVersion('d1', 9999)).toBeNull()
+    expect(await harness.core.historyVersion('d1', 9999, null)).toBeNull()
   })
 
   it('says it no longer knows whose the steps are once the step log has let them go', async () => {
@@ -144,9 +144,9 @@ describe.skipIf(!DatabaseSync)('a shared document\'s version history', () => {
     type(ana, 'd1', 's1', 'a')
     await harness.settle()
     await harness.historyDue()
-    const [latest] = harness.core.listHistory('d1', null, 50).versions
+    const [latest] = harness.core.listHistory('d1', null, 50, null)!.versions
     harness.sql.exec('DELETE FROM step_batch')
-    const reading = (await harness.core.historyVersion('d1', latest!.id))!
+    const reading = (await harness.core.historyVersion('d1', latest!.id, null))!
     expect(text(reading.doc, 's1')).toBe('Onea')
     expect(reading.previous).not.toBeNull()
     expect(reading.steps).toBeNull()
@@ -154,21 +154,21 @@ describe.skipIf(!DatabaseSync)('a shared document\'s version history', () => {
 
   it('names a version, renames it, and takes the name away', async () => {
     const harness = await setup()
-    const [version] = harness.core.listHistory('d1', null, 50).versions
-    expect(harness.core.nameVersion('d1', version!.id, 'As shared')).toBe(true)
-    expect(harness.core.listHistory('d1', null, 50).named).toEqual([{ ...version, name: 'As shared' }])
-    expect(harness.core.nameVersion('d1', version!.id, 'First draft')).toBe(true)
-    expect(harness.core.listHistory('d1', null, 50).versions[0]!.name).toBe('First draft')
-    expect(harness.core.nameVersion('d1', version!.id, null)).toBe(true)
-    expect(harness.core.listHistory('d1', null, 50).named).toEqual([])
-    expect(harness.core.nameVersion('d1', 9999, 'Nothing')).toBe(false)
+    const [version] = harness.core.listHistory('d1', null, 50, null)!.versions
+    expect(harness.core.nameVersion('d1', version!.id, 'As shared', null)).toBe(true)
+    expect(harness.core.listHistory('d1', null, 50, null)!.named).toEqual([{ ...version, name: 'As shared' }])
+    expect(harness.core.nameVersion('d1', version!.id, 'First draft', null)).toBe(true)
+    expect(harness.core.listHistory('d1', null, 50, null)!.versions[0]!.name).toBe('First draft')
+    expect(harness.core.nameVersion('d1', version!.id, null, null)).toBe(true)
+    expect(harness.core.listHistory('d1', null, 50, null)!.named).toEqual([])
+    expect(harness.core.nameVersion('d1', 9999, 'Nothing', null)).toBe(false)
     // A version is one document's: another document has no version at that change.
     const ana = await join(harness, 'ana', 'editor')
     type(ana, 'd1', 's1', 'a')
     await harness.settle()
     await harness.historyDue()
-    const [typed] = harness.core.listHistory('d1', null, 50).versions
-    expect(harness.core.nameVersion('d2', typed!.id, 'Not this document\'s')).toBe(false)
+    const [typed] = harness.core.listHistory('d1', null, 50, null)!.versions
+    expect(harness.core.nameVersion('d2', typed!.id, 'Not this document\'s', null)).toBe(false)
   })
 
   // "Name current version" (S-14; `version-history-in-a-document.md` row 4): the document as it
@@ -178,17 +178,17 @@ describe.skipIf(!DatabaseSync)('a shared document\'s version history', () => {
     const ana = await join(harness, 'ana', 'editor')
     type(ana, 'd1', 's1', 'a')
     await harness.settle()
-    expect(harness.core.listHistory('d1', null, 50).versions).toHaveLength(1)
-    const id = await harness.core.keepCurrentVersion('d1', 'Second pass')
-    const listing = harness.core.listHistory('d1', null, 50)
+    expect(harness.core.listHistory('d1', null, 50, null)!.versions).toHaveLength(1)
+    const id = await harness.core.keepCurrentVersion('d1', 'Second pass', null)
+    const listing = harness.core.listHistory('d1', null, 50, null)!
     expect(listing.versions).toHaveLength(2)
     expect(listing.versions[0]).toMatchObject({ id, name: 'Second pass', editors: ['ana'] })
-    expect(text((await harness.core.historyVersion('d1', id!))!.doc, 's1')).toBe('Onea')
+    expect(text((await harness.core.historyVersion('d1', id!, null))!.doc, 's1')).toBe('Onea')
     // Nothing changed since: the same version, named again; no name keeps the one it has.
-    expect(await harness.core.keepCurrentVersion('d1', 'Second draft')).toBe(id)
-    expect(await harness.core.keepCurrentVersion('d1', null)).toBe(id)
-    expect(harness.core.listHistory('d1', null, 50).versions[0]).toMatchObject({ id, name: 'Second draft' })
-    expect(await harness.core.keepCurrentVersion('no-such-document', 'x')).toBeNull()
+    expect(await harness.core.keepCurrentVersion('d1', 'Second draft', null)).toBe(id)
+    expect(await harness.core.keepCurrentVersion('d1', null, null)).toBe(id)
+    expect(harness.core.listHistory('d1', null, 50, null)!.versions[0]).toMatchObject({ id, name: 'Second draft' })
+    expect(await harness.core.keepCurrentVersion('no-such-document', 'x', null)).toBeNull()
   })
 
   // One colour per person (S-14, the audit's finding 12): the colour of their caret is the
@@ -206,7 +206,7 @@ describe.skipIf(!DatabaseSync)('a shared document\'s version history', () => {
     await harness.historyDue()
     const carets = new Map(ana.client.people().map((person) => [person.userId, person.color]))
     expect(Object.fromEntries(carets)).toEqual({ ana: 1, ben: 2, cy: 3 })
-    const { colors } = harness.core.listHistory('d1', null, 50)
+    const { colors } = harness.core.listHistory('d1', null, 50, null)!
     expect(colors).toEqual({ owner: 0, ben: 2, cy: 3 })
     // The same after the object is thrown away and Cy comes back.
     harness.rebuildCore()
@@ -220,7 +220,7 @@ describe.skipIf(!DatabaseSync)('a shared document\'s version history', () => {
     const harness = await setup()
     const ana = await join(harness, 'ana', 'editor')
     const ben = await join(harness, 'ben', 'owner')
-    const [shared] = harness.core.listHistory('d1', null, 50).versions
+    const [shared] = harness.core.listHistory('d1', null, 50, null)!.versions
     type(ana, 'd1', 's1', 'a')
     await harness.settle()
     ben.client.changeRecords([{ op: 'delete', collection: 'comments', id: 'd1:c0' }])
@@ -232,11 +232,11 @@ describe.skipIf(!DatabaseSync)('a shared document\'s version history', () => {
     await harness.settle()
     harness.now += 60_000
 
-    const outcome = await harness.core.restoreVersion('d1', shared!.id, { userId: 'ben', role: 'owner' }, 'Restored from 10:00')
+    const outcome = await harness.core.restoreVersion('d1', shared!.id, { userId: 'ben', role: 'owner', only: null, until: null }, 'Restored from 10:00')
     expect(outcome.ok).toBe(true)
     await harness.settle()
 
-    const versions = harness.core.listHistory('d1', null, 50)
+    const versions = harness.core.listHistory('d1', null, 50, null)!
     expect(versions.versions.map((version) => [version.name, version.editors])).toEqual([
       ['Restored from 10:00', ['ben']],
       [null, ['ana']], // the page as it was when Ben pressed Restore
@@ -257,9 +257,9 @@ describe.skipIf(!DatabaseSync)('a shared document\'s version history', () => {
       expect(pipe.client.recordIds('comments')).toEqual(Object.keys(comments))
     }
     // Every version before it is there to go back to, as it was.
-    const kept = (await harness.core.historyVersion('d1', versions.versions[1]!.id))!
+    const kept = (await harness.core.historyVersion('d1', versions.versions[1]!.id, null))!
     expect(text(kept.doc, 's1')).toBe('Oneaz')
-    const restored = (await harness.core.historyVersion('d1', versions.versions[0]!.id))!
+    const restored = (await harness.core.historyVersion('d1', versions.versions[0]!.id, null))!
     expect(restored.steps?.authors.every((author) => author === 'ben')).toBe(true)
   })
 
@@ -269,13 +269,13 @@ describe.skipIf(!DatabaseSync)('a shared document\'s version history', () => {
     type(ana, 'd1', 's1', 'a')
     await harness.settle()
     await harness.historyDue()
-    const [, shared] = harness.core.listHistory('d1', null, 50).versions
+    const [, shared] = harness.core.listHistory('d1', null, 50, null)!.versions
     for (const role of ['viewer', 'commenter'] as const) {
-      expect(await harness.core.restoreVersion('d1', shared!.id, { userId: 'vic', role }, 'Restored')).toEqual({ ok: false, reason: 'not-allowed' })
+      expect(await harness.core.restoreVersion('d1', shared!.id, { userId: 'vic', role, only: null, until: null }, 'Restored')).toEqual({ ok: false, reason: 'not-allowed' })
     }
-    expect(await harness.core.restoreVersion('d1', 9999, { userId: 'ana', role: 'editor' }, 'Restored')).toEqual({ ok: false, reason: 'gone' })
+    expect(await harness.core.restoreVersion('d1', 9999, { userId: 'ana', role: 'editor', only: null, until: null }, 'Restored')).toEqual({ ok: false, reason: 'gone' })
     expect(sectionText(harness.core.currentDocument('d1')!.doc, 's1')).toBe('Onea')
-    expect(harness.core.listHistory('d1', null, 50).versions).toHaveLength(2)
+    expect(harness.core.listHistory('d1', null, 50, null)!.versions).toHaveLength(2)
   })
 
   it('trims the change log the way the step log is trimmed, and still lists and colours what it kept (the remains brief)', async () => {
@@ -307,7 +307,7 @@ describe.skipIf(!DatabaseSync)('a shared document\'s version history', () => {
     // History still lists every version it kept, and colours ana's and the owner's exactly as
     // it would have without any of it: `first_change` outlives the change-log rows the trim
     // removed (theirs among them — both are long gone from `change` by now).
-    const listing = harness.core.listHistory('d1', null, 50)
+    const listing = harness.core.listHistory('d1', null, 50, null)!
     expect(listing.versions.map((version) => version.editors)).toEqual([['ben'], ['ana'], ['owner']])
     expect(listing.colors.owner).toBe(0)
     expect(listing.colors.ana).toBe(1)

@@ -30,6 +30,9 @@ export function withSharedProjects(own: StudioStorage, load: LoadSharedProjectsD
   }
   /** The door that answers now: the shared projects' once one has been opened. */
   const door = (): Pick<StudioStorage, 'documents' | 'projects' | 'takes' | 'cuts' | 'savedLines' | 'versions'> => shared ?? own
+  /** A store of the writer's, each of whose acts goes to the door that answers when it is asked. */
+  const routed = <Name extends 'takes' | 'cuts' | 'savedLines' | 'versions'>(name: Name): StudioStorage[Name] =>
+    Object.fromEntries(Object.keys(own[name]).map((act) => [act, (...asked: unknown[]) => (door()[name] as unknown as Record<string, (...asked: unknown[]) => unknown>)[act]!(...asked)])) as unknown as StudioStorage[Name]
   /** The shared door, loaded the first time something needs it; `null` when it could not be. */
   const loaded = async (): Promise<SharedProjectsDoor | null> => {
     try {
@@ -42,6 +45,11 @@ export function withSharedProjects(own: StudioStorage, load: LoadSharedProjectsD
   }
 
   return {
+    // Everything else is this device's own, whoever's project it is: the Trash, the backup, the preferences, the
+    // sound of a read (ADR 0257 VD-9), and the bytes of a material's kept file, which in a shared project also
+    // go to the server under the same key (ADR 0244, MB-3). Its stores tell their own changes; a shared
+    // project's are `live.subscribe`, since nothing of it is in them.
+    ...own,
     documents: {
       list: () => door().documents.list(),
       get: (id) => door().documents.get(id),
@@ -54,60 +62,10 @@ export function withSharedProjects(own: StudioStorage, load: LoadSharedProjectsD
       save: (project) => door().projects.save(project),
       delete: (id) => door().projects.delete(id),
     },
-    takes: {
-      readTakes: (docId) => door().takes.readTakes(docId),
-      writeTakes: (docId, takes) => door().takes.writeTakes(docId, takes),
-      clearTakes: (docId) => door().takes.clearTakes(docId),
-      readTakesState: () => door().takes.readTakesState(),
-      writeTakesStateVerified: (state) => door().takes.writeTakesStateVerified(state),
-      writeTakesVerified: (docId, takes) => door().takes.writeTakesVerified(docId, takes),
-    },
-    cuts: {
-      appendCut: (cut) => door().cuts.appendCut(cut),
-      appendCutVerified: (cut) => door().cuts.appendCutVerified(cut),
-      listCuts: (docId) => door().cuts.listCuts(docId),
-      removeCut: (cutId) => door().cuts.removeCut(cutId),
-      removeCutVerified: (cutId) => door().cuts.removeCutVerified(cutId),
-      clearCuts: (docId) => door().cuts.clearCuts(docId),
-      readCutsState: () => door().cuts.readCutsState(),
-      writeCutsStateVerified: (state) => door().cuts.writeCutsStateVerified(state),
-      replaceCutsVerified: (docId, cuts) => door().cuts.replaceCutsVerified(docId, cuts),
-      replaceCutsVerifiedAtomic: (docId, cuts) => door().cuts.replaceCutsVerifiedAtomic(docId, cuts),
-    },
-    savedLines: {
-      readSavedLines: () => door().savedLines.readSavedLines(),
-      writeSavedLines: (lines) => door().savedLines.writeSavedLines(lines),
-      writeSavedLinesVerified: (lines) => door().savedLines.writeSavedLinesVerified(lines),
-    },
-    versions: {
-      appendVersion: (v) => door().versions.appendVersion(v),
-      listVersions: (docId) => door().versions.listVersions(docId),
-      listAllVersions: () => door().versions.listAllVersions(),
-      getVersion: (id) => door().versions.getVersion(id),
-      updateVersionNote: (id, note) => door().versions.updateVersionNote(id, note),
-      updateVersionLabel: (id, label) => door().versions.updateVersionLabel(id, label),
-      clearVersions: (docId) => door().versions.clearVersions(docId),
-      readVersionsState: () => door().versions.readVersionsState(),
-      writeVersionsStateVerified: (state) => door().versions.writeVersionsStateVerified(state),
-      replaceVersionsVerified: (docId, versions) => door().versions.replaceVersionsVerified(docId, versions),
-    },
-    trash: own.trash,
-    projectTrash: own.projectTrash,
-    crashBackup: own.crashBackup,
-    importJournal: own.importJournal,
-    backupFolder: own.backupFolder,
-    persistence: own.persistence,
-    preferences: own.preferences,
-    viewState: own.viewState,
-    sharedCopies: own.sharedCopies,
-    // The bytes of a material's kept file stay on this device, the writer's own; in a shared
-    // project the same bytes also go to the server, under the same key (ADR 0244, MB-3).
-    materialFiles: own.materialFiles,
-    // A read's sound is the person's own, on this device, whoever's project it is (ADR 0257 VD-9).
-    recordings: own.recordings,
-    // The writer's stores tell their own changes; a shared project's changes are the door's
-    // `live.subscribe`, since nothing of it is in those stores.
-    changes: own.changes,
+    takes: routed('takes'),
+    cuts: routed('cuts'),
+    savedLines: routed('savedLines'),
+    versions: routed('versions'),
     live: {
       saveState: (documentId) => shared?.live.saveState(documentId) ?? null,
       sharedIdOf: (documentId) => shared?.live.sharedIdOf(documentId) ?? null,
@@ -132,6 +90,7 @@ export function withSharedProjects(own: StudioStorage, load: LoadSharedProjectsD
       withoutAccount: (documentId) => shared?.live.withoutAccount(documentId) ?? false,
       keepOnly: (sharedId) => shared?.live.keepOnly(sharedId),
       role: (documentId) => shared?.live.role(documentId) ?? null,
+      pagesLimit: (documentId) => shared?.live.pagesLimit(documentId) ?? null,
       // In the writer's own project, the person signed in here (the writer's door keeps them).
       me: (documentId) => shared?.live.me(documentId) ?? own.live.me(documentId),
       people: (documentId) => shared?.live.people(documentId) ?? [],
@@ -140,9 +99,9 @@ export function withSharedProjects(own: StudioStorage, load: LoadSharedProjectsD
       release: (sharedId) => shared?.live.release(sharedId),
       // The shared door knows what the project left on this device (its takes, its cuts, a
       // recorded read), so it is loaded for it as for signing out.
-      async forget(sharedId, userId) {
+      async forget(sharedId, userId, keep) {
         const engine = await loaded()
-        if (engine) await engine.live.forget(sharedId, userId)
+        if (engine) await engine.live.forget(sharedId, userId, keep)
         else await own.sharedCopies.remove(userId, sharedId).catch(() => {})
       },
       // Signing out (ACCT-4): the shared door knows what each project left on this device, so it

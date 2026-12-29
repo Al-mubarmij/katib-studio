@@ -50,7 +50,7 @@ import { pageStored, projectMaterials, readAgainst, withMaterialsOf, withMoved, 
 import type { Cut } from '@/shared/persistence/cutsStore'
 import { removeMaterial } from './materialRemoval'
 import { errorNotice, infoNotice, type Notice } from './notice'
-import type { DeletedDocument } from '@/shared/persistence/studioStorage'
+import type { DeletedDocument, PagesLimit } from '@/shared/persistence/studioStorage'
 
 type Change = (page: StudioDocument) => StudioDocument
 /** What another page of the project says of its materials. */
@@ -90,6 +90,8 @@ export interface MaterialsDoor {
   takes: () => DocTakes
   cuts: { list: (id: string) => Cut[]; replace: (id: string, cuts: readonly Cut[]) => void; bump: () => void }
   say: (notice: Notice) => void
+  /** Somebody with some of the project's pages: what they bring in stays on the page (ADR 0259 point 10). */
+  pagesLimit: PagesLimit | null
 }
 
 const now = () => new Date().toISOString()
@@ -143,7 +145,7 @@ export function materialsHere(door: () => MaterialsDoor) {
       const gone = new Set(project.deletedMaterials?.map(({ id }) => id))
       const left = (materials: readonly MaterialItem[] = []) => (materials.some(({ id }) => gone.has(id)) ? materials.filter(({ id }) => !gone.has(id)) : materials) as MaterialItem[]
       const pages = order.map(({ id, trashed }) => ({ id, materials: left(kept.get(id)?.materials), ...(trashed && { trashed }) }))
-      made = projectMaterials({ pages, shared: left(project.sharedMaterials), whole })
+      made = projectMaterials({ pages, shared: left(project.sharedMaterials), whole, onPage: () => door().pagesLimit !== null })
     }
     return made
   }
@@ -278,7 +280,7 @@ export function materialsHere(door: () => MaterialsDoor) {
     const page = door().page()
     const project = page && door().projectOf(page)
     const one = page && here(page)?.list(page).find(({ id }) => id === materialId)
-    if (!project || one?.file?.key !== key) return
+    if (!project || one?.file?.key !== key || door().pagesLimit) return
     const next = of(one)
     if (next === one) return
     const shared = project.sharedMaterials

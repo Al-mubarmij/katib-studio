@@ -13,7 +13,7 @@ import { lazy, Suspense, useState, type FormEvent } from 'react'
 import { constraintKind } from '@katib/core/craftCatalogue'
 import type { WordingRule } from '@katib/core'
 import { Bidi } from '@katib/ui'
-import { useWrites } from '@/shared/projectLimit'
+import { useProjectWrites } from '@/shared/projectLimit'
 import { StudioWindow } from '@/shared/StudioWindow'
 import { useCompactShell } from '@/shared/useCompactShell'
 import { RULE_KINDS, useRulesToCopy, type RulesToCopyJob, type RuleToCopy } from './rulesToCopy'
@@ -21,7 +21,7 @@ import { RULE_KINDS, useRulesToCopy, type RulesToCopyJob, type RuleToCopy } from
 const PhoneCopyRules = lazy(() => import('@/pages/phone/PhoneCopyRules').then((m) => ({ default: m.PhoneCopyRules })))
 
 export default function CopyRules() {
-  const edits = useWrites()
+  const edits = useProjectWrites()
   const phone = useCompactShell()
   const job = useRulesToCopy()
   const [open, setOpen] = useState(false)

@@ -21,6 +21,7 @@ import type { Section, StudioDocument } from './document'
 import { englishLocale } from './englishLocale'
 import { outgoingOf } from './shownNumerals'
 import { toNumerals } from './numerals'
+import type { ProjectFact, ProjectMetadata } from './project'
 import type { Format } from './types'
 
 export type Day = string
@@ -211,10 +212,10 @@ export const wordingOn = <T extends Pick<Section, 'from'>>(wordings: readonly T[
 /* ---- the project -------------------------------------------------------------------------- */
 
 interface Carrier {
-  metadata?: Record<string, unknown>
+  metadata?: ProjectMetadata
 }
 
-function withFact<T extends Carrier>(project: T, key: string, value: unknown): T {
+function withFact<T extends Carrier>(project: T, key: ProjectFact, value: unknown): T {
   const { [key]: was, ...rest } = project.metadata ?? {}
   if (was === value) return project
   return { ...project, metadata: value === undefined ? rest : { ...rest, [key]: value } }
@@ -246,3 +247,5 @@ export const timeZoneOf = (project: Carrier | null | undefined): string | null =
   return typeof zone === 'string' && zone !== '' ? zone : null
 }
 export const withTimeZone = <T extends Carrier>(project: T, zone: string | null): T => withFact(project, 'timeZone', zone || undefined)
+/** This device's own, for a project that has not said. */
+export const zoneHere = (): string => Intl.DateTimeFormat().resolvedOptions().timeZone

@@ -1784,6 +1784,14 @@ const SHARING: HelpPage = {
           note: 'Reads only. The page says “View only” at the top.',
         },
         {
+          term: 'Some pages',
+          note: 'Under the role, Some pages lists the project’s folders and pages, with Facts, Names and terms and Materials above them. The person gets what you tick, and a page put in a ticked folder later. They can change only those pages, and cannot share or hand off. In the menu on their row, Some pages… changes the choice.',
+        },
+        {
+          term: 'Until…',
+          note: 'A person’s last day, on some pages or all of them. When that day ends, in the project’s time zone, the project closes for them. What they wrote stays, with their name. Their row in Share shows the day, and Until… there changes it.',
+        },
+        {
           term: 'Request edit access',
           note: 'Beside the mode button or “View only”, and in More on a phone. Add a note if you want, then Send request: the owner and the editors are asked to make you an editor.',
         },

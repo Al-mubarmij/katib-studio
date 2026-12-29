@@ -10,7 +10,7 @@ import { autoDir, Bidi } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { FactsDot } from '@/shared/FactsDot'
 import { TABLE_PROBLEMS } from '@/shared/tableFile'
-import { useWrites } from '@/shared/projectLimit'
+import { useProjectWrites } from '@/shared/projectLimit'
 import { fileFacts } from './fileFacts'
 import { readHeld, withRows, type HeldTable } from './heldTable'
 import type { MaterialPageProps } from './MaterialReader'
@@ -25,7 +25,7 @@ const PROBLEM = { ...TABLE_PROBLEMS, missing: 'That file could not be opened. Tr
 export default function MaterialTable(props: MaterialPageProps) {
   const { material, phone } = props
   const { materialSeam } = useStudio()
-  const mayKeep = useWrites().limit === null
+  const mayKeep = useProjectWrites().limit === null
   const { key, table } = material.file!
   const [held, setHeld] = useState<{ key: string; read: HeldTable } | null>(null)
   useEffect(() => {

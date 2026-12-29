@@ -116,6 +116,12 @@ export type SharedProjectEvent =
     }
   /** The server made a move this client asked for (its steps, if any, came as a `document` event). */
   | { readonly type: 'moved'; readonly ref: number; readonly documentId: string }
+  /**
+   * Pages this client had that the join's answer has not: they were taken from this person, or are
+   * gone (C9-12). `unsent`: what of them, and of anything else this person may no longer change, had
+   * not reached the server, as this client held it; the server is not sent it.
+   */
+  | { readonly type: 'pages-gone'; readonly documentIds: readonly string[]; readonly unsent: ClientSnapshot | null }
   /** A document the server no longer holds; this client's copy is gone with it. */
   | { readonly type: 'document-removed'; readonly documentId: string; readonly dropped: number; readonly before: PMNode | null }
   /**
@@ -196,6 +202,8 @@ export interface ClientSnapshot {
   readonly lastRef: number
   readonly lastSeq: number
   readonly role: ProjectRole | null
+  /** What this person has of the project, where it is less than all of it (`limits`). */
+  readonly limits?: HeldLimits
   /** Each person's colour in the project, as the server last said (`colorOf`); a copy written
    *  before protocol 4 has none. */
   readonly colors?: Readonly<Record<string, number>>
@@ -204,6 +212,13 @@ export interface ClientSnapshot {
   /** Every change frame not yet confirmed or refused, in the order it was made. */
   readonly outbox: readonly OutboxFrame[]
   readonly documents: readonly SnapshotDocument[]
+}
+
+/** Some of the pages, and until when by this device's clock: the server says its own time with the
+ *  moment, so a clock that is wrong here ends nothing early or late (C9-12). */
+export interface HeldLimits {
+  readonly somePages: boolean
+  readonly until: number | null
 }
 
 /** Whether a snapshot holds anything not yet sent: record changes, moves, new documents or steps. */
@@ -255,6 +270,7 @@ export class SharedProjectClient {
   private lastRef = 0
   private lastSeq = 0
   private currentRole: ProjectRole | null = null
+  private currentLimits: HeldLimits | null = null
   private currentStatus: SharedProjectStatus = 'offline'
   private currentPeople: readonly Person[] = []
   /** Each person's colour in the project by their id: the join's answer's, and everyone's here since. */
@@ -315,6 +331,11 @@ export class SharedProjectClient {
   /** This person's role on the project, once the server has said; `null` before. */
   role(): ProjectRole | null {
     return this.currentRole
+  }
+
+  /** What this person has of the project, or `null` for all of it with no end. */
+  limits(): HeldLimits | null {
+    return this.currentLimits
   }
 
   /** The socket is open: join (or join again), naming each document held and its version. */
@@ -528,6 +549,7 @@ export class SharedProjectClient {
       lastRef: this.lastRef,
       lastSeq: this.lastSeq,
       role: this.currentRole,
+      ...(this.currentLimits && { limits: this.currentLimits }),
       colors: { ...this.colors },
       records: this.records.store.snapshot(),
       outbox: JSON.parse(JSON.stringify(this.outbox)) as OutboxFrame[],
@@ -553,6 +575,7 @@ export class SharedProjectClient {
     const upgrade = (json: unknown): unknown => this.versioning.upgrade(json, from)
     const own = snapshot.clientId === this.clientId
     this.currentRole = snapshot.role
+    this.currentLimits = snapshot.limits ?? null
     this.colors = { ...snapshot.colors }
     this.lastSeq = snapshot.lastSeq
     this.records.restore(snapshot.records)
@@ -876,7 +899,11 @@ export class SharedProjectClient {
 
   private onProject(frame: ProjectFrame): void {
     this.markOffline()
+    const there = new Set(frame.documents.map(({ documentId }) => documentId))
+    const gone = [...this.states.keys()].filter((documentId) => !there.has(documentId))
+    const had = this.unconfirmed() > 0 ? this.snapshot() : null
     this.currentRole = frame.role
+    this.currentLimits = frame.limits ? { somePages: frame.limits.somePages, until: frame.limits.until === null ? null : Date.now() + frame.limits.until - frame.limits.now } : null
     this.lastSeq = frame.seq
     this.colors = { ...frame.colors }
 
@@ -914,8 +941,11 @@ export class SharedProjectClient {
       this.emit({ type: 'document-removed', documentId, dropped: unconfirmed, before: unconfirmed > 0 ? state.doc : null })
     }
 
+    const unsent = this.letGo(there, new Set(gone), had)
+
     this.setStatus('live')
     this.emit({ type: 'project' })
+    if (gone.length > 0 || unsent) this.emit({ type: 'pages-gone', documentIds: gone, unsent })
     this.emit({ type: 'records', changed: [], remote: true })
     const now = Date.now()
     for (const pending of this.outbox) {
@@ -924,6 +954,35 @@ export class SharedProjectClient {
     }
     for (const documentId of current) this.flushSteps(documentId)
     this.flushPresence()
+  }
+
+  /** What waits to be sent about a page that is no longer here is not sent, nor what somebody with
+   *  some pages would change beside them: the server would refuse it. Of a change of several records the
+   *  rest is sent, unless it takes away what was made on that page: moved there, it would be nowhere.
+   *  Answers what is not sent, out of `had`. */
+  private letGo(there: ReadonlySet<string>, gone: ReadonlySet<string>, had: ClientSnapshot | null): ClientSnapshot | null {
+    const over = (page: string) => gone.has(page) || (this.currentLimits?.somePages === true && !there.has(page))
+    const pageOf = (id: string) => (id.includes(':') ? id.slice(0, id.indexOf(':')) : id)
+    const outbox: OutboxFrame[] = []
+    this.outbox = this.outbox.flatMap((frame): OutboxFrame[] => {
+      if (frame.t !== 'records') {
+        if (!over(frame.documentId)) return [frame]
+        outbox.push(frame)
+        if (frame.t === 'move') this.moves.delete(frame.ref)
+        else this.adds.delete(frame.documentId)
+        return []
+      }
+      const isOver = ({ id }: RecordOp) => over(pageOf(id))
+      if (!frame.ops.some(isOver)) return [frame]
+      const isMove = frame.ops.some((op) => isOver(op) && op.op === 'create') && frame.ops.some((op) => !isOver(op) && op.op === 'delete')
+      const kept = isMove ? [] : frame.ops.filter((op) => !isOver(op))
+      const ops = frame.ops.filter((op) => !kept.includes(op))
+      outbox.push({ ...frame, ops })
+      this.records.discard(frame.ref, ops)
+      return kept.length > 0 ? [{ ...frame, ops: kept }] : []
+    })
+    const documents = (had?.documents ?? []).filter(({ documentId, steps }) => gone.has(documentId) && steps.length > 0)
+    return had && (outbox.length > 0 || documents.length > 0) ? { ...had, outbox, documents } : null
   }
 
   /** Everything numbered up to `ref` has been dealt with by the server. */

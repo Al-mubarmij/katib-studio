@@ -332,6 +332,8 @@ const FROM_PATTERN: readonly string[] = [
   // S-16: Share, from `the-share-dialog.md` and the request's and the transfer's records; and the
   // faces of who is here with following and the dot on Share, outside the suffix net.
   'pages/share/ShareWindow.tsx',
+  // Which pages, and until when (C9-12, ADR 0259 point 10), from `some-pages-until-a-day.md`.
+  'pages/share/limits.tsx',
   'pages/editor/PeopleHere.tsx',
   // S-12b: offline changes, the question on signing out with them and their list; and the
   // library's banner for them, outside the suffix net.
@@ -1111,7 +1113,7 @@ interface MessageMaker {
 }
 
 const MESSAGE_MAKERS: readonly MessageMaker[] = [
-  { file: 'features/session/StudioProvider.tsx', name: 'refusalText' },
+  { file: 'features/sharing/refusals.ts', name: 'refusalText' },
   { file: 'features/session/StudioProvider.tsx', name: 'quotaExceededMessage' },
   // The failures ADR 0237 C-4 moved beside what failed: the rename across the job's two
   // sentences, the search's status line, Version history's restore, the Cuts tray's Restore,

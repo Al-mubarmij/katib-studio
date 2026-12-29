@@ -17,8 +17,8 @@ import { useEffect, useState } from 'react'
 import { projectTypeIdOf } from '@katib/core'
 import type { ProjectContents } from '@katib/core/sharedProject'
 import { projectTypeFor } from '@katib/packs'
-import { holdsUnsentWork } from '@/shared/persistence/sharedCopiesStore'
-import type { SharedCopies, SharedCopy, SharedCopyListing } from '@/shared/persistence/studioStorage'
+import { copyIsPast, holdsUnsentWork } from '@/shared/persistence/sharedCopiesStore'
+import type { SharedCopy, SharedCopyListing, StudioStorage } from '@/shared/persistence/studioStorage'
 
 /** What the library shows of one copy. */
 export interface CopyHere {
@@ -45,14 +45,14 @@ function typeLabelOfCopy(copy: SharedCopy): string | null {
 }
 
 function shown(copy: SharedCopy | undefined): CopyHere | null {
-  if (!copy?.snapshot) return null
+  if (!copy?.snapshot || copyIsPast(copy)) return null
   return { listing: copy.listing, typeLabel: typeLabelOfCopy(copy), contents: copy.contents ?? null, unsent: holdsUnsentWork(copy) }
 }
 
 const same = (a: CopyHere, b: CopyHere) => JSON.stringify(a) === JSON.stringify(b)
 
 /** This person's copies as the library shows them, by the project's id on the account. */
-export function useCopiesHere(copies: SharedCopies, userId: string | null): ReadonlyMap<string, CopyHere> {
+export function useCopiesHere({ sharedCopies: copies, live }: Pick<StudioStorage, 'sharedCopies' | 'live'>, userId: string | null): ReadonlyMap<string, CopyHere> {
   const [here, setHere] = useState<ReadonlyMap<string, CopyHere>>(NONE)
   useEffect(() => {
     if (userId === null) {
@@ -77,6 +77,8 @@ export function useCopiesHere(copies: SharedCopies, userId: string | null): Read
             for (const copy of [...all].sort((a, b) => a.sharedId.localeCompare(b.sharedId))) {
               const one = shown(copy)
               if (one) next.set(copy.sharedId, one)
+              // Its last day passed while the studio was closed: it leaves this device.
+              else if (copyIsPast(copy)) void live.forget(copy.sharedId, userId, true).catch(() => {})
             }
             setHere((known) => (known.size === next.size && [...next].every(([id, one]) => known.has(id) && same(known.get(id)!, one)) ? known : next))
             continue
@@ -113,6 +115,6 @@ export function useCopiesHere(copies: SharedCopies, userId: string | null): Read
       gone = true
       stop()
     }
-  }, [copies, userId])
+  }, [copies, live, userId])
   return here
 }

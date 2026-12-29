@@ -7,14 +7,14 @@
  * writing. Fetched with the first of them (ADR 0129). Pure: ids are the caller's.
  */
 import { folderOf, foldersOf, mapOf, otherLanguageOf, type PageMaps, type PageOrderCarrier } from './pageOrder'
-import { PROJECT_LIVE_DOCUMENT_KEY } from './project'
+import { PROJECT_LIVE_DOCUMENT_KEY, type ProjectFact, type ProjectMetadata } from './project'
 import { orderKeyBetween } from './sharedProject/orderKey'
 
 type Changes = { readonly [Key in keyof PageMaps]?: Readonly<Record<string, PageMaps[Key][string] | undefined>> }
 
 /** The maps with these lines written, or taken away; one with none left goes. */
 function written<T extends PageOrderCarrier>(project: T, changes: Changes): T {
-  const metadata: Record<string, unknown> = { ...project.metadata }
+  const metadata: ProjectMetadata = { ...project.metadata }
   let changed = false
   for (const [key, lines] of Object.entries(changes) as [keyof PageMaps, Record<string, unknown>][]) {
     const now: Record<string, unknown> = { ...mapOf(project, key) }
@@ -115,8 +115,8 @@ export function withPageIds<T extends PageOrderCarrier>(project: T, idOf: (id: s
       const said = value(was)
       return now === undefined || said === undefined ? [] : [[now, said]]
     }))
-  const metadata: Record<string, unknown> = { ...project.metadata }
-  const put = (key: string, map: Record<string, unknown>) => {
+  const metadata: ProjectMetadata = { ...project.metadata }
+  const put = (key: ProjectFact, map: Record<string, unknown>) => {
     if (Object.keys(map).length > 0) metadata[key] = map
     else delete metadata[key]
   }

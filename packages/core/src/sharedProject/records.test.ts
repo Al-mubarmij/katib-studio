@@ -241,6 +241,17 @@ describe('ClientRecords — numbered changes', () => {
     expect(client.viewIds('c')).toEqual(['1'])
   })
 
+  it('takes back a refused change of some records and leaves the rest of it waiting', () => {
+    const client = new ClientRecords('me')
+    client.applyConfirmed({ op: 'create', collection: 'c', id: '1', properties: { a: 1 } }, 'them', 1)
+    client.applyConfirmed({ op: 'create', collection: 'c', id: '3', properties: { a: 1 } }, 'them', 1)
+    client.applyLocalSet('c', '1', { a: 2 }, 1)
+    client.applyLocalCreate('c', '2', { a: 2 }, 1)
+    client.applyLocalDelete('c', '3', 1)
+    client.discard(1, [{ collection: 'c', id: '2' }, { collection: 'c', id: '3' }])
+    expect([client.view('c', '1'), client.view('c', '2'), client.view('c', '3')]).toEqual([{ a: 2 }, undefined, { a: 1 }])
+  })
+
   it('settles everything numbered up to a ref at once, for a fresh snapshot that already holds it', () => {
     const client = new ClientRecords('me')
     client.applyLocalCreate('c', '1', { a: 1 }, 1)

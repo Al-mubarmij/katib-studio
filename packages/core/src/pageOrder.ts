@@ -16,9 +16,10 @@
  *
  * What a writer does to them is `pageFolders.ts`, fetched when she does. Pure.
  */
+import type { ProjectMetadata } from './project'
 export interface PageOrderCarrier {
   documentIds: readonly string[]
-  metadata?: Record<string, unknown>
+  metadata?: ProjectMetadata
 }
 
 export interface PageFolder {

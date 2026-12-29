@@ -165,7 +165,7 @@ const TABLE: StandingNoteRow[] = [
   },
   {
     file: 'apps/studio/src/pages/editor/CraftTab.tsx',
-    line: 761,
+    line: 763,
     classes: 'w-note ed-craft-constraint-summary',
     reason:
       'A constraint’s own one-line summary, the field-caption shape, one per row of the rack (ADR 0187).',

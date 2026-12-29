@@ -25,6 +25,7 @@ import { isolateAuto } from './bidiIsolate'
 import { briefTerms, saysTerm, type CheckFinding } from './checks'
 import type { StudioDocument } from './document'
 import type { FactPlace } from './factPlaces'
+import type { ProjectMetadata } from './project'
 import { languageOfWords, nameOfFact, type FactLanguage } from './projectFacts'
 import type { TextKind } from './projectPlaces'
 import { arabicLetterCounts } from './searchNormalization'
@@ -33,7 +34,7 @@ import type { Format, PieceKind } from './types'
 /** Lines by their own words, each with the kinds that owe it. */
 export type Owed = Readonly<Record<string, readonly string[]>>
 interface Holds {
-  metadata?: Record<string, unknown>
+  metadata?: ProjectMetadata
 }
 export function owedOf(project: Holds | null | undefined): Owed {
   const held = project?.metadata?.owed

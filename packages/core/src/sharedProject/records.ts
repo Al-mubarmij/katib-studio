@@ -281,14 +281,17 @@ export class ClientRecords {
     for (const [key, deleteRef] of [...this.pendingDeletes]) if (deleteRef <= ref) this.pendingDeletes.delete(key)
   }
 
-  /** The server refused my change numbered `ref`: take back what it alone still shows. */
-  discard(ref: number): void {
+  /** The server refused my change numbered `ref`: take back what it alone still shows. `of`: only of
+   *  these records. */
+  discard(ref: number, of?: readonly { collection: string; id: string }[]): void {
+    const keys = of && new Set(of.map(({ collection, id }) => recordKey(collection, id)))
     for (const [key, record] of [...this.pending]) {
+      if (keys && !keys.has(key)) continue
       for (const [prop, entry] of record.properties) if (entry.ref === ref) record.properties.delete(prop)
       if (record.create === ref) record.create = null
       if (record.properties.size === 0 && record.create === null) this.pending.delete(key)
     }
-    for (const [key, deleteRef] of [...this.pendingDeletes]) if (deleteRef === ref) this.pendingDeletes.delete(key)
+    for (const [key, deleteRef] of [...this.pendingDeletes]) if (deleteRef === ref && (!keys || keys.has(key))) this.pendingDeletes.delete(key)
   }
 
   /** What to show right now: the confirmed store, my own pending values layered on top, or

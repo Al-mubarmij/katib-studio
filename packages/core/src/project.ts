@@ -20,6 +20,18 @@ import type { Fact } from './projectFacts'
 import { type MaterialItem } from './document'
 import { pageOrder } from './pageOrder'
 
+/**
+ * What a project keeps in its `metadata`, by name. One that a newer studio wrote is carried and not read, so
+ * it is not here. A new name is given here first; then nothing compiles until it is decided whether somebody
+ * who has only some of the project's pages is shown it (`sharedProject/reach.ts`, ADR 0259 point 10).
+ */
+export type ProjectFact =
+  | 'projectTypeId' | 'nameChosen' | 'language' | 'numerals' | 'calendar' | 'timeZone' | 'weekStarts'
+  | 'liveDocument' | 'lexicon' | 'brief' | 'briefReadBack' | 'constraints' | 'reviewList'
+  | 'dayNotes' | 'mergeFields' | 'senders' | 'owed' | 'folders' | 'folderOrder' | 'inFolder' | 'otherLanguage'
+  | 'outKeys' | 'adNames' | 'refused' | 'adFigures'
+export type ProjectMetadata = { [K in ProjectFact]?: unknown }
+
 export interface Project {
   id: string
   title: string
@@ -58,7 +70,7 @@ export interface Project {
    * `materials?` / `parentId?`). Optional so projects saved before a given key
    * existed still load fine.
    */
-  metadata?: Record<string, unknown>
+  metadata?: ProjectMetadata
 }
 
 export interface CreateProjectOptions {
@@ -228,7 +240,7 @@ export const PROJECT_TYPE_KEY = 'projectTypeId'
  * types existed, and every plain project since). A non-string or blank value reads as
  * null rather than throwing — an unreadable bag must never make a project unopenable.
  */
-export function projectTypeIdOf(project: { metadata?: Record<string, unknown> }): string | null {
+export function projectTypeIdOf(project: { metadata?: ProjectMetadata }): string | null {
   const raw = project.metadata?.[PROJECT_TYPE_KEY]
   if (typeof raw !== 'string') return null
   const id = raw.trim()
@@ -394,7 +406,7 @@ export const PROJECT_NAMED_KEY = 'nameChosen'
  * accepting the name they were asked for. Anything other than the literal `true`
  * reads as "not yet": an unreadable bag must never make a project unopenable.
  */
-export function projectIsNamed(project: { metadata?: Record<string, unknown> }): boolean {
+export function projectIsNamed(project: { metadata?: ProjectMetadata }): boolean {
   return project.metadata?.[PROJECT_NAMED_KEY] === true
 }
 
@@ -453,7 +465,7 @@ export const PROJECT_LIVE_DOCUMENT_KEY = 'liveDocument'
 
 /** The narrow shape these helpers need of a project — its bag, and nothing else. */
 export interface LiveDocumentCarrier {
-  metadata?: Record<string, unknown>
+  metadata?: ProjectMetadata
 }
 
 /** What the writer has said about which alternative is which. Both halves optional. */

@@ -28,6 +28,7 @@ import type { HistoryPage, HistoryPerson, HistoryVersion, HistoryVersionContent,
 // needs only the number (the size row "Sharing client chunk").
 import { SHARED_PROJECT_PROTOCOL } from '@katib/core/sharedProject/frames'
 import { LIMITS_ON_USE, type StorageOnTheAccount } from '@katib/core/sharedProject/limits'
+import type { Chosen } from '@katib/core/sharedProject/reach'
 import { checkForAppUpdate } from '@/shared/pwa/registerStudioSw'
 
 /** The studio's server, from the same configuration the account corner reads. */
@@ -61,7 +62,18 @@ export interface SharedProjectListing {
   type: string | null
 }
 
-export interface ProjectPerson {
+/** What somebody has of the project, and their last day on it, each `null` for no limit (C9-12). */
+export interface Limits {
+  pages: Chosen | null
+  untilDay: string | null
+}
+/** The same as the server lists them: neither for whoever has the whole project for good. */
+type Limited = Partial<Limits> & {
+  /** Their last day has passed: they have nothing now, and their row stays to be asked back. */
+  ended?: boolean
+}
+
+export interface ProjectPerson extends Limited {
   userId: string
   name: string
   email: string
@@ -69,7 +81,7 @@ export interface ProjectPerson {
 }
 
 /** An address that has no account yet, waiting for its first sign-in ("Invited"). */
-export interface WaitingAddress {
+export interface WaitingAddress extends Limited {
   id: string
   email: string
   role: ShareRole
@@ -302,18 +314,29 @@ export interface AddPeopleInput {
   role: ShareRole
   notify: boolean
   note: string
+  /** Not the whole project for good. `timeZone` is the project's, whose day it is. */
+  limits?: Limits & { timeZone: string }
 }
 
+/** Why a last day was not taken: it is over already, in the project's own time. */
+const DAY_PASSED = 'That day has passed.'
+
 /** `POST /api/projects/:id/people`. An address the server cannot read is named back. */
-export async function addPeople(projectId: string, input: AddPeopleInput): Promise<Outcome> {
+export async function addPeople(projectId: string, { role, limits, ...input }: AddPeopleInput): Promise<Outcome> {
   const failed = 'The people could not be added. Try again.'
   try {
-    const response = await send('POST', projectPath(projectId, '/people'), { ...input, lang: 'en' })
+    const response = await send('POST', projectPath(projectId, '/people'), {
+      ...input,
+      // Not where a server from before limits reads a role: it answers no rather than give the whole.
+      ...(limits ? { limited: { role, ...limits } } : { role }),
+      lang: 'en',
+    })
     if (response.ok) return { ok: true, value: undefined }
     const body = await readJson(response)
     if (isRecord(body) && body.error === 'bad-email' && isString(body.email)) {
       return { ok: false, message: `${body.email} is not an email address.` }
     }
+    if (isRecord(body) && body.error === 'day-passed') return { ok: false, message: DAY_PASSED }
     return { ok: false, message: limitMessage(body) ?? failed }
   } catch {
     return { ok: false, message: failed }
@@ -322,6 +345,19 @@ export async function addPeople(projectId: string, input: AddPeopleInput): Promi
 
 export function changeRole(projectId: string, userId: string, role: ShareRole): Promise<Outcome> {
   return change('PUT', projectPath(projectId, `/people/${encodeURIComponent(userId)}`), { role }, 'The role could not be changed. Try again.')
+}
+
+/** Which pages somebody has, and until when: a member's, or an invited address's. */
+export async function changeLimits(projectId: string, whose: { userId: string } | { id: string }, limits: Limits & { timeZone: string }): Promise<Outcome> {
+  const failed = 'Access could not be changed. Try again.'
+  try {
+    const response = await send('PUT', projectPath(projectId, 'userId' in whose ? `/people/${encodeURIComponent(whose.userId)}` : `/pending/${encodeURIComponent(whose.id)}`), { limits })
+    if (response.ok) return { ok: true, value: undefined }
+    const body = await readJson(response)
+    return { ok: false, message: isRecord(body) && body.error === 'day-passed' ? DAY_PASSED : failed }
+  } catch {
+    return { ok: false, message: failed }
+  }
 }
 
 export function removeAccess(projectId: string, userId: string): Promise<Outcome> {

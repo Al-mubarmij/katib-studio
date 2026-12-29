@@ -622,7 +622,7 @@
   {
     "name": "Material reader chunk (gzip, on demand)",
     "path": "dist/assets/MaterialReader-*.js",
-    "limit": "9.67 kB",
+    "limit": "9.75 kB",
     "gzip": true
   },
   {
@@ -658,7 +658,7 @@
   {
     "name": "One list of materials for the project chunk (gzip, on demand)",
     "path": "dist/assets/projectMaterials-*.js",
-    "limit": "2.2 kB",
+    "limit": "2.25 kB",
     "gzip": true
   },
   {
@@ -760,7 +760,7 @@
   {
     "name": "Share window chunk (gzip, on demand)",
     "path": "dist/assets/ShareWindow-*.js",
-    "limit": "5 kB",
+    "limit": "6.05 kB",
     "gzip": true
   },
   {
@@ -790,7 +790,7 @@
   {
     "name": "Sharing client chunk (gzip, on demand)",
     "path": "dist/assets/sharingClient-*.js",
-    "limit": "4.85 kB",
+    "limit": "5.05 kB",
     "gzip": true
   },
   {
@@ -802,7 +802,7 @@
   {
     "name": "Shared project chunk (gzip, on demand)",
     "path": "dist/assets/sharedManuscript-*.js",
-    "limit": "27.3 kB",
+    "limit": "29.75 kB",
     "gzip": true
   },
   {
@@ -842,7 +842,7 @@
       "dist/assets/projectFiles-*.js",
       "dist/assets/accountExport-*.js"
     ],
-    "limit": "54.35 kB",
+    "limit": "58.95 kB",
     "gzip": true
   },
   {
@@ -1238,7 +1238,7 @@
   {
     "name": "Materials on a phone chunk (gzip, on demand)",
     "path": "dist/assets/PhoneMaterials-*.js",
-    "limit": "6.8 kB",
+    "limit": "6.85 kB",
     "gzip": true
   },
   {
@@ -1871,7 +1871,7 @@
       "!dist/assets/until-*.css",
       "!dist/assets/PlaceRowView-*.css"
     ],
-    "limit": "41.3 kB",
+    "limit": "41.7 kB",
     "gzip": true
   },
   {
@@ -2276,7 +2276,7 @@
   {
     "name": "Rows in the Inspector that types share chunk (gzip, on demand)",
     "path": "dist/assets/facts-*.js",
-    "limit": "360 B",
+    "limit": "400 B",
     "gzip": true
   },
   {
@@ -2450,7 +2450,7 @@
   {
     "name": "A fact from the words of a source chunk (gzip, on demand)",
     "path": "dist/assets/OnSourceWords-*.js",
-    "limit": "870 B",
+    "limit": "880 B",
     "gzip": true
   },
   {
@@ -2582,7 +2582,7 @@
   {
     "name": "A day, in the words of a project, styles (gzip, on demand)",
     "path": "dist/assets/DayField-*.css",
-    "limit": "400 B",
+    "limit": "440 B",
     "gzip": true
   },
   {
@@ -3179,7 +3179,7 @@
   {
     "name": "The other language in Properties chunk (gzip, on demand)",
     "path": "dist/assets/PairRows-*.js",
-    "limit": "2.2 kB",
+    "limit": "2.25 kB",
     "gzip": true
   },
   {
@@ -3263,7 +3263,7 @@
   {
     "name": "A last day and its hour chunk (gzip, on demand)",
     "path": "dist/assets/UntilControl-*.js",
-    "limit": "850 B",
+    "limit": "880 B",
     "gzip": true
   },
   {
@@ -3365,7 +3365,7 @@
   {
     "name": "What is known of an ad chunk (gzip, on demand)",
     "path": "dist/assets/AdFacts-*.js",
-    "limit": "3.35 kB",
+    "limit": "3.4 kB",
     "gzip": true
   },
   {

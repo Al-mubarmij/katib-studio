@@ -14,7 +14,8 @@ import { describe, expect, it } from 'vitest'
 import { handleAccountRequest } from './accountRoutes'
 import { buildAuth, sessionReader } from './auth'
 import { RecordingEmailSender } from './email'
-import { SERVER_BEHIND_CLOSE_CODE, SHARED_PROJECT_PROTOCOL, signedOutUserId, UPDATE_REQUIRED_CLOSE_CODE } from '@katib/core/sharedProject'
+import { ACCESS_ENDED_CLOSE_CODE, SERVER_BEHIND_CLOSE_CODE, SHARED_PROJECT_PROTOCOL, signedOutUserId, UPDATE_REQUIRED_CLOSE_CODE } from '@katib/core/sharedProject'
+import { accessFrom, accessHeader } from './projectRoles'
 import { handleProjectRequest, keyedProjectId, PROJECT_CREATE_URL, PROJECT_HEADERS, type ProjectRouteDeps, type ProjectRoomNamespace } from './projectRoutes'
 import { D1ProjectStore, D1VisitorLimiter } from './projectsStore'
 import { VISITOR_OPENS } from './limits'
@@ -168,7 +169,7 @@ describe.skipIf(!DatabaseSync)('GET /api/projects/:id/live', () => {
     insertMember(sqlite, 'p1', member.userId, 'viewer')
 
     // A header the request carried itself is dropped, never passed on.
-    const response = (await live('p1', { cookie: member.cookie, extraHeaders: { [PROJECT_HEADERS.role]: 'owner', [PROJECT_HEADERS.userId]: owner.userId } }))!
+    const response = (await live('p1', { cookie: member.cookie, extraHeaders: { ...accessHeader({ role: 'owner', only: null, until: null }), [PROJECT_HEADERS.userId]: owner.userId } }))!
     expect(response.status).toBe(200)
     expect(rooms.calls).toHaveLength(1)
     const call = rooms.calls[0]!
@@ -176,7 +177,7 @@ describe.skipIf(!DatabaseSync)('GET /api/projects/:id/live', () => {
     expect(call.headers.get('Upgrade')).toBe('websocket')
     expect(call.headers.get(PROJECT_HEADERS.projectId)).toBe('p1')
     expect(call.headers.get(PROJECT_HEADERS.userId)).toBe(member.userId)
-    expect(call.headers.get(PROJECT_HEADERS.role)).toBe('viewer')
+    expect(accessFrom(call.headers)).toEqual({ role: 'viewer', only: null, until: null })
     // The name the others see: an account made by a code has none yet, so its address (S-18).
     expect(member.name).toBe('')
     expect(decodeURIComponent(call.headers.get(PROJECT_HEADERS.userName)!)).toBe('member@example.com')
@@ -187,7 +188,8 @@ describe.skipIf(!DatabaseSync)('GET /api/projects/:id/live', () => {
     const owner = await signIn('owner@example.com')
     const stranger = await signIn('stranger@example.com')
     insertProject(sqlite, 'p1', owner.userId)
-    expect((await live('p1', { cookie: stranger.cookie }))!.status).toBe(403)
+    // In the code that ends it for good (C9-12). A project the server cannot find ends nobody's.
+    expect(await (await live('p1', { cookie: stranger.cookie }))!.text()).toBe(`closed ${ACCESS_ENDED_CLOSE_CODE}`)
     expect((await live('no-such-project', { cookie: owner.cookie }))!.status).toBe(403)
     expect(rooms.calls).toHaveLength(0)
   })
@@ -198,7 +200,7 @@ describe.skipIf(!DatabaseSync)('GET /api/projects/:id/live', () => {
     const stranger = await signIn('stranger@example.com')
     insertProject(sqlite, 'p1', owner.userId, 'commenter')
     expect((await live('p1', { cookie: stranger.cookie }))!.status).toBe(200)
-    expect(rooms.calls[0]!.headers.get(PROJECT_HEADERS.role)).toBe('commenter')
+    expect(accessFrom(rooms.calls[0]!.headers)).toEqual({ role: 'commenter', only: null, until: null })
     // By the link alone, not by name: the object shows them as an animal (S-13).
     expect(rooms.calls[0]!.headers.get(PROJECT_HEADERS.standing)).toBe('link')
   })
@@ -221,7 +223,7 @@ describe.skipIf(!DatabaseSync)('GET /api/projects/:id/live', () => {
     expect(response.status).toBe(200)
     const call = rooms.calls[0]!
     expect(call.headers.get(PROJECT_HEADERS.userId)).toBe(await signedOutUserId(token))
-    expect(call.headers.get(PROJECT_HEADERS.role)).toBe('editor')
+    expect(accessFrom(call.headers)).toEqual({ role: 'editor', only: null, until: null })
     expect(call.headers.get(PROJECT_HEADERS.standing)).toBe('signed-out')
     expect(call.headers.get(PROJECT_HEADERS.userName)).toBe('')
   })

@@ -8,7 +8,7 @@
 import type { MaterialItem } from '@katib/core'
 import { factsOf, nameOfFact } from '@katib/core/projectFacts'
 import { useStudio } from '@/features/session/StudioProvider'
-import { useWrites } from '@/shared/projectLimit'
+import { useWrites, writesUnder } from '@/shared/projectLimit'
 import { useType } from '../typeParts'
 import { MenuButton } from '../typeViews/MenuButton'
 import { keepPassage, proveFact } from './factActs'
@@ -17,7 +17,8 @@ import { useWaitingProof, waitForProof } from './waitingProof'
 export function OnSourceWords({ material, start, end, onDone }: { material: MaterialItem; start: number; end: number; onDone: () => void }) {
   const studio = useStudio()
   const acts = useType()?.acts
-  const edits = useWrites()
+  const role = useWrites().limit
+  const edits = writesUnder(role ?? studio.pagesLimit?.() ?? null)
   const waiting = useWaitingProof()
   const facts = factsOf(studio.activeProject)
   const wanted = facts.find(({ id }) => id === waiting)

@@ -90,15 +90,16 @@ import {
   may,
   mayManageMember,
   type GrantableRole,
-  type ProjectRole,
+  type ProjectAbility,
 } from '@katib/core/sharedProject'
+import { endOfDay, isPast, mayWith, readChosen, type Access, type Chosen } from '@katib/core/sharedProject/reach'
 import { API_SECURITY_HEADERS, credentialedCorsHeaders, jsonResponse, preflightResponse } from './accountRoutes'
 import type { InvitationLinks, SessionReader, SignedInPerson } from './auth'
 import type { EmailSender, OutgoingEmail } from './email'
 import { logFailure, logRejections } from './failureLog'
 import type { CatchUpStore } from './catchUpRoutes'
-import { roleOn } from './projectRoles'
-import { shownName, type SharingStore } from './projectsStore'
+import { accessNumberHeader, accessOn } from './projectRoles'
+import { NO_LIMITS, shownName, type Limits, type SharingStore } from './projectsStore'
 import { buildAccessRequestEmail, buildInvitationEmail, buildOwnershipEmail } from './sharingEmails'
 import { hourOf, ipHashFor, LIMITS_ON_USE, type LimitRefusal, type VisitorLimiter } from './limits'
 import { parseEmailLang, type EmailLang } from './signInCodeEmail'
@@ -270,7 +271,7 @@ async function listProjects({ deps, person, cors }: RouteContext): Promise<Respo
   // the studio already asks for at sign-in and each time it comes back into view. The sum is
   // one indexed read of the ledger each project keeps as it changes (`setBytes`); the studio
   // shows it and never refuses from it.
-  const [projects, usage] = await Promise.all([deps.store.projectsFor(person.id), deps.store.bytesOwnedBy(person.id)])
+  const [projects, usage] = await Promise.all([deps.store.projectsFor(person.id, deps.nowMs()), deps.store.bytesOwnedBy(person.id)])
   return jsonResponse({ projects, storage: { usage, limit: LIMITS_ON_USE.storageBytes } }, 200, cors)
 }
 
@@ -278,9 +279,9 @@ async function accessOf({ deps, person, cors, params }: RouteContext): Promise<R
   const [projectId] = params as [string]
   const project = await deps.store.project(projectId)
   if (!project) return jsonResponse({ error: 'not-found' }, 404, cors)
-  const role = await roleOn(deps.store, projectId, person.id)
-  if (!role) return jsonResponse({ error: 'no-access' }, 403, cors)
-  return jsonResponse({ id: project.id, name: project.name, role }, 200, cors)
+  const access = await accessOn(deps.store, projectId, person.id, deps.nowMs())
+  if (!access) return jsonResponse({ error: 'no-access' }, 403, cors)
+  return jsonResponse({ id: project.id, name: project.name, role: access.role }, 200, cors)
 }
 
 /** `GET /api/projects/:id` for someone without an account (S-13): the project's name and the
@@ -296,20 +297,25 @@ async function peopleOf({ deps, person, cors, params }: RouteContext): Promise<R
   const [projectId] = params as [string]
   const project = await deps.store.project(projectId)
   if (!project) return jsonResponse({ error: 'not-found' }, 404, cors)
-  const role = await roleOn(deps.store, projectId, person.id)
-  if (!role) return jsonResponse({ error: 'no-access' }, 403, cors)
+  const now = deps.nowMs()
+  const access = await accessOn(deps.store, projectId, person.id, now)
+  if (!access) return jsonResponse({ error: 'no-access' }, 403, cors)
+  const whole = access.only === null
   const [people, pending, transfer] = await Promise.all([deps.store.people(projectId), deps.store.pending(projectId), deps.store.transfer(projectId)])
   return jsonResponse(
     {
       id: project.id,
       name: project.name,
-      role,
+      role: access.role,
       generalAccess: project.generalAccess,
-      people: people.map((row) => ({ userId: row.userId, name: shownName(row.name, row.email), email: row.email, role: row.role })),
-      pending,
+      // Whoever has some pages is told of the owner and of themselves (ADR 0259 point 10).
+      people: people
+        .filter((row) => whole || row.role === 'owner' || row.userId === person.id)
+        .map((row) => ({ userId: row.userId, name: shownName(row.name, row.email), email: row.email, role: row.role, ...limitsShown(row.limits, now) })),
+      pending: whole ? pending.map(({ id, email, role, limits }) => ({ id, email, role, ...limitsShown(limits, now) })) : [],
       // Who a transfer of ownership waits for (S-8): "Pending owner" in the list, and the
       // choice to accept or decline for that person.
-      transfer: transfer ? { userId: transfer.toUserId } : null,
+      transfer: transfer && (whole || transfer.toUserId === person.id) ? { userId: transfer.toUserId } : null,
     },
     200,
     cors,
@@ -320,28 +326,57 @@ async function peopleOf({ deps, person, cors, params }: RouteContext): Promise<R
 // Sharing
 // ---------------------------------------------------------------------------
 
-/** The caller's role, when it allows `ability`; otherwise the answer to send instead. */
+/** Somebody's limits as the people list says them: nothing for a person with neither. */
+function limitsShown({ only, untilDay, until }: Limits, now: number) {
+  return {
+    ...(only !== null && { pages: only }),
+    ...(until !== null && { untilDay, ended: isPast(until, now) }),
+  }
+}
+
+/**
+ * The limits a studio asks for: `{ pages, untilDay, timeZone }`, both named, each `null` for none.
+ * `null` for anything else, and the answer is a refusal: limits that cannot be read never become the
+ * whole project. The day ends by this server's clock, in the project's own time zone.
+ */
+function readLimits(value: unknown, now: number): Limits | 'day-passed' | null {
+  if (!isPlainObject(value) || !('pages' in value) || !('untilDay' in value)) return null
+  const only = value.pages === null ? null : readChosen(value.pages)
+  if (value.pages !== null && (only === null || !isSomething(only))) return null
+  if (value.untilDay === null) return { ...NO_LIMITS, only }
+  const until = endOfDay(value.untilDay, value.timeZone)
+  if (until === null) return null
+  return until <= now ? 'day-passed' : { only, untilDay: value.untilDay as string, until }
+}
+const isSomething = (chosen: Chosen) => chosen.pages.length + chosen.folders.length > 0
+
+/** The caller's access, when it allows `ability`; otherwise the answer to send instead. */
 async function roleFor(
   ctx: RouteContext,
   projectId: string,
-  allowed: (role: ProjectRole | null) => boolean,
-): Promise<{ role: ProjectRole } | { answer: Response }> {
+  ability: ProjectAbility,
+): Promise<{ role: Access['role'] } | { answer: Response }> {
   const exists = await ctx.deps.store.project(projectId)
   if (!exists) return { answer: jsonResponse({ error: 'not-found' }, 404, ctx.cors) }
-  const role = await roleOn(ctx.deps.store, projectId, ctx.person.id)
-  if (!role) return { answer: jsonResponse({ error: 'no-access' }, 403, ctx.cors) }
-  if (!allowed(role)) return { answer: jsonResponse({ error: 'not-allowed' }, 403, ctx.cors) }
-  return { role }
+  const access = await accessOn(ctx.deps.store, projectId, ctx.person.id, ctx.deps.nowMs())
+  if (!access) return { answer: jsonResponse({ error: 'no-access' }, 403, ctx.cors) }
+  if (!mayWith(access, ability)) return { answer: jsonResponse({ error: 'not-allowed' }, 403, ctx.cors) }
+  return { role: access.role }
 }
 
 async function invite(ctx: RouteContext): Promise<Response> {
   const { deps, person, cors, params } = ctx
   const [projectId] = params as [string]
-  const allowed = await roleFor(ctx, projectId, (role) => may(role, 'share'))
+  const allowed = await roleFor(ctx, projectId, 'share')
   if ('answer' in allowed) return allowed.answer
 
   const body = await readBody(ctx.request)
-  if (!body || !Array.isArray(body.emails) || !isGrantableRole(body.role) || typeof body.notify !== 'boolean' || typeof body.note !== 'string') {
+  // With pages or a last day the role stands beside them, under `limited`, and not where it stands
+  // without (C9-12): a server older than this one finds no role and refuses, so it can never let
+  // somebody into the whole project whom the writer gave four pages.
+  const limited = body !== null && isPlainObject(body.limited) ? body.limited : null
+  const role = limited ? limited.role : body?.role
+  if (!body || !Array.isArray(body.emails) || !isGrantableRole(role) || typeof body.notify !== 'boolean' || typeof body.note !== 'string') {
     return jsonResponse({ error: 'bad-request' }, 400, cors)
   }
   if (body.note.length > MAX_NOTE_LENGTH) return jsonResponse({ error: 'bad-request' }, 400, cors)
@@ -353,22 +388,25 @@ async function invite(ctx: RouteContext): Promise<Response> {
   }
   if (addresses.length === 0 || addresses.length > MAX_ADDRESSES_PER_SEND) return jsonResponse({ error: 'bad-request' }, 400, cors)
 
-  const role: GrantableRole = body.role
   const at = deps.nowMs()
+  const limits = body.limited === undefined ? NO_LIMITS : readLimits(limited, at)
+  if (limits === null || limits === 'day-passed') return jsonResponse({ error: limits ?? 'bad-request' }, 400, cors)
   // G-2 (`limits.ts`): who the Send would reach is worked out first, and nothing is stored or
   // sent when a limit stops it. The sender and anyone already in the project are reached by none.
   const waiting = new Set((await deps.store.pending(projectId)).map((row) => row.email))
+  // Somebody whose last day has passed has nothing, so they are invited like anybody else.
+  const ended = new Set((await deps.store.people(projectId)).filter((row) => row.limits.until !== null && isPast(row.limits.until, at)).map((row) => row.userId))
   const plan: { address: string; userId: string | null }[] = []
   const already: string[] = []
   for (const address of addresses) {
     const userId = address === person.email.toLowerCase() ? person.id : await deps.store.userIdByEmail(address)
-    if (userId !== null && (userId === person.id || (await deps.store.memberRole(projectId, userId)) !== null)) {
+    if (userId !== null && (userId === person.id || (!ended.has(userId) && (await deps.store.memberRole(projectId, userId)) !== null))) {
       already.push(address)
       continue
     }
     plan.push({ address, userId })
   }
-  const newMembers = plan.filter((entry) => entry.userId !== null).length
+  const newMembers = plan.filter((entry) => entry.userId !== null && !ended.has(entry.userId)).length
   const newWaiting = plan.filter((entry) => entry.userId === null && !waiting.has(entry.address)).length
   const limit = await limitOfSending(deps, person.id, plan.length, at)
   if (limit) return limitAnswer(limit, cors)
@@ -385,11 +423,15 @@ async function invite(ctx: RouteContext): Promise<Response> {
   const invited: string[] = []
   for (const { address, userId } of plan) {
     if (userId) {
-      if (await deps.store.addMember(projectId, userId, role, at)) added.push(address)
+      if (ended.has(userId)) {
+        await deps.store.setMemberRole(projectId, userId, role)
+        await deps.store.setMemberLimits(projectId, userId, limits)
+        added.push(address)
+      } else if (await deps.store.addMember(projectId, userId, role, at, limits)) added.push(address)
       else already.push(address)
       continue
     }
-    await deps.store.putPending({ id: deps.newId(), projectId, email: address, role, invitedBy: person.id, at })
+    await deps.store.putPending({ id: deps.newId(), projectId, email: address, role, invitedBy: person.id, at, limits })
     invited.push(address)
   }
   await deps.store.addSent(person.id, hourOf(at), added.length + invited.length)
@@ -406,6 +448,7 @@ async function invite(ctx: RouteContext): Promise<Response> {
           sharerName: shownName(person.name, person.email),
           projectName: project.name,
           note: body.note as string,
+          until: limits.untilDay,
           link: await invitationOpen(deps, projectId, to),
           fromAddress: deps.emailFrom,
         }),
@@ -420,14 +463,23 @@ async function invite(ctx: RouteContext): Promise<Response> {
 async function changeRole(ctx: RouteContext): Promise<Response> {
   const { deps, cors, params } = ctx
   const [projectId, userId] = params as [string, string]
-  const allowed = await roleFor(ctx, projectId, (role) => may(role, 'change-role'))
+  const allowed = await roleFor(ctx, projectId, 'change-role')
   if ('answer' in allowed) return allowed.answer
   const body = await readBody(ctx.request)
-  if (!body || !isGrantableRole(body.role)) return jsonResponse({ error: 'bad-request' }, 400, cors)
+  const limits = body && 'limits' in body ? readLimits(body.limits, deps.nowMs()) : undefined
+  if (limits === 'day-passed') return jsonResponse({ error: limits }, 400, cors)
+  if (!body || limits === null || (limits === undefined && !isGrantableRole(body.role))) return jsonResponse({ error: 'bad-request' }, 400, cors)
   const target = await deps.store.memberRole(projectId, userId)
   if (!target) return jsonResponse({ error: 'not-found' }, 404, cors)
-  if (!mayManageMember(allowed.role, 'change-role', target)) return jsonResponse({ error: 'not-allowed' }, 403, cors)
-  await deps.store.setMemberRole(projectId, userId, body.role)
+  // Nobody changes their own: an editor by the link would take their own limits off, for after it closes.
+  if (userId === ctx.person.id || !mayManageMember(allowed.role, 'change-role', target)) return jsonResponse({ error: 'not-allowed' }, 403, cors)
+  if (limits !== undefined) {
+    if (!(await deps.store.setMemberLimits(projectId, userId, limits))) return jsonResponse({ error: 'not-found' }, 404, cors)
+    // Whoever has the project open at this minute is held to it now. If the project could not be told,
+    // the writer hears it failed and presses again: the change stands for the next time they open it.
+    return (await tellRoom(deps, projectId)) ? jsonResponse({ ok: true }, 200, cors) : jsonResponse({ error: 'not-told' }, 503, cors)
+  }
+  await deps.store.setMemberRole(projectId, userId, body.role as GrantableRole)
   await tellRoom(deps, projectId)
   return jsonResponse({ ok: true }, 200, cors)
 }
@@ -435,7 +487,7 @@ async function changeRole(ctx: RouteContext): Promise<Response> {
 async function removeMember(ctx: RouteContext): Promise<Response> {
   const { deps, cors, params } = ctx
   const [projectId, userId] = params as [string, string]
-  const allowed = await roleFor(ctx, projectId, (role) => may(role, 'remove-member'))
+  const allowed = await roleFor(ctx, projectId, 'remove-member')
   if ('answer' in allowed) return allowed.answer
   const target = await deps.store.memberRole(projectId, userId)
   if (!target) return jsonResponse({ error: 'not-found' }, 404, cors)
@@ -449,9 +501,14 @@ async function removeMember(ctx: RouteContext): Promise<Response> {
 async function changePending(ctx: RouteContext): Promise<Response> {
   const { deps, cors, params } = ctx
   const [projectId, invitationId] = params as [string, string]
-  const allowed = await roleFor(ctx, projectId, (role) => may(role, 'change-role'))
+  const allowed = await roleFor(ctx, projectId, 'change-role')
   if ('answer' in allowed) return allowed.answer
   const body = await readBody(ctx.request)
+  if (body && 'limits' in body) {
+    const limits = readLimits(body.limits, deps.nowMs())
+    if (limits === null || limits === 'day-passed') return jsonResponse({ error: limits ?? 'bad-request' }, 400, cors)
+    return (await deps.store.setPendingLimits(projectId, invitationId, limits)) ? jsonResponse({ ok: true }, 200, cors) : jsonResponse({ error: 'not-found' }, 404, cors)
+  }
   if (!body || !isGrantableRole(body.role)) return jsonResponse({ error: 'bad-request' }, 400, cors)
   if (!(await deps.store.setPendingRole(projectId, invitationId, body.role))) return jsonResponse({ error: 'not-found' }, 404, cors)
   return jsonResponse({ ok: true }, 200, cors)
@@ -460,7 +517,7 @@ async function changePending(ctx: RouteContext): Promise<Response> {
 async function removePending(ctx: RouteContext): Promise<Response> {
   const { deps, cors, params } = ctx
   const [projectId, invitationId] = params as [string, string]
-  const allowed = await roleFor(ctx, projectId, (role) => may(role, 'remove-member'))
+  const allowed = await roleFor(ctx, projectId, 'remove-member')
   if ('answer' in allowed) return allowed.answer
   if (!(await deps.store.removePending(projectId, invitationId))) return jsonResponse({ error: 'not-found' }, 404, cors)
   return jsonResponse({ ok: true }, 200, cors)
@@ -469,7 +526,7 @@ async function removePending(ctx: RouteContext): Promise<Response> {
 async function setGeneralAccess(ctx: RouteContext): Promise<Response> {
   const { deps, cors, params } = ctx
   const [projectId] = params as [string]
-  const allowed = await roleFor(ctx, projectId, (role) => may(role, 'share'))
+  const allowed = await roleFor(ctx, projectId, 'share')
   if ('answer' in allowed) return allowed.answer
   const body = await readBody(ctx.request)
   if (!body || !isGeneralAccess(body.access)) return jsonResponse({ error: 'bad-request' }, 400, cors)
@@ -489,7 +546,7 @@ async function requestAccess(ctx: RouteContext): Promise<Response> {
   if (!project) return jsonResponse({ error: 'not-found' }, 404, cors)
   // Someone with no role asks for access; someone who may only view or comment asks to edit
   // (S-6b, Google Docs' "Request edit access"). A person who may already edit has nothing to ask.
-  const role = await roleOn(deps.store, projectId, person.id)
+  const role = (await accessOn(deps.store, projectId, person.id, deps.nowMs()))?.role ?? null
   if (role !== null && may(role, 'edit')) return jsonResponse({ error: 'has-access' }, 409, cors)
   const body = await readBody(ctx.request)
   // The note is optional (`access-ended.md` row 3); anything but text is none.
@@ -510,7 +567,7 @@ async function requestAccess(ctx: RouteContext): Promise<Response> {
   await tellRoom(deps, projectId)
   const people = await deps.store.people(projectId)
   await sendAll(deps, people
-    .filter((row) => may(row.role, 'share'))
+    .filter((row) => mayWith({ role: row.role, only: row.limits.only, until: row.limits.until }, 'share'))
     .map((row) =>
       buildAccessRequestEmail({
         to: row.email,
@@ -530,19 +587,21 @@ async function requestAccess(ctx: RouteContext): Promise<Response> {
 
 async function listRequests(ctx: RouteContext): Promise<Response> {
   const [projectId] = ctx.params as [string]
-  const allowed = await roleFor(ctx, projectId, (role) => may(role, 'share'))
+  const allowed = await roleFor(ctx, projectId, 'share')
   if ('answer' in allowed) return allowed.answer
-  const requests = await ctx.deps.store.pendingRequests(projectId)
+  const requests = await ctx.deps.store.pendingRequests(projectId, ctx.deps.nowMs())
   return jsonResponse({ requests: requests.map((row) => ({ ...row, name: shownName(row.name, row.email) })) }, 200, ctx.cors)
 }
 
 async function approve(ctx: RouteContext): Promise<Response> {
   const { deps, person, cors, params } = ctx
   const [projectId, userId] = params as [string, string]
-  const allowed = await roleFor(ctx, projectId, (role) => may(role, 'share'))
+  const allowed = await roleFor(ctx, projectId, 'share')
   if ('answer' in allowed) return allowed.answer
   const body = await readBody(ctx.request)
   if (!body || !isGrantableRole(body.role)) return jsonResponse({ error: 'bad-request' }, 400, cors)
+  // Nor answers their own request (`changeRole`).
+  if (userId === person.id) return jsonResponse({ error: 'not-allowed' }, 403, cors)
   // Notify (S-16, `a-waiting-access-request.md` row 12): ticked unless said otherwise, as before it.
   if ('notify' in body && typeof body.notify !== 'boolean') return jsonResponse({ error: 'bad-request' }, 400, cors)
   const notify = body.notify !== false
@@ -559,8 +618,13 @@ async function approve(ctx: RouteContext): Promise<Response> {
     if (first) return limitAnswer(first, cors)
   }
   if (!(await deps.store.resolveRequest(projectId, userId, 'granted'))) return jsonResponse({ error: 'not-found' }, 404, cors)
-  // A member who asked to edit keeps their place with the role chosen now (never the owner's).
-  if (!(await deps.store.addMember(projectId, userId, body.role, at))) await deps.store.setMemberRole(projectId, userId, body.role)
+  // A member who asked to edit keeps their place with the role chosen now (never the owner's), and
+  // their pages; a last day that has passed goes, since it is what they asked about.
+  if (!(await deps.store.addMember(projectId, userId, body.role, at))) {
+    await deps.store.setMemberRole(projectId, userId, body.role)
+    const theirs = (await deps.store.people(projectId)).find((row) => row.userId === userId)?.limits
+    if (theirs && theirs.until !== null && isPast(theirs.until, at)) await deps.store.setMemberLimits(projectId, userId, { ...NO_LIMITS, only: theirs.only })
+  }
   if (joining) await deps.store.markFirstShared(projectId, person.id, at, hourOf(at))
   const [project, requester] = await Promise.all([deps.store.project(projectId), deps.store.person(userId)])
   if (notify && project && requester) {
@@ -583,7 +647,7 @@ async function approve(ctx: RouteContext): Promise<Response> {
 async function decline(ctx: RouteContext): Promise<Response> {
   const { deps, cors, params } = ctx
   const [projectId, userId] = params as [string, string]
-  const allowed = await roleFor(ctx, projectId, (role) => may(role, 'share'))
+  const allowed = await roleFor(ctx, projectId, 'share')
   if ('answer' in allowed) return allowed.answer
   if (!(await deps.store.resolveRequest(projectId, userId, 'declined'))) return jsonResponse({ error: 'not-found' }, 404, cors)
   await tellRoom(deps, projectId)
@@ -597,7 +661,7 @@ async function decline(ctx: RouteContext): Promise<Response> {
 async function offerOwnership(ctx: RouteContext): Promise<Response> {
   const { deps, person, cors, params } = ctx
   const [projectId] = params as [string]
-  const allowed = await roleFor(ctx, projectId, (role) => may(role, 'transfer-ownership'))
+  const allowed = await roleFor(ctx, projectId, 'transfer-ownership')
   if ('answer' in allowed) return allowed.answer
   const body = await readBody(ctx.request)
   if (!body || typeof body.userId !== 'string') return jsonResponse({ error: 'bad-request' }, 400, cors)
@@ -605,6 +669,8 @@ async function offerOwnership(ctx: RouteContext): Promise<Response> {
   // shared with; never to the owner.
   const target = await deps.store.memberRole(projectId, body.userId)
   if (!target || target === 'owner') return jsonResponse({ error: 'not-found' }, 404, cors)
+  // An owner has the whole project, so somebody with some pages or a last day is given it first.
+  if ((await deps.store.people(projectId)).some((row) => row.userId === body.userId && (row.limits.only !== null || row.limits.until !== null))) return jsonResponse({ error: 'not-allowed' }, 409, cors)
   // One transfer at a time (S-16; the audit's finding 20): the one waiting is answered or taken
   // back before another is asked, never silently replaced.
   if (await deps.store.transfer(projectId)) return jsonResponse({ error: 'transfer-waiting' }, 409, cors)
@@ -632,7 +698,7 @@ async function offerOwnership(ctx: RouteContext): Promise<Response> {
 
 async function cancelOwnership(ctx: RouteContext): Promise<Response> {
   const [projectId] = ctx.params as [string]
-  const allowed = await roleFor(ctx, projectId, (role) => may(role, 'transfer-ownership'))
+  const allowed = await roleFor(ctx, projectId, 'transfer-ownership')
   if ('answer' in allowed) return allowed.answer
   if (!(await ctx.deps.store.cancelTransfer(projectId))) return jsonResponse({ error: 'not-found' }, 404, ctx.cors)
   return jsonResponse({ ok: true }, 200, ctx.cors)
@@ -681,7 +747,7 @@ async function leave(ctx: RouteContext): Promise<Response> {
 /** S-12: the owner's Move to trash. The project stays shared, and open to everyone in it. */
 async function moveToTrash(ctx: RouteContext): Promise<Response> {
   const [projectId] = ctx.params as [string]
-  const allowed = await roleFor(ctx, projectId, (role) => may(role, 'delete-project'))
+  const allowed = await roleFor(ctx, projectId, 'delete-project')
   if ('answer' in allowed) return allowed.answer
   await ctx.deps.store.trashProject(projectId, ctx.deps.nowMs())
   return jsonResponse({ ok: true }, 200, ctx.cors)
@@ -690,7 +756,7 @@ async function moveToTrash(ctx: RouteContext): Promise<Response> {
 /** S-12: the owner's Restore: out of the Trash, shared as it was. */
 async function restoreFromTrash(ctx: RouteContext): Promise<Response> {
   const [projectId] = ctx.params as [string]
-  const allowed = await roleFor(ctx, projectId, (role) => may(role, 'delete-project'))
+  const allowed = await roleFor(ctx, projectId, 'delete-project')
   if ('answer' in allowed) return allowed.answer
   await ctx.deps.store.restoreProject(projectId)
   return jsonResponse({ ok: true }, 200, ctx.cors)
@@ -699,7 +765,7 @@ async function restoreFromTrash(ctx: RouteContext): Promise<Response> {
 /** Delete forever (S-12): the owner's, from the Trash only. */
 async function deleteForEveryone(ctx: RouteContext): Promise<Response> {
   const [projectId] = ctx.params as [string]
-  const allowed = await roleFor(ctx, projectId, (role) => may(role, 'delete-project'))
+  const allowed = await roleFor(ctx, projectId, 'delete-project')
   if ('answer' in allowed) return allowed.answer
   const project = await ctx.deps.store.project(projectId)
   if (project?.trashedAt === null) return jsonResponse({ error: 'not-in-trash' }, 409, ctx.cors)
@@ -801,21 +867,24 @@ async function sendAll(deps: SharingRouteDeps, emails: readonly OutgoingEmail[])
 
 /** Tells the project's object who may be in it now (`ProjectRoom`'s `updateAccess`). The
  *  database is the record: an object that cannot be reached catches up at each person's next
- *  connection, which the Worker lets in only by the database's answer. */
-async function tellRoom(deps: SharingRouteDeps, projectId: string): Promise<void> {
-  const [project, members, requests] = await Promise.all([deps.store.project(projectId), deps.store.memberRoles(projectId), deps.store.pendingRequests(projectId)])
-  if (!project) return
+ *  connection, which the Worker lets in only by the database's answer. `false`: it was not told. */
+export async function tellRoom(deps: Pick<SharingRouteDeps, 'store' | 'rooms' | 'nowMs'>, projectId: string): Promise<boolean> {
+  const told = await deps.store.accessTold(projectId, deps.nowMs())
+  if (!told) return true
+  const { number, ...access } = told
   try {
     const room = deps.rooms.get(deps.rooms.idFromName(projectId))
-    await room.fetch(
+    const answer = await room.fetch(
       new Request(PROJECT_ACCESS_URL, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ generalAccess: project.generalAccess, members, requestsWaiting: requests.length }),
+        headers: { 'Content-Type': 'application/json', ...accessNumberHeader(number) },
+        body: JSON.stringify(access),
       }),
     )
+    return answer.ok
   } catch (error) {
     logFailure('project-access', error, projectId)
     // See above: the next connection is checked against the database.
+    return false
   }
 }

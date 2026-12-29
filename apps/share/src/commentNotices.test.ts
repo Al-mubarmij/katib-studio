@@ -38,6 +38,7 @@ function notice(extra: Partial<CommentNotice> = {}): CommentNotice {
     kind: 'comment',
     commentId: 'c1',
     replyId: null,
+    page: 'd1',
     authorId: 'ana',
     authorName: 'Ana',
     quote: 'the opening line',
@@ -57,6 +58,8 @@ function audience(members: Record<string, ProjectRole>, choices: Record<string, 
   return {
     members: new Map(Object.entries(members)),
     generalAccess,
+    now: AT,
+    sees: (only) => only === null,
     settingOf: (userId) => (choices[userId] ? { choice: choices[userId]!, lang: 'en' } : DEFAULT_NOTICE_SETTING),
   }
 }
@@ -284,12 +287,12 @@ describe('a suggestion (S-17)', () => {
   ]) }
 
   it('is told once, when it first appears in its sender\'s name, with what it takes away and adds', () => {
-    expect(suggestionNoticesFor(doc, replaced.doc, { userId: 'ana', name: 'Ana' }, AT)).toEqual([
+    expect(suggestionNoticesFor(doc, replaced.doc, { userId: 'ana', name: 'Ana' }, AT, 'd1')).toEqual([
       expect.objectContaining({ kind: 'suggestion', commentId: 'ana:s1', authorId: 'ana', quote: 'cat', text: 'dog' }),
     ])
-    expect(suggestionNoticesFor(replaced.doc, replaced.doc, { userId: 'ana', name: 'Ana' }, AT)).toEqual([])
-    expect(suggestionNoticesFor(doc, replaced.doc, { userId: 'ben', name: 'Ben' }, AT)).toEqual([])
-    expect(readCommentNotice(JSON.parse(JSON.stringify(suggestionNoticesFor(doc, replaced.doc, { userId: 'ana', name: 'Ana' }, AT)[0])))).not.toBeNull()
+    expect(suggestionNoticesFor(replaced.doc, replaced.doc, { userId: 'ana', name: 'Ana' }, AT, 'd1')).toEqual([])
+    expect(suggestionNoticesFor(doc, replaced.doc, { userId: 'ben', name: 'Ben' }, AT, 'd1')).toEqual([])
+    expect(readCommentNotice(JSON.parse(JSON.stringify(suggestionNoticesFor(doc, replaced.doc, { userId: 'ana', name: 'Ana' }, AT, 'd1')[0])))).not.toBeNull()
   })
 
   it('goes to the owner unless they chose None, and to everyone who chose all comments', () => {
@@ -358,7 +361,7 @@ describe.skipIf(!DatabaseSync)('the mailer, over the real tables (S-9)', () => {
     await mailer.send('p1', [
       notice({ authorId: 'ben', authorName: 'ben', mentions: ['stranger'] }),
       notice({ commentId: 'c2', authorId: 'ben', authorName: 'ben', text: 'Second', at: AT + 1000 }),
-    ])
+    ], (only) => only === null)
     const sent = sender.sent.map((email) => [email.to, email.subject])
     expect(sent).toEqual([
       ['own@example.com', 'تعليقان جديدان في Project p1'],
@@ -371,7 +374,7 @@ describe.skipIf(!DatabaseSync)('the mailer, over the real tables (S-9)', () => {
 
   it('sends nothing for a project that has left the server', async () => {
     const { sender, mailer } = build()
-    await mailer.send('gone', [notice({ mentions: ['ben'] })])
+    await mailer.send('gone', [notice({ mentions: ['ben'] })], () => true)
     expect(sender.sent).toEqual([])
   })
 
@@ -383,7 +386,7 @@ describe.skipIf(!DatabaseSync)('the mailer, over the real tables (S-9)', () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => {})
     const send = vi.spyOn(sender, 'send').mockRejectedValue(Object.assign(new Error('refused ed@example.com'), { code: 'E_SENDER_NOT_VERIFIED' }))
     try {
-      await mailer.send('p1', [notice({ authorId: 'ben', authorName: 'ben', text: 'A private comment' })])
+      await mailer.send('p1', [notice({ authorId: 'ben', authorName: 'ben', text: 'A private comment' })], () => true)
       expect(log).toHaveBeenCalledWith({ failure: 'comment-email', projectId: 'p1', name: 'Error', code: 'E_SENDER_NOT_VERIFIED' })
       const logged = loggedText(log.mock.calls)
       expect(logged).not.toContain('@')

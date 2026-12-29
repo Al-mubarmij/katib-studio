@@ -12,11 +12,11 @@ import { Bidi } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { ChoiceRow } from '@/shared/phone/controls'
 import { ListGroup, ListRow, PlainList } from '@/shared/phone/rows'
-import { useWrites } from '@/shared/projectLimit'
+import { useProjectWrites, useWrites } from '@/shared/projectLimit'
 import { sameKind } from '../compare/compareParts'
 import type { MenuBarItem } from '../MenuBar'
 import { useType, type TypeRowProps } from '../typeParts'
-import { Row } from '../typeViews/facts'
+import { ProjectsOwn, Row } from '../typeViews/facts'
 import { MenuButton } from '../typeViews/MenuButton'
 import { sameParts } from '@katib/core/levelRows'
 import { LANGUAGE, nameIn, notThis, PANE, tie, useOther, writeOther, writeThere, type Language } from './other'
@@ -47,7 +47,7 @@ function usePage({ document, format }: Pick<TypeRowProps, 'document' | 'format'>
 
 export function PageRow({ document, format, push }: TypeRowProps) {
   const { held, free, newLabel, make, choose, open, beside, isIn, remove } = usePage({ document, format })
-  const { row } = useWrites()
+  const { row } = useProjectWrites()
   if (push) return <ChoiceRow label={HEADING} answer={held ? held.title : 'None'} onPress={() => push({ title: HEADING, Page: ChoosePage })} />
   const items = (): MenuBarItem[] =>
     held
@@ -74,7 +74,12 @@ export function PageRow({ document, format, push }: TypeRowProps) {
   )
 }
 
-function ChoosePage({ document, format, pop }: TypeRowProps & { pop: () => void }) {
+const ChoosePage = (props: TypeRowProps & { pop: () => void }) => (
+  <ProjectsOwn>
+    <Pages {...props} />
+  </ProjectsOwn>
+)
+function Pages({ document, format, pop }: TypeRowProps & { pop: () => void }) {
   const { held, free, newLabel, make, choose, open, beside, isIn, remove } = usePage({ document, format })
   if (!held)
     return (

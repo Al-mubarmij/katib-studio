@@ -11,7 +11,7 @@ import { formatFor } from '@katib/packs'
 import type { PagesActed } from '@/features/session/pagesAct'
 import { useStudio } from '@/features/session/StudioProvider'
 import { isTableFile } from '@/shared/clientFile'
-import { useWrites } from '@/shared/projectLimit'
+import { useProjectWrites } from '@/shared/projectLimit'
 import { documentsNodes } from '../projectTreeModel'
 import { useHeldPages } from '../typeViews/heldPages'
 import { cutOf, useCuts } from './cuts'
@@ -52,7 +52,7 @@ export function useFind() {
   )
   useSearch(projectId, finder, pages, before, after)
   // A spreadsheet kept before its rows were read has them read now, so its words are found (ADR 0259 point 4).
-  const mayKeep = useWrites().limit === null
+  const mayKeep = useProjectWrites().limit === null
   const looks = finder !== null
   useEffect(() => {
     const unread = projectMaterials.filter(({ file }) => file?.table === undefined && file && isTableFile(file))

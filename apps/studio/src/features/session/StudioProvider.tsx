@@ -250,11 +250,10 @@ import { type TrashSummary } from '@/shared/persistence/trashStore'
 import { type ProjectTrashSummary } from '@/shared/persistence/projectTrashStore'
 import type { PhoneAlertWords } from './phoneSaving'
 import type { SaveCheck } from './sameProjectTwice'
-import { oneAtATime, StudioStorageContext, type AccountMove, type DeletedDocument, type LivePerson, type LiveRefusal, type LiveSaveState, type OfflineReview, type StoreChange, type StudioStorage } from '@/shared/persistence/studioStorage'
+import { oneAtATime, StudioStorageContext, type AccountMove, type DeletedDocument, type LivePerson, type LiveSaveState, type OfflineReview, type PagesLimit, type StoreChange, type StudioStorage } from '@/shared/persistence/studioStorage'
 import type { PageChange } from '@katib/core/projectPlaces'
 import { may, type ProjectRole } from '@katib/core/sharedProject/roles'
-import { OWN_COMMENTS_ONLY, roleLimit } from '@/features/sharing/roleLimits'
-import { LIMITS_ON_USE } from '@katib/core/sharedProject/limits'
+import { roleLimit } from '@/features/sharing/roleLimits'
 import { joinHere } from './joinHere'
 import type { JoinArranged } from './joinSections'
 import { rebaseChange } from './ownChange'
@@ -409,32 +408,6 @@ const PhoneSaving = lazy(() => import('./phoneSaving'))
 /** The same project open twice (T0, ADR 0256): fetched when a project kept on this device opens. */
 const SameProjectTwice = lazy(() => import('./sameProjectTwice'))
 const CleanPages = lazy(() => import('./cleanPages'))
-
-/**
- * The one sentence for a change a shared project's server would not take (S-6b), or null
- * when nothing is said. What the person's role allows and their own comments only are greyed
- * on the control that asks (`shared/projectLimit.ts`); a change that still gets here, from a
- * control that forgot or from a role taken away while it was on its way, goes back with the
- * same sentence, never with no word (ADR 0236 §1.8).
- */
-function refusalText(reason: LiveRefusal, role: ProjectRole | null): string | null {
-  switch (reason) {
-    case 'gone':
-      return "That section is gone, so it wasn't moved."
-    case 'too-large':
-      return 'That change is too large to save to the project.'
-    // G-2: a new document at the owner's storage limit (`a-limit-on-use.md`), the number the
-    // server counts.
-    case 'storage-full':
-      return `Your projects are over the ${LIMITS_ON_USE.storageGigabytes} GB limit.`
-    case 'not-allowed':
-      return roleLimit(role, 'edit')
-    case 'others-comment':
-      return OWN_COMMENTS_ONLY
-    case 'stays-in-project':
-      return null
-  }
-}
 
 /**
  * A request to show one of a document's saves compared with another, or with the page as it
@@ -1261,6 +1234,8 @@ export interface StudioValue {
    * and comments; an editor and the owner do everything inside the project.
    */
   liveRole: ProjectRole | null
+  /** What of it is not theirs, for somebody with some of its pages; `null` for everybody else (C9-12). */
+  pagesLimit: PagesLimit | null
   /**
    * The open shared project was opened by its link with no account (S-13): the role is the
    * link's, and a comment asks the person to sign in first, as Canva, Notion and tldraw ask
@@ -2986,13 +2961,20 @@ export function StudioProvider({
             const { review } = change
             // On a phone "Offline" leaving the bar says it; only conflicts are told (Part 9).
             if (phoneRef.current && !change.conflicts) return
-            setNotice(change.notice(review && (() => void compareWithPageRef.current(review))))
+            setNotice(
+              change.notice(
+                review &&
+                  (() => {
+                    setAccessEndedFor(null)
+                    void compareWithPageRef.current(review)
+                  }),
+              ),
+            )
             return
           }
           // A real failure, and stays (`notices-that-pass.md` step 6).
           case 'refused': {
-            const text = refusalText(change.reason, change.role)
-            if (text) setNotice(errorNotice(text))
+            if (change.text) setNotice(errorNotice(change.text))
             // A new document the server did not add is gone from the project again (G-2).
             const open = activeDocRef.current
             if (change.documentId !== undefined && open?.id === change.documentId) leaveGone(open)
@@ -3006,10 +2988,8 @@ export function StudioProvider({
           case 'ended': {
             const open = activeDocRef.current
             const wasOpen = open !== null && projectIdOf(open) === change.projectId
-            if (wasOpen) {
-              closeActiveRef.current()
-              setAccessEndedFor(change.sharedId)
-            }
+            if (wasOpen) closeActiveRef.current()
+            if (wasOpen || change.opening) setAccessEndedFor(change.sharedId)
             void refreshLibrary()
             void refreshProjects()
             return
@@ -3030,6 +3010,7 @@ export function StudioProvider({
   const liveOnDevice = liveDetailNow?.onDevice ?? false
   const liveSaveDetail = useMemo(() => (liveWaiting === null ? null : { waiting: liveWaiting, onDevice: liveOnDevice }), [liveWaiting, liveOnDevice])
   const liveRole = activeDocument ? live.role(activeDocument.id) : null
+  const pagesLimit = activeDocument ? live.pagesLimit(activeDocument.id) : null
   const liveWithoutAccount = activeDocument ? live.withoutAccount(activeDocument.id) : false
   const livePeople = useMemo(
     () => (activeDocument ? live.people(activeDocument.id) : NO_PEOPLE),
@@ -5747,6 +5728,7 @@ export function StudioProvider({
       takes: () => takesRef.current,
       cuts: { list: listCuts, replace: replaceCutsVerifiedAtomic, bump: bumpCuts },
       say: setNotice,
+      pagesLimit,
     }
   })
   // Read again with every change to the project's pages: only what is new of them.
@@ -6775,6 +6757,7 @@ export function StudioProvider({
     liveSaveState,
     liveSaveDetail,
     liveRole,
+    pagesLimit,
     liveWithoutAccount,
     livePeople,
     goToPerson,

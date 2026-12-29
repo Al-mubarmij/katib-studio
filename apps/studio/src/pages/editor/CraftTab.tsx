@@ -65,7 +65,7 @@ import { Bidi, cn, autoDir } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { useStudioStorage, type KeyValueStore } from '@/shared/persistence/studioStorage'
 import { SAVE_LINE_WHY } from '@/shared/commandFacts'
-import { useWrites } from '@/shared/projectLimit'
+import { useProjectWrites, useWrites } from '@/shared/projectLimit'
 import { selectedText, useHasSelectedText } from '@/shared/selection'
 import { Tooltip } from '@/shared/Tooltip'
 import { ChipRadioGroup } from './ChipRadioGroup'
@@ -679,6 +679,7 @@ function MethodPanel({
  */
 export function ConstraintRack() {
   const edits = useWrites()
+  const ours = useProjectWrites()
   const { activeDocument, setConstraint, jobConstraints, setJobConstraint } = useStudio()
   /*
    * A constraint with nothing set is not STORED — an avoid-list with no words in it
@@ -745,14 +746,15 @@ export function ConstraintRack() {
       <ul className="ed-craft-constraints">
         {CONSTRAINT_KINDS.map((spec) => {
           const active = on(spec)
+          const writes = spec.scope === 'job' ? ours : edits
           return (
             <li key={spec.id} className="ed-craft-constraint">
-              <label className="ed-craft-constraint-label" {...edits.around}>
+              <label className="ed-craft-constraint-label" {...writes.around}>
                 <input
                   type="checkbox"
                   className="ed-craft-constraint-box"
                   checked={isOn(spec)}
-                  {...edits.tick((e) => toggle(spec, e.target.checked))}
+                  {...writes.tick((e) => toggle(spec, e.target.checked))}
                 />
                 <span className="ed-craft-constraint-body">
                   <span className="w-value ed-craft-constraint-name">{spec.name}</span>
@@ -863,7 +865,7 @@ function WordingRules({
   baseId: string
   onChange: (next: readonly WordingRule[]) => void
 }) {
-  const edits = useWrites()
+  const edits = useProjectWrites()
   /* The date is the writer's own maintenance record, so it moves when THEY move a rule
      and not when the rack is opened (the corpus's own point: a living guide's changes
      carry a date and the reason, not just the new text). */

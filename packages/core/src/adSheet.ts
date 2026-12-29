@@ -21,7 +21,7 @@ import { codesOf, type OutGroup } from './outPages'
 import { goneOut } from './goneOut'
 import { OUT_WORDS } from './folderWords'
 import { ideaOf, leadsToOf } from './posts'
-import type { Project } from './project'
+import type { Project, ProjectFact } from './project'
 import type { Format, LengthCap } from './types'
 import { translationsOf } from './translations'
 
@@ -204,7 +204,7 @@ export function adsCsv(project: Holder | null, ads: readonly Ad[], arabic: boole
 /* ---- what is kept of what came back --------------------------------------------------------- */
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
-const lines = (project: Pick<Project, 'metadata'> | null | undefined, which: string): Record<string, unknown> => {
+const lines = (project: Pick<Project, 'metadata'> | null | undefined, which: ProjectFact): Record<string, unknown> => {
   const held = project?.metadata?.[which]
   return isRecord(held) ? held : {}
 }
@@ -228,7 +228,7 @@ export const refusalsOf = (project: Pick<Project, 'metadata'> | null | undefined
 /** The refusal it stands under now, or null. */
 export const refusalNow = (project: Pick<Project, 'metadata'> | null | undefined, ad: string): Refusal | null => refusalsOf(project, ad).find(({ over }) => !over) ?? null
 
-const withLine = <T extends Pick<Project, 'metadata'>>(project: T, which: string, key: string, said: unknown): T => {
+const withLine = <T extends Pick<Project, 'metadata'>>(project: T, which: ProjectFact, key: string, said: unknown): T => {
   const { [key]: _was, ...rest } = lines(project, which)
   const next = said === undefined ? rest : { ...rest, [key]: said }
   const { [which]: _lines, ...others } = project.metadata ?? {}

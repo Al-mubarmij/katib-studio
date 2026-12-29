@@ -9,7 +9,8 @@
  */
 
 import type { GeneralAccess, ProjectRole } from '@katib/core/sharedProject'
-import { emailsFor, type CommentNotice, type CommentNoticeSender, type NoticeAudience } from './commentNotices'
+import { emailsFor, type CommentNotice, type CommentNoticeSender, type NoticeAudience, type SeesNotice } from './commentNotices'
+import type { Access } from '@katib/core/sharedProject/reach'
 import type { EmailSender, OutgoingEmail } from './email'
 import { logRejections } from './failureLog'
 import { DEFAULT_NOTICE_SETTING, type NoticeSetting } from './noticeSettings'
@@ -33,7 +34,7 @@ export function notificationsLink(studioUrl: string): string {
 /** What the mailer reads from D1: the project, its members, a person, and each one's choice. */
 export interface NoticeDirectory {
   project(projectId: string): Promise<{ name: string; generalAccess: GeneralAccess } | null>
-  people(projectId: string): Promise<{ userId: string; name: string; email: string; role: ProjectRole }[]>
+  people(projectId: string): Promise<{ userId: string; name: string; email: string; role: ProjectRole; limits: Pick<Access, 'only' | 'until'> }[]>
   person(userId: string): Promise<{ id: string; name: string; email: string } | null>
   noticeSetting(userId: string): Promise<NoticeSetting>
 }
@@ -43,18 +44,19 @@ export interface CommentNoticeMailerDeps {
   emailSender: EmailSender
   emailFrom: string
   studioUrl: string
+  nowMs?: () => number
 }
 
 export class CommentNoticeMailer implements CommentNoticeSender {
   constructor(private readonly deps: CommentNoticeMailerDeps) {}
 
-  async send(projectId: string, notices: readonly CommentNotice[]): Promise<void> {
+  async send(projectId: string, notices: readonly CommentNotice[], sees: SeesNotice): Promise<void> {
     if (notices.length === 0) return
     const { directory } = this.deps
     const project = await directory.project(projectId)
     if (!project) return // the project has left the server: there is no one to tell
     const people = await directory.people(projectId)
-    const members = new Map(people.map((person) => [person.userId, person.role]))
+    const members = new Map(people.map(({ userId, role, limits: { only, until } }) => [userId, { role, only, until }]))
     // Everyone who could be told: the members, and anyone a notice names who is in by the link.
     const named = new Set<string>(people.map((person) => person.userId))
     for (const notice of notices) for (const userId of [...notice.mentions, ...notice.participants, ...(notice.asked === null ? [] : [notice.asked])]) named.add(userId)
@@ -63,6 +65,8 @@ export class CommentNoticeMailer implements CommentNoticeSender {
     const audience: NoticeAudience = {
       members,
       generalAccess: project.generalAccess,
+      now: (this.deps.nowMs ?? Date.now)(),
+      sees,
       settingOf: (userId) => settings.get(userId) ?? DEFAULT_NOTICE_SETTING,
     }
     const planned = emailsFor(notices, audience)

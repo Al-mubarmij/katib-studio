@@ -152,6 +152,7 @@ const PURE_HELPERS: Record<string, { name: string; reason: string }[]> = {
   // S-12b: two readings of a device copy already read through the door's `sharedCopies`.
   [join(DOOR_DIR, 'sharedCopiesStore.ts')]: [
     { name: 'holdsUnsentWork', reason: "reads an already-read copy's outbox and steps, no I/O" },
+    { name: 'copyIsPast', reason: "reads the last day in an already-read copy, no I/O (C9-12)" },
     { name: 'copyName', reason: "reads an already-read copy's listing or record, no I/O" },
   ],
   // L13: what a failed read is, by the name of its error, and the library's row for a record

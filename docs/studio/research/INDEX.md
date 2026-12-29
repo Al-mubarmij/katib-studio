@@ -231,3 +231,4 @@ _Three discovery passes for ADR 0110, 2026-08-25. The phone's shape is now ADR 0
 - [What makes posting hard, before the writing](what-makes-posting-hard.md) — the pains of people who write easily and post seldom, in both languages, and the page they put up with; 2026-12-27
 - [The parts of a campaign's documents in Arabic](arabic-campaign-document-parts.md) — what an Arabic copywriter calls each part and in which order; C9-13, ADR 0243; 2026-12-28
 - [What a sheet of ads has when it goes out, and when it comes back](an-ad-sheet-out-and-back-sources.md) — grounds ADR 0259 point 9: how a sheet is brought in, what a refused ad is called, and that no platform publishes its state column's header.
+- [Somebody let into part of a project, and until a day](some-pages-until-a-day.md) — Drive's Add expiration, Notion's guest on a page, Slack's guest with channels and a time limit; C9-12, ADR 0259; 2026-12-29

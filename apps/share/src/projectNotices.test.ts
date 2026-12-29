@@ -105,15 +105,15 @@ describe.skipIf(!DatabaseSync)('comment emails on the project\'s object (S-9)', 
 
     // The history first, at its own time, two minutes after the last change: no notice is due.
     // The alarm set for the first change finds it not yet due, and waits again.
-    const versions = harness.core.listHistory('d1', null, 50).versions.length
+    const versions = harness.core.listHistory('d1', null, 50, null)!.versions.length
     expect(harness.alarms.at).toBe(start + HISTORY_QUIET_MS)
     harness.now = start + HISTORY_QUIET_MS
     await fire(harness)
-    expect(harness.core.listHistory('d1', null, 50).versions.length).toBe(versions)
+    expect(harness.core.listHistory('d1', null, 50, null)!.versions.length).toBe(versions)
     expect(harness.alarms.at).toBe(start + 60_000 + HISTORY_QUIET_MS)
     harness.now = start + 60_000 + HISTORY_QUIET_MS
     await fire(harness)
-    expect(harness.core.listHistory('d1', null, 50).versions.length).toBeGreaterThan(versions)
+    expect(harness.core.listHistory('d1', null, 50, null)!.versions.length).toBeGreaterThan(versions)
     expect(harness.noticesSent).toEqual([])
 
     // All three are due together, at the first one's time: Figma's "every 30 minutes".

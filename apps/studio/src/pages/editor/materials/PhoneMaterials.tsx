@@ -89,7 +89,8 @@ import { materialRows } from './PaneSwitch'
 import type { PhoneBesideSeam, ReadBesidePaneProps } from './ReadBesidePane'
 import { webAddressHref } from './webAddress'
 import './phoneMaterials.css'
-import { useWrites } from '@/shared/projectLimit'
+import { ProjectLimit, useProjectWrites, useWrites } from '@/shared/projectLimit'
+import { OfMaterial, useMaterialLimit } from './ofMaterial'
 
 /** The Navigator branch's own word, the list's title. */
 const MATERIALS = 'Materials'
@@ -236,12 +237,13 @@ function MaterialRow({
   const [held, setHeld] = useState(false)
   const holdRef = useLongPress(() => setHeld(true))
   const factsId = useId()
+  const theirs = useMaterialLimit(material.id)
   const name = materialName(material)
   const facts = [...(used ? ['Used'] : []), ...whereFrom(material)]
   const items: MenuBarItem[] = [
     { kind: 'action', id: 'material.read-beside', label: `Read beside the ${documentWord}`, run: onReadBeside },
     { kind: 'separator', id: 'material.remove-separator' },
-    { kind: 'action', id: REMOVE_ROW, label: `Remove "${name}"`, run: onRemove, ...limited(editLimit) },
+    { kind: 'action', id: REMOVE_ROW, label: `Remove "${name}"`, run: onRemove, ...limited(editLimit ?? theirs) },
     ...forGoodRow(material, onDeleteForGood),
   ]
   return (
@@ -413,11 +415,15 @@ type PhonePageProps = MaterialViewProps & { phone: PhoneMaterialSeam; pageOf: Pa
 
 /** Drawn by the editor page in the desk page's place, with the desk page's own props. */
 export function PhoneMaterialPage(props: MaterialViewProps) {
-  return props.phone ? <MaterialScreen {...withEveryPage(props)} phone={props.phone} /> : null
+  return props.phone ? (
+    <OfMaterial id={props.material.id}>
+      <MaterialScreen {...withEveryPage(props)} phone={props.phone} />
+    </OfMaterial>
+  ) : null
 }
 
 function MaterialScreen(props: PhonePageProps) {
-  const edits = useWrites()
+  const ours = useProjectWrites()
   const { material, phone, documentWord, onEdit, fileActs, sourceJumpLinkId = null, onSourceJumpHandled } = props
   const idPrefix = `pm-${material.id}`
   const state = useReaderState(material, props.reveal)
@@ -444,7 +450,7 @@ function MaterialScreen(props: PhonePageProps) {
     material,
     name,
     documentWord,
-    limit,
+    limit: ours.limit,
     editing: state.editing,
     rename: () => setRenaming(true),
     edit: () => state.setEditing(true),
@@ -507,9 +513,9 @@ function MaterialScreen(props: PhonePageProps) {
               spellCheck={false}
               autoComplete="off"
               aria-label="Web address"
-              readOnly={limit !== null}
+              readOnly={ours.limit !== null}
               value={address}
-              {...edits.type((event) => onEdit(material.id, { address: event.target.value }))}
+              {...ours.type((event) => onEdit(material.id, { address: event.target.value }))}
               onFocus={() => setAddressFocused(true)}
               onBlur={() => setAddressFocused(false)}
               onKeyDown={(event) => {
@@ -548,7 +554,7 @@ function MaterialScreen(props: PhonePageProps) {
           }}
         />
       ) : null}
-      {sheet === 'sources' ? <SourcesSheet page={props} state={state} idPrefix={idPrefix} limit={limit} onClose={() => setSheet(null)} /> : null}
+      {sheet === 'sources' ? <ProjectLimit.Provider value={ours.limit}><SourcesSheet page={props} state={state} idPrefix={idPrefix} limit={limit} onClose={() => setSheet(null)} /></ProjectLimit.Provider> : null}
     </div>
   )
 }
@@ -640,6 +646,7 @@ function SourcesSheet({
   onClose: () => void
 }) {
   const { material } = page
+  const ours = useWrites()
   const sources = sourcesOf(material)
   const [ordering, setOrdering] = useState(false)
   const [choosing, setChoosing] = useState(false)
@@ -674,7 +681,7 @@ function SourcesSheet({
         act={orderable ? { label: ordered ? 'Done' : 'Edit', writes: true, onAct: () => setOrdering(!ordered) } : undefined}
         className="phone-material-sources"
       >
-        <SourceFields material={material} sources={sources} idPrefix={idPrefix} limit={limit} ordering={ordered} reader={page} />
+        <SourceFields material={material} sources={sources} idPrefix={idPrefix} limit={ours.limit} ordering={ordered} reader={page} />
         <ListGroup>
           <ChoiceRow label={KIND} answer={kind} onPress={() => setChoosing(true)} />
         </ListGroup>

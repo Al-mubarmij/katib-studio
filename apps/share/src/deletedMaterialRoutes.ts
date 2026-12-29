@@ -12,11 +12,12 @@
  * Plain fetch-API types only, so it runs under plain Node `vitest`. `null`: not this route.
  */
 
-import { isId, isProjectRole, may } from '@katib/core/sharedProject'
+import { isId, isProjectRole } from '@katib/core/sharedProject'
+import { mayWith } from '@katib/core/sharedProject/reach'
 import { API_SECURITY_HEADERS, credentialedCorsHeaders, jsonResponse, preflightResponse } from './accountRoutes'
 import { readAskedToDelete } from './deleteForGood'
 import type { MaterialFileRouteDeps } from './materialFileRoutes'
-import { roleOn } from './projectRoles'
+import { accessOn } from './projectRoles'
 import type { ProjectRoomCore } from './projectRoom'
 import { shownName } from './projectsStore'
 
@@ -48,9 +49,9 @@ export async function handleDeletedMaterialRequest(request: Request, url: URL, d
     return jsonResponse({ error: 'not-found' }, 404, corsHeaders)
   }
   if (!isId(projectId) || !(await deps.store.project(projectId))) return jsonResponse({ error: 'not-found' }, 404, corsHeaders)
-  const role = await roleOn(deps.store, projectId, person.id)
-  if (!role) return jsonResponse({ error: 'no-access' }, 403, corsHeaders)
-  if (!may(role, 'delete-for-good')) return jsonResponse({ error: 'not-allowed' }, 403, corsHeaders)
+  const access = await accessOn(deps.store, projectId, person.id, deps.nowMs())
+  if (!access) return jsonResponse({ error: 'no-access' }, 403, corsHeaders)
+  if (!mayWith(access, 'delete-for-good')) return jsonResponse({ error: 'not-allowed' }, 403, corsHeaders)
   const body = await request.json().catch(() => null)
   const materials = readAskedToDelete(body)
   if (!materials) return jsonResponse({ error: 'bad-request' }, 400, corsHeaders)
@@ -60,7 +61,7 @@ export async function handleDeletedMaterialRequest(request: Request, url: URL, d
     new Request(PROJECT_DELETE_MATERIALS_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ materials, person: { userId: person.id, name: shownName(person.name, person.email), role } }),
+      body: JSON.stringify({ materials, person: { userId: person.id, name: shownName(person.name, person.email), role: access.role } }),
     }),
   )
   if (answer.status !== 200) return jsonResponse({ error: 'not-stored' }, 500, corsHeaders)

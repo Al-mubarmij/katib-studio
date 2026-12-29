@@ -132,7 +132,9 @@ export interface ProjectMaterials {
   home: (page: StudioDocument, next: StudioDocument, gone?: string) => Homed
 }
 
-export function projectMaterials({ pages, shared, whole }: { pages: readonly MaterialPage[]; shared: readonly MaterialItem[]; whole: boolean }): ProjectMaterials {
+/** `onPage`: a new one is kept on the page it came in on, as before, where the project's list is not the
+ *  person's to change (point 10). */
+export function projectMaterials({ pages, shared, whole, onPage = () => false }: { pages: readonly MaterialPage[]; shared: readonly MaterialItem[]; whole: boolean; onPage?: () => boolean }): ProjectMaterials {
   const lists = new WeakMap<readonly MaterialItem[], Map<string, readonly MaterialItem[]>>()
   const list = (page: MaterialPage): readonly MaterialItem[] => {
     const own = page.materials ?? NONE
@@ -197,7 +199,9 @@ export function projectMaterials({ pages, shared, whole }: { pages: readonly Mat
       const changesHere = (one: MaterialItem) => changes.has(one.id) && (changes.get(one.id) === null || same(one, was.get(one.id)))
       const applied = (kept: readonly MaterialItem[]) =>
         kept.some(changesHere) ? kept.flatMap((one) => (changesHere(one) ? (changes.get(one.id) ?? []) : [one])) : kept
-      const materials = applied(own)
+      const applying = applied(own)
+      const here = onPage()
+      const materials = here && added.length > 0 ? [...applying] : applying
       const others = pages.flatMap(({ id, materials: kept = [], trashed }): MaterialMoved[] =>
         id === page.id ? [] : kept.flatMap((one, at) => (changesHere(one) && !(trashed && changes.get(one.id)) ? [{ id, at, was: one, now: changes.get(one.id)!, ...(trashed && { trashed }) }] : [])),
       )
@@ -206,10 +210,11 @@ export function projectMaterials({ pages, shared, whole }: { pages: readonly Mat
       const adopted = [...changes].flatMap(([id, now]) => (now && !kept.has(id) ? [now] : []))
       const list = [...applied(shared), ...adopted]
       // A new one comes last, or after the one it was put after: an older version of a file stays under it.
+      const into = here ? (materials as MaterialItem[]) : list
       for (const one of added) {
         const before = next.materials![next.materials!.indexOf(one) - 1]
-        const at = list.findIndex(({ id }) => id === before?.id)
-        list.splice(before && next.materials!.at(-1) !== one && at >= 0 ? at + 1 : list.length, 0, one)
+        const at = into.findIndex(({ id }) => id === before?.id)
+        into.splice(before && next.materials!.at(-1) !== one && at >= 0 ? at + 1 : into.length, 0, one)
       }
 
       // The links and marks: each as it is stored, unless the act changed it.

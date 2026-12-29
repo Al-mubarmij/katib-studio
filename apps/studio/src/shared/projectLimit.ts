@@ -25,6 +25,10 @@ import { sayDimmedReason } from './dimmedReason'
 /** Why the person may not change the project that is open, or null when they may. */
 export const ProjectLimit = createContext<string | null>(null)
 
+/** Why somebody with some of the project's pages may not change what it keeps for all of them, or, asked of a
+ *  command and a material, that one (`PagesLimit`; C9-12). Null for everybody else. */
+export const PagesOnly = createContext<((command?: string, materialId?: string) => string | null) | null>(null)
+
 /** The element that holds the sentence, which every limited control is described by. */
 export const LIMIT_REASON_ID = 'project-limit'
 
@@ -86,6 +90,18 @@ export const useWrites = () => {
   const limit = useContext(ProjectLimit)
   return useMemo(() => writesUnder(limit), [limit])
 }
+
+/** The same for a control that changes what the project keeps for all its pages, on whichever page it stands:
+ *  a material, who the messages are from, which page is this one in the other language. */
+export const useProjectWrites = () => {
+  const limit = useContext(ProjectLimit)
+  const pagesOnly = useContext(PagesOnly)
+  return writesUnder(limit ?? pagesOnly?.() ?? null)
+}
+
+/** Is this somebody with some of the pages? Then what the project keeps of a page is not on this device, and a
+ *  surface does not draw it as if there were none. */
+export const useSomePages = () => useContext(PagesOnly) !== null
 
 /** The reader's own settings on a project's surface: open to every role. */
 export const OpenToAll = ({ children }: { children: ReactNode }) => createElement(ProjectLimit.Provider, { value: null }, children)

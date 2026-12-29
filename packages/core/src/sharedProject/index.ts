@@ -20,6 +20,8 @@ export * from './heldLinks'
 export * from './history'
 export * from './limits'
 export * from './visitors'
+// The wall of a project somebody is invited to some pages of is an entry of its own (`…/reach`): the
+// server's, and the Share window's for what a choice is.
 // The suggestions' helpers are their own entry (`@katib/core/sharedProject/suggestions`), so a
 // bundle that loads this one does not carry them (the studio's `suggestedEdits.ts`, S-17).
 // So is what a return from offline would take out (`…/wordsLost`, C9-1): only the server asks it.

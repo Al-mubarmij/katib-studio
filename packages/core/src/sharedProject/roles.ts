@@ -58,7 +58,7 @@ export const GRANTABLE_ROLES = ['editor', 'commenter', 'viewer'] as const
 export type GrantableRole = (typeof GRANTABLE_ROLES)[number]
 
 /** Strongest first — the order a person's two routes in (membership, the link) are compared by. */
-const ROLE_RANK: Readonly<Record<ProjectRole, number>> = { owner: 3, editor: 2, commenter: 1, viewer: 0 }
+export const ROLE_RANK: Readonly<Record<ProjectRole, number>> = { owner: 3, editor: 2, commenter: 1, viewer: 0 }
 
 export function isProjectRole(value: unknown): value is ProjectRole {
   return typeof value === 'string' && (PROJECT_ROLES as readonly string[]).includes(value)
@@ -84,16 +84,4 @@ export function may(role: ProjectRole | null, ability: ProjectAbility): boolean 
  */
 export function mayManageMember(role: ProjectRole | null, ability: 'change-role' | 'remove-member', target: ProjectRole): boolean {
   return may(role, ability) && target !== 'owner'
-}
-
-/**
- * A person's role on a project, from its two routes in: their own membership, and the
- * project's general access by link. The stronger one applies, so a viewer on a project
- * whose link gives editors gets to edit, as anyone else with the link would.
- */
-export function effectiveRole(memberRole: ProjectRole | null, generalAccess: GeneralAccess): ProjectRole | null {
-  const linkRole = generalAccess === 'off' ? null : generalAccess
-  if (memberRole === null) return linkRole
-  if (linkRole === null) return memberRole
-  return ROLE_RANK[linkRole] > ROLE_RANK[memberRole] ? linkRole : memberRole
 }

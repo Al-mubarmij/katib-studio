@@ -41,25 +41,26 @@ import {
   isId,
   isPictureAddress,
   isVisitorToken,
-  may,
   protocolAnswer,
   SERVER_BEHIND_CLOSE_CODE,
   signedOutUserId,
+  ACCESS_ENDED_CLOSE_CODE,
   UPDATE_REQUIRED_CLOSE_CODE,
-  type ProjectRole,
+  SOME_PAGES_PROTOCOL,
   type ProjectStanding,
 } from '@katib/core/sharedProject'
+import { accessNow, isPast, mayWith, type Access } from '@katib/core/sharedProject/reach'
 import { API_SECURITY_HEADERS, credentialedCorsHeaders, jsonResponse, preflightResponse } from './accountRoutes'
 import type { SessionReader } from './auth'
 import { handleCatchUpRequest } from './catchUpRoutes'
 import { handleDeletedMaterialRequest } from './deletedMaterialRoutes'
 import { handleHistoryRequest } from './historyRoutes'
 import { handleMaterialFileRequest } from './materialFileRoutes'
-import { effectiveRole, type ProjectAccessReader } from './projectRoles'
+import { ACCESS_HEADER, accessHeader, accessOn, type ProjectAccessReader } from './projectRoles'
 import { readProjectSeed, type ProjectSeed } from './projectRoom'
 import { protocolRefusal } from './protocolRefusal'
 import { shownName, type ProjectCreator } from './projectsStore'
-import { handleSharingRequest, limitAnswer, type SharingRouteDeps } from './sharingRoutes'
+import { handleSharingRequest, limitAnswer, tellRoom, type SharingRouteDeps } from './sharingRoutes'
 import { ipHashFor, LIMITS_ON_USE, utf8Bytes, type VisitorLimiter } from './limits'
 
 /** The one shape this file needs from the `PROJECT` Durable Object namespace. */
@@ -74,7 +75,6 @@ export const PROJECT_HEADERS = {
   userId: 'X-Katib-User-Id',
   /** URI-encoded: a header carries Latin-1 only, and a name may be Arabic. */
   userName: 'X-Katib-User-Name',
-  role: 'X-Katib-Role',
   /** How the person came in (S-13): `member`, `link` or `signed-out` (`ProjectStanding`). */
   standing: 'X-Katib-Standing',
   /** The protocol the person's studio speaks (G-1), the shape the object sends them each frame in. */
@@ -151,32 +151,45 @@ async function openLive(request: Request, url: URL, projectId: string, deps: Pro
   if (protocol === 'update-required') return deps.closedSocket(UPDATE_REQUIRED_CLOSE_CODE, 'Update required')
   if (protocol === 'server-behind') return deps.closedSocket(SERVER_BEHIND_CLOSE_CODE, 'Server not updated yet')
   const admitted = await admitToProject(request, url, projectId, deps)
-  if (!admitted.ok) return textResponse(admitted.text, admitted.status)
+  // C9-12: whoever had it and has no more hears so in the code that closes it for good, as somebody
+  // whose access ends while they are in it does. A refused handshake reads as a lost connection, and a
+  // studio that was offline when their day passed would keep its copy and try for ever. The code makes a
+  // studio let go of its copy, so only one that keeps the words not sent first is given it (13), and only
+  // for a project that is there: with its row missing, nobody's access ended.
+  if (!admitted.ok) return admitted.ended ? deps.closedSocket(ACCESS_ENDED_CLOSE_CODE, 'Access ended') : textResponse(admitted.text, admitted.status)
 
   const { person } = admitted
+  // C9-12: a studio from before it would show a project of four pages as thirty-two, most of them gone.
+  if (person.only !== null && person.protocol < SOME_PAGES_PROTOCOL) return deps.closedSocket(UPDATE_REQUIRED_CLOSE_CODE, 'Update required')
   const headers = new Headers(request.headers)
-  for (const name of Object.values(PROJECT_HEADERS)) headers.delete(name)
+  for (const name of [...Object.values(PROJECT_HEADERS), ACCESS_HEADER]) headers.delete(name)
   headers.set(PROJECT_HEADERS.projectId, projectId)
   headers.set(PROJECT_HEADERS.userId, person.userId)
   headers.set(PROJECT_HEADERS.userName, encodeURIComponent(person.name))
-  headers.set(PROJECT_HEADERS.role, person.role)
+  for (const [name, value] of Object.entries(accessHeader(person))) headers.set(name, value)
   headers.set(PROJECT_HEADERS.standing, person.standing)
   headers.set(PROJECT_HEADERS.protocol, String(person.protocol))
   if (person.picture !== null) headers.set(PROJECT_HEADERS.picture, encodeURIComponent(person.picture))
   // S-16: the dot on Share, from the requests waiting now, for someone who may answer them.
-  if (person.protocol >= 4 && may(person.role, 'share') && deps.sharing) {
-    headers.set(PROJECT_HEADERS.requests, String((await deps.sharing.store.pendingRequests(projectId)).length))
+  if (person.protocol >= 4 && mayWith(person, 'share') && deps.sharing) {
+    headers.set(PROJECT_HEADERS.requests, String((await deps.sharing.store.pendingRequests(projectId, deps.nowMs())).length))
   }
   const room = deps.rooms.get(deps.rooms.idFromName(projectId))
-  return room.fetch(new Request(request.url, { method: 'GET', headers }))
+  const opened = await room.fetch(new Request(request.url, { method: 'GET', headers }))
+  // Access that changed between the reading above and the object letting them in was told to an object
+  // that did not have them yet: read once more, and told again.
+  if (deps.sharing && person.standing === 'member') {
+    const now = await accessOn(deps.projects, projectId, person.userId, deps.nowMs())
+    if (JSON.stringify(now && [now.role, now.only, now.until]) !== JSON.stringify([person.role, person.only, person.until])) await tellRoom(deps.sharing, projectId)
+  }
+  return opened
 }
 
 /** Who a socket opening a project is, as the Worker lets them in (S-3, S-13). */
-export interface AdmittedPerson {
+export interface AdmittedPerson extends Access {
   userId: string
   /** Their own name: the address for an account not yet named; `''` without an account. */
   name: string
-  role: ProjectRole
   standing: ProjectStanding
   /** The protocol their studio speaks (G-1). */
   protocol: number
@@ -185,7 +198,7 @@ export interface AdmittedPerson {
   picture: string | null
 }
 
-export type Admission = { ok: true; person: AdmittedPerson } | { ok: false; status: number; text: string }
+export type Admission = { ok: true; person: AdmittedPerson } | { ok: false; status: number; text: string; ended?: boolean }
 
 /**
  * Who may open this project's socket, and as whom: the Worker's whole check after the origin and
@@ -211,14 +224,14 @@ export async function admitToProject(
   const person = await deps.sessions.personFor(request)
   if (person) {
     const row = await deps.projects.accessFor(projectId, person.id)
-    const role = row ? effectiveRole(row.memberRole, row.generalAccess) : null
-    if (!row || !role) return { ok: false, status: 403, text: 'You do not have access to this project.' }
+    const access = row && accessNow(row, deps.nowMs())
+    if (!row || !access) return { ok: false, status: 403, text: 'You do not have access to this project.', ended: row !== null && protocol >= SOME_PAGES_PROTOCOL }
     // Their own name: the address, for an account not yet named (S-18: an invitation's Open asks
     // no name, as Google's visitor is never asked one), as every other list shows it.
     const name = shownName(person.name, person.email)
-    const standing: ProjectStanding = row.memberRole === null ? 'link' : 'member'
+    const standing: ProjectStanding = row.memberRole === null || isPast(row.until, deps.nowMs()) ? 'link' : 'member'
     const picture = standing === 'member' && isPictureAddress(person.image) ? person.image : null
-    return { ok: true, person: { userId: person.id, name, role, standing, protocol, picture } }
+    return { ok: true, person: { userId: person.id, name, ...access, standing, protocol, picture } }
   }
   const signIn = { ok: false as const, status: 401, text: 'Sign in to open this project.' }
   const token = url.searchParams.get('visitor')
@@ -229,7 +242,7 @@ export async function admitToProject(
   if (!(await deps.visitors.consume(`${await ipHashFor(request)}|/api/projects/live`, deps.nowMs()))) {
     return { ok: false, status: 429, text: 'Too many requests. Please try again later.' }
   }
-  return { ok: true, person: { userId, name: '', role: row.generalAccess, standing: 'signed-out', protocol, picture: null } }
+  return { ok: true, person: { userId, name: '', role: row.generalAccess, only: null, until: null, standing: 'signed-out', protocol, picture: null } }
 }
 
 /**

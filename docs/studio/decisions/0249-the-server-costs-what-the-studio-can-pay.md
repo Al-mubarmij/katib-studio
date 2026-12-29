@@ -38,6 +38,7 @@
    - While nobody else is in the project, the studio sends its typing at most every **10 seconds**, as Hocuspocus and y-partykit store at most every 10 seconds.
    - While someone else is in it, at most every **second**, Liveblocks' ceiling.
    - An act on several pages (Replace, Rename, Put back) and its Undo go at once (C9-8). Held back, its words were carried over what somebody coming back had written on the server meanwhile, and took it away.
+   - A person's last day (C9-12) sets no alarm: the server asks its clock when it is asked something, and a project that sleeps through the day sleeps on. Where somebody has some of the pages, each change is made ready for them apart, in the same waking.
    - The server keeps each accepted batch as **one** step row. The step log's cap stays counted in steps.
    - The device's copy still saves a second after each change, so the words are safe on the device first.
    - A tab closed with a batch unsent meets the question a tab with unsent changes already asks.

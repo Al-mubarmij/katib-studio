@@ -659,3 +659,45 @@ describe('SharedProjectClient — typing in batches, the caret for the others (C
     expect(other.sent.some((frame) => frame.t === 'presence')).toBe(true)
   })
 })
+
+describe('SharedProjectClient — somebody with some pages, until a day (ADR 0259 point 10)', () => {
+  const page = (documentId: string) => ({ documentId, version: 0, doc: makeDoc([{ id: 's1', text: 'One' }]).toJSON() })
+  const frame = (pages: string[], limits?: { somePages: boolean; until: number | null; now: number }): ServerFrame => ({ t: 'project', colors: {}, role: 'editor', ref: 0, seq: 0, collections: {}, documents: pages.map(page), ...(limits && { limits }) })
+  const type = (client: SharedProjectClient, id: string) => {
+    const state = client.documentState(id)!
+    client.dispatch(id, state.tr.insertText(' mine', endOfParagraph(state.doc, 's1')))
+  }
+
+  it('counts their day by the server, whatever this device says the time is, and keeps it with its copy', () => {
+    const { client, serve } = setup()
+    expect(client.limits()).toBeNull()
+    vi.useFakeTimers({ now: 1_000_000 })
+    serve(frame(['d1'], { somePages: true, until: 9_000, now: 4_000 }))
+    expect(client.limits()).toEqual({ somePages: true, until: 1_005_000 })
+    expect(client.snapshot()!.limits).toEqual({ somePages: true, until: 1_005_000 })
+    serve(frame(['d1']))
+    expect(client.limits()).toBeNull()
+    vi.useRealTimers()
+  })
+
+  it('lets a page go that is taken, hands over what was written in it, and sends nothing of it', () => {
+    const { client, sent, events, serve } = setup()
+    serve(frame(['d1', 'd2'], { somePages: true, until: null, now: 0 }))
+    client.disconnect()
+    type(client, 'd1')
+    type(client, 'd2')
+    client.changeRecords([{ op: 'create', collection: 'comments', id: 'd1:c', properties: { documentId: 'd1', body: 'Why?' } }])
+    client.connect((text) => sent.push(decodeClientFrame(text)!))
+    sent.length = 0
+    serve(frame(['d2'], { somePages: true, until: null, now: 0 }))
+    const gone = events.find((event) => event.type === 'pages-gone')
+    if (gone?.type !== 'pages-gone') throw new Error('no page went')
+    expect(gone.documentIds).toEqual(['d1'])
+    expect(gone.unsent!.documents.map(({ documentId }) => documentId)).toEqual(['d1'])
+    expect(gone.unsent!.outbox).toHaveLength(1)
+    expect(client.documentIds()).toEqual(['d2'])
+    expect(client.record('comments', 'd1:c')).toBeUndefined()
+    expect(JSON.stringify(sent)).not.toContain('d1')
+    expect(JSON.stringify(client.snapshot())).not.toContain('Why?')
+  })
+})

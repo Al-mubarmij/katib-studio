@@ -29,7 +29,8 @@ export function AnswersCard({ document: page, push }: TypeRowProps) {
   const limit = answerLimit(studio)
   const written = writtenUnits(page, format).length
   const editLimit = roleLimit(liveRole, 'edit')
-  const may = writesUnder(editLimit)
+  const sendLimit = editLimit ?? studio.pagesLimit?.() ?? null
+  const may = writesUnder(sendLimit)
   const mine = liveMe !== null && alreadyApproved(page, { page: true }, liveMe.id)
   const approve = () => {
     const moved = giveAnswer(studio, { said: 'approved', on: { page: true } })
@@ -53,7 +54,9 @@ export function AnswersCard({ document: page, push }: TypeRowProps) {
             <ListRow title="Request a change…" tone="act" writes disabled={written === 0} haspopup="dialog" onPress={ask} />
           </ProjectLimit.Provider>
         ) : null}
-        <ListRow title="Send a page…" tone="act" writes haspopup="dialog" onPress={send} />
+        <ProjectLimit.Provider value={sendLimit}>
+          <ListRow title="Send a page…" tone="act" writes haspopup="dialog" onPress={send} />
+        </ProjectLimit.Provider>
       </ListGroup>
     )
   return (

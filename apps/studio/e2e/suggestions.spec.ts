@@ -240,7 +240,7 @@ for (const language of ['en', 'ar'] as const) {
           attachment = value
         },
       }
-      room.core.accept(socket, { userId: commenter.id, name: commenter.name, role: 'commenter', standing: 'member', protocol: SHARED_PROJECT_PROTOCOL, picture: null, requestsWaiting: 0 })
+      room.core.accept(socket, { userId: commenter.id, name: commenter.name, role: 'commenter', standing: 'member', protocol: SHARED_PROJECT_PROTOCOL, picture: null, requestsWaiting: 0, only: null, until: null })
       await room.core.onMessage(socket, JSON.stringify({ t: 'join', clientId: `${commenter.id}:raw`, documents: [] }))
       const held = room.core.currentDocument(IDS.document)!
       const at = held.doc.content.size - 3

@@ -35,7 +35,10 @@ import { API_SECURITY_HEADERS, credentialedCorsHeaders, jsonResponse, preflightR
 import type { SessionReader } from './auth'
 import { LIMITS_ON_USE } from './limits'
 import { limitAnswer } from './sharingRoutes'
-import { roleOn } from './projectRoles'
+import { accessFrom, accessHeader, accessOn } from './projectRoles'
+
+/** Who sends the file: somebody with some pages may name one they sent themselves (`own_file`). */
+const SENDER_HEADER = 'X-Katib-User-Id'
 import type { ProjectRoomCore } from './projectRoom'
 import type { SharingStore } from './projectsStore'
 
@@ -47,6 +50,7 @@ export interface MaterialFileRouteDeps {
   sessions: SessionReader | null
   store: Pick<SharingStore, 'project' | 'accessFor'>
   rooms: { idFromName(name: string): unknown; get(id: unknown): { fetch(request: Request): Promise<Response> } }
+  nowMs: () => number
 }
 
 const FILE = /^\/api\/projects\/([^/]+)\/materials\/files\/([^/]+)$/
@@ -142,16 +146,16 @@ export async function handleMaterialFileRequest(request: Request, url: URL, deps
   }
   if (!isId(projectId) || !isId(key)) return jsonResponse({ error: 'not-found' }, 404, corsHeaders)
   if (!(await deps.store.project(projectId))) return jsonResponse({ error: 'not-found' }, 404, corsHeaders)
-  const role = await roleOn(deps.store, projectId, person.id)
-  if (!role) return jsonResponse({ error: 'no-access' }, 403, corsHeaders)
-  if (!may(role, request.method === 'GET' ? 'read' : 'edit')) return jsonResponse({ error: 'not-allowed' }, 403, corsHeaders)
+  const access = await accessOn(deps.store, projectId, person.id, deps.nowMs())
+  if (!access) return jsonResponse({ error: 'no-access' }, 403, corsHeaders)
+  if (!may(access.role, request.method === 'GET' ? 'read' : 'edit')) return jsonResponse({ error: 'not-allowed' }, 403, corsHeaders)
 
   const room = deps.rooms.get(deps.rooms.idFromName(projectId))
   const path = `${PROJECT_FILE_URL}/${encodeURIComponent(key)}`
 
   if (request.method === 'GET') {
     const range = request.headers.get('Range')
-    const answer = await room.fetch(new Request(path, range === null ? {} : { headers: { Range: range } }))
+    const answer = await room.fetch(new Request(path, { headers: { ...accessHeader(access), ...(range !== null && { Range: range }) } }))
     if (answer.status === 404) return jsonResponse({ error: 'not-found' }, 404, corsHeaders)
     const held = answer.headers.get('Content-Range')
     if (answer.status === 416 && held) return new Response(null, { status: 416, headers: { ...corsHeaders, ...API_SECURITY_HEADERS, 'Content-Range': held } })
@@ -172,7 +176,7 @@ export async function handleMaterialFileRequest(request: Request, url: URL, deps
   }
   if (bytes.byteLength > LIMITS_ON_USE.fileBytes) return limitAnswer('file-too-large', corsHeaders)
   const contentType = storedContentType(request.headers.get('Content-Type'))
-  const answer = await room.fetch(new Request(path, { method: 'PUT', headers: { 'Content-Type': contentType }, body: bytes }))
+  const answer = await room.fetch(new Request(path, { method: 'PUT', headers: { 'Content-Type': contentType, [SENDER_HEADER]: person.id, ...accessHeader(access) }, body: bytes }))
   if (answer.status === 410) return jsonResponse({ error: 'gone' }, 410, corsHeaders)
   if (answer.status === 413) {
     const body = await answer.json().catch(() => null)
@@ -193,24 +197,27 @@ export async function handleRoomFileRequest(core: ProjectRoomCore, request: Requ
   if (!url.pathname.startsWith('/files/')) return null
   const key = url.pathname.slice('/files/'.length)
   if (key === '') return null
+  const access = accessFrom(request.headers)
+  if (!access) return new Response(null, { status: 404 })
 
   if (request.method === 'GET') {
     const asked = askedBytes(request.headers.get('Range'))
     if (asked) {
-      const part = await core.getFilePart(key, asked.from, asked.to)
+      const part = await core.getFilePart(key, asked.from, asked.to, access.only)
       if (!part) return new Response(null, { status: 404 })
       if (part.bytes.byteLength === 0) return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${part.size}` } })
       const last = asked.from + part.bytes.byteLength - 1
       return new Response(part.bytes, { status: 206, headers: { 'Content-Type': part.contentType, 'Content-Range': `bytes ${asked.from}-${last}/${part.size}` } })
     }
-    const file = await core.getFile(key)
+    const file = await core.getFile(key, access.only)
     if (!file) return new Response(null, { status: 404 })
     return new Response(file.bytes, { status: 200, headers: { 'Content-Type': file.contentType } })
   }
   if (request.method === 'PUT') {
+    const userId = request.headers.get(SENDER_HEADER)
     const bytes = await request.arrayBuffer()
     const contentType = request.headers.get('Content-Type') ?? 'application/octet-stream'
-    const outcome = await core.putFile(key, bytes, contentType)
+    const outcome = await core.putFile(key, bytes, contentType, access.only !== null && isId(userId) ? { userId, only: access.only } : undefined)
     if (outcome === 'ok') return new Response(null, { status: 200 })
     return new Response(JSON.stringify({ error: outcome }), { status: outcome === 'gone' ? 410 : 413, headers: { 'Content-Type': 'application/json' } })
   }

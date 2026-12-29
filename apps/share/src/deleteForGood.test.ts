@@ -66,7 +66,7 @@ async function setup(through?: ConstructorParameters<typeof Harness>[1]) {
   sami.client.changeRecords([{ op: 'set', collection: 'materials', id: documentRecordId('d1', 'maha'), properties: { body: `${TRANSCRIPT} (corrected)` } }])
   await harness.settle()
   await harness.historyDue()
-  harness.core.nameVersion('d1', harness.core.listHistory('d1', null, 1).versions[0]!.id, 'Sent to the client')
+  harness.core.nameVersion('d1', harness.core.listHistory('d1', null, 1, null)!.versions[0]!.id, 'Sent to the client', null)
   return { harness, noura, sami }
 }
 
@@ -77,7 +77,7 @@ function everything(harness: Harness, bucket: FakeBucket = harness.bucket): stri
   return [...rows, ...[...bucket.objects].map(([key, { body }]) => key + body)].join('\n')
 }
 
-const NOURA = { userId: 'noura', name: 'Noura', role: 'owner' as const }
+const NOURA = { userId: 'noura', name: 'Noura', role: 'owner' as const, only: null, until: null }
 const deleteMaha = (harness: Harness) => harness.core.deleteMaterials([{ id: 'maha' }], NOURA)
 
 describe.skipIf(!DatabaseSync)('a material deleted for good', () => {
@@ -115,9 +115,9 @@ describe.skipIf(!DatabaseSync)('a material deleted for good', () => {
 
   it('is gone from a version somebody named, which keeps its page and its name, and from one put back', async () => {
     const { harness, noura } = await setup()
-    const named = harness.core.listHistory('d1', null, 50).named![0]!
+    const named = harness.core.listHistory('d1', null, 50, null)!.named![0]!
     await deleteMaha(harness)
-    const reading = (await harness.core.historyVersion('d1', named.id))!
+    const reading = (await harness.core.historyVersion('d1', named.id, null))!
     expect(reading.version.name).toBe('Sent to the client')
     expect(JSON.stringify(reading.doc)).toContain(QUOTED)
     expect(Object.keys(reading.records.materials!)).toEqual([documentRecordId('d1', 'survey')])
@@ -147,8 +147,8 @@ describe.skipIf(!DatabaseSync)('a material deleted for good', () => {
     expect(harness.store.record('document', 'd1')).toMatchObject({ properties: { notes: 'Written on the train' } })
     expect(harness.store.record('versions', documentRecordId('d1', 'v2'))).toMatchObject({ properties: { label: 'Offline changes', snapshot: { title: 'Landing page' } } })
     expect(await harness.core.putFile(VOICE, new ArrayBuffer(4), 'audio/mp4')).toBe('gone')
-    expect(await harness.core.getFile(VOICE)).toBeNull()
-    expect(await harness.core.getFilePart(VOICE, 0, 1)).toBeNull()
+    expect(await harness.core.getFile(VOICE, null)).toBeNull()
+    expect(await harness.core.getFilePart(VOICE, 0, 1, null)).toBeNull()
   })
 
   it('is whole when the versions cannot be read, and finished by the alarm when they cannot be written', async () => {
@@ -164,8 +164,8 @@ describe.skipIf(!DatabaseSync)('a material deleted for good', () => {
     expect(await deleteMaha(harness)).toEqual({ finished: false })
     // The project itself has let go of it, and a version still to be written again shows none of it.
     expect(JSON.stringify(harness.core.exportContent())).not.toContain(SENTENCE)
-    const [version] = harness.core.listHistory('d1', null, 1).versions
-    expect(JSON.stringify(await harness.core.historyVersion('d1', version!.id))).not.toContain(SENTENCE)
+    const [version] = harness.core.listHistory('d1', null, 1, null)!.versions
+    expect(JSON.stringify(await harness.core.historyVersion('d1', version!.id, null))).not.toContain(SENTENCE)
     // The object is thrown away in the middle; its alarm finds what is left.
     harness.bucket.put = put
     harness.rebuildCore()

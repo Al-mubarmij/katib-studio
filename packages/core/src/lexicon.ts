@@ -33,6 +33,7 @@
  * The helpers are PURE, immutable, and return the SAME reference on a no-op so a caller
  * can skip a write — the convention `document.ts`, `project.ts` and `brief.ts` all keep.
  */
+import type { ProjectMetadata } from './project'
 
 /** The `metadata` key a project's own words are stored under. Never renamed. */
 export const PROJECT_LEXICON_KEY = 'lexicon'
@@ -77,7 +78,7 @@ function otherSpellings(spellings: unknown): string[] {
 
 /** The narrow shape these helpers need of a project — its bag, and nothing else. */
 export interface LexiconCarrier {
-  metadata?: Record<string, unknown>
+  metadata?: ProjectMetadata
 }
 
 /** Is there nothing in this row a reader could use? */

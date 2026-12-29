@@ -301,6 +301,8 @@ export interface ProjectTreeInput {
    * can name the project even by accident (the bar above owns that fact — ADR 0013).
    */
   projectType: ProjectType
+  /** Whose order of pages this is not to change: somebody with some of them (ADR 0259 point 10). */
+  fixed?: boolean
   /** The project's facts, each by its name, where the type keeps them and what names them is here. */
   facts?: readonly { id: string; title: string }[]
   /** The one that shows, while `activeView` is theirs. */
@@ -845,7 +847,7 @@ function pushDocuments(
       expandable: true,
       count: countOf(folder.documents.length),
       waits: !isOpen(id) && anyWaits(folder.documents),
-      reorder: { group: 'folders', id: folder.id },
+      ...(!input.fixed && { reorder: { group: 'folders', id: folder.id } }),
       folder: folder.id,
     })
     if (!isOpen(id)) continue
@@ -894,7 +896,7 @@ function pushPages(
       // looking at, so it keeps its open state without claiming the page.
       current: active && input.activeView === null,
       ...(doc.pair && { pair: doc.pair }),
-      ...(standsByHand(input.projectType, doc.formatId) && { reorder: { group: pagesIn(listId), id: doc.id } }),
+      ...(!input.fixed && standsByHand(input.projectType, doc.formatId) && { reorder: { group: pagesIn(listId), id: doc.id } }),
     })
     if (!active || !isOpen(nodeId)) continue
     pushDocumentGroups(doc.id, input, push, isOpen)

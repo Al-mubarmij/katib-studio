@@ -33,14 +33,13 @@
 import type { Node as PMNode } from 'prosemirror-model'
 import {
   commentAuthorId,
-  effectiveRole,
   isReplyProperty,
   type GeneralAccess,
-  type ProjectRole,
   type RecordOp,
   type RecordProperties,
   type RecordState,
 } from '@katib/core/sharedProject'
+import { accessNow, readPlace, type Chosen, type Place } from '@katib/core/sharedProject/reach'
 import { isDay } from '@katib/core/posts'
 import { pageSuggestions } from '@katib/core/sharedProject/suggestions'
 import type { CommentEmailReason } from './sharingEmails'
@@ -56,6 +55,8 @@ export interface CommentNotice {
   /** The comment's own id (`RangeComment.id`): the link names it, and the studio opens on it. */
   commentId: string
   replyId: string | null
+  /** The page it is on (C9-12); `null` for a question about a fact, and for a notice kept before. */
+  page: string | null
   authorId: string
   authorName: string
   /** The passage the comment is on. */
@@ -99,7 +100,7 @@ export function readCommentNotice(value: unknown): CommentNotice | null {
   if (typeof authorId !== 'string' || typeof authorName !== 'string' || typeof quote !== 'string' || typeof text !== 'string') return null
   if (!isStringList(mentions) || !isStringList(participants) || typeof at !== 'number') return null
   const asked = typeof value.asked === 'string' ? value.asked : null
-  return { kind, commentId, replyId, authorId, authorName, quote, text, mentions, asked, by: isDay(value.by) ? value.by : null, participants, thread: readThread(value.thread), at }
+  return { kind, commentId, replyId, page: typeof value.page === 'string' ? value.page : null, authorId, authorName, quote, text, mentions, asked, by: isDay(value.by) ? value.by : null, participants, thread: readThread(value.thread), at }
 }
 
 /** The account ids of the people a comment or a reply names in `mentions`. */
@@ -116,6 +117,8 @@ function quoteOf(properties: RecordProperties): string {
   const anchor = properties.anchor
   return isPlainObject(anchor) && typeof anchor.quote === 'string' ? anchor.quote : ''
 }
+
+const pageOf = (properties: RecordProperties): string | null => (typeof properties.documentId === 'string' ? properties.documentId : null)
 
 /** The name a comment carries, `''` for none. */
 function authorNameOf(properties: RecordProperties): string {
@@ -147,6 +150,7 @@ export function commentNoticesFor(
       kind: 'comment',
       commentId: id,
       replyId: null,
+      page: pageOf(op.properties),
       authorId: sender.userId,
       authorName: sender.name,
       quote: quoteOf(op.properties),
@@ -180,6 +184,7 @@ export function commentNoticesFor(
       kind: 'reply',
       commentId,
       replyId: typeof value.id === 'string' ? value.id : key.slice('reply:'.length),
+      page: pageOf(before),
       authorId: sender.userId,
       authorName: sender.name,
       quote: quoteOf(before),
@@ -202,7 +207,7 @@ export function commentNoticesFor(
  * as they type on is the same suggestion. It keeps what it takes away as its `quote` and what it
  * adds as its `text`; the email says them in its reader's language (`sharingEmails.ts`).
  */
-export function suggestionNoticesFor(before: PMNode, after: PMNode, sender: { userId: string; name: string }, at: number): CommentNotice[] {
+export function suggestionNoticesFor(before: PMNode, after: PMNode, sender: { userId: string; name: string }, at: number, page: string): CommentNotice[] {
   const known = new Set(pageSuggestions(before).map((one) => one.id))
   return pageSuggestions(after)
     .filter((one) => !known.has(one.id) && one.by === sender.userId)
@@ -210,6 +215,7 @@ export function suggestionNoticesFor(before: PMNode, after: PMNode, sender: { us
       kind: 'suggestion' as const,
       commentId: one.id,
       replyId: null,
+      page,
       authorId: sender.userId,
       authorName: sender.name,
       quote: one.removed,
@@ -223,11 +229,18 @@ export function suggestionNoticesFor(before: PMNode, after: PMNode, sender: { us
     }))
 }
 
+/** Is what this notice is about there for somebody with this choice of pages? Only the project's object
+ *  can say (`ProjectRoomCore.sees`). */
+export type SeesNotice = (only: Chosen | null, notice: CommentNotice) => boolean
+
 /** Who may be reached, and what each chose. */
 export interface NoticeAudience {
-  /** Each member of the project and their role. */
-  members: ReadonlyMap<string, ProjectRole>
+  /** Each member of the project and their place in it. */
+  members: ReadonlyMap<string, Place>
   generalAccess: GeneralAccess
+  /** The time of sending: a last day may have passed since the comment (C9-12). */
+  now: number
+  sees: SeesNotice
   settingOf(userId: string): NoticeSetting
 }
 
@@ -237,7 +250,11 @@ export interface NoticeAudience {
  */
 export function recipientsOf(notice: CommentNotice, audience: NoticeAudience): Map<string, CommentEmailReason> {
   const out = new Map<string, CommentEmailReason>()
-  const hasAccess = (userId: string) => effectiveRole(audience.members.get(userId) ?? null, audience.generalAccess) !== null
+  const hasAccess = (userId: string) => {
+    const place = readPlace(audience.members.get(userId) ?? null)
+    const access = accessNow({ generalAccess: audience.generalAccess, memberRole: place?.role ?? null, only: place?.only ?? null, until: place?.until ?? null }, audience.now)
+    return access !== null && audience.sees(access.only, notice)
+  }
   const consider = (userId: string, reason: CommentEmailReason) => {
     if (userId === notice.authorId || out.has(userId) || !hasAccess(userId)) return
     const { choice } = audience.settingOf(userId)
@@ -253,7 +270,7 @@ export function recipientsOf(notice: CommentNotice, audience: NoticeAudience): M
   // who chose all comments.
   if (notice.kind === 'suggestion') {
     for (const [userId, role] of audience.members) {
-      if (role === 'owner' || audience.settingOf(userId).choice === 'all') consider(userId, 'suggestion')
+      if (readPlace(role)?.role === 'owner' || audience.settingOf(userId).choice === 'all') consider(userId, 'suggestion')
     }
   }
   return out
@@ -285,5 +302,5 @@ export interface CommentNoticeSender {
   /** Sends the emails these notices make. Throws only when it could not read who gets them,
    *  so the object keeps them and tries again; an email that fails is not tried again, as
    *  sharing's are not (`sharingRoutes.ts`, `sendAll`). */
-  send(projectId: string, notices: readonly CommentNotice[]): Promise<void>
+  send(projectId: string, notices: readonly CommentNotice[], sees: SeesNotice): Promise<void>
 }

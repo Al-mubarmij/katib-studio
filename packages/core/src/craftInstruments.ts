@@ -36,6 +36,7 @@
  * PURE: no clock (timestamps are passed in), no DOM, no I/O — `document.ts`'s contract.
  */
 import { type StudioDocument } from './document'
+import type { ProjectMetadata } from './project'
 
 /* ========================================================================== */
 /* 1. The Spark — the founding note                                           */
@@ -518,7 +519,7 @@ const REVIEW_LIST_KEY = 'reviewList'
 
 /** The narrow shape these helpers need of a project — its bag, and nothing else. */
 export interface ConstraintCarrier {
-  metadata?: Record<string, unknown>
+  metadata?: ProjectMetadata
 }
 
 /**

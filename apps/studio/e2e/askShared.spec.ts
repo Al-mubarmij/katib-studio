@@ -11,7 +11,7 @@ test.use({ serviceWorkers: 'block' })
 const w = CASE.en
 const lines = (page: Page, name: string | RegExp) => group(page, name).getByRole('listitem')
 const facts = (page: Page) => page.getByRole('complementary', { name: 'Properties' }).getByRole('region', { name: 'Question' })
-const asked = (all: Case) => all.server.rooms.get(all.id)!.core.catchUp(null, '')
+const asked = (all: Case) => all.server.rooms.get(all.id)!.core.catchUp(null, '', null)
 
 /** Reem's question to Lina, on the first page. */
 const withQuestion = (baseURL: string | undefined) =>

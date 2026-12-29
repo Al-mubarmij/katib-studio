@@ -53,7 +53,8 @@
  * requests, from `reference/patterns/a-waiting-access-request.md`; its ownership transfer, from
  * `reference/patterns/transferring-ownership.md`; Leave, from
  * `reference/patterns/leaving-a-shared-item.md`; a failure to load, from
- * `reference/patterns/a-problem-with-the-service.md` (ADR 0237; ADR 0236 §1 points 2 and 9).
+ * `reference/patterns/a-problem-with-the-service.md`; some pages and a last day, from
+ * `reference/patterns/some-pages-until-a-day.md` (ADR 0237; ADR 0236 §1 points 2 and 9).
  */
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type RefObject } from 'react'
 import type { Project } from '@katib/core'
@@ -70,8 +71,10 @@ import { useInlineConfirm } from '@/shared/useInlineConfirm'
 import { ChevronDownIcon } from '@/shared/icons'
 import { PhoneField } from '@/shared/phone/controls'
 import { useSharedProjectActions } from './useSharedProjectActions'
+import { LimitsFields, LimitsLine, limitsStand, usePagesHere, WHOLE } from './limits'
 import type {
   AccessRequest,
+  Limits,
   LinkAccess,
   Outcome,
   PersonRole,
@@ -104,11 +107,15 @@ const REMOVE = 'remove'
 const TRANSFER = 'transfer'
 const CANCEL_TRANSFER = 'cancel-transfer'
 
+/** Which pages somebody has, and until when (C9-12): either opens the same two fields. */
+const PAGES = 'pages'
+const UNTIL = 'until'
+
 /** The person's own row's option to give up their access (S-12). */
 const LEAVE = 'leave'
 
 /** Where a failed call is said: under the control it was made with (ADR 0237 C-4). */
-type FailedAt = 'send' | 'offer' | 'access' | 'link' | `person:${string}` | `waiting:${string}` | `request:${string}`
+type FailedAt = 'send' | 'offer' | 'access' | 'link' | 'limits' | `person:${string}` | `waiting:${string}` | `request:${string}`
 
 export interface ShareWindowProps {
   open: boolean
@@ -121,6 +128,9 @@ export interface ShareWindowProps {
   invite?: readonly string[] | null
 }
 
+/** Somebody whose pages and last day are being changed: a member, or an address that was invited. */
+type Whose = ProjectPerson | WaitingAddress
+
 function RoleOptions() {
   return (
     <>
@@ -129,6 +139,22 @@ function RoleOptions() {
           {ROLE_LABELS[role]}
         </option>
       ))}
+    </>
+  )
+}
+
+/** Have they some pages, or a last day? */
+const isLimited = ({ pages, untilDay }: Partial<Limits>) => Boolean(pages || untilDay)
+
+/** May this person share it: its owner, and an editor of the whole of it, for good. */
+const sharesWith = ({ role, people }: ProjectPeople, me: string | null) => role === 'owner' || (role === 'editor' && !people.some((row) => row.userId === me && isLimited(row)))
+
+/** In a role menu, after the roles. */
+function LimitOptions() {
+  return (
+    <>
+      <option value={PAGES}>Some pages…</option>
+      <option value={UNTIL}>Until…</option>
     </>
   )
 }
@@ -155,6 +181,9 @@ export function ShareWindow({ open, onClose, project, invite = null }: ShareWind
   const [emails, setEmails] = useState('')
   const [role, setRole] = useState<ShareRole>('editor')
   const [notify, setNotify] = useState(true)
+  /** What is being given with an invitation, or to `whose`. */
+  const [limits, setLimits] = useState<Limits>(WHOLE)
+  const [whose, setWhose] = useState<Whose | null>(null)
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
   /** The last call that failed: its sentence, said under the control it was made with. */
@@ -169,29 +198,42 @@ export function ShareWindow({ open, onClose, project, invite = null }: ShareWind
   const requestsHeadingId = useId()
   const emailsRef = useRef<HTMLInputElement | null>(null)
   const addForm = useRef<HTMLFormElement | null>(null)
+  const formRef = useRef<HTMLDivElement | null>(null)
 
-  const load = useCallback(async (id: string) => {
-    const { fetchPeople, fetchRequests } = await client()
-    const people = await fetchPeople(id)
-    setLoadFailed(people === null)
-    setLoaded(people)
-    setRequests(people && (people.role === 'owner' || people.role === 'editor') ? await fetchRequests(id) : [])
+  const me = person?.id ?? null
+  const here = usePagesHere(project, me)
+
+  const load = useCallback(
+    async (id: string) => {
+      const { fetchPeople, fetchRequests } = await client()
+      const people = await fetchPeople(id)
+      setLoadFailed(people === null)
+      setLoaded(people)
+      setRequests(people && sharesWith(people, me) ? await fetchRequests(id) : [])
+    },
+    [me],
+  )
+  /** The invitation, or a person's limits, dropped: the dialog is back in its first view. */
+  const backToFirst = useCallback(() => {
+    setEmails('')
+    setNote('')
+    setRole('editor')
+    setNotify(true)
+    setLimits(WHOLE)
+    setWhose(null)
+    setFailed(null)
   }, [])
 
   useEffect(() => {
     if (!open) {
-      setEmails('')
-      setNote('')
-      setRole('editor')
-      setNotify(true)
-      setFailed(null)
+      backToFirst()
       setBusy(false)
       setReviewing(false)
       setAnsweringOffer(false)
       return
     }
     if (sharedId) void load(sharedId)
-  }, [open, sharedId, load])
+  }, [open, sharedId, load, backToFirst])
   // A request made or answered elsewhere while the dialog is open: the list is read again.
   useEffect(() => {
     if (!open || !sharedId) return
@@ -219,11 +261,14 @@ export function ShareWindow({ open, onClose, project, invite = null }: ShareWind
           transfer: null,
         }
       : null
-  const mayShare = view !== null && (view.role === 'owner' || view.role === 'editor')
+  const mayShare = view !== null && sharesWith(view, me)
   const isOwner = view?.role === 'owner'
+  const somebodyLimited = view !== null && [...view.people, ...view.waiting].some(({ pages }) => pages)
   const offeredToMe = sharedId !== null && person !== null && view?.transfer?.userId === person.id
   /** The invite view: someone is being added (the first non-space character in the field). */
-  const inviting = mayShare && emails.trim() !== ''
+  const inviting = mayShare && whose === null && emails.trim() !== ''
+  /** The first view, with everybody in it: nobody is being added, and nobody's limits changed. */
+  const everybody = !inviting && whose === null
 
   /** The project's id on the server, moving it there the first time. `null`: it could not be,
    *  and why is said at `at`, the control the call was made with. */
@@ -274,7 +319,13 @@ export function ShareWindow({ open, onClose, project, invite = null }: ShareWind
       return
     }
     const { addPeople } = await client()
-    const outcome = await addPeople(id, { emails: addresses, role, notify, note: notify ? note.trim() : '' })
+    const outcome = await addPeople(id, {
+      emails: addresses,
+      role,
+      notify,
+      note: notify ? note.trim() : '',
+      ...((limits.pages || limits.untilDay) && { limits: { ...limits, timeZone: here.zone } }),
+    })
     setBusy(false)
     // Send greyed while it ran; the keyboard goes back to the field either way.
     emailsRef.current?.focus()
@@ -282,11 +333,55 @@ export function ShareWindow({ open, onClose, project, invite = null }: ShareWind
       setFailed({ at: 'send', why: outcome.message })
       return
     }
-    // The field empties, so the dialog is back in its first view.
+    // The field empties, so the dialog is back in its first view. The role stays for the next address.
     setEmails('')
     setNote('')
+    setLimits(WHOLE)
     await load(id)
   }
+
+  /** Save, on one person's pages and last day. What the server refuses stays to be mended. */
+  const saveLimits = async () => {
+    if (!sharedId || !whose || busy || !limitsStand(limits)) return
+    setBusy(true)
+    setFailed(null)
+    const { changeLimits } = await client()
+    const outcome = await changeLimits(sharedId, whose, { ...limits, timeZone: here.zone })
+    setBusy(false)
+    if (!outcome.ok) {
+      setFailed({ at: 'limits', why: outcome.message })
+      return
+    }
+    backToFirst()
+    await load(sharedId)
+  }
+
+  /** A role menu's `Some pages…` or `Until…`: that person's two fields, the one asked for ready. */
+  const ask = (row: Whose, asked: string) => {
+    askedUntil.current = asked === UNTIL
+    setFailed(null)
+    setLimits({ pages: row.pages ?? (asked === PAGES ? { pages: [], folders: [] } : null), untilDay: row.untilDay ?? null })
+    setWhose(row)
+  }
+  // The keyboard goes to the fields, and back to that person's role when they are done.
+  const limitsRef = useRef<HTMLDivElement | null>(null)
+  const askedUntil = useRef(false)
+  const cameFrom = useRef<string | null>(null)
+  useEffect(() => {
+    if (whose) {
+      cameFrom.current = whose.email
+      const until = limitsRef.current?.querySelector<HTMLElement>(whose.untilDay ? 'input[type="date"]' : 'button')
+      const first = limitsRef.current?.querySelector('select')
+      if (askedUntil.current) until?.focus()
+      else first?.focus()
+      return
+    }
+    if (cameFrom.current === null) return
+    const email = cameFrom.current
+    cameFrom.current = null
+    const row = [...(formRef.current?.querySelectorAll<HTMLElement>('li[data-email]') ?? [])].find((one) => one.dataset.email === email)
+    row?.querySelector('select')?.focus()
+  }, [whose])
 
   /** Return ends the address and goes on to the role, as Docs' turns it into a name; only Send sends. */
   const toRole = (event: FormEvent) => {
@@ -297,22 +392,20 @@ export function ShareWindow({ open, onClose, project, invite = null }: ShareWind
   /** Cancel: the invitation is dropped, the dialog is back in its first view, and the field
    *  keeps the caret. */
   const cancelInvite = () => {
-    setEmails('')
-    setNote('')
-    setRole('editor')
-    setNotify(true)
-    setFailed(null)
+    backToFirst()
     emailsRef.current?.focus()
   }
 
   // Transfer ownership sends the offer at once, as Docs' does (`transferring-ownership.md` row 1).
-  const onPersonRole = (row: ProjectPerson, value: string) =>
+  const onPersonRole = (row: ProjectPerson, value: string) => {
+    if (value === PAGES || value === UNTIL) return ask(row, value)
     void act(`person:${row.userId}`, async (id) => {
       const { cancelTransfer, changeRole, removeAccess, transferOwnership } = await client()
       if (value === TRANSFER) return transferOwnership(id, row.userId)
       if (value === CANCEL_TRANSFER) return cancelTransfer(id)
       return value === REMOVE ? removeAccess(id, row.userId) : changeRole(id, row.userId, value as ShareRole)
     })
+  }
 
   const answerTransfer = (accept: boolean) =>
     void act('offer', async (id) => {
@@ -335,11 +428,13 @@ export function ShareWindow({ open, onClose, project, invite = null }: ShareWind
     wasLeaving.current = leaving.isConfirming
   }, [leaving.isConfirming])
 
-  const onWaitingRole = (row: WaitingAddress, value: string) =>
+  const onWaitingRole = (row: WaitingAddress, value: string) => {
+    if (value === PAGES || value === UNTIL) return ask(row, value)
     void act(`waiting:${row.id}`, async (id) => {
       const { changeWaitingRole, removeWaiting } = await client()
       return value === REMOVE ? removeWaiting(id, row.id) : changeWaitingRole(id, row.id, value as ShareRole)
     })
+  }
 
   const onLinkAccess = (access: LinkAccess) =>
     void act('access', async (id) => {
@@ -393,16 +488,24 @@ export function ShareWindow({ open, onClose, project, invite = null }: ShareWind
         inviting
           ? {
               cancel: cancelInvite,
-              act: { label: busy ? 'Sending…' : 'Send', onAct: () => void send(), disabled: busy || emails.trim() === '' },
+              act: { label: busy ? 'Sending…' : 'Send', onAct: () => void send(), disabled: busy || !limitsStand(limits) },
               close: null,
               holdOnSwipe: true,
               focusOnOpen: false,
             }
-          : { act: { label: 'Done', onAct: onClose }, close: null, focusOnOpen: false }
+          : whose
+            ? {
+                cancel: backToFirst,
+                act: { label: 'Save', onAct: () => void saveLimits(), disabled: busy || !limitsStand(limits) },
+                close: null,
+                holdOnSwipe: true,
+                focusOnOpen: false,
+              }
+            : { act: { label: 'Done', onAct: onClose }, close: null, focusOnOpen: false }
       }
     >
-      <div className="share-form">
-        {offeredToMe && !inviting && (
+      <div ref={formRef} className="share-form">
+        {offeredToMe && everybody && (
           // The add form's shape: one row on the desk, the phone's full-width buttons on a phone.
           <div className="share-add">
             <div className="share-row">
@@ -424,7 +527,31 @@ export function ShareWindow({ open, onClose, project, invite = null }: ShareWind
           </div>
         )}
 
-        {mayShare && (
+        {whose && (
+          <div ref={limitsRef} className="share-add">
+            <div className="share-person">
+              <span className="share-who">
+                <span className="w-value" dir="auto">
+                  {'name' in whose ? whose.name : whose.email}
+                </span>
+                {'name' in whose && whose.name !== whose.email && <span className="w-meta">{whose.email}</span>}
+              </span>
+              <span className="w-meta">{ROLE_LABELS[whose.role]}</span>
+            </div>
+            <LimitsFields value={limits} onChange={setLimits} here={here} />
+            {failedAt('limits')}
+            <div className="share-footer share-footer--end">
+              <button type="button" className="ed-control" disabled={busy} onClick={backToFirst}>
+                Cancel
+              </button>
+              <button type="button" className="ed-control ed-control--primary" disabled={busy || !limitsStand(limits)} onClick={() => void saveLimits()}>
+                Save
+              </button>
+            </div>
+          </div>
+        )}
+
+        {mayShare && whose === null && (
           <form ref={addForm} className="share-add" onSubmit={toRole}>
             {!isCompact && (
               <label className="w-label" htmlFor={emailsId}>
@@ -468,6 +595,7 @@ export function ShareWindow({ open, onClose, project, invite = null }: ShareWind
             </div>
             {inviting && (
               <>
+                <LimitsFields value={limits} onChange={setLimits} here={here} />
                 <label className="share-check">
                   <input type="checkbox" checked={notify} onChange={(event) => setNotify(event.target.checked)} />
                   <span className="w-value">Notify people</span>
@@ -492,7 +620,7 @@ export function ShareWindow({ open, onClose, project, invite = null }: ShareWind
                   <button type="button" className="ed-control" disabled={busy} onClick={cancelInvite}>
                     Cancel
                   </button>
-                  <button type="button" className="ed-control ed-control--primary" disabled={busy || emails.trim() === ''} onClick={() => void send()}>
+                  <button type="button" className="ed-control ed-control--primary" disabled={busy || !limitsStand(limits)} onClick={() => void send()}>
                     {busy ? 'Sending…' : 'Send'}
                   </button>
                 </div>
@@ -501,7 +629,7 @@ export function ShareWindow({ open, onClose, project, invite = null }: ShareWind
           </form>
         )}
 
-        {!inviting && (
+        {everybody && (
           <>
             {mayShare && requests.length > 0 && (
               <section className="share-section" aria-labelledby={requestsHeadingId}>
@@ -572,7 +700,7 @@ export function ShareWindow({ open, onClose, project, invite = null }: ShareWind
               ) : !view ? null : (
                 <ul className="share-list">
                   {view.people.map((row) => (
-                    <li key={row.userId} className="share-person">
+                    <li key={row.userId} className="share-person" data-email={row.email}>
                       <span className="share-who">
                         <span className="w-value" dir="auto">
                           {row.userId === person?.id ? `${row.name} (you)` : row.name}
@@ -612,7 +740,9 @@ export function ShareWindow({ open, onClose, project, invite = null }: ShareWind
                           onChange={(event) => onPersonRole(row, event.target.value)}
                         >
                           <RoleOptions />
+                          <LimitOptions />
                           {isOwner &&
+                            !isLimited(row) &&
                             (view.transfer?.userId === row.userId ? (
                               <option value={CANCEL_TRANSFER}>Cancel ownership transfer</option>
                             ) : (
@@ -624,11 +754,12 @@ export function ShareWindow({ open, onClose, project, invite = null }: ShareWind
                           <option value={REMOVE}>Remove access</option>
                         </select>
                       )}
+                      <LimitsLine {...row} here={here} />
                       {failedAt(`person:${row.userId}`)}
                     </li>
                   ))}
                   {view.waiting.map((row) => (
-                    <li key={row.id} className="share-person">
+                    <li key={row.id} className="share-person" data-email={row.email}>
                       <span className="share-who">
                         <span className="w-value">{row.email}</span>
                         <span className="w-meta">Invited</span>
@@ -641,11 +772,13 @@ export function ShareWindow({ open, onClose, project, invite = null }: ShareWind
                           onChange={(event) => onWaitingRole(row, event.target.value)}
                         >
                           <RoleOptions />
+                          <LimitOptions />
                           <option value={REMOVE}>Remove access</option>
                         </select>
                       ) : (
                         <span className="w-meta">{ROLE_LABELS[row.role]}</span>
                       )}
+                      <LimitsLine {...row} here={here} />
                       {failedAt(`waiting:${row.id}`)}
                     </li>
                   ))}
@@ -692,7 +825,9 @@ export function ShareWindow({ open, onClose, project, invite = null }: ShareWind
                 <p className="w-meta">
                   {view.generalAccess === 'off'
                     ? 'Only people with access can open the project.'
-                    : 'Anyone who has the link can use your project.'}
+                    : somebodyLimited
+                      ? 'Anyone who has the link sees every page.'
+                      : 'Anyone who has the link can use your project.'}
                 </p>
                 {failedAt('access')}
               </section>

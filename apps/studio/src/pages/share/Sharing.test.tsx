@@ -28,6 +28,7 @@ import { withSharedProjects } from '@/features/sharing/sharedProjectsDoor'
 import { FakeProjectServer } from '@/features/sharing/testing/fakeProjectServer'
 import { fakeSharingFetch, sharingServer, type FakeSharingServer } from '@/features/sharing/testing/fakeSharingServer'
 import { createDoor } from './sharedManuscript'
+import type { ProjectPerson } from '@/features/sharing/sharingClient'
 import { ShareWindow } from './ShareWindow'
 import { NoAccessWindow } from './NoAccessWindow'
 import { COMPACT_QUERY } from '@/shared/useCompactShell'
@@ -377,7 +378,7 @@ describe('the Share dialog of a shared project', () => {
     expect(document.querySelector('select[aria-label="Role for Owner Person"]')).toBeNull()
     const ed = select('Role for Ed')
     expect(ed.value).toBe('editor')
-    expect([...ed.options].map((option) => option.textContent)).toEqual(['Editor', 'Commenter', 'Viewer', 'Transfer ownership', 'Remove access'])
+    expect([...ed.options].map((option) => option.textContent)).toEqual(['Editor', 'Commenter', 'Viewer', 'Some pages…', 'Until…', 'Transfer ownership', 'Remove access'])
     expect(document.body.textContent).toContain('new@example.com')
     expect(document.body.textContent).toContain('Invited')
     await choose(ed, 'viewer')
@@ -621,6 +622,97 @@ describe('the Share dialog on a phone (Part 8, mock 80)', () => {
   })
 })
 
+describe('some pages, and until a day (C9-12)', () => {
+  const OWNER = { userId: 'me', name: 'Monzir', email: ME.email, role: 'owner' as const }
+  const SAMI = { userId: 'sami', name: 'Sami', email: 'sami@example.com', role: 'editor' as const }
+
+  async function mountWith(people: ProjectPerson[], more: Partial<FakeSharingServer['people'][string]> = {}) {
+    const server = sharingServer({ person: ME, people: { 'srv-1': { name: 'Episode 12', role: 'owner', generalAccess: 'off', people, pending: [], ...more } } })
+    await mountShare(server, await storageWith('srv-1'))
+    await until(() => document.body.textContent?.includes('People with access') === true, 'the people')
+    return server
+  }
+  const box = (name: string) => [...document.querySelectorAll('.share-pages label')].find((label) => label.textContent?.startsWith(name))!.querySelector('input')!
+  const sent = (server: FakeSharingServer, method: string) => server.calls.filter((call) => call.method === method && /\/(people|pending)/.test(call.path)).map(({ path, body }) => ({ path, body: body as Record<string, unknown> }))
+  const giveDay = async (day: string) => {
+    if (findButton('Until…')) await click(button('Until…'))
+    typeInto(document.querySelector<HTMLInputElement>('input[type="date"]')!, day)
+    await flush()
+  }
+
+  it('invites somebody to the pages ticked, until a day, and sends the role only beside its limits', async () => {
+    const server = await mountWith([OWNER])
+    typeInto(labelled<HTMLInputElement>('Add people by email'), 'sami@example.com')
+    await choose(select('Pages'), 'some')
+    // Nothing is ticked for her, and an invitation to nothing is not one.
+    expect([...document.querySelectorAll<HTMLInputElement>('.share-pages input')].map((one) => one.checked)).toEqual([false, false])
+    expect(button('Send').disabled).toBe(true)
+    await click(box('Document d1'))
+    await giveDay('2999-02-25')
+    await click(button('Send'))
+    const { body } = sent(server, 'POST')[0]!
+    expect(body).toMatchObject({ emails: ['sami@example.com'], limited: { role: 'editor', pages: { pages: ['d1'], folders: [] }, untilDay: '2999-02-25', timeZone: expect.any(String) as string } })
+    expect(body).not.toHaveProperty('role')
+  })
+
+  it('sends an invitation to the whole project as it always did', async () => {
+    const server = await mountWith([OWNER])
+    typeInto(labelled<HTMLInputElement>('Add people by email'), 'sami@example.com')
+    await flush()
+    await click(button('Send'))
+    const { body } = sent(server, 'POST')[0]!
+    expect(body).toMatchObject({ role: 'editor' })
+    expect(body).not.toHaveProperty('limited')
+  })
+
+  it("changes a member's pages and last day from their role, and says both under their name", async () => {
+    const server = await mountWith([OWNER, { ...SAMI, pages: { pages: ['d1'], folders: [] }, untilDay: '2999-02-25' }])
+    const row = document.querySelector('li[data-email="sami@example.com"]')!
+    expect(row.textContent).toContain('1 page · until ')
+    expect([...select('Role for Sami').options].map((option) => option.value)).not.toContain('transfer')
+    await choose(select('Role for Sami'), 'pages')
+    expect(box('Document d1').checked).toBe(true)
+    await click(box('Document d2'))
+    await click(document.querySelector<HTMLElement>('[aria-label="No last day"]')!)
+    await click(button('Save'))
+    expect(sent(server, 'PUT')).toEqual([{ path: '/api/projects/srv-1/people/sami', body: { limits: { pages: { pages: ['d1', 'd2'], folders: [] }, untilDay: null, timeZone: expect.any(String) as string } } }])
+    await until(() => findButton('Done') !== undefined, 'the first view')
+  })
+
+  it('gives a last day alone, on the whole project, and to an address still invited', async () => {
+    const server = await mountWith([OWNER], { pending: [{ id: 'w1', email: 'new@example.com', role: 'viewer' }] })
+    await choose(select('Role for new@example.com'), 'until')
+    expect(select('Pages').value).toBe('all')
+    await giveDay('2999-02-25')
+    await click(button('Save'))
+    expect(sent(server, 'PUT')).toEqual([{ path: '/api/projects/srv-1/pending/w1', body: { limits: { pages: null, untilDay: '2999-02-25', timeZone: expect.any(String) as string } } }])
+  })
+
+  it('changes nothing on Cancel', async () => {
+    const server = await mountWith([OWNER, SAMI])
+    await choose(select('Role for Sami'), 'pages')
+    await click(box('Document d1'))
+    await click(button('Cancel'))
+    expect(sent(server, 'PUT')).toEqual([])
+    expect(findButton('Done')).toBeDefined()
+  })
+
+  it('keeps somebody whose day has passed in the list, said to have ended', async () => {
+    await mountWith([OWNER, { ...SAMI, pages: null, untilDay: '2026-02-25', ended: true }])
+    expect(document.querySelector('li[data-email="sami@example.com"]')!.textContent).toContain('Ended ')
+  })
+
+  it('says that a link open to anyone shows every page, only where somebody has some of them', async () => {
+    await mountWith([OWNER, { ...SAMI, pages: { pages: ['d1'], folders: [] } }], { generalAccess: 'viewer' })
+    expect(document.body.textContent).toContain('Anyone who has the link sees every page.')
+  })
+
+  it('lets an editor with some pages, or a last day, change nobody', async () => {
+    await mountWith([{ ...OWNER, userId: 'other', email: 'owner@example.com', name: 'Owner' }, { ...SAMI, userId: 'me', untilDay: '2999-02-25' }], { role: 'editor' })
+    expect([...document.querySelectorAll('label')].some((label) => label.textContent === 'Add people by email')).toBe(false)
+  })
+})
+
 describe('members in the Share dialog (S-8)', () => {
   function people(role: 'owner' | 'editor' | 'viewer', options: { me?: boolean; transfer?: string } = {}) {
     return {
@@ -657,7 +749,7 @@ describe('members in the Share dialog (S-8)', () => {
     expect(server.calls).toContainEqual({ method: 'POST', path: '/api/projects/srv-1/transfer', body: { userId: 'ed-id', lang: 'en' } })
     expect(document.body.textContent).not.toContain('Make Ed the owner?')
     await until(() => document.body.textContent?.includes('Pending owner') === true, 'Pending owner')
-    expect([...select('Role for Ed').options].map((option) => option.textContent)).toEqual(['Editor', 'Commenter', 'Viewer', 'Cancel ownership transfer', 'Remove access'])
+    expect([...select('Role for Ed').options].map((option) => option.textContent)).toEqual(['Editor', 'Commenter', 'Viewer', 'Some pages…', 'Until…', 'Cancel ownership transfer', 'Remove access'])
     // One transfer waits at a time: everyone else's is greyed while Ed is marked Pending owner.
     const cyTransfer = [...select('Role for Cy').options].find((option) => option.value === 'transfer')!
     expect(cyTransfer.disabled).toBe(true)
@@ -669,7 +761,7 @@ describe('members in the Share dialog (S-8)', () => {
     const server = sharingServer({ person: ME, people: { 'srv-1': people('editor', { me: true }) } })
     await mountShare(server, await storageWith('srv-1'))
     await until(() => document.body.textContent?.includes('Ed') === true, 'the people')
-    expect([...select('Role for Ed').options].map((option) => option.textContent)).toEqual(['Editor', 'Commenter', 'Viewer', 'Remove access'])
+    expect([...select('Role for Ed').options].map((option) => option.textContent)).toEqual(['Editor', 'Commenter', 'Viewer', 'Some pages…', 'Until…', 'Remove access'])
     // The person's own row: their role, and Leave among its options (Figma's share dialog).
     expect([...select('Role for Mona').options].map((option) => option.textContent)).toEqual(['Editor', 'Leave'])
     expect(buttons()).not.toContain('Leave')

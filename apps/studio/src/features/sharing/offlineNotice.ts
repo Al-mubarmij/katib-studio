@@ -9,7 +9,8 @@
  * beside each other for both. The footer's words for the same record are the editor's (`pages/editor/SaveStatus.tsx`).
  *
  * Precedent: Figma's notices on reconnecting, copied from
- * `docs/studio/reference/patterns/working-offline-on-a-shared-item.md` (ADR 0237).
+ * `docs/studio/reference/patterns/working-offline-on-a-shared-item.md` (ADR 0237); a page taken
+ * away, and words that could not be sent, from `reference/patterns/some-pages-until-a-day.md`.
  */
 import { isolateAuto } from '@katib/core'
 import { infoNotice } from '@/features/session/notice'
@@ -19,6 +20,17 @@ import type { OfflineNotice } from '@/shared/persistence/studioStorage'
 function somebodyElsesSynced(name: string): string {
   if (name.trim() === '') return 'Offline changes were synced, but there may be conflicts'
   return `${isolateAuto(name.trim())}'s offline changes were synced, but there may be conflicts`
+}
+
+/** The page somebody was on was taken from them (C9-12): why another one is open now. */
+export const noLongerShared = (title: string): OfflineNotice => ({ ...infoNotice(`“${isolateAuto(title.trim() || 'Untitled')}” is no longer shared with you.`), sticky: true })
+
+/** What somebody wrote and could not send, since the page or the project had closed to them meanwhile
+ *  (C9-12): it is in their own Notebook, and Open goes to it. */
+export function wordsInTheNotebook(project: string, open: (() => void) | null): OfflineNotice {
+  const where = project.trim() === '' ? 'the project' : `“${isolateAuto(project.trim())}”`
+  const notice: OfflineNotice = { ...infoNotice(`Your offline changes to ${where} are in your Notebook.`), sticky: true }
+  return open ? { ...notice, action: { label: 'Open', run: open } } : notice
 }
 
 /** The notice once the work made offline has all reached the server (rows 37 to 41). */

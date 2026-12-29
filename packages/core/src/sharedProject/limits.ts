@@ -3,7 +3,7 @@
  * amend it): the one module every such number lives in. The server asks them
  * (`apps/share/src/limits.ts`, which keeps the server's own helpers beside them), and the
  * studio builds every sentence that states one from them (`sharingClient.ts`'s
- * `limitMessage`, `StudioProvider.tsx`'s `refusalText`), in the words of
+ * `limitMessage`, `refusals.ts`'s `refusalText`), in the words of
  * `docs/studio/reference/patterns/a-limit-on-use.md`, whose lines say "[number]" where a
  * number goes. Plain values, no platform, so both ends import them.
  *
@@ -90,3 +90,10 @@ export function storageLevel({ usage, limit }: StorageOnTheAccount): StorageLeve
   if (usage >= limit) return 'full'
   return usage >= limit * LIMITS_ON_USE.storageLowAt ? 'low' : 'room'
 }
+
+/** How many pages and folders together somebody is invited to: the choice travels with their
+ *  connection, which holds 16 KiB. Past it, a folder holds any number. */
+export const MOST_CHOSEN = 150
+
+/** And the choice whole, as it is kept (`readChosen`): 150 ids the studio makes are under 6 KB. */
+export const MOST_CHOSEN_BYTES = 8192

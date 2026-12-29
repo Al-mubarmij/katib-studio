@@ -31,7 +31,7 @@ const provider = source('features/session/StudioProvider.tsx')
 const value = provider.slice(provider.indexOf('export interface StudioValue {'), provider.indexOf('const StudioContext ='))
 const changes = [...value.matchAll(/^ {2}([a-zA-Z]+)\??: ?\(/gm)].map((match) => match[1]!).filter((name) => CHANGES.test(name) && !THE_READERS_OWN.has(name))
 
-const ASKS = /\buseWrites\(|\bwritesUnder\(|\broleLimit\(|\bcommentChangeLimit\(|\bcommentLimit\(/
+const ASKS = /\buseWrites\(|\buseProjectWrites\(|\bwritesUnder\(|\broleLimit\(|\bcommentChangeLimit\(|\bcommentLimit\(/
 
 /** Files that take a change and draw no control for it: who greys it instead. */
 const GREYED_BY_ITS_CALLER: Record<string, string> = {
@@ -111,13 +111,33 @@ const OPEN_TO_ALL: Record<string, string> = {
   'pages/phone/reviewSheet.tsx': 'which findings and sections to show',
 }
 
+/** What changes the project's own record: somebody with some of its pages is greyed there too (C9-12). */
+const THE_PROJECTS = /\b(changeProject|setJobConstraint|editProjectTerms|editProjectBrief|editMaterial|addMaterial|removeMaterial|addMaterialSource|editMaterialSource|removeMaterialSource|moveMaterialSource)\b/
+
+/** Files that change it and ask nothing themselves: who greys it for them, or why it is never before them. */
+const NOT_ON_SOME_PAGES: Record<string, string> = {
+  'pages/editor/EditorPage.tsx': 'hands them on, under `projectsLimit` or to the project’s own views, which it limits whole',
+  'pages/editor/ads/useAds.ts': 'what came back of an ad, whose rows are not drawn for them (`useSomePages`), and Ads, which they do not have',
+  'pages/editor/answers/bringHome.ts': 'what a sent page brings back, which only somebody on the whole project is told',
+  'pages/editor/brief/mustSay.ts': 'the Brief, which is never sent to them',
+  'pages/editor/calendar/monthActs.ts': 'the calendar, a view of the project, limited whole; on a page its rows change the page',
+  'pages/editor/facts/factActs.ts': 'the Facts view, limited whole, and Keep as a fact, greyed by its command',
+  'pages/editor/facts/useFacts.ts': 'the Facts view, limited whole',
+  'pages/editor/facts/changePageOrFact.ts': 'a fact’s comments, in the Facts view, limited whole',
+  'pages/editor/folders/arrange.ts': 'the order of the pages, which is fixed for them, and folders, greyed by their commands',
+  'pages/editor/notes/noteToPart.ts': 'a note put in a project, which makes a page',
+  'pages/editor/otherLanguage/other.ts': 'what `PairRows.tsx` greys',
+  'pages/editor/pictures/putPicture.ts': 'a picture put on a page, which the page keeps for them (`projectMaterials.ts`)',
+  'pages/editor/rulesToCopy.ts': 'what `CopyRules.tsx` greys',
+}
+
 /** The hand-drawn fields of a file that take nothing from the limit. */
 function ownFields(file: string): number[] {
   const tree = ts.createSourceFile(file, source(file), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
   const lines: number[] = []
   const visit = (node: ts.Node) => {
     if ((ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) && ['input', 'textarea', 'select'].includes(node.tagName.getText())) {
-      const limited = node.attributes.properties.some((property) => ts.isJsxSpreadAttribute(property) && /\b(edits|writes)\b/.test(property.getText()))
+      const limited = node.attributes.properties.some((property) => ts.isJsxSpreadAttribute(property) && /\b(edits|writes|ours)\b/.test(property.getText()))
       if (!limited) lines.push(tree.getLineAndCharacterOfPosition(node.getStart()).line + 1)
     }
     ts.forEachChild(node, visit)
@@ -141,6 +161,12 @@ describe('a role’s limit reaches every surface', () => {
     expect(forgot.filter((file) => !(file in GREYED_BY_ITS_CALLER))).toEqual([])
     // A line with nothing left to excuse is taken out.
     expect(Object.keys(GREYED_BY_ITS_CALLER).filter((file) => !forgot.includes(file))).toEqual([])
+  })
+
+  it('every file that changes the project’s own record greys it for somebody with some pages', () => {
+    const changing = FILES.filter((file) => /useStudio|Studio\b/.test(source(file)) && THE_PROJECTS.test(withoutComments(source(file))))
+    expect(changing.filter((file) => !/\b(useProjectWrites|useMaterialLimit)\(/.test(source(file)) && !(file in NOT_ON_SOME_PAGES))).toEqual([])
+    expect(Object.keys(NOT_ON_SOME_PAGES).filter((file) => !changing.includes(file))).toEqual([])
   })
 
   it('every field drawn by hand takes the limit, or is the reader’s own', () => {

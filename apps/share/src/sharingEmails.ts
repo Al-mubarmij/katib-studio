@@ -82,6 +82,7 @@ const CATALOGUE = {
     askedYou: (name: string) => `${name} asked you`,
     waiting: (name: string) => `${name} is waiting for your answer`,
     by: (day: string) => `By ${day}`,
+    until: (day: string) => `Until ${day}`,
     newFrom: (count: number, name: string) => `${count} new ${count === 1 ? 'comment' : 'comments'} from ${name}`,
     newIn: (count: number, project: string) => `${count} new ${count === 1 ? 'comment' : 'comments'} in ${project}`,
     isNew: 'New',
@@ -112,6 +113,7 @@ const CATALOGUE = {
     askedYou: (name: string) => `سألك ${name}`,
     waiting: (name: string) => `ينتظر ${name} ردّك`,
     by: (day: string) => `آخر موعد: ${day}`,
+    until: (day: string) => `حتى ${day}`,
     newFrom: (count: number, name: string) => `${arabicNewComments(count)} من ${name}`,
     newIn: (count: number, project: string) => `${arabicNewComments(count)} في ${project}`,
     isNew: 'جديد',
@@ -179,6 +181,8 @@ export interface InvitationEmailInput {
   projectName: string
   /** What the sharer wrote to go with it; empty for none. */
   note: string
+  /** The last day they have it (C9-12), `null` or absent for no end. */
+  until?: string | null
   /** The project's link: `https://app.katibstudio.com/?project=<id>`. */
   link: string
   fromAddress: string
@@ -189,10 +193,12 @@ export function buildInvitationEmail(input: InvitationEmailInput): OutgoingEmail
   const subject = strings.shared(input.sharerName)
   const note = input.note.trim()
   const from: EmailSenderAddress = { name: strings.senderName, email: input.fromAddress }
-  const text = [subject, input.projectName, ...(note ? [note] : []), `${strings.open}: ${input.link}`].join('\n\n') + '\n'
+  const until = input.until ? strings.until(dayWordsIn(input.lang, null).day(input.until)) : null
+  const text = [subject, input.projectName, ...(until ? [until] : []), ...(note ? [note] : []), `${strings.open}: ${input.link}`].join('\n\n') + '\n'
   const html = page(input.lang, subject, [
     plain(`${subject}.`),
     ownText(input.projectName, 'font-size:20px;font-weight:bold;'),
+    ...(until ? [plain(until)] : []),
     ...(note ? [ownText(note, `border-${input.lang === 'ar' ? 'right' : 'left'}:3px solid #d0d0d0;padding-${input.lang === 'ar' ? 'right' : 'left'}:12px;`)] : []),
   ], input.link)
   return { from, to: input.to, subject, text, html }

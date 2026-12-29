@@ -191,6 +191,9 @@ export function holdsUnsentWork(copy: SharedCopy): boolean {
   return !settled(copy)
 }
 
+/** This person's last day on the project has passed (C9-12): the copy is no longer theirs to read. */
+export const copyIsPast = ({ snapshot }: SharedCopy): boolean => (snapshot?.limits?.until ?? Infinity) <= Date.now()
+
 /** The project's name for a copy: as the person's list last named it, else as the copy's own
  *  record does. */
 export function copyName(copy: SharedCopy): string {

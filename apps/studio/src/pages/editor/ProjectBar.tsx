@@ -2,7 +2,7 @@ import { useEffect, useRef, type ReactNode } from 'react'
 import { Bidi, autoDir } from '@katib/ui'
 import { type VideoPromise } from '@katib/core'
 import { BackControl } from '@/shared/BackControl'
-import { useWrites } from '@/shared/projectLimit'
+import { useProjectWrites, useWrites } from '@/shared/projectLimit'
 import { Tooltip } from '@/shared/Tooltip'
 import { useInlineRename } from '@/shared/useInlineRename'
 import {
@@ -219,6 +219,7 @@ export function ProjectBar({
     },
   )
   const edits = useWrites()
+  const ours = useProjectWrites()
   const { offer, isEditing } = rename
   const documentName = useRef<HTMLButtonElement>(null)
 
@@ -253,7 +254,7 @@ export function ProjectBar({
           onBlur={rename.commit}
         />
       ) : (
-        <span className="ed-project-name" title={projectTitle} {...edits.twice(rename.start)}>
+        <span className="ed-project-name" title={projectTitle} {...ours.twice(rename.start)}>
           <Bidi>{projectTitle}</Bidi>
         </span>
       )}

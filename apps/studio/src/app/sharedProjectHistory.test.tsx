@@ -335,7 +335,7 @@ describe.skipIf(!hasSqlite)("a shared document's version history", () => {
 
     await openHistory(ana)
     await until(() => rows(ana).length === 2, 'the two versions')
-    const before = server.core.listHistory('d1', null, 50).versions.map((version) => version.id)
+    const before = server.core.listHistory('d1', null, 50, null)!.versions.map((version) => version.id)
     act(() => rows(ana)[1]!.pick.click())
     await until(() => lens(ana)?.querySelector('.vh-restore') != null, 'the picked version')
     act(() => button(ana, 'Restore this version').click())
@@ -345,7 +345,7 @@ describe.skipIf(!hasSqlite)("a shared document's version history", () => {
     await until(() => !serverText(server).includes('Ben wrote this.'), 'restored on the server')
     await until(() => !(viewOf(ben)?.state.doc.textContent ?? '').includes('Ben wrote this.'), "restored on Ben's page")
     await until(() => !(viewOf(ana)?.state.doc.textContent ?? '').includes('Ben wrote this.'), "restored on Ana's page")
-    const after = server.core.listHistory('d1', null, 50)
+    const after = server.core.listHistory('d1', null, 50, null)!
     expect(after.versions.slice(1).map((version) => version.id)).toEqual(before)
     expect(after.versions[0]!.name).toMatch(/^Restored from /)
     expect(after.versions[0]!.editors).toEqual(['ana'])

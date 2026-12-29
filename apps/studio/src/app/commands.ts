@@ -125,6 +125,8 @@ export interface CommandContext {
   /** This person's role in the shared project the open document is in (ADR 0236 §1.8);
    *  absent or `null` for the writer's own, where every command is theirs. */
   projectRole?: ProjectRole | null
+  /** For somebody with some pages of it (ADR 0259 point 10): why a command is not theirs, or null. */
+  pagesLimit?: ((command: string, materialId?: string) => string | null) | null
   /** The open document is in the project everybody has, which cannot be shared, named or deleted
    *  (`isHomeProject`, ADR 0262), and whether its name is its own first line. */
   atHome?: boolean
@@ -3205,7 +3207,7 @@ const ON_WRITING = /^(edit\.(paste|select|findR|\w+S)|tools\.r|view\.(lens\.(foc
  *  nothing for it to act on; or null. */
 function roleWithholds(command: Command, ctx: CommandContext): string | null {
   const limit = command.needs ? roleLimit(ctx.projectRole ?? null, command.needs) : null
-  return limit ?? (ctx.editor?.ownPage && ON_WRITING.test(command.id) ? NO_WRITING_PAGE_WHY : null)
+  return limit ?? ctx.pagesLimit?.(command.id, ctx.editor?.selectedMaterial?.id) ?? (ctx.editor?.ownPage && ON_WRITING.test(command.id) ? NO_WRITING_PAGE_WHY : null)
 }
 
 export function commandEnabled(command: Command, ctx: CommandContext): boolean {

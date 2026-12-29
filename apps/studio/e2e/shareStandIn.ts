@@ -20,14 +20,15 @@ import type { BrowserContext, Route, WebSocketRoute } from '@playwright/test'
 import type { DatabaseSync as Database } from 'node:sqlite'
 import { HOME_CREATE_KEY, type DocTakes, type StudioDocument } from '@katib/core'
 import { canvasSchema, PARAGRAPH_BREAK } from '@katib/core/canvasSchema'
-import { buildProjectSeed, may, MIN_SHARED_PROJECT_PROTOCOL, SHARED_PROJECT_PROTOCOL, UPDATE_REQUIRED_CLOSE_CODE } from '@katib/core/sharedProject'
+import { ACCESS_ENDED_CLOSE_CODE, buildProjectSeed, MIN_SHARED_PROJECT_PROTOCOL, SHARED_PROJECT_PROTOCOL, UPDATE_REQUIRED_CLOSE_CODE } from '@katib/core/sharedProject'
+import { mayWith } from '@katib/core/sharedProject/reach'
 import { admitToProject, handleProjectRequest, keyedProjectId, PROJECT_HEADERS, type ProjectRoomNamespace } from '../../share/src/projectRoutes'
 import { handleRoomCatchUpRequest } from '../../share/src/catchUpRoutes'
 import { handleRoomDeleteRequest } from '../../share/src/deletedMaterialRoutes'
 import { handleRoomHistoryRequest } from '../../share/src/historyRoutes'
 import { handleRoomFileRequest } from '../../share/src/materialFileRoutes'
 import { D1ProjectStore, D1SharingStore, D1VisitorLimiter, releaseProjectsBeforeAccountDeletion } from '../../share/src/projectsStore'
-import { ProjectRoomCore, readProjectAccess, readProjectSeed, type ProjectSocket } from '../../share/src/projectRoom'
+import { handleRoomAccessRequest, ProjectRoomCore, readProjectSeed, type ProjectSocket } from '../../share/src/projectRoom'
 import { ProjectRoomStore } from '../../share/src/projectRoomStore'
 import { RecordingEmailSender } from '../../share/src/email'
 import { CommentNoticeMailer } from '../../share/src/commentNoticeMailer'
@@ -67,6 +68,13 @@ interface Room {
 }
 
 const DatabaseSync = await loadDatabaseSync()
+
+/** What of a project somebody is let into, and until when. */
+export interface StandInLimits {
+  pages: { pages: string[]; folders: string[]; facts?: true; terms?: true; materials?: true } | null
+  untilDay: string | null
+  timeZone: string
+}
 
 export class ShareStandIn {
   readonly sqlite: Database
@@ -142,6 +150,15 @@ export class ShareStandIn {
     await context.routeWebSocket(LIVE, (socket) => this.join(context, socket))
   }
 
+  private readonly outOf = new Map<BrowserContext, string[]>()
+  private wentOut(context: BrowserContext, words: string): void {
+    this.outOf.set(context, [...(this.outOf.get(context) ?? []), words])
+  }
+  /** Every word this server ever sent this browser, by the project's socket and in its answers. */
+  everythingSent(context: BrowserContext): string {
+    return (this.outOf.get(context) ?? []).join('\n')
+  }
+
   /** The server can no longer be reached from this browser, as a network gone: every socket of
    *  its drops, and every request fails until `restore`. */
   cut(context: BrowserContext): void {
@@ -176,10 +193,11 @@ export class ShareStandIn {
   }
 
   /** `owner` adds `person`, who has an account, to the project at `role`, with no email, or with
-   *  the invitation's email when `notify` (it lands in `mail`). */
-  async share(projectId: string, owner: StandInPerson, person: StandInPerson, role: 'editor' | 'commenter' | 'viewer', notify = false): Promise<void> {
+   *  the invitation's email when `notify` (it lands in `mail`); with `limits`, to some pages, or
+   *  until a day (C9-12). */
+  async share(projectId: string, owner: StandInPerson, person: StandInPerson, role: 'editor' | 'commenter' | 'viewer', notify = false, limits?: StandInLimits): Promise<void> {
     const headers = new Headers({ Origin: this.studio, 'Content-Type': 'application/json' })
-    const body = JSON.stringify({ emails: [person.email], role, notify, note: '', lang: 'en' })
+    const body = JSON.stringify({ emails: [person.email], ...(limits ? { limited: { role, ...limits } } : { role }), notify, note: '', lang: 'en' })
     const response = await this.worker(new URL(`${SERVER}/api/projects/${projectId}/people?protocol=${SHARED_PROJECT_PROTOCOL}`), 'POST', headers, owner, body)
     if (response?.status !== 200) throw new Error(`${person.email} was not added: ${response?.status}`)
   }
@@ -189,6 +207,13 @@ export class ShareStandIn {
     const headers = new Headers({ Origin: this.studio, 'Content-Type': 'application/json' })
     const response = await this.worker(new URL(`${SERVER}/api/projects/${projectId}/people/${person.id}?protocol=${SHARED_PROJECT_PROTOCOL}`), 'PUT', headers, owner, JSON.stringify({ role }))
     if (!response?.ok) throw new Error(`the role was not changed: ${response?.status}`)
+  }
+
+  /** `owner` changes which pages somebody has, or until when, as the Share window does (C9-12). */
+  async setLimits(projectId: string, owner: StandInPerson, person: StandInPerson, limits: StandInLimits): Promise<void> {
+    const headers = new Headers({ Origin: this.studio, 'Content-Type': 'application/json' })
+    const response = await this.worker(new URL(`${SERVER}/api/projects/${projectId}/people/${encodeURIComponent(person.id)}?protocol=${SHARED_PROJECT_PROTOCOL}`), 'PUT', headers, owner, JSON.stringify({ limits }))
+    if (!response?.ok) throw new Error(`the pages were not changed: ${response?.status}`)
   }
 
   /** `owner` sets the project's general access, through the Worker's own route: "Anyone with the
@@ -388,12 +413,8 @@ export class ShareStandIn {
       const outcome = await room.core.create(projectId, ownerId, reading.seed)
       return new Response(outcome, { status: outcome === 'created' ? 201 : 409 })
     }
-    if (request.method === 'POST' && url.pathname === '/access') {
-      const access = readProjectAccess(await request.json())
-      if (!access) return new Response('Not an access list.', { status: 400 })
-      room.core.updateAccess(access)
-      return new Response('updated', { status: 200 })
-    }
+    const told = await handleRoomAccessRequest(room.core, request)
+    if (told) return told
     return new Response('Not found.', { status: 404 })
   }
 
@@ -484,7 +505,9 @@ export class ShareStandIn {
     response.headers.forEach((value, name) => {
       answerHeaders[name] = value
     })
-    return route.fulfill({ status: response.status, headers: answerHeaders, body: Buffer.from(await response.arrayBuffer()) })
+    const answered = Buffer.from(await response.arrayBuffer())
+    this.wentOut(context, answered.toString())
+    return route.fulfill({ status: response.status, headers: answerHeaders, body: answered })
   }
 
   /** A project put on the server by `person` through the Worker's own `POST /api/projects`, as
@@ -558,21 +581,24 @@ export class ShareStandIn {
       nowMs: () => Date.now(),
     })
     if (!admitted.ok) {
-      // The Worker refuses the handshake, which a page hears as 1006; a close is the nearest.
-      await socket.close({ code: 1011, reason: 'refused' })
+      // Somebody who has it no more is told so (C9-12); any other refused handshake a page hears as
+      // 1006, to which a close is the nearest.
+      await socket.close({ code: admitted.status === 403 ? ACCESS_ENDED_CLOSE_CODE : 1011, reason: 'refused' })
       return
     }
     // The requests waiting, for someone who may answer them, as the Worker's own route counts
     // them into the object's headers (`handleProjectRequest`, S-16).
-    const answers = admitted.person.protocol >= 4 && may(admitted.person.role, 'share')
-    const requestsWaiting = answers ? (await new D1SharingStore(this.db).pendingRequests(projectId)).length : 0
+    const answers = admitted.person.protocol >= 4 && mayWith(admitted.person, 'share')
+    const requestsWaiting = answers ? (await new D1SharingStore(this.db).pendingRequests(projectId, Date.now())).length : 0
     const person = { ...admitted.person, requestsWaiting }
     const room = this.room(projectId)
     let attachment: unknown
     const end: ProjectSocket & { open: boolean } = {
       open: true,
       send: (data) => {
-        if (end.open) socket.send(data)
+        if (!end.open) return
+        this.wentOut(context, data)
+        socket.send(data)
       },
       close: (code, reason) => {
         if (!end.open) return

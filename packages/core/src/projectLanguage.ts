@@ -30,13 +30,14 @@
  *
  * PURE: no I/O, no clock.
  */
+import type { ProjectMetadata } from './project'
 
 /** The `metadata` key a project's declared languages are stored under. Never renamed. */
 export const PROJECT_LANGUAGE_KEY = 'language'
 
 /** The narrow shape these helpers need of a project: its bag, and nothing else. */
 export interface ProjectLanguageCarrier {
-  metadata?: Record<string, unknown>
+  metadata?: ProjectMetadata
 }
 
 /**

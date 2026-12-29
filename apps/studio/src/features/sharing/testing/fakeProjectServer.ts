@@ -13,7 +13,8 @@
  * Not a `.test` file: no assertions live here.
  */
 import type { DatabaseSync as DatabaseSyncInstance } from 'node:sqlite'
-import { effectiveRole, may, SHARED_PROJECT_PROTOCOL, type ProjectRole } from '@katib/core/sharedProject'
+import { may, SHARED_PROJECT_PROTOCOL, type ProjectRole } from '@katib/core/sharedProject'
+import { accessNow, readPlace } from '@katib/core/sharedProject/reach'
 import { ProjectRoomCore, readProjectSeed, type ProjectAccess, type ProjectPerson } from '../../../../../share/src/projectRoom'
 import { ProjectRoomStore } from '../../../../../share/src/projectRoomStore'
 import { FakeAlarms, FakeBucket, FakeFileBucket, FakeSocket, sqliteProjectSql } from '../../../../../share/src/testSupport/projectRoomFakes'
@@ -116,31 +117,31 @@ export class FakeProjectServer {
     if (current) {
       if (request.method !== 'PUT' || found[4] !== 'name' || !may(role, 'edit')) return answer({ error: 'not-allowed' }, 403)
       const body = (await request.json()) as { name?: string }
-      const kept = await this.core.keepCurrentVersion(documentId, body.name?.trim() || null)
+      const kept = await this.core.keepCurrentVersion(documentId, body.name?.trim() || null, null)
       return kept === null ? answer({ error: 'not-found' }, 404) : answer({ ok: true, id: kept })
     }
     if (request.method === 'GET' && id === null) {
       const before = url.searchParams.get('before')
-      const { colors, ...page } = this.core.listHistory(documentId, before === null ? null : Number(before), 50)
+      const { colors, ...page } = this.core.listHistory(documentId, before === null ? null : Number(before), 50, null)!
       return answer({ ...page, people: named(colors) })
     }
     if (request.method === 'GET' && id !== null) {
-      const reading = await this.core.historyVersion(documentId, id)
+      const reading = await this.core.historyVersion(documentId, id, null)
       if (!reading) return answer({ error: 'not-found' }, 404)
       const { colors, ...content } = reading
       return answer({ ...content, people: named(colors) })
     }
     if (id === null || !may(role, 'edit')) return answer({ error: 'not-allowed' }, 403)
     const body = (await request.json()) as { name?: string }
-    if (found[4] === 'name') return this.core.nameVersion(documentId, id, body.name?.trim() || null) ? answer({ ok: true }) : answer({ error: 'not-found' }, 404)
-    const outcome = await this.core.restoreVersion(documentId, id, { userId: me, role }, body.name ?? '')
+    if (found[4] === 'name') return this.core.nameVersion(documentId, id, body.name?.trim() || null, null) ? answer({ ok: true }) : answer({ error: 'not-found' }, 404)
+    const outcome = await this.core.restoreVersion(documentId, id, { userId: me, role, only: null, until: null }, body.name ?? '')
     return outcome.ok ? answer({ ok: true, id: outcome.id }) : answer({ error: outcome.reason }, 403)
   }
 
   /** The `WebSocket` class a studio signed in as this person uses: someone invited by name on
    *  this studio's protocol, unless the test says how they came in (S-13). */
   socketsFor(given: Pick<ProjectPerson, 'userId' | 'name' | 'role'> & Partial<ProjectPerson>): typeof WebSocket {
-    const person: ProjectPerson = { standing: 'member', protocol: SHARED_PROJECT_PROTOCOL, picture: null, requestsWaiting: 0, ...given }
+    const person: ProjectPerson = { standing: 'member', protocol: SHARED_PROJECT_PROTOCOL, picture: null, requestsWaiting: 0, only: null, until: null, ...given }
     const connect = (studio: StudioSocketLike) => this.connect(person, studio)
     const fromStudio = (studio: StudioSocketLike, text: string) => this.fromStudio(studio, text)
     const closeFromStudio = (studio: StudioSocketLike) => this.closeFromStudio(studio)
@@ -175,10 +176,17 @@ export class FakeProjectServer {
     return StudioSocket as unknown as typeof WebSocket
   }
 
+  /** Is this person let in now, as the Worker asks the database? */
+  private lets(userId: string): boolean {
+    if (this.access === null) return true
+    const place = readPlace(this.access.members[userId])
+    return accessNow({ generalAccess: this.access.generalAccess, memberRole: place?.role ?? null, only: place?.only ?? null, until: place?.until ?? null }, Date.now()) !== null
+  }
+
   private connect(person: ProjectPerson, studio: StudioSocketLike): void {
     // The network is down, or the Worker answers 403 to someone the project no longer lets in
     // (`projectRoutes.ts`, by the database's answer): the socket never opens.
-    if (this.away.has(person.userId) || (this.access !== null && effectiveRole(this.access.members[person.userId] ?? null, this.access.generalAccess) === null)) {
+    if (this.away.has(person.userId) || !this.lets(person.userId)) {
       setTimeout(() => {
         studio.readyState = 3
         studio.fire('close', { code: 1006 })

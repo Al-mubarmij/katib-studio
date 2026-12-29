@@ -22,7 +22,7 @@
 
 import type { RangeComment, StudioDocument } from '../document'
 import { pageAuthorId } from '../pageComments'
-import type { Project } from '../project'
+import type { Project, ProjectFact } from '../project'
 import type { RecordOp, RecordProperties } from './records'
 import { may, type ProjectRole } from './roles'
 import { mayWithoutAccount } from './visitors'
@@ -293,7 +293,10 @@ export const factCommentToRecord = (factId: string, comment: RangeComment): Reco
  * pages stand (`pageOrder.ts`), the names its strings and its ads went out by (`handOver.ts`), and what came
  * back about an ad (`adSheet.ts`).
  */
-const LINE_BY_LINE = [['dayNotes', 'dayNote:'], ['mergeFields', 'field:'], ['senders', 'sender:'], ['owed', 'owed:'], ['folders', 'folder:'], ['folderOrder', 'folderAt:'], ['inFolder', 'inFolder:'], ['otherLanguage', 'other:'], ['outKeys', 'outKey:'], ['adNames', 'adName:'], ['refused', 'refused:'], ['adFigures', 'figure:']] as const
+const LINE_BY_LINE = [['dayNotes', 'dayNote:'], ['mergeFields', 'field:'], ['senders', 'sender:'], ['owed', 'owed:'], ['folders', 'folder:'], ['folderOrder', 'folderAt:'], ['inFolder', 'inFolder:'], ['otherLanguage', 'other:'], ['outKeys', 'outKey:'], ['adNames', 'adName:'], ['refused', 'refused:'], ['adFigures', 'figure:']] as const satisfies readonly (readonly [ProjectFact, string])[]
+export type LineFact = (typeof LINE_BY_LINE)[number][0]
+/** Each by the prefix its lines have in the record. */
+export const PROJECT_LINES: readonly (readonly [LineFact, string])[] = LINE_BY_LINE
 
 /** A project's record fields as its record holds them. */
 export function projectToRecord({ metadata, ...fields }: Readonly<Record<string, unknown>>): Record<string, unknown> {

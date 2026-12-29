@@ -9,9 +9,10 @@
  *
  * Fetched with an email or a message, never at the start (ADR 0129). Pure.
  */
+import type { ProjectFact, ProjectMetadata } from './project'
 
 interface Carrier {
-  metadata?: Record<string, unknown>
+  metadata?: ProjectMetadata
 }
 
 /** An example of a field, and what stands where there is none. */
@@ -72,7 +73,7 @@ export function filledIn(typed: string, wordsOf: (field: string) => string | nul
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
 const words = (value: unknown): string => (typeof value === 'string' ? value : '')
 
-function withFact<T extends Carrier>(project: T, key: string, value: Record<string, unknown>): T {
+function withFact<T extends Carrier>(project: T, key: ProjectFact, value: Record<string, unknown>): T {
   const { [key]: _was, ...rest } = project.metadata ?? {}
   return { ...project, metadata: Object.keys(value).length > 0 ? { ...rest, [key]: value } : rest }
 }

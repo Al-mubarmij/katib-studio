@@ -12,7 +12,7 @@ import { ChoiceRow, FactRow, OptionList, PhoneField, SwitchRow } from '@/shared/
 import { Facts as Joined, FactsDot, ListGroup, ListRow, ownDirection, PlainList } from '@/shared/phone/rows'
 import { Sheet } from '@/shared/phone/Sheet'
 import type { TopBarBack } from '@/shared/phone/TopBar'
-import { useWrites } from '@/shared/projectLimit'
+import { useSomePages, useWrites } from '@/shared/projectLimit'
 import { DAY_AND_YEAR, when } from '@/shared/when'
 import { EmptyLine, InstrumentScreen, PlainHeading } from '../deliverables/phoneInstrument'
 import { useHeldText } from '../facts/heldText'
@@ -99,6 +99,9 @@ function Field({ label, value, onKeep, multiline }: { label: string; value: stri
 export function PhoneAdRows({ row: { ad, name, refused, refusals, figures }, ads, heading }: { row: AdRow; ads: Ads; heading?: string }) {
   const edits = useWrites()
   const [adding, setAdding] = useState<{ label: string; said: string } | null>(null)
+  const leadsTo = <Field label="Leads to" value={ad.leadsTo} onKeep={(text) => ads.leadsTo(ad, text)} />
+  // What came back of it is the project's, and not on their device (C9-12).
+  if (useSomePages()) return <div className="phone-fields">{leadsTo}</div>
   return (
     <>
       <ListGroup heading={heading}>
@@ -107,7 +110,7 @@ export function PhoneAdRows({ row: { ad, name, refused, refusals, figures }, ads
       </ListGroup>
       <div className="phone-fields">
         {refused ? <Field key={refused.at} label="Reason" multiline value={refused.why} onKeep={(text) => ads.why(ad, text)} /> : null}
-        <Field label="Leads to" value={ad.leadsTo} onKeep={(text) => ads.leadsTo(ad, text)} />
+        {leadsTo}
         {figures.map(({ label, said }) => (
           <Field key={label} label={label} value={said} onKeep={(text) => ads.figure(ad, label, text)} />
         ))}

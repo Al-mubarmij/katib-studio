@@ -58,6 +58,18 @@ describe('what an act on a page changes, and where', () => {
     expect(homed.pages).toEqual([])
   })
 
+  it('keeps it on the page for somebody whose project is some of its pages', () => {
+    const [material, older] = ['new', 'older'].map((id): MaterialItem => ({ id, title: id, sources: [], body: '' })) as [MaterialItem, MaterialItem]
+    const theirs = (page: StudioDocument) => projectMaterials({ pages: [page], shared, whole: true, onPage: () => true })
+    const homed = act(theirs(third), third, (doc) => addMaterial(doc, material))
+    expect(homed.doc.materials).toEqual([material])
+    expect([homed.shared, homed.pages]).toEqual([null, []])
+    // And what it is changed to stays there, an older version of it with it.
+    const again = act(theirs(homed.doc), homed.doc, (doc) => ({ ...doc, materials: doc.materials!.flatMap((one) => (one.id === 'new' ? [{ ...one, title: 'v2' }, older] : [one])) }))
+    expect(again.doc.materials!.map(({ title }) => title)).toEqual(['v2', 'older'])
+    expect(again.shared).toBeNull()
+  })
+
   it('keeps the older version of a file under the new one', () => {
     const older: MaterialItem = { id: 'older', title: 'v1', sources: [], body: '' }
     const last: MaterialItem = { id: 'last', title: '', sources: [], body: '' }

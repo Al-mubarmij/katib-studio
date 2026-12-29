@@ -264,6 +264,8 @@ describe('what the views stopped printing is still said here', () => {
       'Editor',
       'Commenter',
       'Viewer',
+      'Some pages',
+      'Until…',
       'Request edit access',
       'Suggesting',
       'Approve',

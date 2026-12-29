@@ -60,8 +60,8 @@ export function useWhereTheyLeft({ status, known }: Pick<AccountState, 'status' 
     } else arrived()
   }, [onTheWay, place, loadingLibrary, known, signedIn, documents, studio, openShared])
   useEffect(() => {
-    if (view === 'editor') setOnTheWay(false)
-  }, [view])
+    if (view === 'editor' || studio.accessEndedFor) setOnTheWay(false)
+  }, [view, studio.accessEndedFor])
 
   // A note nothing was typed in is no place to come back to: the Notebook is.
   const documentId = activeDocument?.id

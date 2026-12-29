@@ -210,7 +210,7 @@ import { NAVIGATOR_ID, NavigatorDock } from './NavigatorDock'
 import { roleLimit } from '@/features/sharing/roleLimits'
 import { may } from '@katib/core/sharedProject/roles'
 import type { AskedForGood } from './materials/ForGoodWindow'
-import { ProjectLimit, writesUnder } from '@/shared/projectLimit'
+import { PagesOnly, ProjectLimit, writesUnder } from '@/shared/projectLimit'
 import {
   buildProjectTree,
   defaultExpanded,
@@ -1410,6 +1410,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     changeProject,
     // The open document's shared project, if it is in one: its versions are the server's too (S-7).
     liveRole,
+    pagesLimit,
     liveWithoutAccount,
     // The language the project is set to (ADR 0243 §1): the status bar's word, and the
     // hand-off's first Delivery language.
@@ -1455,8 +1456,11 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     studioRef.current = studio
   })
   const activeProjectType = useMemo(
-    () => projectTypeFor(activeProject ? projectTypeIdOf(activeProject) : null),
-    [activeProject],
+    () => {
+      const type = projectTypeFor(activeProject ? projectTypeIdOf(activeProject) : null)
+      return pagesLimit?.type(type, activeProject, documents) ?? type
+    },
+    [activeProject, pagesLimit, documents],
   )
   // A Format whose page is its own brings its parts too (`Format.ownPage`), whatever the project.
   const asNote = namedByFirstLine(activeFormat, activeProject)
@@ -2075,6 +2079,11 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
    *  stands wherever the writing would, so it is the document that shows and no view over it. A phone's version is a screen over it. */
   const ownPage: TypeViewId | null = activeFormat?.ownPage && (isCompact || !versionView) ? `type.${activeFormat.ownPage}` : null
   const projectView = chosenView ?? ownPage
+  // With some of the pages (ADR 0259 point 10), a view that is the project's own is only read. A page
+  // that is its Format's own is theirs, and so is what Find in project and Catch up do on their pages.
+  const pagesWhy = pagesLimit?.() ?? null
+  const limitHere = editLimit ?? pagesLimit?.(`on.${chosenView}`) ?? null
+  const whyLimited = limitHere ?? pagesWhy
   /** The open document is the one a type's own view was opened over (`ProjectType.opensOn`), and
    *  the writer has not been to it: no Back leads to it, and nothing marks it or states its length. */
   const [landed, setLanded] = useState(false)
@@ -4294,6 +4303,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
             // the others down under a press as Catch up arrives. A visitor with no account never has it.
             catchUp: waiting ?? (liveRole === null || liveWithoutAccount ? null : NOTHING_WAITS),
             facts: factNames,
+            fixed: pagesLimit !== null,
             activeFactId: openFact,
             projectType: activeProjectType,
             documents: projectDocuments,
@@ -4341,6 +4351,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
       partNotes,
       waiting,
       factNames,
+      pagesLimit,
       openFact,
       sectionRoleLabels,
       documentCuts,
@@ -5852,7 +5863,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
    */
   const [fileOver, setFileOver] = useState<ReturnType<typeof fileDropTarget>>(null)
   /** All of the project takes one where its type reads files (`TypeParts.takesFile`). */
-  const takesFile = typeParts?.takesFile
+  const takesFile = pagesLimit ? undefined : typeParts?.takesFile
   const fileTarget = useCallback(
     (event: ReactDragEvent) => {
       const target = fileDropTarget(event)
@@ -7107,7 +7118,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
         }}
       />
     ) : undefined,
-    rename: { reason: roleLimit(liveRole, 'edit'), start: () => setRenamingProject(true) },
+    rename: { reason: editLimit ?? pagesWhy, start: () => setRenamingProject(true) },
     more: buildMore ? (locals: readonly MenuBarAction[]) => buildMore('project', locals) : undefined,
   }
   const touchBar = touchShell ? (
@@ -7369,7 +7380,8 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     // What this person's role keeps them from, for every control on the page (`projectLimit.ts`).
     <TypeContext.Provider value={type}>
       {typeParts?.TreeNotes && !isCompact ? <typeParts.TreeNotes onNotes={setPartNotes} /> : null}
-    <ProjectLimit.Provider value={editLimit}>
+    <PagesOnly.Provider value={pagesLimit}>
+    <ProjectLimit.Provider value={limitHere}>
     {/* The words typed into a comment's box or Reply field, the page's to keep (`commentDrafts.ts`). */}
     <CommentDraftsContext.Provider value={commentDrafts}>
       {/* `data-text-size` is the mechanism View ▸ Text size / Preferences ▸ Editor
@@ -8816,13 +8828,14 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
       )}
       {[typeParts?.Over, ...(typeParts?.overs ?? [])].map((Over, at) => (Over ? <Over key={at} page={phonePage} tempo={spokenTempo} /> : null))}
       </div>
-    {editLimit === null ? null : (
+    {whyLimited === null ? null : (
       <Suspense>
-        <LimitReasons reason={editLimit} />
+        <LimitReasons reason={whyLimited} />
       </Suspense>
     )}
     </CommentDraftsContext.Provider>
     </ProjectLimit.Provider>
+    </PagesOnly.Provider>
     </TypeContext.Provider>
   )
 }

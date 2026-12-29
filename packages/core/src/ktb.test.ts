@@ -103,7 +103,7 @@ function makeBundle(): KtbBundle {
     ...createProject({ id: 'proj-1', now: NOW, title: 'My Series' }),
     documentIds: [doc.id],
     sharedMaterials,
-    metadata: { note: 'a forward-compat bag' },
+    metadata: { note: 'a forward-compat bag' } as Project['metadata'],
   }
   const topLevelMaterials: MaterialItem[] = [
     { id: 'm1', title: 'Project material', sources: [{ id: 's1', text: 'https://x' }], body: 'body' },

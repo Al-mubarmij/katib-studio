@@ -67,6 +67,7 @@
  * rewritten.
  */
 
+import { createHash } from 'node:crypto'
 import type { Node as PMNode } from 'prosemirror-model'
 import { Step, Transform } from 'prosemirror-transform'
 import { CANVAS_VERSIONING, canvasSchema, type CanvasVersioning } from '@katib/core/canvasSchema'
@@ -76,14 +77,12 @@ import {
   HISTORY_EVERY_MS,
   HISTORY_QUIET_MS,
   decodeClientFrame,
-  effectiveRole,
   collectionsView,
   commentAuthorId,
   commentFromRecord,
   isGeneralAccess,
   isChangeTimeOnly,
   isId,
-  isProjectRole,
   isVersionRecordOf,
   may,
   mayEditManuscript,
@@ -119,13 +118,42 @@ import {
   type RecordOp,
   type RecordState,
   type RecordsCollections,
+  type RecordsView,
   type RefusalReason,
   type ReturnedFrame,
   type SendPresenceFrame,
   type ServerFrame,
   type SubmitRecordsFrame,
   type SubmitStepsFrame,
+  SOME_PAGES_PROTOCOL,
+  UPDATE_REQUIRED_CLOSE_CODE,
 } from '@katib/core/sharedProject'
+import {
+  accessNow,
+  fileKeysIn,
+  isPast,
+  keepingHolds,
+  materialMadeHere,
+  materialsOnTheirs,
+  mayChangeHere,
+  mayWith,
+  changesSight,
+  putBackHere,
+  readPlace,
+  sameSight,
+  saysTwoPages,
+  seenFrame,
+  seenRecord,
+  seenRecords,
+  sightOf,
+  sightWith,
+  type Access,
+  type Changed,
+  type Chosen,
+  type Place,
+  type Sight,
+  type Towards,
+} from '@katib/core/sharedProject/reach'
 import { saidBack } from '@katib/core/catchUp'
 import { collectionsWithout, goneMaterials, type DeletedMaterial } from '@katib/core/deleteForGood'
 import type { RangeComment, StudioDocument } from '@katib/core'
@@ -136,6 +164,7 @@ import { CHECKPOINT_EVERY, fitsInARow, MAX_ROW_BYTES, MAX_STEPS_BEHIND, storedBy
 import { LIMITS_ON_USE } from './limits'
 import { commentNoticesFor, NOTICE_WAIT_MS, readCommentNotice, suggestionNoticesFor, type CommentNotice, type CommentNoticeSender } from './commentNotices'
 import { logFailure } from './failureLog'
+import { accessNumberFrom } from './projectRoles'
 import { changesWithoutDeleted, deletedHere, deleteFromStore, DELETING, materialsOfHistory, rewriteHistory, type AskedToDelete } from './deleteForGood'
 import { beforeReturnName, keptForReturnKey, MOST_TO_TELL, toTellKey, type KeptForReturn } from './offlineReturn'
 
@@ -268,12 +297,13 @@ export interface ProjectRoomDeps {
   canvas?: CanvasVersioning
 }
 
-/** Who may be in the project now: every member's role, and what the link gives (S-5). */
+/** Who may be in the project now: every member's role, with their limits where they have any (C9-12),
+ *  and what the link gives (S-5). */
 export interface ProjectAccess {
   /** How many requests for access wait (S-16): told to everyone here who may answer them. */
   requestsWaiting: number
   generalAccess: GeneralAccess
-  members: Record<string, ProjectRole>
+  members: Record<string, Place>
 }
 
 /** The body the Worker sends when access changes, checked strictly. */
@@ -287,16 +317,25 @@ export function readProjectAccess(value: unknown): ProjectAccess | null {
   if (typeof waiting !== 'number' || !Number.isSafeInteger(waiting) || waiting < 0) return null
   const members = body.members
   if (typeof members !== 'object' || members === null || Array.isArray(members)) return null
-  for (const [userId, role] of Object.entries(members)) if (!isId(userId) || !isProjectRole(role)) return null
-  return { generalAccess: body.generalAccess, members: members as Record<string, ProjectRole>, requestsWaiting: waiting }
+  for (const [userId, role] of Object.entries(members)) if (!isId(userId) || !readPlace(role)) return null
+  return { generalAccess: body.generalAccess, members: members as Record<string, Place>, requestsWaiting: waiting }
+}
+
+/** The Worker tells the object who may be in the project now; `null` for any other request. */
+export async function handleRoomAccessRequest(core: ProjectRoomCore, request: Request): Promise<Response | null> {
+  if (request.method !== 'POST' || new URL(request.url).pathname !== '/access') return null
+  const access = readProjectAccess(await request.json().catch(() => null))
+  const number = accessNumberFrom(request.headers)
+  if (!access || number === undefined) return new Response('Not an access list.', { status: 400 })
+  core.updateAccess(access, number)
+  return new Response('updated', { status: 200 })
 }
 
 /** The person on a socket, as the Worker established them (`admitToProject`). `name` is their
  *  own, for a comment's email; who is here shows someone in by the link alone as their animal. */
-export interface ProjectPerson {
+export interface ProjectPerson extends Access {
   userId: string
   name: string
-  role: ProjectRole
   /** How they came in (S-13): invited by name, by the link signed in, or without an account. */
   standing: ProjectStanding
   /** The protocol their studio speaks (G-1): who is here is sent to them in its shape. */
@@ -309,7 +348,7 @@ export interface ProjectPerson {
 }
 
 /** What a socket's attachment holds; it survives hibernation (16 KiB at most, far above this). */
-interface Connection extends ProjectPerson {
+interface Connection extends ProjectPerson, Access {
   /** The animal someone in by the link alone shows as (S-13); `null` for a member. */
   animal: AnonymousAnimal | null
   socketId: string
@@ -321,6 +360,23 @@ interface Connection extends ProjectPerson {
   head: number | null
   /** The project is not in front of them now (S-16): their tab is hidden. */
   away: boolean
+  /** The last list of who is here that somebody with some pages was sent, as a digest (`deliver`). */
+  heard?: string
+}
+
+/**
+ * A connection as its socket keeps it, which outlives a release: a hibernating socket stays open when
+ * the object takes up other code (developers.cloudflare.com/durable-objects/best-practices/
+ * websockets/, read 2026-12-29). So one with limits is kept a level down, where
+ * the server before C9-12, were it brought back, finds no connection and closes it; that server would
+ * send it the whole project. And one kept by that server names no limits, and is to the whole project,
+ * as it was. One that has lost only one of its limits says nothing to go by.
+ */
+const kept = (connection: Connection): unknown => (connection.only === null && connection.until === null ? connection : { limited: connection })
+function wasKept(value: unknown): unknown {
+  if (typeof value !== 'object' || value === null) return null
+  if ('limited' in value) return value.limited
+  return 'only' in value || 'until' in value ? value : { ...value, only: null, until: null }
 }
 
 function isConnection(value: unknown): value is Connection {
@@ -330,7 +386,9 @@ function isConnection(value: unknown): value is Connection {
     typeof connection.socketId === 'string' &&
     typeof connection.userId === 'string' &&
     typeof connection.name === 'string' &&
-    isProjectRole(connection.role) &&
+    // Their role and their limits, all three: a connection that cannot say how much it may see is
+    // no connection.
+    readPlace({ role: connection.role, only: connection.only, until: connection.until }) !== null &&
     isProjectStanding(connection.standing) &&
     typeof connection.protocol === 'number' &&
     (connection.animal === null || isAnonymousAnimal(connection.animal)) &&
@@ -357,6 +415,12 @@ export interface ProjectSeed {
 export type SeedReading = { ok: true; seed: ProjectSeed; fileBytes: number; createKey: string | null } | { ok: false; reason: 'bad-frame' | 'too-large' }
 
 const MAX_NAME_LENGTH = 500
+
+/** The files new to the project that one change of somebody with some pages may name, which the file store
+ *  is asked about one by one. The studio brings files in one at a time; only notes brought over from another
+ *  project name several at once, the files of the sources they quote. Well over what those can be, and far
+ *  under the 10,000 calls a paid Worker makes by default (Workers limits, read 2026-12-30). */
+const MOST_NEW_FILES = 200
 
 /** The keys a seed must have, and the ones it may: ACCT-1's for a project in the browser's
  *  Trash, what the files its materials keep come to (ADR 0248 point 5), and the create key that
@@ -447,6 +511,9 @@ interface LoadedDocument {
   checkpointVersion: number
 }
 
+/** A record's properties, where there is one. */
+const live = (state: RecordState | undefined) => (state && !state.deleted ? state.properties : undefined)
+
 const pad = (value: number) => String(value).padStart(12, '0')
 
 /** Where a document's manuscript at one version is kept in R2. */
@@ -469,6 +536,8 @@ export const REMINDED_FOR_MS = 86_400_000
 /** A question, as the email that reminds somebody of it needs it. */
 export interface AskedQuestion {
   commentId: string
+  /** The page, or the fact, it was asked about. */
+  page: string | null
   forUserId: string
   askedBy: string
   quote: string
@@ -476,6 +545,9 @@ export interface AskedQuestion {
   /** The day it is wanted by. */
   by: string | null
 }
+
+/** The number of the last list of members taken (`updateAccess`). */
+const ACCESS_NUMBER = 'access_number'
 
 /** How far the history has read the change log for a document that did not change. */
 const checkedKey = (documentId: string) => `history_checked:${documentId}`
@@ -539,6 +611,8 @@ export class ProjectRoomCore {
       userId: person.userId,
       name: person.name,
       role: person.role,
+      only: person.only,
+      until: person.until,
       standing: person.standing,
       protocol: person.protocol,
       picture: person.standing === 'member' ? person.picture : null,
@@ -553,7 +627,7 @@ export class ProjectRoomCore {
       head: null,
       away: false,
     }
-    socket.setAttachment(connection)
+    socket.setAttachment(kept(connection))
   }
 
   /** The first animal no one here shows as. */
@@ -562,27 +636,167 @@ export class ProjectRoomCore {
   }
 
   private connectionOf(socket: ProjectSocket): Connection | null {
-    const value = socket.getAttachment()
+    const value = wasKept(socket.getAttachment())
     return isConnection(value) ? value : null
   }
 
   /** Sockets that have joined, each with its connection. */
-  private joined(exceptSocketId?: string): { socket: ProjectSocket; connection: Connection }[] {
-    const out: { socket: ProjectSocket; connection: Connection }[] = []
+  private joined(exceptSocketId?: string): { socket: ProjectSocket; connection: Connection & { clientId: string } }[] {
+    const out: { socket: ProjectSocket; connection: Connection & { clientId: string } }[] = []
     for (const socket of this.deps.sockets.sockets()) {
       const connection = this.connectionOf(socket)
       if (!connection || connection.clientId === null || connection.socketId === exceptSocketId) continue
-      out.push({ socket, connection })
+      out.push({ socket, connection: { ...connection, clientId: connection.clientId } })
     }
     return out
   }
 
-  /** Sends to one socket and tolerates one that has already closed. */
-  private deliver(socket: ProjectSocket, frame: ServerFrame): void {
+  /**
+   * The one way out to a socket. Nothing goes to a person whose last day has passed: they are closed
+   * out instead. What goes to somebody with some pages goes through `seenFrame`, and what it does not
+   * know goes to nobody (ADR 0259 point 10). Everyone else is sent the frame as it is.
+   */
+  private deliver(socket: ProjectSocket, connection: Connection, frame: ServerFrame, change?: Pick<Towards, 'changed' | 'earlier'>): void {
+    if (isPast(connection.until, this.deps.nowMs())) return this.end(socket, connection)
+    const seen = connection.only === null ? frame : seenFrame(frame, { sight: this.sightOf(connection.only), userId: connection.userId, clientId: connection.clientId, ...change, seq: this.numberForSome() })
+    if (seen && !(connection.only !== null && seen.t === 'presence' && this.hasHeard(socket, seen))) this.send(socket, seen)
+  }
+
+  /** Who is here is told to somebody with some pages when their own list changed, and not each time
+   *  somebody goes about where they do not see. Kept with the socket, so a project that slept knows. */
+  private hasHeard(socket: ProjectSocket, { people }: Extract<ServerFrame, { t: 'presence' }>): boolean {
+    const now = this.connectionOf(socket)
+    const heard = createHash('sha256').update(JSON.stringify(people)).digest('base64').slice(0, 16)
+    if (now && now.heard !== heard) socket.setAttachment(kept({ ...now, heard }))
+    return now?.heard === heard
+  }
+
+  /** Sends to one socket and tolerates one that has already closed. Only `deliver` and `sendProject`
+   *  call it. */
+  private send(socket: ProjectSocket, frame: ServerFrame): void {
     try {
       for (const text of toWireTexts(frame)) socket.send(text)
     } catch {
       // already closed; there is nobody to tell
+    }
+  }
+
+  /** Somebody's access is over: forgotten first, so nothing this socket still sends is taken and
+   *  nobody counts it here, and then closed. */
+  private end(socket: ProjectSocket, connection: Connection, code = ACCESS_ENDED_CLOSE_CODE, reason = 'Access ended'): void {
+    socket.setAttachment(null)
+    this.joiners.delete(connection.socketId)
+    this.shut(socket, code, reason)
+    if (connection.clientId !== null) this.broadcastPresence(connection.socketId)
+  }
+
+  // ---- some pages (C9-12) --------------------------------------------------------------------
+
+  /** What each choice of pages shows, as the project stands: worked out once, and again after any
+   *  change of the pages, their folders or the materials. */
+  private readonly sights = new Map<string, Sight>()
+
+  private sightOf(only: Chosen): Sight {
+    const key = JSON.stringify(only)
+    let sight = this.sights.get(key)
+    if (!sight) this.sights.set(key, (sight = sightOf(only, { ...collectionsView(this.recordsOfSome(['project', 'projectDocuments'])), documentIds: () => this.store.documentIds(), materialsHeld: () => this.store.materialIds() })))
+    return sight
+  }
+
+  /** The same with the sources these changes make on their pages, whatever stands first in them: a link comes
+   *  with the source it rests on. `no`: one has an id nobody here made and something held back rests on, as a
+   *  source removed before this server kept their ids (`gone_material`) has. */
+  private sightMaking(sight: Sight, ops: readonly RecordOp[]): Sight | 'no' {
+    const made = ops.flatMap((op) => (op.collection === 'materials' ? (materialMadeHere(sight, op, live(this.store.record(op.collection, op.id))) ?? []) : []))
+    if (made.some((id) => !sight.known.has(id) && this.store.namesMaterial(id))) return 'no'
+    return sightWith(sight, made)
+  }
+
+  /** The same for a version's records: the sources that stood on their pages then. */
+  private sightThen(only: Chosen, then: RecordsCollections): Sight {
+    const sight = this.sightOf(only)
+    return sightWith(sight, materialsOnTheirs(sight, then))
+  }
+
+  private recordsOfSome(collections: readonly string[]): RecordsCollections {
+    return Object.fromEntries(collections.map((name) => [name, Object.fromEntries(this.store.recordsOf(name).map(({ id, properties }) => [id, properties]))]))
+  }
+
+  /** The people here with some pages, and what each of them saw until now: asked before a change, so
+   *  that after it each is told of it from where they stood. */
+  private someHere(): { socket: ProjectSocket; connection: Connection; sight: Sight }[] {
+    return this.joined().flatMap(({ socket, connection }) => (connection.only === null ? [] : [{ socket, connection, sight: this.sightOf(connection.only) }]))
+  }
+
+  /** The number of a frame to somebody with some pages. The project's own counts every change there
+   *  is, theirs to see or not; this one only grows. */
+  private lastNumber = 0
+  private numberForSome(): number {
+    this.lastNumber = Math.max(this.lastNumber + 1, this.deps.nowMs())
+    return this.lastNumber
+  }
+
+  /** Is this page there for somebody with this choice? `null` is the whole project. */
+  seesPage(only: Chosen | null, documentId: string): boolean {
+    return only === null || this.sightOf(only).pages.has(documentId)
+  }
+
+  /** Is this comment, suggestion or question there for them? */
+  sees(only: Chosen | null, what: { kind: string; commentId: string; page: string | null }): boolean {
+    if (only === null) return true
+    // Kept before a notice said its page: nobody can say whose it is to see.
+    if (what.page === null || !this.seesPage(only, what.page)) return false
+    if (what.kind === 'suggestion') return true
+    return this.store.recordsOf('comments').some(({ id, properties }) => properties.id === what.commentId && properties.documentId === what.page && seenRecord(this.sightOf(only), 'comments', id, properties) !== null)
+  }
+
+  /** The project whole, as this person has it. `held`: the pages their studio has already, each at
+   *  this version, so that they are not sent again. */
+  private sendProject(socket: ProjectSocket, connection: Connection & { clientId: string }, held: (documentId: string, version: number) => boolean): void {
+    if (isPast(connection.until, this.deps.nowMs())) return this.end(socket, connection)
+    const some = connection.only === null ? null : this.sightOf(connection.only)
+    const documents: ProjectDocument[] = []
+    for (const documentId of some ? some.pages : this.store.documentIds()) {
+      const row = this.store.document(documentId)
+      if (!row) continue
+      // Whose colours somebody with some pages needs is read from the pages too, so they are whole
+      // until that is done.
+      const known = held(documentId, row.version)
+      const loaded = known && !some ? null : this.load(documentId)
+      if (loaded || known) documents.push({ documentId, version: row.version, doc: loaded ? loaded.doc.toJSON() : null })
+    }
+    const frame: ServerFrame = {
+      t: 'project',
+      role: connection.role,
+      ref: this.store.clientRef(connection.clientId),
+      seq: this.store.lastChangeSeq(),
+      collections: this.store.liveRecords(),
+      documents,
+      colors: Object.fromEntries(this.store.personColors([connection.userId])),
+      ...(connection.protocol >= SOME_PAGES_PROTOCOL && (some || connection.until !== null) && { limits: { somePages: some !== null, until: connection.until, now: this.deps.nowMs() } }),
+    }
+    if (!some) return this.send(socket, frame)
+    const seen = seenFrame(frame, { sight: some, userId: connection.userId, clientId: connection.clientId, seq: this.numberForSome() })
+    if (seen?.t === 'project') this.send(socket, { ...seen, documents: seen.documents.map((page) => (held(page.documentId, page.version) ? { ...page, doc: null } : page)) })
+  }
+
+  /** The project again, to everybody here with some pages: after a change that is not told record by
+   *  record. Their studios have the pages they saw. */
+  private sendProjectAgain(some: ReturnType<ProjectRoomCore['someHere']>): void {
+    for (const { socket, sight } of some) {
+      const now = this.connectionOf(socket)
+      if (now && now.clientId !== null) this.sendProject(socket, { ...now, clientId: now.clientId }, (documentId) => sight.pages.has(documentId))
+    }
+  }
+
+  /** A change of the records, to everyone here: whole to those on the whole project; to the others
+   *  what they see of it, or the project again where it changed which pages those are. */
+  private broadcastRecords(frame: Extract<ServerFrame, { t: 'records' }>, changed: readonly Changed[], some: ReturnType<ProjectRoomCore['someHere']>): void {
+    const before = new Map(some.map(({ connection, sight }) => [connection.socketId, sight]))
+    for (const { socket, connection } of this.joined()) {
+      const was = before.get(connection.socketId)
+      if (connection.only !== null && (!was || !sameSight(was, this.sightOf(connection.only)))) this.sendProject(socket, connection, (documentId) => was?.pages.has(documentId) === true)
+      else this.deliver(socket, connection, frame, { changed, earlier: was })
     }
   }
 
@@ -595,21 +809,43 @@ export class ProjectRoomCore {
   }
 
   private broadcast(frame: ServerFrame): void {
-    for (const { socket } of this.joined()) this.deliver(socket, frame)
+    for (const { socket, connection } of this.joined()) this.deliver(socket, connection, frame)
   }
 
+  /** An answer to what this socket sent, which names nothing it did not name itself. */
   private refuse(socket: ProjectSocket, reason: RefusalReason, details: { ref?: number; documentId?: string } = {}): void {
-    this.deliver(socket, { t: 'refused', reason, ...details })
+    this.send(socket, { t: 'refused', reason, ...details })
   }
 
   // ---- messages ----------------------------------------------------------------------------
 
+  /** What somebody with some pages sends is taken in the order it came: a change of theirs may wait for
+   *  a look at the files (`filesNotThere`), and one that overtook it would have it dropped by its number. */
+  private readonly turns = new Map<string, Promise<void>>()
+
   async onMessage(socket: ProjectSocket, message: string | ArrayBuffer): Promise<void> {
+    const connection = this.connectionOf(socket)
+    const before = connection && this.turns.get(connection.socketId)
+    if (!connection || (connection.only === null && !before)) return this.takeMessage(socket, message)
+    const take = () => this.takeMessage(socket, message)
+    const turn = before ? before.then(take, take) : take()
+    this.turns.set(connection.socketId, turn)
+    try {
+      await turn
+    } finally {
+      if (this.turns.get(connection.socketId) === turn) this.turns.delete(connection.socketId)
+    }
+  }
+
+  private async takeMessage(socket: ProjectSocket, message: string | ArrayBuffer): Promise<void> {
     const connection = this.connectionOf(socket)
     if (!connection) {
       this.shut(socket, 1011, 'Unknown connection')
       return
     }
+    // The last day passes for whoever is here at that minute too: the first thing they send after it
+    // is not taken, and nothing more is sent to them (`deliver`).
+    if (isPast(connection.until, this.deps.nowMs())) return this.end(socket, connection)
     if (typeof message !== 'string') {
       this.refuse(socket, 'bad-frame')
       return
@@ -652,9 +888,26 @@ export class ProjectRoomCore {
       case 'steps':
         await this.onSteps(socket, joined, frame)
         return
-      case 'records':
-        await this.onRecords(socket, joined, frame)
+      case 'records': {
+        const files = joined.only === null ? null : this.filesNotSeen(joined.only, frame.ops).filter((file) => !this.store.hasOwnFile(joined.userId, file))
+        if (files === null || files.length === 0) return this.onRecords(socket, joined, frame)
+        if (files.length > MOST_NEW_FILES) return this.onRecords(socket, joined, frame, null)
+        let notThere: ReadonlySet<string>
+        try {
+          notThere = await this.filesNotThere(files)
+        } catch {
+          // Nobody can say whose these are now. Nothing of this is taken, nor of what waits behind it, whose
+          // number would drop this one: their studio comes in again and sends all of it.
+          const still = this.connectionOf(socket)
+          if (still) this.end(socket, still, 1011, 'Files not read')
+          return
+        }
+        // What they may do can have changed meanwhile, and their day can be over.
+        const now = this.connectionOf(socket)
+        if (now && isPast(now.until, this.deps.nowMs())) return this.end(socket, now)
+        if (now && now.clientId !== null) await this.onRecords(socket, { ...now, clientId: now.clientId }, frame, notThere)
         return
+      }
       case 'move':
         await this.onMove(socket, joined, frame)
         return
@@ -685,39 +938,26 @@ export class ProjectRoomCore {
       return
     }
     const held = new Map(frame.documents.map(({ documentId, version }) => [documentId, version]))
-    const documents: ProjectDocument[] = []
     const catchUp: { documentId: string; from: number }[] = []
-    for (const documentId of this.store.documentIds()) {
-      const row = this.store.document(documentId)
-      if (!row) continue
+    const known = (documentId: string, current: number): boolean => {
       const version = held.get(documentId)
-      if (version !== undefined && this.canCatchUp(documentId, version, row.version)) {
-        documents.push({ documentId, version: row.version, doc: null })
-        if (version < row.version) catchUp.push({ documentId, from: version })
-        continue
-      }
-      const loaded = this.load(documentId)
-      if (loaded) documents.push({ documentId, version: loaded.version, doc: loaded.doc.toJSON() })
+      return version !== undefined && this.canCatchUp(documentId, version, current)
     }
 
     // One colour per person, the one their changes have in the history (`colorsFor`), and
     // everyone's, so a suggestion of someone not here is drawn in theirs (S-17).
     const colors = this.store.personColors([connection.userId])
     const color = connection.color ?? colors.get(connection.userId) ?? 0
-    const updated: Connection = { ...connection, clientId: frame.clientId, color }
-    socket.setAttachment(updated)
-    this.deliver(socket, {
-      t: 'project',
-      role: connection.role,
-      ref: this.store.clientRef(frame.clientId),
-      seq: this.store.lastChangeSeq(),
-      collections: this.store.liveRecords(),
-      documents,
-      colors: Object.fromEntries(colors),
-    })
+    const updated = { ...connection, clientId: frame.clientId, color }
+    socket.setAttachment(kept(updated))
+    this.sendProject(socket, updated, known)
+    for (const [documentId, from] of held) {
+      const row = this.store.document(documentId)
+      if (row && from < row.version && known(documentId, row.version)) catchUp.push({ documentId, from })
+    }
     for (const { documentId, from } of catchUp) {
       const rows = this.store.stepsFrom(documentId, from)
-      this.deliver(socket, {
+      this.deliver(socket, updated, {
         t: 'steps',
         documentId,
         version: from,
@@ -726,7 +966,7 @@ export class ProjectRoomCore {
       })
     }
     // S-16: the dot on Share, for someone who may answer a request (`a-waiting-access-request.md` row 6).
-    if (updated.protocol >= 4 && may(updated.role, 'share')) this.deliver(socket, { t: 'requests', waiting: updated.requestsWaiting })
+    if (updated.protocol >= 4 && mayWith(updated, 'share')) this.deliver(socket, updated, { t: 'requests', waiting: updated.requestsWaiting })
     this.broadcastPresence()
   }
 
@@ -859,18 +1099,23 @@ export class ProjectRoomCore {
   }
 
   /** Refuses a client's steps and sends it the document whole, so it starts again from there. */
-  private refuseSteps(socket: ProjectSocket, reason: RefusalReason, documentId: string): void {
+  private refuseSteps(socket: ProjectSocket, connection: Connection, reason: RefusalReason, documentId: string): void {
     this.refuse(socket, reason, { documentId })
     const loaded = this.load(documentId)
-    if (loaded) this.deliver(socket, { t: 'document', documentId, version: loaded.version, doc: loaded.doc.toJSON() })
+    if (loaded) this.deliver(socket, connection, { t: 'document', documentId, version: loaded.version, doc: loaded.doc.toJSON() })
   }
 
   private async onSteps(socket: ProjectSocket, connection: Connection & { clientId: string }, frame: SubmitStepsFrame): Promise<void> {
+    // A page somebody was not given is not there for them, whatever they would do to it.
+    if (!this.seesPage(connection.only, frame.documentId)) {
+      this.refuse(socket, 'gone', { documentId: frame.documentId })
+      return
+    }
     // A commenter's steps are suggestions or nothing (S-17): checked below, once they are applied.
     // A suggestion carries a name, so with no account (S-13) a commenter makes none.
     const suggestsOnly = !mayEditManuscript(connection.role)
     if (suggestsOnly && (!may(connection.role, 'suggest') || connection.standing === 'signed-out')) {
-      this.refuseSteps(socket, 'not-allowed', frame.documentId)
+      this.refuseSteps(socket, connection, 'not-allowed', frame.documentId)
       return
     }
     const loaded = this.load(frame.documentId)
@@ -883,23 +1128,23 @@ export class ProjectRoomCore {
     // way (a version conflict the client resolves by catching up), never with the document.
     if (frame.version < loaded.version) return
     if (frame.version > loaded.version) {
-      this.refuseSteps(socket, 'bad-frame', frame.documentId)
+      this.refuseSteps(socket, connection, 'bad-frame', frame.documentId)
       return
     }
     const applied = applySteps(loaded.doc, frame.steps)
     if (!applied) {
-      this.refuseSteps(socket, 'bad-frame', frame.documentId)
+      this.refuseSteps(socket, connection, 'bad-frame', frame.documentId)
       return
     }
     // With the commenter's own suggestions taken out, the document must be the one before:
     // they may add, change and withdraw their own suggestions, and nothing else.
     if (suggestsOnly && !onlySuggestionsBy(loaded.doc, applied, connection.userId)) {
-      this.refuseSteps(socket, 'not-allowed', frame.documentId)
+      this.refuseSteps(socket, connection, 'not-allowed', frame.documentId)
       return
     }
     const texts = frame.steps.map((step) => JSON.stringify(step))
     if (!texts.every(fitsInARow) || !fitsInARow(JSON.stringify(frame.steps))) {
-      this.refuseSteps(socket, 'too-large', frame.documentId)
+      this.refuseSteps(socket, connection, 'too-large', frame.documentId)
       return
     }
     // C9-1: made with the connection down, and about to take out words somebody else has written
@@ -928,7 +1173,7 @@ export class ProjectRoomCore {
     const version = loaded.version
     const clientIDs = frame.steps.map(() => connection.clientId)
     // The owner is told of each new suggestion (S-17), as of a new comment (S-9).
-    const notices = this.deps.notices ? suggestionNoticesFor(loaded.doc, applied, connection, this.deps.nowMs()) : []
+    const notices = this.deps.notices ? suggestionNoticesFor(loaded.doc, applied, connection, this.deps.nowMs(), frame.documentId) : []
     // Who and when: the steps themselves are in the step log (ADR 0249 point 5).
     this.keepSteps(frame.documentId, loaded, applied, texts, clientIDs, {
       userId: connection.userId,
@@ -1049,7 +1294,7 @@ export class ProjectRoomCore {
     const here = this.joined().filter(({ connection }) => connection.userId === userId && connection.protocol >= 7 && (connection.documentId !== null || connection.clientId === returning))
     if (here.length === 0) return
     this.store.deleteMeta(toTellKey(userId))
-    for (const { socket } of here) for (const frame of waiting) this.deliver(socket, frame)
+    for (const { socket, connection } of here) for (const frame of waiting) this.deliver(socket, connection, frame)
   }
 
   /**
@@ -1099,7 +1344,7 @@ export class ProjectRoomCore {
       this.refuse(socket, reason, { ref: frame.ref, documentId: frame.documentId })
     }
     if (!mayEditManuscript(connection.role)) return refuse('not-allowed')
-    const loaded = this.load(frame.documentId)
+    const loaded = this.seesPage(connection.only, frame.documentId) ? this.load(frame.documentId) : null
     if (!loaded) return refuse('gone')
     const steps = moveSteps(loaded.doc, frame.sectionId, frame.before)
     if (!steps) return refuse('gone')
@@ -1136,7 +1381,8 @@ export class ProjectRoomCore {
       settle()
       this.refuse(socket, reason, { ref: frame.ref, documentId: frame.documentId })
     }
-    if (!mayEditManuscript(connection.role)) return refuse('not-allowed')
+    // Somebody with some pages adds none, and is told so before anything is said of the id.
+    if (!mayEditManuscript(connection.role) || connection.only !== null) return refuse('not-allowed')
     if (this.store.document(frame.documentId)) return refuse('exists')
     const doc = readDoc(frame.doc)
     if (!doc) return refuse('bad-frame')
@@ -1160,6 +1406,7 @@ export class ProjectRoomCore {
       settle()
     })
     this.documents.set(frame.documentId, { version: 0, doc, checkpointVersion: 0 })
+    this.sights.clear()
     this.broadcast({ t: 'document', documentId: frame.documentId, version: 0, doc: doc.toJSON() })
     await this.armHistory()
   }
@@ -1177,16 +1424,34 @@ export class ProjectRoomCore {
 
   // ---- the records -------------------------------------------------------------------------
 
-  private async onRecords(socket: ProjectSocket, connection: Connection & { clientId: string }, frame: SubmitRecordsFrame): Promise<void> {
+  /** The files these changes name that somebody with this choice does not see now. */
+  private filesNotSeen(only: Chosen, ops: readonly RecordOp[]): string[] {
+    const named = [...fileKeysIn({ ops: Object.fromEntries(ops.map((op, index) => [index, op.op === 'delete' ? {} : op.properties])) })]
+    return named.filter((file) => !this.seesFile(only, file))
+  }
+
+  /** Of these files, which are not their own, those the project holds nothing of: only so may somebody who
+   *  does not see them name them. The first that is there ends it: they are refused. */
+  private async filesNotThere(files: readonly string[]): Promise<ReadonlySet<string>> {
+    const notThere = new Set<string>()
+    for (const file of files) {
+      if (await this.deps.files.has(this.storedFileKey(file))) break
+      notThere.add(file)
+    }
+    return notThere
+  }
+
+  private async onRecords(socket: ProjectSocket, connection: Connection & { clientId: string }, frame: SubmitRecordsFrame, notThere: ReadonlySet<string> | null = new Set()): Promise<void> {
     if (frame.ref <= this.store.clientRef(connection.clientId)) return // sent again after a reconnect
     const settle = () => this.store.setClientRef(connection.clientId, connection.userId, frame.ref, this.deps.nowMs())
     const refuse = (reason: RefusalReason) => {
       settle()
       this.refuse(socket, reason, { ref: frame.ref })
     }
+    if (notThere === null) return refuse('too-large')
     // Without an account (S-13), nothing is written to the comments: a comment needs a name.
     const signedOut = connection.standing === 'signed-out'
-    if (!frame.ops.every((op) => mayWriteCollection(connection.role, op.collection, signedOut))) return refuse('not-allowed')
+    if (!frame.ops.every((op) => mayWriteCollection(connection.role, op.collection, signedOut) && !saysTwoPages(op))) return refuse('not-allowed')
     // What was deleted for good does not come back from a device that was away (C9-4).
     const gone = deletedHere(this.store)
     const ops = (gone === null ? frame.ops : changesWithoutDeleted(frame.ops, (collection, id) => this.store.record(collection, id), gone)).map((op) => answeredBy(connection, op))
@@ -1200,13 +1465,31 @@ export class ProjectRoomCore {
     const at = this.deps.nowMs()
     const notices: CommentNotice[] = []
     const next = new Map<string, { collection: string; id: string; state: RecordState | undefined; changed: boolean }>()
-    for (const op of ops) {
+    const sight = connection.only === null ? null : this.sightMaking(this.sightOf(connection.only), ops)
+    if (sight === 'no') return refuse('not-allowed')
+    const taken: RecordOp[] = []
+    for (const said of ops) {
+      let op = said
       const key = JSON.stringify([op.collection, op.id])
       const current = next.has(key) ? next.get(key)!.state : this.store.record(op.collection, op.id)
+      if (sight) {
+        const here = mayChangeHere(sight, op, current && !current.deleted ? current.properties : undefined)
+        if (here === 'no') return refuse('not-allowed')
+        if (here === 'nothing') continue
+        op = keepingHolds(sight, op, live(current))
+      }
+      taken.push(op)
       if (!mayWriteRecord(connection.role, connection.userId, op, current && !current.deleted ? current.properties : undefined, signedOut, (answer) => this.store.heldAnswer(answer))) return refuse('not-allowed')
       if (this.deps.notices) notices.push(...commentNoticesFor(op, current, connection, at))
       const state = nextRecordState(current, op)
       next.set(key, { collection: op.collection, id: op.id, state, changed: (next.get(key)?.changed ?? false) || state !== current })
+    }
+    // A file they were not shown is not theirs by its name: a record of theirs that named it would
+    // open it to them (`seesFile`).
+    const newFiles = connection.only === null ? [] : this.filesNotSeen(connection.only, taken)
+    if (newFiles.length > 0) {
+      const named = fileKeysIn(this.store.liveRecords())
+      if (newFiles.some((file) => named.has(file) || this.isDeletedFile(file) || !(notThere.has(file) || this.store.hasOwnFile(connection.userId, file)))) return refuse('not-allowed')
     }
     const rows: { collection: string; id: string; properties: string | null }[] = []
     for (const { collection, id, state, changed } of next.values()) {
@@ -1219,20 +1502,31 @@ export class ProjectRoomCore {
     // Only the changes that changed something go out. A client that joined after a delete
     // holds no tombstone for it, so a create for that id, which changes nothing here, would
     // bring the record into being there; left out, every client stays exactly the server.
-    const effective = effectiveOps(ops, (collection, id) => this.store.record(collection, id))
-    const titlesBefore = new Map(ops.filter((op) => op.collection === 'project').map((op) => [op.id, titleOf(this.store.record(op.collection, op.id))]))
+    const effective = effectiveOps(taken, (collection, id) => this.store.record(collection, id))
+    const some = this.someHere()
+    const changed = some.length === 0 ? [] : [...next.values()].filter((one) => one.changed).map(({ collection, id, state }): Changed => ({ collection, id, before: live(this.store.record(collection, id)), after: live(state) }))
+    const titlesBefore = new Map(taken.filter((op) => op.collection === 'project').map((op) => [op.id, titleOf(this.store.record(op.collection, op.id))]))
     const seq = this.store.transaction(() => {
+      if (sight) {
+        // A file their change takes off stays theirs, or Undo could not put it back.
+        for (const { collection, id, state } of next.values()) {
+          const [was, is] = [live(this.store.record(collection, id)), live(state)].map((one) => fileKeysIn({ [collection]: { [id]: seenRecord(sight, collection, id, one) ?? {} } })) as [Set<string>, Set<string>]
+          for (const file of was) if (!is.has(file)) this.store.keepOwnFile(connection.userId, file)
+        }
+        for (const file of newFiles) this.store.dropOwnFile(file, connection.userId)
+      }
       for (const row of rows) this.store.putRecord(row.collection, row.id, row.properties)
       settle()
       for (const notice of notices) this.keepNotice(notice)
       // A change time alone names its document, so the history keeps the records snapshot it
       // has (ADR 0249 point 6, `lastRecordsSeq`).
-      const stamped = ops.length > 0 && ops.every(isChangeTimeOnly) ? ops[0]!.id : null
-      const changeSeq = this.store.appendChange({ at, userId: connection.userId, clientId: connection.clientId, kind: 'records', documentId: stamped, body: ops })
+      const stamped = taken.length > 0 && taken.every(isChangeTimeOnly) ? taken[0]!.id : null
+      const changeSeq = this.store.appendChange({ at, userId: connection.userId, clientId: connection.clientId, kind: 'records', documentId: stamped, body: taken })
       this.trimChangeLog()
       return changeSeq
     })
-    this.broadcast({ t: 'records', seq, by: connection.userId, at, origin: connection.clientId, ref: frame.ref, ops: effective })
+    if (taken.some(changesSight)) this.sights.clear()
+    this.broadcastRecords({ t: 'records', seq, by: connection.userId, at, origin: connection.clientId, ref: frame.ref, ops: effective }, changed, some)
     await this.tellName(effective, titlesBefore)
     if (notices.length > 0) {
       const due = this.store.nextNoticeDue()
@@ -1292,7 +1586,7 @@ export class ProjectRoomCore {
         if (notice) notices.push(notice)
       }
       try {
-        await sender.send(projectId, notices)
+        await sender.send(projectId, notices, (only, notice) => this.sees(only, notice))
       } catch {
         this.store.postponeNotices(now, now + HISTORY_RETRY_MS)
         return true
@@ -1320,7 +1614,9 @@ export class ProjectRoomCore {
   // ---- presence ----------------------------------------------------------------------------
 
   private onPresence(socket: ProjectSocket, connection: Connection, frame: SendPresenceFrame): void {
-    socket.setAttachment({ ...connection, documentId: frame.documentId, version: frame.version, anchor: frame.anchor, head: frame.head, away: frame.away === true })
+    // Where somebody stands is one of their pages, or nowhere.
+    const documentId = frame.documentId !== null && this.seesPage(connection.only, frame.documentId) ? frame.documentId : null
+    socket.setAttachment(kept({ ...connection, documentId, version: frame.version, anchor: frame.anchor, head: frame.head, away: frame.away === true }))
     this.broadcastPresence()
     // A page opened: what this person has still to be told of (C9-1).
     if (connection.documentId === null && frame.documentId !== null) this.tellReturned(connection.userId)
@@ -1330,8 +1626,8 @@ export class ProjectRoomCore {
     const everyone = this.joined(exceptSocketId)
     // Someone in by the link alone shows by their animal, never by their name (S-13: "You can
     // only see other people's names when you give them individual permission", Docs).
-    const people: Person[] = everyone.map(({ connection }) => ({
-      id: connection.clientId!,
+    const people: Person[] = everyone.filter(({ connection }) => !isPast(connection.until, this.deps.nowMs())).map(({ connection }) => ({
+      id: connection.clientId,
       userId: connection.userId,
       name: connection.animal === null ? connection.name : anonymousName(connection.animal),
       animal: connection.animal,
@@ -1353,7 +1649,7 @@ export class ProjectRoomCore {
       if (!found) shapes.set(shape, (found = people.map((person) => personOnProtocol(person, shape)) as Person[]))
       return found
     }
-    for (const { socket, connection } of everyone) this.deliver(socket, { t: 'presence', people: shaped(connection.protocol) })
+    for (const { socket, connection } of everyone) this.deliver(socket, connection, { t: 'presence', people: shaped(connection.protocol) })
   }
 
   // ---- access -------------------------------------------------------------------------------
@@ -1361,38 +1657,61 @@ export class ProjectRoomCore {
   /**
    * The project's access changed (S-5). Each person here gets the role their membership and the
    * link now give them: none, and the socket is closed out; a different one, and they are told.
+   *
+   * `number` is the list's own, which the database gives and which grows (`accessTold`): a list told
+   * late says who was here before the one already taken, and is passed over. `null`: from a Worker of
+   * before the numbers, for the minutes of a release.
    */
-  updateAccess(access: ProjectAccess): void {
+  updateAccess(access: ProjectAccess, number: number | null = null): void {
+    if (number !== null && this.store.meta('project_id') !== null) {
+      if (number <= Number(this.store.meta(ACCESS_NUMBER) ?? -1)) return
+      this.store.setMeta(ACCESS_NUMBER, String(number))
+    }
+    this.store.dropOwnFiles((userId) => {
+      const place = readPlace(Object.hasOwn(access.members, userId) ? access.members[userId] : null)
+      return place !== null && place.only !== null && !isPast(place.until, this.deps.nowMs())
+    })
     let someoneLeft = false
     for (const socket of this.deps.sockets.sockets()) {
       const connection = this.connectionOf(socket)
       if (!connection) continue
-      const member = connection.standing === 'signed-out' ? null : (access.members[connection.userId] ?? null)
-      const role = effectiveRole(member, access.generalAccess)
-      if (role === null) {
+      const place = connection.standing === 'signed-out' ? null : readPlace(Object.hasOwn(access.members, connection.userId) ? access.members[connection.userId] : null)
+      const theirs = accessNow({ generalAccess: access.generalAccess, memberRole: place?.role ?? null, only: place?.only ?? null, until: place?.until ?? null }, this.deps.nowMs())
+      // A studio that cannot stand on some pages shows the rest as gone: it is asked to update.
+      const cannot = theirs !== null && theirs.only !== null && connection.protocol < SOME_PAGES_PROTOCOL
+      if (theirs === null || cannot) {
         // Forgotten first, so nothing this socket still sends is taken, and nobody counts it here.
         socket.setAttachment(null)
         this.joiners.delete(connection.socketId)
-        this.shut(socket, ACCESS_ENDED_CLOSE_CODE, 'Access removed')
+        this.shut(socket, cannot ? UPDATE_REQUIRED_CLOSE_CODE : ACCESS_ENDED_CLOSE_CODE, cannot ? 'Update required' : 'Access removed')
         someoneLeft = someoneLeft || connection.clientId !== null
         continue
       }
+      const { role, only, until } = theirs
       // Invited by name while here, or their own role taken away with the link still open: they
       // show by name from now on, or by an animal (S-13).
-      const standing: ProjectStanding = connection.standing === 'signed-out' ? 'signed-out' : member === null ? 'link' : 'member'
+      const standing: ProjectStanding = connection.standing === 'signed-out' ? 'signed-out' : place === null || isPast(place.until, this.deps.nowMs()) ? 'link' : 'member'
+      const animal = standing === 'member' ? null : (connection.animal ?? this.animalFor())
+      const limited = JSON.stringify([connection.only, connection.until]) !== JSON.stringify([only, until])
+      // Who was here is told again to whoever has other pages now (`hasHeard`).
+      const now: Connection = { ...connection, role, only, until, standing, animal, ...(limited && { heard: undefined }) }
       // S-16: the requests waiting, to everyone here who may answer them, the role just given
       // included; the number may not have changed, and saying it again changes nothing.
       const tellRequests = () => {
-        if (connection.clientId !== null && connection.protocol >= 4 && may(role, 'share')) this.deliver(socket, { t: 'requests', waiting: access.requestsWaiting })
+        if (now.clientId !== null && now.protocol >= 4 && mayWith(now, 'share')) this.deliver(socket, now, { t: 'requests', waiting: access.requestsWaiting })
       }
-      if (standing === connection.standing && role === connection.role) {
+      if (standing === connection.standing && role === connection.role && !limited) {
         tellRequests()
         continue
       }
-      const animal = standing === 'member' ? null : (connection.animal ?? this.animalFor())
-      socket.setAttachment({ ...connection, role, standing, animal })
-      if (standing !== connection.standing) someoneLeft = someoneLeft || connection.clientId !== null
-      if (role !== connection.role && connection.clientId !== null) this.deliver(socket, { t: 'role', role })
+      // Which pages their studio has, before what they have now takes its place.
+      const had = connection.only === null ? null : this.sightOf(connection.only).pages
+      socket.setAttachment(kept(now))
+      if (standing !== connection.standing || limited) someoneLeft = someoneLeft || connection.clientId !== null
+      if (now.clientId !== null) {
+        if (limited) this.sendProject(socket, { ...now, clientId: now.clientId }, (documentId) => had === null || had.has(documentId))
+        else if (role !== connection.role) this.deliver(socket, now, { t: 'role', role })
+      }
       tellRequests()
     }
     if (someoneLeft) this.broadcastPresence()
@@ -1695,8 +2014,9 @@ export class ProjectRoomCore {
    * kept once and counted once — a retry, never a second file, since a key is minted once on
    * the device that added it and never names other bytes. The file of a material deleted for good
    * is not taken again (`'gone'`, C9-4), nor kept when it was deleted while the file was on its way.
+   * `by`: who sends it, when they have some pages; it is theirs to name (`filesNotThere`).
    */
-  async putFile(key: string, bytes: ArrayBuffer, contentType: string): Promise<'ok' | 'too-large' | 'storage-full' | 'gone'> {
+  async putFile(key: string, bytes: ArrayBuffer, contentType: string, by?: { userId: string; only: Chosen }): Promise<'ok' | 'too-large' | 'storage-full' | 'gone'> {
     if (this.isDeletedFile(key)) return 'gone'
     if (bytes.byteLength > LIMITS_ON_USE.fileBytes) return 'too-large'
     const stored = this.storedFileKey(key)
@@ -1708,6 +2028,7 @@ export class ProjectRoomCore {
       return 'gone'
     }
     this.store.setMeta(FILES_BYTES, String(this.filesBytes() + bytes.byteLength))
+    if (by && !this.seesFile(by.only, key)) this.store.keepOwnFile(by.userId, key)
     const projectId = this.store.meta('project_id')
     if (this.deps.touch && projectId !== null) {
       try {
@@ -1720,15 +2041,30 @@ export class ProjectRoomCore {
   }
 
   /** A material's kept file, read back (MB-3): `null` when this project holds none under `key`. */
-  async getFile(key: string): Promise<{ bytes: ArrayBuffer; contentType: string } | null> {
-    if (this.store.meta('project_id') === null || this.isDeletedFile(key)) return null
+  async getFile(key: string, only: Chosen | null): Promise<{ bytes: ArrayBuffer; contentType: string } | null> {
+    if (this.store.meta('project_id') === null || this.isDeletedFile(key) || !this.seesFile(only, key)) return null
     return this.deps.files.get(this.storedFileKey(key))
   }
 
   /** Some of it, for a player that asks for the part it plays next (C9-3); `null` as above. */
-  async getFilePart(key: string, from: number, to: number): Promise<FilePart | null> {
-    if (this.store.meta('project_id') === null || this.isDeletedFile(key)) return null
+  async getFilePart(key: string, from: number, to: number, only: Chosen | null): Promise<FilePart | null> {
+    if (this.store.meta('project_id') === null || this.isDeletedFile(key) || !this.seesFile(only, key)) return null
     return this.deps.files.part(this.storedFileKey(key), from, to)
+  }
+
+  /** The files each choice of pages shows, kept until the project's next change: a recording is asked
+   *  for a part at a time, and reading 90 pages for each takes some 20 ms. */
+  private shown: { seq: number; files: Map<string, ReadonlySet<string>> } = { seq: -1, files: new Map() }
+
+  /** A file is there for somebody with some pages when something they see names it. */
+  private seesFile(only: Chosen | null, key: string): boolean {
+    if (only === null) return true
+    const seq = this.store.lastChangeSeq()
+    if (this.shown.seq !== seq) this.shown = { seq, files: new Map() }
+    const choice = JSON.stringify(only)
+    let files = this.shown.files.get(choice)
+    if (!files) this.shown.files.set(choice, (files = fileKeysIn(seenRecords(this.sightOf(only), this.store.liveRecords()))))
+    return files.has(key)
   }
 
   private isDeletedFile(key: string): boolean {
@@ -1823,6 +2159,7 @@ export class ProjectRoomCore {
     const ofHistory = await materialsOfHistory(this.deps.history, projectId)
     const at = this.deps.nowMs()
     await this.alarmNoLaterThan(at + HISTORY_RETRY_MS)
+    const some = this.someHere()
     const frames = this.store.transaction(() => {
       const ops = deleteFromStore(this.store, asked, ofHistory, { id: person.userId, name: person.name }, new Date(at).toISOString())
       return changesInRows(ops).map((some) => {
@@ -1831,7 +2168,9 @@ export class ProjectRoomCore {
         return { seq: this.store.appendChange({ at, userId: person.userId, clientId: SERVER_CLIENT_ID, kind: 'records', documentId: null, body }), ops: some }
       })
     })
+    this.sights.clear()
     for (const { seq, ops } of frames) this.broadcast({ t: 'records', seq, by: person.userId, at, origin: SERVER_CLIENT_ID, ref: 1, ops })
+    if (frames.length > 0) this.sendProjectAgain(some)
     if (frames.length > 0) await this.armHistory()
     try {
       await this.finishDeleting()
@@ -1853,6 +2192,7 @@ export class ProjectRoomCore {
       this.store.setMeta(HISTORY_BYTES, String(Math.max(0, this.historyBytes() - freed)))
       for (const key of gone.files) {
         const stored = this.storedFileKey(key)
+        this.store.dropOwnFile(key)
         if (!(await this.deps.files.has(stored))) continue
         const bytes = (await this.deps.files.get(stored))?.bytes.byteLength ?? 0
         await this.deps.files.delete([stored])
@@ -1888,8 +2228,24 @@ export class ProjectRoomCore {
   // ---- ask, and catch up (C9-7) ------------------------------------------------------------
 
   /** What Catch up asks of the project: who wrote where since, and who was reminded today. */
-  catchUp(since: number | null, userId: string): { wrote: { documentId: string; userId: string; at: number }[]; reminded: Record<string, number> } {
-    return { wrote: since === null ? [] : this.store.writtenSince(since, userId), reminded: this.store.remindedSince(this.deps.nowMs() - REMINDED_FOR_MS) }
+  catchUp(since: number | null, userId: string, only: Chosen | null): { wrote: { documentId: string; userId: string; at: number }[]; reminded: Record<string, number>; pages: string[] | null } {
+    const wrote = since === null ? [] : this.store.writtenSince(since, userId)
+    const reminded = this.store.remindedSince(this.deps.nowMs() - REMINDED_FOR_MS)
+    if (only === null) return { wrote, reminded, pages: null }
+    const pages = this.sightOf(only).pages
+    const mine = new Set(this.commentsSeen(only).map(({ comment }) => comment.id))
+    return {
+      wrote: wrote.filter(({ documentId }) => pages.has(documentId)),
+      reminded: Object.fromEntries(Object.entries(reminded).filter(([key]) => mine.has(key) || mine.has(key.split(' ')[0]!))),
+      pages: [...pages],
+    }
+  }
+
+  private commentsSeen(only: Chosen | null) {
+    return this.store
+      .recordsOf('comments')
+      .filter(({ id, properties }) => only === null || seenRecord(this.sightOf(only), 'comments', id, properties) !== null)
+      .map(({ properties }) => ({ about: properties.factId ?? properties.documentId, comment: commentFromRecord(properties) as unknown as RangeComment }))
   }
 
   /**
@@ -1897,8 +2253,8 @@ export class ProjectRoomCore {
    * thing, and the next a day later. Only whoever asked, or somebody who may edit, reminds; and only
    * of a question still open, for a member who has not answered since.
    */
-  remind(commentId: string, by: { userId: string; role: ProjectRole }): { ok: true; question: AskedQuestion } | { ok: false; reason: 'gone' | 'not-allowed' | 'answered' | 'reminded' } {
-    const comments = this.store.recordsOf('comments').map(({ properties }) => ({ about: properties.factId ?? properties.documentId, comment: commentFromRecord(properties) as unknown as RangeComment }))
+  remind(commentId: string, by: { userId: string } & Access): { ok: true; question: AskedQuestion } | { ok: false; reason: 'gone' | 'not-allowed' | 'answered' | 'reminded' } {
+    const comments = this.commentsSeen(by.only)
     const found = comments.find(({ comment }) => comment.id === commentId)
     const comment = found?.comment
     if (!found || !comment || typeof comment.for?.id !== 'string') return { ok: false, reason: 'gone' }
@@ -1914,6 +2270,7 @@ export class ProjectRoomCore {
       ok: true,
       question: {
         commentId,
+        page: typeof found.about === 'string' ? found.about : null,
         forUserId: comment.for.id,
         askedBy: comment.author?.name ?? '',
         quote: typeof comment.anchor?.quote === 'string' ? comment.anchor.quote : '',
@@ -1936,7 +2293,8 @@ export class ProjectRoomCore {
    * each person in them their colour, the one their caret has, so a person keeps one colour on
    * every version, every page and the page as it is now.
    */
-  listHistory(documentId: string, before: number | null, limit: number): HistoryListing {
+  listHistory(documentId: string, before: number | null, limit: number, only: Chosen | null): HistoryListing | null {
+    if (!this.seesPage(only, documentId)) return null
     const rows = this.store.history(documentId, before ?? Number.MAX_SAFE_INTEGER, limit + 1)
     const page = rows.slice(0, limit)
     const named = before === null ? this.store.namedHistory(documentId) : null
@@ -1948,7 +2306,8 @@ export class ProjectRoomCore {
 
   /** One version whole: its manuscript and its records as they were, the version before it,
    *  and the steps between the two with whose each is, while the step log still holds them. */
-  async historyVersion(documentId: string, id: number): Promise<HistoryVersionReading | null> {
+  async historyVersion(documentId: string, id: number, only: Chosen | null): Promise<HistoryVersionReading | null> {
+    if (!this.seesPage(only, documentId)) return null
     const projectId = this.store.meta('project_id')
     const row = projectId === null ? null : this.store.historyRow(documentId, id)
     if (projectId === null || !row) return null
@@ -1965,16 +2324,21 @@ export class ProjectRoomCore {
     return {
       version,
       doc: this.snapshotDoc(docText),
-      records: versionRecords(this.recordsOfSnapshot(recordsText), documentId),
+      // As it was, by who may see what now.
+      records: this.recordsFor(only, versionRecords(this.recordsOfSnapshot(recordsText), documentId)),
       previous: previous && previousText !== null ? { id: previous.seq, at: previous.at, doc: this.snapshotDoc(previousText) } : null,
       steps,
       colors: this.colorsFor(people),
     }
   }
 
+  private recordsFor(only: Chosen | null, collections: RecordsCollections): RecordsCollections {
+    return only === null ? collections : seenRecords(this.sightThen(only, collections), collections)
+  }
+
   /** Names a version, or takes its name away (`null`). `false` when there is no such version. */
-  nameVersion(documentId: string, id: number, name: string | null): boolean {
-    if (!this.store.historyRow(documentId, id)) return false
+  nameVersion(documentId: string, id: number, name: string | null, only: Chosen | null): boolean {
+    if (!this.seesPage(only, documentId) || !this.store.historyRow(documentId, id)) return false
     this.store.setHistoryName(documentId, id, name)
     return true
   }
@@ -1987,8 +2351,8 @@ export class ProjectRoomCore {
    * `name` is `null` (the studio keeps the page as it is before a restore of its own). The
    * version's id, or `null` when the document has none.
    */
-  async keepCurrentVersion(documentId: string, name: string | null): Promise<number | null> {
-    if (this.store.meta('project_id') === null || !this.store.document(documentId)) return null
+  async keepCurrentVersion(documentId: string, name: string | null, only: Chosen | null): Promise<number | null> {
+    if (!this.seesPage(only, documentId) || this.store.meta('project_id') === null || !this.store.document(documentId)) return null
     await this.writeHistory()
     const latest = this.store.lastHistory(documentId)
     if (!latest) return null
@@ -2004,8 +2368,9 @@ export class ProjectRoomCore {
    * and that change is written as a new version with the name the person's studio gave it
    * ("Restored from [time]"). Nothing before it goes: restoring adds a version on top.
    */
-  async restoreVersion(documentId: string, id: number, person: { userId: string; role: ProjectRole }, name: string): Promise<RestoreOutcome> {
+  async restoreVersion(documentId: string, id: number, person: { userId: string } & Access, name: string): Promise<RestoreOutcome> {
     if (!mayEditManuscript(person.role)) return { ok: false, reason: 'not-allowed' }
+    if (!this.seesPage(person.only, documentId)) return { ok: false, reason: 'gone' }
     const projectId = this.store.meta('project_id')
     const row = projectId === null ? null : this.store.historyRow(documentId, id)
     if (projectId === null || !row) return { ok: false, reason: 'gone' }
@@ -2025,14 +2390,11 @@ export class ProjectRoomCore {
     target.forEach((node) => {
       if (node.type.name === 'section') sectionIds.push(String(node.attrs.id))
     })
-    const ops = restoreChanges(
-      collectionsView(this.store.liveRecords()),
-      collectionsView(this.recordsOfSnapshot(recordsText)),
-      documentId,
-      sectionIds,
-      new Date(at).toISOString(),
-      () => this.deps.newId(),
-    )
+    const [now, then] = [this.store.liveRecords(), this.recordsOfSnapshot(recordsText)]
+    const sight = person.only === null ? null : this.sightThen(person.only, then)
+    const [current, wanted] = [now, then].map((records) => collectionsView(sight ? seenRecords(sight, records) : records)) as [RecordsView, RecordsView]
+    const changes = restoreChanges(current, wanted, documentId, sectionIds, new Date(at).toISOString(), () => this.deps.newId())
+    const ops = sight ? putBackHere(sight, changes, collectionsView(now), collectionsView(then)) : changes
     const rows: { collection: string; id: string; properties: string | null }[] = []
     const states = new Map<string, RecordState | undefined>()
     for (const op of ops) {
@@ -2054,6 +2416,7 @@ export class ProjectRoomCore {
     if (json.length === 0 && effective.length === 0) return { ok: true, id: null }
 
     const version = loaded.version
+    const some = this.someHere()
     const change = { userId: person.userId, clientId: SERVER_CLIENT_ID, kind: 'restore' as const, body: { from: id, version, steps: json.length, ops: effective } }
     const keep = (seq: number) => {
       for (const record of rows) this.store.putRecord(record.collection, record.id, record.properties)
@@ -2069,7 +2432,11 @@ export class ProjectRoomCore {
             return changeSeq
           })
     if (json.length > 0) this.broadcast({ t: 'steps', documentId, version, steps: json, clientIDs: json.map(() => SERVER_CLIENT_ID) })
-    if (effective.length > 0) this.broadcast({ t: 'records', seq, by: person.userId, at, origin: SERVER_CLIENT_ID, ref: 1, ops: effective })
+    if (effective.length > 0) {
+      this.sights.clear()
+      this.broadcast({ t: 'records', seq, by: person.userId, at, origin: SERVER_CLIENT_ID, ref: 1, ops: effective })
+      this.sendProjectAgain(some.filter(({ sight }) => sight.pages.has(documentId)))
+    }
     await this.armHistory()
     try {
       await this.writeHistory()

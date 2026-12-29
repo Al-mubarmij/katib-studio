@@ -31,10 +31,10 @@
  * (`protocolRefusal.ts`). The other three carry none.
  */
 
-import { ALL_ANONYMOUS_USERS, isId, isProjectRole, isSignedOutUserId, may, MAX_VERSION_NAME_LENGTH, SIGNED_OUT_ID_PREFIX, type HistoryPerson, type ProjectRole } from '@katib/core/sharedProject'
+import { ALL_ANONYMOUS_USERS, isId, isSignedOutUserId, may, MAX_VERSION_NAME_LENGTH, SIGNED_OUT_ID_PREFIX, type HistoryPerson } from '@katib/core/sharedProject'
 import { API_SECURITY_HEADERS, credentialedCorsHeaders, jsonResponse, preflightResponse } from './accountRoutes'
 import type { SessionReader } from './auth'
-import { roleOn } from './projectRoles'
+import { accessFrom, accessHeader, accessOn } from './projectRoles'
 import type { ProjectRoomCore } from './projectRoom'
 import { shownName, type SharingStore } from './projectsStore'
 import { protocolRefusal } from './protocolRefusal'
@@ -51,6 +51,7 @@ export interface HistoryRouteDeps {
   sessions: SessionReader | null
   store: Pick<SharingStore, 'project' | 'accessFor' | 'person'>
   rooms: SharingRooms
+  nowMs: () => number
 }
 
 const BASE = String.raw`^\/api\/projects\/([^/]+)\/documents\/([^/]+)\/versions`
@@ -129,17 +130,17 @@ export async function handleHistoryRequest(request: Request, url: URL, deps: His
     return jsonResponse({ error: 'not-found' }, 404, corsHeaders)
   }
   if (!(await deps.store.project(projectId))) return jsonResponse({ error: 'not-found' }, 404, corsHeaders)
-  const role = await roleOn(deps.store, projectId, person.id)
-  if (!role) return jsonResponse({ error: 'no-access' }, 403, corsHeaders)
+  const access = await accessOn(deps.store, projectId, person.id, deps.nowMs())
+  if (!access) return jsonResponse({ error: 'no-access' }, 403, corsHeaders)
   // Anyone with a role reads the history; an editor or the owner names and restores.
-  if (!may(role, route.kind === 'list' || route.kind === 'version' ? 'read' : 'edit')) {
+  if (!may(access.role, route.kind === 'list' || route.kind === 'version' ? 'read' : 'edit')) {
     return jsonResponse({ error: 'not-allowed' }, 403, corsHeaders)
   }
 
   const room = deps.rooms.get(deps.rooms.idFromName(projectId))
   const ask = async (path: string, init?: { method: string; body: unknown }): Promise<{ status: number; json: Record<string, unknown> | null }> => {
     const answer = await room.fetch(
-      new Request(`${PROJECT_HISTORY_URL}${path}`, init ? { method: init.method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(init.body) } : undefined),
+      new Request(`${PROJECT_HISTORY_URL}${path}`, { headers: { 'Content-Type': 'application/json', ...accessHeader(access) }, ...(init && { method: init.method, body: JSON.stringify(init.body) }) }),
     )
     const text = await answer.text()
     let json: Record<string, unknown> | null = null
@@ -163,6 +164,7 @@ export async function handleHistoryRequest(request: Request, url: URL, deps: His
         values.before = String(beforeId)
       }
       const answer = await ask(query(values))
+      if (answer.status === 404) return jsonResponse({ error: 'not-found' }, 404, corsHeaders)
       if (answer.status !== 200 || !answer.json) return jsonResponse({ error: 'not-stored' }, 500, corsHeaders)
       const { colors, ...page } = withAnonymousAsOne(answer.json)
       return jsonResponse({ ...page, people: await peopleFor(deps, colors) }, 200, corsHeaders)
@@ -189,7 +191,7 @@ export async function handleHistoryRequest(request: Request, url: URL, deps: His
     case 'restore': {
       const name = readName(await readJsonBody(request), false)
       if (name === null) return jsonResponse({ error: 'bad-request' }, 400, corsHeaders)
-      const answer = await ask('/restore', { method: 'POST', body: { documentId, id: versionId, userId: person.id, role, name } })
+      const answer = await ask('/restore', { method: 'POST', body: { documentId, id: versionId, userId: person.id, name } })
       if (answer.status === 404) return jsonResponse({ error: 'not-found' }, 404, corsHeaders)
       if (answer.status === 413) return jsonResponse({ error: 'too-large' }, 413, corsHeaders)
       if (answer.status !== 200 || !answer.json) return jsonResponse({ error: 'not-stored' }, 500, corsHeaders)
@@ -261,6 +263,11 @@ function answer(body: unknown, status: number): Response {
 export async function handleRoomHistoryRequest(core: ProjectRoomCore, request: Request): Promise<Response | null> {
   const url = new URL(request.url)
   if (url.pathname !== '/history' && !url.pathname.startsWith('/history/')) return null
+  // Whose question it is comes with every request; a page they were not given is answered as one
+  // that is not there (C9-12).
+  const access = accessFrom(request.headers)
+  if (!access) return answer({ error: 'bad-request' }, 400)
+  const { only } = access
   if (request.method === 'GET' && url.pathname === '/history') {
     const documentId = url.searchParams.get('documentId')
     const limit = Number(url.searchParams.get('limit'))
@@ -268,13 +275,14 @@ export async function handleRoomHistoryRequest(core: ProjectRoomCore, request: R
     if (!isId(documentId) || !Number.isSafeInteger(limit) || limit < 1) return answer({ error: 'bad-request' }, 400)
     const beforeId = before === null ? null : readVersionId(before)
     if (before !== null && beforeId === null) return answer({ error: 'bad-request' }, 400)
-    return answer(core.listHistory(documentId, beforeId, limit), 200)
+    const listed = core.listHistory(documentId, beforeId, limit, only)
+    return listed ? answer(listed, 200) : answer({ error: 'not-found' }, 404)
   }
   if (request.method === 'GET' && url.pathname === '/history/version') {
     const documentId = url.searchParams.get('documentId')
     const id = readVersionId(url.searchParams.get('id') ?? undefined)
     if (!isId(documentId) || id === null) return answer({ error: 'bad-request' }, 400)
-    const reading = await core.historyVersion(documentId, id)
+    const reading = await core.historyVersion(documentId, id, only)
     return reading ? answer(reading, 200) : answer({ error: 'not-found' }, 404)
   }
   if (request.method === 'POST' && url.pathname === '/history/current') {
@@ -282,7 +290,7 @@ export async function handleRoomHistoryRequest(core: ProjectRoomCore, request: R
     const documentId = body?.documentId
     const name = body?.name
     if (!isId(documentId) || (name !== null && typeof name !== 'string')) return answer({ error: 'bad-request' }, 400)
-    const id = await core.keepCurrentVersion(documentId, name)
+    const id = await core.keepCurrentVersion(documentId, name, only)
     return id === null ? answer({ error: 'not-found' }, 404) : answer({ ok: true, id }, 200)
   }
   if (request.method === 'POST' && (url.pathname === '/history/name' || url.pathname === '/history/restore')) {
@@ -293,11 +301,10 @@ export async function handleRoomHistoryRequest(core: ProjectRoomCore, request: R
     if (url.pathname === '/history/name') {
       const name = body?.name
       if (name !== null && typeof name !== 'string') return answer({ error: 'bad-request' }, 400)
-      return core.nameVersion(documentId, id, name) ? answer({ ok: true }, 200) : answer({ error: 'not-found' }, 404)
+      return core.nameVersion(documentId, id, name, only) ? answer({ ok: true }, 200) : answer({ error: 'not-found' }, 404)
     }
-    const role: unknown = body?.role
-    if (!isId(body?.userId) || !isProjectRole(role) || typeof body?.name !== 'string') return answer({ error: 'bad-request' }, 400)
-    const outcome = await core.restoreVersion(documentId, id, { userId: body.userId, role: role satisfies ProjectRole }, body.name)
+    if (!isId(body?.userId) || typeof body?.name !== 'string') return answer({ error: 'bad-request' }, 400)
+    const outcome = await core.restoreVersion(documentId, id, { userId: body.userId, ...access }, body.name)
     if (outcome.ok) return answer({ ok: true, id: outcome.id }, 200)
     return answer({ error: outcome.reason }, outcome.reason === 'gone' ? 404 : outcome.reason === 'too-large' ? 413 : 403)
   }

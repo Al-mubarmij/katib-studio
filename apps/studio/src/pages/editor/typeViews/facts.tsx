@@ -2,7 +2,11 @@
  *  0258), and the stage an episode or a post is at. */
 import type { ReactNode } from 'react'
 import type { Format } from '@katib/core'
-import { useWrites } from '@/shared/projectLimit'
+import { ProjectLimit, useProjectWrites, useWrites } from '@/shared/projectLimit'
+
+/** Rows that take their limit by themselves, where all of them change what the project keeps for all its pages
+ *  (`useProjectWrites`). */
+export const ProjectsOwn = ({ children }: { children: ReactNode }) => <ProjectLimit.Provider value={useProjectWrites().limit}>{children}</ProjectLimit.Provider>
 
 export function Row({ label, htmlFor, children }: { label: string; htmlFor?: string; children: ReactNode }) {
   return (

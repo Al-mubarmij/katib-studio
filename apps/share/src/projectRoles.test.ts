@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import {
-  effectiveRole,
   GENERAL_ACCESS_VALUES,
   isGeneralAccess,
   isGrantableRole,
@@ -9,10 +8,11 @@ import {
   mayManageMember,
   PROJECT_ABILITIES,
   PROJECT_ROLES,
-  roleOn,
+  accessOn,
   type ProjectAbility,
   type ProjectRole,
 } from './projectRoles'
+import { accessNow } from '@katib/core/sharedProject/reach'
 import { D1ProjectStore } from './projectsStore'
 import { insertMember, insertProject, insertUser } from './testSupport/projectFixtures'
 import { d1OverSqlite, loadDatabaseSync, migratedSqlite } from './testSupport/sqliteD1'
@@ -74,7 +74,9 @@ describe('mayManageMember', () => {
   })
 })
 
-describe('effectiveRole', () => {
+describe('accessNow, for somebody with no limits', () => {
+  const effectiveRole = (memberRole: ProjectRole | null, generalAccess: 'off' | 'viewer' | 'commenter' | 'editor') => accessNow({ memberRole, generalAccess, only: null, until: null }, 0)?.role ?? null
+
   it('is the membership when the link is off, and the link role for someone who is not a member', () => {
     for (const role of PROJECT_ROLES) expect(effectiveRole(role, 'off')).toBe(role)
     expect(effectiveRole(null, 'off')).toBeNull()
@@ -104,7 +106,9 @@ describe('the guards', () => {
 
 const DatabaseSync = await loadDatabaseSync()
 
-describe.skipIf(!DatabaseSync)('roleOn, over the real tables in SQLite', () => {
+const roleOn = async (...asked: [D1ProjectStore, string, string]) => (await accessOn(...asked, 0))?.role ?? null
+
+describe.skipIf(!DatabaseSync)('accessOn, over the real tables in SQLite', () => {
   function build() {
     const sqlite = migratedSqlite(DatabaseSync!)
     for (const id of ['owner', 'editor', 'commenter', 'viewer', 'stranger']) insertUser(sqlite, id)

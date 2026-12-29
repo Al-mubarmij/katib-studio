@@ -109,17 +109,17 @@ describe.skipIf(!DatabaseSync)('the project\'s object and the limits (G-2)', () 
       await harness.core.writeHistory()
       if (day === 9) {
         const tenth = harness.store.lastHistory('d1')!
-        harness.core.nameVersion('d1', tenth.seq, 'The tenth')
+        harness.core.nameVersion('d1', tenth.seq, 'The tenth', null)
       }
     }
-    const all = harness.core.listHistory('d1', null, 1000).versions
+    const all = harness.core.listHistory('d1', null, 1000, null)!.versions
     const recent = all.filter((version) => version.at >= harness.now - 30 * DAY_MS)
     const older = all.filter((version) => version.at < harness.now - 30 * DAY_MS)
     expect(recent.length).toBeGreaterThanOrEqual(30)
     // Of the older ones, only the named one is left.
     expect(older.map((version) => version.name)).toEqual(['The tenth'])
     // Nothing a kept version reads was deleted.
-    for (const version of all) expect(await harness.core.historyVersion('d1', version.id)).not.toBeNull()
+    for (const version of all) expect(await harness.core.historyVersion('d1', version.id, null)).not.toBeNull()
   })
 
   it('keeps a document\'s latest version however old it is: the document as it stands', async () => {
@@ -128,15 +128,15 @@ describe.skipIf(!DatabaseSync)('the project\'s object and the limits (G-2)', () 
     await harness.settle()
     // The Script's one version is the project as it was shared. Sixty days on, only another
     // document changes, and the history is written again.
-    const [first] = harness.core.listHistory('d1', null, 1000).versions
+    const [first] = harness.core.listHistory('d1', null, 1000, null)!.versions
     owner.client.addDocument('d2', makeDoc([{ id: 't1', text: 'Two' }]))
     await harness.settle()
     harness.now = NOW + 60 * DAY_MS
     type(owner, 'd2', 't1', '!')
     await harness.settle()
     await harness.core.writeHistory()
-    expect(harness.core.listHistory('d1', null, 1000).versions.map((version) => version.id)).toEqual([first!.id])
-    expect(await harness.core.historyVersion('d1', first!.id)).not.toBeNull()
+    expect(harness.core.listHistory('d1', null, 1000, null)!.versions.map((version) => version.id)).toEqual([first!.id])
+    expect(await harness.core.historyVersion('d1', first!.id, null)).not.toBeNull()
   })
 
   it('moves a merged version\'s editors into the version after it, and deletes its snapshots from R2', async () => {
@@ -169,6 +169,6 @@ describe.skipIf(!DatabaseSync)('the project\'s object and the limits (G-2)', () 
       .filter(([key]) => key.startsWith(`${PROJECT}/`))
       .reduce((sum, [, object]) => sum + new TextEncoder().encode(object.body).length, 0)
     expect(harness.core.bytesHeld()).toBe(inR2)
-    expect(canvasSchema.nodeFromJSON((await harness.core.historyVersion('d1', next.seq))!.doc)).toBeTruthy()
+    expect(canvasSchema.nodeFromJSON((await harness.core.historyVersion('d1', next.seq, null))!.doc)).toBeTruthy()
   })
 })

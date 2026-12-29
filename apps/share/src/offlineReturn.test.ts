@@ -53,12 +53,12 @@ function write(pipe: Pipe, text: string, from = 0, keep = 0, sectionId = 's1'): 
 }
 
 const serverText = (harness: Harness, sectionId = 's1') => sectionText(harness.core.currentDocument('d1')!.doc, sectionId)
-const versions = (harness: Harness) => harness.core.listHistory('d1', null, 50).versions
+const versions = (harness: Harness) => harness.core.listHistory('d1', null, 50, null)!.versions
 
 /** The words of every version the history holds, by its name. */
 async function kept(harness: Harness): Promise<{ name: string | null; text: string }[]> {
   const out: { name: string | null; text: string }[] = []
-  for (const version of versions(harness)) out.push({ name: version.name, text: JSON.stringify((await harness.core.historyVersion('d1', version.id))!.doc) })
+  for (const version of versions(harness)) out.push({ name: version.name, text: JSON.stringify((await harness.core.historyVersion('d1', version.id, null))!.doc) })
   return out
 }
 
@@ -361,7 +361,7 @@ describe.skipIf(!DatabaseSync)('somebody returns from offline (C9-1)', () => {
     write(noura, NOURA)
     write(sami, SAMI)
     await harness.settle()
-    await harness.core.keepCurrentVersion('d1', 'As sent')
+    await harness.core.keepCurrentVersion('d1', 'As sent', null)
     harness.reopen(noura, 'editor')
     await harness.settle()
     expect((await kept(harness)).filter(({ text }) => text.includes(SAMI)).map(({ name }) => name)).toEqual(['As sent'])

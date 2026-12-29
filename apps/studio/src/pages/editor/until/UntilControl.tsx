@@ -17,14 +17,16 @@ interface UntilProps {
   value: string | null
   words: DayWords
   onChange: (ends: string | null) => void
+  /** A day and never an hour: somebody's last day on a project (C9-12). */
+  dayOnly?: boolean
 }
 
 /** The day and the hour, by their ids. An hour waits for its day. */
-export function useUntilFields(id: string, { value, words, onChange }: UntilProps) {
+export function useUntilFields(id: string, { value, words, onChange, dayOnly }: UntilProps) {
   const [day, hour] = [value && dayOfEnds(value), value && hourOfEnds(value)]
   return {
     day: <DayField id={`${id}-day`} value={day} words={words} onChange={(next) => onChange(next && endsOf(next, hour))} />,
-    hour: day ? <HourField id={`${id}-hour`} value={hour} words={words} onChange={(next) => onChange(endsOf(day, next))} /> : null,
+    hour: day && !dayOnly ? <HourField id={`${id}-hour`} value={hour} words={words} onChange={(next) => onChange(endsOf(day, next))} /> : null,
   }
 }
 

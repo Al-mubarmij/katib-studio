@@ -19,7 +19,7 @@ import { cn } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { BackTenIcon, OnTenIcon, PauseIcon, PlayTriangleIcon } from '@/shared/onDemand/playerIcons'
 import { toastFoot } from '@/shared/phone/toastFoot'
-import { useWrites } from '@/shared/projectLimit'
+import { useProjectWrites } from '@/shared/projectLimit'
 import { Tooltip } from '@/shared/Tooltip'
 import { playOrPause, seek, setSpeed, show, SPEEDS, STEP, useHeard, useRecorded } from './clientSound'
 import './recordingPlayer.css'
@@ -50,7 +50,7 @@ export default function RecordingPlayer({ material, place }: { material: Materia
   useEffect(() => show(recorded), [recorded])
 
   // One added before recordings were measured keeps its length from the first time it is opened.
-  const mayKeep = useWrites().limit === null && material.file!.seconds === undefined
+  const mayKeep = useProjectWrites().limit === null && material.file!.seconds === undefined
   useEffect(() => {
     if (mayKeep && heardLength !== null) materialSeam.keepOfFile(material.id, key, (one) => (one.file!.seconds === undefined ? { ...one, file: { ...one.file!, seconds: Math.round(heardLength * 10) / 10 } } : one))
   }, [mayKeep, heardLength, material.id, key, materialSeam])

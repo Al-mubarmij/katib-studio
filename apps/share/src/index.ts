@@ -85,10 +85,11 @@ import { handleRoomFileRequest } from './materialFileRoutes'
 import { bindingHealthChecks, handleHealthRequest } from './healthRoutes'
 import { handleProjectRequest, keyedProjectId, PROJECT_HEADERS, type ProjectRoomNamespace } from './projectRoutes'
 import { purgeRoom, purgeTrashedProjects } from './sharingRoutes'
-import { ProjectRoomCore, readProjectAccess, readProjectSeed, type HistoryBucket, type MaterialFileBucket, type ProjectPerson, type ProjectSocket } from './projectRoom'
+import { handleRoomAccessRequest, ProjectRoomCore, readProjectSeed, type HistoryBucket, type MaterialFileBucket, type ProjectPerson, type ProjectSocket } from './projectRoom'
 import { ProjectRoomStore, type ProjectSql } from './projectRoomStore'
-import { isId, isPictureAddress, isProjectRole, isProjectStanding } from '@katib/core/sharedProject'
+import { isId, isPictureAddress, isProjectStanding } from '@katib/core/sharedProject'
 import { hourOf, LIMITS_ON_USE } from './limits'
+import { accessFrom } from './projectRoles'
 import { D1CopyDeletions, filesWithCopy, historyWithCopy, purgeDueCopies } from './backupCopy'
 import { bringBackProject, handleRestoreRequest, handleRoomRestoreRequest } from './restoreRoutes'
 
@@ -420,17 +421,18 @@ function wrapMaterialFiles(bucket: R2Bucket): MaterialFileBucket {
 /** The person the Worker put in the headers (`projectRoutes.ts`), or `null` for anything else. */
 function personFromHeaders(headers: Headers): ProjectPerson | null {
   const userId = headers.get(PROJECT_HEADERS.userId)
-  const role = headers.get(PROJECT_HEADERS.role)
+  // Their role, their pages and their last day, all three or nobody (C9-12).
+  const access = accessFrom(headers)
   const encodedName = headers.get(PROJECT_HEADERS.userName)
   const standing = headers.get(PROJECT_HEADERS.standing)
   const protocol = Number(headers.get(PROJECT_HEADERS.protocol))
   const encodedPicture = headers.get(PROJECT_HEADERS.picture)
   const requests = Number(headers.get(PROJECT_HEADERS.requests) ?? '0')
-  if (!isId(userId) || !isProjectRole(role) || encodedName === null || !isProjectStanding(standing) || !Number.isSafeInteger(protocol)) return null
+  if (!isId(userId) || !access || encodedName === null || !isProjectStanding(standing) || !Number.isSafeInteger(protocol)) return null
   if (!Number.isSafeInteger(requests) || requests < 0) return null
   try {
     const picture = encodedPicture === null ? null : decodeURIComponent(encodedPicture)
-    return { userId, name: decodeURIComponent(encodedName), role, standing, protocol, picture: isPictureAddress(picture) ? picture : null, requestsWaiting: requests }
+    return { userId, name: decodeURIComponent(encodedName), ...access, standing, protocol, picture: isPictureAddress(picture) ? picture : null, requestsWaiting: requests }
   } catch {
     return null
   }
@@ -548,18 +550,8 @@ export class ProjectRoom implements DurableObject {
       const outcome = await this.core.create(projectId, userId, reading.seed)
       return textResponse(outcome, outcome === 'created' ? 201 : 409)
     }
-    if (request.method === 'POST' && url.pathname === '/access') {
-      let body: unknown
-      try {
-        body = await request.json()
-      } catch {
-        return textResponse('Not an access list.', 400)
-      }
-      const access = readProjectAccess(body)
-      if (!access) return textResponse('Not an access list.', 400)
-      this.core.updateAccess(access)
-      return textResponse('updated', 200)
-    }
+    const told = await handleRoomAccessRequest(this.core, request)
+    if (told) return told
     if (request.headers.get('Upgrade') !== 'websocket') {
       return textResponse('This address only accepts a connection that is opening a shared project.', 426)
     }

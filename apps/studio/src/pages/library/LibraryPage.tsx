@@ -243,7 +243,7 @@ export function LibraryPage({ onShare, onReviewOfflineChanges, menus }: LibraryP
   // list names none, what each project holds for its card's facts (ACCT-3), the work waiting in
   // each, and, with no connection, the cards themselves, as the list last named them: each opens
   // and edits from its copy (`working-offline-on-a-shared-item.md`).
-  const copiesHere = useCopiesHere(storage.sharedCopies, myId)
+  const copiesHere = useCopiesHere(storage, myId)
   const copyListings = useMemo(() => [...copiesHere.values()].flatMap((copy) => (copy.listing ? [copy.listing] : [])), [copiesHere])
   const allListings = serverListings ?? (account.offline ? copyListings : null)
   const listings = useMemo(() => allListings?.filter((listing) => !isHomeListing(listing)) ?? null, [allListings])
@@ -301,7 +301,7 @@ export function LibraryPage({ onShare, onReviewOfflineChanges, menus }: LibraryP
       for (const copy of copies) {
         const listing = listed.get(copy.sharedId)
         if (listing) await storage.sharedCopies.update(myId, copy.sharedId, { listing }, false).catch(() => {})
-        else await storage.sharedCopies.remove(myId, copy.sharedId).catch(() => {})
+        else await storage.live.forget(copy.sharedId, myId, true).catch(() => {})
       }
       if (!cancelled && keeperName.current !== null) storage.live.keepEvery(myId, keeperName.current, serverListings, listedAt)
     })()

@@ -29,6 +29,7 @@
  * PURE: every function returns a NEW record, returns the SAME reference on a no-op, and
  * never mutates its input.
  */
+import type { ProjectMetadata } from './project'
 
 /**
  * What the writer has put in the brief, keyed by the profile's field id.
@@ -127,7 +128,7 @@ export const PROJECT_BRIEF_KEY = 'brief'
 
 /** The narrow shape these helpers need of a project — its bag, and nothing else. */
 export interface BriefCarrier {
-  metadata?: Record<string, unknown>
+  metadata?: ProjectMetadata
 }
 
 /**

@@ -17,6 +17,7 @@ import { foldDigitsToWestern, isNumeralSystem, toNumerals, type NumeralSystem } 
 import { bodyParagraphRanges, firstStrongDirection, paragraphDirectionAt, paragraphDirectionsOf, type ParagraphDirection } from './paragraphDirection'
 import type { OutgoingCalendar } from './publishChrome'
 import { placePins } from './pins'
+import type { ProjectMetadata } from './project'
 import type { DurableTextRange } from './textRange'
 
 /** A family of digits for every number, or for each number the digits of the writing around it. */
@@ -31,7 +32,7 @@ export interface Outgoing {
 /** The two are kept in the project's `metadata`, beside its language (`projectLanguage.ts`): so they
  *  travel with it in a `.ktb` and in a shared project, and a project that never chose has no key. */
 interface OutgoingCarrier {
-  metadata?: Record<string, unknown>
+  metadata?: ProjectMetadata
 }
 
 export function outgoingOf(project: OutgoingCarrier | null | undefined): Outgoing {

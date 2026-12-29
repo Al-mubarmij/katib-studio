@@ -242,14 +242,14 @@ describe.skipIf(!DatabaseSync)('the project server, with several studios', () =>
     expect(harness.core.currentDocument('d1')!.version).toBe(0)
 
     const cam = { id: 'cam', name: 'cam' }
-    commenter.client.changeRecords([{ op: 'create', collection: 'comments', id: 'cam:1', properties: { documentId: 'd1', text: 'Tighten this', author: cam } }])
-    const refusedTake = commenter.client.changeRecords([{ op: 'create', collection: 'takes', id: 'cam:2', properties: { documentId: 'd1' } }])
-    const refusedComment = viewer.client.changeRecords([{ op: 'create', collection: 'comments', id: 'vic:1', properties: { documentId: 'd1', text: 'Hm', author: { id: 'vic', name: 'vic' } } }])
+    commenter.client.changeRecords([{ op: 'create', collection: 'comments', id: 'd1:cam:1', properties: { documentId: 'd1', text: 'Tighten this', author: cam } }])
+    const refusedTake = commenter.client.changeRecords([{ op: 'create', collection: 'takes', id: 'd1:cam:2', properties: { documentId: 'd1' } }])
+    const refusedComment = viewer.client.changeRecords([{ op: 'create', collection: 'comments', id: 'd1:vic:1', properties: { documentId: 'd1', text: 'Hm', author: { id: 'vic', name: 'vic' } } }])
     const refusedMove = viewer.client.moveSection('d1', 's3', null)
     await harness.settle()
-    expect(editor.client.record('comments', 'cam:1')).toEqual({ documentId: 'd1', text: 'Tighten this', author: cam })
+    expect(editor.client.record('comments', 'd1:cam:1')).toEqual({ documentId: 'd1', text: 'Tighten this', author: cam })
     expect(commenter.client.recordIds('takes')).toEqual([])
-    expect(viewer.client.recordIds('comments').sort()).toEqual(['c0', 'cam:1'])
+    expect(viewer.client.recordIds('comments').sort()).toEqual(['c0', 'd1:cam:1'])
     expect(harness.store.clientRef(commenter.client.clientId)).toBe(refusedTake)
     expect(harness.store.clientRef(viewer.client.clientId)).toBe(refusedMove)
     expect(refusedComment).toBeLessThan(refusedMove)
@@ -304,34 +304,34 @@ describe.skipIf(!DatabaseSync)('the project server, with several studios', () =>
     })
     const ana = { id: 'ana', name: 'ana' }
     const cam = { id: 'cam', name: 'cam' }
-    editor.client.changeRecords([{ op: 'create', collection: 'comments', id: 'ana:1', properties: { documentId: 'd1', body: 'Mine', author: ana } }])
-    commenter.client.changeRecords([{ op: 'create', collection: 'comments', id: 'cam:1', properties: { documentId: 'd1', body: 'Ours', author: cam } }])
+    editor.client.changeRecords([{ op: 'create', collection: 'comments', id: 'd1:ana:1', properties: { documentId: 'd1', body: 'Mine', author: ana } }])
+    commenter.client.changeRecords([{ op: 'create', collection: 'comments', id: 'd1:cam:1', properties: { documentId: 'd1', body: 'Ours', author: cam } }])
     await harness.settle()
 
     // Someone else's comment, a comment with no author, and a comment claiming someone else:
     // each refused whole, and each shown as it was again.
-    commenter.client.changeRecords([{ op: 'set', collection: 'comments', id: 'ana:1', properties: { state: 'resolved' } }])
+    commenter.client.changeRecords([{ op: 'set', collection: 'comments', id: 'd1:ana:1', properties: { state: 'resolved' } }])
     commenter.client.changeRecords([{ op: 'delete', collection: 'comments', id: 'c0' }])
-    commenter.client.changeRecords([{ op: 'create', collection: 'comments', id: 'cam:2', properties: { documentId: 'd1', body: 'Not me', author: ana } }])
-    commenter.client.changeRecords([{ op: 'set', collection: 'comments', id: 'cam:1', properties: { author: ana } }])
+    commenter.client.changeRecords([{ op: 'create', collection: 'comments', id: 'd1:cam:2', properties: { documentId: 'd1', body: 'Not me', author: ana } }])
+    commenter.client.changeRecords([{ op: 'set', collection: 'comments', id: 'd1:cam:1', properties: { author: ana } }])
     await harness.settle()
     expect(refusals).toEqual(['not-allowed', 'not-allowed', 'not-allowed', 'not-allowed'])
-    expect(harness.store.liveRecords().comments).toMatchObject({ 'ana:1': { body: 'Mine' }, c0: { text: 'Check this' }, 'cam:1': { author: cam } })
-    expect(harness.store.liveRecords().comments!['ana:1']!.state).toBeUndefined()
-    expect(harness.store.liveRecords().comments!['cam:2']).toBeUndefined()
+    expect(harness.store.liveRecords().comments).toMatchObject({ 'd1:ana:1': { body: 'Mine' }, c0: { text: 'Check this' }, 'd1:cam:1': { author: cam } })
+    expect(harness.store.liveRecords().comments!['d1:ana:1']!.state).toBeUndefined()
+    expect(harness.store.liveRecords().comments!['d1:cam:2']).toBeUndefined()
 
     // Their own: resolved, then deleted. An editor changes and deletes anyone's.
-    commenter.client.changeRecords([{ op: 'set', collection: 'comments', id: 'cam:1', properties: { state: 'resolved' } }])
+    commenter.client.changeRecords([{ op: 'set', collection: 'comments', id: 'd1:cam:1', properties: { state: 'resolved' } }])
     await harness.settle()
-    expect(harness.store.liveRecords().comments!['cam:1']!.state).toBe('resolved')
-    editor.client.changeRecords([{ op: 'set', collection: 'comments', id: 'cam:1', properties: { state: 'open' } }])
+    expect(harness.store.liveRecords().comments!['d1:cam:1']!.state).toBe('resolved')
+    editor.client.changeRecords([{ op: 'set', collection: 'comments', id: 'd1:cam:1', properties: { state: 'open' } }])
     editor.client.changeRecords([{ op: 'delete', collection: 'comments', id: 'c0' }])
     await harness.settle()
-    expect(harness.store.liveRecords().comments!['cam:1']!.state).toBe('open')
+    expect(harness.store.liveRecords().comments!['d1:cam:1']!.state).toBe('open')
     expect(harness.store.liveRecords().comments!.c0).toBeUndefined()
-    commenter.client.changeRecords([{ op: 'delete', collection: 'comments', id: 'cam:1' }])
+    commenter.client.changeRecords([{ op: 'delete', collection: 'comments', id: 'd1:cam:1' }])
     await harness.settle()
-    expect(Object.keys(harness.store.liveRecords().comments ?? {})).toEqual(['ana:1'])
+    expect(Object.keys(harness.store.liveRecords().comments ?? {})).toEqual(['d1:ana:1'])
     expect(refusals).toHaveLength(4)
     expectConverged(harness, [editor, commenter])
   })
@@ -357,34 +357,34 @@ describe.skipIf(!DatabaseSync)('the project server, with several studios', () =>
     const cam = { id: 'cam', name: 'cam' }
 
     // In her name before she gave one: refused, and gone from the screen that wrote it.
-    put(editor, 'ben:1', yes('y1', cam))
-    expect(editor.client.record('comments', 'ben:1')).toBeDefined()
+    put(editor, 'd1:ben:1', yes('y1', cam))
+    expect(editor.client.record('comments', 'd1:ben:1')).toBeDefined()
     await harness.settle()
     expect(refusals).toEqual(['not-allowed'])
-    expect(editor.client.record('comments', 'ben:1')).toBeUndefined()
+    expect(editor.client.record('comments', 'd1:ben:1')).toBeUndefined()
 
     // Hers, under a name of her choosing: kept with her account's.
-    put(commenter, 'cam:1', yes('y1', { ...cam, name: 'Tareq' }))
+    put(commenter, 'd1:cam:1', yes('y1', { ...cam, name: 'Tareq' }))
     await harness.settle()
-    expect(harness.store.liveRecords().comments!['cam:1']!.author).toEqual(cam)
+    expect(harness.store.liveRecords().comments!['d1:cam:1']!.author).toEqual(cam)
 
     // An editor takes it out; Undo brings that one back in a new record, and no other one.
-    const hers = editor.client.record('comments', 'cam:1')!
-    editor.client.changeRecords([{ op: 'delete', collection: 'comments', id: 'cam:1' }])
+    const hers = editor.client.record('comments', 'd1:cam:1')!
+    editor.client.changeRecords([{ op: 'delete', collection: 'comments', id: 'd1:cam:1' }])
     await harness.settle()
-    put(editor, 'ben:2', hers)
-    put(editor, 'ben:3', { ...hers, createdAt: '2026-03-09T10:00:00.000Z' })
+    put(editor, 'd1:ben:2', hers)
+    put(editor, 'd1:ben:3', { ...hers, createdAt: '2026-03-09T10:00:00.000Z' })
     await harness.settle()
     expect(refusals).toHaveLength(2)
-    expect(Object.keys(harness.store.liveRecords().comments!).sort()).toEqual(['ben:2', 'c0'])
+    expect(Object.keys(harness.store.liveRecords().comments!).sort()).toEqual(['c0', 'd1:ben:2'])
 
     // One from a sent page is in the name typed there.
     const fromSentPage = { id: 'p1', forWhom: '' }
-    put(editor, 'ben:4', yes('y4', { id: 'page-p1-reader-Tareq', name: 'Tareq' }, { fromSentPage }))
-    put(editor, 'ben:5', yes('y5', cam, { fromSentPage }))
+    put(editor, 'd1:ben:4', yes('y4', { id: 'page-p1-reader-Tareq', name: 'Tareq' }, { fromSentPage }))
+    put(editor, 'd1:ben:5', yes('y5', cam, { fromSentPage }))
     await harness.settle()
     expect(refusals).toHaveLength(3)
-    expect(Object.keys(harness.store.liveRecords().comments!).sort()).toEqual(['ben:2', 'ben:4', 'c0'])
+    expect(Object.keys(harness.store.liveRecords().comments!).sort()).toEqual(['c0', 'd1:ben:2', 'd1:ben:4'])
     expectConverged(harness, [editor, commenter])
   })
 
@@ -398,9 +398,9 @@ describe.skipIf(!DatabaseSync)('the project server, with several studios', () =>
     editor.client.changeRecords([{ op: 'delete', collection: 'comments', id: 'y1' }])
     await harness.settle()
     expect(JSON.stringify(db.prepare('SELECT * FROM answer').all())).not.toContain('Riyadh')
-    editor.client.changeRecords([{ op: 'create', collection: 'comments', id: 'ben:1', properties: hers }])
+    editor.client.changeRecords([{ op: 'create', collection: 'comments', id: 'd1:ben:1', properties: hers }])
     await harness.settle()
-    expect(harness.store.liveRecords().comments).toEqual({ 'ben:1': hers })
+    expect(harness.store.liveRecords().comments).toEqual({ 'd1:ben:1': hers })
   })
 
   it('refuses a new reply on a resolved comment, for a commenter and an editor alike (the remains brief)', async () => {
@@ -409,27 +409,27 @@ describe.skipIf(!DatabaseSync)('the project server, with several studios', () =>
     const commenter = await join(harness, 'cam', 'cam', 'commenter')
     const ana = { id: 'ana', name: 'ana' }
     const cam = { id: 'cam', name: 'cam' }
-    editor.client.changeRecords([{ op: 'create', collection: 'comments', id: 'ana:1', properties: { documentId: 'd1', body: 'Mine', author: ana, state: 'resolved' } }])
+    editor.client.changeRecords([{ op: 'create', collection: 'comments', id: 'd1:ana:1', properties: { documentId: 'd1', body: 'Mine', author: ana, state: 'resolved' } }])
     await harness.settle()
-    expect(harness.store.liveRecords().comments!['ana:1']!.state).toBe('resolved')
+    expect(harness.store.liveRecords().comments!['d1:ana:1']!.state).toBe('resolved')
 
     const refusals: unknown[] = []
     commenter.client.subscribe((event) => {
       if (event.type === 'refused') refusals.push(event.reason)
     })
-    commenter.client.changeRecords([{ op: 'set', collection: 'comments', id: 'ana:1', properties: { 'reply:r1': { id: 'r1', body: 'Too late', author: cam } } }])
-    editor.client.changeRecords([{ op: 'set', collection: 'comments', id: 'ana:1', properties: { 'reply:r2': { id: 'r2', body: 'Also too late', author: ana } } }])
+    commenter.client.changeRecords([{ op: 'set', collection: 'comments', id: 'd1:ana:1', properties: { 'reply:r1': { id: 'r1', body: 'Too late', author: cam } } }])
+    editor.client.changeRecords([{ op: 'set', collection: 'comments', id: 'd1:ana:1', properties: { 'reply:r2': { id: 'r2', body: 'Also too late', author: ana } } }])
     await harness.settle()
     expect(refusals).toEqual(['not-allowed'])
-    expect(harness.store.liveRecords().comments!['ana:1']).not.toHaveProperty('reply:r1')
-    expect(harness.store.liveRecords().comments!['ana:1']).not.toHaveProperty('reply:r2')
+    expect(harness.store.liveRecords().comments!['d1:ana:1']).not.toHaveProperty('reply:r1')
+    expect(harness.store.liveRecords().comments!['d1:ana:1']).not.toHaveProperty('reply:r2')
 
     // Reopening it first is the way in.
-    editor.client.changeRecords([{ op: 'set', collection: 'comments', id: 'ana:1', properties: { state: 'open' } }])
+    editor.client.changeRecords([{ op: 'set', collection: 'comments', id: 'd1:ana:1', properties: { state: 'open' } }])
     await harness.settle()
-    commenter.client.changeRecords([{ op: 'set', collection: 'comments', id: 'ana:1', properties: { 'reply:r1': { id: 'r1', body: 'Now', author: cam } } }])
+    commenter.client.changeRecords([{ op: 'set', collection: 'comments', id: 'd1:ana:1', properties: { 'reply:r1': { id: 'r1', body: 'Now', author: cam } } }])
     await harness.settle()
-    expect(harness.store.liveRecords().comments!['ana:1']).toHaveProperty('reply:r1')
+    expect(harness.store.liveRecords().comments!['d1:ana:1']).toHaveProperty('reply:r1')
     expectConverged(harness, [editor, commenter])
   })
 
@@ -570,7 +570,7 @@ describe.skipIf(!DatabaseSync)('the project server, with several studios', () =>
     type(ana, 'd1', 's1', 'a')
     ana.client.moveSection('d1', 's2', null)
     ana.client.addDocument('d3', makeDoc([{ id: 'u1', text: 'New' }]))
-    ben.client.changeRecords([{ op: 'create', collection: 'comments', id: 'ben:1', properties: { documentId: 'd1', text: 'ok', author: { id: 'ben', name: 'ben' } } }])
+    ben.client.changeRecords([{ op: 'create', collection: 'comments', id: 'd1:ben:1', properties: { documentId: 'd1', text: 'ok', author: { id: 'ben', name: 'ben' } } }])
     await harness.settle()
     expect(problems).toEqual([])
     expect(new Set(checked)).toEqual(new Set(['steps', 'records', 'document']))
@@ -618,7 +618,7 @@ describe.skipIf(!DatabaseSync)('the project server, with several studios', () =>
     const { harness } = await setup()
     await harness.core.onAlarm() // the project as it was shared
     harness.alarms.at = null
-    const versions = () => harness.core.listHistory('d1', null, 50).versions.length
+    const versions = () => harness.core.listHistory('d1', null, 50, null)!.versions.length
     const ana = await join(harness, 'ana', 'ana', 'editor')
     const start = harness.now
     type(ana, 'd1', 's1', 'a')
@@ -650,7 +650,7 @@ describe.skipIf(!DatabaseSync)('the project server, with several studios', () =>
       }
     }
     expect(versions()).toBe(3)
-    expect(harness.core.listHistory('d1', null, 50).versions[0]!.at).toBe(run + HISTORY_EVERY_MS)
+    expect(harness.core.listHistory('d1', null, 50, null)!.versions[0]!.at).toBe(run + HISTORY_EVERY_MS)
     // And the last of them two minutes after the run stops.
     await harness.historyDue()
     expect(versions()).toBe(4)
@@ -680,7 +680,7 @@ describe.skipIf(!DatabaseSync)('the project server, with several studios', () =>
     await harness.core.onAlarm()
     expect(dueWrites).toBe(2)
     expect(harness.alarms.at).toBe(start + 40_000 + HISTORY_QUIET_MS)
-    expect(harness.core.listHistory('d1', null, 50).versions.length).toBe(1)
+    expect(harness.core.listHistory('d1', null, 50, null)!.versions.length).toBe(1)
   })
 
   // G-3 (ADR 0240 §2): the alarm's failure is one line in Workers Logs before it is thrown on
@@ -907,7 +907,7 @@ describe.skipIf(!DatabaseSync)('the project server, told its access changed (S-5
   it('tells the list of projects the project\'s new name when its own title changes, and only then (S-12)', async () => {
     const { harness } = await setup()
     const editor = await join(harness, 'ed', 'ed', 'editor')
-    editor.client.changeRecords([{ op: 'create', collection: 'comments', id: 'ed:1', properties: { documentId: 'd1', text: 'Mine' } }])
+    editor.client.changeRecords([{ op: 'create', collection: 'comments', id: 'd1:ed:1', properties: { documentId: 'd1', text: 'Mine' } }])
     await harness.settle()
     expect(harness.renamed).toEqual([])
     editor.client.changeRecords([{ op: 'set', collection: 'project', id: PROJECT, properties: { title: '  Episode 13 ' } }])
@@ -1062,12 +1062,12 @@ describe.skipIf(!DatabaseSync)('the project server keeps the schema version of w
 
     const { canvas, froms } = versionTwo()
     harness.withCanvas(canvas)
-    const [first] = harness.core.listHistory('d1', null, 50).versions
-    const reading = (await harness.core.historyVersion('d1', first!.id))!
+    const [first] = harness.core.listHistory('d1', null, 50, null)!.versions
+    const reading = (await harness.core.historyVersion('d1', first!.id, null))!
     expect(froms).toContain(1)
     expect(directions(reading.doc)).toEqual(['rtl', 'rtl', 'rtl'])
 
-    const outcome = await harness.core.restoreVersion('d1', first!.id, { userId: 'owner', role: 'owner' }, 'Restored')
+    const outcome = await harness.core.restoreVersion('d1', first!.id, { userId: 'owner', role: 'owner', only: null, until: null }, 'Restored')
     expect(outcome.ok).toBe(true)
     expect(directions(harness.core.currentDocument('d1')!.doc.toJSON())).toEqual(['rtl', 'rtl', 'rtl'])
   })
@@ -1234,7 +1234,7 @@ describe.skipIf(!DatabaseSync)('what the project server keeps (COST-1; ADR 0249 
     expect(recordSnapshots()).toEqual(first)
 
     // A comment is a record of the person's own: the records go again.
-    ana.client.changeRecords([{ op: 'create', collection: 'comments', id: 'ana:c9', properties: { documentId: 'd1', text: 'Look', author: { id: 'ana', name: 'ana' } } }])
+    ana.client.changeRecords([{ op: 'create', collection: 'comments', id: 'd1:ana:c9', properties: { documentId: 'd1', text: 'Look', author: { id: 'ana', name: 'ana' } } }])
     await harness.settle()
     harness.now += 1000
     await harness.core.writeHistory()
@@ -1282,8 +1282,8 @@ describe.skipIf(!DatabaseSync)('someone in the project by its link alone (S-13)'
     const editor = await visit(harness, 'visitor-e', 'editor', 'signed-out')
     const commenter = await visit(harness, 'visitor-c', 'commenter', 'signed-out')
     type(editor, 'd1', 's1', 'x')
-    editor.client.changeRecords([{ op: 'create', collection: 'comments', id: 'visitor-e:1', properties: { documentId: 'd1', text: 'Hm', author: { id: 'visitor-e', name: '' } } }])
-    commenter.client.changeRecords([{ op: 'create', collection: 'comments', id: 'visitor-c:1', properties: { documentId: 'd1', text: 'Hm', author: { id: 'visitor-c', name: '' } } }])
+    editor.client.changeRecords([{ op: 'create', collection: 'comments', id: 'd1:visitor-e:1', properties: { documentId: 'd1', text: 'Hm', author: { id: 'visitor-e', name: '' } } }])
+    commenter.client.changeRecords([{ op: 'create', collection: 'comments', id: 'd1:visitor-c:1', properties: { documentId: 'd1', text: 'Hm', author: { id: 'visitor-c', name: '' } } }])
     editor.client.changeRecords([{ op: 'set', collection: 'comments', id: 'c0', properties: { text: 'changed' } }])
     await harness.settle()
     expect(sectionText(harness.core.currentDocument('d1')!.doc, 's1')).toBe('Onex')
@@ -1312,9 +1312,9 @@ describe.skipIf(!DatabaseSync)('someone in the project by its link alone (S-13)'
     const { harness } = await setup()
     const owner = await join(harness, 'Mona', 'owner', 'owner')
     const sam = await visit(harness, 'sam', 'commenter', 'link')
-    sam.client.changeRecords([{ op: 'create', collection: 'comments', id: 'sam:1', properties: { documentId: 'd1', text: 'Tighten', author: { id: 'sam', name: 'sam' } } }])
+    sam.client.changeRecords([{ op: 'create', collection: 'comments', id: 'd1:sam:1', properties: { documentId: 'd1', text: 'Tighten', author: { id: 'sam', name: 'sam' } } }])
     await harness.settle()
-    expect(owner.client.record('comments', 'sam:1')).toEqual({ documentId: 'd1', text: 'Tighten', author: { id: 'sam', name: 'sam' } })
+    expect(owner.client.record('comments', 'd1:sam:1')).toEqual({ documentId: 'd1', text: 'Tighten', author: { id: 'sam', name: 'sam' } })
   })
 
   it('shows someone invited by name while here by name from then on, and one whose role goes, with the link open, as an animal', async () => {

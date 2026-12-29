@@ -10,7 +10,7 @@ import type { Refusal } from '@katib/core/adSheet'
 import { languageNameIn } from '@katib/core/folderWords'
 import { autoDir, Bidi } from '@katib/ui'
 import { Facts as Joined } from '@/shared/phone/rows'
-import { useWrites } from '@/shared/projectLimit'
+import { useSomePages, useWrites } from '@/shared/projectLimit'
 import { DAY_AND_YEAR, when } from '@/shared/when'
 import { useHeldText } from '../facts/heldText'
 import { useType, type TypePage, type TypeRowProps } from '../typeParts'
@@ -57,7 +57,8 @@ export function AdOnItsPage({ document, format, push }: TypeRowProps) {
 }
 function OnItsPage({ page, push }: { page: string; push?: (page: TypePage) => void }) {
   const ads = useAds()
-  const its = ads.rows.filter(({ ad }) => ad.page === page)
+  const somePages = useSomePages()
+  const its = ads.rows.filter(({ ad }) => ad.page === page).slice(0, somePages ? 1 : undefined)
   if (its.length === 0) return null
   if (push)
     return its.map((row) => (
@@ -91,9 +92,9 @@ function HeldRow({ label, value, onKeep, multiline }: { label: string; value: st
   )
 }
 
-function AdRows({ row: { ad, name, refused, figures }, ads, address = true }: { row: AdRow; ads: Ads; address?: boolean }) {
-  const edits = useWrites()
-  const id = useId()
+function AdRows({ row, ads, address = true }: { row: AdRow; ads: Ads; address?: boolean }) {
+  const { ad, name } = row
+  const somePages = useSomePages()
   return (
     <>
       {name ? (
@@ -104,6 +105,17 @@ function AdRows({ row: { ad, name, refused, figures }, ads, address = true }: { 
         </Row>
       ) : null}
       {address ? <HeldRow label="Leads to" value={ad.leadsTo} onKeep={(text) => ads.leadsTo(ad, text)} /> : null}
+      {somePages ? null : <CameBack row={row} ads={ads} />}
+    </>
+  )
+}
+
+/** What came back of it, which the project keeps and not the page (C9-12). */
+function CameBack({ row: { ad, refused, figures }, ads }: { row: AdRow; ads: Ads }) {
+  const edits = useWrites()
+  const id = useId()
+  return (
+    <>
       <Row label="Refused" htmlFor={`${id}-refused`}>
         <input id={`${id}-refused`} type="checkbox" checked={refused !== null} {...edits.tick((event) => ads.refuse(ad, event.target.checked))} />
       </Row>

@@ -67,9 +67,6 @@ export const isToDo = (on: string): boolean => on.startsWith('do:')
 /** The sheet with what has been done on it as done, which only what was sent knows. */
 export const withDone = (sheet: PostingSheet, memory: SheetMemory): PostingSheet => ({ ...sheet, posts: sheet.posts.map((post) => (isToDo(post.on) && memory[post.on]?.out !== undefined ? { ...post, state: 'published' } : post)) })
 
-/** This device's own, for a project that has not said. */
-export const zoneHere = (): string => Intl.DateTimeFormat().resolvedOptions().timeZone
-
 /** "Riyadh time", «بتوقيت المملكة العربية السعودية»: a browser knows a zone's country in Arabic and not its city. */
 export function zoneName(zone: string, arabic: boolean): string {
   if (!arabic) return `${zone.split('/').at(-1)!.replaceAll('_', ' ')} time`

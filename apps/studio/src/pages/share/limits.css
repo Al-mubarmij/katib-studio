@@ -1,0 +1,41 @@
+/* Which pages somebody has, and until when (C9-12). */
+.share-limits {
+  flex-wrap: wrap;
+}
+.share-pages {
+  display: flex;
+  flex-direction: column;
+  max-block-size: 40vh;
+  overflow-y: auto;
+  border: 1px solid var(--w-line-hairline);
+  border-radius: var(--w-radius-control);
+  padding: var(--w-space-2) var(--w-space-3);
+}
+:where(.share-pages) > .share-check {
+  flex: none;
+  min-block-size: var(--w-space-8);
+}
+@media (pointer: coarse) {
+  :where(.share-pages) > .share-check {
+    min-block-size: var(--w-space-12);
+  }
+}
+.share-pages > [data-within] {
+  padding-inline-start: var(--w-space-6);
+}
+.share-folder {
+  font-weight: var(--w-weight-medium);
+}
+
+/* What somebody has, on a line of its own under their name and role: it is never cut short. */
+.share-person:has(> .share-has) {
+  flex-wrap: wrap;
+}
+.share-list .share-person > .share-has {
+  flex-basis: 100%;
+  font-size: var(--w-text-meta);
+  margin-block-start: calc(-1 * var(--w-space-3));
+}
+.share-person:has(> .share-has) > select {
+  flex: 1 1 0;
+}

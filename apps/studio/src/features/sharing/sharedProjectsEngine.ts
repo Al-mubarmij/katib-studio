@@ -49,6 +49,12 @@
  * word. `content` reads the whole project off the server's copy this studio holds, read.ts's
  * inverse of the seed (a Duplicate, S-12).
  *
+ * SOME PAGES, UNTIL A DAY (C9-12; ADR 0259 point 10): the server sends somebody with some pages
+ * those alone, so what is here is the whole of what they have (`somePages` says so to the studio's
+ * commands). Their last day ends here by this device's own timer too, with no connection as well
+ * (`watchUntil`), and a page taken from them leaves the page they are on. What they had written and
+ * not sent goes to their Notebook (`keepWords`, `unsentWords.ts`).
+ *
  * THE DEVICE'S COPY (S-12; ADR 0236 §1 point 2, §4 "Each device's copy"): while a shared
  * project is open, everything its client holds is written to this device's copy of it
  * (`own.sharedCopies`, the client's `snapshot`) a moment after each change, when the project
@@ -94,6 +100,7 @@ import {
   FACTS_COLLECTION,
   HAND_OVERS_COLLECTION,
   WENT_OUT_COLLECTION,
+  PROJECT_MATERIALS_COLLECTION,
   DOCUMENT_COLLECTION,
   documentChanges,
   documentRecordId,
@@ -135,7 +142,9 @@ import {
 import { REMOTE_CARETS_META, remoteCaretsPlugin, type RemoteCaretState, type RemoteCaretUpdate } from './carets'
 import type { SuggestedEdits, suggestedEdits as SuggestedEditsOf } from './suggestedEdits'
 import { suggestionBoard, tellSuggestions, type SuggestionCardItem } from './suggestionBoard'
-import { offlineChangesSynced } from './offlineNotice'
+import { theirPages, refusalText } from './refusals'
+import { noLongerShared, offlineChangesSynced, wordsInTheNotebook } from './offlineNotice'
+import { unsentWords, notesOfUnsent } from './unsentWords'
 import type { FilesSent } from './projectFiles'
 import type { InTrash } from './moveProjectToServer'
 import type { ProjectTrashRecord } from '@/shared/persistence/projectTrashStore'
@@ -152,12 +161,13 @@ import type {
   LiveSaveState,
   LiveSuggesting,
   OfflineReview,
+  PagesLimit,
   SharedProjectCopy,
   StudioStorage,
   SuggestingMode,
   SuggestionPreview,
 } from '@/shared/persistence/studioStorage'
-import type { SharedCopyListing } from '@/shared/persistence/sharedCopiesStore'
+import { copyIsPast, type SharedCopyListing } from '@/shared/persistence/sharedCopiesStore'
 import { checkForAppUpdate } from '@/shared/pwa/registerStudioSw'
 import { ProjectConnection } from './projectConnection'
 import { SERVER_URL } from './sharingClient'
@@ -279,6 +289,8 @@ interface Held {
   readonly addRefs: Map<number, string>
   /** Each document's title as last told to the library. */
   readonly titles: Map<string, string>
+  /** Why what is the project's is not this person's to change, where they have some of its pages. */
+  readonly pagesLimit: PagesLimit
   unsubscribe: () => void
   /** The person's name, as their account gave it when they opened the project. */
   readonly name: string
@@ -301,6 +313,8 @@ interface Held {
   readonly stampTimers: Map<string, ReturnType<typeof setTimeout>>
   /** The write of this device's copy waiting for a quiet moment (S-12). */
   copyTimer: ReturnType<typeof setTimeout> | null
+  /** This person's last day, waited for (C9-12). */
+  untilTimer: ReturnType<typeof setTimeout> | null
   /** Access ended: this device's copy is gone, and nothing more is written to it. */
   forgotten: boolean
   /** How many of the project's materials deleted for good this device has let go of (C9-4). */
@@ -477,7 +491,10 @@ function documentOfRecord(recordId: string): string {
   return colon === -1 ? recordId : recordId.slice(0, colon)
 }
 
-const PROJECT_LEVEL = new Set(['project', 'sharedMaterials', DELETED_MATERIALS_COLLECTION, FACTS_COLLECTION, HAND_OVERS_COLLECTION, WENT_OUT_COLLECTION])
+/** A change of the project and not of a page in it: nobody with some of its pages makes one. */
+const beyondThePages = ({ collection }: RecordOp): boolean => PROJECT_LEVEL.has(collection) || collection === 'projectDocuments'
+
+const PROJECT_LEVEL = new Set(['project', PROJECT_MATERIALS_COLLECTION, DELETED_MATERIALS_COLLECTION, FACTS_COLLECTION, HAND_OVERS_COLLECTION, WENT_OUT_COLLECTION])
 
 /** How a linked local copy's adoption went: `withheld`, a file the account had no room for,
  *  kept on this device only, in the limit's own sentence (`projectFiles.ts`). */
@@ -596,7 +613,9 @@ export function createSharedProjectsDoor(
   /** Tells the provider, once, that the server would not take a change of this person's. */
   function refuse(held: Held, reason: LiveRefusal, documentId?: string): void {
     if (held.offlineWork) held.refusedOffline = true
-    emit({ kind: 'refused', reason, role: held.client.role(), ...(documentId === undefined ? {} : { documentId }) })
+    // What was changed of the project here stands as the server has it.
+    if (reason === 'not-allowed') emit({ kind: 'projects' })
+    emit({ kind: 'refused', reason, text: refusalText(reason, held.client.role(), held.client.limits()?.somePages === true), ...(documentId === undefined ? {} : { documentId }) })
   }
 
   /**
@@ -607,7 +626,8 @@ export function createSharedProjectsDoor(
    */
   function send(held: Held, ops: readonly RecordOp[]): boolean {
     const role = held.client.role()
-    const allowed = ops.filter((op) => mayWriteCollection(role, op.collection))
+    const some = held.client.limits()?.somePages === true
+    const allowed = ops.filter((op) => mayWriteCollection(role, op.collection) && !(some && beyondThePages(op)))
     if (allowed.length > 0) {
       const ref = held.client.changeRecords(allowed)
       // A commenter's change the server refuses is a comment someone else wrote.
@@ -793,7 +813,7 @@ export function createSharedProjectsDoor(
     if (held.pendingAdds.has(document.id)) {
       held.pendingAdds.set(document.id, document)
     } else if (!client.documentState(document.id)) {
-      if (!mayEditManuscript(client.role())) {
+      if (!mayEditManuscript(client.role()) || client.limits()?.somePages) {
         refuse(held, 'not-allowed')
         return true
       }
@@ -1223,6 +1243,9 @@ export function createSharedProjectsDoor(
     }
   }
 
+  /** Whose unsent words have gone to the Notebook, by the copy they were in (`removeFromDevice`). */
+  const wordsOut = new Set<string>()
+
   /**
    * These projects of `userId`'s leave this browser, or with `null` every one of theirs: each one
    * open here closes with nothing more written for it, and its copy, the document last open in it,
@@ -1233,9 +1256,10 @@ export function createSharedProjectsDoor(
    * (`forget`), or lost access to it (`ended`), when `endedAt` says when and each copy's fence
    * takes its row.
    */
-  async function removeFromDevice(userId: string, only: ReadonlySet<string> | null, endedAt?: number): Promise<void> {
+  async function removeFromDevice(userId: string, only: ReadonlySet<string> | null, endedAt?: number, keep = false): Promise<void> {
     const sharedIds = new Set(only ?? [])
     const documentIds = new Set<string>()
+    const unsent = new Map<string, { snapshot: ClientSnapshot | null; title: string }>()
     // Closed at once, before anything is read: nothing more is written for them.
     for (const held of [...helds.values()]) {
       if (held.userId !== userId || (only !== null && !only.has(held.sharedId))) continue
@@ -1244,6 +1268,8 @@ export function createSharedProjectsDoor(
       held.forgotten = true
       if (held.copyTimer !== null) clearTimeout(held.copyTimer)
       held.copyTimer = null
+      // One open here holds more than its copy does, which is a moment behind.
+      if (keep) unsent.set(held.sharedId, { snapshot: held.client.snapshot(), title: held.lastProject?.title ?? '' })
       close(held)
     }
     const copies = (await own.sharedCopies.list(userId).catch(() => [])).filter((copy) => only === null || only.has(copy.sharedId))
@@ -1251,6 +1277,14 @@ export function createSharedProjectsDoor(
       sharedIds.add(copy.sharedId)
       if (!copy.snapshot) continue
       for (const id of projectDocumentIds(collectionsView(copy.snapshot.records.collections))) documentIds.add(id)
+      if (keep && !unsent.has(copy.sharedId)) unsent.set(copy.sharedId, { snapshot: copy.snapshot, title: copy.listing?.name ?? '' })
+    }
+    // Before any copy goes: what this person wrote and had not sent (ADR 0259 point 1).
+    for (const { snapshot, title } of unsent.values()) {
+      // Once: another tab's news of the same end may come while these are being put away.
+      if (!snapshot?.clientId.startsWith(`${userId}:`) || wordsOut.has(snapshot.clientId)) continue
+      wordsOut.add(snapshot.clientId)
+      await keepWords(snapshot, title).catch((error: unknown) => console.error('Unsent words could not be kept', error))
     }
     if (only === null) await own.sharedCopies.removeAll(userId).catch(() => {})
     else if (endedAt !== undefined) for (const sharedId of sharedIds) await own.sharedCopies.end(userId, sharedId, endedAt).catch(() => {})
@@ -1437,6 +1471,10 @@ export function createSharedProjectsDoor(
         queueCarets(held)
         emit({ kind: 'role' })
         publishAll(held)
+        watchUntil(held)
+        return
+      case 'pages-gone':
+        onPagesGone(held, event.documentIds, event.unsent)
         return
       case 'document': {
         held.fresh.delete(event.documentId)
@@ -1568,6 +1606,7 @@ export function createSharedProjectsDoor(
       pendingAdds: new Map(),
       addRefs: new Map(),
       titles: new Map(),
+      pagesLimit: theirPages((id) => client.recordIds(PROJECT_MATERIALS_COLLECTION).some((record) => client.record(PROJECT_MATERIALS_COLLECTION, record)?.id === id)),
       unsubscribe: () => {},
       name,
       place: { documentId: null, selection: null },
@@ -1581,6 +1620,7 @@ export function createSharedProjectsDoor(
       stampedAt: new Map(),
       stampTimers: new Map(),
       copyTimer: null,
+      untilTimer: null,
       forgotten: false,
       deletedHere: 0,
       changes: 0,
@@ -1607,7 +1647,59 @@ export function createSharedProjectsDoor(
       held.resolveJoined(true)
     }
     held.connection.connect()
+    watchUntil(held)
     return held
+  }
+
+  // ---- some pages, until a day (C9-12) ---------------------------------------------------------
+
+  /** A timer waits no longer than this; a last day further off is looked at again. */
+  const LONGEST_WAIT_MS = 86_400_000
+  /** How long before the end what is typed goes at once (`SEND_TYPING_EVERY` holds it up to ten seconds). */
+  const LAST_WORDS_MS = 3_000
+
+  /** Somebody's last day passes here at its own moment, whether the server can be reached or not. The
+   *  server refuses them by its own clock whatever happens here. */
+  function watchUntil(held: Held): void {
+    if (held.untilTimer !== null) clearTimeout(held.untilTimer)
+    held.untilTimer = null
+    const until = held.client.limits()?.until ?? null
+    if (until === null || helds.get(held.sharedId) !== held) return
+    const left = until - Date.now()
+    // What was typed in the last moments goes while the server still takes it.
+    const wait = left > LAST_WORDS_MS ? left - LAST_WORDS_MS : left
+    held.untilTimer = setTimeout(() => {
+      if (Date.now() >= until) return ended(held)
+      if (until - Date.now() <= LAST_WORDS_MS) sendNow(held)
+      watchUntil(held)
+    }, Math.max(0, Math.min(wait, LONGEST_WAIT_MS)))
+  }
+
+  /** Pages were taken from this person while they were here, or away: the one they are on closes. */
+  function onPagesGone(held: Held, documentIds: readonly string[], unsent: ClientSnapshot | null): void {
+    const title = held.place.documentId !== null && documentIds.includes(held.place.documentId) ? held.titles.get(held.place.documentId) : undefined
+    // From somebody on the whole project no page is taken: one that is gone was deleted.
+    if (title !== undefined && held.client.limits()?.somePages) emit({ kind: 'synced', conflicts: true, review: null, notice: () => noLongerShared(title) })
+    for (const documentId of documentIds) {
+      held.lastWritten.delete(documentId)
+      held.titles.delete(documentId)
+      emit({ kind: 'refused', reason: 'stays-in-project', text: null, documentId })
+    }
+    if (unsent) void keepWords(unsent, held.lastProject?.title ?? '')
+  }
+
+  /**
+   * What this person wrote that can no longer be sent goes to their own Notebook, and they are told
+   * (ADR 0259 point 1). Answers once it is kept: only then may the copy that held it go.
+   */
+  async function keepWords(snapshot: ClientSnapshot | null, project: string): Promise<void> {
+    if (!snapshot || !snapshotHasUnsent(snapshot)) return
+    const notes = notesOfUnsent(unsentWords(snapshot), project, new Date().toISOString())
+    for (const note of notes) await own.documents.save(note)
+    const [first] = notes
+    if (!first) return
+    emit({ kind: 'documents' })
+    emit({ kind: 'synced', conflicts: true, review: { documentId: first.id, versionId: null, before: null }, notice: (open) => wordsInTheNotebook(project, open) })
   }
 
   function close(held: Held): void {
@@ -1616,6 +1708,7 @@ export function createSharedProjectsDoor(
     held.unsubscribe()
     held.connection.close()
     held.resolveJoined(false)
+    if (held.untilTimer !== null) clearTimeout(held.untilTimer)
     if (held.placeTimer !== null) clearTimeout(held.placeTimer)
     for (const timer of held.stampTimers.values()) clearTimeout(timer)
     held.stampTimers.clear()
@@ -1647,7 +1740,7 @@ export function createSharedProjectsDoor(
     if (held.copyTimer !== null) clearTimeout(held.copyTimer)
     held.copyTimer = null
     if (project && !held.keeping) emit({ kind: 'ended', sharedId: held.sharedId, projectId: project.id, title: project.title })
-    void removeFromDevice(held.userId, new Set([held.sharedId]), at)
+    void removeFromDevice(held.userId, new Set([held.sharedId]), at, true)
   }
 
   /** The project is this person's again: a list asked for after its access ended names it, or
@@ -1963,6 +2056,7 @@ export function createSharedProjectsDoor(
 
   async function open(sharedId: string, userId: string, name = '', visit: string | null = null): Promise<LiveOpenOutcome> {
     let held = helds.get(sharedId)
+    let past = false
     if (held && held.userId !== userId) {
       // Signing in from a visit (S-13) sends what the visitor typed before the project reopens
       // under the account.
@@ -1974,7 +2068,13 @@ export function createSharedProjectsDoor(
       held = start(sharedId, userId, '', null, visit)
     } else if (!held) {
       // This device's copy first (S-12): the project opens from it, with or without a connection.
-      const copy = await own.sharedCopies.get(userId, sharedId).catch(() => undefined)
+      let copy = await own.sharedCopies.get(userId, sharedId).catch(() => undefined)
+      // Their last day passed while the studio was closed: the copy goes, and the server is asked.
+      if (copy && copyIsPast(copy)) {
+        past = true
+        await removeFromDevice(userId, new Set([sharedId]), undefined, true)
+        copy = undefined
+      }
       held = helds.get(sharedId) ?? start(sharedId, userId, name || copy?.personName || '', copy?.snapshot ?? null)
     }
     held.closing = false
@@ -1989,7 +2089,9 @@ export function createSharedProjectsDoor(
     const projectId = joined ? sharedProjectRecordId(held.client) : null
     if (!joined || projectId === null) {
       close(held)
-      return { ok: false, reason: 'failed' }
+      if (!past) return { ok: false, reason: 'failed' }
+      emit({ kind: 'ended', sharedId, projectId: '', title: '', opening: true })
+      return { ok: false, reason: 'ended' }
     }
     emit({ kind: 'projects' })
     emit({ kind: 'documents' })
@@ -2505,24 +2607,26 @@ export function createSharedProjectsDoor(
         close(held)
       },
       async copiedDocuments(userId) {
-        const out: { sharedId: string; document: StudioDocument }[] = []
+        const out: { sharedId: string; project: Project; document: StudioDocument }[] = []
         for (const copy of await own.sharedCopies.list(userId).catch(() => [])) {
           const held = helds.get(copy.sharedId)
           if (held?.live) {
-            for (const id of projectDocumentIds(held.client)) {
+            const project = readProject(held.client, copy.sharedId)
+            for (const id of project ? projectDocumentIds(held.client) : []) {
               const document = read(held, id)
-              if (document) out.push({ sharedId: copy.sharedId, document })
+              if (document) out.push({ sharedId: copy.sharedId, project: project!, document })
             }
             continue
           }
-          if (!copy.snapshot) continue
+          if (!copy.snapshot || copyIsPast(copy)) continue
           const view = collectionsView(copy.snapshot.records.collections)
-          for (const id of projectDocumentIds(view)) {
+          const project = readProject(view, copy.sharedId)
+          for (const id of project ? projectDocumentIds(view) : []) {
             const entry = copy.snapshot.documents.find((candidate) => candidate.documentId === id)
             if (!entry) continue
             try {
               const document = documentIn(view, id, canvasSchema.nodeFromJSON(entry.doc))
-              if (document) out.push({ sharedId: copy.sharedId, document })
+              if (document) out.push({ sharedId: copy.sharedId, project: project!, document })
             } catch {
               // A document this schema cannot read is left out of the search, not the project.
             }
@@ -2530,13 +2634,17 @@ export function createSharedProjectsDoor(
         }
         return out
       },
-      forget: (sharedId, userId) => removeFromDevice(userId, new Set([sharedId])),
+      forget: (sharedId, userId, keep) => removeFromDevice(userId, new Set([sharedId]), undefined, keep),
       leaveDevice,
       keepEvery,
       adopt,
       moveToAccount,
       handOver,
       role: (documentId) => holderOfId(documentId)?.client.role() ?? null,
+      pagesLimit: (documentId) => {
+        const held = holderOfId(documentId)
+        return held?.client.limits()?.somePages ? held.pagesLimit : null
+      },
       me(documentId) {
         const held = holderOfId(documentId)
         return held ? me(held) : null

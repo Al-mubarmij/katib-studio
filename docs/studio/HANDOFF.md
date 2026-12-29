@@ -45,7 +45,7 @@ Katib Studio is a local-first, multi-format writing studio for English and Arabi
 3. The ADR's Decision section says what shipped; anything left is a `B` row or a `remains` cell, never a sentence in prose.
 4. Anything that needs the owner is an `A` row, raised in the reply, not left in chat.
 5. The walkthrough, if the unit has one, is in `reference/` and cited from the ADR.
-6. Committed on `main` with the message shape in CLAUDE.md; pushed; the deploy verified when app or site changed.
+6. Committed on `main` with the message shape in CLAUDE.md; pushed; the deploy verified when app or site changed. A unit with a migration goes out in the order of the restore runbook, part 1: migration, server, app.
 7. The reply to the owner leads with what landed and what deviated, in plain words, and names the row.
 
 ## Before writing a record
