@@ -90,6 +90,29 @@ A set says where and when it is told next (`place`, `day`). Done, at the end of 
 - Protocol 9 stands: an older copy of the studio keeps the new properties and does not show them. A file with a gig or a Published day in it says format 4, since an older reader leaves out of a section what it does not know: the marks and the words a deleted take had.
 - Takes of a whole joke (ADR 0140) are not on a gig, which has the takes of its lines.
 
+### A joke in two languages (SU-4)
+
+Two jokes of the Jokes page are tied, by the other's id on one of them (`also:<id>`), and the tie is read from both (`packages/core/src/inTwoLanguages.ts`). Nothing else is shared: each has its words, takes, callbacks, length, Published day and gigs. Side by side was looked at first. It is a whole page beside its translation, made as a copy of it with every section paired, and it says when one has changed after the other. None of that is wanted here, so the two have only the studio's pane in common.
+
+| What happens | What the tie does |
+|---|---|
+| One is rewritten, renamed, or given another take | Nothing. The other does not change, and nothing says it is behind. |
+| One is cut | It is not shown. The other is one joke, free to be tied to another. |
+| It is restored | The tie is back. If the other was tied meanwhile, it has two, each shown, each with Remove. |
+| One is deleted for good | It stays as an id that names nothing, and says nothing. |
+| One is copied, or put into another page out of Cuts | The copy has no tie. It is one more joke. |
+| The page or the project is copied, or comes back from a file | The copy's two are tied to each other. |
+| One is divided, or joined with the joke after it | The first part keeps its tie. Joined with its own other, there is none left. |
+| Two people each tie it to another at once | Both stay, until one is removed. |
+| A version is restored | The ties are as they were then. |
+
+- Her Jokes are one page of one project, so a tie is within it. A joke has no move to another project; its words are taken there by hand, and it is a new joke.
+- New joke, in the choice, makes the other after this one with the caret in it and this one beside. An empty one begun that way is not the one File › New joke reuses.
+- The studio does not say which language a joke is in: many are in both.
+- A set says Same joke as… on both rows while both are in it, and stops nothing: a comic may do it on purpose.
+- A room that has heard one has not heard the other, since the endings differ. `told here` is of the joke that was told.
+- Protocol 9 stands, and a file says what it said before: an older copy of the studio leaves the tie out of what it reads, and no words with it.
+
 ## Units
 
 | Unit | What a writer has when it lands | State |
@@ -102,7 +125,7 @@ A set says where and when it is told next (`place`, `day`). Done, at the end of 
 | SU-1 | Jokes, with takes on a line | landed 2026-12-28 |
 | SU-2 | Sets and On stage | landed 2026-12-28 |
 | SU-3 | Gigs | landed 2026-12-29 |
-| SU-4 | A joke in two languages | planned |
+| SU-4 | A joke in two languages | landed 2026-12-29 |
 
 NB-1 and NB-2 reach writers together: a note that can become nothing is a notes app.
 

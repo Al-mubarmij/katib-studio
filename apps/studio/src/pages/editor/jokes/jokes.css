@@ -79,6 +79,56 @@
   }
 }
 
+/* The joke this one is in another language: after its name, and on a phone under it. */
+.ol-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--w-space-3);
+  max-inline-size: 100%;
+  user-select: none;
+}
+.ol-open {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--w-space-1);
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  min-block-size: var(--w-space-6);
+  padding: 0;
+  border: 0;
+  border-radius: var(--w-radius-control);
+  background: none;
+  font-family: var(--w-font-ui);
+  font-size: var(--w-text-meta);
+  line-height: var(--w-leading-caption);
+  font-weight: normal;
+  color: var(--w-ink-secondary);
+  cursor: pointer;
+}
+.ol-open > svg {
+  flex: none;
+  inline-size: 14px;
+  block-size: 14px;
+}
+.ol-name {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ol-open:hover {
+  color: var(--w-ink-primary);
+}
+.ol-open:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 1px;
+}
+@media (pointer: coarse) {
+  .ol-open {
+    min-block-size: 44px;
+  }
+}
+
 /* ---- In the Inspector ------------------------------------------------------------------------ */
 .lt-head {
   display: flex;

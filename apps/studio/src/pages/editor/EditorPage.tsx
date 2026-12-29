@@ -3151,7 +3151,10 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   const locateSectionInDocument = useCallback(
     (documentId: string, sectionId: string, words?: { start: number; end: number }) => {
       const reveal = () => {
-        if (isCompactRef.current) setPhoneScreen('document')
+        if (isCompactRef.current) {
+          setPhoneScreen('document')
+          setTouchSheet(null)
+        }
         revealSection(sectionId, words && { at: words.start, ...(words.end > words.start && { to: words.end }), pulse: false })
       }
       if (!words && documentId === activeDocId && projectView === null && activeDocumentRef.current?.sections.some(({ id }) => id === sectionId)) {
@@ -3247,7 +3250,11 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     showOver,
     showPane: (id) => {
       setOwnPane(id)
-      if (id !== null) setProjectView(null)
+      if (id !== null) {
+        setProjectView(null)
+        // On a phone it is a sheet, and one is up at a time.
+        if (isCompactRef.current) setTouchSheet(null)
+      }
       if (id === standing) setStandingClosed(false)
     },
     goToSection: locateSectionInDocument,

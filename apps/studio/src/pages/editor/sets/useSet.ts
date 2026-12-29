@@ -4,7 +4,8 @@
  * project's Jokes, and what is said of it here (its callbacks) is changed there.
  */
 import { useMemo, type DragEvent } from 'react'
-import { clockTempos, formatLength, runtimeTargetOf, setTargetMinutes, spokenWpm, type Section } from '@katib/core'
+import { clockTempos, formatLength, isolateAuto, runtimeTargetOf, setTargetMinutes, spokenWpm, type Section } from '@katib/core'
+import { alsoIn } from '@katib/core/inTwoLanguages'
 import { lengthOfPart, moveIn, putIn, runOf, setCall, takeOut, type Call } from '@katib/core/lineUp'
 import { publishedOn } from '@katib/core/nights'
 import { dayOf, setDay, type Day } from '@katib/core/posts'
@@ -32,7 +33,8 @@ export interface SetRow {
   /** Off its page: in Cuts, or gone. */
   gone: boolean
   calls: { to: string; told: Call['told']; name: string }[]
-  /** The room of its next gig has had it, and when; and that a clip of it is out: "told here 10 Dec". */
+  /** The room of its next gig has had it, and when; and that a clip of it is out: "told here 10 Dec";
+   *  and which other joke of the set is this one in another language. */
   heard: boolean
   facts: string[]
 }
@@ -71,6 +73,8 @@ export function useSet() {
     const out = byId.get(id) && publishedOn(byId.get(id)!)
     return [...(heard.has(id) ? [`told here ${dayShort(heard.get(id)!)}`] : []), ...(out ? [`published ${dayShort(out)}`] : [])]
   }
+  // Told in both languages in one night, a room hears the joke twice: the two say so where both are in it.
+  const same = alsoIn(run.rows.flatMap(({ part }) => part ?? []))
   const rows = run.rows.map(
     ({ id, of, part, start, length, calls }): SetRow => ({
       id,
@@ -82,7 +86,7 @@ export function useSet() {
       gone: part === null,
       calls: calls.map(({ to, told }) => ({ to, told, name: nameOf(to) })),
       heard: heard.has(of),
-      facts: factsOf(of),
+      facts: [...(same.get(of) ?? []).map((one) => `Same joke as ${isolateAuto(jokeName(one))}`), ...factsOf(of)],
     }),
   )
   const minutes = runtimeTargetOf(set)?.minutes

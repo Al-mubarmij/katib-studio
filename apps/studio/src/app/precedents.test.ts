@@ -492,6 +492,9 @@ const FROM_PATTERN: readonly string[] = [
   'pages/editor/sets/SetSidebar.tsx',
   'pages/editor/sets/OnStage.tsx',
   'pages/editor/jokes/CallsCard.tsx',
+  // A joke in two languages (SU-4, ADR 0262), from `a-joke-in-two-languages.md`.
+  'pages/editor/jokes/OtherLanguageCard.tsx',
+  'pages/editor/jokes/JokeBeside.tsx',
   // A gig (SU-3, ADR 0262), from `a-gig-and-what-came-of-it.md`.
   'pages/editor/gigs/GigView.tsx',
   'pages/editor/gigs/PhoneGig.tsx',

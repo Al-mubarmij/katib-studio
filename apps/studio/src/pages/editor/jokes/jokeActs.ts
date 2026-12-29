@@ -3,19 +3,19 @@
  * File's other new things, which a phone's create button takes, and Add take of the selection beside Add take.
  */
 import { insertSectionAt } from '@katib/core'
+import { alsoIn } from '@katib/core/inTwoLanguages'
 import { JOKES_FORMAT, SET_FORMAT } from '@katib/packs/standUp'
 import type { useStudio } from '@/features/session/StudioProvider'
 import type { TypeActs, TypeParts } from '../typeParts'
 import { newGig } from '../gigs/gigActs'
 import { isJokes, jokesPage } from './jokesPage'
 import { addTake, whyNoTake } from './lines'
+import { WRITE } from './other'
 
 type Studio = ReturnType<typeof useStudio>
 
-/** The caret in the joke and not in its name: it is written as it is said, and named after or never. */
-const WRITE = { start: 0, end: 0 }
-
-/** The empty joke the page ends with, or a new one after the last. */
+/** The empty joke the page ends with, or a new one after the last. One begun as another in a second language
+ *  is that one's. */
 export async function newJoke(studio: Studio, goTo: TypeActs['goToSection']): Promise<void> {
   const { activeProject: project, activeDocument, changeDocument, createDocument, readDocument } = studio
   if (!project) return
@@ -26,8 +26,9 @@ export async function newJoke(studio: Studio, goTo: TypeActs['goToSection']): Pr
     if (made?.sections[0]) goTo(made.id, made.sections[0].id, WRITE)
     return
   }
-  const last = (activeDocument?.id === page.id ? activeDocument : await readDocument(page.id))?.sections.at(-1)
-  if (last && !last.title.trim() && !last.body.trim()) return goTo(page.id, last.id, WRITE)
+  const sections = (activeDocument?.id === page.id ? activeDocument : await readDocument(page.id))?.sections ?? []
+  const last = sections.at(-1)
+  if (last && !last.title.trim() && !last.body.trim() && !alsoIn(sections).has(last.id)) return goTo(page.id, last.id, WRITE)
   const joke = { id: crypto.randomUUID(), title: '', body: '' }
   if (await changeDocument(page.id, (doc) => insertSectionAt(doc, joke, doc.sections.length))) goTo(page.id, joke.id, WRITE)
 }

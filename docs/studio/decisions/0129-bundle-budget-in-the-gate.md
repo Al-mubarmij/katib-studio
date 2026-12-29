@@ -882,3 +882,9 @@ The first download stands at **343.45 of 347 kB**, 220 bytes more than before: t
 New rows, outside the totals, each fetched in a Stand-up project: the parts of a gig (2.55 kB), what a gig and a set both draw (5.95, styles 1.8), where a joke has been (1.85), and the record of a night (2.25, `core/nights.ts`).
 
 Rows that move for what they do: the parts of a set from **7.9** to **8.65 kB**, for its next gig and what the room has heard; the parts of a page of jokes from **2.55** to **2.9**, for a joke's gigs and its Published day, and the styles both share from **900 B** to **1.05 kB**; a note put into a page as a part from **1.1** to **1.65 kB**, for an Undo that takes back what the note brought; Stand-up's records and its Help from **1.65** to **2.1**; and the places a word stands from **6.85** to **7.2**, for what an act changes of a part beside its words. The others move by 150 bytes or less.
+
+### Addendum, 2026-12-29: a joke in two languages (SU-4, ADR 0262)
+
+The first download stands at **343.49 of 347 kB**. "every JS chunk" goes from **492 to 492.2 kB** and stands at 492.03: 50 bytes, for the names of two chunks, the tie among what a file may hold, and a phone's sheet that makes way for another. "every CSS file" stays at 41.12 of 41.15.
+
+New rows, outside the totals: a joke beside the page (1.15 kB) and one part in two languages (470 B, `core/inTwoLanguages.ts`). The parts of a page of jokes go from **2.9** to **4.8 kB**, for the card, a phone's list to choose from and the other's name on the page, and the styles it shares with a set from **1.05** to **1.15**. The parts of a set go from **8.65** to **8.75**, and Stand-up's records and its Help from **2.1** to **2.2**. The others move by 50 bytes or less, for the names of the chunks they load.

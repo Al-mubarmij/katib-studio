@@ -77,7 +77,8 @@ export const noteCommands = (at: (studio: Studio) => number): NonNullable<TypePa
       checked: () => studio().activeDocument?.formatId === id,
       run: () => void turn(acts, id),
     })),
-    ...NOTE_PARTS.map((part) => ({ ...on, ...written, id: `type.document.into.${part.formatId}`, label: part.label, menu: ['File', TURN_INTO], run: () => toPart(acts, part) })),
+    // One choice with the others: a phone's row says which kind the note is only where every row can be ticked.
+    ...NOTE_PARTS.map((part) => ({ ...on, ...written, id: `type.document.into.${part.formatId}`, label: part.label, menu: ['File', TURN_INTO], checked: () => false, run: () => toPart(acts, part) })),
     ...kinds.map(({ id, label }) => ({
       ...on,
       id: `type.document.also.${id}`,

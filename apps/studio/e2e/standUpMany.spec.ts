@@ -17,7 +17,7 @@ function career(jokes: number, sets: number, gigs: number): StudioDocument[] {
   const all = Array.from({ length: jokes }, (_, at): Section => {
     const id = `joke-${at}`
     const body = Array.from({ length: 6 }, (_one, n) => lines[(at + n) % lines.length]!).join('\n\n')
-    return { id, title: `Joke number ${at + 1}`, body, 'line:a': { id: 'a', told: 't1', start: 0, end: 20, quote: body.slice(0, 20), state: 'attached' }, 'take:t1': { of: 'a', words: body.slice(0, 20), at: '1' }, 'take:t2': { of: 'a', words: 'Another ending', at: '2' } } as unknown as Section
+    return { id, title: `Joke number ${at + 1}`, body, 'line:a': { id: 'a', told: 't1', start: 0, end: 20, quote: body.slice(0, 20), state: 'attached' }, 'take:t1': { of: 'a', words: body.slice(0, 20), at: '1' }, 'take:t2': { of: 'a', words: 'Another ending', at: '2' }, ...(at % 2 === 0 ? { [`also:joke-${at + 1}`]: true } : {}) } as unknown as Section
   })
   const some = (from: number) => Array.from({ length: Math.min(15, jokes) }, (_, n) => (from * 7 + n) % jokes)
   return [

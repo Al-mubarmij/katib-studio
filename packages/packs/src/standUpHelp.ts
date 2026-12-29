@@ -6,7 +6,7 @@ export const STAND_UP_HELP: HelpPage = {
   title: 'Stand-up',
   summary: 'Jokes, every way a line has been told, your sets, and what happened at each gig.',
   section: 'The pipeline',
-  keywords: ['stand-up', 'comedy', 'comic', 'joke', 'jokes', 'tag', 'punchline', 'ending', 'take', 'take 2', 'set', 'set list', 'running order', 'callback', 'on stage', 'print', 'gig', 'show', 'venue', 'club', 'laugh', 'told here', 'published', 'clip'],
+  keywords: ['stand-up', 'comedy', 'comic', 'joke', 'jokes', 'tag', 'punchline', 'ending', 'take', 'take 2', 'set', 'set list', 'running order', 'callback', 'on stage', 'print', 'gig', 'show', 'venue', 'club', 'laugh', 'told here', 'published', 'clip', 'arabic', 'english', 'translate', 'two languages'],
   blocks: [
     { kind: 'para', text: 'Choose Stand-up in New project. Jokes is one page with a section for each joke, written the way you say it. A tag is the next line.' },
     {
@@ -21,6 +21,7 @@ export const STAND_UP_HELP: HelpPage = {
         { term: 'A set', note: 'File › New set. Drag jokes into it from the list beside it, or press +. The joke in a set is the joke itself, so a word changed in one place is changed everywhere.', phone: { note: 'New set, on the + button. Add jokes has all of them to tick, and a row moves by its handle. The joke in a set is the joke itself, so a word changed in one place is changed everywhere.' } },
         { term: 'Time on stage', note: 'Type the minutes in the Inspector. The set says when it ends, and what is left or over.', phone: { note: 'Type the minutes under the jokes. The set says when it ends, and what is left or over.' } },
         { term: 'A callback', note: 'Under Calls back to, in the Inspector, choose the joke it calls. In a set, a callback told before that joke says so.', phone: { note: 'Under Calls back to, in Properties, choose the joke it calls. In a set, a callback told before that joke says so.' } },
+        { term: 'A joke in two languages', note: 'Under Other language, in the Inspector, press New joke and write it with the first beside you, or choose one you have. Each keeps its own takes and callbacks. The name by the title opens the other.', phone: { note: 'Under Other language, in Properties, press New joke, or choose one you have. Each keeps its own takes and callbacks. The name under the title opens the other.' } },
         { term: 'On stage', note: 'The names of the set, with the next one largest. Tap as you begin each joke. Closed, it opens at the same joke for three hours. After the last one, Done opens the gig.' },
         { term: 'Print list', note: 'File › Print list puts the names on one sheet, as large as they fit.', phone: { note: 'In More. It puts the names on one sheet, as large as they fit.' } },
         { term: 'A gig', note: 'The place, the day and the jokes you told. Done on stage makes one, and so does File › New gig. Press Laugh, No laugh or Not told; press it again to take it back.', phone: { note: 'The place, the day and the jokes you told. Done on stage makes one, and so does New gig, on the + button. Press Laugh, No laugh or Not told; press it again to take it back.' } },

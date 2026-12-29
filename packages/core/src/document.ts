@@ -305,6 +305,8 @@ export interface Section {
   standsFor?: string
   /** The parts it calls back to, by id. */
   [call: `calls:${string}`]: true
+  /** The part that is this one in another language, by its id (ADR 0262, `inTwoLanguages.ts`). */
+  [also: `also:${string}`]: true
   /** On a night's page (ADR 0262, `nights.ts`), where it stands for a part told there: how that went; of
    *  each line that had takes, the one told, by the line's id; and what became of a line of its own words. */
   outcome?: 'laugh' | 'no-laugh' | 'not-told'

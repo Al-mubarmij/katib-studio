@@ -7,7 +7,7 @@
  * What calls back to what is said once, on the part that calls (`calls:<id>`), and is true in every order.
  */
 import { insertSectionAt, reorderSections, type Section, type StudioDocument } from './document'
-import { isCallKey, type WentLine } from './pins'
+import { isAlsoKey, isCallKey, type WentLine } from './pins'
 import { countWords, runtimeMinutesForText } from './runtime'
 import { readChanged } from './rehearsal'
 import { sectionReadOf } from './sectionRead'
@@ -109,23 +109,25 @@ export function runOf(order: Pick<StudioDocument, 'sections'>, parts: readonly S
   return { rows, ends, about }
 }
 
-/** A copy's rows and calls, pointed at the copy's own parts; one whose part was not copied keeps it. */
+/** A copy's rows, calls and ties, pointed at the copy's own parts; one whose part was not copied keeps it. */
 export function standingFor(section: Section, copyOf: (id: string) => string | undefined): Section {
-  const calls = callsOf(section)
+  // What is true of another part is held under that part's id.
+  const named = Object.keys(section).filter((key) => (isCallKey(key) || isAlsoKey(key)) && section[key])
   // What was added from a night's page is in the copy's own part.
   const went = Object.keys(section).filter((key): key is `went:${string}` => key.startsWith('went:'))
-  if (typeof section.standsFor !== 'string' && calls.length === 0 && went.length === 0) return section
+  if (typeof section.standsFor !== 'string' && named.length === 0 && went.length === 0) return section
   const next: Record<string, unknown> = { ...section }
   if (typeof section.standsFor === 'string') next.standsFor = copyOf(section.standsFor) ?? section.standsFor
   for (const key of went) {
     const line: WentLine = section[key]!
     next[key] = { ...line, part: copyOf(line.part) ?? line.part }
   }
-  for (const to of calls) {
-    const own = copyOf(to)
-    if (!own || own === to) continue
-    delete next[`calls:${to}`]
-    next[`calls:${own}`] = true
+  for (const key of named) {
+    const at = key.indexOf(':') + 1
+    const own = copyOf(key.slice(at))
+    if (!own || own === key.slice(at)) continue
+    delete next[key]
+    next[key.slice(0, at) + own] = true
   }
   return next as unknown as Section
 }

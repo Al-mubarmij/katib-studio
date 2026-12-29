@@ -130,7 +130,8 @@ test('a set is made on a phone, and a joke says there what it calls back to', as
   await topBarOf(page).getByRole('button', { name: /^More/ }).tap()
   await row(page, 'Properties').tap()
   const sheet = page.locator('.phone-properties')
-  await sheet.getByRole('button', { name: 'Choose a joke…' }).tap()
+  // Under Calls back to; the one over it is for the joke's other language (SU-4).
+  await sheet.getByRole('button', { name: 'Choose a joke…' }).last().tap()
   await page.waitForTimeout(400)
   await shot(page, 'choose-a-joke')
   await sheet.getByRole('button', { name: 'Goodbyes' }).tap()

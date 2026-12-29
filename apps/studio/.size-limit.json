@@ -336,6 +336,8 @@
       "!dist/assets/PhoneGig-*.js",
       "!dist/assets/NightsCard-*.js",
       "!dist/assets/nights-*.js",
+      "!dist/assets/JokeBeside-*.js",
+      "!dist/assets/inTwoLanguages-*.js",
       "!dist/assets/lineUp-*.js",
       "!dist/assets/LineByLine-*.js",
       "!dist/assets/rowGrid-*.js",
@@ -356,7 +358,7 @@
       "!dist/assets/recordingLength-*.js",
       "!dist/assets/oggOpus-*.js"
     ],
-    "limit": "492 kB",
+    "limit": "492.2 kB",
     "gzip": true
   },
   {
@@ -760,7 +762,7 @@
       "dist/assets/projectFiles-*.js",
       "dist/assets/accountExport-*.js"
     ],
-    "limit": "53.1 kB",
+    "limit": "53.15 kB",
     "gzip": true
   },
   {
@@ -1630,7 +1632,7 @@
   {
     "name": "A template's rows on a phone chunk (gzip, on demand)",
     "path": "dist/assets/PhoneTemplateRows-*.js",
-    "limit": "1.25 kB",
+    "limit": "1.3 kB",
     "gzip": true
   },
   {
@@ -2594,7 +2596,7 @@
   {
     "name": "The parts of a page of jokes chunk (gzip, on demand)",
     "path": "dist/assets/jokesParts-*.js",
-    "limit": "2.9 kB",
+    "limit": "4.8 kB",
     "gzip": true
   },
   {
@@ -2606,19 +2608,19 @@
   {
     "name": "Stand-up's records and its Help chunk (gzip, on demand)",
     "path": "dist/assets/standUp-*.js",
-    "limit": "2.1 kB",
+    "limit": "2.2 kB",
     "gzip": true
   },
   {
     "name": "What a page of jokes and a set both do chunk (gzip, on demand)",
     "path": "dist/assets/jokeActs-*.js",
-    "limit": "2.5 kB",
+    "limit": "2.55 kB",
     "gzip": true
   },
   {
     "name": "What a page of jokes and a set both do, styles (gzip, on demand)",
     "path": "dist/assets/NightsCard-*.css",
-    "limit": "1.05 kB",
+    "limit": "1.15 kB",
     "gzip": true
   },
   {
@@ -2630,7 +2632,7 @@
   {
     "name": "The parts of a set chunk (gzip, on demand)",
     "path": "dist/assets/setParts-*.js",
-    "limit": "8.65 kB",
+    "limit": "8.75 kB",
     "gzip": true
   },
   {
@@ -2661,6 +2663,18 @@
     "name": "Where a joke has been chunk (gzip, on demand)",
     "path": "dist/assets/NightsCard-*.js",
     "limit": "1.85 kB",
+    "gzip": true
+  },
+  {
+    "name": "A joke beside the page chunk (gzip, on demand)",
+    "path": "dist/assets/JokeBeside-*.js",
+    "limit": "1.15 kB",
+    "gzip": true
+  },
+  {
+    "name": "One part in two languages chunk (gzip, on demand)",
+    "path": "dist/assets/inTwoLanguages-*.js",
+    "limit": "470 B",
     "gzip": true
   },
   {

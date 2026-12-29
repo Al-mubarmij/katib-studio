@@ -51,6 +51,7 @@ export interface WentLine extends Pin {
 export type PinKey = `need:${string}` | `asked:${string}` | `line:${string}` | `went:${string}`
 export const isPinKey = (key: string): key is PinKey => /^(need|asked|line|went):/.test(key)
 export const isCallKey = (key: string): key is `calls:${string}` => key.startsWith('calls:')
+export const isAlsoKey = (key: string): key is `also:${string}` => key.startsWith('also:')
 export const isTakeKey = (key: string): key is `take:${string}` => key.startsWith('take:')
 export const isToldKey = (key: string): key is `tells:${string}` => key.startsWith('tells:')
 export const isLine = (pin: Pin): pin is KeptLine => typeof (pin as KeptLine).told === 'string'

@@ -57,7 +57,7 @@ import { type Project } from './project'
 import { type DocTakes } from './takes'
 import { type DocumentVersion } from './version'
 import { type Lineage } from './lineage'
-import { isCallKey, isPinKey, isTakeKey, isToldKey } from './pins'
+import { isAlsoKey, isCallKey, isPinKey, isTakeKey, isToldKey } from './pins'
 import { type FindingDismissal } from './findingDismissals'
 import { durableTextRangeIntegrity } from './textRange'
 import { readTextMarks } from './textMarks'
@@ -892,12 +892,13 @@ function parseSection(value: unknown, path: string): Section {
   if (value.offSheet === true) section.offSheet = true
   // What it keeps on its words (`pins.ts`): the ones that still need a source (VD-15) and the show's
   // questions (ADR 0238), the same way (`sourceNeedsOf`, `usesIn`), and its lines with their takes
-  // (ADR 0262, `linesIn`); the parts it calls back to, and the one it stands for in a set (`lineUp.ts`).
+  // (ADR 0262, `linesIn`); the parts it calls back to, the one that is it in another language
+  // (`inTwoLanguages.ts`), and the one it stands for in a set (`lineUp.ts`).
   if (typeof value.standsFor === 'string') section.standsFor = value.standsFor
   // How a part went one night, and the day it was published (`nights.ts`).
   if (value.outcome !== undefined) section.outcome = value.outcome as Section['outcome']
   if (typeof value.publishedOn === 'string') section.publishedOn = value.publishedOn
-  for (const [key, pin] of Object.entries(value)) if (isPinKey(key) || isTakeKey(key) || isCallKey(key) || isToldKey(key)) Object.assign(section, { [key]: pin })
+  for (const [key, pin] of Object.entries(value)) if (isPinKey(key) || isTakeKey(key) || isCallKey(key) || isAlsoKey(key) || isToldKey(key)) Object.assign(section, { [key]: pin })
   return section
 }
 

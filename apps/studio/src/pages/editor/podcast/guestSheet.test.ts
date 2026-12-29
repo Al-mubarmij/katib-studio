@@ -44,7 +44,7 @@ const OF_THE_SHOW = {
 } satisfies Record<keyof Project, Told>
 
 /** The parts' table is whole too, and the keys with a name of their own in them: all but these. */
-type Unsaid = Exclude<keyof Section, keyof typeof OF_A_PART | `need:${string}` | `asked:${string}` | `line:${string}` | `take:${string}` | `calls:${string}` | `tells:${string}` | `went:${string}`>
+type Unsaid = Exclude<keyof Section, keyof typeof OF_A_PART | `need:${string}` | `asked:${string}` | `line:${string}` | `take:${string}` | `calls:${string}` | `also:${string}` | `tells:${string}` | `went:${string}`>
 const everyPartFieldIsNamed: [Unsaid] extends [never] ? true : Unsaid = true
 
 const words = (table: Record<string, Told>, of: string) => Object.fromEntries(Object.entries(table).flatMap(([field, told]) => (told === NEVER ? [[field, `secret-${of}-${field}`]] : [])))
