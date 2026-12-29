@@ -258,7 +258,7 @@ for (const size of PHONE_SIZES) {
       await page.getByRole('button', { name: 'Add', exact: true }).tap()
       const add = page.getByRole('menu', { name: 'Add' })
       await expect(add).toBeVisible()
-      await expect(add.getByRole('menuitem')).toHaveText([/^Add a Short$/, /^Add a Count$/, /^Add document from "Script"/, /^Add a material/])
+      await expect(add.getByRole('menuitem')).toHaveText([/^New folder…$/, /^Add a Short$/, /^Add a Count$/, /^Add document from "Script"/, /^Add a material/])
       await expectRows(add.getByRole('menuitem'))
       await add.getByRole('menuitem', { name: 'Add a Short' }).tap()
       await expect(page.locator('.ProseMirror').first()).toBeVisible()
