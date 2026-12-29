@@ -33,7 +33,7 @@ for (const [width, height] of [[375, 812], [320, 568]] as const)
 
         await writeFromIt(page, language).tap()
         const sheet = page.getByRole('dialog', { name: 'Write from it' })
-        await expect(sheet.getByRole('radio')).toHaveCount(3)
+        await expect(sheet.getByRole('radio')).toHaveCount(4)
         await page.waitForTimeout(500)
         await expectRows(sheet.locator('.phone-item'))
         await expectNoSidewaysScroll(page, 'the sheet')

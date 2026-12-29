@@ -4229,9 +4229,9 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     () =>
       activeDocument
         ? {
-            // A shared project always has the row, so it stands from the first and moves none of the others
-            // down under a press as Catch up arrives.
-            catchUp: waiting ?? (liveRole === null ? null : NOTHING_WAITS),
+            // Every member of a shared project has the row, so it stands from the first and moves none of
+            // the others down under a press as Catch up arrives. A visitor with no account never has it.
+            catchUp: waiting ?? (liveRole === null || liveWithoutAccount ? null : NOTHING_WAITS),
             facts: factNames,
             activeFactId: openFact,
             projectType: activeProjectType,
@@ -4283,6 +4283,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
       documentCuts,
       historyVersions.length,
       liveRole,
+      liveWithoutAccount,
       chosenView,
       visibleListed,
       documentDeliverableNodes,

@@ -40,7 +40,7 @@ for (const language of LANGUAGES) {
     await page.getByRole('textbox', { name: s.write }).fill(s.sentence)
     await writeFromIt(page, language).click()
     const window = window_(page)
-    await expect(window.getByRole('radio')).toHaveCount(3)
+    await expect(window.getByRole('radio')).toHaveCount(4)
     await expect(window.getByRole('radio', { name: 'YouTube video' })).toBeChecked()
     await expect(window.getByRole('combobox', { name: 'Language' })).toHaveValue(language)
     await expect(window.getByRole('button', { name: 'Add to a project…' })).toBeDisabled()
