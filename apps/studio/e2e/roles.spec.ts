@@ -48,7 +48,11 @@ async function desk(browser: Browser, server: ShareStandIn, person: StandInPerso
 async function openProject(page: Page, id: string, words: string): Promise<void> {
   await page.goto(`/?project=${id}`)
   // A walk opens it many times over many minutes, and how long that takes is not what is asked here.
-  await expect(page.locator('.ProseMirror').first()).toContainText(words, { timeout: 20_000 })
+  const writing = page.locator('.ProseMirror').first()
+  await expect(writing).toContainText(/\S/, { timeout: 20_000 })
+  // It opens on the page last open in this browser, and a place before this one may have led to another.
+  if (!(await writing.innerText()).includes(words)) await page.getByRole('tree', { name: 'Project' }).getByRole('treeitem', { level: 2 }).first().click()
+  await expect(writing).toContainText(words, { timeout: 20_000 })
   await expect(page.locator('.ed-dock--right [role="tabpanel"]')).toBeVisible()
   await page.waitForTimeout(300)
 }
