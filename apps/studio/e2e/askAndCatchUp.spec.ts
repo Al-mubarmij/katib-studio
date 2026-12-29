@@ -33,6 +33,34 @@ async function begin(page: Page, words: string, text: string): Promise<Locator> 
 const post = (page: Page) => page.getByRole('button', { name: 'Comment', exact: true }).click()
 const cardOf = (page: Page, text: string) => page.locator('.ed-comment').filter({ hasText: text }).first()
 
+test('the list of a shared project stands still as Catch up arrives', async ({ browser, baseURL }) => {
+  const all = await sharedCase(baseURL, 'en')
+  const first = await comeIn(browser, all, all.reem, 'en')
+  await expect(catchUpRow(first)).toBeVisible({ timeout: 30_000 })
+  // In another tab Catch up's own part is held back, as a slow connection holds it. (A reload is not: WebKit
+  // sends its requests past the route.)
+  const reem = await first.context().newPage()
+  let arrive = () => {}
+  const held = new Promise<void>((done) => (arrive = done))
+  await reem.route(/\/assets\/answerParts-[^/]*\.js/, async (route) => {
+    await held
+    await route.continue()
+  })
+  await reem.goto(first.url())
+  const last = tree(reem).getByRole('treeitem').last()
+  await expect(last).toBeVisible({ timeout: 30_000 })
+  await expect(tree(reem).getByRole('treeitem').first()).toHaveText('Catch up')
+  const stood = await last.boundingBox()
+  // Pressed before it is here, it opens as it comes.
+  await catchUpRow(reem).click()
+  await expect(reem.getByText('Opening…')).toBeVisible()
+  expect(await last.boundingBox()).toEqual(stood)
+  arrive()
+  await expect(reem.getByText('Opening…')).toHaveCount(0)
+  await expect(catchUpRow(reem)).toHaveAttribute('aria-current', 'page')
+  expect(await last.boundingBox()).toEqual(stood)
+})
+
 for (const language of LANGUAGES) {
   const w = CASE[language]
 

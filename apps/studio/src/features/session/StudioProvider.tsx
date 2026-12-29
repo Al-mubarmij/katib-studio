@@ -3363,8 +3363,12 @@ export function StudioProvider({
     [resetHistory, settleTakes, reportHeldBeatIntegrity, listVersions, readBackup, readTakes, live, pages, leavePage, markDirty],
   )
 
+  /** Counts what was asked for: of two pages opened one after the other, the last is the one that opens,
+   *  however long each takes to read. */
+  const askedRef = useRef(0)
   const openDocument = useCallback(
     async (id: string) => {
+      const asked = (askedRef.current += 1)
       // On the page already, with words that wait for Save: it is not read again over them.
       if (dirtyRef.current && activeDocRef.current?.id === id) return setView('editor')
       if (!protectVisibleWork('open another document')) return
@@ -3373,9 +3377,10 @@ export function StudioProvider({
       try {
         loaded = await repository.get(id)
       } catch {
-        setNotice(errorNotice('Sorry, that document could not be opened.'))
+        if (asked === askedRef.current) setNotice(errorNotice('Sorry, that document could not be opened.'))
         return
       }
+      if (asked !== askedRef.current) return
       if (!loaded) {
         // A click that does nothing is worse than bad news: say what happened, and
         // re-read the library so the card for the missing document goes away.
@@ -3387,10 +3392,10 @@ export function StudioProvider({
         const inProject = documentsInProjectOrder(projectIdOf(loaded))
         await typeDataOf(projectOf(loaded) ?? (await projectsRepo.list()).find(({ id: own }) => own === projectIdOf(loaded)), [loaded, ...inProject])
       } catch {
-        setNotice(partNotLoaded())
+        if (asked === askedRef.current) setNotice(partNotLoaded())
         return
       }
-      showDocument(loaded)
+      if (asked === askedRef.current) showDocument(loaded)
     },
     [repository, refreshLibrary, protectVisibleWork, saveOnTheWayOut, showDocument, documentsInProjectOrder, projectOf, projectsRepo, typeDataOf],
   )

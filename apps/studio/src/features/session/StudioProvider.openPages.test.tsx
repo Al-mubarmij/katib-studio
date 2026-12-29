@@ -19,7 +19,12 @@ class Documents implements DocumentRepository {
   /** The documents this store refuses to write. */
   refused = new Set<string>()
   list = (): Promise<DocumentSummary[]> => Promise.resolve([...this.docs.values()].map((doc) => ({ ...doc, wordCount: 0 })))
-  get = (id: string) => Promise.resolve(this.docs.get(id))
+  /** Pages this store is slow to read, and what lets each go. */
+  slow = new Map<string, Promise<void>>()
+  get = async (id: string) => {
+    await this.slow.get(id)
+    return this.docs.get(id)
+  }
   delete = (id: string) => Promise.resolve(void this.docs.delete(id))
   save = (doc: StudioDocument) => (this.refused.has(doc.id) ? Promise.reject(new Error('refused')) : Promise.resolve(void this.docs.set(doc.id, doc)))
 }
@@ -96,6 +101,25 @@ beforeEach(async () => {
 afterEach(() => {
   act(() => root.unmount())
   vi.unstubAllGlobals()
+})
+
+describe('two pages opened one after the other', () => {
+  it('ends on the last one asked for, however long the first takes to read', async () => {
+    let read = () => {}
+    documents.slow.set('p1', new Promise((done) => (read = done)))
+    await does(() => void studio.openDocument('p1'))
+    await open('p2')
+    expect(studio.activeDocument?.id).toBe('p2')
+    await does(() => read())
+    expect(studio.activeDocument?.id).toBe('p2')
+    // One that is gone by then says nothing: nobody is waiting for it.
+    documents.slow.set('p3', new Promise((done) => (read = done)))
+    await does(() => void studio.openDocument('p3'))
+    await open('p4')
+    documents.docs.delete('p3')
+    await does(() => read())
+    expect(studio).toMatchObject({ activeDocument: { id: 'p4' }, notice: null })
+  })
 })
 
 describe('a page left with words that wait for Save', () => {

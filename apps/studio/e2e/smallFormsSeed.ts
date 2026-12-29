@@ -85,8 +85,10 @@ export async function writeSmall(page: Page, language: Language, metadata: Recor
 const row = (page: Page, title: string) => page.getByRole('treeitem').filter({ has: page.locator('.pt-label').getByText(title, { exact: true }) }).first()
 /** One of its pages, at a desk. A pane may have the Navigator's room, and its own button brings it back. */
 export async function openPage(page: Page, title: string): Promise<void> {
-  if (!(await row(page, title).isVisible())) await page.getByRole('button', { name: 'Navigator', exact: true }).click()
-  await row(page, title).click()
+  await expect(async () => {
+    if (!(await row(page, title).isVisible())) await page.getByRole('button', { name: 'Navigator', exact: true }).click({ timeout: 2000 })
+    await row(page, title).click({ timeout: 2000 })
+  }).toPass({ timeout: 20_000 })
 }
 /** The open page's translations, under its Deliverables. */
 export async function openTranslations(page: Page): Promise<void> {

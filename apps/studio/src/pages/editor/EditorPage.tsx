@@ -227,6 +227,7 @@ import {
   type TypeViewId,
   type TreeRow,
 } from './projectTreeModel'
+import { ROW as CATCH_UP_ROW } from './catchUp/catchUpRow'
 import { spyTopmost, spyUpdate } from './scrollSpy'
 import {
   BESIDE_DEFAULT,
@@ -525,6 +526,9 @@ const STANDING_KEY = 'katib.editor.standingPane'
 // One saved workspace layout (the After Effects / Premiere "Workspaces" idea), stored
 // as JSON so a single key holds the whole panel arrangement.
 const SAVED_LAYOUT_KEY = 'katib.editor.savedLayout'
+
+/** Catch up's row until Catch up itself is here to say what waits. */
+const NOTHING_WAITS: CatchUpInTree = { row: CATCH_UP_ROW, pages: new Set() }
 
 const clamp = (n: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, n))
 
@@ -4196,7 +4200,9 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     () =>
       activeDocument
         ? {
-            catchUp: waiting,
+            // A shared project always has the row, so it stands from the first and moves none of the others
+            // down under a press as Catch up arrives.
+            catchUp: waiting ?? (liveRole === null ? null : NOTHING_WAITS),
             projectType: activeProjectType,
             documents: projectDocuments,
             unsaved,
