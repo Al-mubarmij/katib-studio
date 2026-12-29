@@ -216,8 +216,14 @@ for (const language of LANGUAGES) {
       const [xml, told] = [await word('told'), await folder('told')]
       expect([...xml.matchAll(/<w:lang w:bidi="([^"]+)"/g)].map(([, tag]) => tag)).toEqual(['ar-EG'])
       const of = (files: Map<string, string>, ending: string) => [...files].filter(([name]) => name.endsWith(ending)).map(([, text]) => text).join('\n')
-      expect(of(told, '.html')).toMatch(new RegExp(`lang="arz"[^>]*>${EGYPTIAN.slice(0, 10)}`))
-      expect(of(told, '.html').match(/lang="arz"/g)).toHaveLength(1)
+      // The page's own file and the project's pages.html, each with the words once.
+      const said = [...told].filter(([name, text]) => name.endsWith('.html') && text.includes(EGYPTIAN.slice(0, 10)))
+      expect(said.length).toBeGreaterThan(1)
+      for (const [name, text] of said) {
+        expect(text, name).toMatch(new RegExp(`lang="arz"[^>]*>${EGYPTIAN.slice(0, 10)}`))
+        expect(text.match(/lang="arz"/g), name).toHaveLength(1)
+      }
+      expect(of(told, '.html').match(/lang="arz"/g)).toHaveLength(said.length)
       expect(of(told, '.ttml')).toContain('daptm:langSrc="arz"')
       await back()
       await choose(page, 'File', 'Language', 'Arabic (Egyptian)')
