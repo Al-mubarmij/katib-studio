@@ -363,6 +363,8 @@ const WITHHELD_BY_SURFACE: Record<string, readonly string[]> = {
   'format.tiktok-video': [],
   'format.snapchat-spotlight': [],
   'format.snapchat-stories': [],
+  // A phone message is written too (ADR 0259 point 11).
+  'format.phone-message': [],
 }
 
 /**

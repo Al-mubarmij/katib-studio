@@ -4,6 +4,7 @@ import { withQuestion } from '../catchUp'
 import type { StudioDocument } from '../document'
 import { projectLexiconOf, withProjectLexicon, type LexiconEntry } from '../lexicon'
 import { mergeLexiconEntries, splitLexiconSpelling } from '../lexiconMerge'
+import { fieldWordsOf, senderOf, withFieldWords, withSender } from '../mergeFields'
 import { dayNotesOf, withDayNote } from '../posts'
 import type { Project } from '../project'
 import { RecordsStore, type RecordOp } from './records'
@@ -306,6 +307,20 @@ describe('writing the studio\'s changes as record changes', () => {
     apply(projectChanges(view, { ...theirs, title: 'Renamed' }, newKey, theirs))
     expect(dayNotesOf(readProject(view))).toEqual({ '2027-03-12': 'Left open', '2027-03-07': 'Lawyer reads' })
     expect(readProject(view)!.metadata?.projectTypeId).toEqual(start.project.metadata?.projectTypeId)
+  })
+
+  it('keeps what stands for a field, and who it is from, each by itself (ADR 0259)', () => {
+    const start = content()
+    const named = withSender(withFieldWords(start.project, '{name}', 'missing', 'there'), 'email', 'Rawa')
+    const { view, apply } = server({ ...start, project: named })
+    expect(readProject(view)!.metadata).toEqual(named.metadata)
+    // One writes the example of the other field, the other the name the messages are from.
+    const mine = projectChanges(view, withFieldWords(named, '{الاسم}', 'example', 'ريم'), newKey, named)
+    apply(projectChanges(view, withSender(named, 'sms', 'روا'), newKey, named))
+    apply(mine)
+    const read = readProject(view)
+    expect([fieldWordsOf(read, '{name}'), fieldWordsOf(read, '{الاسم}')]).toEqual([{ missing: 'there' }, { example: 'ريم' }])
+    expect([senderOf(read, 'email'), senderOf(read, 'sms')]).toEqual(['Rawa', 'روا'])
   })
 
   it('keeps an answer to an example, so two people counting one pile both keep theirs (ADR 0261)', () => {

@@ -132,7 +132,10 @@ import {
   type Packaging,
   type StudioDocument,
   type Translation,
+  type Section,
+  isolateAuto,
 } from '@katib/core'
+import { roomOf, roomSentence } from '@katib/core/room'
 import {
   formatFor,
   NO_CAPTION_NORMS,
@@ -893,7 +896,7 @@ function TranslationSectionRows({
   onOpenAnchoredRecords,
   onSetSection,
 }: {
-  section: { id: string; title: string; body: string }
+  section: Pick<Section, 'id' | 'title' | 'body' | 'room'>
   translation: Translation
   marksByParagraph: readonly (readonly SourceMarkRef[])[]
   /** This section's do-not-translate phrases per paragraph (LEX-037), same split order. */
@@ -928,7 +931,9 @@ function TranslationSectionRows({
   }
 
   const sourceChunks = splitBody(section.body)
-  const storedChunks = translationRows(translation.sections[section.id] ?? '')
+  const written = translation.sections[section.id] ?? ''
+  const room = roomOf(section)
+  const storedChunks = translationRows(written)
   const rowCount = Math.max(sourceChunks.length, storedChunks.length)
 
   return (
@@ -1016,6 +1021,14 @@ function TranslationSectionRows({
           </Fragment>
         )
       })}
+      {room === null ? null : (
+        <>
+          <div className="dl-tr-cell">
+            <p className="w-meta dl-tr-source dl-tr-room">{roomSentence(section.body, room, isolateAuto)}</p>
+          </div>
+          <div className="dl-tr-cell">{written.trim() ? <p className="w-meta dl-tr-source dl-tr-room">{roomSentence(written, room, isolateAuto)}</p> : null}</div>
+        </>
+      )}
     </>
   )
 }

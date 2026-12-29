@@ -75,6 +75,7 @@ export const DOCUMENT_FIELD_HOMES = {
   makes: 'record',
   pinned: 'record',
   creator: 'record',
+  goesTo: 'record',
   place: 'record',
   toldFrom: 'record',
   picture: 'record',
@@ -257,23 +258,32 @@ export function commentFromRecord(properties: Readonly<Record<string, unknown>>)
 }
 
 /**
- * What a project says of its days (`posts.ts`, `metadata.dayNotes`) is a property to a day in its
- * record, as a comment's replies are: two people writing on two days at once both keep theirs.
+ * What a project says a line at a time is a property to a line in its record, as a comment's replies
+ * are, so two people who write two of them at once both keep theirs: its days (`posts.ts`,
+ * `metadata.dayNotes`), what stands for a field a mailer fills in, and who its emails and its messages
+ * come from (`mergeFields.ts`).
  */
-export const DAY_NOTE_PREFIX = 'dayNote:'
+const LINE_BY_LINE = [['dayNotes', 'dayNote:'], ['mergeFields', 'field:'], ['senders', 'sender:']] as const
 
 /** A project's record fields as its record holds them. */
 export function projectToRecord({ metadata, ...fields }: Readonly<Record<string, unknown>>): Record<string, unknown> {
-  const { dayNotes, ...rest } = (metadata ?? {}) as Record<string, object | undefined>
+  const rest = { ...(metadata as Record<string, object | undefined>) }
   const out: Record<string, unknown> = { ...fields, metadata: metadata && rest }
-  for (const [day, note] of Object.entries(dayNotes ?? {})) out[DAY_NOTE_PREFIX + day] = note
+  for (const [key, prefix] of LINE_BY_LINE) {
+    for (const [line, said] of Object.entries(rest[key] ?? {})) out[prefix + line] = said
+    delete rest[key]
+  }
   return out
 }
 
-/** The metadata of a project's record read back, its days' notes gathered into it. */
+/** The metadata of a project's record read back, each of those gathered into it. */
 export function metadataFromRecord(record: Readonly<Record<string, unknown>>): unknown {
-  const days = Object.keys(record).filter((key) => key.startsWith(DAY_NOTE_PREFIX))
-  return days[0] ? { ...(record.metadata as object), dayNotes: Object.fromEntries(days.map((key) => [key.slice(DAY_NOTE_PREFIX.length), record[key]])) } : record.metadata
+  let metadata = record.metadata
+  for (const [key, prefix] of LINE_BY_LINE) {
+    const lines = Object.keys(record).filter((name) => name.startsWith(prefix))
+    if (lines[0]) metadata = { ...(metadata as object), [key]: Object.fromEntries(lines.map((name) => [name.slice(prefix.length), record[name]])) }
+  }
+  return metadata
 }
 
 /** What an answer keeps as it was given, whoever asks (ADR 0259 point 3): another answer is

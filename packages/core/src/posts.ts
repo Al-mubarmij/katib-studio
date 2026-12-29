@@ -128,11 +128,12 @@ export function dayWordsIn(language: string | null | undefined, project: Carrier
 
 /* ---- a post ------------------------------------------------------------------------------ */
 
-type Post = Pick<StudioDocument, 'day' | 'hour' | 'makes' | 'pinned' | 'creator' | 'episodeStage'>
+type Post = Pick<StudioDocument, 'day' | 'hour' | 'makes' | 'pinned' | 'creator' | 'episodeStage' | 'goesTo'>
 
 export const dayOf = ({ day }: Post): Day | null => (isDay(day) ? day : null)
 export const hourOf = ({ hour }: Post): string | null => (typeof hour === 'string' && HOUR.test(hour) ? hour : null)
 export const makesOf = ({ makes }: Post): string => (typeof makes === 'string' ? makes : '')
+export const goesToOf = ({ goesTo }: Post): string => (typeof goesTo === 'string' ? goesTo : '')
 export const isPinned = ({ pinned }: Post): boolean => pinned === true
 export const creatorOf = ({ creator }: Post): string | null => (typeof creator === 'string' && creator !== '' ? creator : null)
 
@@ -146,6 +147,7 @@ function withField<K extends keyof Post>(doc: StudioDocument, field: K, value: S
 export const setDay = (doc: StudioDocument, day: Day | null): StudioDocument => withField(doc, 'day', isDay(day) ? day : null)
 export const setHour = (doc: StudioDocument, hour: string | null): StudioDocument => withField(doc, 'hour', hour !== null && HOUR.test(hour) ? hour : null)
 export const setMakes = (doc: StudioDocument, makes: string): StudioDocument => withField(doc, 'makes', makes.trim() ? makes : null)
+export const setGoesTo = (doc: StudioDocument, goesTo: string): StudioDocument => withField(doc, 'goesTo', goesTo.trim() ? goesTo : null)
 export const setPinned = (doc: StudioDocument, pinned: boolean): StudioDocument => withField(doc, 'pinned', pinned || null)
 export const setCreator = (doc: StudioDocument, creator: string | null): StudioDocument => withField(doc, 'creator', creator || null)
 

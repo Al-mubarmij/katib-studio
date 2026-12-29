@@ -74,7 +74,7 @@ function sheetOf(post: StudioDocument, project: Pick<Project, 'title' | 'metadat
     project: project?.title.trim() ?? '',
     title: post.title.trim(),
     about: [
-      ...(place ? [`${place.platform.label} ${place.kind.toLowerCase()}`] : []),
+      place ? `${place.platform.label} ${place.kind.toLowerCase()}` : (formatFor(post.formatId)?.label ?? ''),
       ...(counted ? [words.counts([{ count: slides.length, shown: shown(slides.length), language: names.of(own)! }, ...into.map(({ name, count }) => ({ count, shown: shown(count), language: name }))])] : []),
       ...(day ? [`${words.goesOut} ${[days.day(day), ...(hour ? [days.hour(hour)] : [])].join(words.comma)}`] : []),
       ...(counted && slides.length > 1 && (own === 'ar' || into.some(({ dir }) => dir === 'rtl')) ? [words.fromTheRight] : []),

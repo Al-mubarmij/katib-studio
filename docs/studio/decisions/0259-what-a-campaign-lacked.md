@@ -47,7 +47,35 @@ Two people tried seventy jobs of one real campaign in the studio. Two could be d
 9. **What goes out is one folder,** and the second time it says what changed since the first.
 10. **Somebody may be invited to some pages, until a day.** The server holds back the rest; hiding it on the screen is not enough.
 
-The design's part e says what is not built, and why.
+11. **What is sent is seen as its reader meets it.** A phone message, an email in its inbox, the words on an ad's picture, and a string in the room it has (C9-10).
+   - **A page says that it is sent** by data: `Format.sentAs` is `email` on the Newsletter and `sms` on the Campaign's Phone message, and `Format.givesRoom` is on the Line sheet and the Strings sheet. The studio names no type for any of it.
+   - **A message is counted as a network charges it** (`core/phoneMessage.ts`; `research/how-a-phone-message-is-charged.md`): 160 characters, or 153 to a part, while every letter is in the phones' own alphabet; 70, or 67 to a part, from the first that is not. Ten signs count two, an emoji two, a flag four, a haraka and a line break one. A link is as long as it is typed. Nothing is added: the words for stopping are hers to type.
+   - **A field in it** counts as its example. With none it is left out and named in the line: "48 of 70, and {name} · 1 message".
+   - **An English message made a 70 one** by a curly quote, a long dash or another such sign says which sign, and *Use plain letters* puts the plain one there. Nothing is replaced by itself, and it is not offered where a letter has no plain one.
+   - **The count stands under each wording**, on the page. Past the room the words of the second message are marked, there and on the phone. The phone stands beside the page and shows one bubble to a wording, as phones join the parts.
+   - **What stands for a field is the project's:** an example, for looking only, and what a reader with nothing in the field gets. Six emails have it once. The email keeps its {field}, also in the folder, since the mail program fills it.
+   - **An inbox** is a phone's row and a computer's, with a name and without. What it shows is cut by the browser at the width it is drawn at; the computer's width is the studio's own number, since Gmail publishes none.
+   - **Day, hour and who gets it** are facts of an email and of a message. The Sequence shows them where they are given, and the days between where they are not. Neither is on the Calendar, which holds posts (Open to the owner, 1).
+   - **Room** is one number on a string, held against its words in every language. A page speaks only of a string that is over.
+   - **Two versions of one idea** are compared by *Compare with another page*, in View: the next page of the same kind beside the open one, part by part, with the words marked that the open one does not have. Every kind of page of a Campaign has it.
+
+The design's part e says what is not built, and why. Of C9-10 it is the path of a refused card, read in order: no part of the studio reads strings as a path yet.
+
+### What each does with the small forms (C9-10)
+
+| Where | A phone message | An email's day, hour, who gets it; what stands for a field | Words on an ad's picture | A string's room |
+|---|---|---|---|---|
+| Duplicate, Add a copy | whole | who gets it goes along; the day and the hour do not, as with a post; the fields are the project's | a part like another | goes along |
+| `.ktb` | carried, format 1; a studio from before this opens its words as a Video script, as it opens every kind it does not know | carried; an older studio lets go of who gets it and of what stands for a field, and keeps the rest | carried | carried; an older studio lets go of it |
+| A version, and restoring one | its words come back | the facts come back with the page; the fields are the project's and stay as they are now | its words come back | comes back with the string |
+| A shared project | words merge letter by letter; each fact is one property, and the last to reach the server stands | the same; each field's example, each field's other word and each sender is a property of its own | letter by letter | one property to a string |
+| Hand off | the copy deck, the words as they are; named before the folder is made while it is empty | the deck, with {fields} whole | the deck, and the designer's sheet for an ad | two columns in the strings' CSV, once a string has room: the room, and by how much each language is over. The JSON holds words alone. Named before the folder is made |
+| Find in project | found | the words, not the facts | found | the words, not the number |
+| Calendar | not on it | not on it | — | — |
+| Send a page, and an approval | the words; the count is in the studio only | the words, with {fields} as typed | the words, under their part | the words |
+| A phone, and a tablet held upright | the count under the words; the phone is Preview; the facts are in Properties | Preview; Properties | Preview; Compare opens over the page | Properties, under the string, and under Translations |
+| A tablet on its side | as at the desk | as at the desk | as at the desk | as at the desk |
+| Who may only comment or read | sees all of it, and compares; changes none | the same | the same | the same |
 
 ## Units
 

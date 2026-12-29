@@ -14,6 +14,7 @@ const FeedPane = lazy(() => import('./FeedPane').then((m) => ({ default: m.FeedP
 const PROFILE = 'profile'
 const ProfilePane = lazy(() => import('./ProfilePane').then((m) => ({ default: m.ProfilePane })))
 const BioRows = lazy(() => import('./BioFacts').then((m) => ({ default: m.BioRows })))
+const RoomRows = lazy(() => import('../rooms/RoomRows').then((m) => ({ default: m.RoomRows })))
 const PinnedCard = lazy(() => import('./BioFacts').then((m) => ({ default: m.PinnedCard })))
 const CreatorPosts = lazy(() => import('./BioFacts').then((m) => ({ default: m.CreatorPosts })))
 const PostPictureRow = lazy(() => import('./PostPictureRow').then((m) => ({ default: m.PartPicture })))
@@ -98,6 +99,14 @@ export const CreatorRow = (props: TypeRowProps) =>
   isCreatorPage({ formatId: props.format.id }) ? (
     <Suspense fallback={null}>
       <CreatorPosts {...props} />
+    </Suspense>
+  ) : null
+
+/** On a string: the room it has. */
+export const RoomRow = ({ section, ...props }: TypeRowProps) =>
+  section && props.format.givesRoom ? (
+    <Suspense fallback={null}>
+      <RoomRows {...props} section={section} />
     </Suspense>
   ) : null
 

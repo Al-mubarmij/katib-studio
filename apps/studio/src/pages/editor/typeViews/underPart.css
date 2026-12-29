@@ -1,0 +1,23 @@
+/* A line under a part of the page, about its words (`underPart.ts`). It says the thing in words; the
+   colour only repeats it (WCAG 1.4.1). */
+.tv-under {
+  margin: calc(-1 * var(--w-space-1)) 0 0;
+  /* As wide as the lines above it: a measure in `ch` is counted in the letters it is written in. */
+  max-inline-size: var(--ed-measure, var(--w-reading-measure));
+  font-family: var(--w-font-reading);
+  font-size: var(--w-reading-size);
+  line-height: 1.25;
+  color: var(--w-ink-secondary);
+  text-align: left;
+  user-select: none;
+}
+.tv-under > bdi {
+  font-family: var(--w-font-ui);
+  font-size: var(--w-text-meta);
+}
+.tv-under[data-side='rtl'] {
+  text-align: right;
+}
+.tv-under.is-over {
+  color: var(--w-status-warn);
+}

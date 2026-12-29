@@ -7,7 +7,7 @@ import {
 } from '@katib/packs'
 import { CAMPAIGN_FRAMES, POST_FORMAT_IDS } from '@katib/packs/posts'
 
-const AD_FRAMES = CAMPAIGN_FRAMES.filter(({ kind }) => kind !== 'post')
+const AD_FRAMES = CAMPAIGN_FRAMES.filter(({ kind }) => kind !== 'post' && kind !== 'phone')
 
 /**
  * THE TWO AD FRAMES, AS DATA (ADR 0233).
@@ -45,7 +45,9 @@ describe('the ad Formats declare their frame, and only they and the posts do (AD
     for (const format of listFormats()) {
       if (ads.has(format.id)) continue
       const frame = previewFrameFor(format)
-      if (POST_FORMAT_IDS.includes(format.id)) expect(frame?.kind ?? 'post', format.id).toBe('post')
+      // An email's inbox and a message's phone (ADR 0259 point 11) are drawn by what the Format is sent as.
+      if (format.sentAs) expect(frame?.kind, format.id).toBe(format.sentAs === 'email' ? 'inbox' : 'phone')
+      else if (POST_FORMAT_IDS.includes(format.id)) expect(frame?.kind ?? 'post', format.id).toBe('post')
       else expect(frame, `${format.id} reached a card`).toBeNull()
     }
     // And nothing at all for a document with no Format open.

@@ -1513,11 +1513,11 @@ describe("a material's kept file survives a .ktb round-trip (ADR 0244 §1)", () 
 
 describe("a post's place in its month survives a .ktb round-trip (ADR 0258)", () => {
   it('carries its day, hour, stage, maker, pin and creator, its Arabic words, and what the project says of its days', () => {
-    const place = { day: '2027-03-14', hour: '20:00', episodeStage: 'approved', makes: 'عمر', pinned: true as const, creator: 'dana-page', picture: 'cover-1', publishedAt: '2027-03-14T18:00:00.000Z' }
+    const place = { day: '2027-03-14', hour: '20:00', episodeStage: 'approved', makes: 'عمر', pinned: true as const, creator: 'dana-page', picture: 'cover-1', goesTo: 'قائمة الرياض', publishedAt: '2027-03-14T18:00:00.000Z' }
     const bundle = makeBundle()
     bundle.documents[0] = { ...bundle.documents[0]!, ...place }
     bundle.versions = { [bundle.documents[0].id]: [makeVersion(bundle.documents[0], NOW, 'first save')] }
-    const days = { dayNotes: { '2027-03-14': 'نفتح اليوم' }, weekStarts: 6, timeZone: 'Asia/Riyadh' }
+    const days = { dayNotes: { '2027-03-14': 'نفتح اليوم' }, weekStarts: 6, timeZone: 'Asia/Riyadh', mergeFields: { '{الاسم}': { example: 'ريم', missing: 'بك' } }, senders: { sms: 'روا' } }
     bundle.project = { ...bundle.project, metadata: { ...bundle.project.metadata, ...days } }
     const read = parseKtb(serializeKtb(bundle))
     expect(read.documents[0]).toMatchObject(place)
@@ -1558,7 +1558,7 @@ describe('a project file carries every field there is', () => {
     id: 's1', role: 'section', title: 'Hero', body,
     threads: ['price'], reel: true, intention: 'Sell the box', obstacle: 'The price', handoffNote: 'Over the picture. WAITS for the lawyer.', stage: 'aware',
     marks: [{ kind: 'bold', start: 0, end: 7 }], paragraphDirections: [{ start: 0, end: body.length, dir: 'rtl' }],
-    read: { seconds: 4, words: 4, on: '2026-12-26', mark: 1 }, spoken: 'free', plannedSeconds: 30, mustSay: 'ships across Jordan', soundCue: 'Theme', cutRank: 2, offSheet: true,
+    read: { seconds: 4, words: 4, on: '2026-12-26', mark: 1 }, spoken: 'free', plannedSeconds: 30, mustSay: 'ships across Jordan', soundCue: 'Theme', cutRank: 2, offSheet: true, room: 18,
     meaning: 'We roast after you order.', speaker: 'هالة', from: '2027-03-14', picture: 'm1', standsFor: 's9', 'calls:s8': true, 'also:s7': true,
     outcome: 'laugh', publishedOn: '2026-11-02', 'tells:l1': { take: 't2', words: 'Good.' }, 'went:w1': { id: 'w1', start: 0, end: 2, quote: body.slice(0, 2), prefix: '', suffix: body.slice(2, 34), state: 'attached', to: 'take', part: 's8' },
   }

@@ -1,0 +1,30 @@
+/* Another page of the same kind beside the open one (ADR 0259 point 11). */
+.cmp-part + .cmp-part {
+  margin-block-start: var(--w-space-4);
+}
+.cmp-part__name {
+  margin: 0 0 var(--w-space-1);
+}
+.cmp-part__words {
+  display: block;
+  inline-size: 100%;
+  min-block-size: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: start;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+/* As a section's changed words are marked against what was approved (`answers/answers.css`). */
+.cmp-other {
+  background: color-mix(in srgb, var(--w-accent-nile) 20%, transparent);
+  box-shadow: inset 0 -1px 0 var(--w-accent-nile);
+  color: inherit;
+}
+@media (pointer: coarse) {
+  .cmp-part__words {
+    min-block-size: var(--w-touch-target);
+  }
+}

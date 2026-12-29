@@ -3,8 +3,10 @@ import { Suspense, lazy } from 'react'
 import { type SequenceRow } from '@katib/core'
 import { type SequenceProfile } from '@katib/packs'
 import { Bidi, autoDir } from '@katib/ui'
+import { Facts } from '@/shared/phone/rows'
 import { useCompactShell } from '@/shared/useCompactShell'
 import type { PhoneSequenceSeam } from './PhoneSequence'
+import { useWhen } from './when'
 
 const PhoneSequence = lazy(() => import('./PhoneSequence').then((m) => ({ default: m.PhoneSequence })))
 
@@ -12,8 +14,8 @@ const PhoneSequence = lazy(() => import('./PhoneSequence').then((m) => ({ defaul
  * The SEQUENCE node's view (ADR 0205) — the order a job's emails are meant to be read
  * in, the writer's spacing between them, and why each one is there.
  *
- * It plans; it does not send. There is no date here, no time, no time zone, no
- * recipient and no button that puts anything in anyone's inbox. The studio's place is
+ * It plans; it does not send. An email's own day, hour and readers are shown where it has them
+ * (ADR 0259 point 11) and set on the email; there is no time zone and no button that puts anything in anyone's inbox. The studio's place is
  * BEFORE the work goes out (CLAUDE.md's de-personalization rule (b)), and the spacing a
  * writer sets is part of what they hand over.
  *
@@ -75,6 +77,7 @@ export function SequenceView(props: SequenceViewProps) {
 
 function DeskSequenceView({ profile, rows, onOpen, onSetGap, onSetReason }: SequenceViewProps) {
   const edits = useWrites()
+  const whenOf = useWhen()
   return (
     <div className="sq-view">
       <header className="sq-head">
@@ -97,8 +100,10 @@ function DeskSequenceView({ profile, rows, onOpen, onSetGap, onSetReason }: Sequ
                 <button type="button" className="sq-step__open" onClick={() => onOpen(row.id)}>
                   <Bidi className="w-row-title sq-step__title">{row.title}</Bidi>
                 </button>
-                {row.dayOffset === undefined ? null : (
-                  <p className="w-meta sq-step__day">Day {row.dayOffset}</p>
+                {whenOf(row).length === 0 ? null : (
+                  <p className="w-meta sq-step__day">
+                    <Facts facts={whenOf(row)} />
+                  </p>
                 )}
 
                 <div className="sq-step__fields">

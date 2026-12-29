@@ -61,6 +61,7 @@ describe('every structure a Format declares in a language of its own', () => {
       'format.microsoft-search-ad',
       'format.naming',
       'format.newsletter',
+      'format.phone-message',
       'format.podcast-conversation',
       'format.podcast-guest',
       'format.podcast-interview',

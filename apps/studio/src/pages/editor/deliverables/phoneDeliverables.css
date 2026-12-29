@@ -162,6 +162,9 @@
 .phone-tr__pair .phone-field {
   margin-inline: 0;
 }
+.phone-tr__room {
+  margin: 0 0 var(--w-space-2);
+}
 .phone-tr__source {
   margin: 0 0 var(--w-space-2);
   font-family: var(--w-font-reading);

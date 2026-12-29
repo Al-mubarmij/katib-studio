@@ -1,9 +1,10 @@
 import { Suspense, lazy } from 'react'
 import { firstStrongDirection, inShownNumerals, outgoingOf, type Format, type Project, type Section, type StudioDocument } from '@katib/core'
 import { type PreviewFrame } from '@katib/packs'
-import { Bidi, autoDir } from '@katib/ui'
+import { Bidi } from '@katib/ui'
 import './adCards.css'
 
+const SentPreview = lazy(() => import('./sent/SentPreview').then((m) => ({ default: m.SentPreview })))
 const PostFeed = lazy(() => import('./calendar/PostFeed').then((m) => ({ default: m.PostFeed })))
 
 /**
@@ -218,6 +219,7 @@ function FeedCard({
   const headline = written(document, 'headline')[0]
   const description = written(document, 'description')[0]
   const callToAction = written(document, 'call-to-action')[0]
+  const onPicture = written(document, 'on-picture')[0]
 
   return (
     <div className="ad-card ad-card--feed">
@@ -229,26 +231,32 @@ function FeedCard({
         </span>
       </div>
       {primary ? (
-        <p className="w-prose ad-card__primary" {...autoDir(lineOf(primary))}>
+        <p className="w-prose ad-card__primary" dir={lineDirection([primary])}>
           <Slot section={primary} onPick={onPick} className="ad-card__slot--clamped" />
         </p>
       ) : (
         <p className="w-empty ad-card__primary">No primary text yet</p>
       )}
-      {/* The image. The studio holds the words that go with a picture, never a picture. */}
-      <div className="ad-card__image" aria-hidden="true" />
+      {/* The image: an empty plate, with the words that are drawn on it. */}
+      {onPicture ? (
+        <div className="ad-card__image" dir={lineDirection([onPicture])}>
+          <Slot section={onPicture} onPick={onPick} />
+        </div>
+      ) : (
+        <div className="ad-card__image" aria-hidden="true" />
+      )}
       <div className="ad-card__link">
         <div className="ad-card__link-words">
           <Bar kind="domain" />
           {headline ? (
-            <p className="w-row-title ad-card__feed-headline" {...autoDir(lineOf(headline))}>
+            <p className="w-row-title ad-card__feed-headline" dir={lineDirection([headline])}>
               <Slot section={headline} onPick={onPick} />
             </p>
           ) : (
             <p className="w-empty ad-card__feed-headline">No headline yet</p>
           )}
           {description ? (
-            <p className="w-meta ad-card__feed-description" {...autoDir(lineOf(description))}>
+            <p className="w-meta ad-card__feed-description" dir={lineDirection([description])}>
               <Slot section={description} onPick={onPick} />
             </p>
           ) : (
@@ -273,6 +281,12 @@ export function AdCard({ document: typed, project, frame, onPick }: Omit<AdCardL
     return (
       <Suspense fallback={null}>
         <PostFeed document={typed} project={project} frame={{ ...frame, post: frame.post }} />
+      </Suspense>
+    )
+  if (frame.kind === 'inbox' || frame.kind === 'phone')
+    return (
+      <Suspense fallback={null}>
+        <SentPreview document={typed} project={project} frame={frame} onPick={onPick} />
       </Suspense>
     )
   const document = inShownNumerals(typed, outgoingOf(project).numerals)

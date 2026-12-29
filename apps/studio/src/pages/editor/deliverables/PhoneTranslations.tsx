@@ -33,7 +33,9 @@ import {
   translatorNotesOf,
   withRowsNamed,
   type Translation,
+  isolateAuto,
 } from '@katib/core'
+import { roomOf, roomSentence } from '@katib/core/room'
 import { formatFor, registerLabel } from '@katib/packs'
 import { Bidi, passageLang, translationDir } from '@katib/ui'
 import { splitBody } from '../canvas/sync'
@@ -239,7 +241,9 @@ function LanguagePage(props: LanguagePageProps) {
         const languageNote = translationNoteFor(translation, section.id)
         const languageNoteOpen = revealedLanguageNotes.has(section.id) || languageNote.trim() !== ''
         const sourceChunks = section.body.trim() ? splitBody(section.body) : []
-        const storedChunks = translationRows(translation.sections[section.id] ?? '')
+        const written = translation.sections[section.id] ?? ''
+        const room = roomOf(section)
+        const storedChunks = translationRows(written)
         const rowCount = Math.max(sourceChunks.length, storedChunks.length, 1)
         const setParagraph = (i: number, text: string) => onSetTranslationSection(translation.id, section.id, withTranslationRow(storedChunks, i, text), section.body)
         return (
@@ -314,6 +318,7 @@ function LanguagePage(props: LanguagePageProps) {
                 </div>
               )
             })}
+            {room !== null && written.trim() ? <p className="w-meta phone-tr__room">{roomSentence(written, room, isolateAuto)}</p> : null}
             {noteOpen ? (
               <div className="phone-fields">
                 <PhoneField

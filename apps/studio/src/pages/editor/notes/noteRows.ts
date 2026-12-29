@@ -49,11 +49,11 @@ export const noteCommands = (at: (studio: Studio) => number): NonNullable<TypePa
   const written = { enabled: () => turned(studio()), whyDisabled: () => NOTHING }
   const kinds = KINDS.flatMap((platform) => platform.kinds)
   return [
-    { ...on, ...written, id: 'type.document.copy', needs: 'view', label: () => copyLabel(outOf(studio()), at(studio())), run: () => void copy(studio()) },
+    { ...on, ...written, id: 'type.document.copy', needs: 'read', label: () => copyLabel(outOf(studio()), at(studio())), run: () => void copy(studio()) },
     {
       ...on,
       id: 'type.document.x',
-      needs: 'view',
+      needs: 'read',
       label: OPEN_IN_X,
       visible: () => on.visible() && forX(studio().activeFormat),
       enabled: () => whyNotX(studio()) === null,
@@ -89,10 +89,10 @@ export const noteCommands = (at: (studio: Studio) => number): NonNullable<TypePa
       run: () => void alsoFor(acts, id),
     })),
     { ...on, id: 'type.document.move', label: MOVE_TO, visible: () => acts.view === null && studio().activeDocument !== null, run: () => acts.showOver(MOVE) },
-    { ...on, ...written, id: 'type.lens.points', needs: 'view', label: POINTS, menu: ['View'], group: 'lenses', run: () => acts.showOver(POINTS) },
+    { ...on, ...written, id: 'type.lens.points', needs: 'read', label: POINTS, menu: ['View'], group: 'lenses', run: () => acts.showOver(POINTS) },
     {
       id: 'type.view.old',
-      needs: 'view',
+      needs: 'read',
       label: OPEN_OLD,
       menu: ['View'],
       group: 'lenses',

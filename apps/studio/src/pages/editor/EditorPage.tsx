@@ -1449,7 +1449,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   // A Format whose page is its own brings its parts too (`Format.ownPage`), whatever the project.
   const asNote = namedByFirstLine(activeFormat, activeProject)
   const drawnBy = activeFormat?.drawnBy ?? (asNote ? activeProjectType.draws : undefined)
-  const ownParts = useTypeParts(activeProjectType.partsId, activeFormat?.ownPage, drawnBy)
+  const ownParts = useTypeParts(activeProjectType.partsId, activeFormat?.ownPage, drawnBy, activeFormat?.sentAs)
   const [over, showOver] = useState<string | null>(null)
   const [joined, setJoined] = useState<readonly ((parts: TypeParts | null) => TypeParts)[]>([])
   const typeParts = useMemo(() => ownParts === undefined ? ownParts : joined.reduce<TypeParts | null>((parts, join) => join(parts), ownParts), [joined, ownParts])
@@ -2200,7 +2200,10 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   const standing = (!touchShell || (!isCompact && onItsSide) ? typeParts?.pane?.standing?.(activeFormat) : null) ?? null
   const [standingClosed, setStandingClosed] = useState(() => viewState.get(STANDING_KEY) === 'closed')
   useEffect(() => viewState.set(STANDING_KEY, standingClosed ? 'closed' : ''), [standingClosed, viewState])
-  const ownPane = chosenPane ?? (besideOpen || standingClosed || projectView !== null ? null : standing)
+  const standingWaits = typeParts?.pane?.waits?.(activeFormat) === true
+  // One chosen for a page that has it gives its place to what stands beside a page that has not.
+  const chosenHere = chosenPane !== null && (standing === null || typeParts?.pane?.has(chosenPane, activeFormat, studio)) ? chosenPane : null
+  const ownPane = chosenHere ?? (besideOpen || standingClosed || standingWaits || projectView !== null ? null : standing)
   const OwnPane = ownPane !== null && typeParts?.pane?.has(ownPane, activeFormat, studio) ? typeParts.pane.Pane : undefined
   const besideShowing = besideMaterial !== null || besideEmpty || OwnPane !== undefined
 
@@ -2269,10 +2272,10 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
    */
   const closeBeside = useCallback(() => {
     // A material closed gives the place back to what stands there.
-    if (ownPane !== null && ownPane === standing) setStandingClosed(true)
+    if (ownPane !== null && ownPane === standing && !standingWaits) setStandingClosed(true)
     setBesideOpen(false)
     setOwnPane(null)
-  }, [ownPane, standing])
+  }, [ownPane, standing, standingWaits])
   const materialsShowing = besideShowing && ownPane === null
   const toggleBesidePane = useCallback(() => {
     if (materialsShowing) {
@@ -2352,6 +2355,11 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   // Preview — the script played through as a video mockup (ADR 0074).
   const [previewChosen, setPreviewLens] = useState(false)
   const previewLens = previewChosen && standing === null
+  // Preview pressed before what it opens beside this page was here, or on the page before this one.
+  if (previewChosen && standing !== null && standingWaits) {
+    setPreviewLens(false)
+    setOwnPane(standing)
+  }
   // Side by side — the job's alternatives read against each other (ADR 0232).
   const [sideBySideLens, setSideBySideLens] = useState(false)
   // A lens of the type's own, by its id (`typeParts.ts`).
@@ -3255,7 +3263,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
         // On a phone it is a sheet, and one is up at a time.
         if (isCompactRef.current) setTouchSheet(null)
       }
-      if (id === standing) setStandingClosed(false)
+      if (id === standing && !standingWaits) setStandingClosed(false)
     },
     goToSection: locateSectionInDocument,
     goToView: showViewOf,
@@ -3289,7 +3297,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     studio: () => studioRef.current,
     parts: closedParts,
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `pickComment`, made further down, is the same for good
-  }), [moveSectionAndShow, projectView, ownLens, showOwnLens, ownPane, over, standing, locateSectionInDocument, revealInProperties, isCompact, revealSection, closedParts, showViewOf, showBeside])
+  }), [moveSectionAndShow, projectView, ownLens, showOwnLens, ownPane, over, standing, standingWaits, locateSectionInDocument, revealInProperties, isCompact, revealSection, closedParts, showViewOf, showBeside])
   const type = useMemo(() => (typeParts ? { parts: typeParts, acts: typeActs } : null), [typeParts, typeActs])
   const previewing = standing === null ? previewLens : projectView === null && ownPane === standing
   const pressPreview = useCallback(
@@ -3305,7 +3313,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   const OwnView = showsTypeView ? typeParts?.views?.[projectView]?.View : undefined
   // The type's parts could not be fetched: said as any part that was not is, with the writing
   // (on a phone the project's screen) in the place of a view of theirs.
-  const typePartsLost = ownParts === null && (activeProjectType.partsId ?? activeFormat?.ownPage ?? drawnBy) !== undefined
+  const typePartsLost = ownParts === null && (activeProjectType.partsId ?? activeFormat?.ownPage ?? drawnBy ?? activeFormat?.sentAs) !== undefined
   useEffect(() => {
     if (typePartsLost) showNotice(partNotLoaded())
   }, [typePartsLost, showNotice])
@@ -4058,8 +4066,11 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
               title: activeDocument.title,
               formatId: activeDocument.formatId,
               step: sequenceStepOf(activeDocument),
+              day: activeDocument.day,
+              hour: activeDocument.hour,
+              goesTo: activeDocument.goesTo,
             }
-          : { id: doc.id, title: doc.title, formatId: doc.formatId, step: doc.sequenceStep },
+          : { id: doc.id, title: doc.title, formatId: doc.formatId, step: doc.sequenceStep, day: doc.day, hour: doc.hour, goesTo: doc.goesTo },
       )
     return readSequence(members, sequenceProfile.stepFormatIds)
   }, [sequenceProfile, documents, activeDocument, activeProject])

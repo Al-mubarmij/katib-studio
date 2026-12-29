@@ -4,8 +4,9 @@
  * reason each one is there.
  *
  * WHAT IT IS NOT, said first because the word invites the wrong thing: this is not a
- * schedule and not a calendar. There are no dates, no times, no time zone, no send and
- * nothing to send with. The `campaign` row in `vocabulary.test.ts` already wrote that
+ * schedule and not a calendar. An email's day, hour and readers are the email's own facts
+ * (ADR 0259 point 11), shown here where it has them and never worked out; there is no time
+ * zone, no send and nothing to send with. The `campaign` row in `vocabulary.test.ts` already wrote that
  * distinction down — "the studio means neither a schedule nor a calendar; it means the
  * WORK" — and this module is what keeps the promise: the studio's place is BEFORE the
  * work goes out (CLAUDE.md, the de-personalization pass, (b)). A writer plans a series
@@ -60,6 +61,10 @@ export interface SequenceEntry {
   title: string
   formatId: string
   step?: SequenceStep
+  /** When it goes out and to whom, as the email itself says (ADR 0259 point 11). */
+  day?: string
+  hour?: string
+  goesTo?: string
 }
 
 /** One step, as a writer reads it. Everything derived is derived here. */
@@ -80,6 +85,9 @@ export interface SequenceRow {
   dayOffset?: number
   /** The writer's reason, or an empty string when they have not written one. */
   reason: string
+  day?: string
+  hour?: string
+  goesTo?: string
 }
 
 /** A gap the studio will store: whole days, never negative. */
@@ -160,6 +168,9 @@ export function readSequence(
       ...(gapDays === undefined ? {} : { gapDays }),
       ...(running === undefined ? {} : { dayOffset: running }),
       reason: doc.step?.reason ?? '',
+      ...(doc.day === undefined ? {} : { day: doc.day }),
+      ...(doc.hour === undefined ? {} : { hour: doc.hour }),
+      ...(doc.goesTo === undefined ? {} : { goesTo: doc.goesTo }),
     }
   })
 }

@@ -140,6 +140,8 @@ export const PUBLISH_CHROME_AR: PublishChrome = {
     keyHeader: 'المفتاح',
     sectionHeader: 'القسم',
     copyHeader: 'النص',
+    roomHeader: 'المساحة بالأحرف',
+    overHeader: 'الزيادة بالأحرف',
     noteHeader: 'ملاحظة',
     note: 'صف واحد لكل قسم، ومفتاحه مبني من عنوان المستند وعنوان القسم. تبقى المفاتيح ثابتة ما دام العنوانان ثابتين.',
   },

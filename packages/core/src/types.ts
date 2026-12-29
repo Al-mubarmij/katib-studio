@@ -373,6 +373,13 @@ export interface Format {
   /** Its own drawing of the page, wherever such a document is opened (`apps/studio`'s
    *  `partsOfTypes.ts`): a note has no headings. Pack data (ADR 0002). */
   drawnBy?: string
+  /** What a page of this Format is sent as, wherever it is opened: an email, seen in an inbox before it is
+   *  opened, or a phone message, charged by its letters (ADR 0259 point 11). It has what is said of either
+   *  (`mergeFields.ts`, `phoneMessage.ts`). Pack data (ADR 0002). */
+  sentAs?: 'email' | 'sms'
+  /** Each part has the room it must fit in, as a number (`Section.room`): a string on a button, a line on a
+   *  cup. Pack data (ADR 0002). */
+  givesRoom?: true
   /** Where words written with nothing chosen go when a page becomes one of these (`turnInto.ts`): the
    *  part that takes them; `each`, a part to a paragraph, of which the `first` may have a role of its own. */
   plainWords?: { role: string; first?: string; each?: true }

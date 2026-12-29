@@ -291,6 +291,9 @@ export interface Section {
   /** Its place among the parts that go first when an episode is too long (ADR 0238). Read it
    *  through `cutFirst` (`runOfShow.ts`). */
   cutRank?: number
+  /** How many characters there is room for where it stands, in every language (ADR 0259 point 11). Read it
+   *  through `roomOf` (`room.ts`). */
+  room?: number
   /** This topic is not named on the sheet the guest is sent (ADR 0238). Read it through `onSheet`
    *  (`guestSheet.ts`). */
   offSheet?: true
@@ -949,6 +952,9 @@ export interface StudioDocument {
   makes?: string
   pinned?: true
   creator?: string
+  /** Who an email or a phone message is sent to, in the writer's words, beside its `day` and its `hour`
+   *  (ADR 0259 point 11). Read it through `goesToOf` (`posts.ts`). */
+  goesTo?: string
   /** Where it is told next, beside its `day` (ADR 0262, `nights.ts`). A night's own place is its title. */
   place?: string
   /** The order a night told, by its id and with the name it had. */

@@ -38,8 +38,9 @@
 import { type Format } from '@katib/core'
 import { arrivedTypes } from './lateTypes'
 
-/** Which chrome a frame draws: a result on a search page, an ad in a feed, or a post in one. */
-export type PreviewFrameKind = 'search-result-card' | 'feed-card' | 'post'
+/** Which chrome a frame draws: a result on a search page, an ad in a feed, a post in one, an email in the
+ *  inbox before it is opened, or a message on a phone. */
+export type PreviewFrameKind = 'search-result-card' | 'feed-card' | 'post' | 'inbox' | 'phone'
 
 /** One destination's frame — the lines it draws, and where those lines come from. */
 export interface PreviewFrame {
@@ -56,6 +57,9 @@ export interface PreviewFrame {
   headlineSeparator?: string
   /** Declared only where the destination publishes that a path's spaces are shown as `_`. */
   pathSpaces?: 'underscore'
+  /** The parts an inbox shows before the email is opened, by their roles: the subject, and the words after
+   *  it. An inbox's frame only. */
+  inbox?: { subject: string; after: string }
   /** How a post is drawn. A post's frame only. */
   post?: PostFrame
   /** The sentence under the card: what it is drawn from, who chooses, and what the bars stand for.
@@ -102,6 +106,9 @@ export interface FramePicture {
   source: string
 }
 
+/** An email is in every type of project, so its frame is here and not with a type's. */
+const INBOX: PreviewFrame = { id: 'preview.inbox', kind: 'inbox', label: 'Inbox', inbox: { subject: 'subject', after: 'dek' } }
+
 /**
  * The frame this Format declares, or null.
  *
@@ -113,6 +120,7 @@ export interface FramePicture {
 export function previewFrameFor(format: Format | null): PreviewFrame | null {
   if (!format) return null
   for (const id of format.previewLenses) {
+    if (id === INBOX.id) return INBOX
     for (const { frames } of arrivedTypes()) {
       const frame = frames?.find((record) => record.id === id)
       if (frame) return frame

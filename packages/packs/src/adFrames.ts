@@ -29,7 +29,7 @@ export const AD_FRAMES: readonly PreviewFrame[] = [
     id: 'preview.meta-feed',
     kind: 'feed-card',
     label: 'Facebook feed',
-    note: 'Drawn from your first primary text, headline, description and call to action, at a phone’s width. Meta takes several of each and chooses. It folds long primary text behind See more and does not publish where; this frame folds at three lines so you can see the cut, and that number is this frame’s, not Meta’s. The grey bars and plates stand for the page’s name and picture, the image and your domain.',
+    note: 'Drawn from your first primary text, headline, description and call to action, at a phone’s width. Meta takes several of each and chooses. It folds long primary text behind See more and does not publish where; this frame folds at three lines so you can see the cut, and that number is this frame’s, not Meta’s. The words on the picture are drawn on an empty square. The grey bars and plates stand for the page’s name and picture and your domain.',
     noteSource:
       'Meta’s Business SDK (adcreativelinkdata.py, adassetfeedspec.py, read 2026-09-05) names the fields and their plural forms and states no length and no fold. No Meta page was reachable on 2026-09-05 or 2026-09-12; the line order is the trade’s common description.',
   },

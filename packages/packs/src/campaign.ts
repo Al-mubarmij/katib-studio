@@ -678,6 +678,7 @@ export const CAMPAIGN_PUBLISH_RECIPE: PublishRecipe = {
     { id: 'empty-brief-field', fieldIds: ['objective', 'tone-of-voice', 'mandatories'] },
     { id: 'open-promise' },
     { id: 'in-brackets' },
+    { id: 'over-room' },
   ],
   /**
    * PER-RECIPIENT PACKAGES (ADR 0103, FILM-009) — the same deck, three named subsets.

@@ -15,6 +15,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import ts from 'typescript'
 import { describe, expect, it } from 'vitest'
+import { PROJECT_ABILITIES } from '@katib/core/sharedProject/roles'
 
 const SRC = join(process.cwd(), 'src')
 const FILES = readdirSync(SRC, { recursive: true, encoding: 'utf8' }).filter((file) => /^pages\/(editor|phone)\/.*\.tsx?$/.test(file) && !/\.test\./.test(file))
@@ -144,4 +145,11 @@ describe('a role’s limit reaches every surface', () => {
     const open = FILES.filter((file) => /<OpenToAll>/.test(source(file)))
     expect(open.sort()).toEqual(Object.keys(OPEN_TO_ALL).sort())
   })
+})
+
+/** A type's rows reach the menus untyped (`TypeParts.commands`), and a right no role has greys the row in every shared project. */
+it('asks, in a row of a type, for a right some role has', () => {
+  const asked = FILES.flatMap((file) => [...withoutComments(source(file)).matchAll(/\bneeds: '([^']+)'/g)].map((match) => ({ file, right: match[1]! })))
+  expect(asked.length).toBeGreaterThan(5)
+  expect(asked.filter(({ right }) => !(PROJECT_ABILITIES as readonly string[]).includes(right))).toEqual([])
 })

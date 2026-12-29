@@ -36,6 +36,7 @@ export function summarise(doc: StudioDocument): DocumentSummary {
     // And which of them have a day, without which it has no Calendar.
     ...(doc.day === undefined ? {} : { day: doc.day }),
     ...(doc.hour === undefined ? {} : { hour: doc.hour }),
+    ...(doc.goesTo === undefined ? {} : { goesTo: doc.goesTo }),
     // Carried for the same reason: the project tree says how much of each page is approved.
     // And which pages have a question in them, for Catch up to read (ADR 0259 point 7).
     ...(doc.comments?.length ? { approved: partsApproved(doc), asks: asksSomething(doc) } : {}),

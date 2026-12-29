@@ -212,6 +212,30 @@ describe('the developer’s file: one exporter, and the writer’s own key', () 
   })
 })
 
+describe('the room a string has (ADR 0259)', () => {
+  const button = (): StudioDocument => {
+    const doc = sheet([{ key: 'skip_week', body: 'تخطَّ هذا الأسبوع' }, { key: 'greeting', body: 'أهلًا {name}' }, { key: 'empty', body: '' }])
+    const [skip, greeting, empty] = doc.sections
+    return { ...doc, sections: [{ ...skip!, room: 18 }, greeting!, { ...empty!, room: 5 }], translations: [{ id: 't', language: 'English', code: 'en', sections: { [skip!.id]: 'Skip this week, and only this one', [greeting!.id]: 'Hello {name}' } }] }
+  }
+
+  it('goes out with it beside its words, and by how much each language is over', () => {
+    const [head, skip, greeting] = stringsFile(button()).trim().split('\r\n')
+    expect(head).toContain('"English","Room","Over by",')
+    expect(skip).toContain('Skip this week, and only this one","18","English 15",')
+    expect(greeting).toContain('"Hello {name}","","",')
+    // A placeholder reaches the developer as she wrote it, in both languages.
+    expect(greeting).toContain('أهلًا {name}')
+  })
+
+  it('adds no column to a sheet that gives none, and nothing to the file a program loads', () => {
+    const doc = button()
+    const none = { ...doc, sections: doc.sections.map(({ room: _room, ...section }) => section) }
+    expect(stringsFile(none)).not.toContain('Room')
+    expect(stringsFile(doc, 'json')).toBe(stringsFile(none, 'json'))
+  })
+})
+
 describe('availability is declared per project type (ADR 0207, ADR 0212)', () => {
   it('is offered by the campaign and by no video job', () => {
     expect(standaloneFormatsFor(CAMPAIGN_PROJECT_TYPE, listFormats())).toContain('format.microcopy')

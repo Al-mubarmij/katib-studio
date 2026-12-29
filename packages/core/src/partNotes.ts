@@ -56,5 +56,7 @@ export function joinNotes(first: Section, second: Section, merged: Section): voi
   const picture = first.picture ?? second.picture
   if (picture !== undefined) merged.picture = picture
   if (second.cutRank === undefined) delete merged.cutRank
+  // One room for two strings is neither's.
+  if (second.room !== undefined && second.room !== first.room) delete merged.room
   if (second.offSheet) merged.offSheet = true
 }

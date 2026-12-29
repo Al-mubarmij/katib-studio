@@ -28,6 +28,7 @@ import {
   CAMPAIGN_PROJECT_TYPE,
   CAMPAIGN_PUBLISH_RECIPE,
   MESSAGE_FORMAT,
+  MICROCOPY_FORMAT,
 } from '@katib/packs/campaign'
 import { exportLabelsFor } from '@/pages/editor/deliverables/exportLabels'
 
@@ -225,6 +226,19 @@ describe('the report before hand off says what the deck is missing', () => {
     message.sections[1]!.body = 'The box is [price]. In Arabic: «[السعر]». Again [price].'
     const said = report(message).findings.map((finding) => finding.message).filter((each) => each.includes('['))
     expect(said).toEqual(['“Baked the same morning” still has “[price]” in it.', '“Baked the same morning” still has “[السعر]” in it.'])
+  })
+
+  it('names a string longer than its room in any of its languages, once, and one only where a Format gives room (ADR 0259)', () => {
+    const strings = createDocument(MICROCOPY_FORMAT, { id: 's', title: 'Checkout', now: NOW })
+    const [skip, other] = strings.sections
+    Object.assign(skip!, { title: 'skip_week', body: 'Skip this week', room: 18 })
+    Object.assign(other!, { title: 'resume', body: 'Start again {date}', room: 12 })
+    strings.translations = [{ id: 'ar', language: 'Arabic', code: 'ar', sections: { [skip!.id]: 'تخطَّ شحنة هذا الأسبوع فقط' } }]
+    const said = report(strings).findings.map((finding) => finding.message).filter((each) => each.includes('room'))
+    expect(said).toEqual(['“skip_week” is 6 characters longer than its room.'])
+    const message = aMessage()
+    message.sections[1]!.room = 1
+    expect(report(message).findings.some((finding) => finding.message.includes('room'))).toBe(false)
   })
 
   it('refuses nothing: every one of these is a statement, never a gate', () => {

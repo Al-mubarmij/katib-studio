@@ -365,7 +365,9 @@ export const NEWSLETTER_FORMAT: Format = {
   // so the lane was declaring a mark this Format's writer never makes. `takes` joins
   // for the same reason it joins the others: alternates had no document-wide view.
   timelineLanes: ['threads', 'promises', 'takes'],
-  previewLenses: ['preview.paginated', 'preview.outline'],
+  // Seen in an inbox before it is opened (ADR 0259 point 11).
+  sentAs: 'email',
+  previewLenses: ['preview.inbox', 'preview.paginated', 'preview.outline'],
   shipPresets: ['export.email-html', 'export.plaintext'],
   repurposeTargets: [],
   // The same reason the Short Format declares it above: a newsletter version of a video

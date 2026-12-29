@@ -138,3 +138,59 @@ export const CALENDAR_HELP: HelpPage = {
     },
   ],
 }
+
+/** What a campaign sends besides its posts (ADR 0259 point 11). */
+export const SENT_HELP: HelpPage = {
+  id: 'campaign-sends',
+  title: 'A campaign’s emails, messages and ads',
+  summary: 'The message by phone and its count, an email in its inbox, the words on an ad’s picture, and the room a string has.',
+  section: 'The pipeline',
+  keywords: ['campaign', 'sms', 'phone message', 'characters', 'email', 'newsletter', 'inbox', 'subject', 'name', 'merge field', 'missing', 'from', 'sequence', 'ad', 'picture', 'version', 'compare', 'string', 'room', 'limit', 'button'],
+  blocks: [
+    {
+      kind: 'facts',
+      items: [
+        {
+          term: 'Phone message',
+          note: 'The line under the words has how many characters are used, of how many, and how many messages they go out as. Letters of an English message have 160, and any Arabic letter, curly quote or long dash makes it 70. The words of a second message are marked. The phone beside the page shows them.',
+          phone: { note: 'The line under the words has how many characters are used, of how many, and how many messages they go out as. Letters of an English message have 160, and any Arabic letter, curly quote or long dash makes it 70. The words of a second message are marked. More, then View options, then Preview, shows the phone.' },
+        },
+        {
+          term: 'Use plain letters',
+          note: 'In the Inspector, when a curly quote or a long dash made an English message a 70 one. It puts the plain sign in its place.',
+          phone: { note: 'In Properties, when a curly quote or a long dash made an English message a 70 one. It puts the plain sign in its place.' },
+        },
+        {
+          term: 'Inbox',
+          note: 'View > Preview on an email shows its row on a phone and on a computer: who it is from, the subject, and what comes after it.',
+          phone: { note: 'In an email, tap More, then View options, then Preview, to see its row on a phone and on a computer: who it is from, the subject, and what comes after it.' },
+        },
+        {
+          term: 'Fields',
+          note: 'Type a field in curly brackets, such as {name}. In the Inspector, Example is what stands for it in the inbox and on the phone, and If missing is what a reader with no name gets. They are the same in every email of the campaign.',
+          phone: { note: 'Type a field in curly brackets, such as {name}. In Properties, Example is what stands for it in the inbox and on the phone, and If missing is what a reader with no name gets. They are the same in every email of the campaign.' },
+        },
+        {
+          term: 'Day, Hour and Goes to',
+          note: 'In the Inspector of an email or a phone message. Sequence shows them for each email that has them, and the days between for one that has none.',
+          phone: { note: 'In Properties of an email or a phone message. Sequence shows them for each email that has them, and the days between for one that has none.' },
+        },
+        {
+          term: 'On the picture',
+          note: 'The part of a Meta ad for the words that go on its picture. Preview draws them there, and the Inspector counts them.',
+          phone: { note: 'The part of a Meta ad for the words that go on its picture. Preview draws them there, and Properties counts them.' },
+        },
+        {
+          term: 'Compare with another page',
+          note: 'In View. The next page of the same kind stands beside the open one, with the words marked that the open one does not have. Press its title for another page.',
+          phone: { note: 'In the page’s More, under View options. The next page of the same kind opens over the open one, with the words marked that the open one does not have.' },
+        },
+        {
+          term: 'Room',
+          note: 'In the Inspector of a string, how many characters it may have. The words of every language are held against it, on the page, under Translations and in the strings file of Hand off.',
+          phone: { note: 'In Properties of a string, how many characters it may have. The words of every language are held against it, on the page, under Translations and in the strings file of Hand off.' },
+        },
+      ],
+    },
+  ],
+}

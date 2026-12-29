@@ -23,7 +23,7 @@ export const commands: NonNullable<TypeParts['commands']> = (acts, studio) => {
   }
   /** The names a post carries, of which one is its pillar. */
   const carried = () => studio().activeDocument?.sections.flatMap(({ threads }) => threads ?? []) ?? []
-  const same = { needs: 'view', label: 'Same idea', menu: ['View'], group: 'lenses' }
+  const same = { needs: 'read', label: 'Same idea', menu: ['View'], group: 'lenses' }
   const on = (names: readonly string[]) => toSameIdea(acts, studio().activeProject?.id ?? null, names)
   return [
     {

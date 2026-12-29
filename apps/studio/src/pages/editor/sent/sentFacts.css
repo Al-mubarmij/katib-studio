@@ -1,0 +1,11 @@
+/* What stands for a {field} (ADR 0259 point 11): the field is named as it is typed, never in capitals. */
+.phone-group__heading.sent-field {
+  letter-spacing: 0;
+  text-transform: none;
+}
+.sent-fields > .phone-field + .phone-field {
+  margin-block-start: var(--w-space-3);
+}
+p.sent-field {
+  margin: var(--w-space-2) 0 0;
+}

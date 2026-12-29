@@ -212,6 +212,8 @@ export interface TypeParts {
     /** The one a document of this Format stands beside until the writer closes it, where there is
      *  room: at the desk, and on a tablet on its side. It is what Preview shows and hides there. */
     standing?: (format: Format | null) => string | null
+    /** That one is not there until Preview is pressed. */
+    waits?: (format: Format | null) => boolean
     Pane: ComponentType<ReadBesidePaneProps & { shown: string }>
   }
   /** Drawn with the page while the parts are here: the windows `acts.over` opens, and a bar of the
@@ -286,27 +288,27 @@ export interface TypeOnPage {
 }
 
 /** Which type has which parts is a chunk of its own, so that the start holds nothing of them. */
-const fetchParts = (partsId?: string, page?: string, drawnBy?: string) => import('./partsOfTypes').then((types) => types.partsOf(partsId, page, drawnBy))
+const fetchParts = (partsId?: string, page?: string, drawnBy?: string, sentAs?: string) => import('./partsOfTypes').then((types) => types.partsOf(partsId, page, drawnBy, sentAs))
 
 /** The type's parts, and with them those of the open document's Format where it has a page of its own
- *  (`Format.ownPage`) or a drawing of its own (`Format.drawnBy`): undefined while they are on their way, null where there are none and where they
+ *  (`Format.ownPage`) or a drawing of its own (`Format.drawnBy`), or is sent to somebody (`Format.sentAs`): undefined while they are on their way, null where there are none and where they
  *  could not be fetched (`EditorPage` says so). */
-export function useTypeParts(partsId: string | undefined, page: string | undefined, drawnBy: string | undefined): TypeParts | null | undefined {
+export function useTypeParts(partsId: string | undefined, page: string | undefined, drawnBy: string | undefined, sentAs?: string): TypeParts | null | undefined {
   const [held, setHeld] = useState<{ of: string; type: string; parts: TypeParts | null } | null>(null)
-  const of = partsId ?? page ?? drawnBy
+  const of = partsId ?? page ?? drawnBy ?? sentAs
   const type = `${partsId} ${page}`
-  const asked = `${type} ${drawnBy}`
+  const asked = `${type} ${drawnBy} ${sentAs}`
   useEffect(() => {
     let live = true
     if (of === undefined) return
-    void fetchParts(partsId, page, drawnBy).then(
+    void fetchParts(partsId, page, drawnBy, sentAs).then(
       (parts) => live && setHeld({ of: asked, type, parts }),
       () => live && setHeld({ of: asked, type, parts: null }),
     )
     return () => {
       live = false
     }
-  }, [of, asked, type, partsId, page, drawnBy])
+  }, [of, asked, type, partsId, page, drawnBy, sentAs])
   if (of === undefined) return null
   // The type's own stay while another drawing of the page is on its way: its list keeps its place.
   return held?.of === asked || (partsId !== undefined && held?.type === type && held.parts) ? held.parts : undefined

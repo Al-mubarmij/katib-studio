@@ -49,6 +49,7 @@ const PARTS: Readonly<Record<string, ArabicParts>> = {
   'format.meta-ad': {
     starts: [
       ['primary-text', 'النص الأساسي'],
+      ['on-picture', 'النص على الصورة'],
       ['headline', 'العنوان'],
     ],
     offers: [

@@ -356,9 +356,17 @@
       "!dist/assets/SpokenWords-*.js",
       "!dist/assets/PlaySource-*.js",
       "!dist/assets/recordingLength-*.js",
-      "!dist/assets/oggOpus-*.js"
+      "!dist/assets/oggOpus-*.js",
+      "!dist/assets/sentParts-*.js",
+      "!dist/assets/SentFacts-*.js",
+      "!dist/assets/SentPane-*.js",
+      "!dist/assets/SentPreview-*.js",
+      "!dist/assets/message-*.js",
+      "!dist/assets/RoomRows-*.js",
+      "!dist/assets/ComparePane-*.js",
+      "!dist/assets/underPart-*.js"
     ],
-    "limit": "492.2 kB",
+    "limit": "494 kB",
     "gzip": true
   },
   {
@@ -412,7 +420,7 @@
   {
     "name": "The folder a hand-off writes chunk (gzip, on demand)",
     "path": "dist/assets/publishArchive-*.js",
-    "limit": "3.9 kB",
+    "limit": "3.95 kB",
     "gzip": true
   },
   {
@@ -448,7 +456,7 @@
   {
     "name": "Read lenses chunk (gzip, on demand)",
     "path": "dist/assets/readLenses-*.js",
-    "limit": "21 kB",
+    "limit": "21.2 kB",
     "gzip": true
   },
   {
@@ -490,7 +498,7 @@
   {
     "name": "Name current version window chunk (gzip, on demand)",
     "path": "dist/assets/NameCurrentVersionWindow-*.js",
-    "limit": "930 B",
+    "limit": "950 B",
     "gzip": true
   },
   {
@@ -632,7 +640,7 @@
   {
     "name": "Project views chunk (gzip, on demand)",
     "path": "dist/assets/projectViews-*.js",
-    "limit": "5.6 kB",
+    "limit": "5.85 kB",
     "gzip": true
   },
   {
@@ -722,7 +730,7 @@
   {
     "name": "Shared project chunk (gzip, on demand)",
     "path": "dist/assets/sharedManuscript-*.js",
-    "limit": "26.7 kB",
+    "limit": "26.8 kB",
     "gzip": true
   },
   {
@@ -762,7 +770,7 @@
       "dist/assets/projectFiles-*.js",
       "dist/assets/accountExport-*.js"
     ],
-    "limit": "53.15 kB",
+    "limit": "53.2 kB",
     "gzip": true
   },
   {
@@ -1026,7 +1034,7 @@
   {
     "name": "Hand off on a phone chunk (gzip, on demand)",
     "path": "dist/assets/PhonePublish-*.js",
-    "limit": "4.3 kB",
+    "limit": "4350 B",
     "gzip": true
   },
   {
@@ -1284,7 +1292,7 @@
   {
     "name": "Motifs on a phone chunk (gzip, on demand)",
     "path": "dist/assets/phoneMotifs-*.js",
-    "limit": "1260 B",
+    "limit": "1270 B",
     "gzip": true
   },
   {
@@ -1422,13 +1430,13 @@
   {
     "name": "Dubbing script chunk (gzip, on demand)",
     "path": "dist/assets/DubbingScriptView-*.js",
-    "limit": "1.95 kB",
+    "limit": "1.97 kB",
     "gzip": true
   },
   {
     "name": "Dubbing script on a phone chunk (gzip, on demand)",
     "path": "dist/assets/PhoneDubbingScript-*.js",
-    "limit": "2.2 kB",
+    "limit": "2.25 kB",
     "gzip": true
   },
   {
@@ -1476,7 +1484,7 @@
   {
     "name": "The Sequence on a phone chunk (gzip, on demand)",
     "path": "dist/assets/PhoneSequence-*.js",
-    "limit": "1.25 kB",
+    "limit": "1.4 kB",
     "gzip": true
   },
   {
@@ -1569,7 +1577,7 @@
       "dist/assets/PhoneTable-*.js",
       "dist/assets/PhoneTable-*.css"
     ],
-    "limit": "166 kB",
+    "limit": "166.4 kB",
     "gzip": true
   },
   {
@@ -1778,15 +1786,20 @@
       "!dist/assets/MaterialTable-*.css",
       "!dist/assets/RecordingPlayer-*.css",
       "!dist/assets/SpokenWords-*.css",
-      "!dist/assets/PhoneTable-*.css"
+      "!dist/assets/PhoneTable-*.css",
+      "!dist/assets/SentPreview-*.css",
+      "!dist/assets/ComparePane-*.css",
+      "!dist/assets/underPart-*.css",
+      "!dist/assets/sentParts-*.css",
+      "!dist/assets/SentFacts-*.css"
     ],
-    "limit": "41.15 kB",
+    "limit": "41.2 kB",
     "gzip": true
   },
   {
     "name": "The Campaign's posts, Help and Arabic chunk (gzip, on demand)",
     "path": "dist/assets/posts-*.js",
-    "limit": "11.45 kB",
+    "limit": "12.45 kB",
     "gzip": true
   },
   {
@@ -1981,7 +1994,7 @@
   {
     "name": "The Campaign's Calendar chunk (gzip, on demand)",
     "path": "dist/assets/campaignParts-*.js",
-    "limit": "6.45 kB",
+    "limit": "7.4 kB",
     "gzip": true
   },
   {
@@ -1999,7 +2012,7 @@
   {
     "name": "Same idea chunk (gzip, on demand)",
     "path": "dist/assets/SameIdea-*.js",
-    "limit": "1.75 kB",
+    "limit": "1.8 kB",
     "gzip": true
   },
   {
@@ -2167,19 +2180,19 @@
   {
     "name": "The Calendar on a phone chunk (gzip, on demand)",
     "path": "dist/assets/PhoneCalendar-*.js",
-    "limit": "3.9 kB",
+    "limit": "3.97 kB",
     "gzip": true
   },
   {
     "name": "A post's facts on a phone chunk (gzip, on demand)",
     "path": "dist/assets/PhonePostFacts-*.js",
-    "limit": "2 kB",
+    "limit": "2.05 kB",
     "gzip": true
   },
   {
     "name": "The Calendar's file for the folder chunk (gzip, on demand)",
     "path": "dist/assets/monthFile-*.js",
-    "limit": "3210 B",
+    "limit": "3300 B",
     "gzip": true
   },
   {
@@ -2203,7 +2216,7 @@
   {
     "name": "The pane and the Inspector's rows of a post chunk (gzip, on demand)",
     "path": "dist/assets/feed-*.js",
-    "limit": "2.55 kB",
+    "limit": "2.7 kB",
     "gzip": true
   },
   {
@@ -2221,7 +2234,7 @@
   {
     "name": "Where each type's parts are chunk (gzip, on demand)",
     "path": "dist/assets/partsOfTypes-*.js",
-    "limit": "2.65 kB",
+    "limit": "2.87 kB",
     "gzip": true
   },
   {
@@ -2506,7 +2519,7 @@
   {
     "name": "Find in project on a phone chunk (gzip, on demand)",
     "path": "dist/assets/PhoneFind-*.js",
-    "limit": "2.4 kB",
+    "limit": "2.42 kB",
     "gzip": true
   },
   {
@@ -2825,6 +2838,84 @@
     "name": "A transcript with its recording, styles (gzip, on demand)",
     "path": "dist/assets/SpokenWords-*.css",
     "limit": "350 B",
+    "gzip": true
+  },
+  {
+    "name": "What a page that is sent adds chunk (gzip, on demand)",
+    "path": "dist/assets/sentParts-*.js",
+    "limit": "2 kB",
+    "gzip": true
+  },
+  {
+    "name": "A sent page's day, hour and names chunk (gzip, on demand)",
+    "path": "dist/assets/SentFacts-*.js",
+    "limit": "2.05 kB",
+    "gzip": true
+  },
+  {
+    "name": "The pane of a page that is sent chunk (gzip, on demand)",
+    "path": "dist/assets/SentPane-*.js",
+    "limit": "800 B",
+    "gzip": true
+  },
+  {
+    "name": "An inbox, and a message on its phone chunk (gzip, on demand)",
+    "path": "dist/assets/SentPreview-*.js",
+    "limit": "1.95 kB",
+    "gzip": true
+  },
+  {
+    "name": "What a message is charged as chunk (gzip, on demand)",
+    "path": "dist/assets/message-*.js",
+    "limit": "1.4 kB",
+    "gzip": true
+  },
+  {
+    "name": "The room a string has chunk (gzip, on demand)",
+    "path": "dist/assets/RoomRows-*.js",
+    "limit": "950 B",
+    "gzip": true
+  },
+  {
+    "name": "Another page of the kind beside the open one chunk (gzip, on demand)",
+    "path": "dist/assets/ComparePane-*.js",
+    "limit": "1.35 kB",
+    "gzip": true
+  },
+  {
+    "name": "A line under a part of the page chunk (gzip, on demand)",
+    "path": "dist/assets/underPart-*.js",
+    "limit": "500 B",
+    "gzip": true
+  },
+  {
+    "name": "An inbox, and a message on its phone, styles (gzip, on demand)",
+    "path": "dist/assets/SentPreview-*.css",
+    "limit": "850 B",
+    "gzip": true
+  },
+  {
+    "name": "Another page of the kind beside the open one, styles (gzip, on demand)",
+    "path": "dist/assets/ComparePane-*.css",
+    "limit": "350 B",
+    "gzip": true
+  },
+  {
+    "name": "A line under a part of the page, styles (gzip, on demand)",
+    "path": "dist/assets/underPart-*.css",
+    "limit": "300 B",
+    "gzip": true
+  },
+  {
+    "name": "What a page that is sent adds, styles (gzip, on demand)",
+    "path": "dist/assets/sentParts-*.css",
+    "limit": "200 B",
+    "gzip": true
+  },
+  {
+    "name": "A sent page's day, hour and names, styles (gzip, on demand)",
+    "path": "dist/assets/SentFacts-*.css",
+    "limit": "200 B",
     "gzip": true
   }
 ]

@@ -100,6 +100,8 @@ const DELIVERABLES_BY_FORMAT: Record<string, readonly string[]> = {
   'format.profile': ['deliverable.translations', 'deliverable.handoff'],
   'format.creator': ['deliverable.translations', 'deliverable.handoff'],
   'format.replies': ['deliverable.translations', 'deliverable.handoff'],
+  // The message by phone (ADR 0259 point 11), written like the rest.
+  'format.phone-message': ['deliverable.translations', 'deliverable.handoff'],
   // The campaign's ad assets (ADR 0206). Written, not shot or spoken, so the same two —
   // and the row is here rather than derived for the reason the header gives: when a
   // Format's scope changes, a person should have to look.

@@ -1,0 +1,10 @@
+/* The words of a phone message that go into a second one (ADR 0259 point 11), on the page. */
+.ms-second {
+  background-color: var(--w-status-warn-tint);
+  text-decoration: underline;
+  text-decoration-color: var(--w-status-warn);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.3em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}

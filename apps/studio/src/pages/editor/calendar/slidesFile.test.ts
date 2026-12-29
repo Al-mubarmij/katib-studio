@@ -89,4 +89,11 @@ describe('the sheet a designer lays the slides out from', () => {
     expect(rowsOf(page)).toEqual([['', 'English'], ['', 'Nine riyals']])
     expect(page!.body.textContent).toContain('Instagram post · goes out Wednesday, March 17, 20:00')
   })
+
+  it('has the words on an ad’s picture, which is no post and has no day (ADR 0259)', async () => {
+    const { page } = await filesOf(post({ formatId: 'format.meta-ad', title: 'B-1', day: undefined, hour: undefined, sections: [{ id: 'p', role: 'on-picture', title: 'النص على الصورة', body: 'ما نحمّصها إلا إذا طلبتها', handoffNote: 'A bag beside a calendar.' }, { id: 'h', role: 'headline', title: 'Headline', body: 'NOT-ON-IT' }] }))
+    expect(rowsOf(page)[1]).toEqual(['', 'ما نحمّصها إلا إذا طلبتها', 'A bag beside a calendar.'])
+    expect(page!.body.textContent).toContain('Meta ad')
+    expect(page!.body.textContent).not.toMatch(/NOT-ON-IT|undefined/)
+  })
 })

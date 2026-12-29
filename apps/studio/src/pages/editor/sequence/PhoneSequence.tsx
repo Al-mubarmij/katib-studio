@@ -24,10 +24,11 @@ import { type SequenceProfile } from '@katib/packs'
 import { PhoneField, Stepper } from '@/shared/phone/controls'
 import { DockedToolbar } from '@/shared/phone/DockedToolbar'
 import { backTo } from '@/shared/phone/phoneWords'
-import { ListGroup, ListRow, PlainList } from '@/shared/phone/rows'
+import { Facts, ListGroup, ListRow, PlainList } from '@/shared/phone/rows'
 import type { TopBarBack } from '@/shared/phone/TopBar'
 import { EmptyLine, InstrumentScreen } from '../deliverables/phoneInstrument'
 import type { SequenceViewProps } from './SequenceView'
+import { useWhen } from './when'
 
 export interface PhoneSequenceSeam {
   /** Back from the list: the project's own screen. */
@@ -40,6 +41,7 @@ export interface PhoneSequenceProps extends SequenceViewProps {
 
 export function PhoneSequence({ profile, rows, onOpen, onSetGap, onSetReason, phone }: PhoneSequenceProps) {
   const [openId, setOpenId] = useState<string | null>(null)
+  const whenOf = useWhen()
   const index = rows.findIndex((row) => row.id === openId)
 
   if (index >= 0) {
@@ -72,7 +74,7 @@ export function PhoneSequence({ profile, rows, onOpen, onSetGap, onSetReason, ph
             <ListRow
               key={row.id}
               title={row.title}
-              detail={row.dayOffset === undefined ? undefined : `Day ${row.dayOffset}`}
+              detail={whenOf(row).length > 0 ? <Facts facts={whenOf(row)} /> : undefined}
               extra={row.reason || undefined}
               chevron
               onPress={() => setOpenId(row.id)}

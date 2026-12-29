@@ -25,6 +25,7 @@
  * business (pack DATA), and it is joined on here, after the engine has approved every
  * leaf name it will be joined to.
  */
+import { overRoom, roomOf } from './room'
 import { packagingOf, type PackagingOption } from './packaging'
 import {
   type ChapterClock,
@@ -305,6 +306,8 @@ export type PublishCheckSpec =
   | { readonly id: 'open-promise' }
   /** Words left in square brackets, the copywriter's mark for what is still to come: “[price]”. */
   | { readonly id: 'in-brackets' }
+  /** A string longer than the room it was given (`room.ts`), in any of its languages. */
+  | { readonly id: 'over-room' }
 
 /* ---- what a publish serializer is handed --------------------------------------- */
 
@@ -658,9 +661,17 @@ export const PUBLISH_SERIALIZERS: Readonly<Record<string, PublishSerializer>> = 
     // A column for each language the strings are translated into, beside the copy, as a
     // localization sheet has them.
     const languages = translatedStrings(context.typed ?? context.document)
+    // The room each has, where any has one, and beside it how much is over, and in which language.
+    const rooms = new Map(roomsOf(context.document, context.format))
+    const over = (row: { id: string; copy: string }) => {
+      const room = rooms.get(row.id)
+      if (room === undefined) return ''
+      const written = [{ name: '', text: row.copy }, ...languages.map(({ language, sections }) => ({ name: language, text: sections[row.id] ?? '' }))]
+      return written.flatMap(({ name, text }) => (overRoom(text, room) > 0 ? [`${name} ${overRoom(text, room)}`.trim()] : [])).join(' · ')
+    }
     return toCsv([
-      [words.keyHeader, words.sectionHeader, words.copyHeader, ...languages.map(({ language }) => language || chrome.quoteCards.translationHeader), words.noteHeader],
-      ...rows.map((row) => [row.key, row.section, row.copy, ...languages.map(({ sections }) => (sections[row.id] ?? '').trim()), row.note]),
+      [words.keyHeader, words.sectionHeader, words.copyHeader, ...languages.map(({ language }) => language || chrome.quoteCards.translationHeader), ...(rooms.size > 0 ? [words.roomHeader, words.overHeader] : []), words.noteHeader],
+      ...rows.map((row) => [row.key, row.section, row.copy, ...languages.map(({ sections }) => (sections[row.id] ?? '').trim()), ...(rooms.size > 0 ? [String(rooms.get(row.id) ?? ''), over(row)] : []), row.note]),
     ])
   },
   'publish.copy.strings-json': (context) => {
@@ -1444,6 +1455,10 @@ function perTranslationCaptionSerializer(artifactId: string): PublishSerializer 
   }
 }
 
+/** The strings that have a room, by their ids, in a Format whose parts are given one. */
+const roomsOf = (document: StudioDocument, format: Format | null | undefined): [string, number][] =>
+  format?.givesRoom ? document.sections.flatMap((section) => (roomOf(section) === null ? [] : [[section.id, roomOf(section)!]])) : []
+
 /** The languages with a string to hand over. */
 const translatedStrings = (document: StudioDocument) =>
   translationsOf(document).filter(({ sections }) => document.sections.some(({ id, body }) => body.trim() !== '' && (sections[id] ?? '').trim() !== ''))
@@ -2027,6 +2042,15 @@ function runHandoffCheck(
         kind: 'missing' as const,
         message: `“${promise.setupText || 'Untitled setup'}” is set up and not paid off.`,
       }))
+    case 'over-room':
+      return roomsOf(document, format).flatMap(([id, room]) => {
+        const section = document.sections.find((one) => one.id === id)!
+        const written = [section.body, ...translationsOf(document).map(({ sections }) => sections[id] ?? '')]
+        const over = Math.max(...written.map((text) => overRoom(text, room)))
+        return over > 0
+          ? [{ id: `unfinished:over-room:${id}`, kind: 'unfinished' as const, message: `“${sectionName(section, format)}” is ${over} ${over === 1 ? 'character' : 'characters'} longer than its room.` }]
+          : []
+      })
     case 'in-brackets':
       return document.sections.flatMap((section) =>
         [...new Set([section.title, section.body].flatMap((text) => text.match(/\[[^\][\n]+\]/g) ?? []))].map((words) => ({

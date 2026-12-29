@@ -8,7 +8,8 @@
 import { projectIdOf, toCsv, type PublishMade, type StudioDocument } from '@katib/core'
 import { stageOf } from '@katib/core/episodes'
 import { dayOf, fromOf, hourOf, ideaOf, inOrder, isPinned } from '@katib/core/posts'
-import { bioOf, MESSAGE_PAGE, placeOf, POST_STAGES, PROFILE_PAGE, REPLIES_PAGE } from '@katib/packs/posts'
+import { formatFor } from '@katib/packs'
+import { bioOf, LAID_OUT_ROLES, MESSAGE_PAGE, placeOf, POST_STAGES, PROFILE_PAGE, REPLIES_PAGE } from '@katib/packs/posts'
 import { BIO_SAID, STAGES_AR } from '@katib/packs/postingSheet'
 import type { TypeParts } from '../typeParts'
 import { creatorIn, creatorsIn, isCreatorPage, type Creator } from './creators'
@@ -72,15 +73,18 @@ export function calendarCsv(posts: readonly StudioDocument[], ideas: readonly st
   return toCsv([[...heads, ...(whose ? [arabic ? 'صانع المحتوى' : 'Creator'] : [])], ...rows.sort((a, b) => (when(a) < when(b) ? -1 : when(a) > when(b) ? 1 : 0))])
 }
 
+/** An ad has no day and no place, and words that go on its picture as a post's do. */
+const drawsWords = ({ formatId }: Pick<StudioDocument, 'formatId'>) => formatFor(formatId)?.structureTemplate.some(({ role }) => LAID_OUT_ROLES.includes(role)) === true
+
 export const files: NonNullable<TypeParts['files']> = async ({ document: open, language, studio, pace }) => {
   // The page that is open as it reads now, which the studio given here may be behind.
   const { activeProject, documents, readDocument } = studio
   const made: Record<string, string> = {}
-  const wanted = documents.filter((doc) => projectIdOf(doc) === activeProject?.id && (onDays(doc) || doc.formatId === MESSAGE_PAGE.id || doc.formatId === REPLIES_PAGE.id || isCreatorPage(doc)))
+  const wanted = documents.filter((doc) => projectIdOf(doc) === activeProject?.id && (onDays(doc) || drawsWords(doc) || doc.formatId === MESSAGE_PAGE.id || doc.formatId === REPLIES_PAGE.id || isCreatorPage(doc)))
   const read = (await Promise.all(wanted.map(async ({ id }) => (id === open.id ? open : readDocument(id).catch(() => undefined))))).filter((doc) => doc !== undefined && doc !== null)
   const posts = read.filter(({ formatId }) => placeOf(formatId))
   const { slideSheets } = await import('./slidesFile')
-  const of: Record<string, Omit<PublishMade, 'of'>> = { ...(await slideSheets(!posts.includes(open) ? [...posts, open] : posts, activeProject, language)) }
+  const of: Record<string, Omit<PublishMade, 'of'>> = { ...(await slideSheets([...new Set([...read.filter((doc) => placeOf(doc.formatId) || drawsWords(doc)), open])], activeProject, language)) }
   const theirs = await (await import('./creatorFile')).creatorPages(studio.materialSeam, read, open, activeProject, language)
   for (const [id, one] of Object.entries(theirs)) of[id] = { files: { ...of[id]?.files, ...one.files }, why: { ...of[id]?.why, ...one.why } }
   const { filmsToShoot } = await import('./filmsFile')

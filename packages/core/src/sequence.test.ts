@@ -104,6 +104,12 @@ describe('the sequence a job reads as', () => {
     expect(rows[1]?.reason).toBe('')
   })
 
+  it('has when an email goes out and to whom where the email says so, and no key where it does not (ADR 0259)', () => {
+    const [sent, plain] = readSequence([{ ...step('a', 'format.newsletter'), day: '2027-03-14', hour: '09:00', goesTo: 'The list' }, step('b', 'format.newsletter', 2)], ['format.newsletter'])
+    expect(sent).toMatchObject({ day: '2027-03-14', hour: '09:00', goesTo: 'The list', dayOffset: 0 })
+    expect(Object.keys(plain!)).toEqual(['id', 'title', 'place', 'gapDays', 'dayOffset', 'reason'])
+  })
+
   it('is empty for a job with no steps in it', () => {
     expect(readSequence([step('essay', 'format.article', 2)], ['format.newsletter'])).toEqual([])
   })

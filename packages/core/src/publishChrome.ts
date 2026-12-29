@@ -167,6 +167,9 @@ export interface PublishChrome {
     keyHeader: string
     sectionHeader: string
     copyHeader: string
+    /** The room a string has, and how many characters it is over it (ADR 0259 point 11). */
+    roomHeader: string
+    overHeader: string
     noteHeader: string
     note: string
   }
@@ -329,6 +332,8 @@ export const DEFAULT_PUBLISH_CHROME: PublishChrome = {
     keyHeader: 'Key',
     sectionHeader: 'Section',
     copyHeader: 'Copy',
+    roomHeader: 'Room',
+    overHeader: 'Over by',
     noteHeader: 'Note',
     note: 'One row per section, with a key built from the document and the section title. The keys are stable while those titles are.',
   },

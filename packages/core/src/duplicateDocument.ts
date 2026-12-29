@@ -154,6 +154,8 @@ export function duplicateDocument(doc: StudioDocument, opts: DuplicateDocumentOp
   if (doc.season !== undefined) copy.season = doc.season
   // A set for the same room again, on a day of its own; and a night of the same set.
   if (doc.place !== undefined) copy.place = doc.place
+  // The same people, on a day of its own.
+  if (doc.goesTo !== undefined) copy.goesTo = doc.goesTo
   if (doc.toldFrom !== undefined) copy.toldFrom = { ...doc.toldFrom }
   if (doc.picture !== undefined) copy.picture = doc.picture
   if (doc.episodeType !== undefined) copy.episodeType = doc.episodeType

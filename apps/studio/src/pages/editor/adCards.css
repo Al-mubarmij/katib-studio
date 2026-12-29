@@ -189,10 +189,21 @@
 
 /* The image slot. There is no image, so the plate is plainly a plate. */
 .ad-card__image {
+  display: grid;
+  place-items: center;
+  min-block-size: 0;
+  overflow: hidden;
+  padding: var(--w-space-4);
   aspect-ratio: 1 / 1;
   inline-size: 100%;
   border-radius: var(--w-radius-control);
   background-color: var(--w-surface-sunken);
+}
+
+.ad-card__image .ad-card__slot {
+  font-size: var(--w-text-title);
+  line-height: var(--w-leading-title);
+  text-align: center;
 }
 
 /* The bar under the image: the domain and the words, with the button's shape at the end. */

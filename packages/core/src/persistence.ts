@@ -43,6 +43,8 @@ export interface DocumentSummary {
   /** The day and the hour it is for, carried for the Notebook's Calendar and its row. */
   day?: string
   hour?: string
+  /** Who an email is sent to, carried for its row in the Sequence. */
+  goesTo?: string
   /** Which of its parts are approved (`partsApproved`), carried for the project tree to count. */
   approved?: PartApproval[]
   /** It holds a question, or a request for a change (`asksSomething`), so Catch up reads it. */

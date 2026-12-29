@@ -7,7 +7,9 @@
 import { READING_PACE_SOURCE, type Format, type LengthCap } from '@katib/core'
 import { inArabic } from './campaignInArabic'
 import { ON_EVERY_FORMAT } from './formats'
-import { MESSAGE_PAGE } from './posts'
+import { MESSAGE_PAGE, ON_PICTURE } from './posts'
+
+const { ar: _ar, ...ON_PICTURE_PART } = ON_PICTURE
 
 /**
  * MESSAGE (roadmap row 0, ADR 0158) — the campaign's source document, and the studio's
@@ -491,6 +493,9 @@ export const META_AD_FORMAT: Format = inArabic({
       label: 'Primary text',
       hint: 'The paragraph above the image. Meta takes several and no published length was found; check yours in Ads Manager.',
     },
+    // The post's own part, between the words over the picture and the ones under it (ADR 0259 point 11).
+    // Meta publishes no limit for them, so none is said.
+    { ...ON_PICTURE_PART, hint: 'The words drawn on the picture itself.' },
     {
       role: 'headline',
       label: 'Headline',
@@ -717,6 +722,7 @@ export const LINE_SHEET_FORMAT: Format = inArabic({
   // own words for the field: "omitted where tempo is meaningless (a tagline)". A sheet
   // of single lines has no clock, and the readout for `lines` arrives with ADR 0207.
   editorSurface: 'prose',
+  givesRoom: true,
   structureTemplate: [
     {
       // FIRST and repeatable, so this is where the derive lands: every sentence cut from
@@ -1215,6 +1221,7 @@ export const MICROCOPY_FORMAT: Format = inArabic({
   editorSurface: 'prose',
   // The one word that makes this Format what it is. See the header.
   keyedStrings: true,
+  givesRoom: true,
   structureTemplate: [
     {
       role: 'heading',

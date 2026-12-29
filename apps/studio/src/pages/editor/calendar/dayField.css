@@ -10,6 +10,8 @@
   color: inherit;
 }
 .cal-field[type='text'] {
+  /* Where every value in the Inspector ends, whichever way its own words run. */
+  text-align: right;
   border-block-end-color: var(--w-line-strong);
   border-radius: 0;
 }

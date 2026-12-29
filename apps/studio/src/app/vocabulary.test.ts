@@ -406,7 +406,7 @@ const RESERVED: ReservedWord[] = [
     means:
       'the SEQUENCE — the order a job\'s emails are meant to be read in, how far apart ' +
       'they go, and why each one is there (ADR 0205). A plan the writer hands over: it ' +
-      'holds no date, no time and no send',
+      'sends nothing, and shows the day an email has (ADR 0259)',
     /**
      * The `campaign` row above set this one up. It warned that an advertising campaign
      * is also a marketing SCHEDULE, that the studio means neither a schedule nor a
@@ -426,6 +426,8 @@ const RESERVED: ReservedWord[] = [
     literals: new Set(['sequence', 'sequence.email', 'sequence:']),
     classes: new Set<string>(),
     homes: [
+      // What a Campaign sends, in Help (ADR 0259 point 11).
+      /^packages\/packs\/src\/campaignHelp\.ts$/,
       // The node's own name in the tree, and the view's own title and empty line.
       /^apps\/studio\/src\/pages\/editor\/projectTreeModel\.ts$/,
       /^apps\/studio\/src\/pages\/editor\/ProjectNodeView\.tsx$/,
@@ -461,6 +463,8 @@ const RESERVED: ReservedWord[] = [
       /^packages\/packs\//,
       // The page that explains the formats and the project types to a writer.
       /^apps\/studio\/src\/pages\/help\//,
+      // "1 message", what a phone message is charged as, said only beside its count (ADR 0259 point 11).
+      /^apps\/studio\/src\/pages\/editor\/sent\/message\.ts$/,
     ],
   },
   {

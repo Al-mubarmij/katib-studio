@@ -21,7 +21,7 @@
  */
 import type { CheckId, Format, LengthCap, PublishItem, SectionSlot, StructurePart } from '@katib/core'
 import { AD_FRAMES } from './adFrames'
-import { CALENDAR_HELP } from './campaignHelp'
+import { CALENDAR_HELP, SENT_HELP } from './campaignHelp'
 import { CAMPAIGN_PUBLISH_RECIPE_VOCAB_AR } from './campaignRecipeArabic'
 import { ON_EVERY_FORMAT, THREAD_FORMAT, X_POST_CAP } from './formats'
 export { X_POST_CAP }
@@ -43,7 +43,8 @@ const IN_THE_PICTURE = { madeInto: { where: 'In the picture', by: 'Picture by' }
 /** The same of a film, by where in it they are. */
 const inTheFilm = (where: string) => ({ madeInto: { where: `${where} in the film`, by: 'Filmed by' } })
 const LAID_OUT = { meaning: { card: 'For the designer', label: 'Meaning' }, ...IN_THE_PICTURE }
-const ON_PICTURE: Part = { role: 'on-picture', label: 'On the picture', ar: 'النص على الصورة', max: 1, ...LAID_OUT }
+/** A post's, and a picture ad's (`META_AD_FORMAT`). */
+export const ON_PICTURE: Part = { role: 'on-picture', label: 'On the picture', ar: 'النص على الصورة', max: 1, ...LAID_OUT }
 const PICTURE: Part = { role: 'picture', label: 'Picture', ar: 'الصورة', max: 1, ...IN_THE_PICTURE }
 // For whoever cannot see the picture: a client is not asked about it, and it may be written after.
 const ALT_TEXT: Part = { role: 'alt-text', label: 'Alt text', ar: 'النص البديل', max: 1, unasked: true }
@@ -116,8 +117,11 @@ const SPOTLIGHT = frame('snapchat-spotlight', 'Snapchat Spotlight', { words: [CA
 const INSTAGRAM_STORY = frame('instagram-story', 'Instagram story', { words: [], film: { ...FILM, tap: TO_TAP.role }, picture: A_STORY })
 const SNAPCHAT_STORY = frame('snapchat-story', 'Snapchat story', { words: [], film: { ...FILM, tap: TO_TAP.role }, picture: A_STORY })
 
+/** A message in the list of a phone, under who it is from. */
+const PHONE_FRAME: PreviewFrame = { id: 'preview.phone-message', kind: 'phone', label: 'Phone' }
+
 /** Every frame of the Campaign's: its ads' (ADR 0233) and its posts'. */
-export const CAMPAIGN_FRAMES: readonly PreviewFrame[] = [...AD_FRAMES, INSTAGRAM_FEED, INSTAGRAM_REEL, INSTAGRAM_STORY, X_POST, X_THREAD_FRAME, TIKTOK_FEED, SPOTLIGHT, SNAPCHAT_STORY]
+export const CAMPAIGN_FRAMES: readonly PreviewFrame[] = [...AD_FRAMES, INSTAGRAM_FEED, INSTAGRAM_REEL, INSTAGRAM_STORY, X_POST, X_THREAD_FRAME, TIKTOK_FEED, SPOTLIGHT, SNAPCHAT_STORY, PHONE_FRAME]
 
 /** One that is said aloud can be read from the glass. */
 const drawnIn = ({ id, post }: PreviewFrame) => ({ previewLenses: [id, ...(post?.film ? ['preview.teleprompter'] : []), 'preview.outline'] })
@@ -312,7 +316,18 @@ export const CREATOR_PAGE = page('format.creator', 'Creator page', CREATOR_PARTS
 /** On that page: the words that must be seen, and the ones to copy. */
 export const CREATOR_ROLES = { seen: 'disclosure', copied: 'code' }
 
-export const CAMPAIGN_PAGES: readonly Format[] = [PROFILE_PAGE, REPLIES_PAGE, CREATOR_PAGE]
+/** One message to people's phones (ADR 0259 point 11), in as many wordings as it has: a shorter one, the
+ *  one in English. Each is charged by its own letters (`core/phoneMessage.ts`). */
+const WORDING: Part = { role: 'wording', label: 'Wording', ar: 'النص' }
+export const PHONE_MESSAGE = page('format.phone-message', 'Phone message', [{ role: WORDING.role, label: WORDING.label, labels: { ar: WORDING.ar } }], {
+  word: 'message',
+  sentAs: 'sms',
+  partsInLanguage: true,
+  structureIn: { ar: [{ role: WORDING.role, title: WORDING.ar }] },
+  previewLenses: [PHONE_FRAME.id, 'preview.outline'],
+})
+
+export const CAMPAIGN_PAGES: readonly Format[] = [PROFILE_PAGE, REPLIES_PAGE, CREATOR_PAGE, PHONE_MESSAGE]
 
 /** Their row of the tree, which opens the month. */
 export const CALENDAR_NODE: ProjectDocumentsNode = { id: 'calendar', label: 'Calendar', formatIds: POST_FORMAT_IDS, empty: 'No posts yet.', view: { id: 'type.calendar', all: 'Calendar' }, shut: true }
@@ -412,4 +427,4 @@ export const isFilmed = (formatId: string): boolean => POST_FORMATS.find(({ id }
 
 /** The Campaign's page of Help and its folder's Arabic, fetched with the posts in one file, since
  *  its records are at their limit (ADR 0129). */
-export const CAMPAIGN_WORDS = { help: [CALENDAR_HELP], recipeIn: { ar: CAMPAIGN_PUBLISH_RECIPE_VOCAB_AR } }
+export const CAMPAIGN_WORDS = { help: [CALENDAR_HELP, SENT_HELP], recipeIn: { ar: CAMPAIGN_PUBLISH_RECIPE_VOCAB_AR } }

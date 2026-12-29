@@ -1,11 +1,13 @@
 import { lazy } from 'react'
 import { CREATOR_PAGE, REPLIES_PAGE } from '@katib/packs/posts'
 import type { TypeParts } from '../typeParts'
+import { compareRow, withCompare } from '../compare/compareParts'
+import { roomsOnPage } from '../rooms/page'
 import { withPaste } from './picturePaste'
 import { bioDays } from './bioDays'
 import { CalendarView } from './CalendarView'
 import { commands } from './commands'
-import { BioRow, CopyRow, CountsRow, CreatorRow, LayoutRow, pane, PartPictureRow, PinnedRow, shotPage, ShotRow } from './feed'
+import { BioRow, CopyRow, CountsRow, CreatorRow, LayoutRow, pane, PartPictureRow, PinnedRow, RoomRow, shotPage, ShotRow } from './feed'
 import { filmRows } from './filmRows'
 import { IdeaFacts } from './IdeaFacts'
 import { SAME_IDEA } from './monthActs'
@@ -26,18 +28,19 @@ export const PARTS: TypeParts = {
     { at: 'section-end', Row: StartPostRow },
     { at: 'section-end', Row: CopyRow },
     { at: 'section-end', Row: BioRow },
+    { at: 'section-end', Row: RoomRow },
     { at: 'card', Row: PinnedRow },
     { at: 'card', Row: CreatorRow },
     { at: 'card', Row: LayoutRow },
     { at: 'card', Row: CountsRow },
     { at: 'document', Row: PostRows },
   ],
-  pane,
-  page: (read) => withPaste(read, filmRows(read, shotPage) ?? slideRows(read) ?? bioDays(read)),
+  pane: withCompare(pane),
+  page: (read) => withPaste(read, filmRows(read, shotPage) ?? slideRows(read) ?? bioDays(read) ?? roomsOnPage(read)),
   row,
   readout,
   files: (read) => import('./monthFile').then(({ files }) => files(read)),
-  commands,
+  commands: (acts, studio) => [...commands(acts, studio), ...compareRow(acts, studio)],
   asks: { label: 'Posts', all: 'All posts', expiry: 30, view: 'type.calendar', parts: () => import('./postsToApprove').then(({ PARTS }) => PARTS) },
   sends: [{
     id: 'post-from',

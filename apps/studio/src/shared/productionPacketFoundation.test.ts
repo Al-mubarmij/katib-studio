@@ -67,6 +67,8 @@ const SETS_BY_FORMAT: Record<string, string[]> = {
   'format.tiktok-video': ['publish.campaign'],
   'format.snapchat-spotlight': ['publish.campaign'],
   'format.snapchat-stories': ['publish.campaign'],
+  // Its words go to who sends it, in the Campaign's folder (ADR 0259 point 11).
+  'format.phone-message': ['publish.campaign'],
   // An episode's folder is a podcast's own, and the pages about the show are not handed off (ADR 0238).
   'format.podcast-interview': ['publish.podcast'],
   'format.podcast-conversation': ['publish.podcast'],
