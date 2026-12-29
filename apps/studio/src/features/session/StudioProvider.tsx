@@ -5987,7 +5987,11 @@ export function StudioProvider({
   const redo = useCallback(() => travel(false), [travel])
   const actOnPages = useCallback(
     async (changes: readonly PageChange[], turned?: (stands: boolean) => void) =>
-      (await import('./pagesAct')).actOnPages(changes, {
+      (await import('./pagesAct').catch((lost) => {
+        // Told here for whoever asked for the act, which stops with it.
+        setNotice(partNotLoaded())
+        throw lost
+      })).actOnPages(changes, {
         openId: () => activeDocRef.current?.id,
         next: (back) => {
           const { step, route } = nextStep(back)

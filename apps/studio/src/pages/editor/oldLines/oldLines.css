@@ -34,6 +34,7 @@
   contain-intrinsic-block-size: auto 84px;
 }
 .ol-row:hover {
+  content-visibility: visible;
   background-color: var(--w-surface-sunken);
 }
 .ol-row.is-selected {

@@ -120,7 +120,7 @@ for (const language of LANGUAGES) {
     await find.fill(s.sentence)
     await page.getByRole('textbox', { name: 'Replace with' }).fill(w.question)
     await shot(page, `${language}-10-find-sentence`, ['paper'])
-    await page.getByRole('button', { name: 'Replace', exact: true }).click()
+    await page.getByRole('button', { name: /^Replace \d+$/ }).click()
     await expect(row).toHaveCount(0)
     await page.locator('.ed-tree, [role="tree"]').getByRole('treeitem', { name: w.question }).click()
     await expect(field).toHaveValue(w.question)

@@ -90,6 +90,9 @@
   content-visibility: auto;
   contain-intrinsic-block-size: auto 64px;
 }
+.phone-note:hover {
+  content-visibility: visible;
+}
 .phone-note__name {
   inline-size: 100%;
 }

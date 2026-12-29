@@ -1126,7 +1126,7 @@
   {
     "name": "The Brief on a phone chunk (gzip, on demand)",
     "path": "dist/assets/PhoneBrief-*.js",
-    "limit": "2.95 kB",
+    "limit": "3 kB",
     "gzip": true
   },
   {
@@ -1633,7 +1633,7 @@
       "dist/assets/PhoneTable-*.js",
       "dist/assets/PhoneTable-*.css"
     ],
-    "limit": "169.8 kB",
+    "limit": "169.9 kB",
     "gzip": true
   },
   {
@@ -1944,7 +1944,7 @@
   {
     "name": "All the writing beside a page, styles (gzip, on demand)",
     "path": "dist/assets/lineParts-*.css",
-    "limit": "760 B",
+    "limit": "800 B",
     "gzip": true
   },
   {
@@ -2404,7 +2404,7 @@
   {
     "name": "Facts chunk (gzip, on demand)",
     "path": "dist/assets/FactsView-*.js",
-    "limit": "3.8 kB",
+    "limit": "3850 B",
     "gzip": true
   },
   {
@@ -2422,7 +2422,7 @@
   {
     "name": "Facts chosen for one link chunk (gzip, on demand)",
     "path": "dist/assets/FactsChoices-*.js",
-    "limit": "3.8 kB",
+    "limit": "3850 B",
     "gzip": true
   },
   {

@@ -81,6 +81,7 @@ for (const language of LANGUAGES) {
     expect(await violations(page, '.ed-insp', '.ProseMirror', '.sent')).toEqual([])
     await shot(page, `${language}-message`)
     await page.keyboard.press('ControlOrMeta+s')
+    await expect(page.locator('.ed-statusbar')).toContainText('Saved')
     await page.reload()
     await openPage(page, w.text.title)
     await expect(charged(page)).toHaveText(counts.stopped)

@@ -92,6 +92,7 @@
   grid-column-end: -2;
 }
 .fp-row:hover {
+  content-visibility: visible;
   background-color: var(--w-surface-sunken);
 }
 .fp-row.is-selected {

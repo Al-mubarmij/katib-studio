@@ -101,6 +101,9 @@
   content-visibility: auto;
   contain-intrinsic-block-size: auto 58px;
 }
+.nb-row:hover {
+  content-visibility: visible;
+}
 .nb-row__open {
   display: flex;
   flex-direction: column;

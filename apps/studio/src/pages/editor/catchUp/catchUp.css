@@ -25,6 +25,7 @@
   contain-intrinsic-block-size: auto 62px;
 }
 .cu-line:hover {
+  content-visibility: visible;
   background-color: var(--w-surface-sunken);
 }
 .cu-line.is-selected {
