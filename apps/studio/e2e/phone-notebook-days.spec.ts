@@ -35,7 +35,7 @@ for (const language of LANGUAGES) {
     await topBarOf(page).getByRole('button', { name: /^Back to/ }).tap()
     await expect(calendarRow(page)).toContainText('1')
     await longPress(page, rowOf(page, w.sunday))
-    await expect(page.getByRole('menuitem')).toHaveText(['Choose a day…', 'Take off this day', 'Move to trash'])
+    await expect(page.getByRole('menuitem')).toHaveText(['Choose a day…', 'Take off this day', 'Move to a folder…', 'Move to trash'])
     await page.getByRole('menuitem', { name: 'Take off this day' }).tap()
     await expect(calendarRow(page)).toHaveCount(0)
     await expect.poll(async () => (await kept(page, 'd1'))?.day).toBeUndefined()
