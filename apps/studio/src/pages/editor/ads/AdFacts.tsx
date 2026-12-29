@@ -126,7 +126,7 @@ function NewFigure({ onAdd }: { onAdd: (label: string, said: string) => void }) 
   }
   return (
     <div className="ed-insp-row">
-      <input type="text" className="w-label ed-insp-number fc-text" aria-label="New figure" placeholder="Cost" list="ad-figures" autoComplete="off" {...autoDir(label)} value={label} {...edits.type((event) => setLabel(event.target.value))} />
+      <input type="text" className="w-label ed-insp-number fc-text" aria-label="New figure" placeholder="New figure" list="ad-figures" autoComplete="off" {...autoDir(label)} value={label} {...edits.type((event) => setLabel(event.target.value))} />
       <datalist id="ad-figures">
         <option value="Cost" />
         <option value="Sold" />

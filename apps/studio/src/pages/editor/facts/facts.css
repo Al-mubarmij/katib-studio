@@ -212,8 +212,12 @@
   min-inline-size: 0;
 }
 /* The value's own edge, whichever way it runs. */
-.fc-text:dir(rtl) {
+.fc-text:dir(rtl),
+.fc-text.w-label {
   text-align: start;
+}
+.fc-text.w-label {
+  padding-inline-start: 0;
 }
 .fc-note {
   display: grid;
