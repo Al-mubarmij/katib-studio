@@ -19,6 +19,7 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { mergeLexiconEntries, sharedSpellings, splitLexiconSpelling, updateLexiconEntry, type LexiconEntry, type SharedSpelling } from '@katib/core'
 import { Bidi } from '@katib/ui'
+import type { Place } from '@katib/core/projectPlaces'
 import type { ChangeEveryDocument } from '@/features/session/StudioProvider'
 import { ChevronDownIcon } from '@/shared/icons'
 import { namesIsolated } from '@/shared/FactsDot'
@@ -37,6 +38,12 @@ export interface TermActs {
   /** Rename it in every document, merging it where a merge is offered. */
   rename: (entry: LexiconEntry) => void
   /** Change one of its forms to its word in every document, and no other form (`useTermForms`). */
+  /** What a rename changes, and to what: the one that waits, or the last one, whose places left can still be
+   *  ticked. Null where the word is as it was and nothing was renamed. */
+  renames: (entry: LexiconEntry) => { from: string; to: string } | null
+  /** The places ticked among those it leaves (`NotRenamed.tsx`), which change with the rest. */
+  ticked: (entry: LexiconEntry) => readonly Place[]
+  tick: (entry: LexiconEntry, places: readonly Place[]) => void
   changeForm: (entry: LexiconEntry, from: string, change: ChangeEveryDocument) => void
   /** What the last rename did, if it was this entry's. */
   outcome: (entry: LexiconEntry) => RenameOutcome | null
@@ -84,26 +91,40 @@ export function useTermActs({ entries, onEdit, mintId, onRenameEverywhere, open,
   const changed = (entry: LexiconEntry) => was(entry) !== entry.word.trim()
   // Nothing to rename until the writer has changed the word, and never TO a blank: emptying the
   // field here would take the name out of the prose, which is a deletion nobody asked for.
-  const canRename = (entry: LexiconEntry) => changed(entry) && was(entry) !== '' && entry.word.trim() !== '' && running !== entry.id
+  const waits = (entry: LexiconEntry) => changed(entry) && was(entry) !== '' && entry.word.trim() !== ''
+  const [ticks, setTicks] = useState<{ of: string; places: readonly Place[] } | null>(null)
+  const renames = (entry: LexiconEntry) => {
+    if (waits(entry)) return { from: was(entry), to: entry.word.trim() }
+    // A form changed to the name's word is no rename of it: its other places are listed as forms.
+    return outcome?.entryId === entry.id && outcome.to === entry.word.trim() && outcome.changed.length > 0 ? { from: outcome.from, to: outcome.to } : null
+  }
+  const tickedOf = (entry: LexiconEntry): readonly Place[] => {
+    const now = renames(entry)
+    return now && ticks?.of === `${entry.id} ${now.from}` ? ticks.places : []
+  }
+  const canRename = (entry: LexiconEntry) => (waits(entry) || tickedOf(entry).length > 0) && running !== entry.id
 
   const merged = (id: string) => (current: readonly LexiconEntry[]) => mergeLexiconEntries(current, id, was)
 
   const rename = (entry: LexiconEntry) => {
-    if (!onRenameEverywhere) return
+    const now = renames(entry)
+    if (!onRenameEverywhere || !now) return
     const { id } = entry
-    const from = was(entry)
-    const to = entry.word.trim()
+    const { from, to } = now
+    const places = tickedOf(entry)
     const merging = sharedSpellings(entries, id).length > 0
     setRunning(id)
     setOutcome(null)
-    void onRenameEverywhere(from, to, merging ? merged(id) : undefined).then(
+    const change = places.length > 0 ? import('./passedByRename').then(({ renameWith }): ChangeEveryDocument => (rows) => renameWith(rows, from, to, places)) : Promise.resolve(undefined)
+    void change.then((exact) => onRenameEverywhere(from, to, merging ? merged(id) : undefined, exact)).then(
       ({ changed, failure }) => {
         // A run that could not read the job changed nothing: the documents still spell the old word.
         if (changed.length > 0 || failure === null) {
           spelled.current.set(id, to)
           if (merging) mergedFrom.current.set(id, from)
         }
-        setOutcome({ entryId: id, from, changed, failure })
+        setTicks(null)
+        setOutcome({ entryId: id, from, to, changed, failure })
         setRunning(null)
       },
       () => setRunning(null),
@@ -140,6 +161,9 @@ export function useTermActs({ entries, onEdit, mintId, onRenameEverywhere, open,
       if (word.trim() && !spelled.current.get(id)) spelled.current.set(id, word.trim())
     },
     canRename,
+    renames,
+    ticked: tickedOf,
+    tick: (entry, places) => setTicks({ of: `${entry.id} ${renames(entry)?.from}`, places }),
     rename,
     changeForm,
     outcome: (entry) => (outcome?.entryId === entry.id ? outcome : null),

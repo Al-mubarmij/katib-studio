@@ -62,6 +62,7 @@ import {
   answerMovedTo,
   notHome,
 } from '@katib/core'
+import { WENT } from '@katib/core/goneOut'
 import { withPageIds } from '@katib/core/pageFolders'
 import { withoutMaterials } from '@katib/core/deleteForGood'
 import { standingFor } from '@katib/core/lineUp'
@@ -989,7 +990,8 @@ export function remapImportedDocument(
   const remappedDocument = rekeyDoc(document)
 
   const versionIdMap = new Map<string, string>()
-  for (const v of versions) versionIdMap.set(v.id, newId())
+  // The one a page went out as says so by its id (`goneOut.ts`).
+  for (const v of versions) versionIdMap.set(v.id, `${v.id.startsWith(WENT) ? WENT : ''}${newId()}`)
   const remappedVersions = versions.map((v) => ({
     ...v,
     id: versionIdMap.get(v.id) ?? newId(),

@@ -89,6 +89,10 @@ export function renameTermInDocuments(
   return places
 }
 
+/** Whether a rename of `from` changes these words, which Find reads as the same: their capitals too, but for an
+ *  article's. */
+export const isRenamed = (found: string, from: string): boolean => found === from || found === inASentence(from) || found.toLowerCase() !== from.toLowerCase()
+
 /** How many places changed across the whole job — the one number the act reports. */
 export function termRenameTotal(places: readonly TermRenamePlace[]): number {
   return places.reduce((total, place) => total + place.count, 0)

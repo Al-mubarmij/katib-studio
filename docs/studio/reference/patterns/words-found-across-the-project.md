@@ -8,7 +8,7 @@ _A pattern record (ADR 0237), written from `TEMPLATE.md` for social media in the
   - Visual Studio Code, search and replace across files, from a course's summary: the change is shown at each place before it is made.
   - The studio's own: Rename in every document and its list of places (ADR 0225), and finding Arabic words by their letters ([find-in-arabic-text.md](find-in-arabic-text.md)).
   - The studio's own Cuts, a tray for each page with Restore (ADR 0011), and the passage of a material put into the writing ([linking-a-passage-to-the-writing.md](linking-a-passage-to-the-writing.md)).
-- **Date:** 2026-12-26, built 2026-12-27; materials and cuts 2026-12-28 (ADR 0259 point 4)
+- **Date:** 2026-12-26, built 2026-12-27; materials and cuts 2026-12-28 (ADR 0259 point 4); the count, *Not changed* and Until 2026-12-29 (point 8)
 
 ## Elements
 
@@ -69,3 +69,5 @@ _A pattern record (ADR 0237), written from `TEMPLATE.md` for social media in the
 | 4 | Open | The page's Cuts, where the cut stands. | ADR 0259 point 4 |
 | 4 | Insert into the writing | A cut of another page, by the word a passage of a material has (`linking-a-passage-to-the-writing.md`). | ADR 0259 point 4 |
 | 4 | Restore | A cut of the open page, by the tray's own word. | ADR 0259 point 4 |
+| 6 | Replace […] | How many places are ticked, there and in *Not changed* (`what-a-change-passed-over.md`). | ADR 0259 point 8 |
+| 2 | Until | A last day for the new words (`words-with-a-last-day.md`). | ADR 0259 point 8 |

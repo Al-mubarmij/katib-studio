@@ -115,7 +115,7 @@ for (const language of LANGUAGES) {
     await shot(page, `${language}-to-ink`)
     expect(await violations(page)).toEqual([])
 
-    await button(page, 'Replace').click()
+    await button(page, /^Replace \d+$/).click()
     const told = notice(page).filter({ hasText: '14 places replaced in 8 pages.' }).first()
     await expect(told).toBeVisible()
     await shot(page, `${language}-replaced-ink`)
@@ -154,8 +154,9 @@ for (const language of LANGUAGES) {
     await expect.poll(() => words(page, 'why')).toContain('109')
     await expect(rows(page, 'To make again')).toHaveCount(4)
 
-    // Into the film from its line, its words lit; and back to the list as it was.
-    await rows(page, 'Waiting').first().locator('.fp-row__go').dblclick()
+    // Into tomorrow's post from what somebody wrote beside its price, which no change touches (C9-8); and back to
+    // the list as it was.
+    await rows(page, 'Not changed').filter({ hasText: w.ask }).locator('.fp-row__go').dblclick()
     await expect(page.locator('.ProseMirror').first()).toBeVisible()
     await expect(page.locator('.ProseMirror').first()).toContainText(w.now)
     await findInProject(page)
@@ -200,7 +201,7 @@ test('the keyboard alone: from place to place, ticked and opened, and one group 
     await whole.uncheck()
   }
   await to(page).fill('109')
-  await button(page, 'Replace').click()
+  await button(page, /^Replace \d+$/).click()
   await expect(notice(page).filter({ hasText: '1 place replaced in 1 page.' }).first()).toBeVisible()
   await expect.poll(() => words(page, 'why')).toContain('109')
   expect(await words(page, 'tomorrow')).not.toContain('109')
@@ -242,7 +243,7 @@ test('a page set to Final is Revised once its words are replaced, and Final agai
   const status = async () => statusOf((await storedPost(page, 'email')) as unknown as StudioDocument)
   expect(await status()).toBe('final')
   await to(page).fill('109')
-  await button(page, 'Replace').click()
+  await button(page, /^Replace \d+$/).click()
   await expect.poll(status).toBe('revised')
   await page.getByRole('button', { name: 'Undo', exact: true }).last().click()
   await expect.poll(status).toBe('final')
@@ -259,7 +260,7 @@ test('a video: its script, its title and the words on its screen, and nothing to
   await expect(button(page, /hold/)).toHaveCount(0)
   await shot(page, 'video')
   await to(page).fill('109')
-  await button(page, 'Replace').click()
+  await button(page, /^Replace \d+$/).click()
   await expect(count(page)).toHaveText('0 places')
   await undo(page)
   await expect(count(page)).toHaveText('5 places in 1 page')

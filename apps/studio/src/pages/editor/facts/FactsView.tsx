@@ -20,7 +20,8 @@ import { useType } from '../typeParts'
 import { deleteFact, writeFact } from './factActs'
 import { FactLine } from './FactLine'
 import { useHeldText } from './heldText'
-import { leftOf, nowCalled, stateOf, stillCalled, useFacts, type FactRow, type Facts } from './useFacts'
+import { NotChanged } from '../find/NotChanged'
+import { leftOf, nowCalled, partsOf, replaceOne, stateOf, stillCalled, useFacts, type FactRow, type Facts } from './useFacts'
 import '../typeViews/typeViews.css'
 import './facts.css'
 
@@ -123,8 +124,7 @@ function FactPage({ fact, facts }: { fact: Fact; facts: Facts }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
   const rows = facts.rowsOf(fact.id)
-  const [old, now] = [rows.filter(({ place }) => place.old), rows.filter(({ place }) => !place.old)]
-  const all = old.filter(({ can, final }) => can && !final)
+  const { old, all, passed, now } = partsOf(rows)
   return (
     <div className="tv-view fc-view">
       <header className="tv-head">
@@ -157,6 +157,12 @@ function FactPage({ fact, facts }: { fact: Fact; facts: Facts }) {
           ) : null}
         </Places>
       ) : null}
+      <NotChanged
+        rows={passed.map((row) => row.passed)}
+        phone={false}
+        onOpen={({ place }) => goToPlace(acts, place, facts.pageOf(place.pageId))}
+        replace={replaceOne(passed, facts)}
+      />
       {now.length > 0 ? <Places id="now" title={nowCalled(fact)} rows={now} facts={facts} /> : null}
     </div>
   )

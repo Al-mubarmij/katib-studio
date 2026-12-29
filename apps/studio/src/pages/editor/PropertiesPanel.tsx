@@ -84,9 +84,10 @@ interface PropertiesPanelProps {
   // Inspector data
   section: Section | null
   format: Format | null
-  status: DocStatus
+  /** One of them, or that the page has gone out (`Format.goesOut`). */
+  status: string
   statuses: readonly DocStatus[]
-  onSetStatus: (status: DocStatus) => void
+  onSetStatus: (status: string) => void
   readout: string
   createdAt: string
   updatedAt: string

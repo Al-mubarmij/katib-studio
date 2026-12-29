@@ -16,7 +16,8 @@ import { documentsNodes } from '../projectTreeModel'
 import { useHeldPages } from '../typeViews/heldPages'
 import { cutOf, useCuts } from './cuts'
 import { EVERY, isTicked, look, looking, madeAgain, MOST, NONE, useSearch, withTick, type Looking } from './looking'
-import { againRows, groupsOf, stageIn } from './placeRows'
+import { endsWords, stageIn } from '@/shared/outWords'
+import { againRows, groupsOf } from './placeRows'
 import { noticeOf, some, useKnown } from './useKnown'
 
 const everyPage = () => true
@@ -32,7 +33,7 @@ export function useFind() {
   const { activeProject, projectBrief, projectMaterials, materialSeam, actOnPages, showNotice } = useStudio()
   const { projectId, pages, ready } = useHeldPages(everyPage)
   const now = looking(projectId)
-  const { typed, to, ticks, found, last } = now
+  const { typed, to, until, ticks, found, last } = now
   const see = (next: Partial<Looking>) => look(projectId, next)
 
   const cutsOn = useCuts()
@@ -71,11 +72,13 @@ export function useFind() {
     { id: 'cuts', label: 'Cuts' },
   ]
   const scope = scopes.some(({ id }) => id === now.scope) ? now.scope : ''
+  /** There are words to put there, or there were. */
+  const passing = to.trim() !== '' || last?.stands === true
   const groups = useMemo(() => {
     const scopeOf = ({ pageId, text }: Place) =>
       text.kind === 'material' ? 'materials' : text.kind === 'fact' ? 'facts' : text.kind === 'cut' ? 'cuts' : pageId === BRIEF ? 'brief' : (nodes.find(({ formatIds }) => formatIds.includes(known.pages.get(pageId)?.formatId ?? ''))?.id ?? 'documents')
-    return groupsOf((found?.places ?? []).filter((place) => scope === '' || scopeOf(place) === scope), known)
-  }, [found, scope, known, nodes])
+    return groupsOf((found?.places ?? []).filter((place) => scope === '' || scopeOf(place) === scope), known, { passing, timed: until !== null })
+  }, [found, scope, known, nodes, passing, until])
   const rows = useMemo(() => groups.flatMap((group) => group.rows), [groups])
   const ticked = useMemo(() => rows.flatMap(({ place, can }) => (can && isTicked(ticks, place) ? [place] : [])), [rows, ticks])
 
@@ -103,16 +106,19 @@ export function useFind() {
   /** What will stand at a place, or null where nothing is put. */
   const put = (place: Place) => (found && to.trim() ? putAt(place, found.finder, to, now.said) : null)
   const replacing = ticked.filter((place) => canReplace(place) && put(place) !== null)
+  /** Usual words are changed for good, and take no day of their own. */
+  const dayOf = (at: string) => (place: Place) => (until && place.text.kind !== 'usual' ? { id: crypto.randomUUID(), at, ends: until } : undefined)
   const replace = () => {
     if (replacing.length === 0) return
     const before = ticks
+    const said = dayOf(new Date().toISOString())
     let mine: PagesActed
     void act(
-      [...new Set(replacing.map(({ pageId }) => pageId))].map((id) => ({ id, texts: changesAt(replacing.filter(({ pageId }) => pageId === id), put) })),
+      [...new Set(replacing.map(({ pageId }) => pageId))].map((id) => ({ id, texts: changesAt(replacing.filter(({ pageId }) => pageId === id), put, said) })),
       ({ done }) => {
         const count = done.flatMap(({ texts }) => texts.flatMap((text) => text.places)).length
         const inPages = done.filter(({ id, texts }) => id !== BRIEF && texts.length > 0).length
-        return `${some(count, 'place')} replaced${inPages > 0 ? ` in ${some(inPages, 'page')}` : ''}.`
+        return `${some(count, 'place')} replaced${inPages > 0 ? ` in ${some(inPages, 'page')}` : ''}${until ? ` until ${endsWords(until, known.days)}` : ''}.`
       },
       // What is left is what the writer did not tick, so nothing of it is ticked.
       (acted) => {
@@ -133,6 +139,8 @@ export function useFind() {
     typed,
     to,
     said: now.said,
+    until,
+    days: known.days,
     see,
     /** New words to look for: every place found is ticked again. */
     type: (next: string) => see({ typed: next, ticks: EVERY, said: {}, selected: null, last: null }),

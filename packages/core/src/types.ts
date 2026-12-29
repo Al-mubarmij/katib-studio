@@ -385,6 +385,10 @@ export interface Format {
    *  opened, or a phone message, charged by its letters (ADR 0259 point 11). It has what is said of either
    *  (`mergeFields.ts`, `phoneMessage.ts`). Pack data (ADR 0002). */
   sentAs?: 'email' | 'sms'
+  /** The word for one that has gone to its readers, where one can: an email and a phone message are Sent, an ad
+   *  is Published. It stands after Draft, Revised and Final, and is kept where a stage is
+   *  (`StudioDocument.episodeStage`, `goneOut.ts`). A Format with `stages` says it there. Pack data (ADR 0002). */
+  goesOut?: { id: string; label: string }
   /** Each part has the room it must fit in, as a number (`Section.room`): a string on a button, a line on a
    *  cup. Pack data (ADR 0002). */
   givesRoom?: true

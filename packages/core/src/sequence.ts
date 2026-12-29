@@ -65,6 +65,8 @@ export interface SequenceEntry {
   day?: string
   hour?: string
   goesTo?: string
+  /** The word for it once it has gone out (`goneOut.ts`). */
+  out?: string
 }
 
 /** One step, as a writer reads it. Everything derived is derived here. */
@@ -88,6 +90,8 @@ export interface SequenceRow {
   day?: string
   hour?: string
   goesTo?: string
+  /** The word for it once it has gone out (`goneOut.ts`). */
+  out?: string
 }
 
 /** A gap the studio will store: whole days, never negative. */
@@ -171,6 +175,7 @@ export function readSequence(
       ...(doc.day === undefined ? {} : { day: doc.day }),
       ...(doc.hour === undefined ? {} : { hour: doc.hour }),
       ...(doc.goesTo === undefined ? {} : { goesTo: doc.goesTo }),
+      ...(doc.out === undefined ? {} : { out: doc.out }),
     }
   })
 }

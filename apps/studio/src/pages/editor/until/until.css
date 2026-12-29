@@ -1,0 +1,74 @@
+/* Words with a last day (ADR 0259 point 8), fetched with what draws them. Warraq tokens and logical
+ * properties only. */
+.ut-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--w-space-2) var(--w-space-3);
+}
+.ut-field--hour {
+  inline-size: 6rem;
+}
+.ut-line .cal-worded {
+  justify-items: start;
+}
+
+/* The words on their page. The day is said by the pointer and in Properties. */
+.ut-mark {
+  text-decoration: underline dashed var(--w-accent-nile);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 0.25em;
+}
+
+/* ---- In Properties --------------------------------------------------------------------- */
+.ut-held + .ut-held {
+  margin-block-start: var(--w-space-3);
+  padding-block-start: var(--w-space-3);
+  border-block-start: 1px solid var(--w-line-hairline);
+}
+.ut-words {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.ut-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--w-space-2);
+  margin-block-start: var(--w-space-2);
+}
+
+/* ---- For one passage ------------------------------------------------------------------- */
+.ut-form {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: center;
+  gap: var(--w-space-3);
+}
+.ut-text {
+  field-sizing: content;
+  resize: none;
+  font-family: var(--w-font-reading);
+}
+.ut-form__foot {
+  grid-column: 1 / -1;
+}
+/* The rows between the fields go to the edge, so each field has its own gutter. */
+.phone-window .ut-form {
+  display: block;
+}
+.phone-window .ut-form .phone-field {
+  margin-inline: var(--w-gutter-phone);
+}
+.phone-window .ut-form .phone-items {
+  margin-block: var(--w-space-3);
+}
+@media (pointer: coarse) {
+  .ut-line :is(.ed-dock-collapse, .cal-field),
+  .ut-form :is(.ed-control, .cal-field),
+  .ut-acts .ed-control {
+    min-block-size: var(--w-touch-target);
+  }
+  .ut-line .ed-dock-collapse {
+    min-inline-size: var(--w-touch-target);
+  }
+}

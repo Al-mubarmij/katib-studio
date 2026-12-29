@@ -1,6 +1,6 @@
 # ADR 0195 — The copy deck grows up: the note that goes out, the missing-list, and three packs
 
-- **Status:** Accepted. Built, gated, and walked through in a real browser on a real Campaign.
+- **Status:** Accepted. Built, gated, and walked through in a real browser on a real Campaign. Words with a last day put both wordings and the day in a section's note as it goes out (ADR 0259 point 8, 2026-12-29).
 - **Date:** 2026-09-04
 - **Numbering:** 0195, claimed on the `adr-numbers` ledger before this ADR was
   written (ADR 0185), so no other branch can hold it.

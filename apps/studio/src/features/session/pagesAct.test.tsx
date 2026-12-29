@@ -7,7 +7,8 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createProject, projectBriefOf, type DocumentRepository, type DocumentSummary, type Project, type StudioDocument } from '@katib/core'
-import { canReplace, changesAt, finderFor, placesIn, putAt, searchedBrief, searchedPage, type PageChange } from '@katib/core/projectPlaces'
+import { holdUsual, untilsOf, usualAt } from '@katib/core/lastDay'
+import { canReplace, changesAt, finderFor, placesIn, putAt, puttingBack, searchedBrief, searchedPage, type PageChange } from '@katib/core/projectPlaces'
 import { createBrowserStorage, useStudioStorage, type StudioStorage } from '@/shared/persistence/studioStorage'
 import type { PagesActed } from './pagesAct'
 import { StudioProvider, useStudio, type StudioValue } from './StudioProvider'
@@ -18,12 +19,14 @@ const OWN = createProject({ id: 'own', now: '2026-01-01T00:00:00.000Z' })
 class Documents implements DocumentRepository {
   readonly docs = new Map<string, StudioDocument>()
   refused = new Set<string>()
+  /** Cannot be read once it is saved: the browser's own database went away. */
+  lost = new Set<string>()
   lists = 0
   list = (): Promise<DocumentSummary[]> => {
     this.lists += 1
     return Promise.resolve([...this.docs.values()].map((doc) => ({ ...doc, wordCount: 0 })))
   }
-  get = (id: string) => Promise.resolve(this.docs.get(id))
+  get = (id: string) => (this.lost.has(id) && this.docs.get(id)!.sections[0]!.body !== WAS[id] ? Promise.reject(new Error('lost')) : Promise.resolve(this.docs.get(id)))
   delete = (id: string) => Promise.resolve(void this.docs.delete(id))
   save = (doc: StudioDocument) => (this.refused.has(doc.id) ? Promise.reject(new Error('refused')) : Promise.resolve(void this.docs.set(doc.id, doc)))
 }
@@ -176,6 +179,16 @@ describe('words replaced in every page', () => {
     expect(await all()).toEqual(WAS)
   })
 
+  it('answers, and counts a page that was saved and cannot be read again', async () => {
+    documents.lost.add('p2')
+    await replace()
+    documents.lost.clear()
+    expect(acted.failed).toEqual([])
+    expect(acted.done.map(({ id }) => id).sort()).toEqual(['p1', 'p2', 'p3', 'the-brief'])
+    expect(await all()).toEqual(NOW)
+    expect(door.versions.listVersions('p2').map(({ snapshot }) => snapshot.sections[0]!.body)).toEqual([WAS.p2])
+  })
+
   it('a page left open with words of its own takes the change into them, and waits for Save', async () => {
     await open('p2')
     await does(() => studio.editSection('s1', { body: '89 SAR a month, delivered' }))
@@ -199,4 +212,64 @@ it('pages are held together and go back together, with no version of it', async 
   expect(door.versions.listVersions('p2')).toEqual([])
   await does(() => studio.undo())
   expect([studio.activeDocument!.episodeStage, documents.docs.get('p2')!.episodeStage]).toEqual([undefined, 'queued'])
+})
+
+describe('while somebody types as a save begins (ADR 0262)', () => {
+  /** Save is pressed, and this happens before the page is written. */
+  const asItSaves = (now: () => void) =>
+    does(async () => {
+      const saving = studio.save()
+      now()
+      await saving
+    })
+
+  it('Sent marks the page and keeps what stands there, and both are stored by the next Save', async () => {
+    documents.docs.set('p2', { ...page('p2'), formatId: 'format.newsletter', projectId: OWN.id, status: 'final' })
+    await does(() => studio.refreshLibrary())
+    await open('p2')
+    await does(() => studio.editSection('s1', { body: '89 SAR' }))
+    await asItSaves(() => {
+      studio.editSection('s1', { body: '89 SAR a month, all in' })
+      studio.setStatus('sent')
+    })
+    expect(studio.activeDocument).toMatchObject({ episodeStage: 'sent', sections: [{ body: '89 SAR a month, all in' }] })
+    expect(documents.docs.get('p2')!.sections[0]!.body).toBe('89 SAR')
+    expect(documents.docs.get('p2')!.episodeStage).toBeUndefined()
+    expect(studio.dirty).toBe(true)
+    const went = () => door.versions.listVersions('p2').filter(({ id }) => id.startsWith('went-'))
+    expect(went().map(({ snapshot }) => snapshot.sections[0]!.body)).toEqual(['89 SAR a month, all in'])
+
+    await does(() => studio.save())
+    expect(documents.docs.get('p2')).toMatchObject({ episodeStage: 'sent', sections: [{ body: '89 SAR a month, all in' }] })
+    expect(studio.dirty).toBe(false)
+    expect(went()).toHaveLength(1)
+  })
+
+  it('Put back holds, and so do the words typed after it', async () => {
+    const until = (doc: StudioDocument, words: string, now: string): StudioDocument => {
+      const body = doc.sections[0]!.body.replace(words, now)
+      const start = body.indexOf(now)
+      const next = { ...doc, sections: [{ ...doc.sections[0]!, body }] }
+      return holdUsual(next, usualAt(body, ['sections', { id: 's1' }, 'body'], start, start + now.length, { id: `until-${doc.id}`, words, ends: '2026-01-01', at: doc.updatedAt })!)
+    }
+    await does(() => studio.changeDocument('p1', (doc) => until(doc, '89', '109')))
+    documents.docs.set('p2', until(page('p2'), '89', '109'))
+    await does(() => studio.save())
+    await does(() => studio.editSection('s1', { body: `${studio.activeDocument!.sections[0]!.body} اليوم` }))
+    const [one, two] = [studio.activeDocument!, documents.docs.get('p2')!]
+    expect([one, two].map((doc) => untilsOf(doc).length)).toEqual([1, 1])
+    await asItSaves(() => void studio.actOnPages([puttingBack(one, untilsOf(one)), puttingBack(two, untilsOf(two))]).then((made) => (acted = made)))
+    expect(acted.failed).toEqual([])
+    expect(acted.missed.size).toBe(0)
+    expect(studio.activeDocument!.sections[0]!.body).toBe(`${WAS.p1!} اليوم`)
+    expect(untilsOf(studio.activeDocument!)).toEqual([])
+    expect(studio.dirty).toBe(true)
+    await does(() => studio.save())
+    expect(documents.docs.get('p1')!.sections[0]!.body).toBe(`${WAS.p1!} اليوم`)
+    expect(untilsOf(documents.docs.get('p1')!)).toEqual([])
+    expect(documents.docs.get('p2')!.sections[0]!.body).toBe(WAS.p2)
+    await does(() => studio.undo())
+    expect(untilsOf(studio.activeDocument!)).toHaveLength(1)
+    expect(documents.docs.get('p2')!.sections[0]!.body).toBe('109 SAR a month')
+  })
 })

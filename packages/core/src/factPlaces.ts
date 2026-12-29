@@ -18,6 +18,7 @@
  *
  * Pure. Fetched where a fact is shown (ADR 0129).
  */
+import { inTheCapitalsOf } from './capitals'
 import { inTheDigitsOf, nounAfter, nounOf, numberIn, spelledOut, type NounAfter, type Spelled } from './countedNouns'
 import type { StudioDocument } from './document'
 import { exactQuotesIn, isQuoted } from './editsInPlace'
@@ -290,7 +291,8 @@ function putHere(place: FactPlace): { at: number; end: number; words: string } |
   const [was, is] = [quantityOf(wording.words), quantityOf(now)]
   if (whole) {
     if (!own) return null
-    const words = found.startsWith('لل') && !wording.words.startsWith('لل') ? (now.startsWith('ال') ? `لل${now.slice(2)}` : `ل${now}`) : now
+    const said = found.startsWith('لل') && !wording.words.startsWith('لل') ? (now.startsWith('ال') ? `لل${now.slice(2)}` : `ل${now}`) : now
+    const words = inTheCapitalsOf(found, wording.words, said)
     return over(/^\p{Lu}/u.test(found) ? words.charAt(0).toLocaleUpperCase('en') + words.slice(1) : words)
   }
   if (!was) return null

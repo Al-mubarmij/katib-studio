@@ -6,7 +6,10 @@
  * It loads when a writer renames, opens Keywords or runs an operation, not at the start (ADR 0129's method, the seam
  * `projectLanguageAct.ts` uses): `StudioProvider` imports it then.
  */
-import { renameKeywordInDocuments, renameTermInDocuments, type StudioDocument, type TermRenameInput, type TermRenamePlace, type TermRenameResult } from '@katib/core'
+import { renameKeywordInDocuments, renameTermInDocuments, type Section, type StudioDocument, type TermRenameInput, type TermRenamePlace, type TermRenameResult } from '@katib/core'
+import { goneOut } from '@katib/core/goneOut'
+import { untilsOf, usualAfter } from '@katib/core/lastDay'
+import { formatFor } from '@katib/packs'
 import type { ChangeEveryDocument, JobWideOutcome, NamesEdit } from './StudioProvider'
 
 export { applyArabicOperation, jobKeywordPlaces } from '@katib/core'
@@ -36,11 +39,31 @@ interface Door {
   keep: (doc: StudioDocument) => unknown
   wordsLeft: (was: StudioDocument, savedAt: string, change: (doc: StudioDocument) => StudioDocument) => void
   refresh: () => Promise<unknown>
+  /** Sends what a shared project holds back for its next batch. */
+  send: () => unknown
+}
+
+/** A change of words across the job: a page that has gone out keeps the words people read (ADR 0259 point 8), and
+ *  the usual words under ones that stand until a day are changed with the rest. */
+const changeWords = (change: ChangeEveryDocument): ChangeEveryDocument => (documents) => {
+  const rows = documents.filter(({ document }) => !goneOut(document, formatFor(document.formatId)))
+  const done = new Map(change(rows).map((one) => [one.id, one]))
+  return rows.flatMap(({ document, title }) => {
+    const one = done.get(document.id)
+    const held = untilsOf(document).flatMap(({ all }) => all)
+    if (held.length === 0) return one ?? []
+    const under = { ...document, title: '', sections: held.map(({ id, words }): Section => ({ id, title: '', body: words })) }
+    const [usual] = change([{ document: under, title }])
+    if (!one && !usual) return []
+    const words = new Map((usual?.document.sections ?? []).map(({ id, body }) => [id, body]))
+    return { id: document.id, title, count: (one?.count ?? 0) + (usual?.count ?? 0), document: usualAfter(document, one?.document ?? document, words) }
+  })
 }
 
 /** Every document of the job changed; why it is written so is over `loadTheJob` in `StudioProvider`. */
 export async function changeEveryDocument({ change: changeWith, names, what }: JobWideChange, door: Door): Promise<JobWideOutcome> {
-  const change: ChangeEveryDocument = (documents) => changeWith(TRANSFORMS, documents)
+  const all: ChangeEveryDocument = (documents) => changeWith(TRANSFORMS, documents)
+  const change = what === 'word' ? changeWords(all) : all
   const active = door.open()
   if (!active) return { changed: [], failure: null }
   let places: TermRenameResult[] = []
@@ -79,6 +102,7 @@ export async function changeEveryDocument({ change: changeWith, names, what }: J
       failed += 1
     }
   }
+  door.send() // at once, as any act on several pages (`pagesAct.ts`)
   await door.refresh()
   return { changed: done, failure: failed > 0 ? `${failed === 1 ? 'One document' : `${failed} documents`} could not be saved with the new ${what}.` : null }
 }

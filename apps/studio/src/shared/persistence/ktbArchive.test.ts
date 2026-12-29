@@ -10,6 +10,8 @@ import {
   createDocument,
   createProject,
   groupDocumentsByProject,
+  otherLanguageOf,
+  pageOrder,
   KtbFormatError,
   parseKtb,
   validateKtbAggregate,
@@ -28,6 +30,8 @@ import {
   type Translation,
 } from '@katib/core'
 import { derivedSourceState } from '@katib/core/derivedSource'
+import { WENT } from '@katib/core/goneOut'
+import { untilsOf } from '@katib/core/lastDay'
 import { appendCut, listCuts, makeCut } from './cutsStore'
 import { createIndexedDbRepository } from './indexeddbRepo'
 import {
@@ -1001,6 +1005,41 @@ describe('a derived document through a Project Copy', () => {
     const [one, two] = named('Page, Arabic').comments!
     expect(one).toMatchObject({ for: { name: 'Tareq' }, by: '2026-03-08', holds: [named('Strings').id] })
     expect(two).not.toHaveProperty('holds')
+  })
+
+  it('brings a page in two languages, each with its own Sent, its folder, and the words that stand until a day (ADR 0259)', async () => {
+    const quote = (words: string) => ({ start: 0, end: words.length, quote: words, prefix: '', suffix: '', state: 'attached' as const })
+    const until = { words: 'Wednesday', now: 'Thursday', at: '2027-03-15T09:00:00.000Z' }
+    const project = {
+      ...createProject({ id: 'project-rawa', now: '2027-03-15T00:00:00.000Z' }),
+      documentIds: ['three', 'en', 'ar'],
+      metadata: { folders: { f1: 'Emails' }, folderOrder: { f1: 'a0' }, inFolder: { en: 'f1', ar: 'f1' }, otherLanguage: { en: { page: 'ar', in: 'en' }, ar: { page: 'en', in: 'ar' } } },
+    }
+    const sent = { formatId: 'format.newsletter', episodeStage: 'sent', materials: [] }
+    const part = (id: string, body: string) => ({ id, title: 'Hook', body })
+    const en = makeDoc({ ...sent, id: 'en', title: 'Thursday, the roast', day: '2027-03-07', usual: [{ id: 'u2', in: ['title'], ends: '2027-03-21', ...quote('Thursday'), ...until }] })
+    en.sections = [{ ...part('en-1', 'Thursday'), 'until:u1': { id: 'u1', ...quote('Thursday') }, 'usual:u1': until, 'ends:u1': '2027-03-21' }]
+    const ar = makeDoc({ ...sent, id: 'ar', title: 'الرسالة', day: '2027-03-08', sections: [part('ar-1', 'الخميس')] })
+    const went = (doc: StudioDocument): DocumentVersion => ({ ...makeVersion(doc.id, `went-${doc.id}`), snapshot: doc })
+    // The one in English was typed in and saved since, and no save of it is from before it went.
+    const versions = { en: [{ ...makeVersion('en', 'later'), snapshot: { ...en, sections: [part('en-1', 'Later')] } }, went(en)], ar: [went(ar)] }
+    const documents = [makeDoc({ id: 'three', title: 'Email 3', materials: [], sections: [part('three-1', 'Now')] }), en, ar].map((doc) => ({ ...doc, projectId: project.id }))
+    const bundle = serializeKtb({ ktbFormatVersion: 6, app: 'katib-studio', appVersion: '0.0.0', project, documents, materials: [], versions } as unknown as Parameters<typeof serializeKtb>[0])
+    const repository = memoryRepo()
+    const written: Project[] = []
+    const projectRepository: ProjectRepository = { list: () => Promise.resolve(written), save: (one) => Promise.resolve(void written.push(one)), delete: () => Promise.resolve() }
+    await importKtbIntoLibrary(bundle, repository, { projectRepository, store: testStore, newId: sequentialIds('pair') })
+    const imported = await Promise.all((await repository.list()).map(({ id }) => repository.get(id)))
+    const named = (title: string) => imported.find((doc) => doc?.title === title)!
+    const [three, one, other, now] = [named('Email 3'), named('Thursday, the roast'), named('الرسالة'), written.at(-1)!]
+    expect(pageOrder(now)).toEqual([one.id, other.id, three.id])
+    expect(otherLanguageOf(now, one.id)).toMatchObject({ id: other.id, in: 'en' })
+    expect([one.day, other.day]).toEqual(['2027-03-07', '2027-03-08'])
+    expect(untilsOf(one).map(({ words, ends, stands }) => [words, ends, stands])).toEqual([['Wednesday', '2027-03-21', 'Thursday'], ['Wednesday', '2027-03-21', 'Thursday']])
+    // Each still knows the version it went as, among those saved since.
+    expect(listVersions(one.id).map(({ id }) => id.startsWith(WENT))).toEqual([false, true])
+    expect(listVersions(other.id)[0]!.snapshot.title).toBe('الرسالة')
+    expect(listVersions(other.id)[0]!.id.startsWith(WENT)).toBe(true)
   })
 
   it('keeps the section link but leaves its source pointer verbatim when the script section is already gone', async () => {

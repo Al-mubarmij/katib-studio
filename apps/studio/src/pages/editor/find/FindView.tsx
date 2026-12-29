@@ -16,16 +16,16 @@
  * Precedent: `reference/patterns/words-found-across-the-project.md` (Scrivener's Project Search, Visual
  * Studio Code's replace across files, and Rename in every document).
  */
-import { Suspense, lazy, memo, useEffect, useRef, type KeyboardEvent } from 'react'
-import { Bidi, autoDir, cn } from '@katib/ui'
-import { Facts } from '@/shared/phone/rows'
+import { Suspense, lazy, useEffect, useRef, type KeyboardEvent } from 'react'
+import { Bidi, autoDir } from '@katib/ui'
 import type { TopBarBack } from '@/shared/phone/TopBar'
 import { useWrites } from '@/shared/projectLimit'
 import { useCompactShell } from '@/shared/useCompactShell'
 import { useType } from '../typeParts'
+import { UntilControl } from '../until/UntilControl'
 import { goToPlace } from './goToPlace'
-import { Line } from './Line'
-import type { Group, PlaceRow } from './placeRows'
+import { Cells, Row } from './PlaceRowView'
+import { NOT_CHANGED, type Group, type PlaceRow } from './placeRows'
 import { useCopyAgain, Writings } from './shared'
 import { useDrawn } from '../typeViews/useDrawn'
 import { useFind, type Find } from './useFind'
@@ -80,6 +80,11 @@ function DeskFind() {
     ;((onBox && to.querySelector('input')) || to.querySelector('button'))?.focus()
   }
 
+  // Each asks for the rest as it is at the press.
+  const tick = ({ place }: PlaceRow, on: boolean) => latest.current.find.tick([place], on)
+  const select = ({ place }: PlaceRow) => latest.current.find.see({ selected: place.id })
+  const open = ({ place }: PlaceRow) => go(place.id)
+
   let left = drawn
   return (
     <div className="tv-view fp-view">
@@ -87,8 +92,9 @@ function DeskFind() {
       <div className="fp-fields" role="search">
         <input ref={field} type="text" className="ed-input ed-input--well fp-field" aria-label="Find" placeholder="Find" autoComplete="off" {...autoDir(find.typed)} value={find.typed} onChange={(event) => find.type(event.target.value)} />
         <input type="text" className="ed-input ed-input--well fp-field" aria-label="Replace with" placeholder="Replace with" autoComplete="off" {...autoDir(find.to)} value={find.to} {...edits.type((event) => find.see({ to: event.target.value }))} />
-        <button type="button" className="ed-control" {...edits.press(find.replace, find.replacing === 0)}>
-          Replace
+        <UntilControl value={find.until} words={find.days} onChange={(until) => find.see({ until })} />
+        <button type="button" className="ed-control ed-control--accent" {...edits.press(find.replace, find.replacing === 0)}>
+          {find.replacing > 0 ? `Replace ${find.replacing}` : 'Replace'}
         </button>
       </div>
       <Writings find={find} />
@@ -104,7 +110,7 @@ function DeskFind() {
           {find.count}
         </span>
         {find.holds ? (
-          <button type="button" className="ed-control ed-control--accent" {...edits.press(find.hold, find.toHold === 0)}>
+          <button type="button" className="ed-control" {...edits.press(find.hold, find.toHold === 0)}>
             {find.toHold > 0 ? `Put ${find.toHold} on hold` : 'Put on hold'}
           </button>
         ) : null}
@@ -121,7 +127,7 @@ function DeskFind() {
                 {rows.map((row) => {
                   const { place } = row
                   const ticked = row.can && find.isTicked(place)
-                  return <Row key={place.id} row={row} ticked={ticked} put={ticked ? find.put(place) : null} selected={find.selected?.place.id === place.id} stop={place.id === current} find={find} go={go} onKeyDown={onKeyDown} />
+                  return <Row key={place.id} row={row} ticked={ticked} put={ticked ? find.put(place) : null} selected={find.selected?.place.id === place.id} stop={place.id === current} onTick={tick} onPress={select} onDoubleClick={open} onKeyDown={onKeyDown} />
                 })}
               </ul>
             </section>
@@ -162,7 +168,8 @@ function Again({ find }: { find: Find }) {
 /** A group's name, with one box for all of it. */
 function GroupHead({ group, find }: { group: Group; find: Find }) {
   const edits = useWrites()
-  const places = group.rows.flatMap(({ can, place }) => (can ? [place] : []))
+  // What is passed over is ticked a place at a time.
+  const places = group.id === NOT_CHANGED ? [] : group.rows.flatMap(({ can, place }) => (can ? [place] : []))
   const ticked = places.filter(find.isTicked).length
   const some = ticked > 0 && ticked < places.length
   return (
@@ -182,64 +189,5 @@ function GroupHead({ group, find }: { group: Group; find: Find }) {
       )}
       <h2 className="w-card-title">{group.typed ? <Bidi>{group.name}</Bidi> : group.name}</h2>
     </div>
-  )
-}
-
-interface RowProps {
-  row: PlaceRow
-  ticked: boolean
-  put: string | null
-  selected: boolean
-  /** The keyboard's one stop in the list. */
-  stop: boolean
-  find: Find
-  go: (id: string) => void
-  onKeyDown: (event: KeyboardEvent<HTMLElement>) => void
-}
-
-const Row = memo(
-  function Row({ row, ticked, put, selected, stop, find, go, onKeyDown }: RowProps) {
-    const edits = useWrites()
-    const { place, can, name, where } = row
-    const tab = stop ? 0 : -1
-    return (
-      <li data-place={place.id} className={cn('fp-row', selected && 'is-selected')}>
-        {can ? <input type="checkbox" tabIndex={tab} aria-label={[name, where, place.line].filter(Boolean).join(', ')} checked={ticked} onKeyDown={onKeyDown} {...edits.tick(() => find.tick([place], !ticked))} /> : <span />}
-        <button type="button" tabIndex={tab} className="fp-row__go" aria-current={selected || undefined} onClick={() => find.see({ selected: place.id })} onDoubleClick={() => go(place.id)} onKeyDown={onKeyDown}>
-          <Cells row={row} put={put} />
-        </button>
-      </li>
-    )
-  },
-  // What it calls is made again at every letter typed and does the same thing.
-  (was, now) => was.row === now.row && was.ticked === now.ticked && was.put === now.put && was.selected === now.selected && was.stop === now.stop,
-)
-
-function Cells({ row, put }: { row: PlaceRow; put: string | null }) {
-  const { place, name, facts, where, made, row: at, by } = row
-  return (
-    <>
-      <span className="fp-row__page">
-        <Bidi className="fp-row__name">{name}</Bidi>
-        {facts.length > 0 ? (
-          <span className="w-meta">
-            <Facts facts={facts} />
-          </span>
-        ) : null}
-      </span>
-      <span className="fp-row__line" {...autoDir(place.line)}>
-        {place.found || put !== null ? <Line place={place} put={put} /> : place.line}
-      </span>
-      <span className="w-meta fp-row__where">
-        <span className={cn(made && 'fp-made')}>{where}</span>
-        {at ? (
-          <>
-            {where ? ', ' : null}
-            <Bidi className="fp-row__at">{at}</Bidi>
-          </>
-        ) : null}
-        {by ? <span className="fp-row__by">{by}</span> : null}
-      </span>
-    </>
   )
 }

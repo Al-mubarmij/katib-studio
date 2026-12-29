@@ -24,6 +24,7 @@ import { AD_FRAMES } from './adFrames'
 import { CALENDAR_HELP, SENT_HELP } from './campaignHelp'
 import { CAMPAIGN_PUBLISH_RECIPE_VOCAB_AR } from './campaignRecipeArabic'
 import { ON_EVERY_FORMAT, THREAD_FORMAT, X_POST_CAP } from './formats'
+import { SENT } from './goesOut'
 export { X_POST_CAP }
 import type { PostFrame, PreviewFrame } from './previewFrames'
 import type { ProjectDocumentsNode } from './projectTypes'
@@ -323,6 +324,7 @@ const WORDING: Part = { role: 'wording', label: 'Wording', ar: 'النص' }
 export const PHONE_MESSAGE = page('format.phone-message', 'Phone message', [{ role: WORDING.role, label: WORDING.label, labels: { ar: WORDING.ar } }], {
   word: 'message',
   sentAs: 'sms',
+  goesOut: SENT,
   piece: 'messages',
   partsInLanguage: true,
   structureIn: { ar: [{ role: WORDING.role, title: WORDING.ar }] },

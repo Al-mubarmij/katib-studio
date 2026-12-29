@@ -148,11 +148,12 @@ interface InspectorTabProps {
   /** The selected section (caret/binder pick, scroll as fallback), or null. */
   section: Section | null
   format: Format | null
-  status: DocStatus
+  /** One of them, or that the page has gone out (`Format.goesOut`). */
+  status: string
   /** The document's status choices, in order — a labelled value, no colour (ADR 0004). */
   statuses: readonly DocStatus[]
   /** Set the document status (the same explicit action the toolbar used to hold). */
-  onSetStatus: (status: DocStatus) => void
+  onSetStatus: (status: string) => void
   /** The document-wide length readout (already Format-aware). */
   readout: string
   createdAt: string
@@ -2042,7 +2043,7 @@ export function InspectorTab({
           <ChipRadioGroup
             legend="Status"
             name="doc-status"
-            options={statuses.map((s) => ({ id: s, label: capitalize(s) }))}
+            options={[...statuses.map((s) => ({ id: s, label: capitalize(s) })), ...(format?.goesOut ? [format.goesOut] : [])]}
             value={status}
             onChange={onSetStatus}
             writes

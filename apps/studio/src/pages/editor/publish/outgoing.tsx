@@ -8,9 +8,12 @@
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { DEFAULT_PUBLISH_LANGUAGE, inShownNumerals, handedTitle, inItsVariety, outgoingOf, publishFileContent, publishItemHasContent, resolveJobConstraints, withOutgoing, withRowsNamed, type Outgoing, type PublishArchiveOptions, type PublishContext, type PublishedArchive, type PublishLanguage, type PublishMade, type PublishRecipe, type StudioDocument } from '@katib/core'
+import { dayWordsIn } from '@katib/core/posts'
 import { formatFor, publishLanguageFor, publishRecipeFor, type OutgoingOption } from '@katib/packs'
 import { Bidi } from '@katib/ui'
 import { writesUnder } from '@/shared/projectLimit'
+import { outFact } from '@/shared/outWords'
+import { withUntilNotes, type SectionNote } from '@/shared/untilNotes'
 import type { prepPageOf } from '../brief/prepFile'
 import type * as CountFile from './countFile'
 import type { PublishViewProps } from './PublishView'
@@ -24,17 +27,19 @@ export interface OutgoingSetting {
 }
 
 /** What both Hand off screens make the folder from, and the two settings they draw. */
-export function useOutgoing({ project, onChangeProject, deliverablesProfile, scriptVariety }: Pick<PublishViewProps, 'project' | 'onChangeProject' | 'deliverablesProfile' | 'scriptVariety'>, languageCode: string) {
+export function useOutgoing({ project, onChangeProject, deliverablesProfile, scriptVariety, projectLanguage }: Pick<PublishViewProps, 'projectLanguage' | 'project' | 'onChangeProject' | 'deliverablesProfile' | 'scriptVariety'>, languageCode: string) {
   const { numerals, calendar } = outgoingOf(project)
   const language = useMemo<PublishLanguage>(() => ({ ...publishLanguageFor(languageCode), ...(calendar && { calendar }) }), [languageCode, calendar])
-  /** A document as the folder has it, as typed where that is another, and the project's word rules. */
+  /** A document as the folder has it, as typed where that is another, the words that have a last day in
+   *  its notes, and the project's word rules. */
   const written = useMemo(
-    () => (doc: StudioDocument) => {
-      const typed = inItsVariety(withRowsNamed(doc, formatFor(doc.formatId)), scriptVariety)
+    () => (doc: StudioDocument, note?: SectionNote) => {
+      const { document, sectionNote } = withUntilNotes(doc, project, languageCode, note)
+      const typed = inItsVariety(withRowsNamed(document, formatFor(doc.formatId)), scriptVariety)
       // The rules written on the project (VD-17); a type's own rules are not this writer's to send.
-      return { document: inShownNumerals(typed, numerals), jobConstraints: resolveJobConstraints(project ?? {}), ...(numerals && { typed }) }
+      return { document: inShownNumerals(typed, numerals), jobConstraints: resolveJobConstraints(project ?? {}), ...(numerals && { typed }), sectionNote }
     },
-    [scriptVariety, numerals, project],
+    [scriptVariety, numerals, project, languageCode],
   )
   /** A title as the folder's first page has it. */
   const shownTitle = numerals ? (title: string, of: StudioDocument) => inShownNumerals({ ...of, title }, numerals).title : undefined
@@ -46,7 +51,10 @@ export function useOutgoing({ project, onChangeProject, deliverablesProfile, scr
     choose: (value) => onChangeProject?.((now) => withOutgoing(now, field, value)),
   })
   const settings = deliverablesProfile ? [setting('numerals', 'Numerals', deliverablesProfile.scriptNumerals), setting('calendar', 'Dates', deliverablesProfile.calendars)] : []
-  return { language, written, shownTitle, settings }
+  /** What a row of Which documents says of its page: its kind, that it has gone out, and its size. */
+  const days = useMemo(() => dayWordsIn(projectLanguage, project), [projectLanguage, project])
+  const aboutPage = (page: StudioDocument, bytes: string) => [formatFor(page.formatId).label, ...outFact(page, days), `about ${bytes}`].join(' · ')
+  return { language, written, shownTitle, settings, aboutPage }
 }
 
 /** The folder's file name, or its own with a slash after it. An Arabic title would turn the date after it round (24-12-2026.zip), so

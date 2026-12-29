@@ -14,6 +14,8 @@
  * WHAT SOMEBODY ELSE WROTE SINCE STAYS. Each change is made on the page as it is at that moment, and a
  * place whose words changed is left as it is and counted (`changePage`).
  *
+ * IN A SHARED PROJECT IT GOES AT ONCE, whole. Typing waits up to ten seconds for its batch (ADR 0249).
+ *
  * It loads with the first such act, not at the start (ADR 0129).
  */
 import { type Brief, type StudioDocument } from '@katib/core'
@@ -45,6 +47,8 @@ export interface Door {
   read: (id: string) => Promise<StudioDocument | undefined>
   versions: (id: string) => readonly { snapshot: StudioDocument }[]
   keep: (doc: StudioDocument) => void
+  /** Sends what a shared project holds back for its next batch. */
+  send: () => unknown
 }
 
 /** `turned` is told when the act is taken back and when it is made again, by whichever way. */
@@ -87,11 +91,15 @@ export async function actOnPages(changes: readonly PageChange[], door: Door, tur
           failed.push(id)
           state.delete(id)
         } else if (versioned && state.get(id)!.texts.length > 0) {
-          const now = await door.read(id)
+          // It is saved, and counts: one that cannot be read again goes without this version, and is not silence.
+          const now = await door.read(id).catch(() => undefined)
           if (now) door.keep(now)
         }
       }),
     )
+    // On the server as one act, not as the marks now and the words with the next batch: whoever comes back
+    // meanwhile writes over the words as they are, and the act is not carried over what they wrote.
+    door.send()
   }
 
   let done = true

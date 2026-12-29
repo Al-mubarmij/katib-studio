@@ -31,7 +31,7 @@ export function CatchUpTop({ onOpen }: { onOpen: (row: TreeRow) => void }) {
           <PlainHeading>{name}</PlainHeading>
           <PlainList label={name}>
             {lines.slice(0, FIRST).map((line) => (
-              <PhoneLine key={line.key} line={line} />
+              <PhoneLine key={line.key} line={line} onAll={() => onOpen(ROW)} />
             ))}
           </PlainList>
         </div>

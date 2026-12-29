@@ -2,8 +2,10 @@
 import { describe, expect, it } from 'vitest'
 import type { RangeComment, StudioDocument } from '@katib/core'
 import type { Waiting } from '@katib/core/catchUp'
+import type { Until } from '@katib/core/lastDay'
 import { dayWordsIn } from '@katib/core/posts'
-import { changedLine, dueWords, heldUp, lineOf, momentWords, suggestsWords, type Told } from './catchUpWords'
+import { dueLines, type HeldUntil } from './caught'
+import { changedLine, dueWords, heldLine, heldUp, lineOf, momentWords, suggestsWords, type Told } from './catchUpWords'
 
 const AT = '2027-03-01T09:00:00.000Z'
 const page = (id: string, title: string, sections: readonly string[] = ['One', 'Two']) =>
@@ -82,5 +84,25 @@ describe('the words of a line', () => {
     )
     expect(line.title).toBe('Page, English')
     expect(line.facts.map(plain)).toEqual(['Changed by Lina and Sami', 'Approved by Tareq', 'Change asked for by Lina', '2 comments by Hala'])
+  })
+})
+
+describe('words with a last day', () => {
+  const held = (pageId: string, over: Partial<Until> = {}): HeldUntil => ({ page: pages.get(pageId)!, until: { id: `${pageId}-${over.id ?? 1}`, words: 'Wednesday', stands: 'Thursday', ends: '2027-03-21', path: ['title'], changed: false, gone: false, ...over } as unknown as Until })
+
+  it('counts the places that go back together, and says what goes back and where', () => {
+    const line = heldLine([held('page'), held('strings'), held('strings', { id: '2' })], true, told())
+    expect(line).toMatchObject({ key: 'until 2027-03-21', title: '3 places to put back' })
+    expect(line.facts.map(plain)).toEqual(['“Wednesday” for “Thursday”', 'Page, English', 'Strings'])
+    expect(plain(line.at)).toBe('until Sunday, March 21')
+    expect(heldLine([held('page')], false, told()).title).toBe('1 place')
+  })
+  it('gives a place that was written again a line of its own, with both wordings', () => {
+    const again = held('ad', { stands: 'Thursday or Friday', changed: true })
+    const lines = dueLines([held('page'), again, held('strings')])
+    expect(lines.map((one) => one.length)).toEqual([2, 1])
+    const line = heldLine(lines[1]!, true, told())
+    expect(plain(line.title)).toBe('“Thursday or Friday”, written since')
+    expect(line.facts.map(plain)).toEqual(['“Wednesday” before', 'Untitled'])
   })
 })

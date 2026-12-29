@@ -32,6 +32,7 @@ import type { EditorView } from 'prosemirror-view'
 import { TextSelection } from 'prosemirror-state'
 import type { Project, RangeComment, StudioDocument } from '@katib/core'
 import { buildProjectSeed, collectionsView, projectDocumentIds, SEND_TYPING_EVERY, type RecordOp } from '@katib/core/sharedProject'
+import { canReplace, changesAt, finderFor, placesIn, putAt, searchedPage } from '@katib/core/projectPlaces'
 import { REMOTE_CARETS_META } from '@/features/sharing/carets'
 import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
 import { withSharedProjects } from '@/features/sharing/sharedProjectsDoor'
@@ -712,5 +713,24 @@ describe.skipIf(!hasSqlite)('what it costs (COST-1; ADR 0249 points 2 and 3)', (
     })
     expect(ana.door.live.hasUnsent()).toBe(false)
     expect(server.core.currentDocument('d1')!.doc.textContent).toContain('The last words.end')
+  }, 60_000)
+
+  it('sends an act over several pages at once, its Undo and a rename, though nobody else is in the project (C9-8)', async () => {
+    const server = await projectServer()
+    const ana = await openStudio(server, 'Ana', 'ana', 'owner', 'd1', { sendEvery: { alone: 60_000, together: 60_000 } })
+    const finder = finderFor('last')!
+    const texts = (id: string) => changesAt(placesIn(searchedPage(ana.door.live.read(id)!), finder, null).filter(canReplace), (place) => putAt(place, finder, 'closing', {}))
+    const says = (words: string) => ['d1', 'd2'].every((id) => server.core.currentDocument(id)!.doc.textContent.includes(words))
+    expect(says('The last words.')).toBe(true)
+    await act(async () => {
+      await ana.latest!.actOnPages(['d1', 'd2'].map((id) => ({ id, texts: texts(id) })))
+    })
+    await until(() => says('The closing words.'), 'the act on the server')
+    act(() => ana.latest!.undo())
+    await until(() => says('The last words.'), 'its Undo on the server')
+    await act(async () => {
+      await ana.latest!.renameTermEverywhere('words', 'lines')
+    })
+    await until(() => says('The last lines.'), 'the rename on the server')
   }, 60_000)
 })

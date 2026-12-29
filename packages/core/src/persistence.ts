@@ -43,12 +43,16 @@ export interface DocumentSummary {
   /** The day and the hour it is for, carried for the Notebook's Calendar and its row. */
   day?: string
   hour?: string
+  /** Where it stands by its Format's stages, or that it has gone out, carried for the same row. */
+  episodeStage?: string
   /** Who an email is sent to, carried for its row in the Sequence. */
   goesTo?: string
   /** Which of its parts are approved (`partsApproved`), carried for the project tree to count. */
   approved?: PartApproval[]
   /** It holds a question, or a request for a change (`asksSomething`), so Catch up reads it. */
   asks?: boolean
+  /** The first of the last days its words have (`firstEnds`), so Catch up reads it then. */
+  until?: string
   /** It stores a material from before they were the project's, so the project's list reads it (`projectMaterials.ts`). */
   keepsMaterials?: true
   /** It names a material, by a link or a mark, so what a material is used in reads it. */

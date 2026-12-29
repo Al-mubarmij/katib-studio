@@ -108,7 +108,8 @@ import { partLength, plansLengths } from './plannedLength'
 import { type SectionRead } from './sectionRead'
 import type { AskedQuestion } from './askedQuestions'
 import type { Counted, Pile } from './count'
-import { linesFollow, pinAfterEdit, placePins, takesFollow, type KeptLine, type LineTake, type ToldTake, type WentLine } from './pins'
+import type { UsualElsewhere, UsualWords } from './lastDay'
+import { linesFollow, pinAfterEdit, placePins, takesFollow, type KeptLine, type LineTake, type Pin, type ToldTake, type WentLine } from './pins'
 import type { FactLink } from './projectFacts'
 import { type SourceNeed } from './sourceNeeds'
 import { seedStructure } from './structureInLanguage'
@@ -130,6 +131,7 @@ export interface SectionLink {
 }
 
 export const DOC_STATUSES: DocStatus[] = ['draft', 'revised', 'final']
+export const isDocStatus = (value: string): value is DocStatus => (DOC_STATUSES as string[]).includes(value)
 
 /**
  * One thing an answer was given for, as it read then (ADR 0259 point 3): a section's heading and
@@ -304,6 +306,10 @@ export interface Section {
   [asked: `asked:${string}`]: AskedQuestion
   /** Its words that rest on a fact of the project's and write it another way (ADR 0259, `projectFacts.ts`). */
   [fact: `fact:${string}`]: FactLink
+  /** Its words that stand until a day, the usual ones that come back, and the day (ADR 0259, `lastDay.ts`). */
+  [until: `until:${string}`]: Pin
+  [usual: `usual:${string}`]: UsualWords
+  [ends: `ends:${string}`]: string
   /** Its lines that have other takes (ADR 0262), and each of the takes (`lineTakes.ts`). */
   [line: `line:${string}`]: KeptLine
   [take: `take:${string}`]: LineTake
@@ -763,6 +769,9 @@ export interface StudioDocument {
   promises?: StoryPromise[]
   /** The phrases the writer repeats on purpose (ADR 0257 VD-16). Missing means none. */
   motifs?: StoryMotif[]
+  /** The usual words of its texts that are not a part's own, a heading's or a translation's, where others
+   *  stand until a day (ADR 0259, `lastDay.ts`). Missing means none. */
+  usual?: UsualElsewhere[]
   /**
    * Promises made in OTHER documents of the same job that a section here pays off (see
    * `KeptPromise`, ADR 0193). Optional and residue-free, the same posture as `promises`
@@ -1850,7 +1859,7 @@ export function updateSection(
       if (directions.length > 0) next.paragraphDirections = directions
       else delete next.paragraphDirections
     }
-    return body === s.body ? next : takesFollow(placePins(next, (pin) => pinAfterEdit(pin, s.body, body)), s)
+    return body === s.body ? next : takesFollow(placePins(next, (pin, key) => pinAfterEdit(pin, s.body, body, key)), s)
   })
   if (!changed) return doc
   if (patch.body === undefined) return { ...doc, sections }

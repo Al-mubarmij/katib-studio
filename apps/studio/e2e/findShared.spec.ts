@@ -14,10 +14,14 @@ import { manuscript } from './rolesSeed'
 import { ShareStandIn, STAND_IN_BROWSER, type StandInPerson } from './shareStandIn'
 
 test.use({ serviceWorkers: 'block' })
+// Two people a walk: a browser left open slows WebKit for the next one.
+test.afterEach(async ({ browser }) => {
+  for (const context of browser.contexts()) await context.close()
+})
 
 const count = (page: Page) => page.locator('.fp-count')
 const waiting = (page: Page) => page.getByRole('region', { name: 'Waiting', exact: true }).locator('.fp-row')
-const button = (page: Page, name: string) => page.locator('.fp-view').getByRole('button', { name, exact: true })
+const button = (page: Page, name: string | RegExp) => page.locator('.fp-view').getByRole('button', { name, exact: true })
 const section = (page: Page, id: string) => page.locator(`.ProseMirror [data-section-id="${id}"]`)
 
 async function comeIn(browser: Browser, server: ShareStandIn, person: StandInPerson, id: string, language: CalendarLanguage): Promise<Page> {
@@ -74,7 +78,7 @@ for (const language of LANGUAGES) {
     await atTheEnd(two, 'o0')
     const typing = two.keyboard.type(' and this is written while it changes', { delay: 45 })
     await one.waitForTimeout(500)
-    await button(one, 'Replace').click()
+    await button(one, /^Replace \d+$/).click()
     await expect(one.locator('body')).toContainText('14 places replaced in 8 pages.')
     await typing
     await expect(section(two, 'o0')).toContainText('109')
@@ -94,7 +98,7 @@ for (const language of LANGUAGES) {
     await atTheEnd(two, 'w4')
     await two.keyboard.type(' HERE', { delay: 30 })
     await expect(count(one)).toHaveText('19 places in 10 pages')
-    await button(one, 'Replace').click()
+    await button(one, /^Replace \d+$/).click()
     await expect(count(one)).toHaveText('5 places in 4 pages')
     server.restore(two.context())
     await expect(section(two, 'w4')).toContainText('109', { timeout: 30_000 })
@@ -122,7 +126,7 @@ test('what was approved says that it changed: a shot, a slide and a caption', as
   }
   await look(one)
   await one.getByRole('textbox', { name: 'Replace with' }).fill('109')
-  await button(one, 'Replace').click()
+  await button(one, /^Replace \d+$/).click()
   await expect(count(one)).toHaveText('5 places in 4 pages')
   for (const [title, part] of parts) {
     for (const page of [one, two]) {

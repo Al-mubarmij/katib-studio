@@ -144,6 +144,8 @@ export const PUBLISH_CHROME_AR: PublishChrome = {
     overHeader: 'الزيادة بالأحرف',
     noteHeader: 'ملاحظة',
     note: 'صف واحد لكل قسم، ومفتاحه مبني من عنوان المستند وعنوان القسم. تبقى المفاتيح ثابتة ما دام العنوانان ثابتين.',
+    untilTemplate: 'حتى {day}: «{now}». وبعده: «{words}».',
+    afterTemplate: 'بعد {day}: «{words}».',
   },
   packaging: {
     chosenPrefix: 'المختار: ',

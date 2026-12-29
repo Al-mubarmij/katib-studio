@@ -172,6 +172,10 @@ export interface PublishChrome {
     overHeader: string
     noteHeader: string
     note: string
+    /** Words that have a last day, and what comes after them (ADR 0259 point 8). `{day}`, `{now}`, `{words}`. */
+    untilTemplate: string
+    /** The same where nothing stands there now. */
+    afterTemplate: string
   }
   packaging: {
     chosenPrefix: string
@@ -336,6 +340,8 @@ export const DEFAULT_PUBLISH_CHROME: PublishChrome = {
     overHeader: 'Over by',
     noteHeader: 'Note',
     note: 'One row per section, with a key built from the document and the section title. The keys are stable while those titles are.',
+    untilTemplate: 'Until {day}: “{now}”. After: “{words}”.',
+    afterTemplate: 'After {day}: “{words}”.',
   },
   packaging: {
     chosenPrefix: 'CHOSEN: ',

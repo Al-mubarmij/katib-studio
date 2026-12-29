@@ -18,6 +18,8 @@ import { Bidi } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { NOT_UPDATED, SendPageWindow, type PageToSend, type SendPageWindowProps } from '../publish/SendPageWindow'
 import type { SentPage } from '../publish/sentPages'
+import { useDays } from '../catchUp/useDays'
+import { outFact } from '@/shared/outWords'
 import { useType, type AskedParts, type OwnPage, type OwnStanding } from '../typeParts'
 import { pictureAddress } from './pictureAddress'
 import { NOTHING_LEFT, TOO_LONG } from './sendingWords'
@@ -47,6 +49,7 @@ export default function SendPages({ own: ownFirst, onClose }: { own: boolean; on
   const [standing, setStanding] = useState<OwnStanding>({ ready: false, changed: () => undefined })
   const kindId = useId()
   const studio = useStudio()
+  const { days } = useDays()
   const latest = useRef(studio)
   useEffect(() => {
     latest.current = studio
@@ -235,7 +238,7 @@ export default function SendPages({ own: ownFirst, onClose }: { own: boolean; on
             <label key={doc.id} className="share-check">
               <input type="checkbox" checked={chosen.has(doc.id)} disabled={empty} onChange={() => toggle(doc.id)} />
               <Bidi className="w-value">{doc.title.trim() || 'Untitled'}</Bidi>
-              {empty ? <span className="w-meta">Nothing written yet</span> : null}
+              {empty ? <span className="w-meta">Nothing written yet</span> : outFact(doc, days).map((said) => <span key={said} className="w-meta"><bdi>{said}</bdi></span>)}
             </label>
           )
         })}

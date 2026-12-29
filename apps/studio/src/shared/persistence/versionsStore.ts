@@ -1,4 +1,4 @@
-import { migrateLegacyMaterials, type DocumentVersion } from '@katib/core'
+import { isNamedVersion, migrateLegacyMaterials, type DocumentVersion } from '@katib/core'
 import { readJsonStrict, writeJsonVerified } from './verifiedLocalStore'
 
 /**
@@ -55,11 +55,20 @@ function writeAll(map: Record<string, DocumentVersion[]>): void {
   }
 }
 
-/** Record a new version, newest-first, capped at MAX_VERSIONS_PER_DOC (oldest dropped). */
+/** The newest of them, up to the cap: the oldest saves go first, and a version somebody named, or an email as it
+ *  was sent, only when there is nothing else to drop. */
+function capped(versions: readonly DocumentVersion[]): DocumentVersion[] {
+  let over = versions.length - MAX_VERSIONS_PER_DOC
+  if (over <= 0) return [...versions]
+  const kept = [...versions].reverse().filter((version) => over <= 0 || isNamedVersion(version) || over-- <= 0).reverse()
+  return kept.slice(0, MAX_VERSIONS_PER_DOC)
+}
+
+/** Record a new version, newest-first, capped at MAX_VERSIONS_PER_DOC. */
 export function appendVersion(v: DocumentVersion): void {
   const all = readAll()
   const existing = all[v.docId] ?? []
-  all[v.docId] = [v, ...existing].slice(0, MAX_VERSIONS_PER_DOC)
+  all[v.docId] = capped([v, ...existing])
   writeAll(all)
 }
 

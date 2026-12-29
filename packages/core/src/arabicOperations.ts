@@ -53,32 +53,12 @@ import {
 } from './arabicText'
 import { PREDOMINANTLY_ARABIC_SHARE } from './document'
 import { arabicScriptShare } from './searchNormalization'
+import type { ArabicOperationId } from './arabicOperationIds'
 import type { TextEdit } from './textEdits'
 
 /* ------------------------------------------------------------------------- *
  * The operations
  * ------------------------------------------------------------------------- */
-
-/**
- * The six. Ids never move (the same rule the command registry states): a rename is a
- * label change in the app layer, never a change here.
- */
-export type ArabicOperationId =
-  | 'remove-diacritics'
-  | 'remove-tatweel'
-  | 'unshape-letters'
-  | 'arabic-punctuation'
-  | 'digits-arabic-indic'
-  | 'digits-western'
-
-export const ARABIC_OPERATION_IDS: readonly ArabicOperationId[] = [
-  'remove-diacritics',
-  'remove-tatweel',
-  'unshape-letters',
-  'arabic-punctuation',
-  'digits-arabic-indic',
-  'digits-western',
-]
 
 /** Whether this operation is only correct inside Arabic prose (see the header). */
 function gatedToArabicProse(op: ArabicOperationId): boolean {

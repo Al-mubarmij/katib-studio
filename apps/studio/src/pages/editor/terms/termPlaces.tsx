@@ -24,6 +24,7 @@ import {
 } from '@katib/core'
 import type { ChangeEveryDocument } from '@/features/session/StudioProvider'
 import { loadArabicStemLexicon } from '@/shared/arabicStems'
+import type { TypeActs } from '../typeParts'
 
 /** The name whose page shows, and the place last gone to from it (`placeKey`). */
 export interface OpenTerm {
@@ -42,6 +43,8 @@ export interface TermJob {
   /** The open document as it stands. */
   openDocument: StudioDocument
   onGoTo: (place: TermPlace) => void
+  /** What the page lends its parts, to go to any place; absent, what a rename leaves is not listed. */
+  acts?: TypeActs
   /** Go to the Pronunciation list of this document. */
   onOpenPronunciation: (documentId: string) => void
 }

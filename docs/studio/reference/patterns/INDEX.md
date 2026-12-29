@@ -39,33 +39,14 @@ _A new record gets a row in its commit. A replaced one carries a banner naming i
 | L-2 0235 | 2026-10-16 | [sending-a-page-for-comments](sending-a-page-for-comments.md) |
 | L-2 L-3 0235 | 2026-10-16 | [journeys/sending-a-page-for-comments](journeys/sending-a-page-for-comments.md) |
 | VD-2 | 2026-12-22 | [a-names-own-page](a-names-own-page.md) |
-| VD-3 | 2026-12-23 | [two-names-into-one](two-names-into-one.md) |
-| VD-4 | 2026-12-23 | [one-name-in-two-forms](one-name-in-two-forms.md) |
-| VD-7 | 2026-12-23 | [hearing-the-writing-read-aloud](hearing-the-writing-read-aloud.md) |
-| VD-5 | 2026-12-23 | [an-exact-quote-against-its-source](an-exact-quote-against-its-source.md) |
-| VD-8 | 2026-12-23 | [timing-a-rehearsal](timing-a-rehearsal.md) |
-| VD-9 | 2026-12-23 | [recording-a-read](recording-a-read.md) |
-| VD-10 | 2026-12-23 | [a-face-and-a-size-for-each-language](a-face-and-a-size-for-each-language.md) |
-| VD-6 | 2026-12-23 | [a-translation-under-its-original](a-translation-under-its-original.md) |
-| VD-12 | 2026-12-23 | [a-set-of-candidates-to-test](a-set-of-candidates-to-test.md) |
-| VD-13 | 2026-12-24 | [who-speaks-a-line](who-speaks-a-line.md) |
-| VD-11 | 2026-12-24 | [reading-aids-over-a-word](reading-aids-over-a-word.md) |
-| VD-14 | 2026-12-24 | [a-dubbing-script](a-dubbing-script.md) |
-| VD-18 | 2026-12-24 | [the-language-of-a-passage](the-language-of-a-passage.md) |
-| VD-15 | 2026-12-24 | [a-claim-that-needs-its-source](a-claim-that-needs-its-source.md) |
-| VD-16 | 2026-12-24 | [a-phrase-planted-on-purpose](a-phrase-planted-on-purpose.md) |
-| VD-19 | 2026-12-24 | [how-numbers-and-dates-go-out](how-numbers-and-dates-go-out.md) |
-| VD-20 | 2026-12-24 | [a-prep-sheet](a-prep-sheet.md) |
-| VD-21 | 2026-12-24 | [dragging-a-source-onto-the-page](dragging-a-source-onto-the-page.md) |
-| VD-17 | 2026-12-24 | [words-to-check](words-to-check.md) |
+| VD-3 VD-4 VD-7 VD-5 VD-8 VD-9 VD-10 VD-6 VD-12 | 2026-12-23 | [two-names-into-one](two-names-into-one.md) · [one-name-in-two-forms](one-name-in-two-forms.md) · [hearing-the-writing-read-aloud](hearing-the-writing-read-aloud.md) · [an-exact-quote-against-its-source](an-exact-quote-against-its-source.md) · [timing-a-rehearsal](timing-a-rehearsal.md) · [recording-a-read](recording-a-read.md) · [a-face-and-a-size-for-each-language](a-face-and-a-size-for-each-language.md) · [a-translation-under-its-original](a-translation-under-its-original.md) · [a-set-of-candidates-to-test](a-set-of-candidates-to-test.md) |
+| VD-13 VD-11 VD-14 VD-18 VD-15 VD-16 VD-19 VD-20 VD-21 VD-17 | 2026-12-24 | [who-speaks-a-line](who-speaks-a-line.md) · [reading-aids-over-a-word](reading-aids-over-a-word.md) · [a-dubbing-script](a-dubbing-script.md) · [the-language-of-a-passage](the-language-of-a-passage.md) · [a-claim-that-needs-its-source](a-claim-that-needs-its-source.md) · [a-phrase-planted-on-purpose](a-phrase-planted-on-purpose.md) · [how-numbers-and-dates-go-out](how-numbers-and-dates-go-out.md) · [a-prep-sheet](a-prep-sheet.md) · [dragging-a-source-onto-the-page](dragging-a-source-onto-the-page.md) · [words-to-check](words-to-check.md) |
 | L8 | 2026-12-26 | [an-episode-template](an-episode-template.md) · [episodes-in-a-table](episodes-in-a-table.md) · [a-planned-length](a-planned-length.md) · [a-question-bank](a-question-bank.md) · [a-guests-sheet](a-guests-sheet.md) · [an-episode-idea](an-episode-idea.md) · [a-run-of-show](a-run-of-show.md) · [a-sponsor-read](a-sponsor-read.md) · [episode-page](episode-page.md) · [chapters](chapters.md) · [soundbite](soundbite.md) · [journeys/a-podcast-episode](journeys/a-podcast-episode.md) |
 | C10 0258 | 2026-12-26 | [a-month-of-posts](a-month-of-posts.md) · [a-post-as-the-feed-draws-it](a-post-as-the-feed-draws-it.md) · [a-carousel-slide-by-slide](a-carousel-slide-by-slide.md) · [a-short-film-in-three-columns](a-short-film-in-three-columns.md) · [one-idea-on-several-platforms](one-idea-on-several-platforms.md) · [a-month-in-its-feed](a-month-in-its-feed.md) · [a-bio-and-the-day-it-changes](a-bio-and-the-day-it-changes.md) · [replies-ready-to-send](replies-ready-to-send.md) · [a-page-for-a-creator](a-page-for-a-creator.md) · [an-answer-on-each-post](an-answer-on-each-post.md) · [a-sheet-to-post-from](a-sheet-to-post-from.md) · [words-found-across-the-project](words-found-across-the-project.md) · [journeys/a-month-of-social-media](journeys/a-month-of-social-media.md) · [the-picture-in-a-post](the-picture-in-a-post.md) |
-| C9-4 0259 | 2026-12-26 | [deleting-a-material-for-good](deleting-a-material-for-good.md) |
-| C9-5 0259 | 2026-12-26 | [an-approval](an-approval.md) |
+| C9-4 C9-5 0259 | 2026-12-26 | [deleting-a-material-for-good](deleting-a-material-for-good.md) · [an-approval](an-approval.md) |
 | CY 0261 | 2026-12-27 | [one-example-at-a-time](one-example-at-a-time.md) · [a-list-brought-in](a-list-brought-in.md) · [a-number-and-its-pile](a-number-and-its-pile.md) · [a-piece-started-from-something-found](a-piece-started-from-something-found.md) |
 | C9-7 0259 | 2026-12-28 | [ask-and-catch-up](ask-and-catch-up.md) |
-| NB 0262 | 2026-12-28 | [a-notebook-and-its-notes](a-notebook-and-its-notes.md) · [an-old-line-beside-the-page](an-old-line-beside-the-page.md) · [several-rows-chosen](several-rows-chosen.md) · [a-day-on-a-note](a-day-on-a-note.md) · [points-one-at-a-time](points-one-at-a-time.md) |
-| NB 0262 | 2026-12-28 | [turning-a-note-into-something](turning-a-note-into-something.md) |
+| NB 0262 | 2026-12-28 | [a-notebook-and-its-notes](a-notebook-and-its-notes.md) · [an-old-line-beside-the-page](an-old-line-beside-the-page.md) · [several-rows-chosen](several-rows-chosen.md) · [a-day-on-a-note](a-day-on-a-note.md) · [points-one-at-a-time](points-one-at-a-time.md) · [turning-a-note-into-something](turning-a-note-into-something.md) |
 | SU 0262 | 2026-12-28 | [a-take-on-a-line](a-take-on-a-line.md) · [a-set-against-its-minutes](a-set-against-its-minutes.md) · [a-set-on-stage](a-set-on-stage.md) · [a-gig-and-what-came-of-it](a-gig-and-what-came-of-it.md) · [a-joke-in-two-languages](a-joke-in-two-languages.md) |
 | C9-3 0259 | 2026-12-28 | [a-table-read-and-filtered](a-table-read-and-filtered.md) · [a-recording-played-from-its-transcript](a-recording-played-from-its-transcript.md) |
-| C9-10, C9-6, C9-9 0259 | 2026-12-29 | [a-phone-message-and-its-count](a-phone-message-and-its-count.md) · [an-email-in-the-inbox](an-email-in-the-inbox.md) · [room-for-a-string](room-for-a-string.md) · [two-versions-beside-each-other](two-versions-beside-each-other.md) · [a-fact-and-its-places](a-fact-and-its-places.md) · [a-line-and-the-pieces-that-owe-it](a-line-and-the-pieces-that-owe-it.md) · [folders-in-the-project-tree](folders-in-the-project-tree.md) · [a-page-in-the-other-language](a-page-in-the-other-language.md) |
+| C9-10, C9-6, C9-9, C9-8 0259 | 2026-12-29 | [a-phone-message-and-its-count](a-phone-message-and-its-count.md) · [an-email-in-the-inbox](an-email-in-the-inbox.md) · [room-for-a-string](room-for-a-string.md) · [two-versions-beside-each-other](two-versions-beside-each-other.md) · [a-fact-and-its-places](a-fact-and-its-places.md) · [a-line-and-the-pieces-that-owe-it](a-line-and-the-pieces-that-owe-it.md) · [folders-in-the-project-tree](folders-in-the-project-tree.md) · [a-page-in-the-other-language](a-page-in-the-other-language.md) · [an-email-that-was-sent](an-email-that-was-sent.md) · [what-a-change-passed-over](what-a-change-passed-over.md) · [words-with-a-last-day](words-with-a-last-day.md) |

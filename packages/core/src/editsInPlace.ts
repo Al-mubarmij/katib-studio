@@ -9,7 +9,8 @@
  *
  * Fetched when one of them is asked for, never at the start (ADR 0129). Pure.
  */
-import { arabicOperationEdits, arabicOperationEditsInArabicProse, type ArabicOperationId } from './arabicOperations'
+import type { ArabicOperationId } from './arabicOperationIds'
+import { arabicOperationEdits, arabicOperationEditsInArabicProse } from './arabicOperations'
 import { applyTextEdits, type TextEdit } from './textEdits'
 import { updateSection, type RangeAnchor, type StudioDocument } from './document'
 import { stripArabicDiacritics } from './arabicText'

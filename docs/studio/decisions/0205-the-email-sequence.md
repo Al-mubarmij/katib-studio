@@ -1,6 +1,6 @@
 # ADR 0205 — The email sequence: the order, the gap, and the reason
 
-- **Status:** Accepted. Amended by ADR 0258 (2026-12-26): a Campaign's posts have days, in the Calendar. The Sequence still holds no date of its own. Amended by ADR 0259 (C9-10, 2026-12-29): an email has a day, an hour and who gets it as its own facts, and the Sequence shows them where they are given; the gap stands for the others.
+- **Status:** Accepted. Amended by ADR 0258 (2026-12-26): a Campaign's posts have days, in the Calendar. The Sequence still holds no date of its own. Amended by ADR 0259 (C9-10, 2026-12-29): an email has a day, an hour and who gets it as its own facts, and the Sequence shows them where they are given; the gap stands for the others. An email that was sent says so there, with its day (point 8, 2026-12-29).
 - **Date:** 2026-09-05
 - **Extends:** ADR 0158 (the Campaign — the project type this belongs to), ADR 0037 (one
   job, many documents), ADR 0012 (the Project as the container that ORDERS documents),

@@ -11,11 +11,10 @@
 import { useState } from 'react'
 import { Bidi, autoDir } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
-import { ChevronRightIcon } from '@/shared/icons'
 import { PhoneField } from '@/shared/phone/controls'
 import { DockedToolbar } from '@/shared/phone/DockedToolbar'
 import { useHistoryLayer } from '@/shared/phone/historyStack'
-import { Facts, ListGroup, ListRow, PlainList } from '@/shared/phone/rows'
+import { ListGroup, ListRow, PlainList } from '@/shared/phone/rows'
 import { SearchBand } from '@/shared/phone/SearchBand'
 import { Sheet } from '@/shared/phone/Sheet'
 import type { TopBarBack } from '@/shared/phone/TopBar'
@@ -26,9 +25,10 @@ import { useType } from '../typeParts'
 import { Picker } from '../typeViews/Picker'
 import { usePutCut } from './cuts'
 import { goToPlace } from './goToPlace'
-import { Line } from './Line'
+import { PhonePlace, Under } from './PhonePlace'
 import type { PlaceRow } from './placeRows'
 import { useCopyAgain, Writings } from './shared'
+import { UntilRows } from '../until/UntilControl'
 import { useDrawn } from '../typeViews/useDrawn'
 import { useFind, type Find } from './useFind'
 import './find.css'
@@ -42,7 +42,7 @@ export function PhoneFind({ back }: { back: TopBarBack }) {
   const acts = useType()?.acts
   const copy = useCopyAgain(find)
   /** The new words as they were when the sheet opened, which Cancel goes back to. */
-  const [replacing, setReplacing] = useState<Pick<Find, 'to' | 'said'> | null>(null)
+  const [replacing, setReplacing] = useState<Pick<Find, 'to' | 'said' | 'until'> | null>(null)
   const [drawn, more] = useDrawn(find.typed)
   /** The cut that shows whole, by its place. */
   const [whole, setWhole] = useState<PlaceRow | null>(null)
@@ -52,7 +52,7 @@ export function PhoneFind({ back }: { back: TopBarBack }) {
   const open = () => {
     // What the last act said stands at the foot, where the new words are typed.
     dismissNotice()
-    setReplacing({ to: find.to, said: find.said })
+    setReplacing({ to: find.to, said: find.said, until: find.until })
   }
   const cancel = () => {
     if (replacing) find.see(replacing)
@@ -112,30 +112,9 @@ export function PhoneFind({ back }: { back: TopBarBack }) {
             <PlainHeading>{group.typed ? <Bidi>{group.name}</Bidi> : group.name}</PlainHeading>
             <PlainList label={group.name}>
               {rows.map((row) => {
-                const { place, can, name } = row
+                const { place, can } = row
                 const ticked = can && find.isTicked(place)
-                return (
-                  <ListRow
-                    key={place.id}
-                    className="fp-phone-row"
-                    title={name}
-                    detail={<Line place={place} put={ticked ? find.put(place) : null} />}
-                    detailText={place.line}
-                    detailWraps
-                    extra={<Under row={row} />}
-                    checked={can ? ticked : undefined}
-                    checkAt="leading"
-                    onPress={() => (can && limit === null ? find.tick([place], !ticked) : find.cutOf(place) ? setWhole(row) : go(row))}
-                    trailing={
-                      can && limit === null ? (
-                        <button type="button" className="fp-phone-go" aria-label={`Open “${name}”`} onClick={() => go(row)}>
-                          <ChevronRightIcon size={18} />
-                        </button>
-                      ) : undefined
-                    }
-                    chevron={!can || limit !== null}
-                  />
-                )
+                return <PhonePlace key={place.id} row={row} ticked={ticked} put={ticked ? find.put(place) : null} onTick={(on) => find.tick([place], on)} onOpen={() => go(row)} onPress={find.cutOf(place) ? () => setWhole(row) : undefined} />
               })}
             </PlainList>
           </section>
@@ -162,7 +141,7 @@ export function PhoneFind({ back }: { back: TopBarBack }) {
         cancel={cancel}
         holdOnSwipe={find.to.trim() !== ''}
         act={{
-          label: 'Replace',
+          label: find.replacing > 0 ? `Replace ${find.replacing}` : 'Replace',
           disabled: find.replacing === 0,
           onAct: () => {
             find.replace()
@@ -172,21 +151,10 @@ export function PhoneFind({ back }: { back: TopBarBack }) {
       >
         <PhoneField label="Replace with" enterKeyHint="done" value={find.to} onChange={(to) => find.see({ to })} />
         <Writings find={find} />
+        <PlainList label="Until">
+          <UntilRows value={find.until} words={find.days} onChange={(until) => find.see({ until })} />
+        </PlainList>
       </Sheet>
     </InstrumentScreen>
-  )
-}
-
-/** Under the words: what they are, and who makes them again, before the facts of their page. */
-function Under({ row: { where, row, by, made, facts } }: { row: PlaceRow }) {
-  const at = [[where, row].filter(Boolean).join(', '), by].filter((one): one is string => Boolean(one))
-  if (!made) return <Facts facts={[...at, ...facts]} />
-  return (
-    <>
-      <span className="fp-made fp-phone-made">
-        <Facts facts={at} />
-      </span>
-      <Facts facts={facts} />
-    </>
   )
 }

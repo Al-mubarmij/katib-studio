@@ -75,16 +75,18 @@ export async function exportScript(
 ): Promise<void> {
   // Each Arabic paragraph in a dialect says so in the file, and its numbers go out as the writer
   // chose (ADR 0257 VD-18, VD-19). The file's own name is the typed title's.
+  // And words that have a last day are in the notes, with the ones that come after (ADR 0259 point 8).
   const written = async () => {
-    const [{ inItsVariety }, { inShownNumerals, outgoingOf }] = await Promise.all([import('@katib/core/passageVariety'), import('@katib/core/shownNumerals')])
-    return inShownNumerals(inItsVariety(open, scriptVarietyOf(projectLanguageChoiceFor(project))), outgoingOf(project).numerals)
+    const [{ inItsVariety }, { inShownNumerals, outgoingOf }, { withUntilNotes }] = await Promise.all([import('@katib/core/passageVariety'), import('@katib/core/shownNumerals'), import('@/shared/untilNotes')])
+    const { document, sectionNote } = withUntilNotes(open, project, 'en', sectionNoteSpecOf(project))
+    return { document: inShownNumerals(inItsVariety(document, scriptVarietyOf(projectLanguageChoiceFor(project))), outgoingOf(project).numerals), sectionNote }
   }
   const { route, mime } = exportPresetFacts(preset)
 
   if (isTextExportPreset(preset)) {
     try {
       const { exportDocument } = await import('@katib/core/textExports')
-      downloadFile({ ...exportDocument(await written(), preset), filename: exportFilename(open, preset) })
+      downloadFile({ ...exportDocument((await written()).document, preset), filename: exportFilename(open, preset) })
     } catch {
       setNotice(errorNotice('Sorry, that file could not be made.'))
     }
@@ -94,7 +96,8 @@ export async function exportScript(
   if (route === 'print') {
     try {
       const { printScript } = await import('@/shared/printScript')
-      printScript(await written(), { sectionNote: sectionNoteSpecOf(project), fileTitle: open.title })
+      const { document, sectionNote } = await written()
+      printScript(document, { sectionNote, fileTitle: open.title })
     } catch {
       // A browser that refuses to open a print dialog (or has none) must say so
       // rather than leave a menu row that visibly does nothing.
@@ -107,7 +110,8 @@ export async function exportScript(
   const spinner = window.setTimeout(() => setNotice(preparing), LAZY_EXPORT_SPINNER_DELAY_MS)
   try {
     const { scriptDocxBytes } = await import('@/shared/exportDocx')
-    const bytes = await scriptDocxBytes(await written(), { sectionNote: sectionNoteSpecOf(project) })
+    const { document, sectionNote } = await written()
+    const bytes = await scriptDocxBytes(document, { sectionNote })
     downloadBytes({ filename: exportFilename(open, preset), mime, bytes })
     window.clearTimeout(spinner)
     // Clear the loading line — but only if it is still the line on screen, so an

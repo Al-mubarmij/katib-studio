@@ -49,6 +49,7 @@ import {
   DEFAULT_PROJECT_TITLE,
   DOC_STATUSES,
   documentKeywords,
+  firstEnds,
   documentThreads,
   findMatches,
   documentCharacterCount,
@@ -3567,10 +3568,12 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   )
   /** Parts for every type join the open type's own, each once. */
   const join = (one: (parts: TypeParts | null) => TypeParts) => setJoined((now) => (now.includes(one) ? now : [...now, one]))
+  /** The open page has words with a last day, saved or not. */
+  const timed = useMemo(() => activeDocument !== null && firstEnds(activeDocument) !== undefined, [activeDocument])
   // Answers to a page (`answers/`) and Catch up, once a project has somebody to give one, or one has
   // come, or a page of it has a question.
   const answered =
-    over !== null || studio.liveRole !== null || activeDocument?.comments?.some((comment) => comment.verdict || comment.for || comment.by) || documents.some(({ asks }) => asks) || activeProject?.facts?.some(({ comments }) => comments?.length) || /"(asks|sheet)":/.test(viewState.get('katib.sentPages.v1') ?? '')
+    over !== null || studio.liveRole !== null || timed || documents.some(({ until }) => until) || activeDocument?.comments?.some((comment) => comment.verdict || comment.for || comment.by) || documents.some(({ asks }) => asks) || activeProject?.facts?.some(({ comments }) => comments?.length) || /"(asks|sheet)":/.test(viewState.get('katib.sentPages.v1') ?? '')
   useEffect(() => {
     if (answered) onDemand(() => import('./answers/answerParts'), (acts) => join(acts.withAnswers))
   }, [answered, onDemand])
@@ -3583,6 +3586,16 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
       })
       .then((part) => join(part.withLanguages), () => {})
   }, [])
+  // A page that has gone out (`went/`), and words that have a last day (`until/`), wherever there are some;
+  // and where a type keeps facts, the act that gives a passage one.
+  const isOut = activeFormat?.goesOut !== undefined && activeDocument?.episodeStage === activeFormat.goesOut.id
+  useEffect(() => {
+    if (isOut) onDemand(() => import('./went/wentParts'), (went) => join(went.withWent))
+  }, [isOut, onDemand])
+  const keepsUsual = timed || keepsFacts || documents.some(({ until }) => until)
+  useEffect(() => {
+    if (keepsUsual) onDemand(() => import('./until/untilParts'), (until) => join(until.withUntil))
+  }, [keepsUsual, onDemand])
   const findInProject = useCallback(
     () =>
       onDemand(() => import('./find/findParts'), (part) => {
@@ -4124,6 +4137,10 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     if (!sequenceProfile || !activeDocument) return []
     const projectId = projectIdOf(activeDocument)
     const order = pageOrder(activeProject)
+    const outOf = ({ formatId, episodeStage }: { formatId: string; episodeStage?: string }) => {
+      const { goesOut } = formatFor(formatId)
+      return episodeStage !== undefined && goesOut?.id === episodeStage ? goesOut.label : undefined
+    }
     const members = documents
       .filter((doc) => projectIdOf(doc) === projectId)
       .sort((left, right) => {
@@ -4144,8 +4161,9 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
               day: activeDocument.day,
               hour: activeDocument.hour,
               goesTo: activeDocument.goesTo,
+              out: outOf(activeDocument),
             }
-          : { id: doc.id, title: doc.title, formatId: doc.formatId, step: doc.sequenceStep, day: doc.day, hour: doc.hour, goesTo: doc.goesTo },
+          : { id: doc.id, title: doc.title, formatId: doc.formatId, step: doc.sequenceStep, day: doc.day, hour: doc.hour, goesTo: doc.goesTo, out: outOf(doc) },
       )
     return readSequence(members, sequenceProfile.stepFormatIds)
   }, [sequenceProfile, documents, activeDocument, activeProject])
@@ -7890,6 +7908,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
               read: loadTheJob,
               openDocument: activeDocument,
               onGoTo: goToTermPlace,
+              acts: typeActs,
               onOpenPronunciation: (id) => {
                 showViewOf(id, 'deliverables', 'deliverable.pronunciation')
               },
@@ -8223,7 +8242,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
             onResizerChange={setRightWidth}
             section={selectedSection}
             format={activeFormat}
-            status={statusOf(activeDocument)}
+            status={activeFormat?.goesOut && activeDocument.episodeStage === activeFormat.goesOut.id ? activeFormat.goesOut.id : statusOf(activeDocument)}
             statuses={DOC_STATUSES}
             onSetStatus={setStatus}
             readout={readout}

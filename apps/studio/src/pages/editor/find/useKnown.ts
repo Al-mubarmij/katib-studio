@@ -38,7 +38,7 @@ export function useKnown(pages: readonly StudioDocument[], cut: Known['cut'] = (
 export function noticeOf(acted: PagesActed, done: (acted: PagesActed) => string, known: Known): Notice {
   const titled = (ids: Iterable<string>) => [...ids].map((id) => `“${isolateAuto(id === BRIEF ? known.brief : titleOf(known.pages.get(id)))}”`).join(', ')
   const missed = [...acted.missed.values()].reduce((sum, count) => sum + count, 0)
-  const any = acted.done.some(({ texts, stage }) => texts.length > 0 || stage)
+  const any = acted.done.some(({ texts, stage, usual }) => texts.length > 0 || stage || usual?.length)
   const text = [
     ...(any ? [done(acted)] : []),
     ...(missed > 0 ? [`${some(missed, 'place')} changed since and ${missed === 1 ? 'was' : 'were'} left, in ${titled(acted.missed.keys())}.`] : []),

@@ -49,6 +49,7 @@ export const DOCUMENT_FIELD_HOMES = {
   finalFor: 'record',
   promises: 'collection',
   motifs: 'collection',
+  usual: 'collection',
   keptPromises: 'collection',
   heldBeats: 'collection',
   comments: 'collection',

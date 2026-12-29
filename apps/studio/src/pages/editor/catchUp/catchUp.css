@@ -79,6 +79,53 @@
   gap: var(--w-space-2);
   margin-block-start: var(--w-space-3);
 }
+/* Words with a last day: their acts, one over the other where there are two, and their places. */
+.cu-held-acts {
+  display: inline-flex;
+  flex-direction: column;
+  gap: var(--w-space-1);
+  justify-self: end;
+}
+.cu-held-acts.cu-acts {
+  display: flex;
+  flex-direction: row;
+  gap: var(--w-space-2);
+}
+.cu-places {
+  margin-block: var(--w-space-2) 0;
+  margin-inline: 0;
+  padding: 0;
+  list-style: none;
+}
+.cu-place-go {
+  display: block;
+  inline-size: 100%;
+  padding: var(--w-space-2) 0;
+  border: 0;
+  border-block-end: 1px solid var(--w-line-hairline);
+  background: none;
+  color: inherit;
+  font-family: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.cu-place-go:hover {
+  background-color: var(--w-surface-sunken);
+}
+.cu-place-go:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: -2px;
+}
+.cu-place-words {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  font-size: var(--w-text-body-sm);
+  text-align: start;
+  overflow-wrap: anywhere;
+}
 /* Over plain rows on the project's screen, a heading stands where they do. */
 .cu-top .phone-group__heading {
   padding-inline: var(--w-gutter-phone);
@@ -105,6 +152,7 @@
 }
 
 /* ---- press states (ADR 0146; census: app/pressStates.test.ts) ----------- */
-.cu-line__go:active {
+.cu-line__go:active,
+.cu-place-go:active {
   background-color: var(--w-press-surface);
 }

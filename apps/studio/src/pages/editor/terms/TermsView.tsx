@@ -12,7 +12,7 @@ import { useWrites } from '@/shared/projectLimit'
 import { useCompactShell } from '@/shared/useCompactShell'
 import type { PhoneTermsSeam } from './PhoneTerms'
 import { TermMerge, useTermActs } from './termActs'
-import { TermPage } from './TermPage'
+import { NotRenamed, TermPage } from './TermPage'
 import { TermRenameResult } from './TermRenameResult'
 import type { OpenTerm, TermJob } from './termPlaces'
 
@@ -241,6 +241,11 @@ function DeskTermsView(props: TermsViewProps) {
                   onOpenDocument={onOpenDocument}
                   openDocumentId={openDocumentId}
                 />
+                {props.job?.acts && acts.outcome(entry) && acts.renames(entry) ? (
+                  <Suspense fallback={null}>
+                    <NotRenamed entry={entry} acts={acts} goTo={props.job.acts} />
+                  </Suspense>
+                ) : null}
               </li>
             )
           })}

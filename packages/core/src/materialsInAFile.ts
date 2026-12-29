@@ -29,6 +29,9 @@ const isOfANight = (section: Section): boolean => section.outcome !== undefined 
 /** And a reader of format 4. */
 const restsOnAFact = (section: Section): boolean => Object.keys(section).some((key) => key.startsWith('fact:'))
 
+/** And a reader of format 5. */
+const standsUntil = (section: Section): boolean => Object.keys(section).some((key) => key.startsWith('until:'))
+
 export function settledForAFile(bundle: KtbBundle): KtbBundle {
   const all = new Map(materialsOfProject(bundle.documents, bundle.project.sharedMaterials).map((one) => [one.id, one]))
   let across = false
@@ -56,8 +59,9 @@ export function settledForAFile(bundle: KtbBundle): KtbBundle {
       return [id, list.map((cut) => settle(cut as typeof cut & Partial<StudioDocument>, own))]
     }),
   )
-  const parts = [...documents, ...Object.values(versions).flatMap((history) => history.map(({ snapshot }) => snapshot))].flatMap(({ sections }) => sections)
+  const pages = [...documents, ...Object.values(versions).flatMap((history) => history.map(({ snapshot }) => snapshot))]
+  const parts = pages.flatMap(({ sections }) => sections)
   const every = [...parts, ...Object.values(cuts).flatMap((list) => list.map(({ section }) => section))]
   const facts = Boolean(bundle.project.facts?.length) || every.some(restsOnAFact)
-  return { ...bundle, ktbFormatVersion: facts ? 5 : every.some(isOfANight) ? 4 : every.some(isNewer) ? 3 : across ? 2 : 1, documents, versions, ...(bundle.cuts && { cuts }) }
+  return { ...bundle, ktbFormatVersion: every.some(standsUntil) || pages.some(({ usual }) => usual?.length) ? 6 : facts ? 5 : every.some(isOfANight) ? 4 : every.some(isNewer) ? 3 : across ? 2 : 1, documents, versions, ...(bundle.cuts && { cuts }) }
 }

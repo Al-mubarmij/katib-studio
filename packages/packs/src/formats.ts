@@ -39,6 +39,7 @@
  * from Script reads (ADR 0038).
  */
 import { ENGLISH_SPEAKING_SOURCE, READING_PACE_SOURCE, type CheckId, type Format, type LengthCap } from '@katib/core'
+import { SENT } from './goesOut'
 
 /** What the project itself asks of every piece written in it: its names in one form, its exact quotes,
  *  the lines the writer marked as needing a source, and the words they asked to be shown (ADR 0257). */
@@ -368,6 +369,7 @@ export const NEWSLETTER_FORMAT: Format = {
   timelineLanes: ['threads', 'promises', 'takes'],
   // Seen in an inbox before it is opened (ADR 0259 point 11).
   sentAs: 'email',
+  goesOut: SENT,
   previewLenses: ['preview.inbox', 'preview.paginated', 'preview.outline'],
   shipPresets: ['export.email-html', 'export.plaintext'],
   repurposeTargets: [],

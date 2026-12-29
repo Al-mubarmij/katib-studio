@@ -37,6 +37,7 @@ const ASKS = /\buseWrites\(|\bwritesUnder\(|\broleLimit\(|\bcommentChangeLimit\(
 const GREYED_BY_ITS_CALLER: Record<string, string> = {
   'pages/editor/find/cuts.ts': 'what is done with a cut that was found; FindFacts.tsx and PhoneFind.tsx draw the button',
   'pages/editor/motifUses.ts': 'the hooks behind a motif’s fields; motifsGroup.tsx and phoneMotifs.tsx draw them',
+  'pages/editor/until/UntilWindow.tsx': 'the window Change until… opens, greyed by its command and its button',
   'pages/editor/podcast/show.ts': 'the season’s acts; the table, the facts and the phone’s screens draw them',
   'pages/editor/podcast/useRun.ts': 'the run of show’s acts; the table and the phone’s sheet draw them',
   'pages/phone/phoneSourceNeeds.tsx': 'the phone’s own field and rows, which take the limit themselves',
@@ -78,6 +79,7 @@ const THE_READERS_FIELDS: Record<string, string> = {
   'pages/editor/materials/RecordingPlayer.tsx': 'where a recording is, and its speed',
   'pages/editor/materials/TablePage.tsx': 'which of a workbook’s sheets to see',
   'pages/editor/find/FindView.tsx': 'the words to find, and where to look',
+  'pages/editor/until/UntilWindow.tsx': 'words and their last day, in a window its greyed command opens',
   'pages/editor/notes/NotebookSidebar.tsx': 'the words to search for',
   'pages/editor/folders/ChooseWindow.tsx': 'where a page goes, in a window its greyed row opens',
   'pages/editor/folders/NameWindow.tsx': 'a name, in a window its greyed row opens',

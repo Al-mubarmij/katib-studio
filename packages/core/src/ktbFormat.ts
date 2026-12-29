@@ -20,9 +20,10 @@ import type { DocumentVersion } from './version'
 import type { Lineage } from './lineage'
 
 /** The newest `.ktb` format this build reads. 2 is a file with a link across pages, 3 one
- *  with a line's other takes or a set in it, 4 one with a night in it, and 5 one with a fact in it (`materialsInAFile.ts`); every
+ *  with a line's other takes or a set in it, 4 one with a night in it, 5 one with a fact in it, and 6 one with words
+ *  that stand until a day (`materialsInAFile.ts`); every
  *  other file says 1. */
-export const KTB_FORMAT_VERSION = 5
+export const KTB_FORMAT_VERSION = 6
 /** The v1 (single-JSON) media type. v2 will be `application/vnd.katib.project+zip`. */
 export const KTB_MIME = 'application/vnd.katib.project+json'
 /** The file extension for a saved project. */
@@ -67,7 +68,7 @@ export interface KtbMaterialFile {
  * history travels inside the file). `materials` is the project-shared bag.
  */
 export interface KtbBundle {
-  ktbFormatVersion: 1 | 2 | 3 | 4 | 5
+  ktbFormatVersion: 1 | 2 | 3 | 4 | 5 | 6
   app: 'katib-studio'
   /** The Katib version that wrote the file — informational; carried through untouched. */
   appVersion: string

@@ -265,11 +265,6 @@
 .fc-phone-old {
   display: block;
 }
-.fc-phone-act {
-  align-self: center;
-  min-block-size: var(--w-touch-target);
-  margin-inline-end: var(--w-gutter-phone);
-}
 
 /* ---- press states (ADR 0146; census: app/pressStates.test.ts) ----------- */
 .fc-fact:active,

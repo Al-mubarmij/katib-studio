@@ -10,7 +10,7 @@
  * Obsidian's aliases and its mentions listed under them, as a record pushed from a list; its
  * forms are `reference/patterns/one-name-in-two-forms.md` (ADR 0257 VD-4).
  */
-import { useState, type ReactNode } from 'react'
+import { Suspense, useState, type ReactNode } from 'react'
 import { inForms, type LexiconEntry } from '@katib/core'
 import { placesInDocuments } from '@/shared/commandFacts'
 import { namesIsolated } from '@/shared/FactsDot'
@@ -20,6 +20,7 @@ import { OpenToAll } from '@/shared/projectLimit'
 import { EmptyLine } from '../deliverables/phoneInstrument'
 import { SpellingsField, type TermActs } from './termActs'
 import { PlaceLine, placeKey } from '../spellingForms'
+import { NotRenamed } from './TermPage'
 import { usePlaceReturnedTo, useTermPlaces } from './termPlaces'
 import type { TermsViewProps } from './TermsView'
 
@@ -58,6 +59,12 @@ export function PhoneTermPlaces({ entries, entry, acts, onSplit, open, onOpen, j
       ) : null}
 
       {children}
+
+      {job?.acts && acts.renames(entry) ? (
+        <Suspense fallback={null}>
+          <NotRenamed entry={entry} acts={acts} goTo={job.acts} phone onLeave={() => leaveFor('')} />
+        </Suspense>
+      ) : null}
 
       {forms ? (
         <section className="phone-terms__forms">

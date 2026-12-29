@@ -517,6 +517,16 @@ const FROM_PATTERN: readonly string[] = [
   // Search, Visual Studio Code's replace across files): the desk's list, a phone's screen and its sheet.
   'pages/editor/find/FindView.tsx',
   'pages/editor/find/PhoneFind.tsx',
+  'pages/editor/find/PlaceRowView.tsx',
+  // What a change passed over, words with a last day, and a page that went out (C9-8, ADR 0259 point 8), from
+  // `what-a-change-passed-over.md`, `words-with-a-last-day.md` and `an-email-that-was-sent.md`.
+  'pages/editor/find/NotChanged.tsx',
+  'pages/editor/terms/NotRenamed.tsx',
+  'pages/editor/until/UntilControl.tsx',
+  'pages/editor/until/UntilWindow.tsx',
+  'pages/editor/until/UntilCard.tsx',
+  'pages/editor/catchUp/HeldLines.tsx',
+  'pages/editor/went/WentFacts.tsx',
   // A Campaign's month of posts (ADR 0258), from `a-month-of-posts.md`: the desk's and a phone's, a
   // post's facts on each, moving one by hand and by the device's date picker, and starting one.
   'pages/editor/calendar/CalendarView.tsx',

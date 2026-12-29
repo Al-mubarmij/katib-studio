@@ -20,6 +20,7 @@
  *
  * Pure, and fetched when Find in project opens.
  */
+import { hasOtherCapitals, inTheCapitalsOf } from './capitals'
 import { countedOf } from './count'
 import { applyTextEdits, type TextEdit } from './textEdits'
 import { formAfter, inTheDigitsOf, isSameNoun, nounAfter, nounFor, nounOf, numberIn, spelledOut, type NounAfter, type Spelled } from './countedNouns'
@@ -29,6 +30,8 @@ import { editInPlace, exactQuotesIn, isQuoted } from './editsInPlace'
 import { isOnlyItsKind, rowSlotOf, unitsOf } from './numberedRows'
 import { linesIn } from './lineTakes'
 import { isToldKey } from './pins'
+import { step, textAt, withText, pathKey, type Path } from './textPaths'
+import { dropUsual, holdUsual, sameUsual, untilsOf, usualAt, type HeldUsual, type Until } from './lastDay'
 import { findSearchSpans } from './searchNormalization'
 import type { Format } from './types'
 
@@ -39,10 +42,7 @@ export type TextKind =
   | 'shot' | 'onScreen' | 'quoteCard' | 'short' | 'teaser'
   | 'translation' | 'translationNote'
   | 'pile' | 'example'
-  | 'comment' | 'material' | 'cut' | 'brief' | 'fact'
-
-/** Where a text is kept: names of fields, and `{ id }` for the one of a list with that id. */
-type Path = readonly (string | { id: string })[]
+  | 'comment' | 'material' | 'cut' | 'brief' | 'fact' | 'usual'
 
 export interface Text {
   kind: TextKind
@@ -51,6 +51,8 @@ export interface Text {
   sectionId?: string
   /** The language of a translation, the person of a comment, the title of a material or a cut, the name of a fact, the pile of an example. */
   of?: string
+  /** The last day of the words that stand in the place of these usual ones (`lastDay.ts`). */
+  ends?: string
   /** Found, and never replaced. */
   fixed?: true
 }
@@ -64,21 +66,6 @@ export interface Searched {
 }
 
 type Held = Record<string, unknown> | readonly unknown[] | undefined
-const step = (held: unknown, key: Path[number]): unknown =>
-  typeof key === 'string' ? (held as Record<string, unknown> | undefined)?.[key] : (held as readonly { id: string }[] | undefined)?.find?.(({ id }) => id === key.id)
-
-const textAt = (held: unknown, path: Path): string | undefined => {
-  const found = path.reduce(step, held)
-  return typeof found === 'string' ? found : undefined
-}
-
-/** The same with other words at that path, and everything beside them as it was. */
-function withText<T>(held: T, [key, ...rest]: Path, text: string): T {
-  if (key === undefined) return text as T
-  if (typeof key !== 'string') return (held as readonly { id: string }[]).map((one) => (one.id === key.id ? withText(one, rest, text) : one)) as T
-  return { ...held, [key]: withText((held as Record<string, unknown>)[key], rest, text) } as T
-}
-
 /** The takes of its lines that the page does not have (ADR 0262). */
 const untold = (section: Section): string[] => linesIn(section).flatMap(({ onPage, takes }) => takes.flatMap(({ id, told }) => (told && onPage ? [] : [id])))
 
@@ -100,6 +87,11 @@ export function textsOf(doc: StudioDocument): Text[] {
   add('title', ['title'])
   add('place', ['place'])
   const comments = (doc.comments ?? []).map((comment) => [comment.anchor.sectionId, comment] as const)
+  // The usual words that come back after their day are changed with the rest, or the old ones would.
+  const untils = untilsOf(doc)
+  function usualText({ all, ends, sectionId }: Until) {
+    for (const { id, path } of all) add('usual', path[0] === 'sections' && path[2] === 'body' ? [...path.slice(0, 2), `usual:${id}`, 'words'] : ['usual', { id }, 'words'], { ends, ...(sectionId !== undefined && { sectionId }) })
+  }
   for (const section of doc.sections) {
     const at = ['sections', { id: section.id }] as const
     const more = { sectionId: section.id }
@@ -109,8 +101,10 @@ export function textsOf(doc: StudioDocument): Text[] {
     // The words a take had on the night it was told, which may be nowhere else now.
     for (const key of Object.keys(section)) if (isToldKey(key)) add('take', [...at, key, 'words'], { ...more, fixed: true })
     for (const note of ['meaning', 'handoffNote', 'mustSay', 'soundCue'] as const) add(note, [...at, note], more)
+    for (const until of untils.filter(({ sectionId }) => sectionId === section.id)) usualText(until)
     for (const [, comment] of comments.filter(([sectionId]) => sectionId === section.id)) commentTexts(comment.id, more)
   }
+  for (const until of untils.filter(({ sectionId }) => sectionId === undefined)) usualText(until)
   for (const [, comment] of comments.filter(([sectionId]) => !doc.sections.some(({ id }) => id === sectionId))) commentTexts(comment.id)
   function commentTexts(id: string, more?: Partial<Text>) {
     const comment = doc.comments!.find((one) => one.id === id)!
@@ -227,6 +221,8 @@ export interface Place {
   noun?: NounAfter
   /** These digits are part of a longer number. */
   inLonger?: true
+  /** The same words in other capitals than they were typed in, where some place has those (`capitals.ts`). */
+  otherCapitals?: true
   /** These are another's words, letter for letter (ADR 0257 VD-5). */
   quoted?: true
   /** It writes none of the words: it was linked to this passage of a material, which does. */
@@ -257,7 +253,7 @@ export function placesIn(page: Searched, finder: Finder, format: Pick<Format, 's
     if (readings.length === 0 && linked.length === 0) continue
     const quotes = text.kind === 'words' && page.doc ? exactQuotesIn(page.doc, text.sectionId!) : []
     const here: Place[] = []
-    const key = `${page.id} ${text.path.map((part) => (typeof part === 'string' ? part : part.id)).join('.')}`
+    const key = `${page.id} ${pathKey(text.path)}`
     let from = 0
     for (const line of text.text.split('\n')) {
       if (places.length + here.length >= limit) break
@@ -288,6 +284,15 @@ export function placesIn(page: Searched, finder: Finder, format: Pick<Format, 's
     places.push(...here.sort((a, b) => a.start - b.start))
   }
   return places.slice(0, limit)
+}
+
+/** The places that have the words in other capitals say so, once some place has them as they were typed: words
+ *  typed all small are looked for in any. */
+export function withCapitals(places: readonly Place[], { query, number }: Finder): Place[] {
+  if (number !== null || query.toLowerCase() === query.toUpperCase()) return [...places]
+  const same = (place: Place) => place.restsOn !== undefined || !hasOtherCapitals(place.found, query)
+  if (!places.some((place) => canReplace(place) && same(place))) return [...places]
+  return places.map((place) => (same(place) ? place : { ...place, otherCapitals: true }))
 }
 
 const roleOf = ({ doc }: Searched, { sectionId }: Text) => doc?.sections.find(({ id }) => id === sectionId)?.role
@@ -331,7 +336,7 @@ export function becomes(place: Place, finder: Finder, typed: string): string {
   const { found, noun, spelled } = place
   const to = finder.number === null ? null : numberIn(typed)
   const rest = stretch(place).slice(found.length)
-  if (!to) return spelled ? '' : inTheDigitsOf(found, typed) + rest
+  if (!to) return spelled ? '' : inTheCapitalsOf(found, finder.query, inTheDigitsOf(found, typed)) + rest
   let tail = rest
   if (to.rest && noun && isSameNoun(noun, to.rest.split(/\s/, 1)[0]!))
     // "109 ريالات", typed whole over "89 ريالًا": the noun is the new one, and goes in once.
@@ -376,6 +381,21 @@ export function putAt(place: Place, finder: Finder, typed: string, said: Readonl
   return words === '' && (place.spelled || own !== undefined) ? null : words
 }
 
+/** What is said of a place's new words: they stand until this day, over the words that were there or over
+ *  these (`lastDay.ts`). */
+export interface UntilDay {
+  id: string
+  at: string
+  ends: string
+  words?: string
+}
+/** One edit of a place; the first of them carries what is said of the place. */
+export interface PlaceEdit extends TextEdit {
+  until?: UntilDay
+  /** The words held here go, or come, with this edit, by the id of what is held (`UsualChange.of`). */
+  of?: string
+}
+
 /** Words changed in one text, and the text before and after, so the same can be done again or taken back. */
 export interface TextChange {
   kind: TextKind
@@ -383,7 +403,7 @@ export interface TextChange {
   sectionId?: string
   before: string
   /** The edits of each place, which are made together or not at all. */
-  places: readonly (readonly TextEdit[])[]
+  places: readonly (readonly PlaceEdit[])[]
 }
 
 /** The number and its noun as two edits, so a comment on the number alone stays on it, and only what changes. */
@@ -396,22 +416,24 @@ function editsAt({ start, end, found, noun }: Place, replacement: string): TextE
   return [...(last[1] === found ? [] : [number]), ...(last[2] === noun.noun + noun.between + noun.adjective ? [] : [counted])]
 }
 
-/** The ticked places as changes, a text at a time. */
-export function changesAt(places: readonly Place[], put: (place: Place) => string | null): TextChange[] {
-  const changes = new Map<Text, TextChange & { places: TextEdit[][] }>()
+/** The ticked places as changes, a text at a time; `until` says which of the new words stand until a day. */
+export function changesAt(places: readonly Place[], put: (place: Place) => string | null, until?: (place: Place) => UntilDay | undefined): TextChange[] {
+  const changes = new Map<Text, TextChange & { places: PlaceEdit[][] }>()
   for (const place of places) {
     const replacement = put(place)
     if (replacement === null || replacement === stretch(place)) continue
     const { text } = place
     const change = changes.get(text) ?? { kind: text.kind, path: text.path, before: text.text, places: [], ...(text.sectionId && { sectionId: text.sectionId }) }
-    change.places.push(editsAt(place, replacement))
+    const [first, ...rest] = editsAt(place, replacement)
+    const said = until?.(place)
+    change.places.push([{ ...first!, ...(said && { until: said }) }, ...rest])
     changes.set(text, change)
   }
   return [...changes.values()]
 }
 
 /** The same places in the words as they are now, without those whose words changed since. */
-function stillThere({ before, places }: TextChange, now: string): TextEdit[][] {
+function stillThere({ before, places }: TextChange, now: string): PlaceEdit[][] {
   const most = Math.min(before.length, now.length)
   let head = 0
   while (head < most && before[head] === now[head]) head += 1
@@ -431,12 +453,80 @@ export interface Changed<T> {
   done: TextChange[]
   /** How many places were left, because their words had changed or are gone. */
   missed: number
+  /** What is held until a day because of it (`lastDay.ts`), and what was before. */
+  usual: UsualChange[]
 }
 
-/** The changes made in a page, or in the Brief. A page's words go through the one funnel, so formatting, comments and links hold. */
-export function makeChanges<T extends object>(held: T, changes: readonly TextChange[]): Changed<T> {
+/** Usual words held on a place, changed or let go. `of` ties it to the edit that puts or takes the words. */
+export interface UsualChange {
+  id: string
+  of?: string
+  from?: HeldUsual
+  to?: HeldUsual
+}
+
+/** Where a place of the text before stands in the text after. */
+const moved = (edits: readonly TextEdit[], at: number, isEnd: boolean): number =>
+  edits.reduce((sum, { start, end, replacement }) => ((isEnd ? start < at : end <= at) ? sum + replacement.length - (end - start) : sum), at)
+
+/** The words of a stretch as they are when no day holds them: those that stand until a day give way to the
+ *  usual ones. The stretch takes in the whole of each such place it touches. */
+export function usualOver(text: string, untils: readonly Until[], start: number, end: number): { start: number; end: number; words: string; over: Until[] } {
+  const over = untils.filter((until) => !until.gone && until.start < end && start < until.end).sort((a, b) => a.start - b.start)
+  const [from, to] = [Math.min(start, ...over.map((until) => until.start)), Math.max(end, ...over.map((until) => until.end))]
+  let [words, at] = ['', from]
+  for (const until of over) {
+    words += text.slice(at, Math.max(at, until.start)) + until.words
+    at = Math.max(at, until.end)
+  }
+  return { start: from, end: to, words: words + text.slice(at, to), over }
+}
+
+/** What these edits do to the usual words held on their text, and the edits as they were done. */
+function usualAfter(now: string, after: string, path: Path, untils: readonly Until[], places: readonly (readonly PlaceEdit[])[]): { usual: UsualChange[]; places: PlaceEdit[][] } {
+  const edits = places.flat()
+  const usual: UsualChange[] = []
+  const taken = new Set<Until>()
+  const done = places.map((place): PlaceEdit[] => {
+    const { until: said, ...first } = place[0]!
+    if (!said) return [...place]
+    const { start, end, words, over } = usualOver(now, untils.filter((until) => !taken.has(until)), first.start, place.at(-1)!.end)
+    over.forEach((until) => taken.add(until))
+    const was = over.flatMap(({ all }) => all)
+    const id = was[0]?.id ?? said.id
+    const to = usualAt(after, path, moved(edits, start, false), moved(edits, end, true), { id, words: said.words ?? words, at: said.at, ends: said.ends })
+    if (!to) return [first, ...place.slice(1)]
+    usual.push({ id, of: id, to, ...(was[0] && { from: was[0] }) }, ...was.slice(1).map((from) => ({ id: from.id, of: id, from })))
+    return [{ ...first, of: id }, ...place.slice(1)]
+  })
+  for (const until of untils) {
+    if (taken.has(until) || until.gone || until.changed || until.all.length > 1) continue
+    const here = edits.filter(({ start, end }) => start < until.end && until.start < end)
+    // Words put in it by an act on the project are the ones that stand there now; an edit over its edge is
+    // the writer's own business, and is asked about on the day.
+    if (here.some(({ start, end }) => start < until.start || end > until.end)) continue
+    const [start, end] = [moved(edits, until.start, false), moved(edits, until.end, true)]
+    if (here.length === 0 && (path[2] === 'body' || start === until.start)) continue
+    const from = until.all[0]!
+    const to = usualAt(after, path, start, end, { id: from.id, words: from.words, at: from.at, ends: from.ends })
+    if (to) usual.push({ id: from.id, from, to })
+  }
+  return { usual, places: done }
+}
+
+const withUsual = <T extends object>(held: T, changes: readonly UsualChange[]): T => {
+  if (changes.length === 0) return held
+  let next = dropUsual(held as unknown as StudioDocument, new Set(changes.flatMap(({ id, from }) => (from ? [id] : []))))
+  for (const { to } of changes) if (to) next = holdUsual(next, to)
+  return next as unknown as T
+}
+
+/** The changes made in a page, or in the Brief. A page's words go through the one funnel, so formatting, comments and links hold.
+ *  `apart` are the usual words somebody else sees to. */
+export function makeChanges<T extends object>(held: T, changes: readonly TextChange[], apart: ReadonlySet<string> = new Set()): Changed<T> {
   let next: object = held
   const done: TextChange[] = []
+  const usual: UsualChange[] = []
   let missed = 0
   for (const change of changes) {
     const now = textAt(next, change.path)
@@ -445,12 +535,17 @@ export function makeChanges<T extends object>(held: T, changes: readonly TextCha
     if (now === undefined || places.length === 0) continue
     const edits = places.flat()
     const after = applyTextEdits(now, edits)
+    const key = pathKey(change.path)
+    const untils = 'sections' in next ? untilsOf(next as StudioDocument).filter(({ path, all }) => pathKey(path) === key && !all.some(({ id }) => apart.has(id))) : []
+    const days = usualAfter(now, after, change.path, untils, places)
     if (change.kind === 'words') next = editInPlace(next as StudioDocument, change.sectionId!, edits)
     else if (change.kind === 'heading') next = updateSection(next as StudioDocument, change.sectionId!, { title: after })
     else next = withText(next, change.path, after)
-    done.push({ ...change, before: now, places })
+    next = withUsual(next, days.usual)
+    usual.push(...days.usual)
+    done.push({ ...change, before: now, places: days.places })
   }
-  return { held: next as T, done, missed }
+  return { held: next as T, done, missed, usual }
 }
 
 /** The changes that take these back. */
@@ -458,8 +553,8 @@ export const theWayBack = (changes: readonly TextChange[]): TextChange[] =>
   changes.map((change) => {
     let by = 0
     const places = change.places.map((edits) =>
-      edits.map(({ start, end, replacement }) => {
-        const back = { start: start + by, end: start + by + replacement.length, replacement: change.before.slice(start, end) }
+      edits.map(({ start, end, replacement, of }): PlaceEdit => {
+        const back = { start: start + by, end: start + by + replacement.length, replacement: change.before.slice(start, end), ...(of !== undefined && { of }) }
         by += replacement.length - (end - start)
         return back
       }),
@@ -479,13 +574,14 @@ export interface PartChange {
 }
 
 /** What one act does to one page, or to the Brief: words changed in its texts, what its parts hold beside
- *  their words, or the stage it is at.
+ *  their words, the usual words held on them until a day, or the stage it is at.
  *  It holds what was there and what goes there, so the same act can be taken back and made again. */
 export interface PageChange {
   /** The page's id, or `BRIEF`. */
   id: string
   texts: readonly TextChange[]
   parts?: readonly PartChange[]
+  usual?: readonly UsualChange[]
   stage?: { from: string | undefined; to: string | undefined }
 }
 
@@ -511,25 +607,93 @@ function changeParts(doc: StudioDocument, changes: readonly PartChange[]): { doc
   return { doc: sections === doc.sections ? doc : { ...doc, sections }, done }
 }
 
+/** The usual words this change is about that are still as it was made for, and the texts without the words of
+ *  the others: a place somebody changed since is left whole. */
+function usualLeft(held: object, { texts, usual = [] }: PageChange): { texts: readonly TextChange[]; usual: readonly UsualChange[]; missed: number } {
+  if (usual.length === 0) return { texts, usual, missed: 0 }
+  const now = new Map(untilsOf(held as StudioDocument).flatMap(({ all }) => all).map((one) => [one.id, one]))
+  const tie = ({ of, id }: UsualChange) => of ?? id
+  const stale = new Set(usual.filter(({ id, from }) => (from ? !now.has(id) || !sameUsual(now.get(id)!, from) : now.has(id))).map(tie))
+  if (stale.size === 0) return { texts, usual, missed: 0 }
+  return {
+    texts: texts.map((text) => ({ ...text, places: text.places.filter(([first]) => first?.of === undefined || !stale.has(first.of)) })),
+    usual: usual.filter((one) => !stale.has(tie(one))),
+    missed: stale.size,
+  }
+}
+
 /** The change made, as far as the page still is what it was made for; `done` is what was. */
 export function changePage<T extends object>(held: T, change: PageChange): { held: T; done: PageChange; missed: number } {
   // What a part holds on its words is put on the words it was made for, and taken off again after they are back.
   const parts = change.parts && changeParts(held as unknown as StudioDocument, change.parts)
-  const { held: next, done, missed } = makeChanges(parts ? (parts.doc as unknown as T) : held, change.texts)
+  const from = parts ? (parts.doc as unknown as T) : held
+  const left = usualLeft(from, change)
+  const { held: written, done, missed, usual: made } = makeChanges(from, left.texts, new Set(left.usual.map(({ id }) => id)))
+  // What goes with an edit goes only where the edit was made.
+  const landed = new Set(done.flatMap(({ places }) => places.flatMap(([first]) => first?.of ?? [])))
+  const usual = left.usual.filter(({ of }) => of === undefined || landed.has(of))
+  const next = withUsual(written, usual)
   const { stage } = change
   const moves = stage && (next as { episodeStage?: string }).episodeStage === stage.from
   const { episodeStage: _was, ...rest } = next as { episodeStage?: string }
+  const all = [...usual, ...made]
   return {
     held: moves ? ({ ...rest, ...(stage.to !== undefined && { episodeStage: stage.to }) } as T) : next,
-    done: { id: change.id, texts: done, ...(parts && { parts: parts.done }), ...(moves && { stage }) },
-    missed: missed + (change.parts?.length ?? 0) - (parts?.done.length ?? 0),
+    done: { id: change.id, texts: done, ...(parts && { parts: parts.done }), ...(all.length > 0 && { usual: all }), ...(moves && { stage }) },
+    missed: missed + left.missed + (change.parts?.length ?? 0) - (parts?.done.length ?? 0),
   }
 }
 
 /** The change that takes this one back. */
-export const undone = ({ id, texts, parts, stage }: PageChange): PageChange => ({
+export const undone = ({ id, texts, parts, usual, stage }: PageChange): PageChange => ({
   id,
   texts: theWayBack(texts),
   ...(parts && { parts: parts.map(({ from, to, ...one }) => ({ ...one, from: to, to: from })).reverse() }),
+  ...(usual && { usual: usual.map(({ from, to, ...one }) => ({ ...one, ...(to && { from: to }), ...(from && { to: from }) })) }),
   ...(stage && { stage: { from: stage.to, to: stage.from } }),
 })
+
+/* ---- Words until a day ---------------------------------------------------------------------- */
+
+const kindOf = ([list, , field]: Path): TextKind => (list === 'sections' ? (field === 'body' ? 'words' : 'heading') : 'title')
+
+/** The usual words of these places put back, each in one stretch. One whose place is gone goes after the last
+ *  of its part's words. A place that says them already only lets them go. */
+export function puttingBack(page: StudioDocument, untils: readonly Until[]): PageChange {
+  const texts = new Map<string, TextChange & { places: PlaceEdit[][] }>()
+  const usual: UsualChange[] = []
+  for (const { all, path, sectionId, start, end, stands, words, gone } of untils) {
+    const before = textAt(page, path)!
+    const tied = stands !== words || gone
+    if (tied) {
+      const key = pathKey(path)
+      const change = texts.get(key) ?? { kind: kindOf(path), path, before, places: [], ...(sectionId !== undefined && { sectionId }) }
+      change.places.push([{ start, end, replacement: gone && before.trim() ? `\n${words}` : words, of: all[0]!.id }])
+      texts.set(key, change)
+    }
+    usual.push(...all.map((from) => ({ id: from.id, ...(tied && { of: all[0]!.id }), from })))
+  }
+  return { id: page.id, texts: [...texts.values()], usual }
+}
+
+/** What stands there now is right, and the usual words are let go. */
+export const keepingAsItIs = (page: StudioDocument, untils: readonly Until[]): PageChange => ({ id: page.id, texts: [], usual: untils.flatMap(({ all }) => all.map((from) => ({ id: from.id, from }))) })
+
+/** The same places until another day, or hour. */
+export const untilAnother = (page: StudioDocument, untils: readonly Until[], ends: string): PageChange => ({
+  id: page.id,
+  texts: [],
+  usual: untils.flatMap(({ all }) => all.map((from) => ({ id: from.id, from, to: { ...from, ends } }))),
+})
+
+/** One passage of a part: `now` stands there until the day, and `words` after it. */
+export function passageUntil(page: StudioDocument, sectionId: string, at: { start: number; end: number }, said: { now: string } & Required<UntilDay>): PageChange {
+  const path: Path = ['sections', { id: sectionId }, 'body']
+  const before = textAt(page, path) ?? ''
+  const { start, end, over } = usualOver(before, untilsOf(page).filter((one) => pathKey(one.path) === pathKey(path)), at.start, at.end)
+  const { now, ...until } = said
+  if (before.slice(start, end) !== now) return { id: page.id, texts: [{ kind: 'words', path, sectionId, before, places: [[{ start, end, replacement: now, until }]] }] }
+  const was = over.flatMap(({ all }) => all)
+  const to = usualAt(before, path, start, end, { ...until, id: was[0]?.id ?? until.id })
+  return { id: page.id, texts: [], usual: to ? [{ id: to.id, to, ...(was[0] && { from: was[0] }) }, ...was.slice(1).map((from) => ({ id: from.id, from }))] : [] }
+}

@@ -126,7 +126,7 @@ function makeBundle(): KtbBundle {
 
 describe('constants', () => {
   it('exposes the newest format version, mime, and extension', () => {
-    expect(KTB_FORMAT_VERSION).toBe(5)
+    expect(KTB_FORMAT_VERSION).toBe(6)
     expect(KTB_MIME).toBe('application/vnd.katib.project+json')
     expect(KTB_EXTENSION).toBe('.ktb')
   })
@@ -198,6 +198,23 @@ describe('serializeKtb → parseKtb round-trip', () => {
     const parsed = parseKtb(serializeKtb(bundle))
     expect(parsed.project.metadata).toEqual({ note: 'a forward-compat bag' })
     expect(parsed.project.sharedMaterials).toEqual(bundle.project.sharedMaterials)
+  })
+
+  it('keeps words that stand until a day with their usual ones, live and in History, and drops a damaged one', () => {
+    const bundle = makeBundle()
+    bundle.materials = structuredClone(bundle.project.sharedMaterials)
+    const place = { start: 0, end: 3, quote: 'The', prefix: '', suffix: ' box', state: 'attached' as const }
+    const words = { words: 'A', now: 'The', at: '2027-03-15T08:00:00.000Z' }
+    const page = bundle.documents[0]!
+    const own = { 'until:u1': { id: 'u1', ...place }, 'usual:u1': words, 'ends:u1': '2027-03-21' }
+    Object.assign(page.sections[0]!, own)
+    page.usual = [{ id: 'u2', in: ['title'], ends: '2027-03-16T12:00', ...place, ...words }, { id: 'bad' } as never]
+    bundle.versions['doc-1']![0]!.snapshot = structuredClone(page)
+    const parsed = validateKtbAggregate(parseKtb(serializeKtb({ ...bundle, ktbFormatVersion: 6 })))
+    for (const one of [parsed.documents[0]!, parsed.versions['doc-1']![0]!.snapshot]) {
+      expect(one.usual).toEqual(page.usual.slice(0, 1))
+      expect(one.sections[0]).toMatchObject(own)
+    }
   })
 
   it('keeps the motifs and their rules, live and in History, and opens a file from before them', () => {
@@ -465,8 +482,8 @@ describe('parseKtb validation', () => {
   })
 
   it('throws KtbFormatError on an unknown future version (does not silently accept)', () => {
-    const text = JSON.stringify({ ktbFormatVersion: 6, project: {}, documents: [] })
-    expect(() => parseKtb(text)).toThrow(/reads up to version 5, but the file says 6/)
+    const text = JSON.stringify({ ktbFormatVersion: 7, project: {}, documents: [] })
+    expect(() => parseKtb(text)).toThrow(/reads up to version 6, but the file says 7/)
   })
 
   it('throws KtbFormatError when the project is missing', () => {

@@ -1,0 +1,45 @@
+/* A page that has gone out (ADR 0259 point 8), fetched with what draws it. Warraq tokens and logical
+ * properties only. */
+.wt-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--w-space-1) var(--w-space-3);
+  margin: 0;
+  margin-block-end: var(--w-space-4);
+  font-family: var(--w-font-ui);
+  user-select: none;
+}
+.wt-changed {
+  color: var(--w-status-warn);
+}
+.wt-line > .ed-control {
+  margin-inline-start: auto;
+}
+.wt-words {
+  display: -webkit-box;
+  overflow: hidden;
+  margin-block: 0 var(--w-space-3);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 8;
+  line-clamp: 8;
+  text-align: start;
+  /* Each paragraph from its own side. */
+  unicode-bidi: plaintext;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.wt-phone-words .phone-item__line1 {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
+  unicode-bidi: plaintext;
+  white-space: pre-line;
+}
+@media (pointer: coarse) {
+  .wt-line > .ed-control {
+    min-block-size: var(--w-touch-target);
+  }
+}

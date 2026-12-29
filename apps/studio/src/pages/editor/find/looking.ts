@@ -8,7 +8,7 @@
  */
 import { useEffect } from 'react'
 import type { StudioDocument } from '@katib/core'
-import { placesIn, searchedPage, type Finder, type PageChange, type Place, type Searched } from '@katib/core/projectPlaces'
+import { placesIn, searchedPage, withCapitals, type Finder, type PageChange, type Place, type Searched } from '@katib/core/projectPlaces'
 import { formatFor } from '@katib/packs'
 import type { PagesActed } from '@/features/session/pagesAct'
 import { changed } from '../typeViews/heldPages'
@@ -36,6 +36,8 @@ export interface MadeAgain {
 export interface Looking {
   typed: string
   to: string
+  /** The last day of what is put there, where it has one (`lastDay.ts`). */
+  until: string | null
   /** What the writer typed for one way the number is written, by its key. */
   said: Readonly<Record<string, string>>
   scope: string
@@ -45,7 +47,7 @@ export interface Looking {
   /** The last replacing: how it is taken back, and what is left to make again while it stands. */
   last: { acted: PagesActed; stands: boolean; again: readonly MadeAgain[] } | null
 }
-const FRESH: Looking = { typed: '', to: '', said: {}, scope: '', selected: null, ticks: EVERY, found: null, last: null }
+const FRESH: Looking = { typed: '', to: '', until: null, said: {}, scope: '', selected: null, ticks: EVERY, found: null, last: null }
 
 let held: { projectId: string | null; now: Looking } = { projectId: null, now: FRESH }
 export const looking = (projectId: string | null): Looking => (held.projectId === projectId ? held.now : FRESH)
@@ -54,7 +56,7 @@ export function look(projectId: string | null, next: Partial<Looking>) {
   changed()
 }
 
-export const isTicked = ({ on, except }: Ticks, place: Place) => (on && !place.inLonger) !== except.has(place.id)
+export const isTicked = ({ on, except }: Ticks, place: Place) => (on && !place.inLonger && !place.otherCapitals) !== except.has(place.id)
 export const withTick = (ticks: Ticks, places: readonly Place[], ticked: boolean): Ticks => {
   const except = new Set(ticks.except)
   for (const place of places) if (isTicked({ on: ticks.on, except }, place) !== ticked) if (!except.delete(place.id)) except.add(place.id)
@@ -81,7 +83,7 @@ export function useSearch(projectId: string | null, finder: Finder | null, pages
         places.push(...('texts' in one ? placesIn(one, finder, null, MOST - places.length) : placesIn(searchedPage(one), finder, formatFor(one.formatId), MOST - places.length)))
       }
       if (next < all.length && places.length < MOST) waits = setTimeout(slice)
-      else look(projectId, { found: { finder, places } })
+      else look(projectId, { found: { finder, places: withCapitals(places, finder) } })
     }
     waits = setTimeout(slice)
     return () => clearTimeout(waits)

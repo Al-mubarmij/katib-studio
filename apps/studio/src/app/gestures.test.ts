@@ -112,7 +112,7 @@ const EXCEPTIONS: readonly { path: string; reason: string }[] = [
     reason: 'the same press on the same post, drawn whole in Feed: it selects, and the post stays (ADR 0258). `e2e/sameIdea.spec.ts` makes the second press.',
   },
   {
-    path: 'apps/studio/src/pages/editor/find/FindView.tsx',
+    path: 'apps/studio/src/pages/editor/find/PlaceRowView.tsx',
     reason: 'one press selects a place found and shows it beside the list, and the row stays; a second goes to it, as Return does (ADR 0258). `e2e/findInProject.spec.ts` makes the second press.',
   },
 ]

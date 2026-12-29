@@ -395,7 +395,7 @@ function DeskPublishView(props: PublishViewProps) {
     if (declared && isPublishLanguageCatalogued(declared)) return declared
     return documentIsPredominantlyArabic(doc) ? 'ar' : 'en'
   })
-  const { language, written, shownTitle, settings } = useOutgoing(props, languageCode)
+  const { language, written, shownTitle, settings, aboutPage } = useOutgoing(props, languageCode)
   const chrome = useMemo(() => publishChromeFor(languageCode), [languageCode])
   /*
    * `deliveryRecipe` is the RECIPE's own words (folder labels, item labels/notes, per-file notes, the
@@ -430,7 +430,10 @@ function DeskPublishView(props: PublishViewProps) {
   const { resolveDocument, prepSheet, made, recipe, deliveryRecipe, ready } = useHanded(props, languageCode, language)
   const contextFor = useCallback(
     (target: StudioDocument): PublishContext => ({
-      ...written(target),
+      // With the per-section note's own declared words, read off the recipe already resolved for this
+      // packet's language (ADR 0195). A recipe that declares no note has none, which is what leaves the
+      // video packet's bytes exactly as they were.
+      ...written(target, deliveryRecipe.sectionNote),
       prepSheet,
       made: madeFor(made, target.id),
       // `language` (ADR 0101/0102) — overlays the profile's own English shot-list/
@@ -460,10 +463,6 @@ function DeskPublishView(props: PublishViewProps) {
       // memos above. Absent (English) leaves every byte exactly as it always was.
       language,
       chrome,
-      // The per-section note's own declared words, read off the recipe already resolved
-      // for this packet's language (ADR 0195). Absent for a recipe that declares no
-      // note, which is what leaves the video packet's bytes exactly as they were.
-      sectionNote: deliveryRecipe.sectionNote,
     }),
     [
       written,
@@ -1004,9 +1003,7 @@ function DeskPublishView(props: PublishViewProps) {
                     <p className="w-note pb-item__note" id={`${id}-note`}>
                       {target === null
                         ? 'Still reading this one.'
-                        : `${formatOf(entry.formatId)?.label ?? 'Document'} · about ${humanBytes(
-                            publishBytes(filesFor(target)),
-                          )}`}
+                        : aboutPage(target, humanBytes(publishBytes(filesFor(target))))}
                     </p>
                   </div>
                 </li>

@@ -5,6 +5,7 @@ import {
   clearVersions,
   getVersion,
   listVersions,
+  MAX_VERSIONS_PER_DOC,
   updateVersionLabel,
 } from './versionsStore'
 
@@ -161,5 +162,15 @@ describe('versionsStore (the version-history checkpoint list)', () => {
     appendVersion(version('a', '2026-01-01T00:00:00.000Z'))
     expect(() => updateVersionLabel('missing-id', 'x')).not.toThrow()
     expect(listVersions('a')).toHaveLength(1)
+  })
+
+  it('drops the oldest save before a version somebody named, or an email as it was sent', () => {
+    const at = (minute: number) => new Date(Date.UTC(2026, 0, 1, 0, minute)).toISOString()
+    appendVersion({ ...version('a', at(0), 'Sent, Sunday, March 7'), id: 'went-1' })
+    for (let minute = 1; minute <= 60; minute++) appendVersion(version('a', at(minute)))
+    const kept = listVersions('a')
+    expect(kept).toHaveLength(MAX_VERSIONS_PER_DOC)
+    expect(kept.at(-1)!.id).toBe('went-1')
+    expect(kept[0]!.createdAt).toBe(at(60))
   })
 })

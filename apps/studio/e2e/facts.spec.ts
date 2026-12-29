@@ -14,6 +14,10 @@ import { SERVER } from './pagesStandIn'
 import { reloadInLibrary } from './library'
 
 test.use({ serviceWorkers: 'block', viewport: { width: 1440, height: 900 } })
+// Two people a walk: a browser left open slows WebKit for the next one.
+test.afterEach(async ({ browser }) => {
+  for (const context of browser.contexts()) await context.close()
+})
 const DESK = { viewport: { width: 1440, height: 900 } }
 
 /** The checks, run over the page that is open; what they say is asked of the shelf. */
@@ -168,23 +172,29 @@ for (const language of LANGUAGES) {
         await field.press('Enter')
       }
       const still = places(page, /^Still/)
-      await expect(still.getByRole('listitem')).toHaveCount(5)
-      await expect(still.getByRole('button', { name: /^Replace:/ })).toHaveCount(4)
+      await expect(still.getByRole('listitem')).toHaveCount(4)
+      await expect(still.getByRole('button', { name: /^Replace:/ })).toHaveCount(3)
+      // The page marked Final is among what Replace all passes over, with a press of its own (C9-8).
+      const passed = places(page, /^Not changed/)
+      await expect(passed.getByRole('listitem')).toHaveCount(1)
+      await expect(passed).toContainText('Final')
       await look(page, `${language}-still`)
       await noViolations(page, 'main')
       // All at once, but the page marked Final, which is replaced by a press of its own.
       await still.getByRole('button', { name: 'Replace all' }).click()
       await expect(notice(page, '3 places replaced in 3 pages.')).toBeVisible()
-      await expect(still.getByRole('listitem')).toHaveCount(2)
+      await expect(still.getByRole('listitem')).toHaveCount(1)
+      await expect(passed.getByRole('listitem')).toHaveCount(1)
       expect((await storedDocuments(page))['adAr']).toContain(TOLD.stopNow.ar)
       expect((await storedDocuments(page))['adEn']).toContain(TOLD.stopNow.en)
       // One Undo puts all three back.
       await page.getByRole('button', { name: 'Undo', exact: true }).click()
-      await expect(still.getByRole('listitem')).toHaveCount(5)
+      await expect(still.getByRole('listitem')).toHaveCount(4)
       await still.getByRole('button', { name: 'Replace all' }).click()
-      await still.getByRole('button', { name: new RegExp(`^Replace: ${PAGES.pageEn.title}`) }).click()
+      await passed.getByRole('button', { name: new RegExp(`^Replace: ${PAGES.pageEn.title}`) }).click()
       await still.getByRole('button', { name: /^Still right:/ }).click()
       await expect(still).toHaveCount(0)
+      await expect(passed).toHaveCount(0)
       await expect(places(page, /^Now/).getByRole('listitem')).toHaveCount(5)
       await expect(card(page, 'Before')).toContainText(TOLD.stop.en)
       await expect(card(page, 'Before')).toContainText(TOLD.stop.ar)

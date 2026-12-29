@@ -192,7 +192,7 @@ import {
   updateRangeComment as updateRangeCommentPure,
   withDefaultProject,
   withProjectType,
-  type DocStatus,
+  isDocStatus,
   type DocTakes,
   type DocumentSummary,
   type DocumentVersion,
@@ -867,7 +867,8 @@ export interface StudioValue {
   removeSection: (ids: string | readonly string[]) => void
   /** Re-insert a removed section at an index (for undo). */
   restoreSection: (section: Section, atIndex: number) => void
-  setStatus: (status: DocStatus) => void
+  /** One of `DOC_STATUSES`, or that the page has gone out (`Format.goesOut`). */
+  setStatus: (status: string) => void
   renameActive: (title: string, options?: EditOptions) => void
   /**
    * Change the open document's packaging (ADR 0024). One door for the whole record:
@@ -4685,10 +4686,11 @@ export function StudioProvider({
           keep: (doc) => appendVersion(makeVersion(doc, doc.updatedAt)),
           wordsLeft: changeWordsLeft,
           refresh: refreshLibrary,
+          send: live.sendNow,
         }) ?? { changed: [], failure: `Sorry, that ${job.what} could not be changed.` }
       )
     },
-    [repository, refreshLibrary, applyDocumentOperation, editProjectTerms, loadTheJob, appendVersion, changeWordsLeft, pages],
+    [repository, refreshLibrary, applyDocumentOperation, editProjectTerms, loadTheJob, appendVersion, changeWordsLeft, pages, live],
   )
 
   /**
@@ -5342,13 +5344,6 @@ export function StudioProvider({
   useEffect(() => {
     restoreSectionRef.current = restoreSection
   }, [restoreSection])
-
-  const setStatus = useCallback(
-    (status: DocStatus) => {
-      applyEdit((cur) => withStatus(cur, status))
-    },
-    [applyEdit],
-  )
 
   const renameActive = useCallback(
     (title: string, options?: EditOptions) => {
@@ -6014,8 +6009,9 @@ export function StudioProvider({
         read: (id) => repository.get(id),
         versions: listVersions,
         keep: (doc) => appendVersion(makeVersion(doc, doc.updatedAt)),
+        send: live.sendNow,
       }, turned),
-    [nextStep, travel, commitSnapshot, changeClosed, projectOf, writeProject, pages, repository, listVersions, appendVersion, wholePage],
+    [nextStep, travel, commitSnapshot, changeClosed, projectOf, writeProject, pages, repository, listVersions, appendVersion, wholePage, live],
   )
 
   /**
@@ -6476,6 +6472,17 @@ export function StudioProvider({
   const projectLanguage = useMemo(
     () => projectLanguageChoiceFor(activeProject),
     [activeProject],
+  )
+
+  const setStatus = useCallback(
+    (status: string) => {
+      if (activeDocRef.current?.episodeStage === undefined && isDocStatus(status)) return applyEdit((cur) => withStatus(cur, status))
+      void import('./goneOutAct').then(
+        (act) => act.chooseStatus(status, { page: () => activeDocRef.current, project: activeProject, language: projectLanguage.language, apply: applyEdit, keep: (...kept) => (keepVersion(...kept), bumpVersions()) }),
+        () => setNotice(partNotLoaded()),
+      )
+    },
+    [applyEdit, keepVersion, bumpVersions, activeProject, projectLanguage.language],
   )
   const siblingIds = useMemo(() => {
     if (!activeDocument) return ''

@@ -113,7 +113,7 @@ export function PhonePublish(props: PhonePublishProps) {
     () => (deliverablesProfile?.languages ?? []).filter((option) => isPublishLanguageCatalogued(option.code)),
     [deliverablesProfile],
   )
-  const { language, written, shownTitle, settings } = useOutgoing(props, languageCode)
+  const { language, written, shownTitle, settings, aboutPage } = useOutgoing(props, languageCode)
   const chrome = useMemo(() => publishChromeFor(languageCode), [languageCode])
 
   // The whole job, or one document out of it — the same scope-loading the desk keeps
@@ -125,7 +125,7 @@ export function PhonePublish(props: PhonePublishProps) {
   const { resolveDocument, prepSheet, made, recipe, deliveryRecipe, ready } = useHanded(props, languageCode, language)
   const contextFor = useCallback(
     (target: StudioDocument): PublishContext => ({
-      ...written(target),
+      ...written(target, deliveryRecipe.sectionNote),
       prepSheet,
       made: madeFor(made, target.id),
       labels: exportLabelsFor(deliverablesProfile, language),
@@ -138,7 +138,6 @@ export function PhonePublish(props: PhonePublishProps) {
       pace,
       language,
       chrome,
-      sectionNote: deliveryRecipe.sectionNote,
     }),
     [written, deliverablesProfile, briefProfile, brief, ownWords, chapterClock, formatOf, pace, language, languageCode, chrome, deliveryRecipe, prepSheet, made, doc.id, takes, takesStore],
   )
@@ -423,7 +422,7 @@ export function PhonePublish(props: PhonePublishProps) {
               <ListRow
                 key={entry.id}
                 title={entry.title || 'Untitled'}
-                detail={target === null ? 'Still reading this one.' : `${formatOf(entry.formatId)?.label ?? 'Document'} · about ${humanBytes(publishBytes(filesFor(target)))}`}
+                detail={target === null ? 'Still reading this one.' : aboutPage(target, humanBytes(publishBytes(filesFor(target))))}
                 checked={target !== null && !leftOut.has(entry.id)}
                 checkAt="leading"
                 disabled={target === null}

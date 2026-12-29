@@ -216,7 +216,7 @@ describe('what somebody else wrote since stays', () => {
   })
   it('a part that is gone is counted, and nothing is made in its place', () => {
     const gone = { ...doc, sections: [] }
-    expect(makeChanges(gone, changes)).toEqual({ held: gone, done: [], missed: 2 })
+    expect(makeChanges(gone, changes)).toEqual({ held: gone, done: [], missed: 2, usual: [] })
   })
   it('taking it back takes back only the replacing', () => {
     const { held, done } = makeChanges(doc, changes)

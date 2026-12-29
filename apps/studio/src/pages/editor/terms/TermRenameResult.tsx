@@ -17,6 +17,8 @@ export interface RenameOutcome {
   entryId: string
   /** The word as the documents spelled it, for the sentence when nothing was found. */
   from: string
+  /** What a rename changed it to; none where one of its forms was changed. */
+  to?: string
   changed: readonly TermRenamePlace[]
   /** What could not be done, said first under the row; null when it all went through. */
   failure: string | null

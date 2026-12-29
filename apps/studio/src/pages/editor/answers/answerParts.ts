@@ -8,6 +8,7 @@
  */
 import { withCatchUp } from '../catchUp/catchUpParts'
 import type { TypeParts } from '../typeParts'
+import { bothOnPage } from '../typeViews/bothOnPage'
 import { AnswersCard } from './AnswersCard'
 import { commands } from './commands'
 import { AnswersOver } from './AnswersOver'
@@ -24,10 +25,5 @@ export const withAnswers = (parts: TypeParts | null): TypeParts => withCatchUp({
   Material: PictureAnswers,
   rows: [...(parts?.rows ?? []), { at: 'section-end', Row: SectionAnswers }, { at: 'card', Row: AnswersCard }],
   commands: (acts, studio) => [...(parts?.commands?.(acts, studio) ?? []), ...commands(acts, studio)],
-  page: (read) => {
-    const own = parts?.page?.(read)
-    const mine = answersOnPage(read)
-    if (!own || !mine) return own ?? mine
-    return { ...own, key: `${own.key}|${mine.key}`, draw: (state) => [...(own.draw?.(state) ?? []), ...mine.draw!(state)] }
-  },
+  page: bothOnPage(parts, answersOnPage),
 })

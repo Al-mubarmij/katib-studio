@@ -720,7 +720,7 @@ const FACTS: HelpPage = {
       kind: 'facts',
       items: [
         { term: 'Where it stands', note: 'Every place on every page that says it, in either language. An amount is found however it is written: 89 ريالًا, ٨٩ and SAR 89 are one price. 1890 and 89 reviews are not.' },
-        { term: 'When it changes', note: 'Type the new words. The places that still say the old ones are listed first, each with Replace, and Replace all does them together. A page marked Final is replaced one place at a time, and a published page is left as it is. One Undo takes it back.' },
+        { term: 'When it changes', note: 'Type the new words. The places that still say the old ones are listed first, each with Replace, and Replace all does them together. A page marked Final is replaced one place at a time. A page that was sent or published is left as it is, under Not changed. One Undo takes it back.' },
         { term: 'Said in other words', note: 'Select them and choose Edit ▸ Link to a fact. The place is listed with the others and is never rewritten for you. Still right says you have read it since the fact changed.', phone: { note: 'Select them, tap Insert and choose Link to a fact. The place is listed with the others and is never rewritten for you. Still right says you have read it since the fact changed.' } },
         { term: 'Settled and overruled', note: 'State, with who decided, on which day and why. An overruled fact stays in the list, crossed out, and the places that say it are under Still said. While a fact is not decided, For and By put it in Catch up.' },
         { term: 'Only if', note: 'The condition it is true under. It is in Properties wherever the words are, and Review writing lists a page that says the fact and not its condition.' },
@@ -746,13 +746,51 @@ const FIND_IN_PROJECT: HelpPage = {
     {
       kind: 'facts',
       items: [
-        { term: 'What can still change', note: 'A page that is out stands under Published and has no box. Every other place has one, ticked. A number inside a longer one, 89 in 1890, starts without a tick.' },
+        { term: 'What can still change', note: 'A page that is out stands under Published or Sent and has no box. Every other place has one, ticked. A number inside a longer one, 89 in 1890, starts without a tick.' },
+        { term: 'Not changed', note: 'Type the new words and the places they leave alone are listed last, each with the reason. One in other capitals has a box: tick it and it changes with the rest, in its own capitals. Rename in Names and terms, and a fact, list them too.' },
+        { term: 'Until', note: 'Words for a few days, such as Thursday for one week in place of Wednesday. Press Until… beside the new words and choose their last day, and an hour if it matters. The usual words are kept. The day is over at midnight in the project’s time zone.', phone: { note: 'Words for a few days, such as Thursday for one week in place of Wednesday. Choose Until under the new words, and an hour if it matters. The usual words are kept. The day is over at midnight in the project’s time zone.' } },
         { term: 'Put on hold', note: 'Every page with a ticked place moves to On hold at once, before you have the new words. It is there for pages that have that stage.' },
         { term: 'A number and its noun', note: 'Type the new number and the noun after it follows: 89 ريالًا becomes 109 ريالات. Each way the number is written has its own line under Replace with, and you can type over it.' },
         { term: 'To make again', note: 'After Replace, the words that stand in a picture or a film are listed with who makes it. Copy takes the list as text.' },
         { term: 'What was cut', note: 'Press a cut to read it whole. Insert into the writing puts it in the document that is open, and its own document keeps it under Cuts. A cut of the open document goes back where it was, with Restore.' },
         { term: 'What is never replaced', note: 'A comment, which is what somebody said, a material, which is what a source says, and what was cut. The words an answer was given for are not searched.' },
         { term: 'Taking it back', note: 'One Undo takes back every change, on every page, and each page keeps a version from before. A place somebody changed since the list was made is left as it is, and the studio tells you its page.' },
+      ],
+    },
+  ],
+}
+
+const SENT_AND_UNTIL: HelpPage = {
+  id: 'sent-and-until',
+  title: 'Sent, and words until a day',
+  summary: 'An email kept as it went out, and other words for a few days with the usual ones kept under them.',
+  section: 'The pipeline',
+  keywords: ['sent', 'email', 'published', 'status', 'until', 'expire', 'temporary', 'last day', 'deadline', 'put back', 'usual words'],
+  blocks: [
+    {
+      kind: 'para',
+      text: 'When an email or a phone message has gone out, choose Sent under Status in Properties. For an ad it is Published. The studio sends nothing itself.',
+    },
+    {
+      kind: 'facts',
+      items: [
+        { term: 'What it keeps', note: 'A version of the page as it went. The page says the day it was sent, and As it was sent in Properties has the words people received.' },
+        { term: 'Changes across the project', note: 'Find in project, Rename and a fact leave a page that was sent as it is, and list it under Not changed.' },
+        { term: 'Typing in it afterwards', note: 'The page says Changed since it was sent, and Compare shows what differs. What was kept stays as it went.' },
+        { term: 'Taking it off', note: 'Choose another status, or Undo. The version stays in Version history.' },
+      ],
+    },
+    {
+      kind: 'para',
+      text: 'For words that are true for a few days, select them and choose Edit ▸ Change until…. Type the words for now, or the words for afterwards, and choose the last day. Find in project does the same in many places at once.',
+      phone: 'For words that are true for a few days, select them, tap Insert and choose Change until…. Type the words for now, or the words for afterwards, and choose the last day. Find in project does the same in many places at once.',
+    },
+    {
+      kind: 'facts',
+      items: [
+        { term: 'Put back', note: 'When the day is over, Catch up says how many places there are. Put back returns the usual words in all of them, and one Undo takes that back. Nothing changes until you press it.' },
+        { term: 'A place written again', note: 'It is a line of its own, with the words that are there now and the usual ones. Put back or Keep.' },
+        { term: 'In the hand-off', note: 'Both wordings, with the day and the hour, stand in the note of their part in the copy deck, and beside each string in the CSV.' },
       ],
     },
   ],
@@ -772,8 +810,8 @@ const ASK_AND_CATCH_UP: HelpPage = {
     },
     {
       kind: 'para',
-      text: 'Catch up is the first row of the project tree. Click a line to go to its words. In a project of your own it is there while a question of yours is open.',
-      phone: 'Catch up is at the top of the project’s screen, and Show all opens the whole list. Tap a line to go to its words. In a project of your own it is there while a question of yours is open.',
+      text: 'Catch up is the first row of the project tree. Click a line to go to its words. In a project of your own it is there while a question of yours is open, or some words are over.',
+      phone: 'Catch up is at the top of the project’s screen, and Show all opens the whole list. Tap a line to go to its words. In a project of your own it is there while a question of yours is open, or some words are over.',
     },
     {
       kind: 'facts',
@@ -2002,7 +2040,8 @@ export function buildHelpPages(): HelpPage[] {
     BRIEF,
     NAMES_AND_TERMS,
     FACTS,
-  FIND_IN_PROJECT,
+    FIND_IN_PROJECT,
+    SENT_AND_UNTIL,
     ASK_AND_CATCH_UP,
     KEYWORDS,
     packagingPage(),

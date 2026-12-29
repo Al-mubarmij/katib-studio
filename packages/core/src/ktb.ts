@@ -53,12 +53,13 @@ import { runtimeTargetOf } from './targets'
 import { briefOf, isBriefEmpty } from './brief'
 import { type SavedLine } from './craft'
 import { countedOf, pilesOf } from './count'
+import { usualOf } from './lastDay'
 import { constraintsOf, obviousTakesOf, sparkOf, worriesOf } from './craftInstruments'
 import { type Project } from './project'
 import { type DocTakes } from './takes'
 import { type DocumentVersion } from './version'
 import { type Lineage } from './lineage'
-import { isAlsoKey, isCallKey, isPinKey, isTakeKey, isToldKey } from './pins'
+import { isAlsoKey, isCallKey, isPinKey, isTakeKey, isToldKey, isUsualKey } from './pins'
 import { type FindingDismissal } from './findingDismissals'
 import { durableTextRangeIntegrity } from './textRange'
 import { readTextMarks } from './textMarks'
@@ -901,7 +902,7 @@ function parseSection(value: unknown, path: string): Section {
   // How a part went one night, and the day it was published (`nights.ts`).
   if (value.outcome !== undefined) section.outcome = value.outcome as Section['outcome']
   if (typeof value.publishedOn === 'string') section.publishedOn = value.publishedOn
-  for (const [key, pin] of Object.entries(value)) if (isPinKey(key) || isTakeKey(key) || isCallKey(key) || isAlsoKey(key) || isToldKey(key)) Object.assign(section, { [key]: pin })
+  for (const [key, pin] of Object.entries(value)) if (isPinKey(key) || isTakeKey(key) || isCallKey(key) || isAlsoKey(key) || isToldKey(key) || isUsualKey(key)) Object.assign(section, { [key]: pin })
   return section
 }
 
@@ -1297,6 +1298,9 @@ function parseVersionSnapshot(value: unknown, path: string, expectedDocumentId: 
   if (obviousTakes.length > 0) snapshot.obviousTakes = obviousTakes
   const constraints = constraintsOf(value)
   if (constraints.length > 0) snapshot.constraints = constraints
+  // The usual words of its headings and other texts, where others stand until a day, the same way.
+  const usual = usualOf(value as Pick<StudioDocument, 'usual'>)
+  if (usual.length > 0) snapshot.usual = usual
   // A count's piles and examples, a damaged one dropped and the rest kept, as above.
   const piles = pilesOf(value)
   if (piles.length > 0) snapshot.piles = piles
@@ -2121,7 +2125,7 @@ function parseVersions(value: unknown, documentIds: ReadonlySet<string>, elsewhe
 /**
  * Parse + VALIDATE `.ktb` v1 file text into a `KtbBundle`. Throws `KtbFormatError`
  * on: text that is not JSON; a top level that is not an object; a
- * `ktbFormatVersion` that is missing or is none of `1` to `5` (the forward-compat gate —
+ * `ktbFormatVersion` that is missing or is none of `1` to `6` (the forward-compat gate —
  * an unknown FUTURE version is rejected, never silently accepted); a missing
  * `project` or `documents`. The optional arrays are tolerant: an absent
  * `materials` defaults to `[]`, an absent `versions` to `{}`, and an absent
@@ -2150,7 +2154,7 @@ export function parseKtb(text: string): KtbBundle {
     throw new KtbFormatError('Not a valid .ktb file: expected a JSON object at the top level.')
   }
   const format = raw.ktbFormatVersion
-  if (format !== 1 && format !== 2 && format !== 3 && format !== 4 && format !== KTB_FORMAT_VERSION) {
+  if (format !== 1 && format !== 2 && format !== 3 && format !== 4 && format !== 5 && format !== KTB_FORMAT_VERSION) {
     throw new KtbFormatError(
       `Unsupported .ktb format version: this build reads up to version ${KTB_FORMAT_VERSION}, ` +
         `but the file says ${JSON.stringify(raw.ktbFormatVersion)}.`,

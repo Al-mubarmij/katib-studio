@@ -6,9 +6,12 @@
 import { chromeCount, isolateAuto, isolateLtr, partTitle, type RangeComment, type StudioDocument } from '@katib/core'
 import { daysBetween, type PageChanged, type Waiting } from '@katib/core/catchUp'
 import type { Day, DayWords } from '@katib/core/posts'
+import { hourOfEnds } from '@katib/core/lastDay'
 import type { PageSuggestion } from '@katib/core/sharedProject/suggestions'
 import { formatFor } from '@katib/packs'
 import { DAY, DAY_AND_TIME, TIME, when } from '@/shared/when'
+import { endsWords } from '@/shared/outWords'
+import { isAgain, type HeldUntil } from './caught'
 
 /** What the words need to know of the project. */
 export interface Told {
@@ -132,6 +135,29 @@ export function changedLine({ pageId, at, wrote, comments, answers }: PageChange
       ...comments.map(({ name, count }) => `${plural(count, 'comment')} by ${isolateAuto(name)}`),
     ],
     ...momentWords(at),
+    late: false,
+  }
+}
+
+/** "“Wednesday” for “Thursday”": what goes back, and what it takes the place of. */
+export const backWords = ({ until: { words, stands } }: HeldUntil): string => (stands.trim() ? isolateLtr(`${quoted(words)} for ${quoted(stands)}`) : quoted(words))
+
+/** The places that go back together, or one that was written again since: "9 places to put back" once their day
+ *  is over, and "9 places" until it. */
+export function heldLine(held: readonly HeldUntil[], over: boolean, { days }: Told): Line {
+  const [{ page, until }] = held as [HeldUntil]
+  const again = over && isAgain(held[0]!)
+  const said = [...new Set(held.map(backWords))]
+  const pages = [...new Set(held.map((one) => titleOf(one.page)))]
+  const at = `until ${isolateAuto(endsWords(until.ends, days))}`
+  return {
+    key: `until ${again ? until.id : until.ends}`,
+    pageId: page.id,
+    title: again ? isolateLtr(until.stands.trim() ? `${quoted(until.stands)}, written since` : `${quoted(until.words)}, taken out since`) : `${plural(held.length, 'place')}${over ? ' to put back' : ''}`,
+    typed: false,
+    facts: [...(again ? [isolateLtr(`${quoted(until.words)} before`)] : said.length < 3 ? said : []), ...(pages.length < 3 ? pages : [plural(pages.length, 'page')])],
+    at,
+    short: hourOfEnds(until.ends) ? at : `until ${isolateAuto(days.short(until.ends))}`,
     late: false,
   }
 }

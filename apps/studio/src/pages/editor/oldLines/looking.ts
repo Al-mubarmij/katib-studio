@@ -10,13 +10,13 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { HOME_TYPE_ID, isHomeProject, NOTE_FORMAT_ID, projectIdOf, projectTypeIdOf, wholeOf, type StudioDocument } from '@katib/core'
-import { stageOf } from '@katib/core/episodes'
 import { asksFor, findLines, linesOf, type OldLine } from '@katib/core/oldLines'
 import { fetchTypeData, findFormat } from '@katib/packs'
 import { useAccountContext } from '@/features/account/react/AccountContext'
 import { useStudio } from '@/features/session/StudioProvider'
 import { useStudioStorage } from '@/shared/persistence/studioStorage'
 import { NOTE } from '../notes/noteWords'
+import { stageIn } from '@/shared/outWords'
 import { dayAlone, outOn } from '../notes/noteDays'
 
 interface Held {
@@ -36,9 +36,8 @@ interface Writing {
 
 const outAt = (doc: StudioDocument): string | null => {
   if (doc.publishedAt) return doc.publishedAt
-  const { stages } = findFormat(doc.formatId) ?? {}
   // Its own day, at the hour a day begins here.
-  return stages && stageOf(doc, stages)?.out ? (doc.day ? `${doc.day}T00:00` : doc.updatedAt) : null
+  return findFormat(doc.formatId) && stageIn(doc)?.out ? (doc.day ? `${doc.day}T00:00` : doc.updatedAt) : null
 }
 const written = ({ publishedAt, updatedAt }: StudioDocument) => publishedAt ?? updatedAt
 const newestFirst = (pages: Iterable<Held>): Held[] => [...pages].sort((a, b) => written(b.doc).localeCompare(written(a.doc)))

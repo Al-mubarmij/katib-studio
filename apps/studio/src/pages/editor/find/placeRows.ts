@@ -2,17 +2,21 @@
  * THE PLACES AS THE LIST SHOWS THEM (ADR 0258 point 13): in their groups, each with what the writer
  * calls it and what its words are, or are made into.
  *
- * WHICH PLACES CAN STILL CHANGE is read from the stages of the page's own Format: one that is `out`
- * is listed under that stage's name and never ticked. A page whose Format has no stages stands under
- * its own title. Nothing here knows a kind of project.
+ * WHICH PLACES CAN STILL CHANGE is read from the page's own Format: one that has gone out (`goneOut.ts`)
+ * is never ticked. A page with no stage stands under its own title. Nothing here knows a kind of project.
+ *
+ * NOT CHANGED (ADR 0259 point 8), once there are other words to put there: the last group, of every place
+ * they are not put at, each with why. The same words in other capitals can be ticked there. It is worked out
+ * each time, and is not there where nothing is passed over. Rename in every document and a fact's Replace all
+ * have the same rows (`passedRows`).
  */
 import { isOnlyItsKind, isolateAuto, partTitle, type Section, type StudioDocument } from '@katib/core'
-import { stageOf } from '@katib/core/episodes'
 import { dayOf, hourOf, inOrder, makesOf, type DayWords } from '@katib/core/posts'
 import { BRIEF, canTick, rowOfPlace, type Place, type TextKind } from '@katib/core/projectPlaces'
 import { formatFor } from '@katib/packs'
 import type { Cut } from '@/shared/persistence/cutsStore'
 import { relativeTime } from '@/shared/when'
+import { endsWords, outWords, stageIn } from '@/shared/outWords'
 import type { MadeAgain } from './looking'
 
 /** What a text that is no part's own words is called, in the words of the screen it is written on. */
@@ -38,6 +42,7 @@ const CALLED: Partial<Record<TextKind, string>> = {
   pile: 'Pile',
   place: 'Next gig',
   example: 'Example',
+  usual: 'Usual words',
 }
 
 /** A place, as a row says it. */
@@ -55,6 +60,9 @@ export interface PlaceRow {
   by: string | null
   can: boolean
 }
+
+/** The group of what is passed over. */
+export const NOT_CHANGED = 'not-changed'
 
 export interface Group {
   id: string
@@ -78,20 +86,19 @@ export interface Known {
   cut: (place: Place) => Cut | undefined
 }
 
-export const stageIn = (page: StudioDocument) => {
-  const { stages } = formatFor(page.formatId)
-  return stages ? stageOf(page, stages) : null
-}
 export const titleOf = (page: StudioDocument | undefined) => page?.title.trim() || 'Untitled'
 const said = (word: string) => word.charAt(0).toLocaleUpperCase('en') + word.slice(1)
 
-export function groupsOf(places: readonly Place[], known: Known): Group[] {
+/** `passing`: there are words to put there, or there were; `timed`, until a day, which the Brief has none of. */
+export function groupsOf(places: readonly Place[], known: Known, { passing = false, timed = false } = {}): Group[] {
   const { pages } = known
   const on = new Map<string, Place[]>()
   const sources: PlaceRow[] = []
   const cuts: PlaceRow[] = []
   const facts: PlaceRow[] = []
   for (const place of places) {
+    // Nothing comes back to a page that has gone out.
+    if (place.text.kind === 'usual' && pages.has(place.pageId) && stageIn(pages.get(place.pageId)!)?.out) continue
     if (place.text.kind === 'material') sources.push({ ...PLAIN, place, name: place.text.of?.trim() || 'Untitled' })
     else if (place.text.kind === 'fact') facts.push({ ...PLAIN, place, name: place.text.of?.trim() || 'Untitled' })
     else if (place.text.kind === 'cut') cuts.push({ ...PLAIN, place, name: place.text.of?.trim() || 'Untitled section', facts: [titleOf(pages.get(place.pageId)), `Cut ${relativeTime(known.cut(place)?.cutAt ?? '')}`] })
@@ -108,7 +115,7 @@ export function groupsOf(places: readonly Place[], known: Known): Group[] {
     list.push(...on.get(page.id)!.map((place) => ofPage(place, page, known)))
   }
   const brief = (on.get(BRIEF) ?? []).map((place): PlaceRow => ({ ...PLAIN, place, name: known.field(place.text.of!) ?? '', can: true }))
-  return [
+  const groups: Group[] = [
     { id: 'waiting', name: 'Waiting', typed: false, rows: waiting },
     { id: 'brief', name: known.brief, typed: false, rows: brief },
     ...here.filter((page) => !stageIn(page)).map((page) => ({ id: page.id, name: titleOf(page), typed: page.title.trim() !== '', rows: on.get(page.id)!.map((place) => ofPart(place, page, known)) })),
@@ -116,9 +123,68 @@ export function groupsOf(places: readonly Place[], known: Known): Group[] {
     { id: 'facts', name: 'Facts', typed: false, rows: facts },
     { id: 'materials', name: 'Materials', typed: false, rows: sources },
     { id: 'cuts', name: 'Cuts', typed: false, rows: cuts },
-  ].filter(({ rows }) => rows.length > 0)
+  ]
+  const passed: Passed[] = []
+  const left = !passing ? groups : groups.map((group) => ({
+    ...group,
+    rows: group.rows.filter(({ place }) => {
+      const why = whyNot(place, pages.get(place.pageId), timed)
+      if (why) passed.push({ place, why, can: why === 'capitals' })
+      return why === null
+    }),
+  }))
+  return [...left, { id: NOT_CHANGED, name: 'Not changed', typed: false, rows: passedRows(passed, known) }].filter(({ rows }) => rows.length > 0)
 }
 
+/* ---- Not changed ------------------------------------------------------------------------------ */
+
+/** Why a place is passed over: other capitals, a page that has gone out, words that are somebody else's, or a
+ *  text the act does not go to. Null for one that is not. */
+export type Why = 'capitals' | 'out' | 'quote' | 'place'
+const ORDER: readonly Why[] = ['capitals', 'out', 'quote', 'place']
+/** A place passed over, `said` in place of what its reason is called, and whether it can still be ticked. */
+export interface Passed {
+  place: Place
+  why: Why
+  can?: boolean
+  said?: string
+}
+/** The part of it the three acts decide alike. */
+export const isPassed = (place: Place, page: StudioDocument | undefined): 'out' | 'quote' | null =>
+  page && place.text.kind !== 'cut' && stageIn(page)?.out ? 'out' : place.quoted ? 'quote' : null
+function whyNot(place: Place, page: StudioDocument | undefined, timed: boolean): Why | null {
+  const passed = isPassed(place, page)
+  if (passed) return passed
+  if (place.text.fixed || (timed && place.pageId === BRIEF)) return 'place'
+  // A line that rests on the words has none of them to change, and stays with its page to be put on hold.
+  return place.restsOn === undefined && place.otherCapitals ? 'capitals' : null
+}
+
+const LIST: Partial<Record<TextKind, string>> = { fact: 'Fact', material: 'Material', cut: 'Cut' }
+
+/** The rows of the list, one reason after another, and in each the pages as the tree has them: the Brief, the
+ *  pages, and then what is in lists of its own. A row says the page, the part of it, and at the end the reason. */
+export function passedRows(passed: readonly Passed[], known: Known): PlaceRow[] {
+  const at = new Map([BRIEF, ...known.pages.keys()].map((id, index) => [id, index]))
+  const place = ({ place: { pageId, text } }: Passed) => (LIST[text.kind] ? at.size : (at.get(pageId) ?? at.size))
+  return [...passed].sort((a, b) => ORDER.indexOf(a.why) - ORDER.indexOf(b.why) || place(a) - place(b)).map((one) => passedRow(one, known))
+}
+
+export function passedRow({ place, why, can = false, said }: Passed, known: Known): PlaceRow {
+  const page = place.text.kind === 'cut' ? undefined : known.pages.get(place.pageId)
+  if (!page) {
+    const list = LIST[place.text.kind]
+    return { ...PLAIN, place, can, name: list ? place.text.of?.trim() || 'Untitled' : (known.field(place.text.of ?? '') ?? known.brief), where: said ?? list ?? known.brief }
+  }
+  const { where, made, row } = whereIn(place, page, known)
+  const base = { place, name: titleOf(page), can, by: null }
+  if (why === 'place' && !said) return { ...base, facts: [], where, made: false, row }
+  const day = dayOf(page)
+  // One that has gone out in a picture or a film says when beside its name, and what it is in at the end.
+  if (why === 'out' && made) return { ...base, facts: [stageIn(page)!.label, ...(day ? [known.days.short(day)] : [])], where, made, row: null }
+  const part = [formatFor(page.formatId).structureTemplate.length < 2 && place.text.kind === 'words' ? '' : where, row].filter(Boolean).join(', ')
+  return { ...base, facts: part ? [part] : [], where: said ?? (why === 'capitals' ? 'Other capitals' : why === 'quote' ? 'Exact quote' : outWords(page, known.days)), made: false, row: null }
+}
 const PLAIN = { facts: [], where: '', made: false, row: null, by: null, can: false }
 
 /** A place of a page that has a stage: the page, and where in it. */
@@ -171,6 +237,7 @@ export function whereIn(place: Place, page: StudioDocument, known: Known): Pick<
     : kind === 'meaning' ? (slot?.meaning?.label ?? 'Meaning')
     : kind === 'translation' ? of
     : kind === 'translationNote' ? `${of} notes`
+    : kind === 'usual' ? `After ${endsWords(place.text.ends!, known.days)}`
     : CALLED[kind]
   return { ...plain, where: called ?? '', row: kind === 'comment' || kind === 'example' ? (of || null) : row }
 }

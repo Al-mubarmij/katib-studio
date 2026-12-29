@@ -26,7 +26,7 @@ export function linksHeldInPlace(previous: StudioDocument | undefined, next: Stu
       if (pin.state !== 'attached' || section.body.slice(pin.start, pin.end) === pin.quote || !isPin(before)) return pin
       // Other words where a line stands are the line's, whoever typed them, between what stood round it.
       const place = isLine(pin) ? placeBetween(pin, section.body) : null
-      const held = (place && pinAt(pin, section.body, ...place)) ?? pinAfterEdit(before, was?.body, section.body)
+      const held = (place && pinAt(pin, section.body, ...place)) ?? pinAfterEdit(before, was?.body, section.body, key)
       if (held.state !== 'attached') return pin
       moved = true
       return { ...pin, ...held, ...(isLine(pin) && { told: toldBy(section, pin, held.quote) }) }

@@ -8,7 +8,7 @@
  * Precedent: `reference/patterns/ask-and-catch-up.md` (Word's Catch up, Procore's questions and answers,
  * and the assigned comments of Google Docs).
  */
-import { useEffect, useRef, type KeyboardEvent } from 'react'
+import { Fragment, useEffect, useRef, type KeyboardEvent } from 'react'
 import { autoDir, cn } from '@katib/ui'
 import { ListRow, PlainList, RowFacts } from '@/shared/phone/rows'
 import type { TopBarBack } from '@/shared/phone/TopBar'
@@ -17,6 +17,7 @@ import { EmptyLine, InstrumentScreen, PlainHeading } from '../deliverables/phone
 import { select, useCaught, useSelected } from './caught'
 import { refresh } from './catchUpServer'
 import { useGroups, useLineActs, type Entry } from './catchUpLines'
+import { HeldActs, PhoneHeld } from './HeldLines'
 import '../typeViews/typeViews.css'
 import './catchUp.css'
 
@@ -39,7 +40,10 @@ export function CatchUpView({ phone }: { phone: { back: TopBarBack } }) {
             <PlainHeading>{name}</PlainHeading>
             <PlainList label={name}>
               {lines.map((line) => (
-                <PhoneLine key={line.key} line={line} acting />
+                <Fragment key={line.key}>
+                  <PhoneLine line={line} acting />
+                  {'kind' in line.of && line.of.kind === 'until' && line.of.held.length > 1 ? <PhoneHeld held={line.of.held} /> : null}
+                </Fragment>
               ))}
             </PlainList>
           </section>
@@ -49,8 +53,9 @@ export function CatchUpView({ phone }: { phone: { back: TopBarBack } }) {
   return <DeskCatchUp />
 }
 
-/** A line on a phone. With what can be done to it at its end, its day goes under it. */
-export function PhoneLine({ line, acting = false }: { line: Entry; acting?: boolean }) {
+/** A line on a phone. With what can be done to it at its end, its day goes under it. `onAll` opens the whole
+ *  list, for a line of many places. */
+export function PhoneLine({ line, acting = false, onAll }: { line: Entry; acting?: boolean; onAll?: () => void }) {
   const { go } = useLineActs()
   const act = useAct(line)
   const day = line.short === '' ? null : line.late ? <span className="cu-late">{line.short}</span> : line.short
@@ -61,12 +66,12 @@ export function PhoneLine({ line, acting = false }: { line: Entry; acting?: bool
       {...(line.typed ? {} : { titleText: 'a' })}
       detail={line.facts.join(' · ')}
       {...(acting && act ? { extra: day ?? undefined, trailing: act } : { value: day ?? undefined })}
-      onPress={() => go(line)}
+      onPress={() => (onAll && 'kind' in line.of && line.of.kind === 'until' ? onAll() : go(line))}
     />
   )
 }
 
-/** Remind or Compare, for a line that has one. */
+/** Remind, Compare or Put back, for a line that has one. */
 function useAct(line: Entry) {
   const { since } = useCaught()
   const { reminding, compare } = useLineActs()
@@ -77,6 +82,7 @@ function useAct(line: Entry) {
         Compare
       </button>
     ) : null
+  if (of.kind === 'until') return of.over ? <HeldActs of={of} /> : null
   const remind = of.kind === 'question' && line.group === 'others' ? reminding(of) : null
   return remind ? (
     <button type="button" className="ed-control" disabled={remind.done} onClick={() => void remind.send()}>

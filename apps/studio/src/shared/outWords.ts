@@ -1,0 +1,28 @@
+/** What is said of a page that has gone out, and of words that have a last day, wherever either is (ADR 0259
+ *  point 8): the page's stage, and a day in the project's own words. */
+import type { StudioDocument } from '@katib/core'
+import { stageOf } from '@katib/core/episodes'
+import { goneOut } from '@katib/core/goneOut'
+import { dayOfEnds, hourOfEnds } from '@katib/core/lastDay'
+import { dayOf, hourOf, type DayWords } from '@katib/core/posts'
+import { formatFor } from '@katib/packs'
+
+/** Where the page stands by its Format's stages, or that it has gone out where it has none. */
+export const stageIn = (page: StudioDocument): { id: string; label: string; out?: true; held?: true } | null => {
+  const format = formatFor(page.formatId)
+  if (format.stages) return stageOf(page, format.stages)
+  const out = goneOut(page, format)
+  return out && { ...out, out: true }
+}
+/** "Sunday 21 March", or "Tuesday 16 March, 12:00". */
+export const endsWords = (ends: string, days: DayWords): string => {
+  const hour = hourOfEnds(ends)
+  return [days.day(dayOfEnds(ends)), ...(hour ? [days.hour(hour)] : [])].join(days.rtl ? '، ' : ', ')
+}
+/** "Sent, Sunday 7 March": the word of a page that has gone out, and its day. */
+export function outWords(page: StudioDocument, days: DayWords): string {
+  const [stage, day, hour] = [stageIn(page), dayOf(page), hourOf(page)]
+  return [stage?.label, day && days.day(day), day && hour && days.hour(hour)].filter(Boolean).join(days.rtl ? '، ' : ', ')
+}
+/** The same, or nothing for one that has not. */
+export const outFact = (page: StudioDocument, days: DayWords): string[] => (stageIn(page)?.out ? [outWords(page, days)] : [])

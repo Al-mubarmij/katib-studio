@@ -16,10 +16,11 @@ import { Row } from '../typeViews/facts'
 import { ByField, ForField, HoldsField } from './AskFields'
 import { useCaught, useSelected } from './caught'
 import { useGroups, useLineActs, type Entry } from './catchUpLines'
+import { HeldFacts } from './HeldLines'
 import { heldUp, momentWords, titleOf } from './catchUpWords'
 import './catchUp.css'
 
-const KIND = { question: 'Question', mention: 'Mention', change: 'Change asked for', suggestion: 'Suggestion' } as const
+const KIND = { question: 'Question', mention: 'Mention', change: 'Change asked for', suggestion: 'Suggestion', until: 'Until a day' } as const
 
 export function CatchUpFacts() {
   const selected = useSelected()
@@ -44,6 +45,14 @@ function Facts({ line }: { line: Entry }) {
   }
   const change = (next: QuestionChange) => question && void write((doc) => withQuestion(doc, question.id, next))
   const holds = question && heldUp(question, pages)
+  if ('kind' in of && of.kind === 'until')
+    return (
+      <section className="ed-insp-card" aria-label={kind}>
+        <h3 className="w-card-title ed-insp-card-title">{kind}</h3>
+        <p className="w-body-sm cu-words">{line.title}</p>
+        <HeldFacts of={of} />
+      </section>
+    )
   return (
     <section className="ed-insp-card" aria-label={kind}>
       <h3 className="w-card-title ed-insp-card-title">{kind}</h3>

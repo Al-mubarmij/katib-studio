@@ -11,7 +11,7 @@
  * Obsidian's aliases and its mentions listed under them; its forms are
  * `reference/patterns/one-name-in-two-forms.md` (ADR 0257 VD-4).
  */
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { inForms, removeLexiconEntry, updateLexiconEntry, type LexiconEntry } from '@katib/core'
 import { Bidi, autoDir } from '@katib/ui'
 import { placesInDocuments } from '@/shared/commandFacts'
@@ -22,6 +22,8 @@ import { usePlaceReturnedTo, useTermPlaces } from './termPlaces'
 import { TermRenameResult } from './TermRenameResult'
 import type { TermsViewProps } from './TermsView'
 import { useWrites } from '@/shared/projectLimit'
+
+export const NotRenamed = lazy(() => import('./NotRenamed').then((m) => ({ default: m.NotRenamed })))
 
 export interface TermPageProps extends TermsViewProps {
   entry: LexiconEntry
@@ -106,6 +108,11 @@ export function TermPage({ entries, entry, acts, onEdit, onRenameEverywhere, onO
       </div>
       <TermMerge says={acts.offer(entry)} name={name || was || 'this word'} onMerge={() => acts.merge(entry)} />
       <TermRenameResult outcome={outcome} onOpenDocument={onOpenDocument} openDocumentId={openDocumentId} />
+      {job?.acts && acts.renames(entry) ? (
+        <Suspense fallback={null}>
+          <NotRenamed entry={entry} acts={acts} goTo={job.acts} onLeave={() => onOpen?.({ ...open, id: entry.id, was })} />
+        </Suspense>
+      ) : null}
 
       {forms ? (
         <section className="tm-forms">

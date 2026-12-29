@@ -7,6 +7,7 @@
 import { READING_PACE_SOURCE, type Format, type LengthCap } from '@katib/core'
 import { inArabic } from './campaignInArabic'
 import { ON_EVERY_FORMAT } from './formats'
+import { PUBLISHED } from './goesOut'
 import { MESSAGE_PAGE, ON_PICTURE } from './posts'
 
 const { ar: _ar, ...ON_PICTURE_PART } = ON_PICTURE
@@ -278,6 +279,7 @@ export const GOOGLE_SEARCH_AD_FORMAT: Format = inArabic({
   piece: 'ads',
   family: 'advertising',
   label: 'Google search ad',
+  goesOut: PUBLISHED,
   word: 'ad',
   // The unit the destination itself measures in. Reserved in `LengthUnit` since the type
   // was written and spent here for the first time: the ticker reads the document's own
@@ -404,6 +406,7 @@ export const MICROSOFT_SEARCH_AD_FORMAT: Format = inArabic({
   piece: 'ads',
   family: 'advertising',
   label: 'Microsoft search ad',
+  goesOut: PUBLISHED,
   word: 'ad',
   lengthUnit: 'chars',
   editorSurface: 'prose',
@@ -482,6 +485,7 @@ export const META_AD_FORMAT: Format = inArabic({
   piece: 'ads',
   family: 'advertising',
   label: 'Meta ad',
+  goesOut: PUBLISHED,
   word: 'ad',
   // `chars`, like the two search formats above, and the absence of a CAP does not change
   // it: an ad is met at a length, not at a pace, whether or not the destination publishes

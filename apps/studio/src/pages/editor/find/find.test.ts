@@ -5,12 +5,13 @@
 import { describe, expect, it } from 'vitest'
 import type { StudioDocument } from '@katib/core'
 import { dayWordsIn } from '@katib/core/posts'
-import { changesAt, finderFor, placesIn, putAt, searchedBrief, searchedCuts, searchedMaterials, searchedPage, type Place } from '@katib/core/projectPlaces'
+import { changesAt, finderFor, placesIn, putAt, searchedBrief, searchedCuts, searchedMaterials, searchedPage, withCapitals, type Place } from '@katib/core/projectPlaces'
 import { formatFor } from '@katib/packs'
 import { priceRecords } from '../../../../e2e/priceNight'
 import type { Cut } from '@/shared/persistence/cutsStore'
 import { EVERY, isTicked, madeAgain, NONE, withTick } from './looking'
-import { againRows, groupsOf, type Known } from './placeRows'
+import { notRenamed, renameWith } from '../terms/passedByRename'
+import { againRows, groupsOf, NOT_CHANGED, type Known } from './placeRows'
 
 const { documents } = priceRecords('ar')
 const known = (pages: readonly StudioDocument[] = documents): Known => ({ pages: new Map(pages.map((page) => [page.id, page])), days: dayWordsIn('en', null), brief: 'Brief', field: (id) => (id === 'mandatories' ? 'Must say' : undefined), note: undefined, cut: ({ text }) => ({ id: 'k', cutAt: new Date(Date.now() - 86_400_000).toISOString(), title: text.of }) as Cut })
@@ -46,6 +47,46 @@ describe('the places of a project, in their groups', () => {
   })
   it('what is out, a comment and a material have no box', () => {
     expect(groups.flatMap(({ rows }) => rows).filter(({ can }) => !can).map(({ place }) => `${place.pageId} ${place.text.kind}`)).toEqual(['tomorrow comment', 'old words', 'the-materials material', 'email cut'])
+  })
+})
+
+describe('what a change passes over (ADR 0259 point 8)', () => {
+  const page = (id: string, formatId: string, title: string, body: string, more: Partial<StudioDocument> = {}): StudioDocument =>
+    ({ id, formatId, title, status: 'draft', notes: '', materials: [], promises: [], createdAt: '', updatedAt: '', sections: [{ id: `${id}-1`, role: 'body', title: 'Body', body }], ...more })
+  const pages = [
+    page('ad', 'format.google-search-ad', 'Search ads', '89 Riyals a Month, All In'),
+    page('two', 'format.newsletter', 'Email 2', 'It is 89 riyals a month, all in.', { episodeStage: 'sent', day: '2027-03-07' }),
+    page('three', 'format.newsletter', 'Email 3', 'Now 89 riyals a month, all in.'),
+  ]
+  const words = finderFor('89 riyals a month, all in')!
+  const places = withCapitals(pages.flatMap((one) => placesIn(searchedPage(one), words, formatFor(one.formatId))), words)
+  const told = (of: ReturnType<typeof groupsOf>) => of.filter(({ id }) => id === NOT_CHANGED).flatMap(({ rows }) => rows.map(({ name, where: why, can }) => [name, why, can]))
+  it('other capitals can be ticked, and an email that was sent only opened, each with why', () => {
+    expect(told(groupsOf(places, known(pages), { passing: true }))).toEqual([['Search ads', 'Other capitals', true], ['Email 2', 'Sent, Sunday, March 7', false]])
+    expect(places.map((place) => isTicked(EVERY, place))).toEqual([false, true, true])
+    expect(putAt(places[0]!, words, '109 riyals a month, all in', {})).toBe('109 Riyals a Month, All In')
+  })
+  it('stands in the order of the tree inside each reason, whatever order they were found in', () => {
+    const sent = pages.map((one) => ({ ...one, episodeStage: 'sent' }))
+    const all = [...sent].reverse().flatMap((one) => placesIn(searchedPage(one), words, formatFor(one.formatId)))
+    expect(told(groupsOf(all, known(sent), { passing: true })).map(([name]) => name)).toEqual(['Email 2', 'Email 3'])
+  })
+  it('is there only once there are words to put there, and never with nothing in it', () => {
+    expect(told(groupsOf(places, known(pages)))).toEqual([])
+    expect(groupsOf(places.slice(2), known(pages), { passing: true }).map(({ id }) => id)).toEqual(['three'])
+  })
+  it('a rename lists what it leaves, and changes what is ticked of it with the rest', () => {
+    const brief = searchedBrief({ mandatories: 'The Starter Box' })
+    const named = [
+      page('a', 'format.newsletter', 'Starter Box', 'the Starter Box. THE STARTER BOX. A starter box.'),
+      page('b', 'format.newsletter', 'Email', 'the Starter Box', { episodeStage: 'sent' }),
+    ]
+    const rows = notRenamed(named, brief, 'Starter Box', 'First Box', known(named))
+    expect(rows.map(({ name, where: why, can }) => [name, why, can])).toEqual([['Starter Box', 'Other capitals', true], ['Starter Box', 'Other capitals', true], ['Email', 'Sent', false], ['Must say', 'Brief', false], ['Starter Box', 'Title', true]])
+    const [after] = renameWith([{ document: named[0]!, title: '' }], 'Starter Box', 'First Box', rows.filter(({ can }) => can).map(({ place }) => place))
+    expect([after!.document.title, after!.document.sections[0]!.body, after!.count]).toEqual(['First Box', 'the First Box. THE FIRST BOX. A First Box.', 4])
+    // Where the new name holds the old one, a place that says the new one is not one it left.
+    expect(notRenamed([page('c', 'format.newsletter', '', 'the Big Starter Box')], searchedBrief({}), 'Starter Box', 'Big Starter Box', known(named))).toEqual([])
   })
 })
 

@@ -1,10 +1,10 @@
 /**
  * Katib core: WHAT A SECTION KEEPS ON WORDS OF ITS OWN: the marks that ask for a source (ADR 0257
  * VD-15, `sourceNeeds.ts`), the questions taken from a show's own (ADR 0238, `askedQuestions.ts`),
- * the lines that have other takes (ADR 0262, `lineTakes.ts`) and the words that rest on a fact (ADR 0259
- * point 5, `projectFacts.ts`).
+ * the lines that have other takes (ADR 0262, `lineTakes.ts`), the words that rest on a fact (ADR 0259
+ * point 5, `projectFacts.ts`) and the words that stand until a day (point 8, `lastDay.ts`).
  *
- * Each is a property of the section (`need:<id>`, `asked:<id>`, `line:<id>`, `fact:<id>`), so it goes where the section goes:
+ * Each is a property of the section (`need:<id>`, `asked:<id>`, `line:<id>`, `fact:<id>`, `until:<id>`), so it goes where the section goes:
  * the project file, a version, a cut, a copy and a shared project, where a section's record keeps
  * the last value of each property and two people who each add one both keep theirs.
  *
@@ -49,8 +49,10 @@ export interface WentLine extends Pin {
   part: string
 }
 
-export type PinKey = `need:${string}` | `asked:${string}` | `line:${string}` | `went:${string}` | `fact:${string}`
-export const isPinKey = (key: string): key is PinKey => /^(need|asked|line|went|fact):/.test(key)
+export type PinKey = `need:${string}` | `asked:${string}` | `line:${string}` | `went:${string}` | `fact:${string}` | `until:${string}`
+export const isPinKey = (key: string): key is PinKey => /^(need|asked|line|went|fact|until):/.test(key)
+/** The usual words of a place that has others until a day, and that day: they go where its mark goes. */
+export const isUsualKey = (key: string): key is `usual:${string}` | `ends:${string}` => /^(usual|ends):/.test(key)
 export const isCallKey = (key: string): key is `calls:${string}` => key.startsWith('calls:')
 export const isAlsoKey = (key: string): key is `also:${string}` => key.startsWith('also:')
 export const isTakeKey = (key: string): key is `take:${string}` => key.startsWith('take:')
@@ -64,7 +66,7 @@ export const isPin = (value: unknown): value is Pin => {
 }
 
 /** A section with each of its pins as `place` answers it, or without the ones it answers nothing
- *  for. A line's takes go with it. `into` is the section they go to, where it is another. */
+ *  for. A line's takes go with it, and the usual words with the ones that stand until a day. `into` is the section they go to, where it is another. */
 export function placePins(section: Section, place: <P extends Pin>(pin: P, key: PinKey) => P | null, into = section): Section {
   const next: Record<string, unknown> = { ...into }
   for (const [key, value] of Object.entries(section)) {
@@ -79,6 +81,12 @@ export function placePins(section: Section, place: <P extends Pin>(pin: P, key: 
     if (line in next) next[key] = take
     // One whose line is not here at all stays: it is somebody's words.
     else if (line in section) delete next[key]
+  }
+  for (const key of Object.keys(section)) {
+    if (!isUsualKey(key)) continue
+    const until = `until:${key.slice(key.indexOf(':') + 1)}`
+    if (until in next) next[key] = section[key]
+    else if (until in section) delete next[key]
   }
   return next as unknown as Section
 }
@@ -189,8 +197,11 @@ function lineWithin<P extends Pin>(line: P, before: string, body: string): P | n
  * the last of them. Words that went come back with an undo, a letter at a time or all at once, and
  * the pin with them: it is told by the words and what stood around them, letter for letter, so the
  * same word written somewhere else is not pinned.
+ *
+ * Words that stand until a day are a place for as long as somebody writes them again: what is typed on at
+ * the end of what is left of them is theirs, so that "Saturday" typed over "Thursday" is all of it.
  */
-export function pinAfterEdit<P extends Pin>(pin: P, before: string | undefined, body: string): P {
+export function pinAfterEdit<P extends Pin>(pin: P, before: string | undefined, body: string, key: string): P {
   const { whole, last, id, start, end, quote, prefix, suffix, state } = pin
   const anchor: DurableTextRange = { id, start, end, quote, prefix, suffix, state }
   for (const held of [whole, last]) {
@@ -207,6 +218,10 @@ export function pinAfterEdit<P extends Pin>(pin: P, before: string | undefined, 
     if (line) return line
   }
   if ((whole || isLine(pin)) && state === 'detached') return pin
+  if (before !== undefined && whole && key.startsWith('until:') && before.slice(start, end) === quote) {
+    const { from, toOld, toNew } = oneEdit(before, body)
+    if (toOld === from && placesOfEdit(before, body)[0] <= end && end <= from && !body.slice(end, end + toNew - from).startsWith('\n')) return pinAt(pin, body, start, end + toNew - from) ?? pin
+  }
   const next = { ...pin, ...reanchorDurableTextRangeAfterEdit(anchor, before, body, { cut: 'keep' }) }
   if (before !== undefined) {
     const { from, toOld, toNew } = oneEdit(before, body)

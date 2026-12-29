@@ -32,7 +32,8 @@ import { answerFact, deleteFact, writeFact } from './factActs'
 import { useFactFields, type FactState } from './FactFacts'
 import { FactLine } from './FactLine'
 import { useHeldText } from './heldText'
-import { leftOf, nowCalled, stateOf, STATES, stillCalled, useFacts, type FactRow, type Facts } from './useFacts'
+import { NotChanged } from '../find/NotChanged'
+import { leftOf, nowCalled, partsOf, replaceOne, stateOf, STATES, stillCalled, useFacts, type FactRow, type Facts } from './useFacts'
 import { waitForProof } from './waitingProof'
 import './facts.css'
 
@@ -116,8 +117,7 @@ function FactScreen({ fact, facts }: { fact: Fact; facts: Facts }) {
   const [asking, setAsking] = useState<string | null>(null)
   const name = nameOfFact(fact)
   const rows = facts.rowsOf(fact.id)
-  const [old, now] = [rows.filter(({ place }) => place.old), rows.filter(({ place }) => !place.old)]
-  const all = old.filter(({ can, final }) => can && !final)
+  const { old, all, passed, now } = partsOf(rows)
   const earlier = earlierOf(fact)
   const material = studio.projectMaterials.find((one) => one.id === fact.proof?.materialId)
   const read = (materialId: string, words?: { start: number; end: number }) => studio.activeDocument && acts.goToView(studio.activeDocument.id, 'material', materialId, words)
@@ -145,6 +145,7 @@ function FactScreen({ fact, facts }: { fact: Fact; facts: Facts }) {
           {all.length > 1 ? <ListRow title="Replace all" tone="act" writes onPress={() => facts.replace(all.map(({ place }) => place))} /> : null}
         </Places>
       ) : null}
+      <NotChanged rows={passed.map((row) => row.passed)} phone onOpen={({ place }) => goToPlace(acts, place, facts.pageOf(place.pageId))} replace={replaceOne(passed, facts)} />
       {now.length > 0 ? <Places title={nowCalled(fact)} rows={now} facts={facts} /> : null}
       <ListGroup>
         <ChoiceRow label="State" answer={stateOf(fact)} onPress={() => setChoosing('state')} />
@@ -286,7 +287,7 @@ function Places({ title, rows, facts, children }: { title: string; rows: readonl
               chevron={!can && !right}
               trailing={
                 can || right ? (
-                  <button type="button" className="ed-control fc-phone-act" aria-label={`${can ? 'Replace' : 'Still right'}: ${name}, ${place.line}`} {...edits.press(() => (can ? facts.replace([place]) : facts.right(place)))}>
+                  <button type="button" className="ed-control fp-phone-act" aria-label={`${can ? 'Replace' : 'Still right'}: ${name}, ${place.line}`} {...edits.press(() => (can ? facts.replace([place]) : facts.right(place)))}>
                     {can ? 'Replace' : 'Still right'}
                   </button>
                 ) : undefined

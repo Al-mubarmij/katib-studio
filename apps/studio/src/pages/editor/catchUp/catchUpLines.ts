@@ -12,14 +12,20 @@ import { useStudioStorage } from '@/shared/persistence/studioStorage'
 import { useType } from '../typeParts'
 import type { VersionView } from '../VersionLens'
 import { serverEntry } from '../versionHistoryModel'
-import { suggestionsOn, useCaught } from './caught'
+import { dueLines, overIn, suggestionsOn, useCaught, type HeldUntil } from './caught'
 import { useServerAnswer, wasReminded } from './catchUpServer'
-import { changedLine, lineOf, momentWords, type Line, type Told } from './catchUpWords'
+import { changedLine, heldLine, lineOf, momentWords, type Line, type Told } from './catchUpWords'
 import { useDays } from './useDays'
 
-export type Entry = Line & { of: Waiting | PageChanged; group: Group['id'] }
+/** Words with a last day, and whether it is over. */
+export interface Held {
+  kind: 'until'
+  held: readonly HeldUntil[]
+  over: boolean
+}
+export type Entry = Line & { of: Waiting | PageChanged | Held; group: Group['id'] }
 export interface Group {
-  id: 'you' | 'others' | 'changed'
+  id: 'you' | 'others' | 'until' | 'changed'
   name: string
   lines: readonly Entry[]
 }
@@ -40,9 +46,14 @@ export function useGroups(): Group[] {
     const { forYou, fromOthers, changed, since } = caught
     const waiting = (group: Group['id'], lines: readonly Waiting[]) =>
       lines.map((of): Entry => ({ ...lineOf(of, told, of.kind === 'question' && group === 'you' && of.comment.author?.id !== me), of, group }))
+    const held = (group: Group['id'], lines: readonly (readonly HeldUntil[])[]) => lines.map((one): Entry => ({ ...heldLine(one, group === 'you', told), of: { kind: 'until', held: one, over: group === 'you' }, group }))
+    const due = overIn(caught)
+    const later = new Map<string, HeldUntil[]>()
+    for (const one of caught.untils) if (!due.includes(one)) later.set(one.until.ends, [...(later.get(one.until.ends) ?? []), one])
     const groups: Group[] = [
-      { id: 'you', name: 'For you', lines: waiting('you', forYou) },
+      { id: 'you', name: 'For you', lines: [...held('you', dueLines(due)), ...waiting('you', forYou)] },
       { id: 'others', name: 'From others', lines: waiting('others', fromOthers) },
+      { id: 'until', name: 'Until a day', lines: held('until', [...later].sort(([a], [b]) => (a < b ? -1 : 1)).map(([, one]) => one)) },
       { id: 'changed', name: since === null ? '' : `Changed since ${momentWords(since).at}`, lines: changed.map((of) => ({ ...changedLine(of, told), of, group: 'changed' })) },
     ]
     return groups.filter(({ lines }) => lines.length > 0)
@@ -74,8 +85,15 @@ export function useLineActs() {
     }, 100)
   }
 
+  /** To the words themselves; a title is gone to by its page's first part. */
+  const goToHeld = ({ page, until }: HeldUntil) => {
+    const id = until.sectionId ?? page.sections[0]?.id
+    if (id !== undefined) acts?.goToSection(page.id, id, until.path.at(-1) === 'body' && !until.gone ? until : undefined)
+  }
+
   const go = ({ pageId, of }: Entry) => {
     if (!acts) return
+    if ('kind' in of && of.kind === 'until') return goToHeld(of.held[0]!)
     if (factsOf(studio.activeProject).some(({ id }) => id === pageId)) return acts.showFact(pageId)
     if (!('kind' in of)) {
       const first = pages.get(pageId)?.sections[0]
@@ -139,5 +157,5 @@ export function useLineActs() {
     await studio.showComparison({ documentId: pageId, beforeVersionId: null, afterVersionId: null, view })
   }
 
-  return { go, reminding, compare }
+  return { go, goToHeld, reminding, compare }
 }

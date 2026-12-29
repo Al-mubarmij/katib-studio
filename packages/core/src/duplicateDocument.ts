@@ -6,6 +6,7 @@ import type { BreathMark } from './breathMarks'
 import { briefOf } from './brief'
 import { answerMovedTo, type HeldBeat, type KeptPromise, type MaterialPassageLink, type RangeComment, type Section, type SectionLink, type StoryPromise, type StudioDocument } from './document'
 import { deliverablesOf } from './documentDeliverables'
+import { usualOnCopy } from './lastDay'
 import { standingFor } from './lineUp'
 import { remapDeliverables, remapLineage, remapPackaging } from './newIds'
 import { packagingOf } from './packaging'
@@ -230,6 +231,12 @@ export function duplicateDocument(doc: StudioDocument, opts: DuplicateDocumentOp
       remapped[idMap.get(sectionId) ?? sectionId] = { ...link }
     }
     if (Object.keys(remapped).length > 0) copy.sectionLinks = remapped
+  }
+  // Words that stand until a day stand on the copy too, with their usual ones. Last, since a text's place on
+  // the copy is read from the copy.
+  if (doc.usual?.length) {
+    const usual = usualOnCopy(doc, copy, (id) => idMap.get(id) ?? id, mintOwnedId)
+    if (usual.length > 0) copy.usual = usual
   }
   return copy
 }

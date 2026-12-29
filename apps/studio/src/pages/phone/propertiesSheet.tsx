@@ -71,7 +71,6 @@ import {
   takePreview,
   targetReadout,
   toggleSectionThread,
-  type DocStatus,
   type MaterialPassageLink,
   type Section,
   type StudioDocument,
@@ -908,7 +907,7 @@ function DocumentGroup({ readout, promise, promiseLabel = 'Promise', push, secti
     <ListGroup heading="Document">
       {promise ? <ListRow title={promiseLabel} detail={promise} className="phone-properties__promise" /> : null}
       <FactRow label="Format" value={activeFormat?.label ?? 'Document'} />
-      {activeFormat?.stages || activeFormat?.part ? null : <ChoiceRow label="Status" answer={capitalize(statusOf(activeDocument))} onPress={() => push({ kind: 'status' })} />}
+      {activeFormat?.stages || activeFormat?.part ? null : <ChoiceRow label="Status" answer={capitalize(activeFormat?.goesOut && activeDocument.episodeStage === activeFormat.goesOut.id ? activeFormat.goesOut.label : statusOf(activeDocument))} onPress={() => push({ kind: 'status' })} />}
       <TypeRows at="document" section={section} tempo={tempo} push={(page) => push({ kind: 'type', page })} />
       {activeFormat?.ownPage ? null : <FactRow label="Length" value={readout} />}
       {record ? (
@@ -1032,10 +1031,10 @@ function PageBody({ page, props, held, onHeld, heldValid, push, pop, worryToken 
       return (
         <OptionList
           legend="Status"
-          options={DOC_STATUSES.map((status) => ({ id: status, label: capitalize(status) }))}
-          value={activeDocument ? statusOf(activeDocument) : 'draft'}
+          options={[...DOC_STATUSES.map((status) => ({ id: status, label: capitalize(status) })), ...(format?.goesOut ? [format.goesOut] : [])]}
+          value={!activeDocument ? 'draft' : format?.goesOut && activeDocument.episodeStage === format.goesOut.id ? format.goesOut.id : statusOf(activeDocument)}
           onChoose={(id, how) => {
-            setStatus(id as DocStatus)
+            setStatus(id)
             if (how === 'tap') pop()
           }}
         />

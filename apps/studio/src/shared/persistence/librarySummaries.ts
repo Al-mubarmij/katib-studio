@@ -10,7 +10,7 @@
  * The same for a project's record (`readableProjects`), which the project list sorts by
  * `createdAt` and reads `documentIds` of.
  */
-import { asksSomething, partsApproved, documentWordCount, statusOf, type DocumentSummary, type Project, type StudioDocument } from '@katib/core'
+import { asksSomething, firstEnds, partsApproved, documentWordCount, statusOf, type DocumentSummary, type Project, type StudioDocument } from '@katib/core'
 
 export function summarise(doc: StudioDocument): DocumentSummary {
   return {
@@ -36,14 +36,22 @@ export function summarise(doc: StudioDocument): DocumentSummary {
     // And which of them have a day, without which it has no Calendar.
     ...(doc.day === undefined ? {} : { day: doc.day }),
     ...(doc.hour === undefined ? {} : { hour: doc.hour }),
+    ...(doc.episodeStage === undefined ? {} : { episodeStage: doc.episodeStage }),
     ...(doc.goesTo === undefined ? {} : { goesTo: doc.goesTo }),
     // Carried for the same reason: the project tree says how much of each page is approved.
     // And which pages have a question in them, for Catch up to read (ADR 0259 point 7).
     ...(doc.comments?.length ? { approved: partsApproved(doc), asks: asksSomething(doc) } : {}),
+    ...untilOf(doc),
     // And which pages the project's materials are read from, and what each is used in (ADR 0259 point 2).
     ...(doc.materials?.length ? { keepsMaterials: true as const } : {}),
     ...(doc.links?.length || doc.passageLinks?.length || doc.markedPassages?.length || doc.comments?.some(({ material }) => material) ? { namesMaterials: true as const } : {}),
   }
+}
+
+/** And which have words with a last day (ADR 0259 point 8). */
+const untilOf = (doc: StudioDocument): Pick<DocumentSummary, 'until'> => {
+  const until = firstEnds(doc)
+  return until === undefined ? {} : { until }
 }
 
 /** The record's row, or `null` for a record the library cannot read. */
