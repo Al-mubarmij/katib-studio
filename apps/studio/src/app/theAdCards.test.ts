@@ -55,16 +55,7 @@ describe('the ad Formats declare their frame, and only they and the posts do (AD
   })
 })
 
-describe('every frame says what it is drawn from and where that came from', () => {
-  const isSentence = (text: string) => text.trim().endsWith('.') && text.trim().length > 40
-
-  it('the note and its source are full sentences', () => {
-    for (const frame of AD_FRAMES) {
-      expect(isSentence(frame.note!), `${frame.id} note`).toBe(true)
-      expect(isSentence(frame.noteSource!), `${frame.id} noteSource`).toBe(true)
-    }
-  })
-
+describe('every frame is a record', () => {
   it('every kind is one of the two this unit built', () => {
     for (const frame of AD_FRAMES) {
       expect(['search-result-card', 'feed-card']).toContain(frame.kind)

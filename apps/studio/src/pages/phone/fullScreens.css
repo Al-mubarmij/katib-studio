@@ -235,12 +235,9 @@
   outline: 2px solid var(--w-focus-ring);
   outline-offset: -2px;
 }
-/* An ad's card at the phone's width, the desk's notes under it. */
+/* An ad's card at the phone's width. */
 .phone-preview__card {
   padding: var(--w-space-4) var(--w-gutter-phone) var(--w-space-6);
-}
-.phone-preview__note {
-  margin-block: var(--w-space-3) 0;
 }
 
 /* ---- Side by side (mocks 72 and 72b) --------------------------------------------------- */

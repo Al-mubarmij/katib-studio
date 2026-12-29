@@ -155,11 +155,10 @@ describe('the search result card draws the first lines and says whose choice it 
     await expectAxeClean(host!)
   })
 
-  it('prints the frame’s own label, note and source under the card', () => {
+  it('prints the frame’s own label, and explains nothing under the card', () => {
     draw(adDocument('format.google-search-ad', [headline(1)]), googleFrame)
     expect(text('.ad-lens__label')).toBe(googleFrame.label)
-    const notes = all('.ad-lens__note').map((node) => node.textContent)
-    expect(notes).toEqual([googleFrame.note, googleFrame.noteSource])
+    expect(all('.ad-lens > *')).toHaveLength(2)
   })
 })
 

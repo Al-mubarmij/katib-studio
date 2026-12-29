@@ -14,7 +14,7 @@
  *    at the phone's width (Play, a scrubber with a gap at each section's start, the clock, the
  *    captions and the settings gear, whose layers, Frame and Language are a sheet), then the
  *    sections with their start times, a tap moving the playhead. An ad is its card, as the desk
- *    draws it, with the desk's two notes under it (ADR 0233).
+ *    draws it (ADR 0233).
  *  · SIDE BY SIDE (a pushed screen): "In the hand-off", a row per alternative with the chosen
  *    one ticked; then a group for each part any alternative has written, a row per alternative
  *    with its first two lines, which opens that alternative: its text by part, and "Why this
@@ -441,7 +441,6 @@ function PreviewScreen({ profile, frame, tempo, onDone }: LensScreenProps) {
       ) : frame ? (
         <div className="phone-preview__card">
           <lenses.AdCard document={activeDocument} project={activeProject} frame={frame} onPick={onDone} />
-          {[frame.note, frame.noteSource].map((note) => note && <p key={note} className="w-note phone-preview__note">{note}</p>)}
         </div>
       ) : null}
     </FullScreen>

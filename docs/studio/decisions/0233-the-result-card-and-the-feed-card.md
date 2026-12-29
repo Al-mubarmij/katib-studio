@@ -49,10 +49,8 @@ destination, named by the Format in `previewLenses` the way `'preview.teleprompt
 already is: `preview.google-search-result`, `preview.microsoft-search-result`,
 `preview.meta-feed`. A record carries its kind (`search-result-card` or `feed-card`), its
 label, how many headlines and descriptions the destination shows at once, the separator it
-joins headlines with, whether it shows a path's spaces as underscores, and one note under
-the frame with its source. A third kind, `post`, draws a post in its feed
-(ADR 0258, `calendar/PostFeed.tsx`), says which parts stand where, and has no note, since
-nobody chooses among its words. The records are the type's own and arrive with it
+joins headlines with, whether it shows a path's spaces as underscores. A third kind, `post`, draws a post in its feed
+(ADR 0258, `calendar/PostFeed.tsx`), says which parts stand where. The records are the type's own and arrive with it
 (`TypeData.frames`; the ads' in `adFrames.ts`, the posts' in `posts.ts`).
 `previewFrameFor(format)` resolves the first entry that has a record. No core type changes, no Format field is added, and no component names a Format.
 
@@ -81,19 +79,20 @@ the first primary text clamped to three lines, the frame's own fold and said to 
 a square plate for the image; a bar for the domain, the first headline in the reading
 weight, the first description quieter, the first call to action inside a button-shaped
 box. Every line of the writer's words is a real button that leaves the lens and puts the
-caret in that section, `SkimView`'s row. Under each card, the frame's label, its note and
-its source in the same words the pack record carries.
+caret in that section, `SkimView`'s row. Over each card stands the frame's label, and nothing
+under it.
 
-### 3. What the note says, and why the label is a bar
+### 3. Who chooses is said in Help, and why the label is a bar
 
-The note is where the destination's own choosing is stated: Google chooses which three
-headlines and two descriptions show, in what order, and may shorten them; Microsoft drops
-the third headline or the second description on a small screen; Meta takes several of each
-and chooses, and folds long primary text at a point it does not publish. The frame draws
-the first lines because Google's own advice is to write the first three headlines as if they
-will appear together. The ad label is a grey bar and not the word "Sponsored", because the
-word is the destination's to change and a bar is never false; the note names what the bars
-stand for.
+Google chooses which three headlines and two descriptions show, in what order, and may
+shorten them; Microsoft drops the third headline or the second description on a small
+screen; Meta takes several of each and chooses, and folds long primary text at a point it
+does not publish. Help says so, under "Preview of an ad". Until 2026-12-29 each card had
+this under it, and the source it was read in; both left the screen by the owner's rule
+that explanations are in Help. The sources stand beside the records, in `adFrames.ts`. The
+frame draws the first lines because Google's own advice is to write the first three
+headlines as if they will appear together. The ad label is a grey bar and not the word
+"Sponsored", because the word is the destination's to change and a bar is never false.
 
 ### 4. Google's caps, re-verified
 
@@ -129,7 +128,7 @@ the one they declare through.
   [`reference/ad-cards-walkthrough-2026-09-12.md`](../reference/ad-cards-walkthrough-2026-09-12.md),
   says what was seen and what still needs a real window.
 - Google's ad label and headline separator were not seen on a live result page today; the
-  frame record says so in its source sentence, and both are data. Meta's feed line order
+  comment beside the record says so, and both are data. Meta's feed line order
   was not seen live either.
 - The feed card folds at three lines because a fold has to be drawn somewhere to be seen;
-  the number is this frame's, and the note says so.
+  the number is this frame's, since Meta publishes none.

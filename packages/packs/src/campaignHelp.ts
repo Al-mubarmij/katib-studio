@@ -143,7 +143,7 @@ export const CALENDAR_HELP: HelpPage = {
 export const SENT_HELP: HelpPage = {
   id: 'campaign-sends',
   title: 'A campaign’s emails, messages and ads',
-  summary: 'The message by phone and its count, an email in its inbox, the words on an ad’s picture, and the room a string has.',
+  summary: 'The message by phone and its count, an email in its inbox, an ad’s preview and the words on its picture, and the room a string has.',
   section: 'The pipeline',
   keywords: ['campaign', 'sms', 'phone message', 'characters', 'email', 'newsletter', 'inbox', 'subject', 'name', 'merge field', 'missing', 'from', 'sequence', 'ad', 'picture', 'version', 'compare', 'string', 'room', 'limit', 'button'],
   blocks: [
@@ -174,6 +174,10 @@ export const SENT_HELP: HelpPage = {
           term: 'Day, Hour and Goes to',
           note: 'In the Inspector of an email or a phone message. Sequence shows them for each email that has them, and the days between for one that has none.',
           phone: { note: 'In Properties of an email or a phone message. Sequence shows them for each email that has them, and the days between for one that has none.' },
+        },
+        {
+          term: 'Preview of an ad',
+          note: 'A search ad is drawn with its first three headlines and first two descriptions, and a Meta ad with the first of each part, cut after three lines. Google, Microsoft and Meta choose which ones a reader sees, and may shorten them. The grey bars stand for your name and your domain.',
         },
         {
           term: 'On the picture',

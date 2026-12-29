@@ -25,8 +25,7 @@
   padding-block-end: var(--w-space-6);
 }
 
-.ad-lens__label,
-.ad-lens__note {
+.ad-lens__label {
   margin: 0;
   max-inline-size: 37.5rem;
 }
@@ -177,8 +176,8 @@
   overflow-wrap: anywhere;
 }
 
-/* Three lines, then it is folded — the cut is drawn so the writer can see it, and the
-   note says the number is this frame's rather than Meta's. The browser clips it, the
+/* Three lines, then it is folded — the cut is drawn so the writer can see it. The
+   number is this frame's: Meta publishes none. The browser clips it, the
    same way the packaging frame's title is clipped; nothing here counts characters. */
 .ad-card__slot--clamped {
   display: -webkit-box;

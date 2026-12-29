@@ -302,12 +302,6 @@ export function AdCardLens({ document, project, frame, onPick }: AdCardLensProps
     <div className="ad-lens">
       <p className="w-meta ad-lens__label">{frame.label}</p>
       <AdCard document={document} project={project} frame={frame} onPick={onPick} />
-      {/* What the card is drawn from, who chooses what really shows, and what the bars
-          stand for — then where those facts come from and when they were read. Both
-          sentences are the frame record's own, so the card and the pack cannot say two
-          different things (the packaging preview's blurb, same placement and classes). */}
-      {frame.note ? <p className="w-note ad-lens__note">{frame.note}</p> : null}
-      {frame.noteSource ? <p className="w-note ad-lens__note">{frame.noteSource}</p> : null}
     </div>
   )
 }

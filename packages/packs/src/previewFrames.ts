@@ -16,11 +16,9 @@
  *  1. Truncation shows itself — the text is drawn into the real width and the browser
  *     clips it. Nothing here predicts a cut with a number.
  *  2. Nothing false is drawn. Where the destination prints something the studio does
- *     not hold, an obvious grey bar stands in its place and the note says what it
- *     stands for. No invented domain, advertiser, picture or count (ADR 0004).
- *  3. It says it is a mock. `note` is that sentence, and it names who really chooses
- *     what shows; `noteSource` says where the note's facts come from and when they
- *     were read.
+ *     not hold, an obvious grey bar stands in its place. No invented domain, advertiser, picture or count (ADR 0004).
+ *  3. It explains nothing on the screen. Who really chooses what shows is in Help
+ *     (`SENT_HELP`), and where a frame's facts come from is written beside its record.
  *  4. A frame is DATA and never becomes a file. Nothing here is exported, serialized
  *     or written into a hand-off.
  *
@@ -32,7 +30,7 @@
  * WHY THE AD LABEL IS A GREY BAR AND NOT THE WORD. Every one of these destinations
  * prints a word over an ad — "Sponsored" on the two the session read — and the word is
  * the destination's to change, on a page this studio cannot watch. A bar is never
- * false, so the label is a bar and the note names what it stands for. The same holds
+ * false, so the label is a bar. The same holds
  * for the advertiser's name, the domain, the page picture and the image.
  */
 import { type Format } from '@katib/core'
@@ -62,11 +60,6 @@ export interface PreviewFrame {
   inbox?: { subject: string; after: string }
   /** How a post is drawn. A post's frame only. */
   post?: PostFrame
-  /** The sentence under the card: what it is drawn from, who chooses, and what the bars stand for.
-   *  A post's frame has none: it is the writer's own post, and nobody chooses among its words. */
-  note?: string
-  /** Where the note's facts come from, dated, and what was not seen first-hand. */
-  noteSource?: string
 }
 
 /** Which parts of a post a feed draws, by their roles, and where. */
