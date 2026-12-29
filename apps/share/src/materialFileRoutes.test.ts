@@ -244,7 +244,8 @@ describe.skipIf(!DatabaseSync)("a material's kept file, over the routes (MB-3)",
       expect(part.headers.get('Content-Type'), range).toBe('audio/mp4')
       expect(part.headers.get('Content-Security-Policy'), range).toBe("default-src 'none'; sandbox")
       expect(part.headers.get('Access-Control-Allow-Credentials'), range).toBe('true')
-      expect(part.bytes, range).toEqual(bytes.slice(from, to + 1))
+      // Byte by byte, as `toEqual` does it, without its second for each megabyte.
+      expect(Buffer.compare(part.bytes!, bytes.slice(from, to + 1)), range).toBe(0)
     }
     const past = await getBytes(`${files}/f-call`, view, `bytes=${size}-`)
     expect([past.status, past.headers.get('Content-Range')]).toEqual([416, `bytes */${size}`])
