@@ -172,7 +172,7 @@ const PROJECT_TREE: HelpPage = {
         },
         {
           term: 'One page in two languages',
-          note: 'Other language, in Properties, ties a page to another of its kind or makes a new one. The two are one row in the tree, and AR and EN at its end open each.',
+          note: 'Other language, in Properties, ties a page or a post to another of its kind or makes a new one. The two are one row in the tree, and AR and EN at its end open each.',
         },
         {
           term: 'Filter',
@@ -721,10 +721,11 @@ const FACTS: HelpPage = {
       items: [
         { term: 'Where it stands', note: 'Every place on every page that says it, in either language. An amount is found however it is written: 89 ريالًا, ٨٩ and SAR 89 are one price. 1890 and 89 reviews are not.' },
         { term: 'When it changes', note: 'Type the new words. The places that still say the old ones are listed first, each with Replace, and Replace all does them together. A page marked Final is replaced one place at a time. A page that was sent or published is left as it is, under Not changed. One Undo takes it back.' },
+        { term: 'Ignore', note: 'For a place that says the old words on purpose, such as an email that explains the change. Replace all leaves it as it is and lists it under Not changed, where Restore takes that back. If you write the sentence again, it is asked again.' },
         { term: 'Handed over as it was', note: 'Who was given a folder with the old words, and when.' },
-        { term: 'Said in other words', note: 'Select them and choose Edit ▸ Link to a fact. The place is listed with the others and is never rewritten for you. Still right says you have read it since the fact changed.', phone: { note: 'Select them, tap Insert and choose Link to a fact. The place is listed with the others and is never rewritten for you. Still right says you have read it since the fact changed.' } },
+        { term: 'Said in other words', note: 'Select them and choose Edit ▸ Link to a fact. The place is listed with the others and is never rewritten for you. Still right says you have read it since the fact changed. Where two facts have one number, linking says which one the words are.', phone: { note: 'Select them, tap Insert and choose Link to a fact. The place is listed with the others and is never rewritten for you. Still right says you have read it since the fact changed. Where two facts have one number, linking says which one the words are.' } },
         { term: 'Settled and overruled', note: 'State, with who decided, on which day and why. An overruled fact stays in the list, crossed out, and the places that say it are under Still said. While a fact is not decided, For and By put it in Catch up.' },
-        { term: 'Only if', note: 'The condition it is true under. It is in Properties wherever the words are, and Review writing lists a page that says the fact and not its condition.' },
+        { term: 'Only if', note: 'The condition it is true under. It is in Properties wherever the words are, and Review writing lists a page that says the fact and not its condition, in the language it says it in. Ignore there is for good.' },
         { term: 'Proof', note: 'The words of a source that show it. Choose… opens Materials: select the words there, and the button over them keeps them.' },
         { term: 'Approve', note: 'Send a page… sends the facts you choose, with every sentence they stand in, to somebody with no account. They approve each one or ask for a change, and the answer stands on the fact. A yes is for the words as they were then.' },
       ],

@@ -70,6 +70,8 @@ export const CHECK_LABELS: Record<CheckId, string> = {
   motif: 'Motifs',
   // A word on the job's own list (VD-17); the rack's row says the same.
   'review-list': 'Words to check',
+  // Old words of a fact that stand on purpose (ADR 0259 point 5): no check finds them, and an Ignore is kept.
+  fact: 'Facts',
   // The three the JOB makes (ADR 0193). These are FALLBACKS: two of the three are named
   // by the pack — a Campaign's lane slot is a Pillar and its proof slot is Proof — and
   // the finding carries that word on its own `label`, so `categoryLabel` prefers it and
@@ -84,6 +86,10 @@ export const CHECK_LABELS: Record<CheckId, string> = {
 
 /** The three whose chip word comes from the pack, through the findings themselves. */
 export const PACK_NAMED_CHECKS: readonly CheckId[] = ['pillar', 'proof']
+
+/** A condition of a fact that is asked of the whole page, whose one Ignore is for good (ADR 0259 point 6): the
+ *  price it was asked for may change, and somebody who has ordered still needs no order-by. */
+export const isIgnoredForGood = ({ check, ignoredAs }: CheckFinding): boolean => check === 'must-say' && ignoredAs !== undefined
 
 /** A check finding's kind, as its row stamps it: the pack's word where the pack names it. */
 export const checkLabel = (finding: CheckFinding): string =>

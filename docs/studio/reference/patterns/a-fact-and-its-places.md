@@ -44,6 +44,7 @@ On a phone the row opens the fact's own screen, and Back returns to the list.
 
 - A fact nobody has ruled on says so, and its price is neither blank nor a guess.
 - Where the same amount is written in other digits, or with another word for the currency, it is the same place. A number inside a longer one is not.
+- A place Ignored is listed under Not changed, is counted nowhere, and Replace all passes over it. It is about those words in that sentence: written again, the sentence is listed again.
 - A page marked Final is replaced only by the press on its own row, and a published one is listed with no press.
 - The words of a fact on the page that is open are shown with its condition in Properties, once typing has stopped.
 - A member who may only comment reads all of it, and may approve or ask for a change.
@@ -109,6 +110,10 @@ On a phone the row opens the fact's own screen, and Back returns to the list.
 | 10 | Replace: [place] | The button's name for a screen reader. | ADR 0259 point 5 |
 | 10 | Still right | On a linked place: read since the fact changed, and right. No source has the words. | ADR 0259 point 5 |
 | 10 | Still right: [place] | The button's name for a screen reader. | ADR 0259 point 5 |
+| 10 | Ignore | On a place that says the old words on purpose. Checks' word for the same act; no source has it here. | ADR 0177 |
+| 10 | Ignore: [place] | The button's name for a screen reader. | ADR 0177 |
+| 10 | Restore | On that place, under Not changed. | ADR 0177 |
+| 10 | Restore: [place] | The button's name for a screen reader. | ADR 0177 |
 | 11 | Delete | The fact, with Undo in the line that says so. | ADR 0039 |
 | 12 | Approve | As on a page. | `an-approval.md` |
 | 12 | Approved | As on a page. | `an-approval.md` |

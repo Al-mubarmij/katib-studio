@@ -27,8 +27,8 @@ _A pattern record (ADR 0237), written from `TEMPLATE.md` for what a campaign lac
 
 - One list for Rename, for Find in project's Replace, and for a fact's Replace all, drawn by one component.
 - With nothing passed over the group is not there. Nothing of it is stored: it is worked out from the pages as they are.
-- The order: other capitals, pages that went out, exact quotes, then the other places of the list.
-- Only a place in other capitals has a tick, and it starts without one.
+- The order: other capitals, places Ignored, pages that went out, exact quotes, then the other places of the list.
+- Only a place in other capitals has a tick, and in Find in project one that is Ignored; each starts without one.
 - On a phone each place is a row of its screen, with the reason under the words.
 - Rename shows the pages' own places. Materials and cuts are in Find in project's list, whose scope they are.
 
@@ -38,6 +38,7 @@ _A pattern record (ADR 0237), written from `TEMPLATE.md` for what a campaign lac
 |---|---|---|---|
 | 1 | Not changed | The group's name; Word leaves a place out and does not say so. | ADR 0259 point 8 |
 | 1 | Other capitals | The reason beside a place Match case would leave out. | ADR 0259 point 8 |
+| 2 | Ignored | The reason beside words the writer has said are right as they are, as Checks heads its own. | ADR 0177 |
 | 2 | Exact quote | The reason beside words a source has (ADR 0257). | ADR 0259 point 8 |
 | 2 | Sent, [day] | The reason beside a page that went out, by its Format's own word. | ADR 0259 point 8 |
 | 2 | After [day] | Beside usual words that wait under others until a day. | ADR 0259 point 8 |

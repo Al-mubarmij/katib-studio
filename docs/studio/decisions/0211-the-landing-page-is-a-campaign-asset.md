@@ -1,6 +1,6 @@
 # ADR 0211 — The landing page is a campaign asset, and there is nothing honest to draw
 
-- **Status:** Accepted
+- **Status:** Accepted. Its §3 was turned round by ADR 0259 point 11 on 2026-12-30 (C9-14): a page has its words for a search, for a shared link and for its pictures, and the first two are drawn.
 - **Date:** 2026-09-05
 - **Numbering:** 0211, claimed on the `adr-numbers` ledger before this ADR was
   written (ADR 0185), so no other branch can hold it. It is the highest plus one at the
@@ -21,7 +21,7 @@
   and ADR 0014's canvas. It lands on that unit's branch for the same reason that one landed
   on the counted slot's: it adds no mechanism of its own.
 - **Closes:** the second half of ADR 0158's part 4 §4 deferral, and with it the whole of it.
-- **Does not build:** the Web page TYPE. The studio's own feature map
+- **Did not build, on its day:** the Web page TYPE. The studio's own feature map
   (`reference/copywriting-studio/02-feature-map.md` §4) gives that type the search-result
   row and the share-card frames, the title/slug/meta fields, and heading level on a section,
   and names those frames as seams the type has to build. This unit ships the landing page as
@@ -92,32 +92,33 @@ the picture at all, because the button is the writer's own markup. The trade's "
 is craft advice, not a limit, and it is not stated as one anywhere in the pack.
 
 The two fields a search engine does touch are the same story with a first-party source:
-Google's own documentation, reached through a search summary rather than the page itself,
-states **"There is no fixed length for snippets. Length varies based on what our systems
-deem to be most useful."** The "50–60 characters" and "150–160 characters" figures every
+Google's own two pages, read on 2026-12-30, say there is no limit on a title or on a description,
+and that both are cut to fit the device. The "50–60 characters" and "150–160 characters" figures every
 SEO tool enforces have no first-party citation the pass could find or verify. So there is
 nothing to cite, and a number we cannot cite is not a cap (`caps.ts`, rule 1). This is the
 Meta ad's finding in a different shape, and it gets the same declaration: no cap, no
 invented number.
 
-### 3. No search-result row is drawn, and the reason is stronger than the ad card's
+### 3. The page in a search, and as a shared link, has its own words and is drawn
 
-ADR 0158's condition assumed the row was drawable. Two first-party facts say it is not.
+_Current since 2026-12-30 (ADR 0259 point 11). On 2026-09-05 neither was drawn, for two reasons: Google
+publishes no length, and it may show a title it made itself. The first holds and is no obstacle. The second is
+said in Help._
 
-The first is the one above: Google publishes no length, and truncates by rendered pixel
-width on the device rather than at a character index, so any width this studio drew would
-be a number nobody published.
+A page of a site has five more parts, offered and never seeded, each with its Arabic name: **SEO title**
+(«العنوان في البحث»), **Meta description** («الوصف التعريفي»), **Social title** («عنوان المشاركة»), **Social
+description** («وصف المشاركة») and **Alt text** («النص البديل»), which a page may have as often as it has
+pictures. The Landing page, the Web page and the Sales page say them once between them (`packs/src/onAPage.ts`).
 
-The second is worse, and it is the reason this is settled rather than deferred. Since 2021
-Google may show a title it GENERATED from the page's headings, prominent text or anchor
-text instead of the title the writer wrote, when its system judges the written one
-unhelpful — its own stated reason being that "HTML title tags don't always describe a page
-well". A drawn search-result row would therefore show a title the destination may replace,
-beside a snippet it may not use, cut at a width it does not publish. Three invented facts in
-one frame, which is precisely what the shipped packaging preview's own second rule forbids:
-"Nothing false is drawn" (`PackagingPreview.tsx`). The frame belongs to the Web page type,
-where the feature map already puts it and where its own profile can carry what a later pass
-with working egress establishes.
+**None has a limit.** Google's own pages, read on 2026-12-30, say there is no limit on either text and that the
+result is cut to fit the device's width; the Open Graph protocol states no length. Shopify's 70 and 160 are the
+limits of its own form. So nothing is counted, and no line is over.
+
+**What is drawn is cut by the browser, at the width it is drawn at:** a result on a phone, one on a computer, and
+a link's card. The computer's 600 px is what the trade measures by. Google does not publish it, and the research
+note says so. The site's name and the picture are grey bars, since the studio does not hold them, and so is a
+part nobody has written. The studio puts no other words there: a search would choose its own. A link's card has
+the search's words where it has none of its own, as sites do.
 
 ### 4. The fold is an order, not a drawing
 
@@ -184,11 +185,8 @@ destination profile over it", and that `MESSAGE_FORMAT.repurposeTargets` should 
 name `format.landing-page`. Both units were built the same day and neither read the other
 first, so the record has to say plainly where they agree and where they do not.
 
-**They agree on the half that matters most, and reached it independently.** No frame is
-drawn by either. The search-result row, the share card and the title/slug/meta fields
-behind them are a destination-profile seam nobody has built, and neither unit builds one.
-ADR 0210 says a static frame of a designed page would be a finished visual; §3 above says
-a search-result row would draw a title Google may replace. Same conclusion, two roads.
+**They agreed on one half, and reached it independently.** Neither drew a frame on that day. Both Formats
+have had the same one since 2026-12-30, with the parts it is drawn from (§3).
 
 **They disagree on one thing: whether a landing page is the web page's stack plus
 something, or a stack of its own.** It is a stack of its own, and three pieces of evidence
@@ -220,7 +218,7 @@ one section share one list of alternates. Here they are three sections, and each
 own.
 
 **What is not in dispute, and what a later unit inherits.** The Web page type still owns
-the two frames, the title/slug/meta fields, heading level on a section, and the designer
+the slug, heading level on a section, and the designer
 and developer notes, exactly as ADR 0210 §4 and the feature map §4 place them. When that
 profile is built it is DATA, and this Format declares it like any other — one more record,
 not a second stack. The two units also touch the same three files
@@ -252,8 +250,7 @@ a headline is prose.
 
 ## What this does not do
 
-- **No search-result row, no share card, and no title/slug/meta fields.** §3, and the
-  feature map's own assignment of them to the Web page type.
+- **No slug, and no name of the site.** They are the builder's.
 - **No drawn fold.** §4.
 - **No cap anywhere.** §2. When a first-party page becomes reachable and publishes one, it
   goes in as data and nothing here changes.
@@ -266,13 +263,8 @@ a headline is prose.
 Named here rather than in the Open questions registry, whose §B is inside 200 bytes of its
 byte budget and which this unit will not push over it (ADR 0109):
 
-1. **Open Graph and share-card lengths.** The pass could reach no first-party Facebook, X
-   or LinkedIn page stating a length for `og:title` or `og:description`; the numbers in
-   circulation are tooling convergence. A session with working egress can close it, and the
-   Web page type is where the answer would land.
-2. **Google's title-link and snippet pages, read first-hand.** Everything §2 and §3 quote
-   from Google came through a search summary, because `developers.google.com` is not
-   reachable from these sessions. The corpus entry names the exact pages to fetch.
+1. ~~**Open Graph and share-card lengths.**~~ Closed 2026-12-30: ogp.me states none.
+2. ~~**Google's title-link and snippet pages, read first-hand.**~~ Closed 2026-12-30: §3.
 
 ## Verification
 

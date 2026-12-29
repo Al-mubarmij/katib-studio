@@ -18,6 +18,7 @@ import { HANDOFF_PAGE_LIMITS } from '@katib/core/handoffPage'
 import { outgoingOf } from '@katib/core/shownNumerals'
 import { Bidi } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
+import { beforeItWent } from '@/shared/outWords'
 import { NOTHING_LEFT, TOO_LONG } from '../answers/sendingWords'
 import { titleOf } from '../find/placeRows'
 import { updatePage } from '../publish/pagesClient'
@@ -29,8 +30,8 @@ import { stateOf } from './useFacts'
 const offered = (fact: Fact) => fact.state !== 'overruled' && pageOfFact(fact).sections.length > 0
 
 /** What the page says of each fact, with every place that says it as it is now. */
-const saidOf = (facts: readonly Fact[], pages: readonly StudioDocument[]) =>
-  facts.map((fact) => ({ fact, places: pages.flatMap((page) => factsOnPage(page, facts).flatMap((place) => (place.fact === fact && !place.old ? [{ page: titleOf(page), place }] : []))) }))
+const saidOf = (facts: readonly Fact[], pages: readonly StudioDocument[], project: Project | null) =>
+  facts.map((fact) => ({ fact, places: pages.flatMap((page) => factsOnPage(page, facts, beforeItWent(page, project)).flatMap((place) => (place.fact === fact && !place.old ? [{ page: titleOf(page), place }] : []))) }))
 /** A short mark of it, to tell a page that says something else by now. */
 const markOf = ({ fact, places }: ReturnType<typeof saidOf>[number]): string => {
   const said = JSON.stringify([pageOfFact(fact).sections, fact.proof?.quote, places.map(({ page, place }) => [page, place.line])])
@@ -42,7 +43,7 @@ const numbered = (facts: readonly Fact[], before?: SentPage['asks']) => marksOfW
 
 /** The page, what it asks, and what the studio keeps of it; `before` is the link it is sent to again. */
 function pageOfFacts(facts: readonly Fact[], pages: readonly StudioDocument[], project: Project, code: string, from: string | undefined, before?: SentPage) {
-  const said = saidOf(facts, pages)
+  const said = saidOf(facts, pages, project)
   const { at, asks } = numbered(facts, before?.asks)
   const language = { code, dir: code === 'ar' ? ('rtl' as const) : ('ltr' as const) }
   const html = factsPageHtml({ project: project.title, from, language, numerals: outgoingOf(project).numerals, facts: said }, at.map((on) => asks.find((one) => one.on === on)!))
@@ -87,13 +88,13 @@ export function FactsChoices({ ref, onStanding }: { ref: Ref<OwnPage>; onStandin
   const changed = useCallback(
     (row: SentPage) => {
       if (!row.facts || !pages) return undefined
-      const now = saidOf(heldBy(row, all), pages)
+      const now = saidOf(heldBy(row, all), pages, activeProject)
       const was = new Map(row.facts.at.map((on, index) => [row.asks?.find((one) => one.on === on)?.documentId, row.facts!.shown[index]]))
       const gone = was.size - now.filter(({ fact }) => was.has(fact.id)).length
       const count = gone + now.filter((one) => was.get(one.fact.id) !== markOf(one)).length
       return count === 0 ? undefined : count === 1 ? '1 fact changed since' : `${count} facts changed since`
     },
-    [pages, all],
+    [pages, all, activeProject],
   )
   useEffect(() => onStanding({ ready, changed }), [ready, changed, onStanding])
 

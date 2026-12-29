@@ -205,7 +205,7 @@ _Three discovery passes for ADR 0110, 2026-08-25. The phone's shape is now ADR 0
 - [What a search ad and a feed ad look like where the reader meets them](ad-card-anatomy.md) — grounds C1 (ADR 0233): a Bing ad seen live, Google's own page read live, and what was not reached. Checked 2026-09-12
 - [What an ad platform actually publishes about the length of a line](ad-copy-published-limits.md) — grounds ADR 0206: Microsoft first-hand, Google on one transcription, Meta with no cap. Checked 2026-09-05.
 - [How a phone message is charged](how-a-phone-message-is-charged.md) — grounds ADR 0259 point 11: 160 and 153, 70 and 67, the letters that count two, and what turns a message into two.
-- [Landing page copy — its named parts, and what anyone publishes about its lengths](landing-page-copy-conventions.md) — grounds ADR 0211; nobody publishes a length. 2026-09-05
+- [Landing page copy — its named parts, and what anyone publishes about its lengths](landing-page-copy-conventions.md) — grounds ADR 0211, and its search result and shared link (ADR 0259); nobody publishes a length. 2026-12-30
 - [A web page's first screen, and the ways in](web-page-first-screen-and-ways-in.md) — grounds C2's design; 2026-12-25
 - [A writer's own words — dictionaries, style sheets, termbases and glossaries](writers-own-words-dictionaries-and-glossaries.md) — a DISCOVERY pass on where a writer's own correct-but-unlisted names, terms and chosen spellings go, in both languages.
 - [Renaming a thing on a surface where ONE press already opens it](rename-on-a-single-click-opens-surface.md) — †

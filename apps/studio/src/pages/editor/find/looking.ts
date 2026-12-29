@@ -56,7 +56,7 @@ export function look(projectId: string | null, next: Partial<Looking>) {
   changed()
 }
 
-export const isTicked = ({ on, except }: Ticks, place: Place) => (on && !place.inLonger && !place.otherCapitals) !== except.has(place.id)
+export const isTicked = ({ on, except }: Ticks, place: Place) => (on && !place.inLonger && !place.otherCapitals && !place.ignored) !== except.has(place.id)
 export const withTick = (ticks: Ticks, places: readonly Place[], ticked: boolean): Ticks => {
   const except = new Set(ticks.except)
   for (const place of places) if (isTicked({ on: ticks.on, except }, place) !== ticked) if (!except.delete(place.id)) except.add(place.id)

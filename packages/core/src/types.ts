@@ -67,6 +67,9 @@ export type CheckId =
   | 'motif'
   // A word the writer asked to be shown wherever the piece uses it (ADR 0257 VD-17).
   | 'review-list'
+  // A place that says a fact as it was. No check makes it: it is what an Ignore on such a place is kept
+  // under (ADR 0259 point 5, `ignoredPlaces.ts`).
+  | 'fact'
   // The three the JOB makes rather than a passage (ADR 0193). They are check ids like
   // every other, so the Findings panel groups, filters and counts them with no special
   // case; what differs is where they come from. They are NEITHER declarable NOR

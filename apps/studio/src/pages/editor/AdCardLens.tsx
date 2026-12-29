@@ -4,6 +4,7 @@ import { type PreviewFrame } from '@katib/packs'
 import { Bidi } from '@katib/ui'
 import './adCards.css'
 
+const LinkPreview = lazy(() => import('./sent/LinkPreview').then((m) => ({ default: m.LinkPreview })))
 const SentPreview = lazy(() => import('./sent/SentPreview').then((m) => ({ default: m.SentPreview })))
 const PostFeed = lazy(() => import('./calendar/PostFeed').then((m) => ({ default: m.PostFeed })))
 
@@ -281,6 +282,12 @@ export function AdCard({ document: typed, project, frame, onPick }: Omit<AdCardL
     return (
       <Suspense fallback={null}>
         <PostFeed document={typed} project={project} frame={{ ...frame, post: frame.post }} />
+      </Suspense>
+    )
+  if (frame.link)
+    return (
+      <Suspense fallback={null}>
+        <LinkPreview document={typed} project={project} frame={{ ...frame, link: frame.link }} onPick={onPick} />
       </Suspense>
     )
   if (frame.kind === 'inbox' || frame.kind === 'phone')

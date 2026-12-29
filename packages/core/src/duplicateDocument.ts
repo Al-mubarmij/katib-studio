@@ -8,7 +8,7 @@ import { answerMovedTo, type HeldBeat, type KeptPromise, type MaterialPassageLin
 import { deliverablesOf } from './documentDeliverables'
 import { usualOnCopy } from './lastDay'
 import { standingFor } from './lineUp'
-import { remapDeliverables, remapLineage, remapPackaging } from './newIds'
+import { ignoredOnCopy, remapDeliverables, remapLineage, remapPackaging } from './newIds'
 import { packagingOf } from './packaging'
 
 const newId = () => crypto.randomUUID()
@@ -239,5 +239,7 @@ export function duplicateDocument(doc: StudioDocument, opts: DuplicateDocumentOp
     const usual = usualOnCopy(doc, copy, (id) => idMap.get(id) ?? id, mintOwnedId)
     if (usual.length > 0) copy.usual = usual
   }
+  // What the writer said of its words is true of the same words here.
+  if (doc.dismissedFindings?.length) copy.dismissedFindings = ignoredOnCopy(doc, copy)
   return copy
 }

@@ -25,6 +25,7 @@ import {
   ENGLISH_ONLY_NOTE,
   findingsReadout,
   IGNORED,
+  isIgnoredForGood,
   PROMISES,
   SCREEN_NOTES,
   screenNoteKindLabel,
@@ -199,12 +200,12 @@ function FindingAnswers({
           type="button"
           className="ed-control ed-findings-ignore-btn"
           aria-label="Ignore this finding"
-          {...edits.press(() => onIgnore(finding, 'instance'))}
+          {...edits.press(() => onIgnore(finding, isIgnoredForGood(finding) ? 'class' : 'instance'))}
         >
           Ignore
         </button>
       ) : null}
-      {onIgnore && finding.at ? (
+      {onIgnore && finding.at && !isIgnoredForGood(finding) ? (
         <button
           type="button"
           className="ed-control ed-findings-ignore-btn"

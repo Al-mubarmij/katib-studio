@@ -145,7 +145,7 @@ export const SENT_HELP: HelpPage = {
   title: 'A campaign’s emails, messages and ads',
   summary: 'The message by phone and its count, an email in its inbox, an ad’s preview and the words on its picture, and the room a string has.',
   section: 'The pipeline',
-  keywords: ['campaign', 'sms', 'phone message', 'characters', 'email', 'newsletter', 'inbox', 'subject', 'name', 'merge field', 'missing', 'from', 'sequence', 'ad', 'picture', 'version', 'compare', 'string', 'room', 'limit', 'button'],
+  keywords: ['campaign', 'sms', 'phone message', 'characters', 'email', 'newsletter', 'inbox', 'subject', 'name', 'merge field', 'missing', 'from', 'sequence', 'ad', 'picture', 'version', 'compare', 'string', 'room', 'limit', 'button', 'landing page', 'seo', 'search', 'google', 'meta description', 'title', 'link', 'share', 'og', 'alt text'],
   blocks: [
     {
       kind: 'facts',
@@ -183,6 +183,11 @@ export const SENT_HELP: HelpPage = {
           term: 'On the picture',
           note: 'The part of a Meta ad for the words that go on its picture. Preview draws them there, and the Inspector counts them.',
           phone: { note: 'The part of a Meta ad for the words that go on its picture. Preview draws them there, and Properties counts them.' },
+        },
+        {
+          term: 'A page in a search',
+          note: 'On a landing page, a web page or a sales page, Insert > Part of the page has the title and the description for a search, those of a link that is shared, and Alt text for a picture. View > Preview draws the result and the link. A search may show a title of its own instead of yours. Where a link has no words of its own, it has the search’s.',
+          phone: { note: 'On a landing page, a web page or a sales page, tap Insert, then Part of the page, for the title and the description for a search, those of a link that is shared, and Alt text for a picture. More, then Preview, draws the result and the link. A search may show a title of its own instead of yours. Where a link has no words of its own, it has the search’s.' },
         },
         {
           term: 'Compare with another page',

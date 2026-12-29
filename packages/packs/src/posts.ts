@@ -21,11 +21,12 @@
  */
 import type { CheckId, Format, LengthCap, PublishItem, SectionSlot, StructurePart } from '@katib/core'
 import { AD_FRAMES } from './adFrames'
+import { LINK_FRAME, ON_A_PAGE } from './onAPage'
 import { ADS_HELP, CALENDAR_HELP, SENT_HELP } from './campaignHelp'
 import { CAMPAIGN_PUBLISH_RECIPE_VOCAB_AR } from './campaignRecipeArabic'
 import { ON_EVERY_FORMAT, THREAD_FORMAT, X_POST_CAP } from './formats'
 import { SENT } from './goesOut'
-export { X_POST_CAP }
+export { ON_A_PAGE, X_POST_CAP }
 import type { PostFrame, PreviewFrame } from './previewFrames'
 import type { ProjectDocumentsNode } from './projectTypes'
 
@@ -122,7 +123,7 @@ const SNAPCHAT_STORY = frame('snapchat-story', 'Snapchat story', { words: [], fi
 const PHONE_FRAME: PreviewFrame = { id: 'preview.phone-message', kind: 'phone', label: 'Phone' }
 
 /** Every frame of the Campaign's: its ads' (ADR 0233) and its posts'. */
-export const CAMPAIGN_FRAMES: readonly PreviewFrame[] = [...AD_FRAMES, INSTAGRAM_FEED, INSTAGRAM_REEL, INSTAGRAM_STORY, X_POST, X_THREAD_FRAME, TIKTOK_FEED, SPOTLIGHT, SNAPCHAT_STORY, PHONE_FRAME]
+export const CAMPAIGN_FRAMES: readonly PreviewFrame[] = [...AD_FRAMES, LINK_FRAME, INSTAGRAM_FEED, INSTAGRAM_REEL, INSTAGRAM_STORY, X_POST, X_THREAD_FRAME, TIKTOK_FEED, SPOTLIGHT, SNAPCHAT_STORY, PHONE_FRAME]
 
 /** One that is said aloud can be read from the glass. */
 const drawnIn = ({ id, post }: PreviewFrame) => ({ previewLenses: [id, ...(post?.film ? ['preview.teleprompter'] : []), 'preview.outline'] })

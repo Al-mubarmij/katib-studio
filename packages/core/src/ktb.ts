@@ -1182,6 +1182,7 @@ function parseDismissedFindings(value: unknown, path: string): FindingDismissal[
     dismissal.sectionId = requiredString(record.sectionId, `${recordPath}.sectionId`)
     dismissal.before = typeof record.before === 'string' ? record.before : invalidArchiveField(`${recordPath}.before`)
     dismissal.after = typeof record.after === 'string' ? record.after : invalidArchiveField(`${recordPath}.after`)
+    if (typeof record.fact === 'string') dismissal.fact = record.fact
     return dismissal
   })
 }

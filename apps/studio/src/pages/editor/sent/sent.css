@@ -44,6 +44,10 @@
   text-align: start;
   cursor: pointer;
 }
+/* A line that is cut keeps the dots under its Arabic letters. */
+.sent-row[dir='rtl'] {
+  line-height: 1.7;
+}
 .sent-row:focus-visible,
 .sent-phone:focus-visible {
   outline-offset: -2px;
@@ -131,4 +135,48 @@
   text-decoration-color: var(--w-status-warn);
   text-decoration-thickness: 1px;
   text-underline-offset: 0.3em;
+}
+
+/* A page in a search, and a link to it. */
+.link-site,
+.link-none {
+  display: block;
+}
+.link-title,
+.link-under {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.link-title {
+  margin-block: var(--w-space-1);
+  color: var(--w-accent-nile);
+  font-size: var(--w-text-body);
+}
+.link-title--phone,
+.link-title--card {
+  -webkit-line-clamp: 2;
+}
+.link-title--card {
+  color: var(--w-ink-primary);
+  font-weight: var(--w-weight-semibold);
+}
+.link-under {
+  -webkit-line-clamp: 3;
+  color: var(--w-ink-secondary);
+}
+.link-under--whole {
+  -webkit-line-clamp: none;
+}
+.link-under--card {
+  -webkit-line-clamp: 2;
+}
+/* The shape a shared link's picture is asked for in, 1.91 to 1. */
+.link-picture {
+  display: block;
+  aspect-ratio: 1.91;
+  margin: calc(-1 * var(--w-space-3)) calc(-1 * var(--w-space-3)) var(--w-space-3);
+  background-color: var(--w-surface-sunken);
 }

@@ -381,3 +381,16 @@ Google's two pages were read first-hand and state no limit on either length, and
 WhatsApp's and LinkedIn's pages were read for the shared link; WhatsApp alone publishes a
 number of lines. The wording and the links are in
 [web-page-first-screen-and-ways-in.md](web-page-first-screen-and-ways-in.md) §1 and §2.
+
+## Addendum, 2026-12-30: the words of a page that stand outside it
+
+**Provenance:** claude-opus-5-6 · subagent (C9-14, ADR 0259 point 11) · 2026-12-30, each page read that day.
+
+- **Google Search Central, Influencing title links** (developers.google.com/search/docs/appearance/title-link): there is no limit on how long a `<title>` may be; the title link is cut in the results where needed, typically to fit the width of the device. Google may show a title it made from elsewhere on the page.
+- **Google Search Central, Control your snippets** (developers.google.com/search/docs/appearance/snippet): the same of a meta description: no limit, cut where needed, typically to the device's width. A snippet is made mainly from the page's own words, and from the description where that says it better.
+- **The Open Graph protocol** (ogp.me): `og:title`, the title as it should appear in the graph; `og:description`, one or two sentences; `og:image`; `og:image:alt`, a description of what is in the picture, "not a caption". No lengths.
+- **Shopify Help, search engine listing preview**: a page's "Page title" and "Description", drawn as a result under "Search engine listing preview". Its form stops at 70 and 160 characters, a limit of that form and of no search.
+- **Yoast, social previews** (yoast.com/features/social-previews) and its editor's fields: SEO title, Meta description, Social title, Social description. Where a social field is empty the search one stands there.
+- **Arabic:** «الوصف التعريفي» is the meta description in Yoast's Arabic and on Arabic trade pages; an SEO title is named with the Latin letters (Yoast: «عنوان ت.م.ب (SEO)»); «النص البديل» is alt text everywhere. Yoast's «اللقب الاجتماعي» for a social title reads as a machine's work and is not used: Arabic pages speak of «عنوان المشاركة». The studio names an Arabic part in Arabic letters, so the SEO title is «العنوان في البحث»: plain words, and no source's.
+
+**What follows.** No part has a number to be held to, and a result and a card can be drawn all the same: the browser cuts the words where the line ends, as Google says it does. The computer's row is measured at 600 px, a trade convention that Google does not publish.

@@ -13,6 +13,26 @@ import { Row } from './PlaceRowView'
 import type { PlaceRow } from './placeRows'
 import './find.css'
 
+/** One act of a row: its word, what it is called to a screen reader, and what it does. */
+export interface PlaceAct {
+  word: string
+  label: string
+  run: () => void
+}
+/** The acts at the end of a row, one under another on a phone, where the line beside them keeps its width. */
+export function PlaceActs({ acts, phone }: { acts: readonly PlaceAct[]; phone: boolean }) {
+  const edits = useWrites()
+  return (
+    <span className={phone ? 'fp-row-acts fp-row-acts--phone' : 'fp-row-acts'}>
+      {acts.map(({ word, label, run }) => (
+        <button key={word} type="button" className="ed-control" aria-label={label} {...edits.press(run)}>
+          {word}
+        </button>
+      ))}
+    </span>
+  )
+}
+
 export interface NotChangedProps {
   rows: readonly PlaceRow[]
   phone: boolean
@@ -21,24 +41,19 @@ export interface NotChangedProps {
   put?: (row: PlaceRow) => string | null
   onTick?: (row: PlaceRow, on: boolean) => void
   onOpen: (row: PlaceRow) => void
-  /** Replace, for a row of its own: what it does, and what it is called to a screen reader. */
-  replace?: (row: PlaceRow) => { label: string; run: () => void } | null
+  /** What a row of its own can do. */
+  acts?: (row: PlaceRow) => readonly PlaceAct[]
 }
 
-export function NotChanged({ rows, phone, isTicked = () => false, put = () => null, onTick = () => undefined, onOpen, replace }: NotChangedProps) {
-  const edits = useWrites()
+export function NotChanged({ rows, phone, isTicked = () => false, put = () => null, onTick = () => undefined, onOpen, acts = () => [] }: NotChangedProps) {
   if (rows.length === 0) return null
   const each = (row: PlaceRow) => {
     const ticked = row.can && isTicked(row)
     return { row, ticked, put: ticked ? put(row) : null }
   }
-  const actOf = (row: PlaceRow, className?: string) => {
-    const act = replace?.(row)
-    return act ? (
-      <button type="button" className={className ?? 'ed-control'} aria-label={act.label} {...edits.press(act.run)}>
-        Replace
-      </button>
-    ) : undefined
+  const actsOf = (row: PlaceRow) => {
+    const its = acts(row)
+    return its.length > 0 ? <PlaceActs acts={its} phone={phone} /> : undefined
   }
   if (phone)
     return (
@@ -46,7 +61,7 @@ export function NotChanged({ rows, phone, isTicked = () => false, put = () => nu
         <PlainHeading>Not changed</PlainHeading>
         <PlainList label="Not changed">
           {rows.map((row) => (
-            <PhonePlace key={row.place.id} {...each(row)} onTick={(on) => onTick(row, on)} onOpen={() => onOpen(row)} act={actOf(row, 'ed-control fp-phone-act')} />
+            <PhonePlace key={row.place.id} {...each(row)} onTick={(on) => onTick(row, on)} onOpen={() => onOpen(row)} act={actsOf(row)} />
           ))}
         </PlainList>
       </section>
@@ -60,7 +75,7 @@ export function NotChanged({ rows, phone, isTicked = () => false, put = () => nu
       <ul className="fp-list">
         {rows.map((row) => (
           <Row key={row.place.id} {...each(row)} onTick={onTick} onPress={onOpen}>
-            {actOf(row)}
+            {actsOf(row)}
           </Row>
         ))}
       </ul>

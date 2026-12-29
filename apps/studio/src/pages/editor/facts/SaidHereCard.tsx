@@ -13,6 +13,7 @@ import { factsOnPage, type FactPlace } from '@katib/core/factPlaces'
 import { factsOf, nameOfFact, unlinkFact, wordingOf } from '@katib/core/projectFacts'
 import { Bidi } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
+import { beforeItWent } from '@/shared/outWords'
 import { ListGroup, ListRow } from '@/shared/phone/rows'
 import { useWrites } from '@/shared/projectLimit'
 import { useType, type TypeRowProps } from '../typeParts'
@@ -38,7 +39,8 @@ export function SaidHereCard({ document: page, section, push }: TypeRowProps & {
   const edits = useWrites()
   const facts = factsOf(activeProject)
   const here = new Map<string, FactPlace[]>()
-  for (const place of factsOnPage(useStill(page), facts)) {
+  const still = useStill(page)
+  for (const place of factsOnPage(still, facts, beforeItWent(still, activeProject))) {
     // The facts of a moment ago: one that changed since is read again with the page.
     if (place.text.sectionId === section.id && facts.includes(place.fact)) here.set(place.fact.id, [...(here.get(place.fact.id) ?? []), place])
   }
@@ -46,7 +48,7 @@ export function SaidHereCard({ document: page, section, push }: TypeRowProps & {
   const rows = [...here.values()].map((places) => {
     const { fact, language } = places[0]!
     const name = nameOfFact(fact)
-    const old = places.find((place) => place.old)
+    const old = places.find((place) => place.old && !place.ignored)
     const said = wordingOf(fact, language)
     return {
       fact,
@@ -55,7 +57,7 @@ export function SaidHereCard({ document: page, section, push }: TypeRowProps & {
       // What it says is its name where it has no other.
       lines: [...(said && said !== name ? [said] : []), ...(fact.condition ? [`Only if ${fact.condition.trim().split('\n').join(' · ')}`] : [])],
       // What is to change here is said before anything else: a ruling against it, and words it had before.
-      old: [fact.state === 'overruled' && stateOf(fact), old && 'Said as it was'].filter(Boolean).join(' · '),
+      old: [fact.state === 'overruled' && places.some((place) => !place.ignored) && stateOf(fact), old && 'Said as it was'].filter(Boolean).join(' · '),
     }
   })
   if (push)

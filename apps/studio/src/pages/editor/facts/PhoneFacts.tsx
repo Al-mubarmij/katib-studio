@@ -32,8 +32,8 @@ import { answerFact, deleteFact, writeFact } from './factActs'
 import { useFactFields, type FactState } from './FactFacts'
 import { FactLine } from './FactLine'
 import { useHeldText } from './heldText'
-import { NotChanged } from '../find/NotChanged'
-import { HANDED_OVER, leftOf, nowCalled, partsOf, replaceOne, stateOf, STATES, stillCalled, useFacts, useHolders, type FactRow, type Facts } from './useFacts'
+import { NotChanged, PlaceActs } from '../find/NotChanged'
+import { actsAt, actsPassed, HANDED_OVER, leftOf, nowCalled, partsOf, stateOf, STATES, stillCalled, useFacts, useHolders, type FactRow, type Facts } from './useFacts'
 import { waitForProof } from './waitingProof'
 import './facts.css'
 
@@ -146,7 +146,7 @@ function FactScreen({ fact, facts }: { fact: Fact; facts: Facts }) {
           {all.length > 1 ? <ListRow title="Replace all" tone="act" writes onPress={() => facts.replace(all.map(({ place }) => place))} /> : null}
         </Places>
       ) : null}
-      <NotChanged rows={passed.map((row) => row.passed)} phone onOpen={({ place }) => goToPlace(acts, place, facts.pageOf(place.pageId))} replace={replaceOne(passed, facts)} />
+      <NotChanged rows={passed.map((row) => row.passed)} phone onOpen={({ place }) => goToPlace(acts, place, facts.pageOf(place.pageId))} acts={actsPassed(passed, facts)} />
       {holders.length > 0 ? (
         <ListGroup heading={HANDED_OVER}>
           {holders.map(({ who, facts: said }) => (
@@ -259,7 +259,6 @@ function FactScreen({ fact, facts }: { fact: Fact; facts: Facts }) {
 
 function Places({ title, rows, facts, children }: { title: string; rows: readonly FactRow[]; facts: Facts; children?: React.ReactNode }) {
   const acts = useType()!.acts
-  const edits = useWrites()
   return (
     <section aria-label={title}>
       <PlainHeading>
@@ -269,9 +268,9 @@ function Places({ title, rows, facts, children }: { title: string; rows: readonl
       </PlainHeading>
       <PlainList label={title}>
         {rows.map((row) => {
-          const { place, name, under, made, can } = row
+          const { place, name, under, made } = row
           const go = () => goToPlace(acts, place, facts.pageOf(place.pageId))
-          const right = place.old && place.link !== undefined
+          const its = actsAt(row, facts)
           return (
             <ListRow
               key={place.id}
@@ -292,14 +291,8 @@ function Places({ title, rows, facts, children }: { title: string; rows: readonl
                 )
               }
               onPress={go}
-              chevron={!can && !right}
-              trailing={
-                can || right ? (
-                  <button type="button" className="ed-control fp-phone-act" aria-label={`${can ? 'Replace' : 'Still right'}: ${name}, ${place.line}`} {...edits.press(() => (can ? facts.replace([place]) : facts.right(place)))}>
-                    {can ? 'Replace' : 'Still right'}
-                  </button>
-                ) : undefined
-              }
+              chevron={its.length === 0}
+              trailing={its.length > 0 ? <PlaceActs acts={its} phone /> : undefined}
             />
           )
         })}

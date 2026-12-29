@@ -42,6 +42,7 @@
     "./goneOut": "./src/goneOut.ts",
     "./untilsOut": "./src/untilsOut.ts",
     "./projectPlaces": "./src/projectPlaces.ts",
+    "./ignoredPlaces": "./src/ignoredPlaces.ts",
     "./projectFacts": "./src/projectFacts.ts",
     "./factPlaces": "./src/factPlaces.ts",
     "./factsPage": "./src/factsPage.ts",

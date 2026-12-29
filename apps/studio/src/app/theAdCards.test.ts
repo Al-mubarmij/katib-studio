@@ -5,9 +5,9 @@ import {
   previewFrameFor,
   type PreviewFrame,
 } from '@katib/packs'
-import { CAMPAIGN_FRAMES, POST_FORMAT_IDS } from '@katib/packs/posts'
+import { CAMPAIGN_FRAMES, ON_A_PAGE, POST_FORMAT_IDS } from '@katib/packs/posts'
 
-const AD_FRAMES = CAMPAIGN_FRAMES.filter(({ kind }) => kind !== 'post' && kind !== 'phone')
+const AD_FRAMES = CAMPAIGN_FRAMES.filter(({ kind }) => kind !== 'post' && kind !== 'phone' && kind !== 'link')
 
 /**
  * THE TWO AD FRAMES, AS DATA (ADR 0233).
@@ -48,7 +48,12 @@ describe('the ad Formats declare their frame, and only they and the posts do (AD
       // An email's inbox and a message's phone (ADR 0259 point 11) are drawn by what the Format is sent as.
       if (format.sentAs) expect(frame?.kind, format.id).toBe(format.sentAs === 'email' ? 'inbox' : 'phone')
       else if (POST_FORMAT_IDS.includes(format.id)) expect(frame?.kind ?? 'post', format.id).toBe('post')
-      else expect(frame, `${format.id} reached a card`).toBeNull()
+      // A page of a site is seen in a search and as a shared link (ADR 0259 point 11), wherever it has those parts.
+      else if (format.structureTemplate.some(({ role }) => role === 'seo-title')) {
+        expect(frame?.kind, format.id).toBe('link')
+        const roles = format.structureTemplate.map(({ role }) => role)
+        for (const { role } of ON_A_PAGE) expect(roles, format.id).toContain(role)
+      } else expect(frame, `${format.id} reached a card`).toBeNull()
     }
     // And nothing at all for a document with no Format open.
     expect(previewFrameFor(null)).toBeNull()

@@ -37,8 +37,8 @@ import { type Format } from '@katib/core'
 import { arrivedTypes } from './lateTypes'
 
 /** Which chrome a frame draws: a result on a search page, an ad in a feed, a post in one, an email in the
- *  inbox before it is opened, or a message on a phone. */
-export type PreviewFrameKind = 'search-result-card' | 'feed-card' | 'post' | 'inbox' | 'phone'
+ *  inbox before it is opened, a message on a phone, or a page of a site where somebody is about to open it. */
+export type PreviewFrameKind = 'search-result-card' | 'feed-card' | 'post' | 'inbox' | 'phone' | 'link'
 
 /** One destination's frame — the lines it draws, and where those lines come from. */
 export interface PreviewFrame {
@@ -58,8 +58,15 @@ export interface PreviewFrame {
   /** The parts an inbox shows before the email is opened, by their roles: the subject, and the words after
    *  it. An inbox's frame only. */
   inbox?: { subject: string; after: string }
+  /** The parts a search shows of a page, and a link to it that is shared, by their roles. A page's frame only. */
+  link?: { search: LinkParts; shared: LinkParts }
   /** How a post is drawn. A post's frame only. */
   post?: PostFrame
+}
+
+export interface LinkParts {
+  title: string
+  description: string
 }
 
 /** Which parts of a post a feed draws, by their roles, and where. */

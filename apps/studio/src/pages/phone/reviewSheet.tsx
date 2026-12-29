@@ -76,6 +76,7 @@ import {
   ENGLISH_ONLY_NOTE,
   findingsReadout,
   IGNORED,
+  isIgnoredForGood,
   PROMISES,
   roundFinding,
   SCREEN_NOTES,
@@ -451,7 +452,7 @@ function FormsPage({ text, props, words, pop, onKept }: { text: string; props: P
         {finding ? (
           <>
             <ListRow title="Change all" label={`Change all to “${kept}”`} tone="act" disabled={places.length === 0} writes onPress={() => setWhy(props.onChangeWords((doc) => writeAsForm(doc, places, kept)))} />
-            <ListRow title="Ignore" label="Ignore this finding" tone="act" writes onPress={() => setWhy(props.onIgnoreFinding(finding, 'instance'))} />
+            <ListRow title="Ignore" label="Ignore this finding" tone="act" writes onPress={() => setWhy(props.onIgnoreFinding(finding, isIgnoredForGood(finding) ? 'class' : 'instance'))} />
           </>
         ) : (
           <ListRow
@@ -730,7 +731,7 @@ function FindingBar({ finding, document, onFixFinding, onChangeWords, onIgnoreFi
   const changeTo = (places: readonly FormPlace[], kept: string) => answered(onChangeWords((doc) => writeAsForm(doc, places, kept)))
   const more: MenuBarItem[] = [
     ...(change ? [edits.row({ kind: 'action' as const, id: 'change-all', label: 'Change all', run: () => changeTo(change.places, change.kept) })] : []),
-    ...(finding.at ? [edits.row({ kind: 'action' as const, id: 'ignore-all', label: 'Ignore all', run: () => answered(onIgnoreFinding(finding, 'class')) })] : []),
+    ...(finding.at && !isIgnoredForGood(finding) ? [edits.row({ kind: 'action' as const, id: 'ignore-all', label: 'Ignore all', run: () => answered(onIgnoreFinding(finding, 'class')) })] : []),
     ...(finding.unknownWord
       ? [edits.row({ kind: 'action' as const, id: 'add-to-terms', label: ADD_TO_TERMS_LABEL, run: () => onAddOwnWord(finding.unknownWord!) })]
       : []),
@@ -780,7 +781,7 @@ function FindingBar({ finding, document, onFixFinding, onChangeWords, onIgnoreFi
           </button>
         ))}
         {ownAnswers ? null : (
-          <button type="button" className="phone-finding-bar__act" aria-label="Ignore this finding" {...edits.press(() => answered(onIgnoreFinding(finding, 'instance')))}>
+          <button type="button" className="phone-finding-bar__act" aria-label="Ignore this finding" {...edits.press(() => answered(onIgnoreFinding(finding, isIgnoredForGood(finding) ? 'class' : 'instance')))}>
             Ignore
           </button>
         )}

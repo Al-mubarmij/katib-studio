@@ -13,7 +13,10 @@
  * Arabic is never asked of an English page. A line with no letters is asked of both. A name in the other
  * script does not make a page of two languages: a quarter of its letters does.
  *
- * A FACT WITH A CONDITION. A page that says the fact owes the condition too, there, whatever kind it is.
+ * A FACT WITH A CONDITION. A page that says the fact owes the condition too, there and in the language it is said
+ * in there, whatever kind it is: one line of English under an Arabic post that says the price in Arabic owes no
+ * English. A page that need not say it, as what is read by somebody who has ordered, has it Ignored, for as long
+ * as the page stands.
  *
  * Pure. Fetched with the checks and with the Brief (ADR 0129).
  */
@@ -22,7 +25,8 @@ import { isolateAuto } from './bidiIsolate'
 import { briefTerms, saysTerm, type CheckFinding } from './checks'
 import type { StudioDocument } from './document'
 import type { FactPlace } from './factPlaces'
-import { languageOfWords, nameOfFact, type Fact, type FactLanguage } from './projectFacts'
+import { languageOfWords, nameOfFact, type FactLanguage } from './projectFacts'
+import type { TextKind } from './projectPlaces'
 import { arabicLetterCounts } from './searchNormalization'
 import type { Format, PieceKind } from './types'
 
@@ -107,25 +111,40 @@ export interface PieceSays {
 export const piecesOwing = (pages: readonly StudioDocument[], formatOf: (id: string) => Pick<Format, 'piece'> | null, line: string, kinds: readonly PieceKind[] | undefined, owed: Owed): PieceSays[] =>
   pages.flatMap((doc) => (linesOwedBy(doc, formatOf(doc.formatId), [line], kinds, owed).length > 0 ? [{ doc, says: saysLine(doc, line) }] : []))
 
+/** The page's own words, which readers have in the language they stand in. */
+const ITS_OWN: ReadonlySet<TextKind> = new Set<TextKind>(['words', 'heading'])
 /** The conditions of the facts a page says that the page does not say, each once, where the fact is. */
 export function conditionsMissing(doc: StudioDocument, places: readonly FactPlace[]): CheckFinding[] {
-  const languages = languagesOf(doc)
   const words = wordsOf(doc)
-  const asked = new Set<Fact>()
-  return places.flatMap(({ fact, text, start, end }) => {
-    const section = doc.sections.find(({ id }) => id === text.sectionId)
-    if (!fact.condition || fact.state === 'overruled' || !section || asked.has(fact)) return []
-    asked.add(fact)
-    return briefTerms(fact.condition)
-      .filter((line) => isAskedOf(line, languages) && !saysTerm(words, arabicTokenKey(line)))
-      .map((line): CheckFinding => ({
-        check: 'must-say',
-        label: 'Must say',
-        message: `The condition of “${isolateAuto(nameOfFact(fact))}” does not appear in this document.`,
-        sectionId: section.id,
-        sectionTitle: section.title,
-        snippet: line,
-        ...(text.kind === 'words' && { at: { start, end } }),
-      }))
+  const its = [...languagesOf(doc)]
+  /** The language somebody reads a place in: its line's, or the nearest there is to a line of figures. */
+  const readIn = ({ line, text }: FactPlace): readonly (FactLanguage | null)[] => {
+    const one = languageOfWords(line) ?? languageOfWords(text.text)
+    return one ? [one] : its
+  }
+  const asked = new Set<string>()
+  return places.flatMap((place) => {
+    const { fact, text, start, end } = place
+    const section = ITS_OWN.has(text.kind) && doc.sections.find(({ id }) => id === text.sectionId)
+    if (!fact.condition || fact.state === 'overruled' || !section || place.ignored) return []
+    return briefTerms(fact.condition).flatMap((line): CheckFinding[] => {
+      const language = languageOfWords(line)
+      const key = JSON.stringify([fact.id, line])
+      if (asked.has(key) || (language !== null && !readIn(place).includes(language))) return []
+      asked.add(key)
+      if (saysTerm(words, arabicTokenKey(line))) return []
+      return [
+        {
+          check: 'must-say',
+          label: 'Must say',
+          message: `The condition of “${isolateAuto(nameOfFact(fact))}” does not appear in this document.`,
+          sectionId: section.id,
+          sectionTitle: section.title,
+          snippet: line,
+          ignoredAs: line,
+          ...(text.kind === 'words' && { at: { start, end } }),
+        },
+      ]
+    })
   })
 }

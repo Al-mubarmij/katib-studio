@@ -31,6 +31,7 @@ _A pattern record (ADR 0237), written from `TEMPLATE.md` for two pages that say 
 
 ## Sizes, states and gestures
 
+- A post has a language and another as a page does. The two stand on the Calendar each on its own day.
 - Which part is which: one the writer has said, or made from the other; else the first of a role and the first of that role, the second and the second. With five on one page and three on the other the first three stand level, and the last two leave their places.
 - A part that stands elsewhere on the other page leaves a place too, with its name, and a press goes to it.
 - The two scroll as one.

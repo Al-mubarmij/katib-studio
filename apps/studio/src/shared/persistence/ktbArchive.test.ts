@@ -297,6 +297,18 @@ describe('exportLibraryToKtb (bundle assembly)', () => {
 })
 
 describe('remapImportedDocument (fresh-id remap — the non-destructive core)', () => {
+  it('keeps what the writer ignored, about the copy’s own sections, and which fact it was of', () => {
+    const doc = makeDoc({ id: 'a', dismissedFindings: [
+      { grain: 'instance', check: 'fact', text: 'two', fact: 'price', sectionId: 's1', before: 'one ', after: ' three' },
+      { grain: 'class', check: 'filler', text: 'five' },
+    ] })
+    const { document } = remapImportedDocument(doc, [], sequentialIds())
+    expect(document.dismissedFindings).toEqual([
+      { grain: 'instance', check: 'fact', text: 'two', fact: 'price', sectionId: document.sections[0]!.id, before: 'one ', after: ' three' },
+      { grain: 'class', check: 'filler', text: 'five' },
+    ])
+  })
+
   it('mints a brand-new document id and brand-new section ids, reusing none', () => {
     const doc = makeDoc({ id: 'a' })
     const { document } = remapImportedDocument(doc, [], sequentialIds())

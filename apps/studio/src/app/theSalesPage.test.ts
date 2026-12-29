@@ -9,6 +9,7 @@ import {
   listFormats,
 } from '@katib/packs'
 import { MESSAGE_FORMAT, SALES_PAGE_FORMAT } from '@katib/packs/campaign'
+import { ON_A_PAGE } from '@katib/packs/posts'
 
 /**
  * THE LONG SALES PAGE (roadmap row C7, ADR 0216) — the campaign's stage-sequenced
@@ -70,6 +71,8 @@ describe('the parts are the trade’s, and the order is a starting arrangement',
       'urgency',
       'cta',
       'ps',
+      // What stands outside the page: in a search, on a shared link, and for who cannot see its pictures.
+      ...ON_A_PAGE.map(({ role }) => role),
     ])
   })
 
@@ -185,7 +188,7 @@ describe('the read-length meter, and every video instrument that stays away', ()
   })
 
   it('reads as the page a reader scrolls, and leaves as the deck the trade hands over', () => {
-    expect(SALES_PAGE_FORMAT.previewLenses).toEqual(['preview.outline'])
+    expect(SALES_PAGE_FORMAT.previewLenses).toEqual(['preview.link', 'preview.outline'])
     expect(SALES_PAGE_FORMAT.shipPresets).toEqual(['export.docx', 'export.pdf'])
   })
 

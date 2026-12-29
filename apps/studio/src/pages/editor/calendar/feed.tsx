@@ -11,6 +11,8 @@ import { placeAt } from './postPictures'
 
 const FEED = 'feed'
 const FeedPane = lazy(() => import('./FeedPane').then((m) => ({ default: m.FeedPane })))
+const LINK = 'link'
+const LinkPane = lazy(() => import('../sent/LinkPane').then((m) => ({ default: m.LinkPane })))
 const PROFILE = 'profile'
 const ProfilePane = lazy(() => import('./ProfilePane').then((m) => ({ default: m.ProfilePane })))
 const BioRows = lazy(() => import('./BioFacts').then((m) => ({ default: m.BioRows })))
@@ -26,10 +28,12 @@ const CopyPostRow = lazy(() => import('./PostCounts').then((m) => ({ default: m.
 
 type Pane = NonNullable<TypeParts['pane']>
 type OfAFormat = Parameters<Pane['has']>[1]
-/** What a page is drawn as beside itself: a post in its feed, the bios on their accounts. */
+/** What a page is drawn as beside itself: a post in its feed, a page of the site in a search and as a link, the
+ *  bios on their accounts. */
 const drawnAs = (format: OfAFormat): { id: string; label: string } | null => {
   const frame = previewFrameFor(format)
   if (frame?.post) return { id: FEED, label: frame.label }
+  if (frame?.link) return { id: LINK, label: frame.label }
   return format?.structureTemplate.some(({ role }) => bioOf(role)) ? { id: PROFILE, label: format.label } : null
 }
 
@@ -40,7 +44,9 @@ export const pane: Pane = {
   },
   has: (id, format) => drawnAs(format)?.id === id,
   standing: (format) => drawnAs(format)?.id ?? null,
-  Pane: ({ shown, ...props }: ReadBesidePaneProps & { shown: string }) => (shown === PROFILE ? <ProfilePane {...props} /> : <FeedPane {...props} />),
+  // A page is written, and then looked at from outside.
+  waits: (format) => drawnAs(format)?.id === LINK,
+  Pane: ({ shown, ...props }: ReadBesidePaneProps & { shown: string }) => (shown === PROFILE ? <ProfilePane {...props} /> : shown === LINK ? <LinkPane {...props} /> : <FeedPane {...props} />),
 }
 
 export const CountsRow = (props: TypeRowProps) =>

@@ -7,6 +7,7 @@
  * A file of its own beside the Campaign's records, and fetched with them (ADR 0129).
  */
 import type { Format } from '@katib/core'
+import { ON_A_PAGE_IN_ARABIC } from './onAPage'
 
 /** Its job, the heading it starts with, and the job's word where the heading is narrower than the
  *  job. */
@@ -91,6 +92,7 @@ const PARTS: Readonly<Record<string, ArabicParts>> = {
     ],
     offers: [
       ['problem', 'المشكلة'],
+      ...ON_A_PAGE_IN_ARABIC,
     ],
   },
   /** The names Arabic sites give the same sections. */
@@ -103,6 +105,7 @@ const PARTS: Readonly<Record<string, ArabicParts>> = {
     offers: [
       ['pricing', 'الباقات'],
       ['faq', 'الأسئلة الشائعة'],
+      ...ON_A_PAGE_IN_ARABIC,
     ],
   },
   /** The kinds as Arabic interface writers' own style guide names them, one string each. */
@@ -139,6 +142,7 @@ const PARTS: Readonly<Record<string, ArabicParts>> = {
       ['guarantee', 'الضمان'],
       ['urgency', 'الاستعجال'],
       ['ps', 'الملاحظة الختامية'],
+      ...ON_A_PAGE_IN_ARABIC,
     ],
   },
 }

@@ -4,7 +4,10 @@
  */
 import { describe, expect, it } from 'vitest'
 import type { StudioDocument } from '@katib/core'
+import { findFacts, shownAt } from '@katib/core/factPlaces'
+import { ignorePlace } from '@katib/core/ignoredPlaces'
 import { dayWordsIn } from '@katib/core/posts'
+import { newFact, sayFact } from '@katib/core/projectFacts'
 import { changesAt, finderFor, placesIn, putAt, searchedBrief, searchedCuts, searchedMaterials, searchedPage, withCapitals, type Place } from '@katib/core/projectPlaces'
 import { formatFor } from '@katib/packs'
 import { priceRecords } from '../../../../e2e/priceNight'
@@ -65,6 +68,17 @@ describe('what a change passes over (ADR 0259 point 8)', () => {
     expect(told(groupsOf(places, known(pages), { passing: true }))).toEqual([['Search ads', 'Other capitals', true], ['Email 2', 'Sent, Sunday, March 7', false]])
     expect(places.map((place) => isTicked(EVERY, place))).toEqual([false, true, true])
     expect(putAt(places[0]!, words, '109 riyals a month, all in', {})).toBe('109 Riyals a Month, All In')
+  })
+  it('words ignored as a fact’s have no tick, say so, and may still be ticked', () => {
+    const now = '2027-03-01T09:00:00.000Z'
+    const price = sayFact(newFact('89 riyals', 'en', { id: 'price', now, wordingId: 'w1' }), 'en', '109 riyals', { id: 'w2', now })
+    const email = pages[2]!
+    const place = findFacts(searchedPage(email), [price])[0]!
+    const after = [pages[0]!, ignorePlace(email, 'price', shownAt(place))]
+    const all = after.flatMap((one) => placesIn(searchedPage(one), words, formatFor(one.formatId)))
+    expect(told(groupsOf(all, known(after), { passing: true }))).toContainEqual(['Email 3', 'Ignored', true])
+    const at = all.find(({ pageId }) => pageId === 'three')!
+    expect([isTicked(EVERY, at), isTicked(withTick(EVERY, [at], true), at)]).toEqual([false, true])
   })
   it('stands in the order of the tree inside each reason, whatever order they were found in', () => {
     const sent = pages.map((one) => ({ ...one, episodeStage: 'sent' }))

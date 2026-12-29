@@ -20,8 +20,8 @@ import { useType } from '../typeParts'
 import { deleteFact, writeFact } from './factActs'
 import { FactLine } from './FactLine'
 import { useHeldText } from './heldText'
-import { NotChanged } from '../find/NotChanged'
-import { HANDED_OVER, leftOf, nowCalled, partsOf, replaceOne, stateOf, stillCalled, useFacts, useHolders, type FactRow, type Facts } from './useFacts'
+import { NotChanged, PlaceActs } from '../find/NotChanged'
+import { actsAt, actsPassed, HANDED_OVER, leftOf, nowCalled, partsOf, stateOf, stillCalled, useFacts, useHolders, type FactRow, type Facts } from './useFacts'
 import '../typeViews/typeViews.css'
 import './facts.css'
 
@@ -162,7 +162,7 @@ function FactPage({ fact, facts }: { fact: Fact; facts: Facts }) {
         rows={passed.map((row) => row.passed)}
         phone={false}
         onOpen={({ place }) => goToPlace(acts, place, facts.pageOf(place.pageId))}
-        replace={replaceOne(passed, facts)}
+        acts={actsPassed(passed, facts)}
       />
       {holders.length > 0 ? (
         <section aria-labelledby="fc-held">
@@ -241,7 +241,6 @@ function Places({ id, title, rows, facts, children }: { id: string; title: strin
 
 function Place({ row, facts }: { row: FactRow; facts: Facts }) {
   const acts = useType()!.acts
-  const edits = useWrites()
   const { place, name, under, made, can } = row
   const go = () => goToPlace(acts, place, facts.pageOf(place.pageId))
   const said = `${name}, ${place.line}`
@@ -260,21 +259,11 @@ function Place({ row, facts }: { row: FactRow; facts: Facts }) {
       </button>
       <span className="fc-place__acts">
         {made ? <span className="w-meta fc-old">{made}</span> : null}
-        {can ? (
-          <button type="button" className="ed-control" aria-label={`Replace: ${said}`} {...edits.press(() => facts.replace([place]))}>
-            Replace
+        <PlaceActs acts={actsAt(row, facts)} phone={false} />
+        {place.old && !can ? (
+          <button type="button" className="ed-control" aria-label={`Open: ${said}`} onClick={go}>
+            Open
           </button>
-        ) : place.old ? (
-          <>
-            {place.link ? (
-              <button type="button" className="ed-control" aria-label={`Still right: ${said}`} {...edits.press(() => facts.right(place))}>
-                Still right
-              </button>
-            ) : null}
-            <button type="button" className="ed-control" aria-label={`Open: ${said}`} onClick={go}>
-              Open
-            </button>
-          </>
         ) : null}
       </span>
     </li>

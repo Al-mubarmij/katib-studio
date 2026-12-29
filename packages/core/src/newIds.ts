@@ -3,7 +3,9 @@
  * project file read into the studio both do. Fetched with the code that reads a file, never at the start
  * (ADR 0129).
  */
+import type { StudioDocument } from './document'
 import type { Deliverables } from './documentDeliverables'
+import type { FindingDismissal } from './findingDismissals'
 import type { Lineage } from './lineage'
 import type { Packaging, PackagingOption } from './packaging'
 
@@ -160,4 +162,19 @@ export function remapDeliverables(
     )
   }
   return next
+}
+
+/** Pairs of ids at the same place of a page and of its copy. */
+function pairs(was: unknown, is: unknown, into: Map<string, string>): void {
+  if (typeof was !== 'object' || was === null || typeof is !== 'object' || is === null) return
+  if (Array.isArray(was) && Array.isArray(is)) return was.length === is.length ? was.forEach((one, at) => pairs(one, is[at], into)) : undefined
+  const [from, to] = [was as Record<string, unknown>, is as Record<string, unknown>]
+  if (typeof from.id === 'string' && typeof to.id === 'string') into.set(from.id, to.id)
+  for (const key of Object.keys(from)) if (key in to) pairs(from[key], to[key], into)
+}
+/** The judgements of a page on a copy of it, whose parts have ids of their own. */
+export function ignoredOnCopy(doc: StudioDocument, copy: StudioDocument): FindingDismissal[] {
+  const ids = new Map<string, string>()
+  for (const key of ['sections', 'packaging', 'deliverables', 'translations'] as const) pairs(doc[key], copy[key], ids)
+  return (doc.dismissedFindings ?? []).map((one) => (one.sectionId === undefined ? one : { ...one, sectionId: one.sectionId.replace(/[^.:]+/g, (id) => ids.get(id) ?? id) }))
 }

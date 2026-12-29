@@ -1,10 +1,10 @@
 /** What is said of a page that has gone out, and of words that have a last day, wherever either is (ADR 0259
  *  point 8): the page's stage, and a day in the project's own words. */
-import type { StudioDocument } from '@katib/core'
+import type { Project, StudioDocument } from '@katib/core'
 import { stageOf } from '@katib/core/episodes'
 import { goneOut } from '@katib/core/goneOut'
-import { dayOfEnds, hourOfEnds } from '@katib/core/lastDay'
-import { dayOf, hourOf, type DayWords } from '@katib/core/posts'
+import { dayOfEnds, hourOfEnds, minuteIn } from '@katib/core/lastDay'
+import { dayOf, hourOf, timeZoneOf, type DayWords } from '@katib/core/posts'
 import { formatFor } from '@katib/packs'
 
 /** Where the page stands by its Format's stages, or that it has gone out where it has none. */
@@ -23,6 +23,13 @@ export const endsWords = (ends: string, days: DayWords): string => {
 export function outWords(page: StudioDocument, days: DayWords): string {
   const [stage, day, hour] = [stageIn(page), dayOf(page), hourOf(page)]
   return [stage?.label, day && days.day(day), day && hour && days.hour(hour)].filter(Boolean).join(days.rtl ? '، ' : ', ')
+}
+/** Whether a moment was before the page went, where it has gone: a page says no fact first said after it went
+ *  where an older one has the same words (`factPlaces.ts`). */
+export function beforeItWent(page: StudioDocument, project: Pick<Project, 'metadata'> | null): ((moment: string) => boolean) | undefined {
+  const day = stageIn(page)?.out && dayOf(page)
+  const went = day && `${day}T${hourOf(page) ?? '23:59'}`
+  return went ? (moment) => minuteIn(timeZoneOf(project) ?? undefined, new Date(moment)) <= went : undefined
 }
 /** The same, or nothing for one that has not. */
 export const outFact = (page: StudioDocument, days: DayWords): string[] => (stageIn(page)?.out ? [outWords(page, days)] : [])

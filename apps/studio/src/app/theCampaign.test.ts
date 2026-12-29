@@ -17,6 +17,7 @@ import {
   type StudioDocument,
 } from '@katib/core'
 import { publishArchive } from '@katib/core/publishArchive'
+import { ON_A_PAGE } from '@katib/packs/posts'
 import {
   briefProfileFor,
   defaultPublishSelection,
@@ -417,11 +418,13 @@ describe('the campaign knows itself: every asset is cut from the Message', () =>
       'feature',
       'pricing',
       'faq',
+      // In a search, on a shared link, and for who cannot see its pictures (ADR 0259 point 11).
+      ...ON_A_PAGE.map(({ role }) => role),
     ])
     // NOT ONE CAP, and it is the finding rather than an oversight: nobody publishes a
     // maximum for a hero headline, and a number whose source cannot be named is not a cap
     // (ADR 0208's rule 1). The title-tag and meta-description figures that do circulate
-    // belong to the search result row, which is a destination profile nobody has built.
+    // are nobody's who publishes them, so those parts have none either.
     for (const slot of page!.structureTemplate) {
       expect(slot.cap, `web-page/${slot.role} invented a cap`).toBeUndefined()
     }

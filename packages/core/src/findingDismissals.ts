@@ -102,6 +102,8 @@ export interface FindingDismissal {
    */
   before?: string
   after?: string
+  /** The fact a place says as it was, on purpose (`ignoredPlaces.ts`): the judgement is about that fact alone. */
+  fact?: string
 }
 
 /** Line breaks and runs of spaces are one space: re-flowing prose changes no words. */
@@ -128,6 +130,7 @@ export function dismissalKey(dismissal: FindingDismissal): string {
     dismissal.before ?? '',
     text,
     dismissal.after ?? '',
+    ...(dismissal.fact === undefined ? [] : [dismissal.fact]),
   ].join(UNIT_SEPARATOR)
 }
 

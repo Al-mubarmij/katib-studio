@@ -14,6 +14,18 @@ elsewhere in the repo still reads true._
 These are **not** forgotten and **not** backlog. Each was refused by a named phase for a
 stated reason, and each names what closing it would take.
 
+### B29. Six things the tutorial campaign could not hold — ADR 0259, C9-14 (NEW, 2026-12-30)
+
+Each was met while the campaign of `reference/copywriting-studio/08-one-real-job.md` was written out
+as the tutorial, and each is a drawing before it is a build. **To close one:** draw it on its job.
+
+- **Words that turn false every week.** “This week” may have a last day; nothing says it again the week after. Job 47.
+- **The letters an ad platform counts.** «109 ريالات …» is 30 with its marks left out and 31 with them, and Google does not say which it counts. Job 19.
+- **Emails and phone messages on the Calendar.** ADR 0259's first question to the owner. Jobs 18 and 45.
+- **Five emails read in a row,** as one reader gets them. Job 18.
+- **A permission a line rests on:** a customer's yes to her words, until when, and which pages use them. Jobs 61 and 70.
+- **What changed around a yes.** Lina approved the page; the ad that leads to it changed. Jobs 35 and 41.
+
 ### B28. Three facts a cap should carry and does not yet — ADR 0208 (NEW, 2026-09-04)
 
 ADR 0208 gave the studio one cited cap shape and one counter. Three things it declares

@@ -7,7 +7,7 @@
  */
 import { lazy, Suspense } from 'react'
 import { otherLanguageOf, projectTypeIdOf } from '@katib/core'
-import { projectTypeFor, standsByHand } from '@katib/packs'
+import { documentsNodeOf, projectTypeFor } from '@katib/packs'
 import { useStudio } from '@/features/session/StudioProvider'
 import type { TypeParts, TypeRowProps } from '../typeParts'
 import { isTable, PANE } from './other'
@@ -17,10 +17,12 @@ const rows = () => import('./PairRows')
 const PageRow = lazy(() => rows().then((m) => ({ default: m.PageRow })))
 const PartRow = lazy(() => rows().then((m) => ({ default: m.PartRow })))
 
-/** A page somebody writes in and moves: not a row of the project's own, nor a page that is one of its kind. */
+/** A page somebody writes in, a post among them (ADR 0259 point 12): not a row of the project's own, nor what is
+ *  named by its day, a gig. Each post of the two has a day of its own. */
 function Page(props: TypeRowProps) {
   const { activeProject } = useStudio()
-  return activeProject && !props.format.ownPage && !props.format.drawnBy && standsByHand(projectTypeFor(projectTypeIdOf(activeProject)), props.format.id) ? (
+  const row = activeProject && documentsNodeOf(projectTypeFor(projectTypeIdOf(activeProject)), props.format.id)
+  return activeProject && !props.format.ownPage && !props.format.drawnBy && !row?.page && !row?.byDay ? (
     <Suspense fallback={null}>
       <PageRow {...props} />
     </Suspense>

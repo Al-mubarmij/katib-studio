@@ -63,7 +63,7 @@ function Inbox({ document, project, inbox, onPick }: SentProps & { inbox: NonNul
 
   const list = (label: string, row: (reader: (typeof readers)[number]) => React.ReactNode) => (
     <section aria-label={label}>
-      <h3 className="w-label sent-where">{label}</h3>
+      <p className="w-label sent-where">{label}</p>
       <ul className="sent-list">
         {readers.map((reader) => (
           <li key={reader.key} aria-label={reader.name}>

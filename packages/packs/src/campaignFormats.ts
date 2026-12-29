@@ -4,6 +4,7 @@
  * Formats a campaign also holds (newsletter, thread, article) are `formats.ts`'s, since a
  * video's job holds them too.
  */
+import { LINK_FRAME, ON_A_PAGE } from './onAPage'
 import { READING_PACE_SOURCE, type Format, type LengthCap } from '@katib/core'
 import { inArabic } from './campaignInArabic'
 import { ON_EVERY_FORMAT } from './formats'
@@ -812,30 +813,16 @@ export const LINE_SHEET_FORMAT: Format = inArabic({
  * cut from the Message (`MESSAGE_FORMAT.repurposeTargets` above), written on the same
  * prose canvas as every other document (ADR 0014), handed over in the same copy deck.
  *
- * WHAT MADE IT WAIT, AND WHAT THE PASS FOUND. ADR 0158 held this Format back until "its
- * search-result row and its fold are drawn", the same shape of condition it set for the ad
- * set ("its card is drawn"). The ad set's condition was re-decided on evidence when that
- * unit was built (ADR 0206 §"What this does not do"), and this one is too, on evidence of
- * its own: `research/landing-page-copy-conventions.md` (2026-09-05) found that Google
- * states it may show a title it generated from the page rather than the one the writer
- * wrote, and that there is no fixed length for a snippet. A drawn search-result row would
- * therefore show a title the destination may replace and a snippet it may not use, cut at
- * a width nobody publishes — three invented facts in one frame, which is what the shipped
- * packaging preview's own second rule forbids ("nothing false is drawn",
- * `PackagingPreview.tsx`). The fold is the same answer from the other side: the corpus
- * already grounds it (`the-fold-and-scroll-cues.md`) and no source publishes a length a
- * hero must fit inside. What the trade DOES state about the fold is structural — which
- * parts belong above it — and that is a fact about ORDER, which is what the slots below
- * are. The two drawn frames belong to the WEB PAGE type, where the studio's own feature
- * map already puts them and names them as seams that type has to build
- * (`reference/copywriting-studio/02-feature-map.md` §4, the "Web page" row).
+ * WHERE A VISITOR MEETS IT FIRST is a search or a link somebody shared, and the words for both are parts of
+ * the page, with what its pictures say (`onAPage.ts`, ADR 0259 point 11). ADR 0211 drew neither, since Google
+ * may show a title of its own and publishes no length. Both hold still: no part has a room, the browser cuts
+ * what is drawn where its line ends, and what is not written is a grey bar.
  *
  * WHY IT CARRIES NO CAP AT ALL, and this is the finding rather than a gap. An ad slot has
  * a published maximum because the destination owns the field. A landing page is a page the
  * writer controls end to end: no platform enforces a length on a headline, a subhead, body
  * copy or a button, and the pass found no first-party number for any of them. The two
- * fields a search engine does touch have no published length either — Google's own
- * position is that there is no fixed length for a snippet — so there is nothing to cite
+ * a search shows have no published length either, so there is nothing to cite
  * and therefore nothing to cap (`caps.ts`, rule 1). This is the Meta ad's finding again in
  * a different shape, and the honest declaration is the same one: no cap, no invented
  * number, and the writer told where the real answer lives.
@@ -932,6 +919,7 @@ export const LANDING_PAGE_FORMAT: Format = inArabic({
       seed: false,
       hint: 'The same action again at the end. It restates the offer rather than introducing a second one.',
     },
+    ...ON_A_PAGE,
   ],
   // The Message's own three lanes, for the Message's own reasons (ADR 0158) — and one of
   // them answers this Format's named pain directly. "The ad says one thing, the landing
@@ -942,7 +930,7 @@ export const LANDING_PAGE_FORMAT: Format = inArabic({
   // The Outline and not `preview.paginated`: a landing page is one continuous page a visitor
   // scrolls, not a thing cut into pages, so the lens that reads it as its own sections is
   // the one that tells the truth about it.
-  previewLenses: ['preview.outline'],
+  previewLenses: [LINK_FRAME.id, 'preview.outline'],
   shipPresets: ['export.docx', 'export.pdf'],
   deliverableSetIds: ['publish.campaign'],
   /**
@@ -1081,6 +1069,7 @@ export const WEB_PAGE_FORMAT: Format = inArabic({
       seed: false,
       hint: 'The questions a reader would otherwise leave to ask.',
     },
+    ...ON_A_PAGE,
   ],
   // The Message's own three lanes, for the Message's own three reasons (ADR 0158), and
   // this is the asset they were built for: a pillar declared in the Message is named on
@@ -1092,7 +1081,7 @@ export const WEB_PAGE_FORMAT: Format = inArabic({
   // skimmer reads it. Paginated is the plain read. Neither draws a rendered page: a
   // static frame that showed a designed page would be a finished visual, which is not
   // what this studio shows (CLAUDE.md's visuals rule).
-  previewLenses: ['preview.paginated', 'preview.outline'],
+  previewLenses: [LINK_FRAME.id, 'preview.paginated', 'preview.outline'],
   // The deck a copywriter hands over is a Word file, converging across three practitioner
   // sources (`research/copywriting-deliverables-and-tools.md` §1); PDF is the approval
   // copy, and plain text is what a developer pastes from. Plain text and Markdown also
@@ -1105,8 +1094,8 @@ export const WEB_PAGE_FORMAT: Format = inArabic({
   deliverableSetIds: ['publish.campaign'],
   // No `packagingProfileIds`, for the Newsletter's and the Article's reason (ADR 0169):
   // a YouTube-shaped Packaging record beside a web page would be the wrong fact in a
-  // second home (ADR 0013). The page's own packaging is the search result row and the
-  // share card, and that is a destination profile nobody has built yet.
+  // second home (ADR 0013). The page's own packaging is its search result and its shared link,
+  // and the words of both are parts of it (`onAPage.ts`).
   /**
    * The Newsletter's list MINUS Coverage (ADR 0191), and the subtraction is the Message's
    * own reason applied to a page (`MESSAGE_FORMAT` above).
@@ -1531,6 +1520,7 @@ export const SALES_PAGE_FORMAT: Format = inArabic({
       seed: false,
       hint: 'The last thing read first. It restates the offer or the deadline, never a new one.',
     },
+    ...ON_A_PAGE,
   ],
   /**
    * The Message's own three lanes, for the Message's own reasons (ADR 0158), plus this
@@ -1546,7 +1536,7 @@ export const SALES_PAGE_FORMAT: Format = inArabic({
   // The Outline alone, the landing page's reason (ADR 0211): a sales page is one continuous page
   // a reader scrolls, not a thing cut into pages, so the lens that reads it as its own
   // blocks is the one that tells the truth about it. Neither lens draws a designed page.
-  previewLenses: ['preview.outline'],
+  previewLenses: [LINK_FRAME.id, 'preview.outline'],
   // The deck a copywriter hands over is a Word file across three practitioner sources
   // (`research/copywriting-deliverables-and-tools.md` §1); PDF is the approval copy. Plain
   // text and Markdown arrive as universals (`exportMenuEntries`).

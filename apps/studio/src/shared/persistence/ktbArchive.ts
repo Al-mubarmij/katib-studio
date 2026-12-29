@@ -41,6 +41,7 @@ import {
   projectIdOf,
   reconcileProjectDocumentOrder,
   remapLineage,
+  ignoredOnCopy,
   remapDeliverables,
   remapPackaging,
   serializeKtb,
@@ -691,7 +692,7 @@ export interface RemappedDocument {
 }
 
 /** An old id's new one, the same each time it is met. */
-const freshIds = (newId: () => string, given: Map<string, string>) => (oldId: string): string => {
+const freshIds = (newId: () => string, given = new Map<string, string>()) => (oldId: string): string => {
   const fresh = given.get(oldId) ?? newId()
   given.set(oldId, fresh)
   return fresh
@@ -716,14 +717,7 @@ export function remapImportedDocument(
   materialIds: Map<string, string> = new Map(),
 ): RemappedDocument {
   const newDocId = newId()
-  const sectionIdMap = new Map<string, string>()
-  const mapSectionId = (oldId: string): string => {
-    const existing = sectionIdMap.get(oldId)
-    if (existing) return existing
-    const fresh = newId()
-    sectionIdMap.set(oldId, fresh)
-    return fresh
-  }
+  const mapSectionId = freshIds(newId)
   // The document's shelf, re-pointed at the project this import just created. A
   // project the file never named (or the default) leaves NO key behind, so the
   // document reads as unfiled and lands in the default project — never orphaned.
@@ -731,113 +725,37 @@ export function remapImportedDocument(
   // The Material↔Section links ride the SAME two maps, for the same reason the section map is
   // shared with the version snapshots: a link must still point at the section it was
   // made against, and it must be the same link in the document and in its history.
-  const linkIdMap = new Map<string, string>()
-  const mapLinkId = (oldId: string): string => {
-    const existing = linkIdMap.get(oldId)
-    if (existing) return existing
-    const fresh = newId()
-    linkIdMap.set(oldId, fresh)
-    return fresh
-  }
+  const mapLinkId = freshIds(newId)
   const mapMaterialId = freshIds(newId, materialIds)
-  const promiseIdMap = new Map<string, string>()
-  const mapPromiseId = (oldId: string): string => {
-    const existing = promiseIdMap.get(oldId)
-    if (existing) return existing
-    const fresh = newId()
-    promiseIdMap.set(oldId, fresh)
-    return fresh
-  }
-  const heldBeatIdMap = new Map<string, string>()
-  const mapHeldBeatId = (oldId: string): string => {
-    const existing = heldBeatIdMap.get(oldId)
-    if (existing) return existing
-    const fresh = newId()
-    heldBeatIdMap.set(oldId, fresh)
-    return fresh
-  }
-  const commentIdMap = new Map<string, string>()
-  const mapCommentId = (oldId: string): string => {
-    const existing = commentIdMap.get(oldId)
-    if (existing) return existing
-    const fresh = newId(); commentIdMap.set(oldId, fresh); return fresh
-  }
-  const rangeAnchorIdMap = new Map<string, string>()
-  const mapRangeAnchorId = (oldId: string): string => {
-    const existing = rangeAnchorIdMap.get(oldId)
-    if (existing) return existing
-    const fresh = newId(); rangeAnchorIdMap.set(oldId, fresh); return fresh
-  }
-  const passageLinkIdMap = new Map<string, string>()
-  const mapPassageLinkId = (oldId: string): string => {
-    const existing = passageLinkIdMap.get(oldId)
-    if (existing) return existing
-    const fresh = newId(); passageLinkIdMap.set(oldId, fresh); return fresh
-  }
-  const passageMaterialAnchorIdMap = new Map<string, string>()
-  const mapPassageMaterialAnchorId = (oldId: string): string => {
-    const existing = passageMaterialAnchorIdMap.get(oldId)
-    if (existing) return existing
-    const fresh = newId(); passageMaterialAnchorIdMap.set(oldId, fresh); return fresh
-  }
-  const passageManuscriptAnchorIdMap = new Map<string, string>()
-  const mapPassageManuscriptAnchorId = (oldId: string): string => {
-    const existing = passageManuscriptAnchorIdMap.get(oldId)
-    if (existing) return existing
-    const fresh = newId(); passageManuscriptAnchorIdMap.set(oldId, fresh); return fresh
-  }
+  const mapPromiseId = freshIds(newId)
+  const mapHeldBeatId = freshIds(newId)
+  const mapCommentId = freshIds(newId)
+  const mapRangeAnchorId = freshIds(newId)
+  const mapPassageLinkId = freshIds(newId)
+  const mapPassageMaterialAnchorId = freshIds(newId)
+  const mapPassageManuscriptAnchorId = freshIds(newId)
   // A marked passage and its anchor (ADR 0228) are memoised like the pair above, for the
   // same reason: `rekeyDoc` runs once for the live document and again for every version
   // snapshot, and the same mark must keep one identity across all of them.
-  const markedPassageIdMap = new Map<string, string>()
-  const mapMarkedPassageId = (oldId: string): string => {
-    const existing = markedPassageIdMap.get(oldId)
-    if (existing) return existing
-    const fresh = newId(); markedPassageIdMap.set(oldId, fresh); return fresh
-  }
-  const markedPassageAnchorIdMap = new Map<string, string>()
-  const mapMarkedPassageAnchorId = (oldId: string): string => {
-    const existing = markedPassageAnchorIdMap.get(oldId)
-    if (existing) return existing
-    const fresh = newId(); markedPassageAnchorIdMap.set(oldId, fresh); return fresh
-  }
+  const mapMarkedPassageId = freshIds(newId)
+  const mapMarkedPassageAnchorId = freshIds(newId)
   // Packaging option ids are memoised for the same reason link ids are: `rekeyDoc` runs
   // once for the live document and again for every version snapshot, and the PRIMARY
   // mark inside each of those must still name the same option.
-  const packagingOptionIdMap = new Map<string, string>()
-  const mapPackagingOptionId = (oldId: string): string => {
-    const existing = packagingOptionIdMap.get(oldId)
-    if (existing) return existing
-    const fresh = newId(); packagingOptionIdMap.set(oldId, fresh); return fresh
-  }
+  const mapPackagingOptionId = freshIds(newId)
   // Deliverable-owned ids — screen notes, their anchors, pronunciation rows — are
   // memoised for exactly the reason the packaging option ids are: `rekeyDoc` runs once
   // for the live document and again for every version snapshot, and a note must keep
   // the same identity across all of them.
-  const deliverableIdMap = new Map<string, string>()
-  const mapDeliverableId = (oldId: string): string => {
-    const existing = deliverableIdMap.get(oldId)
-    if (existing) return existing
-    const fresh = newId(); deliverableIdMap.set(oldId, fresh); return fresh
-  }
+  const mapDeliverableId = freshIds(newId)
   // Breath-mark ids (ADR 0091 piece 2), memoised for the same reason: `rekeyDoc` runs
   // once for the live document and again for every version snapshot, and a mark must
   // keep the same identity across all of them.
-  const breathMarkIdMap = new Map<string, string>()
-  const mapBreathMarkId = (oldId: string): string => {
-    const existing = breathMarkIdMap.get(oldId)
-    if (existing) return existing
-    const fresh = newId(); breathMarkIdMap.set(oldId, fresh); return fresh
-  }
+  const mapBreathMarkId = freshIds(newId)
   // Translation rows (ADR 0053), memoised for the same reason: `rekeyDoc` runs once
   // for the live document and again for every version snapshot, and a language row
   // must keep the same identity across all of them.
-  const translationIdMap = new Map<string, string>()
-  const mapTranslationId = (oldId: string): string => {
-    const existing = translationIdMap.get(oldId)
-    if (existing) return existing
-    const fresh = newId(); translationIdMap.set(oldId, fresh); return fresh
-  }
+  const mapTranslationId = freshIds(newId)
   // Re-key a section-id-keyed bag onto the imported copy's own sections — the same
   // unconditional walk `remapPackaging` gives `chapterLabels`, so an orphan key (a
   // section the file no longer holds) is carried, never dropped.
@@ -983,6 +901,8 @@ export function remapImportedDocument(
       }
       next.sectionLinks = remapped
     }
+    // Last, since what a judgement is about is named by the ids of the copy's own texts (`ignoredPlaces.ts`).
+    if (doc.dismissedFindings) next.dismissedFindings = ignoredOnCopy(doc, next)
     if (mappedProjectId) next.projectId = mappedProjectId
     else delete next.projectId
     return next

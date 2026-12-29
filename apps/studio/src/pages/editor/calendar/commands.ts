@@ -10,7 +10,7 @@ import { insertSectionAt, projectIdOf } from '@katib/core'
 import { bioOf, MESSAGE_PAGE, placeOf, POST_FORMATS, PROFILE_PAGE } from '@katib/packs/posts'
 import { bringSheet, isAdPage } from '../ads/adsHere'
 import type { TypeParts } from '../typeParts'
-import { partOn, partRows, type Context } from './partRows'
+import { pageRows, partOn, partRows, type Context } from './partRows'
 import { toSameIdea } from './monthActs'
 import { newPost } from './startPost'
 
@@ -79,6 +79,7 @@ export const commands: NonNullable<TypeParts['commands']> = (acts, studio) => {
       },
     })),
     ...partRows(acts, studio),
+    ...pageRows(acts, studio),
     {
       id: 'type.project.ads',
       needs: 'edit',

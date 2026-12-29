@@ -30,6 +30,7 @@ import { editInPlace, exactQuotesIn, isQuoted } from './editsInPlace'
 import { isOnlyItsKind, rowSlotOf, unitsOf } from './numberedRows'
 import { linesIn } from './lineTakes'
 import { isToldKey } from './pins'
+import { carryIgnored, ignoredIn } from './ignoredPlaces'
 import { step, textAt, withText, pathKey, type Path } from './textPaths'
 import { dropUsual, holdUsual, sameUsual, untilsOf, usualAt, type HeldUsual, type Until } from './lastDay'
 import { findSearchSpans } from './searchNormalization'
@@ -63,6 +64,8 @@ export interface Searched {
   texts: readonly Text[]
   /** The page, where it is one. */
   doc?: StudioDocument
+  /** What the writer said stands as it is, where the page itself is not at hand. */
+  ignored?: StudioDocument['dismissedFindings']
 }
 
 type Held = Record<string, unknown> | readonly unknown[] | undefined
@@ -225,6 +228,8 @@ export interface Place {
   otherCapitals?: true
   /** These are another's words, letter for letter (ADR 0257 VD-5). */
   quoted?: true
+  /** The writer said of these words that they stand as they are (`ignoredPlaces.ts`). */
+  ignored?: true
   /** It writes none of the words: it was linked to this passage of a material, which does. */
   restsOn?: string
 }
@@ -252,6 +257,7 @@ export function placesIn(page: Searched, finder: Finder, format: Pick<Format, 's
     const linked = text.kind === 'words' ? links.filter(({ manuscript }) => manuscript.sectionId === text.sectionId) : []
     if (readings.length === 0 && linked.length === 0) continue
     const quotes = text.kind === 'words' && page.doc ? exactQuotesIn(page.doc, text.sectionId!) : []
+    const ignored = ignoredIn(page.doc?.dismissedFindings, text)
     const here: Place[] = []
     const key = `${page.id} ${pathKey(text.path)}`
     let from = 0
@@ -269,6 +275,7 @@ export function placesIn(page: Searched, finder: Finder, format: Pick<Format, 's
           if (noun) place.noun = noun
           if (/^\d/.test(wanted) || /\d$/.test(wanted)) if (insideNumber(line, span)) place.inLonger = true
           if (isQuoted(quotes, place.start, place.start + place.found.length)) place.quoted = true
+          if (ignored.some((one) => one.start < place.end && place.start < one.end)) place.ignored = true
           inLine.push(place)
         }
       here.push(...inLine.sort((a, b) => a.start - b.start))
@@ -633,12 +640,19 @@ export function changePage<T extends object>(held: T, change: PageChange): { hel
   const landed = new Set(done.flatMap(({ places }) => places.flatMap(([first]) => first?.of ?? [])))
   const usual = left.usual.filter(({ of }) => of === undefined || landed.has(of))
   const next = withUsual(written, usual)
+  const carried =
+    'sections' in next
+      ? (carryIgnored(
+          next as unknown as StudioDocument,
+          done.map(({ path, sectionId, before, places }) => ({ path, sectionId, before, after: applyTextEdits(before, places.flat()), edits: places.flat() })),
+        ) as unknown as T)
+      : next
   const { stage } = change
   const moves = stage && (next as { episodeStage?: string }).episodeStage === stage.from
-  const { episodeStage: _was, ...rest } = next as { episodeStage?: string }
+  const { episodeStage: _was, ...rest } = carried as { episodeStage?: string }
   const all = [...usual, ...made]
   return {
-    held: moves ? ({ ...rest, ...(stage.to !== undefined && { episodeStage: stage.to }) } as T) : next,
+    held: moves ? ({ ...rest, ...(stage.to !== undefined && { episodeStage: stage.to }) } as T) : carried,
     done: { id: change.id, texts: done, ...(parts && { parts: parts.done }), ...(all.length > 0 && { usual: all }), ...(moves && { stage }) },
     missed: missed + left.missed + (change.parts?.length ?? 0) - (parts?.done.length ?? 0),
   }

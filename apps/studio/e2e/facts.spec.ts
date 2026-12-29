@@ -318,7 +318,7 @@ for (const language of LANGUAGES) {
       await expect(card(lina, 'Fact').getByLabel('Why')).toHaveValue(w.no)
       await expect(card(lina, 'Answers')).toContainText(w.no)
       // And on the ad, beside the words.
-      await places(lina, /^Still said/).getByRole('listitem').first().getByRole('button').click()
+      await places(lina, /^Still said/).getByRole('listitem').first().getByRole('button').first().click()
       await expect(card(lina, 'Facts').locator('.fc-old')).toHaveText('Overruled')
       // A yes was for the words it was given for.
       await root(lina, 'Facts').click()

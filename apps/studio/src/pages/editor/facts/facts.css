@@ -160,7 +160,7 @@
   padding: var(--w-space-2);
 }
 .fc-lit {
-  padding: 3px 2px;
+  padding-inline: 2px;
   border-radius: 2px;
   background-color: var(--w-accent-nile);
   color: var(--w-ink-on-accent);

@@ -603,6 +603,10 @@ const FROM_PATTERN: readonly string[] = [
   'pages/editor/ads/AdFacts.tsx',
   'pages/editor/ads/SheetBack.tsx',
   'pages/editor/ads/PhoneAds.tsx',
+  // A page in a search and as a shared link (C9-14, ADR 0259 point 11), from `a-page-in-a-search-and-as-a-link.md`
+  // (Yoast's search and social previews, Shopify's search engine listing).
+  'pages/editor/sent/LinkPane.tsx',
+  'pages/editor/sent/LinkPreview.tsx',
   // Must say, and who owes each line (C9-6, ADR 0259 point 6), from `a-line-and-the-pieces-that-owe-it.md`.
   'pages/editor/brief/MustSayLines.tsx',
   'pages/editor/brief/PhoneMustSay.tsx',

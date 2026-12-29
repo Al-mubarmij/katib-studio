@@ -13,8 +13,9 @@
  * of anything but money that goes on ("30 days to change your mind") is looked for whole: 30 days
  * are a good many things.
  *
- * TWO FACTS AT ONE PLACE: the one that says more of the words there has it, and where both say the same
- * words both have it. How a fact is said now has a place before how it was.
+ * TWO FACTS AT ONE PLACE: the one that says more of the words there has it. Words the writer linked to one of
+ * them are that one's. Words that went out before one of them said this are not its. Where neither tells them
+ * apart both have it. How a fact is said now has a place before how it was.
  *
  * Pure. Fetched where a fact is shown (ADR 0129).
  */
@@ -22,7 +23,8 @@ import { inTheCapitalsOf } from './capitals'
 import { inTheDigitsOf, nounAfter, nounOf, numberIn, spelledOut, type NounAfter, type Spelled } from './countedNouns'
 import type { StudioDocument } from './document'
 import { exactQuotesIn, isQuoted } from './editsInPlace'
-import { earlierOf, FACT_LANGUAGES, factLinksOf, languageOfWords, wordingOf, wordingsOf, type Fact, type FactLanguage, type HeldWording } from './projectFacts'
+import { isIgnored } from './ignoredPlaces'
+import { earlierOf, FACT_LANGUAGES, factLinksOf, languageOfWords, wordingOf, wordingsOf, type Fact, type FactLanguage, type FactLink, type HeldWording } from './projectFacts'
 import { becomes, canReplace, changesAt, finderFor, searchedPage, type Place, type Searched, type TextChange, type TextKind } from './projectPlaces'
 import { stripArabicDiacritics } from './arabicText'
 import { findSearchSpans } from './searchNormalization'
@@ -236,8 +238,36 @@ function inLine(line: string, all: readonly Reading[]): Here[] {
   return kept
 }
 
-/** Every place of these facts on one page, or in the Brief, in the order it is read. */
-export function findFacts(page: Searched, facts: readonly Fact[]): FactPlace[] {
+/** The words a place shows, in its text: what an Ignore on it is about. */
+export const shownAt = ({ text, start, at, shown }: FactPlace) => ({ text, start: start + shown.at - at, end: start + shown.end - at })
+
+/** When a fact was first said in this number, or in these words. */
+function saidFrom(fact: Fact, { words }: HeldWording): string {
+  const value = quantityOf(words)?.value
+  const times = wordingsOf(fact).flatMap((one) => (one.words === words || (value !== undefined && quantityOf(one.words)?.value === value) ? [one.at] : []))
+  return times.sort()[0]!
+}
+
+/** Two facts in the same words of a line: the one the writer linked them to has them, or else those that said
+ *  this by the time the words went out, where some did. */
+function keepOne(here: FactPlace[], links: readonly FactLink[], before?: (moment: string) => boolean): FactPlace[] {
+  if (here.length === 0 || (links.length === 0 && !before)) return here
+  const isLinked = (one: FactPlace) => links.some((link) => link.fact === one.fact.id && link.start < one.end && one.start < link.end)
+  const notYet = (one: FactPlace) => before !== undefined && one.wording !== null && !before(saidFrom(one.fact, one.wording))
+  return here.filter((one) => {
+    if (isLinked(one)) return true
+    // A longer passage may say another fact beside the one it is linked to.
+    const { start, end } = shownAt(one)
+    if (links.some((link) => start <= link.start && link.end <= end)) return false
+    const others = here.filter((other) => other.fact !== one.fact && one.start < other.end && other.start < one.end)
+    return !others.some(isLinked) && !(notYet(one) && others.some((other) => !notYet(other)))
+  })
+}
+
+/** Every place of these facts on one page, or in the Brief, in the order it is read. `before` says of a moment
+ *  that the words had not gone out by then, for words that have (`goneOut.ts`). */
+export function findFacts(page: Searched, facts: readonly Fact[], before?: (moment: string) => boolean): FactPlace[] {
+  const ignored = page.ignored ?? page.doc?.dismissedFindings
   const looked = facts.flatMap(readingsOf)
   const byId = new Map(facts.map((fact) => [fact.id, fact]))
   const places: FactPlace[] = []
@@ -245,15 +275,16 @@ export function findFacts(page: Searched, facts: readonly Fact[]): FactPlace[] {
     if (NOT_SAID.has(text.kind)) continue
     const section = text.kind === 'words' ? page.doc?.sections.find(({ id }) => id === text.sectionId) : undefined
     const quotes = section ? exactQuotesIn(page.doc!, section.id) : []
-    const links = section ? factLinksOf(section) : []
+    const links = section ? factLinksOf(section).filter((link) => byId.has(link.fact)) : []
     const key = `${page.id} ${text.path.map((part) => (typeof part === 'string' ? part : part.id)).join('.')}`
     let from = 0
     const likely = mayStandIn(looked, fold(text.text), numbersIn(text.text))
     if (likely.length === 0 && links.length === 0) continue
     for (const line of text.text.split('\n')) {
       const start = from
-      const here: FactPlace[] = inLine(line, likely).map((one) => ({ ...one, id: '', pageId: page.id, text, line, start: start + one.start, end: start + one.end, ...(isQuoted(quotes, start + one.start, start + one.end) && { quoted: true as const }) }))
+      const found = inLine(line, likely).map((one): FactPlace => ({ ...one, id: '', pageId: page.id, text, line, start: start + one.start, end: start + one.end, ...(isQuoted(quotes, start + one.start, start + one.end) && { quoted: true as const }) }))
       from += line.length + 1
+      const here = keepOne(found, links, before)
       for (const link of links) {
         const fact = byId.get(link.fact)
         if (!fact || link.start < start || link.start > start + line.length || here.some((place) => place.fact === fact && place.start < link.end && link.start < place.end)) continue
@@ -263,17 +294,21 @@ export function findFacts(page: Searched, facts: readonly Fact[]): FactPlace[] {
       }
       places.push(...here.sort((a, b) => a.start - b.start))
     }
-    places.forEach((place) => (place.id ||= `${key} ${place.start} ${place.fact.id}`))
+    places.forEach((place) => {
+      if (place.id) return
+      place.id = `${key} ${place.start} ${place.fact.id}`
+      if (isIgnored(ignored, place.fact.id, shownAt(place))) place.ignored = true
+    })
   }
   return places
 }
 
 const held = new WeakMap<StudioDocument, { facts: readonly Fact[]; places: FactPlace[] }>()
 /** The same of a page, made once for as long as the page and the facts stay the same. */
-export function factsOnPage(doc: StudioDocument, facts: readonly Fact[]): FactPlace[] {
+export function factsOnPage(doc: StudioDocument, facts: readonly Fact[], before?: (moment: string) => boolean): FactPlace[] {
   const was = held.get(doc)
   if (was?.facts === facts) return was.places
-  const places = facts.length === 0 ? [] : findFacts(searchedPage(doc), facts)
+  const places = facts.length === 0 ? [] : findFacts(searchedPage(doc), facts, before)
   held.set(doc, { facts, places })
   return places
 }

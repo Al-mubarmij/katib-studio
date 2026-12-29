@@ -1,13 +1,14 @@
 /**
  * INSERT ▸ PART OF THE POST, for a post wherever it is written: a Campaign's, and one of the Notebook's
- * (ADR 0258, ADR 0262).
+ * (ADR 0258, ADR 0262). And INSERT ▸ PART OF THE PAGE, for the words of a page of a site that are not read on it:
+ * its search result, its shared link and what its pictures say (ADR 0259 point 11).
  *
- * Precedent: `reference/patterns/a-month-of-posts.md`.
+ * Precedent: `reference/patterns/a-month-of-posts.md`, `reference/patterns/a-page-in-a-search-and-as-a-link.md`.
  */
-import { insertSectionAt, rowSlotOf, unitAt } from '@katib/core'
+import { insertSectionAt, languageOfPage, rowSlotOf, unitAt } from '@katib/core'
 import { tableOf } from '@katib/core/tableRows'
-import { formatFor } from '@katib/packs'
-import { placeOf, POST_PART_ROLES } from '@katib/packs/posts'
+import { formatFor, previewFrameFor } from '@katib/packs'
+import { ON_A_PAGE, placeOf, POST_PART_ROLES } from '@katib/packs/posts'
 import type { TypeParts } from '../typeParts'
 import { addTableRow } from './rowActs'
 
@@ -36,16 +37,41 @@ export const partRows: Rows = (acts, studio) => {
       whyDisabled: () => 'This post has one already.',
       // After the part the writer is in, with the part's own name, and the caret under it.
       run: (c: Context) => {
-        const { activeDocument, activeFormat, projectLanguage, changeDocument } = studio()
+        const { activeDocument, activeFormat } = studio()
         if (!activeDocument || !activeFormat) return
         const { sections } = activeDocument
         const here = unitAt(sections, activeFormat, partOn(studio, c)?.id ?? null)?.unit
         if (slot(c)?.rows?.across) return acts.landed(addTableRow(studio(), here && rowSlotOf(activeFormat, here[0]!)?.rows.across && here[0]!.id), { start: 0, end: 0 })
-        const id = crypto.randomUUID()
-        const title = activeFormat.structureIn?.[projectLanguage.language ?? '']?.find((part) => part.role === role)?.title ?? slot(c)?.label ?? ''
         const at = here ? sections.indexOf(here.at(-1)!) : -1
-        void changeDocument(activeDocument.id, (doc) => insertSectionAt(doc, { id, role, title, body: '' }, at < 0 ? doc.sections.length : at + 1)).then((done) => done && acts.landed(id, { start: 0, end: 0 }))
+        put(acts, studio, role, at < 0 ? null : at + 1)
       },
     }
   })
 }
+
+/** An empty part with its own name, in the language its page is in, and the caret under it. */
+function put(acts: Parameters<Rows>[0], studio: Parameters<Rows>[1], role: string, at: number | null) {
+  const { activeDocument, activeFormat, activeProject, projectLanguage, changeDocument } = studio()
+  if (!activeDocument || !activeFormat) return
+  const id = crypto.randomUUID()
+  const language = languageOfPage(activeProject, activeDocument.id, projectLanguage.language) ?? ''
+  const title = activeFormat.structureIn?.[language]?.find((part) => part.role === role)?.title ?? activeFormat.structureTemplate.find((slot) => slot.role === role)?.label ?? ''
+  void changeDocument(activeDocument.id, (doc) => insertSectionAt(doc, { id, role, title, body: '' }, at ?? doc.sections.length)).then((done) => done && acts.landed(id, { start: 0, end: 0 }))
+}
+
+/** Those of a search and of a link stand after the page's own words; what a picture says, by the part it is in. */
+export const pageRows: Rows = (acts, studio) =>
+  ON_A_PAGE.map(({ role, label, max }) => ({
+    id: `type.insert.page.${role}`,
+    needs: 'edit',
+    label,
+    menu: ['Insert', 'Part of the page'],
+    group: 'sections',
+    visible: (c: Context) => c.formatId !== null && previewFrameFor(formatFor(c.formatId))?.link !== undefined,
+    enabled: () => max !== 1 || studio().activeDocument?.sections.every((section) => section.role !== role) === true,
+    whyDisabled: () => 'This page has one already.',
+    run: (c: Context) => {
+      const here = max === 1 ? -1 : (studio().activeDocument?.sections.findIndex(({ id }) => id === c.editor?.selectedSection?.id) ?? -1)
+      put(acts, studio, role, here < 0 ? null : here + 1)
+    },
+  }))
