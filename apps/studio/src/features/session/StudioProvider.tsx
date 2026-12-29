@@ -2120,8 +2120,7 @@ export function StudioProvider({
   const refreshProjectsRef = useRef<() => Promise<void>>(() => Promise.resolve())
 
   // `dirty` in a ref beside its state, so close/unload handlers read it at once and without
-  // being re-created, and a monotonic edit counter so save() can tell whether the user
-  // typed DURING an in-flight save (and therefore must not be marked clean).
+  // being re-created.
   const dirtyRef = useRef(false)
   const markDirty = useCallback((unsaved: boolean) => {
     dirtyRef.current = unsaved
@@ -2155,7 +2154,6 @@ export function StudioProvider({
     if (savesOnItsOwnRef.current && dirtyRef.current) void saveForRef.current('leaving')
     else phoneVersionsRef.current?.keepWaiting()
   }, [])
-  const editSeqRef = useRef(0)
 
   /** The shared preflight for every lifecycle action that can hide or replace work. */
   const protectVisibleWork = useCallback((action: string): boolean => {
@@ -2270,7 +2268,7 @@ export function StudioProvider({
    * only runs after render.
    *
    * Two deliberate asymmetries between the halves:
-   *  - Only a DOCUMENT change marks the manuscript dirty and bumps the edit counter.
+   *  - Only a DOCUMENT change marks the manuscript dirty.
    *    Takes have their own durable store and are written through below, so filing one
    *    does not put an "Unsaved changes" badge on prose nobody touched.
    *  - Takes are persisted immediately (like the Cuts tray), because "nothing is lost"
@@ -2337,14 +2335,17 @@ export function StudioProvider({
       }
       if (next.doc !== before.doc) {
         activeDocRef.current = next.doc
+        const first = untouchedRef.current
         untouchedRef.current = null
-        editSeqRef.current += 1
         setActiveDocument(next.doc)
         // A document in a shared project saves as it changes (ADR 0236 §1 point 5) and is
         // never dirty; the canvas has already sent what it typed (`record: false`).
         if (!live.write(next.doc, { manuscript: record, act: record })) {
           markDirty(true)
           if (record) canvasHistoryRef.current?.land(next.doc, true)
+          // Until it is stored a note is in no list, and no backup of it is looked for: its first letter
+          // is saved at once, and only what follows waits for a pause (ADR 0262).
+          if (first) void saveForRef.current('pause')
         }
         if (top) top.pmAfter = canvasAt()
       }
@@ -2944,7 +2945,9 @@ export function StudioProvider({
             // A note thrown away on the writer's other device leaves this one's page too (ADR 0262).
             const open = activeDocRef.current
             const there = open && projectsRef.current.find(({ id }) => id === projectIdOf(open))
-            if (open && there?.sharedId && isHomeProject(there) && untouchedRef.current !== open.id && !live.read(open.id)) leaveGone(open)
+            // One on its way to the account is still this browser's own, and is not gone.
+            if (open && there?.sharedId && isHomeProject(there) && untouchedRef.current !== open.id && !live.read(open.id))
+              void repository.get(open.id).then((kept) => !kept && activeDocRef.current?.id === open.id && leaveGone(open)).catch(() => {})
             void refreshLibrary()
             return
           }
@@ -3015,7 +3018,7 @@ export function StudioProvider({
             return
         }
       }),
-    [live, refreshLibrary, refreshProjects, readTakes, readSavedLines, bumpCuts, bumpVersions, leaveGone],
+    [live, repository, refreshLibrary, refreshProjects, readTakes, readSavedLines, bumpCuts, bumpVersions, leaveGone],
   )
   // Read on every render (a change of the saving state makes one): questions the door
   // answers from what it holds, with no I/O.
@@ -5968,7 +5971,6 @@ export function StudioProvider({
       // takes store. (Both halves are compared by reference — they are shared snapshots.)
       if (doc !== current) {
         activeDocRef.current = doc
-        editSeqRef.current += 1
         setActiveDocument(doc)
         if (!live.write(doc, { manuscript: true })) markDirty(true)
       }
@@ -6017,15 +6019,14 @@ export function StudioProvider({
   )
 
   /**
-   * One page written, with its version on top of `parentId`; the time it was saved at. It throws
+   * One page written, with its version on top of `versionId`, as saved at `updatedAt`. It throws
    * what the store throws. The page can have changed, or been left, by the time it is written, so
    * what is set after is set where the page is now, and words typed meanwhile still wait for Save
    * (Charter "nothing is lost").
    */
   const writePage = useCallback(
-    async (doc: StudioDocument, parentId: string | null, reason: SaveReason): Promise<StudioDocument> => {
-      const seqAtStart = editSeqRef.current
-      const stamped = { ...doc, updatedAt: nowIso() }
+    async ({ doc, versionId }: { doc: StudioDocument; versionId: string | null }, reason: SaveReason, updatedAt: string): Promise<StudioDocument> => {
+      const stamped = { ...doc, updatedAt }
       // Re-pin the takes to the sections as they stand at this save (the other half of
       // the open-time pass). A take that could not be placed is said out loud here.
       const filed = activeDocRef.current?.id === doc.id ? takesRef.current : readTakes(doc.id)
@@ -6044,13 +6045,14 @@ export function StudioProvider({
       // only on unsaved changes (`file.save`'s `enabled`), and `stamped` carries this Save's
       // own time, so it never equals an earlier snapshot.
       if (reason === 'pause' && phoneVersionsRef.current) phoneVersionsRef.current.hold(stamped)
-      else keepVersionOf(stamped, parentId)
+      else keepVersionOf(stamped, versionId)
       const left = pages.get(doc.id)
       const open = activeDocRef.current?.id === doc.id
       if (open) {
         setLastSavedAt(stamped.updatedAt)
         setActiveDocument((cur) => (cur === doc ? stamped : cur))
-        if (editSeqRef.current !== seqAtStart) return stamped
+        // Typed on since it was read to be saved: what is stored is not the page, which stays unsaved.
+        if (activeDocRef.current !== doc) return stamped
         markDirty(false)
         setBackup(null)
       } else if (left && left.doc !== doc) {
@@ -6079,6 +6081,8 @@ export function StudioProvider({
     // The version a save goes on top of is read before the write: a save on the way out finishes
     // after the next document has opened and moved the pointer on.
     const open = { doc, versionId: currentVersionIdRef.current, savedAt: null }
+    // The moment these words were read. A backup of what is typed after it is newer, and is offered.
+    const at = nowIso()
     const left = pages.all().filter((page) => projectIdOf(page.doc) === projectIdOf(doc))
     let saved: StudioDocument | null = null
     let changedElsewhere: StudioDocument | undefined
@@ -6092,7 +6096,7 @@ export function StudioProvider({
           // Another tab saved this document since this page last read or wrote it: nothing is
           // written, and `sameProjectTwice.tsx` asks (T0, ADR 0256).
           if (!reportHeldBeatIntegrity(current) || (await sameProjectCheck.current?.(current, reason))) continue
-          saved = await writePage(current, page.versionId, reason)
+          saved = await writePage(page, reason, at)
         } else {
           const stored = await storage.documents.get(current.id)
           // Shown, moved to Trash, or written by the save under way as the writer left it: it is
@@ -6100,7 +6104,7 @@ export function StudioProvider({
           if (pages.get(current.id) !== page) continue
           // The same check, for a page that is not on the screen: it is named, and asks once opened.
           if (stored && stored.updatedAt !== page.savedAt) changedElsewhere = current
-          else if (reportHeldBeatIntegrity(current)) saved = await writePage(page.doc, page.versionId, reason === 'pause' ? 'leaving' : reason)
+          else if (reportHeldBeatIntegrity(current)) saved = await writePage(page, reason === 'pause' ? 'leaving' : reason, at)
         }
       } catch (err) {
         failed.push(current)

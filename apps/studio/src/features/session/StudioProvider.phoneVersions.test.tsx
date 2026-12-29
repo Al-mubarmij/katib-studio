@@ -22,7 +22,7 @@ import {
 import { StudioProvider, useStudio, type StudioValue } from './StudioProvider'
 import { createBrowserStorage } from '@/shared/persistence/studioStorage'
 import { COMPACT_QUERY } from '@/shared/useCompactShell'
-import { writeBackup } from '@/shared/persistence/crashBackup'
+import { readBackup, writeBackup } from '@/shared/persistence/crashBackup'
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean | undefined
@@ -167,6 +167,52 @@ afterEach(() => {
   vi.unstubAllGlobals()
   localStorage.clear()
   globalThis.IS_REACT_ACT_ENVIRONMENT = false
+})
+
+it.each(['desk', 'phone'] as const)('%s: what is typed as a save begins is not taken for saved', async (width) => {
+  windowIs(width)
+  await mount()
+  const { docId, sectionId } = await openADocument()
+  act(() => studio().editSection(sectionId, { body: 'Eleven' }))
+  await act(async () => {
+    const saved = studio().save()
+    vi.setSystemTime(Date.now() + 5)
+    studio().editSection(sectionId, { body: 'Eleven keys' })
+    vi.setSystemTime(Date.now() + 5)
+    await saved
+  })
+  expect(repository.docs.get(docId)?.sections[0]?.body).toBe('Eleven')
+  expect(studio().dirty).toBe(true)
+  // And its backup is newer than what was stored, so it is offered or taken in after a reload.
+  window.dispatchEvent(new Event('beforeunload', { cancelable: true }))
+  expect(readBackup(docId)!.doc.sections[0]?.body).toBe('Eleven keys')
+  expect(readBackup(docId)!.backedUpAt > repository.docs.get(docId)!.updatedAt).toBe(true)
+})
+
+describe('a note is stored with its first letter (ADR 0262)', () => {
+  it.each(['desk', 'phone'] as const)('%s: nothing typed is nothing stored, and the first letter waits for no pause', async (width) => {
+    windowIs(width)
+    await mount()
+    await act(async () => {
+      await studio().startNote()
+    })
+    const note = studio().activeDocument!
+    await wait(5_000)
+    expect(repository.docs.size).toBe(0)
+
+    act(() => studio().editSection(note.sections[0]!.id, { body: 'K' }))
+    await wait(0)
+    expect(repository.docs.get(note.id)?.sections[0]?.body).toBe('K')
+    expect(studio().dirty).toBe(false)
+    expect(studio().documents.map(({ id }) => id)).toEqual([note.id])
+
+    // What follows waits for its pause, as it did.
+    act(() => studio().editSection(note.sections[0]!.id, { body: 'Keys' }))
+    await wait(0)
+    expect(repository.docs.get(note.id)?.sections[0]?.body).toBe('K')
+    await wait(2_500)
+    expect(repository.docs.get(note.id)?.sections[0]?.body).toBe('Keys')
+  })
 })
 
 describe("a phone's versions keep the shared project's rule (ADR 0247 point 7)", () => {
