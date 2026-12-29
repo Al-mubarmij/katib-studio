@@ -264,6 +264,7 @@ _A plan or a proposal. It is evidence of how a decision was reached, never the d
 | [06-discovery-handoff.md](copywriting-studio/06-discovery-handoff.md) | — | 2026-09-06 |
 | [07-atlas-sweep-for-copywriting.md](copywriting-studio/07-atlas-sweep-for-copywriting.md) | §A24 | 2026-09-06 |
 | [08-one-real-job.md](copywriting-studio/08-one-real-job.md) | C6 | 2026-12-26 |
+| [09-the-tutorial-campaign.md](copywriting-studio/09-the-tutorial-campaign.md) | 0034 0259 | 2026-12-30 |
 | [INDEX.md](copywriting-studio/INDEX.md) | 0100 0154 0158-0159 0181 0191 0202 0220-0222 | 2026-09-03 |
 | [feature-sweep-decisions-2026-08-21.md](feature-sweep-decisions-2026-08-21.md) | 0060 | 2026-08-21 |
 | [mobile-ux-acceptance-criteria-2026-08-25.md](mobile-ux-acceptance-criteria-2026-08-25.md) | 0110 0150 | 2026-08-25 |

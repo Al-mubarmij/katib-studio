@@ -40,6 +40,9 @@ are parts of one thing, not competing drafts._
 8. [**One real job**](08-one-real-job.md) — a campaign from the first call to the second round, as
    seventy jobs written by two people of the trade who had not seen the studio, each then tried in
    it. What it finds decides what is built next (owner, 2026-12-26).
+9. [**The Campaign's tutorial**](09-the-tutorial-campaign.md) — that job as a project a stranger
+   opens: what is in it, the acts that perform it at birth, where each of the seventy jobs is met,
+   and what the studio could not hold.
 
 The discovery pass the hand-off asked for ran on 2026-09-06; its five entries are in the
 corpus under `copywriting-discovery-*.md`, and the real briefs and hand-off documents
