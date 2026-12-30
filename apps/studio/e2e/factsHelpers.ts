@@ -58,7 +58,9 @@ export async function noViolations(page: Page, within: string): Promise<void> {
 }
 
 /** A row of the tree by its title. */
-export const tree = (page: Page, title: string): Locator => page.getByRole('treeitem', { name: title, exact: true })
+/** By its words: a number in an Arabic title has a box of its own (ADR 0243 point 3), and the name computed from it has a space at each side. */
+export const tree = (page: Page, title: string): Locator =>
+  page.getByRole('treeitem').filter({ has: page.locator('.pt-label', { hasText: new RegExp(`^${title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`) }) })
 /** A fact in the list, by its name. */
 export const factButton = (page: Page, name: string): Locator => page.locator('.fc-fact, .fc-view button').filter({ has: page.locator('.fc-fact__name').getByText(name, { exact: true }) }).first()
 
