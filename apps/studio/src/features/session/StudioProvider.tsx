@@ -2965,15 +2965,16 @@ export function StudioProvider({
             const { review } = change
             // On a phone "Offline" leaving the bar says it; only conflicts are told (Part 9).
             if (phoneRef.current && !change.conflicts) return
-            setNotice(
-              change.notice(
-                review &&
-                  (() => {
-                    setAccessEndedFor(null)
-                    void compareWithPageRef.current(review)
-                  }),
-              ),
+            const told = change.notice(
+              review &&
+                (() => {
+                  setAccessEndedFor(null)
+                  void compareWithPageRef.current(review)
+                }),
             )
+            // It comes by itself, so a line that passes takes nothing away that waits to be read:
+            // where unsent words went is said in the moment before "synced" is.
+            setNotice((shown) => (shown && !told.sticky && (shown.sticky || shown.kind === 'error') ? shown : told))
             return
           }
           // A real failure, and stays (`notices-that-pass.md` step 6).

@@ -172,8 +172,14 @@ for (const language of LANGUAGES) {
     await treeRow(three, w.ideas).click()
     await expect(written(three)).toContainText(w.offline.trim())
     await server.setLimits(id, noura, dana, some(['style'], ['posts']))
+    // The server is as far away as a real one: what she wrote in the page that stays hers is confirmed
+    // after the rest went to her Notebook, and "synced" does not take that sentence off the screen.
+    server.far(three.context(), 400)
     server.restore(three.context())
     await expect(three.getByText(/are in your Notebook\./)).toBeVisible({ timeout: 40_000 })
+    await expect.poll(() => server.textOf(id, 'style'), { timeout: 20_000 }).toContain(w.typed.trim())
+    await three.waitForTimeout(1_500)
+    await expect(three.getByText(/are in your Notebook\./)).toBeVisible()
     await look(three, `${language}-taken-out`)
     await expect.poll(async () => (await pages(three)).sort()).toEqual([w.style, w.post].sort())
     await expect.poll(() => server.textOf(id, 'style'), { timeout: 20_000 }).toContain(w.typed.trim())

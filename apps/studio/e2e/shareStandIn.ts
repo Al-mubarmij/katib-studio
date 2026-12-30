@@ -178,6 +178,13 @@ export class ShareStandIn {
     this.unreachable.delete(context)
   }
 
+  private readonly farBy = new Map<BrowserContext, number>()
+  /** What the server says on this browser's project socket arrives `ms` late from now on, in its
+   *  order, as from a server that is far away and not on this computer. */
+  far(context: BrowserContext, ms: number): void {
+    this.farBy.set(context, ms)
+  }
+
   /** Every project a studio sends from now on is answered `ms` late, as over a slow network; a
    *  browser cut off (`cut`) or a tab closed meanwhile never hears the answer, though the server
    *  made the project. */
@@ -598,7 +605,9 @@ export class ShareStandIn {
       send: (data) => {
         if (!end.open) return
         this.wentOut(context, data)
-        socket.send(data)
+        const late = this.farBy.get(context) ?? 0
+        if (late === 0) socket.send(data)
+        else setTimeout(() => end.open && socket.send(data), late)
       },
       close: (code, reason) => {
         if (!end.open) return

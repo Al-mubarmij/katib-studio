@@ -1293,7 +1293,7 @@
   {
     "name": "Names and terms on a phone chunk (gzip, on demand)",
     "path": "dist/assets/PhoneTerms-*.js",
-    "limit": "2.35 kB",
+    "limit": "2.38 kB",
     "gzip": true
   },
   {
@@ -1674,7 +1674,7 @@
       "dist/assets/PhoneTable-*.js",
       "dist/assets/PhoneTable-*.css"
     ],
-    "limit": "171.3 kB",
+    "limit": "171.4 kB",
     "gzip": true
   },
   {
@@ -2303,7 +2303,7 @@
   {
     "name": "Rows in the Inspector that types share chunk (gzip, on demand)",
     "path": "dist/assets/facts-*.js",
-    "limit": "400 B",
+    "limit": "430 B",
     "gzip": true
   },
   {

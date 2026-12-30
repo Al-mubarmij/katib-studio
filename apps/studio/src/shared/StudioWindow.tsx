@@ -45,6 +45,7 @@ import {
   lazy,
   Suspense,
   useEffect,
+  useLayoutEffect,
   useRef,
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
@@ -147,7 +148,9 @@ export function StudioWindow({
   // The sheet's form on a phone (see the head comment), which keeps the keyboard itself.
   const sheet = useCompactShell()
 
-  useEffect(() => {
+  // Before the window is painted, so before a key can land in it: a Tab pressed as it opened was
+  // taken for the place the keyboard came from, and closing gave it back to nothing.
+  useLayoutEffect(() => {
     if (!open || sheet) return
     // `document.activeElement` first, and the shell's own focus history when it has
     // nothing to say (ADR 0189). A window that ARRIVES on the press — Help, since

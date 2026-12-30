@@ -11,7 +11,7 @@
  * and it landed on the close button, because Close is first in document order. That is
  * a window where Enter dismisses the thing you just opened.
  */
-import { act } from 'react'
+import { act, useLayoutEffect } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { expectAxeClean } from '@/testA11y'
@@ -103,6 +103,29 @@ describe('the studio window', () => {
     expect(onClose).toHaveBeenCalledOnce()
     // The restore is deferred one frame (ADR 0126: the target is inside the `inert`
     // shell until the close re-render commits) — flush that frame before asserting.
+    await act(async () => new Promise((resolve) => requestAnimationFrame(() => resolve(undefined))))
+    expect(document.activeElement).toBe(opener)
+    opener.remove()
+  })
+
+  it('gives it back when a key moved it as the window opened', async () => {
+    const opener = document.createElement('button')
+    document.body.append(opener)
+    opener.focus()
+    // A Tab in the instant the window is there and React has not come back to it: it lands on Close.
+    function Pressed({ open }: { open: boolean }) {
+      useLayoutEffect(() => {
+        if (open) host.querySelector<HTMLButtonElement>('.sw-close')?.focus()
+      }, [open])
+      return (
+        <StudioWindow open={open} title="Preferences" onClose={() => {}} variant="preferences">
+          <button type="button">First</button>
+        </StudioWindow>
+      )
+    }
+    act(() => root?.render(<Pressed open />))
+    expect(document.activeElement?.className).toContain('sw-close')
+    act(() => root?.render(<Pressed open={false} />))
     await act(async () => new Promise((resolve) => requestAnimationFrame(() => resolve(undefined))))
     expect(document.activeElement).toBe(opener)
     opener.remove()

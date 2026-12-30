@@ -2,6 +2,7 @@ import {
   lazy,
   Suspense,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -128,7 +129,8 @@ function DeskCommandPalette({ open, ctx, onClose }: CommandPaletteProps) {
   // give it back. Captured on open, before we steal focus for the input.
   const previouslyFocused = useRef<HTMLElement | null>(null)
 
-  useEffect(() => {
+  // Before it is painted: the next key typed is already the search's.
+  useLayoutEffect(() => {
     if (!open) return
     // It arrives on the press, so the page may have lost the keyboard to the body already.
     const holder = document.activeElement

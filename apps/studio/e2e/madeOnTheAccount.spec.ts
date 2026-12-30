@@ -99,7 +99,7 @@ for (const language of ['en', 'ar'] as const) {
       const ana = server.person('ana')
       const first = await desk(browser, server, ana, language)
       // The server answers the move a moment late, so the writer types while it moves.
-      server.holdCreates(1500)
+      server.holdCreates(4000)
       await makeProject(first.page, language)
       await typeLine(first.page, words.line, language)
       await expect(first.page.locator('.ed-statusbar')).not.toContainText('Saved')
