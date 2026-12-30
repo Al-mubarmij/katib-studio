@@ -102,6 +102,9 @@ interface PropertiesPanelProps {
    */
   revealHeldBeats?: { sectionId: string; token: number } | null
   onHeldBeatsRevealed?: () => void
+  /** The runtime target's own field, asked for from where the target is said. */
+  revealTarget?: boolean
+  onTargetRevealed?: () => void
   /**
    * Edit ▸ Park a worry was run (ADR 0187): show Craft's Memory tab and put the caret in
    * the capture field. The same threaded-reveal shape as `revealHeldBeats` above.
@@ -172,6 +175,8 @@ export function PropertiesPanel({
   onRequestAddHeldBeat,
   revealHeldBeats,
   onHeldBeatsRevealed,
+  revealTarget,
+  onTargetRevealed,
   revealWorries,
   onWorriesRevealed,
   onJumpPassage,
@@ -257,6 +262,8 @@ export function PropertiesPanel({
             onRequestAddHeldBeat={onRequestAddHeldBeat}
             revealHeldBeats={revealHeldBeats}
             onHeldBeatsRevealed={onHeldBeatsRevealed}
+            revealTarget={revealTarget}
+            onTargetRevealed={onTargetRevealed}
             onJumpPassage={onJumpPassage}
             onJumpSourcePassage={onJumpSourcePassage}
             onGoToWords={onGoToWords}

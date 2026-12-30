@@ -5,7 +5,7 @@
  * Precedent: `reference/patterns/a-gig-and-what-came-of-it.md`.
  */
 import { useId, useRef, useState, type MouseEvent, type ReactNode } from 'react'
-import { autoDir, cn, fieldDir } from '@katib/ui'
+import { autoDir, cn, fieldDir, sideOf } from '@katib/ui'
 import type { TopBarBack } from '@/shared/phone/TopBar'
 import { useWrites } from '@/shared/projectLimit'
 import { useCompactShell } from '@/shared/useCompactShell'
@@ -18,7 +18,6 @@ import { Marks } from './Marks'
 import { NewLines, WriteButton } from './NewLines'
 import { PhoneGig } from './PhoneGig'
 import { PlaceNames } from './PlaceNames'
-import { isRight } from '../jokes/jokeName'
 import { rowMenu } from './rowMenu'
 import { useGig, type GigRow, type OpenGig } from './useGig'
 import '../typeViews/typeViews.css'
@@ -62,6 +61,8 @@ function DeskGig({ gig }: { gig: OpenGig }) {
     const fromKeys = event.clientX === 0 && event.clientY === 0
     setMenu({ row, element: event.target as HTMLElement, x: fromKeys ? box.left : event.clientX, y: fromKeys ? box.bottom : event.clientY })
   }
+  // What stands under the place stands on its side.
+  const side = sideOf([gig.gig.title])
   const facts = [day && when(`${day}T00:00:00`, LONG_DAY), gig.set?.title.trim()].filter(Boolean).join(' · ')
   return (
     <>
@@ -78,8 +79,8 @@ function DeskGig({ gig }: { gig: OpenGig }) {
             {...edits.type((event) => gig.setPlace(event.target.value))}
           />
           <PlaceNames id={places} places={gig.nights.places} />
-          {facts ? <p className={cn('w-meta gg-facts', isRight(gig.gig.title) && 'is-right')}>{factsLine(facts)}</p> : null}
-          <div className={cn('gg-night', isRight(gig.gig.title) && 'is-right')}>
+          {facts ? <p className="w-meta gg-facts" dir={side}>{factsLine(facts)}</p> : null}
+          <div className="gg-night" dir={side}>
             <NewLines gig={gig} row={own} joke={null} lines={gig.ownLines} label={THE_NIGHT} writing={writing === THE_NIGHT} onWriting={(on) => setWriting(on ? THE_NIGHT : null)} />
             {writing !== THE_NIGHT && gig.ownLines.length === 0 ? (
               <button type="button" className="gg-night__write" {...edits.press(() => setWriting(THE_NIGHT))}>
@@ -98,7 +99,7 @@ function DeskGig({ gig }: { gig: OpenGig }) {
                 // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions, jsx-a11y/click-events-have-key-events
                 <li key={id} data-row={id} className={cn('gg-row', gig.selected?.id === id && 'is-selected')} onClick={() => gig.pick(id)} onFocus={() => gig.pick(id)} onContextMenu={openMenu(row)}>
                   <div className="gg-top">
-                    <h2 className={cn('w-subject gg-name', isRight(name) && 'is-right')} {...autoDir(name)}>
+                    <h2 className="w-subject gg-name" {...autoDir(name)}>
                       {joke ? (
                         <button type="button" className="ep-open" onClick={() => gig.open(row.of)}>
                           {name}

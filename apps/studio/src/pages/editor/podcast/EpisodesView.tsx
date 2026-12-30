@@ -15,9 +15,10 @@
  * is `reference/patterns/reordering-sections-by-drag.md`'s. New episode is
  * `reference/patterns/an-episode-template.md`'s.
  */
+import { alphabetical, apart } from '@/shared/words'
 import { Suspense, lazy, useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import { EPISODE_STAGES } from '@katib/packs/podcast'
-import { Bidi, autoDir, cn } from '@katib/ui'
+import { autoDir, Bidi, cn, sideOf } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { ChevronDownIcon, ChevronUpIcon, PlusIcon } from '@/shared/icons'
 import { ReorderIcon } from '@/shared/phone/icons'
@@ -66,20 +67,21 @@ interface RowMenu {
   x: number
   y: number
 }
+/** The side each column of words stands on, its head with it. */
+type Side = Partial<Record<Column, 'ltr' | 'rtl'>>
 interface Sort {
   column: Column
   down: boolean
 }
 
-const namesOf = ({ guests }: Episode) => guests.map(({ name }) => name).join(', ')
-const text = (a: string, b: string) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' })
-const BY: Record<Column, (a: Episode, b: Episode) => number> = {
+const namesOf = ({ guests }: Episode) => apart(guests.map(({ name }) => name))
+const BY: Record<Column, (a: Episode, b: Episode, text: (a: string, b: string) => number) => number> = {
   number: (a, b) => (a.number ?? Infinity) - (b.number ?? Infinity) || 0,
-  title: (a, b) => text(a.title, b.title),
-  guest: (a, b) => text(namesOf(a), namesOf(b)),
+  title: (a, b, text) => text(a.title, b.title),
+  guest: (a, b, text) => text(namesOf(a), namesOf(b)),
   stage: (a, b) => EPISODE_STAGES.indexOf(a.stage) - EPISODE_STAGES.indexOf(b.stage),
   length: (a, b) => a.seconds - b.seconds,
-  reason: (a, b) => text(a.reason, b.reason),
+  reason: (a, b, text) => text(a.reason, b.reason),
 }
 
 export function EpisodesView({ phone }: { phone: { back: TopBarBack } }) {
@@ -110,6 +112,8 @@ function DeskEpisodes() {
   useEffect(() => {
     if (ready && document.activeElement === document.body) view.current?.querySelector<HTMLElement>('tr[tabindex="0"]')?.focus({ preventScroll: true })
   }, [ready])
+
+  const side: Side = { title: sideOf(shown.map(({ title }) => title)), guest: sideOf(shown.flatMap(({ guests }) => guests.map(({ name }) => name))), reason: sideOf(shown.map(({ reason }) => reason)) }
 
   const press = (column: Column) => setSort(sort?.column !== column ? { column, down: false } : sort.down ? null : { column, down: true })
   const counts = countsOf(inSeason)
@@ -159,7 +163,7 @@ function DeskEpisodes() {
             {COLUMNS.map(({ id, label }) => {
               const sorted = sort?.column === id ? sort : null
               return (
-                <th key={id} scope="col" aria-sort={sorted ? (sorted.down ? 'descending' : 'ascending') : undefined} className={cn('w-label ep-colhead', `ep-cell--${id}`)}>
+                <th key={id} scope="col" dir={side[id]} aria-sort={sorted ? (sorted.down ? 'descending' : 'ascending') : undefined} className={cn('w-label ep-colhead', `ep-cell--${id}`)}>
                   <button type="button" className="ep-sort" onClick={() => press(id)}>
                     <span className="ep-sort__label">{label}</span>
                     {sorted ? sorted.down ? <ChevronDownIcon size={14} /> : <ChevronUpIcon size={14} /> : null}
@@ -187,6 +191,7 @@ function DeskEpisodes() {
                 rows={shown.filter((episode) => episode.season === one)}
                 sort={sort}
                 current={current}
+                side={side}
                 scroller={() => view.current}
                 onMenu={setMenu}
                 say={setSaid}
@@ -221,6 +226,7 @@ interface SeasonProps {
   rows: Episode[]
   sort: Sort | null
   current: Episode | undefined
+  side: Side
   scroller: () => Element | null
   onMenu: (menu: RowMenu) => void
   /** Where a row landed, for a screen reader. */
@@ -228,9 +234,10 @@ interface SeasonProps {
 }
 
 /** One season's rows, which are dragged among themselves. */
-function Season({ show, name, rows: given, sort, current, scroller, onMenu, say }: SeasonProps) {
+function Season({ show, name, rows: given, sort, current, side, scroller, onMenu, say }: SeasonProps) {
   const edits = useWrites()
-  const rows = sort ? [...given].sort((a, b) => (sort.down ? -1 : 1) * BY[sort.column](a, b)) : given
+  const compare = alphabetical(given.map(({ title }) => title))
+  const rows = sort ? [...given].sort((a, b) => (sort.down ? -1 : 1) * BY[sort.column](a, b, compare)) : given
   const movable = sort === null && edits.limit === null && rows.length > 1
   const grid = useRowGrid({ rows, movable, onMove: show.move, scroller, say, onPick: (id) => show.see({ selected: id }), onOpen: show.open })
   const pick = (episode: Episode) => show.see({ selected: episode.id })
@@ -271,7 +278,7 @@ function Season({ show, name, rows: given, sort, current, scroller, onMenu, say 
               <span className="w-visually-hidden">{episode.number === null ? numberWord(episode) : `Episode ${episode.number}`}</span>
               <span aria-hidden="true">{episode.number ?? NONE}</span>
             </td>
-            <th scope="row" className="ep-cell ep-cell--title">
+            <th scope="row" className="ep-cell ep-cell--title" dir={side.title}>
               <span className="ep-title-line" {...autoDir(episode.title)}>
                 <button
                   type="button"
@@ -286,7 +293,7 @@ function Season({ show, name, rows: given, sort, current, scroller, onMenu, say 
                 </button>
               </span>
             </th>
-            <td className="w-meta ep-cell ep-cell--guest">{episode.guests.length > 0 ? <GuestNames guests={episode.guests} /> : NONE}</td>
+            <td className="w-meta ep-cell ep-cell--guest" dir={side.guest}>{episode.guests.length > 0 ? <GuestNames guests={episode.guests} /> : NONE}</td>
             <td className="ep-cell ep-cell--stage" onClick={() => pick(episode)}>
               <StageSelect show={show} episode={episode} label={`Stage of “${episode.title}”`} tabIndex={stop} />
             </td>
@@ -294,7 +301,7 @@ function Season({ show, name, rows: given, sort, current, scroller, onMenu, say 
               {episode.length}
               {episode.over ? <span className="w-meta ep-over">{episode.over}</span> : null}
             </td>
-            <td className="w-meta ep-cell ep-cell--reason">
+            <td className="w-meta ep-cell ep-cell--reason" dir={side.reason}>
               <Bidi>{episode.reason}</Bidi>
             </td>
           </tr>

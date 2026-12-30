@@ -12,7 +12,7 @@
  * test), in the form of the title candidates above it (ADR 0024).
  */
 import { hookSection, hookTakes, paceBasis, type HookTake } from '@katib/core'
-import { Bidi, Lines, autoDir } from '@katib/ui'
+import { Bidi, Lines, Words } from '@katib/ui'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import { useStudio } from '@/features/session/StudioProvider'
 import { WhoseRead } from '../rehearsal/YourRead'
@@ -79,9 +79,9 @@ export function HookField(props: PackagingViewProps) {
             </label>
             <div className="pk-option__field">
               {take.name ? (
-                <p className="w-label pk-spine__label" {...autoDir(take.name)}>
+                <Words as="p" className="w-label pk-spine__label">
                   {take.name}
-                </p>
+                </Words>
               ) : null}
               {take.text.trim() ? (
                 <>

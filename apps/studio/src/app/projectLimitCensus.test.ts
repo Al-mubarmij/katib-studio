@@ -40,6 +40,7 @@ const GREYED_BY_ITS_CALLER: Record<string, string> = {
   'pages/editor/until/UntilWindow.tsx': 'the window Change until… opens, greyed by its command and its button',
   'pages/editor/podcast/show.ts': 'the season’s acts; the table, the facts and the phone’s screens draw them',
   'pages/editor/podcast/useRun.ts': 'the run of show’s acts; the table and the phone’s sheet draw them',
+  'pages/editor/RuntimeTarget.tsx': 'two boxes for a number, which take the limit themselves (`shared/NumberField.tsx`)',
   'pages/phone/phoneSourceNeeds.tsx': 'the phone’s own field and rows, which take the limit themselves',
 }
 
@@ -137,7 +138,7 @@ function ownFields(file: string): number[] {
   const tree = ts.createSourceFile(file, source(file), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
   const lines: number[] = []
   const visit = (node: ts.Node) => {
-    if ((ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) && ['input', 'textarea', 'select'].includes(node.tagName.getText())) {
+    if ((ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) && ['input', 'textarea', 'select', 'SentenceField'].includes(node.tagName.getText())) {
       const limited = node.attributes.properties.some((property) => ts.isJsxSpreadAttribute(property) && /\b(edits|writes|ours)\b/.test(property.getText()))
       if (!limited) lines.push(tree.getLineAndCharacterOfPosition(node.getStart()).line + 1)
     }

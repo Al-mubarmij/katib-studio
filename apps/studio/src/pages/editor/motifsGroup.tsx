@@ -10,7 +10,7 @@
  */
 import { useEffect, useRef, useState } from 'react'
 import { formatFrontTime, formatSeconds, isolateAuto, type StoryMotif } from '@katib/core'
-import { Bidi } from '@katib/ui'
+import { Bidi, Words } from '@katib/ui'
 import { useWrites } from '@/shared/projectLimit'
 import { useStudio } from '@/features/session/StudioProvider'
 import { Tooltip } from '@/shared/Tooltip'
@@ -67,7 +67,7 @@ function Motif({ found: { motif, uses }, alone, opened, onGo, onRemove }: { foun
               <button type="button" className="ed-link" dir="ltr" aria-label={`Go to ${formatFrontTime(use.at)}, ${titleOf(use)}`} onClick={goTo(use, onGo)}>
                 {formatFrontTime(use.at)}
               </button>
-              <Bidi className="w-meta">{titleOf(use)}</Bidi>
+              <Words className="w-meta">{titleOf(use)}</Words>
             </span>
             {use.gap === undefined ? null : <span className="w-meta ed-insp-key">{formatSeconds(use.gap)} later</span>}
           </li>
@@ -142,7 +142,7 @@ export function MotifsLane({ onGo }: { onGo?: (words: CanvasBodySelection) => vo
   if (!reading) return null
   return reading.motifs.map(({ motif, uses }) => (
     <div key={motif.id} role="group" aria-label={`“${motif.phrase}”, ${usesInWords(uses.length)}`}>
-      <Bidi className="w-meta">“{motif.phrase}”</Bidi>
+      <Words className="w-meta">“{motif.phrase}”</Words>
       <div className="ed-exposure-bar">
         {uses.map((use) => (
           <Tooltip key={`${use.sectionId}${use.start}`} label={`${formatFrontTime(use.at)}, ${isolateAuto(titleOf(use))}`}>

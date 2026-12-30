@@ -45,7 +45,7 @@
  */
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import type { CommentAuthor, RangeComment } from '@katib/core'
-import { Bidi, autoDir, cn, fieldDir } from '@katib/ui'
+import { autoDir, Bidi, cn, fieldDir, sideOf, Words } from '@katib/ui'
 import { initialOf } from '@/features/account/initialOf'
 import { useStudio } from '@/features/session/StudioProvider'
 import { commentChangeLimit } from '@/features/sharing/commentLimits'
@@ -138,9 +138,9 @@ function personRow(person: ProjectPerson, active: boolean) {
           {initialOf(person.name)}
         </span>
         <span className="phone-item__text">
-          <span className="phone-item__line1" {...autoDir(person.name)}>
+          <Words className="phone-item__line1">
             {person.name}
-          </span>
+          </Words>
           {person.email ? (
             <span className="phone-item__line2" dir="ltr">
               {person.email}
@@ -300,9 +300,9 @@ function List({
               )}
               {comment.state === 'resolved' && comment.verdict?.said !== 'approved' && ' · Resolved'}
             </span>
-            <span className="phone-comments-row__text" {...autoDir(comment.body)}>
+            <Words className="w-cut phone-comments-row__text">
               {comment.body}
-            </span>
+            </Words>
             <q className="phone-comments-row__quote" {...autoDir(comment.anchor.quote)}>
               {comment.anchor.quote}
             </q>
@@ -377,7 +377,7 @@ function Thread({ thread, limit, linkTo, reply }: { thread: RangeComment; limit:
   // no account, "Sign in to comment" stands in the field's place and says it.
   const standing = signInFirst ? null : (replyLimit ?? limit)
   return (
-    <article className="phone-comment-card" data-comment-id={thread.id} aria-label={commentSubject(thread)}>
+    <article className="phone-comment-card" dir={sideOf([thread.body])} data-comment-id={thread.id} aria-label={commentSubject(thread)}>
       <CommentHead author={thread.author} createdAt={thread.createdAt} when={commentWhen(thread)}>
         {phoneMore(threadRows(limit, copy, thread.verdict ? null : () => setEditing(true), () => removeRangeComment(thread.id), ask))}
       </CommentHead>

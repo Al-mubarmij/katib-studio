@@ -150,10 +150,12 @@ for (const language of LANGUAGES) {
     await expect(idea).toHaveCount(1)
     await row(page, 'Ideas').click()
     await expect(idea).toHaveCount(1)
-    // Whole beside a title of any length, which gives way instead.
-    const note = idea.getByText('Episode 9', { exact: true })
-    expect(await note.evaluate((element) => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(0)
-    await expect(note).toBeInViewport({ ratio: 1 })
+    // The name keeps its room: the number beside it is read whole, or it is not shown (ADR 0243 point 8).
+    expect(await idea.locator('.pt-label').evaluate((element) => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(0)
+    expect(await idea.getByText('Episode 9', { exact: true }).evaluate((element) => {
+      const [word, line] = [element, element.parentElement!].map((one) => one.getBoundingClientRect())
+      return element.scrollWidth <= element.clientWidth && (word!.top >= line!.bottom - 1 || (word!.bottom <= line!.bottom && word!.right <= line!.right + 1 && word!.left >= line!.left - 1))
+    })).toBe(true)
     await shot(page, `${language}-the-idea-names-its-episode`)
   })
 }

@@ -2,7 +2,7 @@
  * ASK, AND CATCH UP, ON A TABLET (C9-7, ADR 0259 point 7): the desk's list and Inspector, by touch. The
  * desk's walk is `askAndCatchUp.spec.ts`.
  */
-import { expect, test } from '@playwright/test'
+import { expect, test, type Locator } from '@playwright/test'
 import { shot as picture, writing } from './approveHelpers'
 import { CASE, catchUpRow, comeIn, day, expectClean, group, LANGUAGES, openedBefore, question, said, sharedCase } from './askHelpers'
 import { expectNoSidewaysScroll, expectTargets } from './phoneHelpers'
@@ -31,8 +31,14 @@ for (const language of LANGUAGES)
     await expectNoSidewaysScroll(reem, 'the list')
 
     // The facts begin under the title, whoever is named first.
-    const [title, first] = await Promise.all([waits.locator('.cu-line__title').boundingBox(), waits.locator('.w-meta bdi').first().boundingBox()])
-    expect(Math.abs(title!.x - first!.x)).toBeLessThan(4)
+    const inkOf = (line: Locator) => line.evaluate((element) => {
+      const words = document.createRange()
+      words.selectNodeContents(element)
+      return words.getBoundingClientRect()
+    })
+    // On the title's side: the right under an Arabic one (ADR 0243 point 8).
+    const [title, under] = await Promise.all([inkOf(waits.locator('.cu-line__title')), inkOf(waits.locator('.w-meta').first())])
+    expect(Math.abs(language === 'ar' ? title.right - under.right : title.x - under.x)).toBeLessThan(4)
 
     // A tap beside the title chooses the line, and its day is changed in Properties.
     await waits.locator('.w-meta').last().scrollIntoViewIfNeeded()

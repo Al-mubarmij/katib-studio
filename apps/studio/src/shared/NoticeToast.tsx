@@ -203,7 +203,7 @@ export function NoticeToast({ notice, onDismiss, footRef }: NoticeToastProps) {
           {/* Notices are studio-authored chrome, and a few name a menu path ("Use File >
               …") — wrapped at render so the live region announces "and then" instead of
               running the words together (ADR 0147). Visible text is exactly `notice.text`. */}
-          <span className="toast__text">{withPathSeparators(notice.text)}</span>
+          <span className="w-cut toast__text">{withPathSeparators(notice.text)}</span>
           {notice.action && (
             <button ref={actionRef} type="button" className="toast__action" onClick={act}>
               {notice.action.label}
@@ -236,14 +236,14 @@ export function FailedLine({ why, hint, id, className }: { why: string | false |
   if (hint === undefined) {
     return (
       <p id={id} className={cn('w-note w-note--loud', className)} role="alert">
-        {why}
+        {withPathSeparators(why)}
       </p>
     )
   }
   return (
     <div id={id} className={cn('failed-line-pair', className)} role="alert">
-      <p className="w-note w-note--loud">{why}</p>
-      <p className="w-note">{hint}</p>
+      <p className="w-note w-note--loud">{withPathSeparators(why)}</p>
+      <p className="w-note">{withPathSeparators(hint)}</p>
     </div>
   )
 }

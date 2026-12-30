@@ -58,7 +58,7 @@
  */
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type RefObject } from 'react'
 import type { Project } from '@katib/core'
-import { autoDir, fieldDir } from '@katib/ui'
+import { autoDir, fieldDir, Words } from '@katib/ui'
 import { FailedLine, ServiceProblem } from '@/shared/NoticeToast'
 import { StudioWindow } from '@/shared/StudioWindow'
 import { useStudio } from '@/features/session/StudioProvider'
@@ -531,9 +531,9 @@ export function ShareWindow({ open, onClose, project, invite = null }: ShareWind
           <div ref={limitsRef} className="share-add">
             <div className="share-person">
               <span className="share-who">
-                <span className="w-value" {...autoDir('name' in whose ? whose.name : whose.email)}>
+                <Words className="w-value">
                   {'name' in whose ? whose.name : whose.email}
-                </span>
+                </Words>
                 {'name' in whose && whose.name !== whose.email && <span className="w-meta">{whose.email}</span>}
               </span>
               <span className="w-meta">{ROLE_LABELS[whose.role]}</span>
@@ -649,15 +649,15 @@ export function ShareWindow({ open, onClose, project, invite = null }: ShareWind
                     {requests.map((request) => (
                       <li key={request.userId} className="share-add">
                         <span className="share-who">
-                          <span className="w-value" {...autoDir(request.name)}>
+                          <Words className="w-value">
                             {request.name}
-                          </span>
+                          </Words>
                           {request.name !== request.email && <span className="w-meta">{request.email}</span>}
                         </span>
                         {request.note !== '' && (
-                          <p className="w-note" {...autoDir(request.note)}>
+                          <Words as="p" className="w-note">
                             {request.note}
-                          </p>
+                          </Words>
                         )}
                         <span className="share-row">
                           <select

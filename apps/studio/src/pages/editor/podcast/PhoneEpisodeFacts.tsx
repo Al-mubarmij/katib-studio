@@ -73,7 +73,7 @@ export function PhoneEpisodeRows({ show, episode, push, alone = false }: PhoneFa
   )
   if (!alone) return rows
   return (
-    <ListGroup heading={episode.title} typedHeading>
+    <ListGroup heading={episode.title}>
       {rows}
       <NumberRow id="ep-target" label={RUNTIME_TARGET_LABEL} unit="minutes" value={acts.typed.target} placeholder={NONE} min={1} max={MAX_TARGET_MINUTES} onChange={acts.target} />
     </ListGroup>

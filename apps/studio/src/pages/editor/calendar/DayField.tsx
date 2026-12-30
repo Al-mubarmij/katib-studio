@@ -13,6 +13,7 @@
  */
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { isDay, type Day, type DayWords } from '@katib/core/posts'
+import { Words } from '@katib/ui'
 import { useWrites } from '@/shared/projectLimit'
 import './dayField.css'
 
@@ -21,9 +22,9 @@ const meant = (value: string) => isDay(value) && value >= '1970'
 function Worded({ words, children }: { words: string | null; children: ReactNode }) {
   return (
     <span className="cal-worded">
-      <span className="w-value cal-worded__words" aria-hidden="true">
-        <bdi>{words ?? 'None'}</bdi>
-      </span>
+      <Words className="w-value cal-worded__words" aria-hidden="true">
+        {words ?? 'None'}
+      </Words>
       {children}
     </span>
   )

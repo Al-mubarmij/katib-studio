@@ -10,11 +10,12 @@
  * Precedent: `reference/patterns/episodes-in-a-table.md` (Baserow's episode record, Apple's
  * season, number and type), in the Inspector's own rows.
  */
+import { NumberField } from '@/shared/NumberField'
 import { Suspense, lazy, useId, useRef } from 'react'
 import { MAX_TARGET_MINUTES, runtimeTargetOf, setSequenceStep, setTargetMinutes } from '@katib/core'
 import { MAX_EPISODE_NUMBER, setEpisodeNumber, setEpisodeType, setSeason, setStage, type EpisodeType } from '@katib/core/episodes'
 import { EPISODE_STAGES } from '@katib/packs/podcast'
-import { Bidi, fieldDir } from '@katib/ui'
+import { fieldDir, Words } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { useAutoGrow } from '@/shared/autoGrow'
 import { useWrites } from '@/shared/projectLimit'
@@ -55,27 +56,6 @@ export const StageSelect = ({ show, episode, ...rest }: { show: Show; episode: E
   <Stage stages={EPISODE_STAGES} value={episode.stage.id} onChoose={actsOn(show, episode).stage} {...rest} />
 )
 
-function NumberField({ id, value, counted, max, onChange }: { id: string; value: number | undefined; counted: string; max: number; onChange: (value: number | null) => void }) {
-  const edits = useWrites()
-  return (
-    <input
-      id={id}
-      className="w-value ed-insp-number"
-      type="number"
-      inputMode="numeric"
-      min={1}
-      max={max}
-      step={1}
-      placeholder={counted}
-      value={value ?? ''}
-      {...edits.type((event) => {
-        const typed = event.target.value.trim()
-        onChange(typed === '' ? null : Number(typed))
-      })}
-    />
-  )
-}
-
 function DeskRows({ show, episode }: { show: Show; episode: Episode }) {
   const edits = useWrites()
   const id = useId()
@@ -86,11 +66,11 @@ function DeskRows({ show, episode }: { show: Show; episode: Episode }) {
         <StageSelect show={show} episode={episode} id={`${id}-stage`} />
       </Row>
       <Row label="Season" htmlFor={`${id}-season`}>
-        <NumberField id={`${id}-season`} value={acts.typed.season} counted="1" max={MAX_EPISODE_NUMBER} onChange={acts.season} />
+        <NumberField className="w-value ed-insp-number" min={1} id={`${id}-season`} value={acts.typed.season} placeholder="1" max={MAX_EPISODE_NUMBER} onChange={acts.season} />
       </Row>
       {episode.number === null ? null : (
         <Row label="Number" htmlFor={`${id}-number`}>
-          <NumberField id={`${id}-number`} value={acts.typed.number} counted={String(episode.number)} max={MAX_EPISODE_NUMBER} onChange={acts.number} />
+          <NumberField className="w-value ed-insp-number" min={1} id={`${id}-number`} value={acts.typed.number} placeholder={String(episode.number)} max={MAX_EPISODE_NUMBER} onChange={acts.number} />
         </Row>
       )}
       <Row label="Type" htmlFor={`${id}-type`}>
@@ -150,13 +130,11 @@ export function EpisodeFacts({ push }: { push?: (page: TypePage) => void }) {
     <>
       <section className="ed-insp-card" aria-label="Episode" key={episode.id}>
         <h3 className="w-card-title ed-insp-card-title">Episode</h3>
-        <div className="w-subject ed-insp-section-name">
-          <Bidi>{episode.title}</Bidi>
-        </div>
+        <Words as="div" className="w-subject ed-insp-section-name">{episode.title}</Words>
         <DeskRows show={show} episode={episode} />
         <Row label={RUNTIME_TARGET_LABEL} htmlFor={`${id}-target`}>
           <span className="w-value ed-insp-val ed-insp-target">
-            <NumberField id={`${id}-target`} value={acts.typed.target} counted={NONE} max={MAX_TARGET_MINUTES} onChange={acts.target} />
+            <NumberField className="w-value ed-insp-number" min={1} id={`${id}-target`} value={acts.typed.target} placeholder={NONE} max={MAX_TARGET_MINUTES} onChange={acts.target} />
             <span className="w-meta ed-insp-unit">minutes</span>
           </span>
         </Row>

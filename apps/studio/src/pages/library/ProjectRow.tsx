@@ -1,5 +1,5 @@
 import { useCallback, useImperativeHandle, useRef, useState, type Ref } from 'react'
-import { Bidi, cn, fieldDir } from '@katib/ui'
+import { cn, fieldDir, Words, autoDir } from '@katib/ui'
 import { DownloadIcon, MoreIcon } from '@/shared/icons'
 import { Tooltip } from '@/shared/Tooltip'
 // The studio's ONE popover-menu implementation (ADR 0046) — reused, never re-rolled.
@@ -58,9 +58,7 @@ export function ProjectFacts({ facts }: { facts: readonly CardFact[] }) {
               )
             case 'owner':
               return (
-                <span key="owner" className="project-fact project-owner">
-                  <Bidi>{fact.text}</Bidi>
-                </span>
+                <Words key="owner" className="project-fact project-owner">{fact.text}</Words>
               )
             case 'count':
               return (
@@ -271,7 +269,7 @@ export function ProjectRow({
             aria-label="Project name"
           />
         ) : (
-          <h2 className="w-subject project-name">
+          <h2 className="w-subject project-name" {...autoDir(project.title)}>
             {/* The one real "open" control, on the heading (Inclusive Components) —
                 Tab lands here, the name is unique, and the stretched ::after makes the
                 whole card its pointer target. It carries F2 because it is the card's
@@ -292,7 +290,7 @@ export function ProjectRow({
                 rename.start()
               }}
             >
-              <Bidi>{project.title}</Bidi>
+              {project.title}
             </button>
           </h2>
         )}

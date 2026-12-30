@@ -21,7 +21,7 @@ import {
   type ReactNode,
 } from 'react'
 import { createPortal } from 'react-dom'
-import { cn } from '@katib/ui'
+import { cn, quotesApart } from '@katib/ui'
 import {
   MenuList,
   MenuRow,
@@ -148,7 +148,7 @@ function BackRow({ label, onBack, rowRef, onKeyDown }: RowWiring & { label: stri
       <span className="ed-menu-icon" aria-hidden="true">
         <ChevronLeftIcon size={20} />
       </span>
-      <span className="ed-menu-label">{label}</span>
+      <span className="ed-menu-label">{quotesApart(label)}</span>
     </button>
   )
 }
@@ -183,7 +183,7 @@ export function GroupRow({
           {group.icon}
         </span>
       ) : null}
-      {reason ? <ReasonedLabel label={group.label} reason={reason} id={reasonId} /> : <span className="ed-menu-label">{group.label}</span>}
+      {reason ? <ReasonedLabel label={group.label} reason={reason} id={reasonId} /> : <span className="ed-menu-label">{quotesApart(group.label)}</span>}
       {chosen ? (
         <span className="phone-menu__value" aria-hidden="true">
           {chosen}
@@ -200,9 +200,9 @@ export function GroupRow({
 export function ReasonedLabel({ label, reason, id }: { label: string; reason: string; id: string }) {
   return (
     <span className="ed-menu-label ed-menu-label--reasoned">
-      <span>{label}</span>
+      <span>{quotesApart(label)}</span>
       <span id={id} className="ed-menu-reason">
-        {reason}
+        {quotesApart(reason)}
       </span>
     </span>
   )
@@ -414,7 +414,7 @@ export function PhoneMenu({
             {reason ? (
               <ReasonedLabel label={item.label} reason={reason} id={reasonId} />
             ) : (
-              <span className="ed-menu-label">{item.label}</span>
+              <span className="ed-menu-label">{quotesApart(item.label)}</span>
             )}
             {item.checked !== undefined ? <TickTrail checked={item.checked} /> : null}
           </MenuRow>

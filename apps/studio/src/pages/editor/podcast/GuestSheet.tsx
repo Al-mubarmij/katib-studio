@@ -8,7 +8,7 @@
  */
 import { Suspense, lazy, useId } from 'react'
 import { toldBlocks, type GuestSheet as Sheet } from '@katib/core/guestSheet'
-import { Bidi } from '@katib/ui'
+import { Bidi, Words } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { MarkedRuns } from '@/shared/MarkedText'
 import { FailedLine } from '@/shared/NoticeToast'
@@ -50,7 +50,8 @@ function Paper({ sheet }: { sheet: Sheet }) {
       {sheet.topics.length > 0 ? (
         <ul className="gs-topics">
           {sheet.topics.map(({ id, title }) => (
-            <li key={id}>
+            // The sheet's side, whichever language a topic is in.
+            <li key={id} dir={language.dir}>
               <Bidi>{title}</Bidi>
             </li>
           ))}
@@ -111,9 +112,7 @@ function DeskSheet({ title }: { title: string }) {
                   {topic ? (
                     <label className="w-value gs-tick" {...edits.around}>
                       <input type="checkbox" checked={on} {...edits.tick((event) => work.set(id, event.target.checked))} />
-                      <span className="gs-tick__title">
-                        <Bidi>{topic}</Bidi>
-                      </span>
+                      <Words className="gs-tick__title">{topic}</Words>
                     </label>
                   ) : (
                     <div className="w-value gs-tick">

@@ -13,7 +13,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { directionOfText } from '@katib/core'
 import { cellText, type TableRow } from '@katib/core/sourceTable'
-import { autoDir, Bidi, fieldDir } from '@katib/ui'
+import { autoDir, Bidi, fieldDir, Words } from '@katib/ui'
 import { ChevronDownIcon, ChevronUpIcon } from '@/shared/icons'
 import { HistoryLayer } from '@/shared/phone/historyStack'
 import { CLOSE_LABEL, backTo } from '@/shared/phone/phoneWords'
@@ -128,9 +128,7 @@ export default function PhoneTable({ material, idPrefix, onSelectionChange, reve
           {opened.cells.map(({ start, end }, column) =>
             end > start ? (
               <div key={column}>
-                <dt>
-                  <Bidi>{table.nameOf(column)}</Bidi>
-                </dt>
+                <Words as="dt">{table.nameOf(column)}</Words>
                 <dd data-at={start} {...cellDir(body.slice(start, end))}>
                   {wordsOf(cells, start, end)}
                 </dd>
@@ -179,7 +177,7 @@ export default function PhoneTable({ material, idPrefix, onSelectionChange, reve
             <li key={each.number} className="phone-item phone-table__row" data-row={each.number}>
               <button type="button" className="phone-item__main" onClick={() => open(each.number)}>
                 <span className="phone-item__text">
-                  <span className="phone-item__line1 phone-table__words" {...autoDir(title || facts[0] || '')}>
+                  <span className="phone-item__line1 w-cut phone-table__words" {...autoDir(title || facts[0] || '')}>
                     {title || facts[0]}
                   </span>
                   <span className="phone-item__line2" dir={dir}>

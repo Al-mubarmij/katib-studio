@@ -26,7 +26,7 @@ import type { TopBarBack } from '@/shared/phone/TopBar'
 import { useFetched } from '../useFetched'
 import { type DeliverablesViewProps } from './DeliverablesView'
 import { deliveredIn, exportLabelsFor } from './exportLabels'
-import { DESTRUCTIVE_ROWS, EmptyLine, InstrumentScreen, REMOVE_ROW, TypedHeading, menuAct, underLines, useRemovalNotice } from './phoneInstrument'
+import { DESTRUCTIVE_ROWS, EmptyLine, InstrumentScreen, menuAct, PlainHeading, REMOVE_ROW, underLines, useRemovalNotice } from './phoneInstrument'
 import { useWrites } from '@/shared/projectLimit'
 
 export interface PhoneNodeProps extends DeliverablesViewProps {
@@ -141,7 +141,7 @@ export function PhoneShotList(props: PhoneNodeProps) {
       ) : (
         groups.map((group) => (
           <section className="phone-instrument__group" key={group.sectionId}>
-            <TypedHeading>{group.orphan ? `${group.sectionTitle} (removed)` : group.sectionTitle}</TypedHeading>
+            <PlainHeading>{group.orphan ? `${group.sectionTitle} (removed)` : group.sectionTitle}</PlainHeading>
             <PlainList>
               {group.entries.map((row) => (
                 <ListRow
@@ -228,6 +228,7 @@ function ShotRecord({ row, speaking, at, listTitle, first, last, columns, profil
       <ListGroup className="phone-shot__passage">
         <ListRow
           title={`“${row.passage}”`}
+          titleWraps
           detail={<Facts facts={at ? [`${at.start} – ${at.end}`, row.sectionTitle] : [row.sectionTitle]} />}
           chevron
           onPress={onLocate}

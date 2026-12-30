@@ -52,19 +52,9 @@ interface Kept {
 
 const KEPT: readonly Kept[] = [
   {
-    path: /^apps\/studio\/src\/pages\/editor\/calendar\/DayField\.tsx$/,
-    element: 'bdi',
-    why: 'A day in the interface’s own words, set apart so its figures keep their order in an Arabic row.',
-  },
-  {
-    path: /^apps\/studio\/src\/pages\/share\/limits\.tsx$/,
-    element: 'bdi',
-    why: 'The last day a person has the project, in the interface’s own words.',
-  },
-  {
     path: /^apps\/studio\/src\/pages\/editor\/brief\/PrepSheetView\.tsx$/,
     element: 'bdi',
-    why: 'A sentence of the interface about how many places were found; the word in it is isolated by `namesIsolated`.',
+    why: 'A sentence of the interface about how many places were found; the word in it is set apart by `quotesApart`.',
   },
 ]
 

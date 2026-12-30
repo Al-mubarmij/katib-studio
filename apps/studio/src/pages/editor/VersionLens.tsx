@@ -5,7 +5,7 @@ import { formatFor } from '@katib/packs'
 import type { Node as PMNode } from 'prosemirror-model'
 import { EditorState } from 'prosemirror-state'
 import { Decoration, DecorationSet, EditorView } from 'prosemirror-view'
-import { Bidi, autoDir } from '@katib/ui'
+import { Bidi, Words } from '@katib/ui'
 import { BackControl } from '@/shared/BackControl'
 import { canvasSchema } from '@/shared/canvas/schema'
 import { Tooltip } from '@/shared/Tooltip'
@@ -305,7 +305,7 @@ function PickedVersion({ view, documentId, sharedId, page, back, onRestored }: O
       <header className="ed-version-compare-header" ref={confirm.ref}>
         {back}
         <div className="vh-lens-title">
-          <h2 {...autoDir(labelOf(entry))}>{labelOf(entry)}</h2>
+          <Words as="h2">{labelOf(entry)}</Words>
           {entry.name !== null && <time className="vh-lens-when" dateTime={new Date(entry.at).toISOString()}>{whenLabel(entry.at)}</time>}
         </div>
         {view.now ? null : confirm.isConfirming ? (

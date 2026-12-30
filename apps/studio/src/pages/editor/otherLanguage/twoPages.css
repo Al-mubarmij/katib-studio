@@ -61,7 +61,7 @@
   min-inline-size: 0;
   margin: 0;
   padding: var(--w-space-1) 0;
-  overflow: hidden;
+  overflow-x: clip;
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--w-ink-secondary);
@@ -118,6 +118,7 @@ button.tl-head__name:hover {
   background: var(--w-surface-sunken);
 }
 .tl-name {
-  overflow: hidden;
+  min-inline-size: 0;
+  overflow-x: clip;
   text-overflow: ellipsis;
 }

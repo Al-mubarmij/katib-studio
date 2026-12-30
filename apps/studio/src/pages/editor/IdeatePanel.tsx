@@ -14,7 +14,7 @@ import {
   type IdeaQuestionSetId,
   type Section,
 } from '@katib/core'
-import { Bidi, autoDir, fieldDir } from '@katib/ui'
+import { autoDir, fieldDir, Words } from '@katib/ui'
 import { craftInstrument } from '@katib/core/craftCatalogue'
 import { useStudio } from '@/features/session/StudioProvider'
 import { selectedText } from '@/shared/selection'
@@ -91,7 +91,7 @@ export function QuestionSetView({ set, onClose }: { set: IdeaQuestionSet; onClos
   const steps = set.steps.map((step) => (
     <li key={step.id} className="ed-craft-step">
       <span className="w-row-title ed-craft-step-term">{step.term}</span>
-      <Bidi className="w-value ed-craft-step-question">{step.question}</Bidi>
+      <Words className="w-value ed-craft-step-question">{step.question}</Words>
     </li>
   ))
 
@@ -225,9 +225,9 @@ export function IdeatePanel({
       <ObviousTakesCard />
 
       <CraftCardBox title="Draw a prompt">
-        <p className="w-value ed-craft-prompt" {...autoDir(prompt.text)}>
+        <Words as="p" className="w-value ed-craft-prompt">
           {prompt.text}
-        </p>
+        </Words>
         <button
           type="button"
           className="ed-control ed-craft-btn"

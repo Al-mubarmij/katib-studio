@@ -117,12 +117,8 @@
 
 /* ---- the Keyword sheet: the words, the chips, the field at a phone's size ----------------- */
 .phone-keyword-sheet__words {
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
+  --lines: 3;
   margin: 0 var(--w-gutter-phone) calc(var(--w-space-3) - 3px);
-  padding-block-end: 3px;
-  overflow: hidden;
   font-family: var(--w-font-reading);
   font-size: var(--w-text-body-sm);
   line-height: 20px;

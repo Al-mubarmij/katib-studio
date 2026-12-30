@@ -26,7 +26,7 @@
  * `docs/studio/reference/patterns/deleting-a-shared-item.md` for the two confirmations (ADR 0237).
  */
 import { useRef, type RefObject } from 'react'
-import { Bidi, fieldDir } from '@katib/ui'
+import { fieldDir, autoDir } from '@katib/ui'
 import { type MenuBarItem } from '@/pages/editor/MenuBar'
 import { useInlineConfirm } from '@/shared/useInlineConfirm'
 import { useInlineRename } from '@/shared/useInlineRename'
@@ -120,9 +120,9 @@ export function SharedProjectCard(props: SharedProjectCardProps) {
             onBlur={rename.commit}
           />
         ) : (
-          <h2 className="w-subject project-name">
+          <h2 className="w-subject project-name" {...autoDir(listing.name)}>
             <button type="button" className="project-open" onClick={onOpen}>
-              <Bidi>{listing.name}</Bidi>
+              {listing.name}
             </button>
           </h2>
         )}

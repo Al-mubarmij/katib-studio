@@ -111,19 +111,18 @@ describe('the Navigator column: the stacked sections (Finding 3, and N2)', () =>
 })
 
 describe('a tree row: title vs. qualifier vs. hidden controls (Finding 1)', () => {
-  it('makes the role note yield space before the writer’s own title', () => {
-    const note = flexParts('.pt-note')
-    // Not `flex: none`: the qualifier shrinks, and it shrinks far harder than the label
-    // (shrink is shared in proportion to shrink-factor × content width).
-    expect(Number(note.shrink)).toBeGreaterThan(1)
-    expect(declarationsFor('.pt-note')['min-inline-size']).toBe('0')
-    expect(declarationsFor('.pt-note')['text-overflow']).toBe('ellipsis')
+  it('makes the role note yield its whole place before the writer’s own title gives up a letter', () => {
+    // One line high, with the room its letters need above and under it, and wrapping: a note with no room for it goes to the line under, which is not seen.
+    const said = declarationsFor('.pt-said')
+    expect(said['flex-wrap']).toBe('wrap')
+    expect(said['block-size']).toBe('calc(1lh + 10px)')
+    expect(said.overflow).toBe('clip')
   })
 
   it('keeps the title truncating rather than wrapping or vanishing', () => {
     const label = declarationsFor('.pt-label')
-    expect(label['min-inline-size']).toBe('0')
-    expect(label.overflow).toBe('hidden')
+    expect(label['max-inline-size']).toBe('100%')
+    expect(label['overflow-x']).toBe('clip')
     expect(label['text-overflow']).toBe('ellipsis')
   })
 

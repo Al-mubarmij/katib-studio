@@ -1,6 +1,6 @@
 import { useMemo, useRef } from 'react'
 import { type Section } from '@katib/core'
-import { Bidi } from '@katib/ui'
+import { Words } from '@katib/ui'
 import { analyzeRhythm, rhythmStats, rhythmStripLabel, type RhythmStats, type SectionRhythm } from './rhythm'
 
 /**
@@ -110,9 +110,7 @@ export function RhythmTab({ sections }: RhythmTabProps) {
                 ))}
               </div>
             )}
-            <h3 className="w-row-title ed-rhythm-title">
-              <Bidi>{title}</Bidi>
-            </h3>
+            <Words as="h3" className="w-row-title ed-rhythm-title">{title}</Words>
             {count > 0 && (
               <p className="w-meta ed-rhythm-stats">{rhythmStats(s.rhythm)}</p>
             )}

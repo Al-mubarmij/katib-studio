@@ -30,7 +30,8 @@
   overflow: hidden;
 }
 .ask-holds > bdi {
-  overflow: hidden;
+  min-inline-size: 0;
+  overflow-x: clip;
   text-overflow: ellipsis;
 }
 .ask-said {

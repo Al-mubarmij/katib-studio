@@ -13,6 +13,7 @@
  * `PhoneShotList.tsx` already set (ADR 0247 P3A, P3B). Nothing here reaches the desk's own
  * `PackagingView` state; this file owns its own screen, entirely local.
  */
+import { apart } from '@/shared/words'
 import { useRef, useState } from 'react'
 import {
   addPackagingOption,
@@ -420,6 +421,7 @@ export function PhonePackaging(props: PhonePackagingProps) {
               key={take.id ?? ''}
               className="pk-candidate"
               title={take.text.trim() || NOTHING_WRITTEN}
+              titleWraps
               detail={take.text.trim() ? <HookTime take={take} window={hook.opening!.seconds} destination={profile.label} /> : undefined}
               detailWraps
               checked={take.live}
@@ -519,6 +521,7 @@ function CandidateList({
             key={option.id}
             className="pk-candidate"
             title={option.text}
+            titleWraps
             label={option.text ? undefined : label}
             detail={detail}
             checked={option.id === primaryId}
@@ -684,9 +687,7 @@ function DescriptionScreen({
 
   const sponsorLine =
     sponsorSections.length > 0
-      ? `This script marks ${sponsorSections.length === 1 ? 'a sponsor read' : `${sponsorSections.length} sponsor reads`}: ${sponsorSections
-          .map((section) => section.title || 'Untitled section')
-          .join(', ')}.`
+      ? `This script marks ${sponsorSections.length === 1 ? 'a sponsor read' : `${sponsorSections.length} sponsor reads`}: ${apart(sponsorSections.map((section) => section.title || 'Untitled section'))}.`
       : 'This script marks no sponsor read.'
 
   return (

@@ -1,8 +1,10 @@
+import { NumberField } from '@/shared/NumberField'
 import { useWrites } from '@/shared/projectLimit'
+import { SentenceField } from '@/shared/SentenceField'
 import { Suspense, lazy } from 'react'
 import { type SequenceRow } from '@katib/core'
 import { type SequenceProfile } from '@katib/packs'
-import { Bidi, fieldDir } from '@katib/ui'
+import { sideOf, Words } from '@katib/ui'
 import { Facts } from '@/shared/phone/rows'
 import { useCompactShell } from '@/shared/useCompactShell'
 import type { PhoneSequenceSeam } from './PhoneSequence'
@@ -96,9 +98,9 @@ function DeskSequenceView({ profile, rows, onOpen, onSetGap, onSetReason }: Sequ
             const gapId = `sq-gap-${row.id}`
             const reasonId = `sq-reason-${row.id}`
             return (
-              <li className="sq-step" key={row.id}>
+              <li className="sq-step" key={row.id} dir={sideOf([row.title])}>
                 <button type="button" className="sq-step__open" onClick={() => onOpen(row.id)}>
-                  <Bidi className="w-row-title sq-step__title">{row.title}</Bidi>
+                  <Words className="w-row-title sq-step__title">{row.title}</Words>
                 </button>
                 {whenOf(row).length === 0 ? null : (
                   <p className="w-meta sq-step__day">
@@ -112,19 +114,7 @@ function DeskSequenceView({ profile, rows, onOpen, onSetGap, onSetReason }: Sequ
                       <label className="w-label sq-field__label" htmlFor={gapId}>
                         Days after the one before
                       </label>
-                      <input
-                        id={gapId}
-                        className="ed-input ed-input--well sq-field__days"
-                        type="number"
-                        min={0}
-                        step={1}
-                        inputMode="numeric"
-                        value={row.gapDays === undefined ? '' : String(row.gapDays)}
-                        {...edits.type((event) => {
-                          const raw = event.target.value.trim()
-                          onSetGap(row.id, raw === '' ? null : Number(raw))
-                        })}
-                      />
+                      <NumberField id={gapId} className="ed-input ed-input--well sq-field__days" min={0} value={row.gapDays} onChange={(days) => onSetGap(row.id, days)} />
                     </p>
                   )}
 
@@ -132,11 +122,9 @@ function DeskSequenceView({ profile, rows, onOpen, onSetGap, onSetReason }: Sequ
                     <label className="w-label sq-field__label" htmlFor={reasonId}>
                       Why this one is here
                     </label>
-                    <input
+                    <SentenceField
                       id={reasonId}
                       className="ed-input ed-input--well sq-field__reason"
-                      type="text"
-                      {...fieldDir(row.reason)}
                       value={row.reason}
                       {...edits.type((event) => onSetReason(row.id, event.target.value))}
                     />

@@ -243,7 +243,7 @@ describe('exact Sources Inspector focus and accessible actions', () => {
 const opens = (button: HTMLButtonElement) =>
   act(async () => {
     button.click()
-    await import('./HeldBeatForm')
+    await import('./inspectorNumbers')
   })
 
 describe('Held Beats Inspector focus and accessible actions', () => {
@@ -253,7 +253,7 @@ describe('Held Beats Inspector focus and accessible actions', () => {
     const add = host.querySelector<HTMLButtonElement>('.ed-held-add')!
     await opens(add)
     expect(requested).toHaveBeenCalledOnce()
-    const duration = host.querySelector<HTMLInputElement>('input[type="number"]')!
+    const duration = host.querySelector<HTMLInputElement>('.ed-held-form [role="spinbutton"]')!
     expect(document.activeElement).toBe(duration)
     act(() => { duration.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })) })
     expect(document.activeElement).toBe(host.querySelector('.ed-held-add'))
@@ -267,12 +267,12 @@ describe('Held Beats Inspector focus and accessible actions', () => {
     const edit = () => host.querySelector<HTMLButtonElement>('[aria-label^="Edit Held Beat 1,"]')!
 
     await opens(edit())
-    const duration = host.querySelector<HTMLInputElement>('input[type="number"]')!
+    const duration = host.querySelector<HTMLInputElement>('.ed-held-form [role="spinbutton"]')!
     act(() => { duration.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })) })
     expect(document.activeElement).toBe(edit())
 
     await opens(edit())
-    const changed = host.querySelector<HTMLInputElement>('input[type="number"]')!
+    const changed = host.querySelector<HTMLInputElement>('.ed-held-form [role="spinbutton"]')!
     act(() => setInputValue(changed, '3'))
     act(() => changed.form?.requestSubmit())
     expect(document.activeElement).toBe(edit())
@@ -304,7 +304,7 @@ describe('Held Beats Inspector focus and accessible actions', () => {
     const { studio, host } = mountHeldBeats()
     await act(async () => { await studio().createDocument(listFormats()[0]!.id, DEFAULT_PROJECT_ID) })
     await opens(host.querySelector<HTMLButtonElement>('.ed-held-add')!)
-    const duration = host.querySelector<HTMLInputElement>('input[type="number"]')!
+    const duration = host.querySelector<HTMLInputElement>('.ed-held-form [role="spinbutton"]')!
     act(() => setInputValue(duration, '0'))
     const message = host.querySelector<HTMLElement>('.ed-held-error[role="alert"]')!
     expect(duration.getAttribute('aria-invalid')).toBe('true')
@@ -492,7 +492,7 @@ describe('the Inspector’s markup carries the type system’s role classes (202
     expect(host.querySelector('.ed-insp-empty')?.classList.contains('w-empty')).toBe(true)
 
     act(() => host.querySelector<HTMLButtonElement>('.ed-held-add')!.click())
-    const duration = host.querySelector<HTMLInputElement>('input[type="number"]')!
+    const duration = host.querySelector<HTMLInputElement>('.ed-held-form [role="spinbutton"]')!
     act(() => setInputValue(duration, '0'))
     const error = host.querySelector<HTMLElement>('.ed-held-error[role="alert"]')!
     // The invalid-duration message must be READ, not merely noticed (`.w-note--loud`
@@ -875,15 +875,15 @@ describe('takes tuck into one “1 of N” switcher (ADR 0140)', () => {
     act(() => why.click())
 
     // Exactly one version is being written about, and the stack is still tucked.
-    const fields = [...host.querySelectorAll<HTMLInputElement>('.ed-takes-field')]
+    const fields = [...host.querySelectorAll<HTMLTextAreaElement>('.ed-takes-field')]
     expect(fields).toHaveLength(2)
     expect(host.querySelectorAll('.ed-takes-item')).toHaveLength(0)
 
-    const [name, note] = fields as [HTMLInputElement, HTMLInputElement]
+    const [name, note] = fields as [HTMLTextAreaElement, HTMLTextAreaElement]
     act(() => {
       // React owns the value setter on a controlled input, so type through the native
       // one — the same way PackagingView's and MaterialReader's own tests do.
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set?.call(
         note,
         'Too close to the competitor’s line.',
       )
@@ -1262,10 +1262,10 @@ describe('the Inspector marks the language of the writer’s words (ADR 0240 §5
     const sectionId = studio().activeDocument!.sections[0]!.id
 
     act(() => studio().editSection(sectionId, { title: 'المقدمة' }))
-    expect(host.querySelector('.ed-insp-section-name bdi')?.getAttribute('lang')).toBe('ar')
+    expect(host.querySelector('.ed-insp-section-name')?.getAttribute('lang')).toBe('ar')
 
     act(() => studio().editSection(sectionId, { title: 'The opening' }))
-    expect(host.querySelector('.ed-insp-section-name bdi')?.hasAttribute('lang')).toBe(false)
+    expect(host.querySelector('.ed-insp-section-name')?.hasAttribute('lang')).toBe(false)
   })
 
   it('a field’s lang follows what the writer types into it', async () => {

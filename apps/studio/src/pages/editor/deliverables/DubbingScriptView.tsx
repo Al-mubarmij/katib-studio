@@ -12,7 +12,7 @@
  */
 import { useState } from 'react'
 import { dubbingNotes, formatFrontTime, toNumerals } from '@katib/core'
-import { autoDir, Bidi, passageLang, translationDir } from '@katib/ui'
+import { autoDir, Bidi, passageLang, sideOf, translationDir, Words } from '@katib/ui'
 import { factsLine } from '@/shared/FactsDot'
 import { HelpLink } from '@/shared/helpLink'
 import type { DeliverablesViewProps } from './DeliverablesView'
@@ -26,6 +26,8 @@ export function DubbingScriptView(props: DeliverablesViewProps & { node: { label
   const translation = shown && translations.get(shown.id)
   const into = shown ? [shown] : []
   const noted = script.events.some((event) => dubbingNotes(event, words, into).length > 0)
+  const side = (of: 'speaker' | 'original') => sideOf(script.events.map((event) => event[of] ?? ''))
+  const sides = [side('speaker'), side('original'), translation && translationDir(translation, '').dir]
   const heads = [words.speaker, words.original, ...into.map(({ name }) => name), ...(noted ? [words.notes] : [])]
 
   return (
@@ -77,8 +79,8 @@ export function DubbingScriptView(props: DeliverablesViewProps & { node: { label
                   {[words.start, words.end].map((head) => (
                     <th key={head} scope="col" className="w-label dl-table__time" lang={passageLang(head)}>{head}</th>
                   ))}
-                  {heads.map((head) => (
-                    <th key={head} scope="col" className="w-label" lang={passageLang(head)}>{head}</th>
+                  {heads.map((head, at) => (
+                    <th key={head} scope="col" className="w-label" dir={sides[at]} lang={passageLang(head)}>{head}</th>
                   ))}
                 </tr>
               </thead>
@@ -86,8 +88,8 @@ export function DubbingScriptView(props: DeliverablesViewProps & { node: { label
                 <tbody key={section.id}>
                   <tr className="dl-shot-group">
                     <th scope="colgroup" colSpan={3 + heads.length} className="dl-shot-group__head">
-                      <button type="button" className="dl-locator dl-shot-group__section" onClick={() => onLocateSection(section.id)}>
-                        <Bidi>{section.title || 'Untitled section'}</Bidi>
+                      <button type="button" className="dl-locator dl-shot-group__section" onClick={() => onLocateSection(section.id)} {...autoDir(section.title || 'Untitled section')}>
+                        {section.title || 'Untitled section'}
                       </button>
                     </th>
                   </tr>
@@ -98,8 +100,8 @@ export function DubbingScriptView(props: DeliverablesViewProps & { node: { label
                         <td className="w-meta dl-table__num">{event.ordinal}</td>
                         <td className="w-meta dl-table__num dl-table__time">{formatFrontTime(event.start)}</td>
                         <td className="w-meta dl-table__num dl-table__time">{formatFrontTime(event.end)}</td>
-                        <td className="w-value"><Bidi>{event.speaker}</Bidi></td>
-                        <th scope="row" className="w-value dl-tr-source" {...autoDir(event.original)}>{event.original}</th>
+                        <td className="w-value" dir={sides[0]}><Bidi>{event.speaker}</Bidi></td>
+                        <th scope="row" className="w-value dl-tr-source" dir={sides[1]}><Bidi>{event.original}</Bidi></th>
                         {translation && (
                           <td className="w-value dl-tr-source" {...translationDir(translation, line)}>
                             {translation.numerals ? toNumerals(line, translation.numerals) : line}
@@ -108,7 +110,7 @@ export function DubbingScriptView(props: DeliverablesViewProps & { node: { label
                         {noted && (
                           <td className="w-note">
                             {dubbingNotes(event, words, into).map((note) => (
-                              <div key={note} {...autoDir(note)}>{note}</div>
+                              <Words as="div" key={note}>{note}</Words>
                             ))}
                           </td>
                         )}

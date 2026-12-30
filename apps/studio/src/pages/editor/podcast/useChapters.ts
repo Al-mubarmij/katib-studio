@@ -9,6 +9,7 @@
  *
  * Precedent: `reference/patterns/chapters.md`.
  */
+import { sameName } from '@/shared/words'
 import { useMemo, useSyncExternalStore } from 'react'
 import { formatLength, runtimeTargetOf, targetWpm } from '@katib/core'
 import { chapterLines } from '@katib/core/chapterFiles'
@@ -82,7 +83,7 @@ export function useChapters() {
       const { id, role } = row.section
       const title = row.section.title.trim()
       const slot = format.structureTemplate.find((each) => each.role === role)
-      const said = slot && [slot.label, ...Object.values(slot.labels ?? {})].some((word) => word.toLowerCase() === title.toLowerCase())
+      const said = slot && [slot.label, ...Object.values(slot.labels ?? {})].some((word) => sameName(word, title))
       return {
         ...row,
         id,

@@ -108,7 +108,8 @@ for (const language of LANGUAGES) {
     await expectClean(reem, '.phone-instrument', 'the whole list')
     await late.getByRole('button', { name: 'Remind' }).tap()
     await expect(late.getByRole('button', { name: 'Reminded' })).toBeDisabled()
-    expect(all.server.mail.sent.at(-1)!.text).toContain(`${w.reem} is waiting for your answer`)
+    // A name in an email's line is set apart with marks nobody sees (ADR 0243 point 7).
+    expect(all.server.mail.sent.at(-1)!.text.replace(/[\u2066-\u2069]/g, '')).toContain(`${w.reem} is waiting for your answer`)
   })
 }
 

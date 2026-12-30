@@ -120,7 +120,7 @@ export default tseslint.config(
         'error',
         { tags: [], roles: ['tabpanel', 'separator', 'region'], allowExpressionValues: true },
       ],
-      'jsx-a11y/label-has-associated-control': ['error', { depth: 6 }],
+      'jsx-a11y/label-has-associated-control': ['error', { depth: 6, controlComponents: ['NumberField', 'SentenceField'] }],
     },
   },
 

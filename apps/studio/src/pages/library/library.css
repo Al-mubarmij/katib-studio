@@ -202,10 +202,7 @@
 
 /* Which project a hit lives in — a quiet trailing note, shown only once the writer
    has more than one project. Search itself stays global across all of them. */
-.search-result__project {
-  font-family: var(--w-font-ui);
-}
-
+.search-result__project,
 .search-result__section {
   font-family: var(--w-font-ui);
 }
@@ -347,7 +344,8 @@
   display: block;
   max-inline-size: 100%;
   font-family: var(--w-font-reading);
-  overflow: hidden;
+  overflow-x: clip;
+  min-inline-size: 0;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -828,7 +826,7 @@
 
 .library__back-label {
   min-inline-size: 0;
-  overflow: hidden;
+  overflow-x: clip;
   white-space: nowrap;
   text-overflow: ellipsis;
 }

@@ -29,7 +29,7 @@
  */
 import { lazy, Suspense, useEffect, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
 import type { CommentAuthor, CommentReply, RangeComment } from '@katib/core'
-import { Bidi, autoDir, cn, fieldDir } from '@katib/ui'
+import { autoDir, cn, fieldDir, sideOf, Words } from '@katib/ui'
 import { initialOf } from '@/features/account/initialOf'
 import { infoNotice } from '@/features/session/notice'
 import { useStudio } from '@/features/session/StudioProvider'
@@ -116,8 +116,8 @@ export function CommentHead({ author, createdAt, when = commentTime(createdAt), 
         </span>
       )}
       <div className="ed-comment-who">
-        {author && <Bidi className="w-value ed-comment-name">{author.name}</Bidi>}
-        <time className="w-meta ed-comment-time" dateTime={createdAt}>
+        {author && <Words className="w-value ed-comment-name">{author.name}</Words>}
+        <time className="w-meta ed-comment-time" dir="ltr" dateTime={createdAt}>
           {when}
         </time>
       </div>
@@ -212,11 +212,11 @@ export function EditableText({ body, editing, onSave, onClose }: { body: string;
   return (
     // `tabIndex` -1 so the focus can come back here after an edit without the text being a
     // tab stop.
-    <Bidi className="w-prose ed-comment-text" text={body}>
+    <Words className="w-prose ed-comment-text" text={body}>
       <span ref={textRef} tabIndex={-1}>
         {body}
       </span>
-    </Bidi>
+    </Words>
   )
 }
 
@@ -230,7 +230,7 @@ export function ReplyItem({ commentId, reply, more = deskMore }: { commentId: st
   const limit = mayChangeReply(reply) ? null : commentChangeLimit(liveRole, liveWithoutAccount)
   const [editing, setEditing] = useState(false)
   return (
-    <li className="ed-comment-reply" data-reply-id={reply.id}>
+    <li className="ed-comment-reply" data-reply-id={reply.id} dir={sideOf([reply.body])}>
       <CommentHead author={reply.author} createdAt={reply.createdAt}>
         {more([
           limitedRow('edit', 'Edit', limit, () => setEditing(true)),
@@ -406,6 +406,7 @@ export function CommentCard({ comment, picked, onPick, onRelease, replyHere = tr
   return (
     <article
       className={cn('ed-comment', picked && 'is-picked')}
+      dir={sideOf([comment.body])}
       data-comment-id={comment.id}
       tabIndex={-1}
       aria-label={commentSubject(comment)}

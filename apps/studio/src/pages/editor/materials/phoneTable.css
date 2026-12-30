@@ -83,13 +83,6 @@
   align-items: flex-start;
   padding-block: var(--w-space-3);
 }
-.phone-table__words.phone-item__line1 {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  white-space: normal;
-}
 .phone-table__more {
   list-style: none;
   block-size: 1px;

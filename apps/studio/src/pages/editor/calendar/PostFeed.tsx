@@ -9,9 +9,9 @@
  *
  * Precedent: `reference/patterns/a-post-as-the-feed-draws-it.md`.
  */
-import { Suspense, lazy, useEffect, useRef, useState } from 'react'
+import { Suspense, lazy, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { capSentence, firstStrongDirection, type RowSlot, type LengthCap, type Project, type Section, type StudioDocument } from '@katib/core'
-import { autoDir } from '@katib/ui'
+import { autoDir, cn, Words } from '@katib/ui'
 import type { PostFrame, PreviewFrame } from '@katib/packs'
 import { formatFor } from '@katib/packs'
 import { usePictureDrop } from '../pictures/drop'
@@ -44,7 +44,7 @@ interface PostFeedProps {
 const sideOf = (words: string) => firstStrongDirection(words) ?? undefined
 
 /** The words of a post, folded at so many lines where the frame folds. */
-function Words({ text, fold }: { text: string; fold?: number }) {
+function FeedText({ text, fold }: { text: string; fold?: number }) {
   const words = useRef<HTMLDivElement>(null)
   const [open, setOpen] = useState(false)
   const [cut, setCut] = useState(false)
@@ -52,7 +52,7 @@ function Words({ text, fold }: { text: string; fold?: number }) {
     const element = words.current
     if (!element || !fold) return
     // What is cut is what the browser cut, at the width the feed is drawn: no count foretells it.
-    const measure = () => setCut((was) => (element.classList.contains('feed-words--folded') ? element.scrollHeight > element.clientHeight + 1 : was))
+    const measure = () => setCut((was) => (element.classList.contains('w-cut') ? element.scrollHeight > element.clientHeight + 1 : was))
     measure()
     const observer = new ResizeObserver(measure)
     observer.observe(element)
@@ -61,10 +61,10 @@ function Words({ text, fold }: { text: string; fold?: number }) {
   const folded = fold !== undefined && !open
   return (
     <>
-      <div ref={words} className={folded ? 'w-body-sm feed-words feed-words--folded' : 'w-body-sm feed-words'} style={folded ? { WebkitLineClamp: fold } : undefined}>
-        {/* A line stands in its own direction, as in the app it is pasted into. */}
+      <div ref={words} className={cn('w-body-sm feed-words', folded && 'w-cut')} style={folded ? ({ '--lines': fold } as CSSProperties) : undefined}>
+        {/* A line stands in its own direction, as in the app it is pasted into; an empty one, where the cut may fall, on the side of the words. */}
         {text.split('\n').map((line, at) => (
-          <p key={at} {...autoDir(line)}>
+          <p key={at} {...(line.trim() && autoDir(line))}>
             {line || <br />}
           </p>
         ))}
@@ -139,8 +139,8 @@ export function PostFeed({ document, project, frame: { post }, section: selected
     const picture = <PostPicture document={document} on={place} />
     const plated = plate || (shot && !thread) ? (
       <div className={under ? 'feed-plate feed-shot' : 'feed-plate'}>
-        {on ? <p className="w-prose feed-plate__words" {...autoDir(on)}>{on}</p> : null}
-        {shows ? <p className="w-meta feed-plate__shows" {...autoDir(shows)}>{shows}</p> : null}
+        {on ? <Words as="p" className="w-prose feed-plate__words">{on}</Words> : null}
+        {shows ? <Words as="p" className="w-meta feed-plate__shows">{shows}</Words> : null}
         {shot ? picture : null}
       </div>
     ) : null
@@ -158,7 +158,7 @@ export function PostFeed({ document, project, frame: { post }, section: selected
         ) : (
           // `more` stands on the side the words begin; each line below has a direction of its own.
           <div className="feed-text" dir={sideOf(words)}>
-            <Words text={words} fold={fold} />
+            <FeedText text={words} fold={fold} />
           </div>
         )}
         {under ? (thread && shot ? <div className="feed-shot">{picture}</div> : plated) : null}
@@ -170,7 +170,7 @@ export function PostFeed({ document, project, frame: { post }, section: selected
     const words = textOf(posts[0])
     return (
       <div className="feed">
-        <Film document={out} project={project} film={post.film} coverId={cover} cover={cover && <PostPicture document={document} on="" />} pictureAt={(id) => <PostPicture document={document} on={placeAt(document, id) ?? ''} />} drop={drop} caption={words && <Words text={words} fold={fold} />} section={selected ?? (whole ? undefined : acts?.caret()?.sectionId)} onPick={onPick} />
+        <Film document={out} project={project} film={post.film} coverId={cover} cover={cover && <PostPicture document={document} on="" />} pictureAt={(id) => <PostPicture document={document} on={placeAt(document, id) ?? ''} />} drop={drop} caption={words && <FeedText text={words} fold={fold} />} section={selected ?? (whole ? undefined : acts?.caret()?.sectionId)} onPick={onPick} />
       </div>
     )
   }

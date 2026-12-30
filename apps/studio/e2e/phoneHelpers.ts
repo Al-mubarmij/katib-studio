@@ -158,10 +158,10 @@ export async function expectEdgeToEdge(page: Page, row: Locator): Promise<void> 
   expect(box.x + box.width).toBeGreaterThanOrEqual(width - 0.5)
 }
 
-/** The resolved direction of the text inside `locator` (its first `bdi`, or itself). */
+/** The resolved direction of the text inside `locator` (the first box in it with a direction of its own, or itself). */
 export async function directionOf(locator: Locator): Promise<string> {
   return locator.evaluate((element) => {
-    const inner = element.querySelector('bdi') ?? element
+    const inner = element.querySelector('bdi, [dir]') ?? element
     return getComputedStyle(inner).direction
   })
 }

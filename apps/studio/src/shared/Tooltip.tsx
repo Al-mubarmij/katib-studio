@@ -11,7 +11,7 @@ import {
   type ReactElement,
 } from 'react'
 import { createPortal } from 'react-dom'
-import { autoDir } from '@katib/ui'
+import { autoDir, quotesApart } from '@katib/ui'
 import { floatingMenuStyle, TOOLTIP, useFloating } from './floatingMenu'
 import { overflowsItsBox } from './overflowCollapse'
 import { hovers } from './pen/hovers'
@@ -372,7 +372,7 @@ export function useTooltip(text: string, whenCut = false) {
             {...autoDir(text)}
             style={floatingMenuStyle(placed)}
           >
-            {text}
+            {quotesApart(text)}
           </div>,
           document.body,
         )

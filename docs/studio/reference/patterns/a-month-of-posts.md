@@ -40,6 +40,7 @@ _A pattern record (ADR 0237), written from `TEMPLATE.md` for social media in the
 - A week is a row of seven, first day by the project's setting: Saturday, Sunday or Monday.
 - A card has three lines at most: its title, its platform and kind, its idea. A full day shows one card and the count of the rest, and a press on the count opens the day.
 - A selected card has the ring every selected thing has, and its facts are in the Inspector.
+- An Arabic month begins at the right, and the two arrows beside its name go the way its days run, as in Google Calendar in Arabic.
 - By keyboard: arrows go from day to day and card to card, Return opens, and Day in the Inspector moves it. Alt and an arrow moves the card a day or a week, with its place spoken, as it does for a section ([reordering-sections-by-drag.md](reordering-sections-by-drag.md)).
 - On a phone a card is moved by touch and hold, or from its menu, Move to…, which opens the phone's own date picker.
 - Nothing is sent on the day. No screen says it will be.

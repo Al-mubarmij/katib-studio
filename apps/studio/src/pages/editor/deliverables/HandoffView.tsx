@@ -1,3 +1,4 @@
+import { apart } from '@/shared/words'
 import { Fragment, useMemo } from 'react'
 import {
   deliverablesOf,
@@ -15,7 +16,6 @@ import {
   writtenTranslations,
   type ShotListRow,
   type StudioDocument,
-  isolateAuto,
 } from '@katib/core'
 import {
   captionRulesOf,
@@ -25,7 +25,7 @@ import {
   NO_CAPTION_NORMS,
   NO_SHOT_COLUMNS,
 } from '@katib/packs'
-import { Bidi, Lines, autoDir, passageLang } from '@katib/ui'
+import { autoDir, Bidi, Lines, passageLang, Words } from '@katib/ui'
 import { MarkedText } from '@/shared/MarkedText'
 import { useExactQuotes } from '../useExactQuotes'
 import { type DeliverablesViewProps } from './DeliverablesView'
@@ -144,9 +144,9 @@ export function HandoffView(typed: HandoffViewProps) {
         ) : (
           rows.map(({ section, shots, lowerThirds, quoteCards }) => (
             <article className="dl-handoff__section" key={section.id}>
-              <h3 className="w-row-title dl-handoff__section-title" {...autoDir(section.title || 'Untitled section')}>
+              <Words as="h3" className="w-row-title dl-handoff__section-title">
                 {section.title || 'Untitled section'}
-              </h3>
+              </Words>
               {section.body.trim() ? (
                 /* The writer's own formatting, drawn exactly as the exported
                    `editor-handoff.html` draws it (ADR 0035 §6) — a preview that
@@ -175,7 +175,7 @@ export function HandoffView(typed: HandoffViewProps) {
                     {shot.row.speaker && shotColumns.speaker && (
                       <div>
                         <dt>{shotColumns.speaker}</dt>
-                        <dd {...autoDir(shot.row.speaker)}>{shot.row.speaker}</dd>
+                        <Words as="dd">{shot.row.speaker}</Words>
                       </div>
                     )}
                     {(profile.deliveryMarks ?? []).length > 0 && shot.row.delivery && (
@@ -187,7 +187,7 @@ export function HandoffView(typed: HandoffViewProps) {
                     {shot.row.visual && (
                       <div>
                         <dt>{shotColumns.visual}</dt>
-                        <dd {...autoDir(shot.row.visual)}>{shot.row.visual}</dd>
+                        <Words as="dd">{shot.row.visual}</Words>
                       </div>
                     )}
                     {shot.row.footageType && (
@@ -199,13 +199,13 @@ export function HandoffView(typed: HandoffViewProps) {
                     {shot.row.source && (
                       <div>
                         <dt>{shotColumns.source}</dt>
-                        <dd {...autoDir(shot.row.source)}>{shot.row.source}</dd>
+                        <Words as="dd">{shot.row.source}</Words>
                       </div>
                     )}
                     {shot.row.notes && (
                       <div>
                         <dt>{shotColumns.notes}</dt>
-                        <dd {...autoDir(shot.row.notes)}>{shot.row.notes}</dd>
+                        <Words as="dd">{shot.row.notes}</Words>
                       </div>
                     )}
                   </dl>
@@ -282,7 +282,7 @@ export function HandoffView(typed: HandoffViewProps) {
                 {entry.note ? ` — ${entry.note}` : ''}
                 {entry.aliases ? (
                   <div dir="ltr">
-                    Also written: {entry.aliases.map(isolateAuto).join(' · ')}
+                    Also written: {apart(entry.aliases, ' · ')}
                   </div>
                 ) : null}
               </li>
@@ -334,9 +334,9 @@ export function HandoffView(typed: HandoffViewProps) {
                 <span className="w-meta dl-cue__num">{cue.index}</span>
                 <p className="w-prose dl-cue__lines">
                   {cue.lines.map((line, index) => (
-                    <span className="dl-cue__line" {...autoDir(line)} key={index}>
+                    <Words className="dl-cue__line" key={index}>
                       {line}
-                    </span>
+                    </Words>
                   ))}
                 </p>
               </li>

@@ -13,9 +13,9 @@
  */
 import { useId, type ReactNode } from 'react'
 import { directionOfText, saidWhere, spellingsOf, type PrepPart } from '@katib/core'
-import { autoDir, Bidi, passageLang } from '@katib/ui'
+import { autoDir, Bidi, passageLang, quotesApart, Words } from '@katib/ui'
 import { placesInDocuments } from '@/shared/commandFacts'
-import { factsLine, namesIsolated } from '@/shared/FactsDot'
+import { factsLine } from '@/shared/FactsDot'
 import { HelpLink } from '@/shared/helpLink'
 import { BoundedList } from '../BoundedList'
 import { PlaceLine, placeKey } from '../spellingForms'
@@ -36,9 +36,9 @@ export function PrepSheetView(props: PrepSheetProps) {
         <div key={field}>
           <Heading>{label}</Heading>
           {text.split(/\n+/).map((line, index) => (
-            <p key={index} className="w-value" {...autoDir(line)}>
+            <Words as="p" key={index} className="w-value">
               {line}
-            </p>
+            </Words>
           ))}
         </div>
       )),
@@ -55,20 +55,18 @@ export function PrepSheetView(props: PrepSheetProps) {
               </button>
             </h3>
             {kind ? (
-              <p className="w-meta">
-                <Bidi>{kind}</Bidi>
-              </p>
+              <Words as="p" className="w-meta">{kind}</Words>
             ) : null}
             {sources.map((source, index) => {
               const href = hrefOf(source, material)
               return (
-                <p key={index} className="w-meta">
+                <p key={index} className="w-meta" {...autoDir(source)}>
                   {href ? (
                     <a className="dl-locator" href={href} target="_blank" rel="noreferrer">
-                      <Bidi>{source}</Bidi>
+                      {source}
                     </a>
                   ) : (
-                    <Bidi>{source}</Bidi>
+                    source
                   )}
                 </p>
               )
@@ -83,7 +81,7 @@ export function PrepSheetView(props: PrepSheetProps) {
                     {...at(`passage:${passage}`)}
                     onClick={() => seam.onOpenMaterial(material.id, `passage:${passage}`)}
                   >
-                    “{quote.trim()}”
+                    “<Bidi>{quote.trim()}</Bidi>”
                     <br />
                     <span className="w-meta">{factsLine(keywords.join(' · '))}</span>
                   </button>
@@ -106,9 +104,7 @@ export function PrepSheetView(props: PrepSheetProps) {
                 {name.note?.trim() ? (
                   <>
                     <br />
-                    <span className="w-meta">
-                      <Bidi>{name.note.trim()}</Bidi>
-                    </span>
+                    <Words className="w-meta">{name.note.trim()}</Words>
                   </>
                 ) : null}
               </button>
@@ -145,7 +141,7 @@ export function PrepSheetView(props: PrepSheetProps) {
               <Heading id={`${id}-${key}`}>{word}</Heading>
               <p className="w-meta">
                 <bdi>
-                  {places === undefined ? 'Searching…' : places.length === 0 ? namesIsolated(notSaid(word)) : placesInDocuments(places.length, new Set(places.map(({ documentId }) => documentId)).size)}
+                  {places === undefined ? 'Searching…' : places.length === 0 ? quotesApart(notSaid(word)) : placesInDocuments(places.length, new Set(places.map(({ documentId }) => documentId)).size)}
                 </bdi>
               </p>
               <BoundedList
@@ -209,8 +205,8 @@ export function PrepSheetView(props: PrepSheetProps) {
 /** A heading over an entry, from its own side. */
 function Heading({ id, children }: { id?: string; children: string }) {
   return (
-    <h3 id={id} className="w-row-title tm-places__document" {...autoDir(children)}>
+    <Words as="h3" id={id} className="w-row-title tm-places__document">
       {children}
-    </h3>
+    </Words>
   )
 }

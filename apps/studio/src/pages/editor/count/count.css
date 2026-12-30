@@ -608,13 +608,10 @@ span.count-times {
   font-family: var(--w-font-reading);
   font-weight: var(--w-weight-regular);
 }
-.count--asks .count-bar .phone-bar__title-line {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  padding-block: var(--w-space-1);
-  overflow: hidden;
+.count-bar .phone-bar__title-line.w-cut {
+  --lines: 3;
   white-space: normal;
+  padding-block: var(--w-space-1);
   font-size: 1.25rem;
   line-height: 1.25;
 }

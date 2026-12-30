@@ -12,6 +12,8 @@ import { openLibrary, reloadInLibrary } from './library'
 import { putRecord } from './libraryLoadHelpers'
 import { selectWordsIn } from './phoneHelpers'
 
+const plain = (words: string) => words.replace(/[\u2066-\u2069]/g, '')
+
 test.use({ serviceWorkers: 'block' })
 const shot = (page: Page, name: string, themes?: readonly string[]) => picture(page, name, themes, 'C9-7')
 
@@ -92,7 +94,8 @@ for (const language of LANGUAGES) {
     const mail = () => all.server.mail.sent.filter(({ to }) => to === 'lina@example.com')
     const asked = mail().at(-1)!
     expect(asked.text).toContain(w.ask)
-    expect(asked.text).toContain(`${w.reem} asked you`)
+    // A name in an email's line is set apart with marks nobody sees (ADR 0243 point 7).
+    expect(plain(asked.text)).toContain(`${w.reem} asked you`)
 
     // What it holds up is said on the card.
     await card.getByRole('button', { name: 'Holds up' }).click()
@@ -110,7 +113,7 @@ for (const language of LANGUAGES) {
     await waits.getByRole('button', { name: 'Remind' }).click()
     await expect(reem.getByText(`“${w.lina}” was sent an email.`)).toBeVisible()
     await expect(waits.getByRole('button', { name: 'Reminded' })).toBeDisabled()
-    expect(mail().at(-1)!.text).toContain(`${w.reem} is waiting for your answer`)
+    expect(plain(mail().at(-1)!.text)).toContain(`${w.reem} is waiting for your answer`)
     const sent = mail().length
 
     // Lina answers; it is Reem's turn, and Lina is asked for nothing more.

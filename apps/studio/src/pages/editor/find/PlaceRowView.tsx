@@ -6,7 +6,7 @@
  * Precedent: `reference/patterns/words-found-across-the-project.md`.
  */
 import { memo, type KeyboardEvent, type ReactNode } from 'react'
-import { Bidi, autoDir, cn } from '@katib/ui'
+import { autoDir, cn, Words } from '@katib/ui'
 import { Facts } from '@/shared/phone/rows'
 import { useWrites } from '@/shared/projectLimit'
 import { Line } from './Line'
@@ -52,7 +52,7 @@ export function Cells({ row, put }: { row: PlaceRow; put: string | null }) {
   return (
     <>
       <span className="fp-row__page">
-        <Bidi className="fp-row__name">{name}</Bidi>
+        <Words className="fp-row__name">{name}</Words>
         {facts.length > 0 ? (
           <span className="w-meta">
             <Facts facts={facts} />
@@ -67,7 +67,7 @@ export function Cells({ row, put }: { row: PlaceRow; put: string | null }) {
         {at ? (
           <>
             {where ? ', ' : null}
-            <Bidi className="fp-row__at">{at}</Bidi>
+            <Words className="fp-row__at">{at}</Words>
           </>
         ) : null}
         {by ? <span className="fp-row__by">{by}</span> : null}

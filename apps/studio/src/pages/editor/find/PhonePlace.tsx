@@ -5,6 +5,7 @@
  * Precedent: `reference/patterns/words-found-across-the-project.md`, in the forms of
  * `reference/patterns/rows-and-lists-on-a-phone.md`.
  */
+import { apart } from '@/shared/words'
 import type { ReactNode } from 'react'
 import { ChevronRightIcon } from '@/shared/icons'
 import { Facts, ListRow } from '@/shared/phone/rows'
@@ -54,7 +55,7 @@ export function PhonePlace({ row, ticked, put, onTick, onOpen, onPress = onOpen,
 
 /** Under the words: what they are, and who makes them again, before the facts of their page. */
 export function Under({ row: { where, row, by, made, facts } }: { row: PlaceRow }) {
-  const at = [[where, row].filter(Boolean).join(', '), by].filter((one): one is string => Boolean(one))
+  const at = [apart([where, row]), by].filter((one): one is string => Boolean(one))
   if (!made) return <Facts facts={[...at, ...facts]} />
   return (
     <>

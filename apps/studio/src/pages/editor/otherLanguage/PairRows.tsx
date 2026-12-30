@@ -8,7 +8,7 @@
  */
 import { otherLanguageOf, partTitle, type Section } from '@katib/core'
 import { withOtherLanguage, withoutOtherLanguage } from '@katib/core/pageFolders'
-import { Bidi } from '@katib/ui'
+import { Words } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { ChoiceRow } from '@/shared/phone/controls'
 import { ListGroup, ListRow, PlainList } from '@/shared/phone/rows'
@@ -68,7 +68,7 @@ export function PageRow({ document, format, push }: TypeRowProps) {
     <Row label={HEADING}>
       <MenuButton name={HEADING} items={items} reads={held !== null}>
         <span className="w-visually-hidden">{HEADING} </span>
-        {held ? <Bidi className="tl-name">{held.title}</Bidi> : CHOOSE}
+        {held ? <Words className="tl-name">{held.title}</Words> : CHOOSE}
       </MenuButton>
     </Row>
   )
@@ -162,7 +162,7 @@ export function PartRow({ format, section, push }: TypeRowProps & { section: Sec
     <Row label={part.label}>
       <MenuButton name={part.label} items={items} reads>
         <span className="w-visually-hidden">{part.label} </span>
-        <Bidi className="tl-name">{part.name}</Bidi>
+        <Words className="tl-name">{part.name}</Words>
       </MenuButton>
     </Row>
   )

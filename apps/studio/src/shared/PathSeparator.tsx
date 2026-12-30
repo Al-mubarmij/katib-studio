@@ -22,6 +22,7 @@
  * `patterns.test.ts` names this file the ONE home of the form — a second hand-rolled
  * `aria-label="and then"` span anywhere else fails the build (ADR 0046).
  */
+import { quotesApart } from '@katib/ui'
 import { Fragment, type ReactNode } from 'react'
 
 /** Google's accessible path separator, exactly: the visible `>` named "and then". */
@@ -43,17 +44,17 @@ export function PathSeparator() {
  * each exclusion).
  */
 export function withPathSeparators(text: string): ReactNode {
-  if (!text.includes(' > ')) return text
+  if (!text.includes(' > ')) return quotesApart(text)
   const parts = text.split(' > ')
   return parts.map((part, index) =>
     index === 0 ? (
-      <Fragment key={index}>{part}</Fragment>
+      <Fragment key={index}>{quotesApart(part)}</Fragment>
     ) : (
       <Fragment key={index}>
         {' '}
         <PathSeparator />
         {' '}
-        {part}
+        {quotesApart(part)}
       </Fragment>
     ),
   )

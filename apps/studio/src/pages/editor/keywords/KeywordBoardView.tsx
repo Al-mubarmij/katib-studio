@@ -1,7 +1,8 @@
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
 import { type JobKeywordRow, type KeywordPlace, type TermRenamePlace } from '@katib/core'
 import type { JobWideOutcome } from '@/features/session/StudioProvider'
-import { Bidi, fieldDir } from '@katib/ui'
+import { Bidi, fieldDir, sideOf } from '@katib/ui'
+import { factsLine } from '@/shared/FactsDot'
 import { HelpLink } from '@/shared/helpLink'
 import { FailedLine } from '@/shared/NoticeToast'
 import { changedInTheJob, placesInDocuments } from '@/shared/commandFacts'
@@ -271,7 +272,7 @@ function DeskKeywordBoardView({
                         <span className="w-stamp w-stamp--accent ed-findings-kind">
                           {place.kind === 'section' ? 'Section' : 'Passage'}
                         </span>
-                        <Bidi className="w-value ed-findings-msg">{placeMessage(place)}</Bidi>
+                        <span className="w-value ed-findings-msg" dir={sideOf(placeMessage(place).split(' · '))}>{factsLine(placeMessage(place))}</span>
                       </button>
                     </li>
                   ))}

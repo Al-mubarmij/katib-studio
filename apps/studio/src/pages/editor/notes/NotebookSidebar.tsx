@@ -12,7 +12,7 @@
  * `reference/patterns/folders-in-the-project-tree.md` for its folders.
  */
 import { Fragment, memo, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
-import { Bidi, autoDir, cn, fieldDir } from '@katib/ui'
+import { Bidi, autoDir, cn, fieldDir, Words } from '@katib/ui'
 import { chromeCount, isHomeProject, projectIdOf } from '@katib/core'
 import { useAccountContext } from '@/features/account/react/AccountContext'
 import { useStudio } from '@/features/session/StudioProvider'
@@ -174,7 +174,7 @@ export function NotebookSidebar() {
                   return (
                     <li key={`${hit.docId}-${hit.sectionId}-${index}`} className="nb-row">
                       <button type="button" className="nb-row__open" onClick={() => openHit(hit.docId)}>
-                        <Bidi className="nb-row__name">{hit.docTitle || NEW_NOTE}</Bidi>
+                        <Words className="nb-row__name">{hit.docTitle || NEW_NOTE}</Words>
                         <span className="nb-row__fact" {...(place ? {} : autoDir(hit.snippet))}>
                           {place ? <><Bidi>{place}</Bidi><FactsDot /></> : null}
                           <Bidi>{hit.snippet}</Bidi>
@@ -204,7 +204,7 @@ export function NotebookSidebar() {
                     }}
                   >
                     <FolderIcon />
-                    <Bidi className="nb-side__folder">{name}</Bidi>
+                    <Words className="nb-side__folder">{name}</Words>
                     {count > 0 ? <span className="w-meta">{chromeCount(count)}</span> : null}
                   </button>
                 </li>
@@ -356,7 +356,7 @@ const Row = memo(function Row({ id, title, updatedAt, kind, publishedAt, open, s
         onContextMenu={(event) => onMenu(event, id)}
       >
         {marks || order !== undefined ? <Mark at={order} /> : null}
-        <Bidi className="nb-row__name">{title || NEW_NOTE}</Bidi>
+        <Words className="nb-row__name">{title || NEW_NOTE}</Words>
         <span className="nb-row__fact">
           {factsOf({ updatedAt, kind, publishedAt }, new Date(today)).map((fact, index) => (
             <Fragment key={fact}>

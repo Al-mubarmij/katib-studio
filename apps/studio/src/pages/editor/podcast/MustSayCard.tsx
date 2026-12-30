@@ -98,7 +98,7 @@ function Card({ document: episode, section, push }: Omit<TypeRowProps, 'section'
           aria-label="Must say"
           placeholder={HINT}
           value={asked}
-          {...fieldDir(asked)}
+          {...fieldDir(asked, HINT)}
           {...edits.type((event) => keep(event.target.value))}
           onBlur={leave}
           onKeyDown={onKeyDown}

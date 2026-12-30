@@ -138,9 +138,9 @@ async function settle(): Promise<void> {
 /** Type into a controlled field the way a person does — through the prototype setter,
  * which is what React's own value tracker watches (setting `.value` directly is not).
  * The same idiom `ProjectNaming.integration.test.tsx` already uses. */
-function type(input: HTMLInputElement, value: string): void {
+function type(input: HTMLInputElement | HTMLTextAreaElement, value: string): void {
   act(() => {
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(input, value)
+    Object.getOwnPropertyDescriptor(Object.getPrototypeOf(input), 'value')?.set?.call(input, value)
     input.dispatchEvent(new Event('input', { bubbles: true }))
   })
 }
@@ -214,17 +214,17 @@ describe('a campaign carries the order its emails are read in', () => {
 
   it('keeps a reason typed on an email that is not the one open', async () => {
     await openCampaign(2)
-    const reason = steps()[1]!.querySelector<HTMLInputElement>('.sq-field__reason')!
+    const reason = steps()[1]!.querySelector<HTMLTextAreaElement>('.sq-field__reason')!
     type(reason, 'The proof')
     await settle()
     expect(
-      steps()[1]!.querySelector<HTMLInputElement>('.sq-field__reason')!.value,
+      steps()[1]!.querySelector<HTMLTextAreaElement>('.sq-field__reason')!.value,
     ).toBe('The proof')
   })
 
   it('keeps every letter typed before the one ahead of it is saved', async () => {
     await openCampaign(2)
-    const reason = () => steps()[1]!.querySelector<HTMLInputElement>('.sq-field__reason')!
+    const reason = () => steps()[1]!.querySelector<HTMLTextAreaElement>('.sq-field__reason')!
     // Each letter goes after what the field shows, as a key press does.
     for (const letter of 'The proof') type(reason(), reason().value + letter)
     expect(reason().value).toBe('The proof')
@@ -234,15 +234,14 @@ describe('a campaign carries the order its emails are read in', () => {
 
   it('isolates the writer\'s own words, so Arabic reads right-to-left in English chrome', async () => {
     await openCampaign(2)
-    // The studio's own shipped isolate (`Bidi` -> `<bdi class="isolate-auto">`), not a
+    // The studio's own shipped isolate (`Words`), not a
     // second mechanism: the chrome around a step stays English (FR-U216) and the
     // document's own title keeps its own direction.
     const title = steps()[0]!.querySelector('.sq-step__title')!
-    expect(title.tagName).toBe('BDI')
-    expect(title.className).toContain('isolate-auto')
+    expect(title.getAttribute('dir')).toBe('ltr')
     // And the reason the writer types is direction-agnostic at the field itself.
     expect(
-      steps()[0]!.querySelector<HTMLInputElement>('.sq-field__reason')!.getAttribute('dir'),
+      steps()[0]!.querySelector<HTMLTextAreaElement>('.sq-field__reason')!.getAttribute('dir'),
     ).toBe('auto')
   })
 

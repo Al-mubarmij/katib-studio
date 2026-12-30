@@ -91,7 +91,7 @@
 }
 .rs-cue > bdi {
   min-inline-size: 0;
-  overflow: clip;
+  overflow-x: clip;
   text-overflow: ellipsis;
   white-space: nowrap;
 }

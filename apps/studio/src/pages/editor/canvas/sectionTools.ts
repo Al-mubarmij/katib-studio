@@ -13,6 +13,7 @@
  * `ed-reel-chip`) so the controls retain their hover reveal and keyboard reach; the
  * marks themselves are drawn by the shared chip (`ed-chip`, editor.css).
  */
+import { apart } from '@/shared/words'
 import type { ComponentType } from 'react'
 import type { Section } from '@katib/core'
 import type { CanvasOutlineSheetProps } from '../OutlineSheet'
@@ -481,7 +482,7 @@ export function buildSectionTools(
     const count = info.sources.length
     const chip = toolButton(
       'ed-chip ed-chip--outline ed-chip--mark ed-source-chip',
-      `${info.label} is linked to ${count} ${count === 1 ? 'source' : 'sources'}: ${info.sources.join(', ')}`,
+      `${info.label} is linked to ${count} ${count === 1 ? 'source' : 'sources'}: ${apart(info.sources)}`,
       () => handlers.onPick(id),
     )
     // "2 sources" in an Arabic heading's line still reads from the left.

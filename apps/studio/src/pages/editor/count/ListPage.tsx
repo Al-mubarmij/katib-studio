@@ -12,7 +12,7 @@ import { Fragment, useEffect, useRef, useState, type ClipboardEvent } from 'reac
 import { linesWith } from '@katib/core/broughtList'
 import { examplesIn, namePile, PILE_LIMIT, setAside, startPiles, type Pile } from '@katib/core/count'
 import { todayIn } from '@katib/core/posts'
-import { autoDir, cn, fieldDir } from '@katib/ui'
+import { cn, fieldDir, Words } from '@katib/ui'
 import { chooseFile } from '@/shared/chooseFile'
 import { useAutoGrow } from '@/shared/autoGrow'
 import { sayDimmedReason } from '@/shared/dimmedReason'
@@ -115,7 +115,7 @@ export function ListPage({ count, lists, to, show, phone, reason, onStart, onBac
                   aria-label={words.pile}
                   placeholder={words.pile}
                   value={list.name}
-                  {...fieldDir(list.name || words.pile)}
+                  {...fieldDir(list.name || words.pile, words.pile)}
                   {...edits.type((event) => {
                     const name = event.currentTarget.value
                     void changeDocument(doc.id, (was) => namePile(was, list.id, name), `count:name:${list.id}`)
@@ -126,9 +126,9 @@ export function ListPage({ count, lists, to, show, phone, reason, onStart, onBac
               <ul className="count-lines">
                 {(seesOut ? left : finding?.trim() ? lines.filter(({ id }) => found.has(id)) : lines).map((one) => (
                   <li key={one.id} ref={one.id === show ? line : undefined} className={cn('count-line', seesOut && 'is-out')}>
-                    <span className="count-line__words" {...autoDir(one.text)}>
+                    <Words className="count-line__words">
                       {one.text}
-                    </span>
+                    </Words>
                     {seesOut ? (
                       <button type="button" className="ed-control count-button" {...edits.press(() => aside(new Set([one.id]), false), false)}>
                         {words.putBack}

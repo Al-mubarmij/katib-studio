@@ -399,7 +399,7 @@ describe('the pane shows ONE material (ADR 0244 §3)', () => {
     expect(host.querySelector('.mr-pane__head')?.classList.contains('ed-dock-head')).toBe(true)
     const heading = host.querySelector('.mr-pane__head h2')!
     expect(heading.textContent).toBe('INSAG-7 report')
-    expect(heading.querySelector('bdi')).not.toBeNull()
+    expect(heading.matches('[dir]') || heading.querySelector('[dir]') !== null).toBe(true)
     expect(host.querySelector('.mr-pane__usage')).toBeNull()
   })
 

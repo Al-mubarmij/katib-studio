@@ -7,7 +7,7 @@
  */
 import { useEffect, useState } from 'react'
 import { directionOfText, type StudioDocument } from '@katib/core'
-import { autoDir, Bidi } from '@katib/ui'
+import { autoDir, Words } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import type { ReadBesidePaneProps } from '../materials/ReadBesidePane'
 import { useType } from '../typeParts'
@@ -42,9 +42,7 @@ export function ComparePane({ of, ...pane }: ReadBesidePaneProps & { of: string 
       {parts.length === 0 ? <p className="w-empty">Nothing written yet</p> : null}
       {parts.map(({ id, title: name, words }) => (
         <section key={id} className="cmp-part" dir={directionOfText(words.map(({ text }) => text).join('')) ?? undefined}>
-          <h3 className="w-label cmp-part__name">
-            <Bidi>{name}</Bidi>
-          </h3>
+          <Words as="h3" className="w-label cmp-part__name">{name}</Words>
           <button type="button" className="w-prose cmp-part__words" onClick={() => go(id)} {...autoDir(words.map(({ text }) => text).join(''))}>
             {words.map(({ text, changed }, at) => (changed ? <mark key={at} className="cmp-other">{text}</mark> : text))}
           </button>

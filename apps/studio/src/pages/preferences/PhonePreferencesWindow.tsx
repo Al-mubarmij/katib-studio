@@ -24,6 +24,7 @@
  * `reference/patterns/rows-and-lists-on-a-phone.md`, `reference/patterns/controls-on-a-phone.md`
  * and `reference/patterns/an-alert-on-a-phone.md`.
  */
+import { NumberField } from '@/shared/NumberField'
 import { useEffect, useRef, useState } from 'react'
 import { READING_WPM, SPEAKING_WPM } from '@katib/core'
 import { useStudio } from '@/features/session/StudioProvider'
@@ -79,14 +80,14 @@ function PaceRow({
           <span className="phone-item__line1">{label}</span>
         </span>
         <span className="phone-pace__box">
-          <input
+          <NumberField
             id={id}
             className="phone-pace__field"
             {...PACE_INPUT}
             enterKeyHint="done"
             placeholder={String(fallback)}
             value={shown}
-            onChange={(event) => setDraft(event.target.value)}
+            onChange={(_, typed) => setDraft(typed)}
             onBlur={(event) => commit(event.target.value)}
           />
         </span>

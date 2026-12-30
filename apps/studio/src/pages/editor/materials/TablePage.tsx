@@ -18,7 +18,7 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent, type KeyboardEvent } from 'react'
 import { directionOfText } from '@katib/core'
 import { cellText, type SheetTable, type TableRow } from '@katib/core/sourceTable'
-import { autoDir, Bidi, cn } from '@katib/ui'
+import { autoDir, cn, Words } from '@katib/ui'
 import { ChevronDownIcon, ChevronUpIcon } from '@/shared/icons'
 import { ColumnValues } from './ColumnValues'
 import { safeInLine, wordsIn } from './cellWords'
@@ -284,7 +284,7 @@ export default function TablePage({ material, idPrefix, onSelectionChange, revea
                 aria-expanded={open?.column === column}
                 onClick={(event) => setOpen(open?.column === column ? null : { column, at: event.currentTarget })}
               >
-                <Bidi className="mr-table__column-name">{kept ? `${name}: ${keptWords(kept)}` : name}</Bidi>
+                <Words className="mr-table__column-name">{kept ? `${name}: ${keptWords(kept)}` : name}</Words>
                 <ChevronDownIcon />
               </button>
             )

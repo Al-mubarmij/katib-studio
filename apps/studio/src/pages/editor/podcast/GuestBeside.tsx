@@ -9,7 +9,7 @@
 import { bodyParagraphRuns, marksOf, roleWordIn, type Section } from '@katib/core'
 import { asTopic, TALK_ABOUT, topicRole } from '@katib/core/guests'
 import { formatFor } from '@katib/packs'
-import { autoDir, cn } from '@katib/ui'
+import { autoDir, cn, Words } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { CheckIcon } from '@/shared/icons'
 import { MarkedRuns } from '@/shared/MarkedText'
@@ -50,9 +50,9 @@ function GuestPage({ id, phone, onDragSource }: { id: string; phone: boolean; on
         return (
           <section key={section.id} className="qb-theme" aria-label={title || undefined}>
             {title ? (
-              <h3 className="w-row-title qb-theme__title" {...autoDir(title)}>
+              <Words as="h3" className="w-row-title qb-theme__title">
                 {title}
-              </h3>
+              </Words>
             ) : null}
             {section.role === TALK_ABOUT ? (
               <ul className="qb-list">

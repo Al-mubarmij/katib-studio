@@ -18,8 +18,9 @@
  * `reference/patterns/controls-on-a-phone.md` (a choice row and its option list) and
  * `reference/patterns/choosing-a-file-on-a-phone.md`, as the phone design's §4.4 lays them out.
  */
+import { apart } from '@/shared/words'
 import { useRef, useState } from 'react'
-import { autoDir } from '@katib/ui'
+import { Words } from '@katib/ui'
 import { Sheet } from '@/shared/phone/Sheet'
 import { ChoiceRow, OptionList } from '@/shared/phone/controls'
 import { backTo, CLOSE_LABEL } from '@/shared/phone/phoneWords'
@@ -96,7 +97,7 @@ function OpenImportWindow({ projects, formats, defaultProjectId, onImport, onClo
               detail={result.imported ? 'Imported.' : result.reason}
               // A Word file can carry things this studio's document has no place for; they are
               // named on the file's own row (ADR 0174).
-              extra={result.left && result.left.length > 0 ? `Not brought across: ${result.left.join('; ')}.` : undefined}
+              extra={result.left && result.left.length > 0 ? `Not brought across: ${apart(result.left, '; ')}.` : undefined}
             />
           ))}
         </ListGroup>
@@ -135,9 +136,9 @@ function OpenImportWindow({ projects, formats, defaultProjectId, onImport, onClo
                 >
                   <div className="phone-item__main">
                     <span className="phone-item__text">
-                      <span className="phone-item__line1" {...autoDir(file.name)}>
+                      <Words className="phone-item__line1">
                         {file.name}
-                      </span>
+                      </Words>
                     </span>
                   </div>
                 </SwipeRow>

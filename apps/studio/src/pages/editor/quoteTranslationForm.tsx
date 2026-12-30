@@ -72,7 +72,7 @@ export const TranslationLine = ({ attested }: Pick<QuoteTranslation, 'attested'>
 export const CardTranslations = ({ link }: { link: MaterialPassageLink }) =>
   writtenTranslations(link).map((translation) => (
     <div key={translation.code}>
-      <div className="w-prose dl-frame__quote" {...inLanguage(translation.code, translation.text)}>
+      <div className="w-prose w-cut dl-frame__quote" {...inLanguage(translation.code, translation.text)}>
         “{translation.text.trim()}”
       </div>
       {translation.attested ? (

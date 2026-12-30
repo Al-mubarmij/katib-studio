@@ -8,7 +8,7 @@
  * the start (ADR 0129).
  */
 import { useEffect, useState } from 'react'
-import { documentHasArabic, findNamesInTwoForms, directionOfText, termPlaceLine, wordsInTwoForms, type ArabicStemLexicon, type CheckFinding, type Format, type LexiconEntry, type StudioDocument, type TermPlace, type WordForms, type WrittenForm } from '@katib/core'
+import { documentHasArabic, findNamesInTwoForms, termPlaceLine, wordsInTwoForms, type ArabicStemLexicon, type CheckFinding, type Format, type LexiconEntry, type StudioDocument, type TermPlace, type WordForms, type WrittenForm } from '@katib/core'
 import { loadArabicStemLexicon } from '@/shared/arabicStems'
 
 /** The check, for a document whose format declares it (`Format.checkIds`, ADR 0191). */
@@ -59,15 +59,13 @@ export const placeKey = (place: TermPlace): string =>
   `${place.documentId}/${place.sectionId}/${place.field}/${place.start}`
 
 /**
- * The words of one place, the name in them marked. The row they are in takes their direction
- * from them (`dir="auto"`), so a line cut at its start begins with its paragraph's own mark: an
- * Arabic paragraph cut to open on a Latin name still reads right to left.
+ * The words of one place, the name in them marked. The row they are in has the direction of the
+ * whole paragraph, so an Arabic one cut to open on a Latin name still reads right to left.
  */
 export function PlaceLine({ place, whole }: { place: TermPlace; whole: boolean }) {
   const line = termPlaceLine(place, whole)
   return (
     <>
-      {line.before.startsWith('…') ? (directionOfText(place.paragraph) === 'rtl' ? '\u200F' : '\u200E') : null}
       {line.before}
       <strong>{line.words}</strong>
       {line.after}

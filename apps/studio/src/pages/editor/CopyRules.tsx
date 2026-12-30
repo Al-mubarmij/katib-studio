@@ -9,10 +9,11 @@
  * Precedent: `docs/studio/reference/patterns/words-to-check.md` (Google Slides' Import slides, with
  * Word's Organizer opening on a file already shown).
  */
+import { apart } from '@/shared/words'
 import { lazy, Suspense, useState, type FormEvent } from 'react'
 import { constraintKind } from '@katib/core/craftCatalogue'
-import { isolateAuto, type WordingRule } from '@katib/core'
-import { Bidi } from '@katib/ui'
+import { type WordingRule } from '@katib/core'
+import { Bidi, Words } from '@katib/ui'
 import { useProjectWrites } from '@/shared/projectLimit'
 import { StudioWindow } from '@/shared/StudioWindow'
 import { useCompactShell } from '@/shared/useCompactShell'
@@ -99,7 +100,7 @@ function RuleLines({ one: { rule, here, same } }: { one: RuleToCopy }) {
   return (
     <span className="pw-choice-text">
       <span className="w-value">
-        {rule.avoid.map(isolateAuto).join(', ')}
+        {apart(rule.avoid)}
       </span>
       <RuleSays rule={rule} />
       {same ? <span className="w-meta">Already here</span> : null}
@@ -122,9 +123,7 @@ function RuleSays({ rule: { instead, reason } }: { rule: WordingRule }) {
         </span>
       ) : null}
       {reason ? (
-        <span className="w-note">
-          <Bidi>{reason}</Bidi>
-        </span>
+        <Words className="w-note">{reason}</Words>
       ) : null}
     </>
   )

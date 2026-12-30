@@ -46,7 +46,7 @@ import { LanguageRows } from '@/shared/phone/LanguageRows'
 import { backTo } from '@/shared/phone/phoneWords'
 import { ListGroup, ListRow, PlainList } from '@/shared/phone/rows'
 import { translationCodeIn } from './exportLabels'
-import { DESTRUCTIVE_ROWS, InstrumentScreen, REMOVE_ROW, TypedHeading, menuAct, useRemovalNotice } from './phoneInstrument'
+import { DESTRUCTIVE_ROWS, InstrumentScreen, menuAct, PlainHeading, REMOVE_ROW, useRemovalNotice } from './phoneInstrument'
 import type { PhoneNodeProps } from './PhoneShotList'
 import { useWrites } from '@/shared/projectLimit'
 
@@ -248,7 +248,7 @@ function LanguagePage(props: LanguagePageProps) {
         const setParagraph = (i: number, text: string) => onSetTranslationSection(translation.id, section.id, withTranslationRow(storedChunks, i, text), section.body)
         return (
           <section className="phone-tr-section" key={section.id} data-tr-section={section.id}>
-            <TypedHeading>{label}</TypedHeading>
+            <PlainHeading>{label}</PlainHeading>
             {stale ? (
               <div className="phone-tr__stale">
                 <span>Source changed. Re-check it.</span>

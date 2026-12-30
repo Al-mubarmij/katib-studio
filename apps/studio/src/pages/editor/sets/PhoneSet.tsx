@@ -24,7 +24,6 @@ import { CallWords } from './CallWords'
 import { PhoneNextGig } from './NextGig'
 import { ON_STAGE } from './OnStage'
 import { rowMenu } from './rowMenu'
-import { isRight } from '../jokes/jokeName'
 import { NO_JOKES, type SetPhone } from './SetView'
 import { TIME } from './SetFacts'
 import type { OpenSet, SetRow } from './useSet'
@@ -51,11 +50,11 @@ export function PhoneSet({ set, phone }: { set: OpenSet; phone: SetPhone }) {
             {rows.map((row, index) => {
               const out = row.calls.find(({ told }) => told !== 'before') ?? row.calls[0]
               const calls = out && (
-                <span className={cn('st-call', out.told !== 'before' && 'is-out', isRight(row.title) && 'is-right')}>
+                <span className={cn('st-call', out.told !== 'before' && 'is-out')}>
                   <CallWords call={out} />
                 </span>
               )
-              const facts = row.facts.length > 0 ? <span className={cn('st-call', isRight(row.title) && 'is-right')}>{factsLine(row.facts.join(' · '))}</span> : undefined
+              const facts = row.facts.length > 0 ? <span className="st-call">{factsLine(row.facts.join(' · '))}</span> : undefined
               return (
                 <OrderRow
                   key={row.id}

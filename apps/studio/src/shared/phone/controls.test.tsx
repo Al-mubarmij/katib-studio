@@ -125,16 +125,16 @@ describe('the controls (§3.5)', () => {
     await expectAxeClean(el)
   })
 
-  it('a label in Arabic is a part of its line, so it keeps the screen’s side across from its answer', () => {
+  it('a label in Arabic runs its own way in its own box, and is cut at its own end', () => {
     const el = mount(
       <ul className="phone-items">
         <ChoiceRow label="المتحدث" answer="Mona" onPress={vi.fn()} />
         <FactRow label="البداية (تقدير)" value="~00:01" />
       </ul>,
     )
-    expect([...el.querySelectorAll('.phone-choice__label > bdi')].map((label) => [label.textContent, label.getAttribute('lang')])).toEqual([
-      ['المتحدث', 'ar'],
-      ['البداية (تقدير)', 'ar'],
+    expect([...el.querySelectorAll('.phone-choice__label')].map((label) => [label.textContent, label.getAttribute('lang'), label.getAttribute('dir')])).toEqual([
+      ['المتحدث', 'ar', 'rtl'],
+      ['البداية (تقدير)', 'ar', 'rtl'],
     ])
   })
 })

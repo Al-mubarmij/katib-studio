@@ -147,3 +147,4 @@ never been on that path (ADR 0226 §4).
 ## History
 
 - 2026-09-12, at merge, from the walkthrough. The standing word on a tree row was cut to "In the…" beside a long title at the dock's width, because the qualifier span gives way before the title. A standing word now never shrinks (`pt-standing`); the title truncates instead. Walked on 2026-09-12; the walkthrough carries what was seen, and steps 19 to 21 stay the reason a second look exists.
+- 2026-12-30, ADR 0243 point 8. The name keeps its room now, and a standing word beside it is read whole or is not shown.

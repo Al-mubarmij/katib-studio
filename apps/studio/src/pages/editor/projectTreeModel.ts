@@ -29,6 +29,7 @@
  *
  * Nothing here invents data. Every row reads a record the studio already keeps.
  */
+import { sameName } from '@/shared/words'
 import { soundLength } from '@/shared/soundLength'
 import { foldersOf, folderOf, otherLanguageOf, type DocumentMaterialUsage, type PageOrderCarrier, type Section } from '@katib/core'
 import { materialName } from '@katib/core/materialName'
@@ -884,7 +885,7 @@ function pushPages(
     // redundancy the section-role note above this file already refuses (`note` there is
     // omitted when it repeats the title, line ~591) — the same rule, applied here.
     const titleAlreadyNamesTheFormat =
-      doc.title.trim().toLowerCase() === doc.formatLabel.trim().toLowerCase()
+      sameName(doc.title, doc.formatLabel)
     push({
       id: nodeId,
       label: doc.title || 'Untitled',

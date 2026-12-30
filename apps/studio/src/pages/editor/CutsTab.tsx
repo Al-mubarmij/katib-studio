@@ -19,9 +19,10 @@
  * Precedent: research/trash-and-version-history-patterns.md — Notion's Trash, the
  * searchable, restorable tray this tab transcribes.
  */
+import { holdsTyped } from '@/shared/words'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { type DocTakes, type Section, type Take } from '@katib/core'
-import { autoDir, fieldDir } from '@katib/ui'
+import { fieldDir, quotesApart, Words } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { type Cut } from '@/shared/persistence/cutsStore'
 import './takes.css'
@@ -72,23 +73,13 @@ export function CutsTab({ cuts, shown, onRestore }: CutsTabProps) {
   const { takes, activeDocument, restoreTake } = useStudio()
   const sections = activeDocument?.sections ?? []
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase()
-    if (!q) return cuts
-    return cuts.filter(
-      (c) => c.title.toLowerCase().includes(q) || c.preview.toLowerCase().includes(q),
-    )
-  }, [cuts, query])
+  const filtered = useMemo(() => cuts.filter((cut) => holdsTyped(query, cut.title, cut.preview)), [cuts, query])
 
   // Removed takes — flagged `cut`, never deleted (packages/core/src/takes.ts), and kept
   // out of the Inspector alone per the "nothing is lost, one place to look" rule.
   const cutTakes = useMemo(() => takes.takes.filter((t) => t.state === 'cut'), [takes])
 
-  const filteredTakes = useMemo(() => {
-    const q = query.trim().toLowerCase()
-    if (!q) return cutTakes
-    return cutTakes.filter((t) => t.preview.toLowerCase().includes(q))
-  }, [cutTakes, query])
+  const filteredTakes = useMemo(() => cutTakes.filter((take) => holdsTyped(query, take.preview)), [cutTakes, query])
 
   const hasAnyCuts = cuts.length > 0 || cutTakes.length > 0
 
@@ -119,13 +110,13 @@ export function CutsTab({ cuts, shown, onRestore }: CutsTabProps) {
               <ul className="ed-cuts-list" ref={list}>
                 {filtered.map((cut) => (
                   <li key={cut.id} className="ed-cuts-item">
-                    <div className="w-row-title ed-cuts-title" {...autoDir(cut.title.trim() || 'Untitled section')}>
+                    <Words as="div" className="w-row-title ed-cuts-title">
                       {cut.title.trim() || 'Untitled section'}
-                    </div>
+                    </Words>
                     {cut.preview && (
-                      <p className="w-prose ed-cuts-preview" {...autoDir(cut.preview)}>
+                      <Words as="p" className="w-prose ed-cuts-preview">
                         {cut.preview}
-                      </p>
+                      </Words>
                     )}
                     <div className="w-meta ed-cuts-when">Cut {relativeTime(cut.cutAt)}</div>
                     <button
@@ -152,11 +143,11 @@ export function CutsTab({ cuts, shown, onRestore }: CutsTabProps) {
                   const whereFrom = takeSectionLabel(take, takes, sections)
                   return (
                     <li key={take.id} className="ed-cuts-item">
-                      <p className="w-prose ed-cuts-preview" {...autoDir(take.preview || '—')}>
+                      <Words as="p" className="w-prose ed-cuts-preview">
                         {take.preview || '—'}
-                      </p>
+                      </Words>
                       <div className="w-meta ed-cuts-when">
-                        {when ? `${whereFrom} · Cut ${when}` : whereFrom}
+                        {quotesApart(when ? `${whereFrom} · Cut ${when}` : whereFrom)}
                       </div>
                       <button
                         type="button"

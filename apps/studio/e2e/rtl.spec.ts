@@ -28,11 +28,10 @@ test('a long Arabic title flows through the chrome isolated, on the correct visu
   // exactly what this proves.
   await card.click()
   await page.locator('.ProseMirror').first().waitFor()
-  // The project bar renders the title through the shared <Bidi> isolate with resolved
-  // RTL — which is also what puts the truncation ellipsis on the correct logical end
-  // (verified visually 2026-08-26; the screenshot is in ADR 0125's record).
+  // The project's name in the bar is a box with a direction of its own, set apart from what stands beside it, so
+  // it is cut at the end of its words (ADR 0243 point 8).
   const bar = await page.evaluate(() => {
-    const bdi = [...document.querySelectorAll('header bdi')].find((el) =>
+    const bdi = [...document.querySelectorAll('header .ed-project-name')].find((el) =>
       el.textContent?.includes('حلقة'),
     )
     if (!bdi) return null

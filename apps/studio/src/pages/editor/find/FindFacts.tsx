@@ -4,9 +4,10 @@
  *
  * Precedent: `reference/patterns/words-found-across-the-project.md`, in the Inspector's own rows.
  */
+import { apart } from '@/shared/words'
 import { capCount, capSentence, type LengthCap, type Section, type StudioDocument } from '@katib/core'
 import { documentWordFor, formatFor, projectTypeFor } from '@katib/packs'
-import { Lines, autoDir } from '@katib/ui'
+import { Lines, Words } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { ListGroup, ListRow } from '@/shared/phone/rows'
 import { useWrites } from '@/shared/projectLimit'
@@ -50,20 +51,20 @@ export function FindFacts({ push }: { push?: (page: TypePage) => void }) {
     )
   const rows = (type?.parts.rows ?? []).filter(({ at }) => at === 'document')
   const facts = page && format ? rows.map(({ Row: Fact }, at) => <Fact key={at} document={page} format={format} section={null} tempo={0} push={push} />) : null
-  if (push) return page ? <ListGroup heading={titleOf(page)} typedHeading>{facts}</ListGroup> : null
+  if (push) return page ? <ListGroup heading={titleOf(page)}>{facts}</ListGroup> : null
   const { place, where, name } = row
   const cut = find.cutOf(place)
   const act = cut && putCut(cut)
   const words = cut?.section.body.trim() || (place.text.kind === 'material' ? place.line : place.text.text)
-  const heading = [where || name, row.row].filter(Boolean).join(', ')
+  const heading = row.row ? apart([where || name, row.row]) : where || name
   return (
     <>
       {page && format ? (
         <section className="ed-insp-card" aria-label={titleOf(page)} key={page.id}>
           <h3 className="w-card-title ed-insp-card-title">{said(documentWordFor(projectTypeFor(null), format))}</h3>
-          <p className="w-subject fp-title" {...autoDir(titleOf(page))}>
+          <Words as="p" className="w-subject fp-title">
             {titleOf(page)}
-          </p>
+          </Words>
           <Row label="Where">
             <span className="w-value ed-insp-val">{format.label}</span>
           </Row>
@@ -72,7 +73,7 @@ export function FindFacts({ push }: { push?: (page: TypePage) => void }) {
       ) : null}
       <section className="ed-insp-card" aria-label={heading}>
         <h3 className="w-card-title ed-insp-card-title">{heading}</h3>
-        <Lines className="w-body-sm fp-words" text={words} />
+        <Lines className="w-body-sm w-cut fp-words" text={words} />
         {length ? (
           <Row label="Length">
             <span className="w-value ed-insp-val">{length}</span>

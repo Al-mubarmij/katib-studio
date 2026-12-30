@@ -30,9 +30,10 @@
  * out by the phone design's §6.20 and §7.17; the desk's records they carry onto the phone are
  * `reference/patterns/version-history-in-a-document.md` and `reference/patterns/the-cuts-tray.md`.
  */
+import { holdsTyped } from '@/shared/words'
 import { useState } from 'react'
 import type { StudioDocument } from '@katib/core'
-import { Bidi, autoDir } from '@katib/ui'
+import { Bidi, Words } from '@katib/ui'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import { useStudio } from '@/features/session/StudioProvider'
 import { roleLimit } from '@/features/sharing/roleLimits'
@@ -60,7 +61,8 @@ import { PhoneField, SwitchRow } from '@/shared/phone/controls'
 import { DockedToolbar } from '@/shared/phone/DockedToolbar'
 import { useHistoryLayer } from '@/shared/phone/historyStack'
 import { backTo, CANCEL_LABEL } from '@/shared/phone/phoneWords'
-import { ListGroup, ListRow, PlainList } from '@/shared/phone/rows'
+import { ListGroup, ListRow, ownDirection, PlainList } from '@/shared/phone/rows'
+import { factsLine } from '@/shared/FactsDot'
 import { SearchBand } from '@/shared/phone/SearchBand'
 import { Sheet } from '@/shared/phone/Sheet'
 import { SwipeRow } from '@/shared/phone/SwipeRow'
@@ -414,9 +416,8 @@ export function PhoneCuts({ back, onRestore }: PhoneCutsProps) {
   const sections = activeDocument?.sections ?? []
   const removed = activeDocument ? cuts(activeDocument.id) : []
   const removedTakes = takes.takes.filter((take) => take.state === 'cut')
-  const q = query.trim().toLowerCase()
-  const found = q ? removed.filter((cut) => cut.title.toLowerCase().includes(q) || cut.preview.toLowerCase().includes(q)) : removed
-  const foundTakes = q ? removedTakes.filter((take) => take.preview.toLowerCase().includes(q)) : removedTakes
+  const found = removed.filter((cut) => holdsTyped(query, cut.title, cut.preview))
+  const foundTakes = removedTakes.filter((take) => holdsTyped(query, take.preview))
   const any = removed.length > 0 || removedTakes.length > 0
 
   if (shown)
@@ -433,9 +434,9 @@ export function PhoneCuts({ back, onRestore }: PhoneCutsProps) {
           {splitBody(shown.text)
             .filter((chunk) => chunk.text.trim() !== '')
             .map((chunk, index) => (
-              <p className="phone-cut__para" key={index} {...autoDir(chunk.text)}>
+              <Words as="p" className="phone-cut__para" key={index}>
                 {chunk.text}
-              </p>
+              </Words>
             ))}
         </div>
       </div>
@@ -525,8 +526,12 @@ function CutRow({
     >
       <button type="button" className="phone-item__main" ref={holdRef} onClick={onOpen}>
         <span className="phone-item__text">
-          <Bidi className="phone-item__line1">{title}</Bidi>
-          {second ? <Bidi className="phone-item__line2">{second}</Bidi> : null}
+          <Words className="phone-item__line1">{title}</Words>
+          {second ? (
+            <span className="phone-item__line2" {...ownDirection(second)}>
+              {factsLine(second)}
+            </span>
+          ) : null}
           {third ? <span className="phone-item__line3">{third}</span> : null}
         </span>
       </button>

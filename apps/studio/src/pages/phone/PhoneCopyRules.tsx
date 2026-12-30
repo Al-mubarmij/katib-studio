@@ -6,15 +6,16 @@
  * Precedent: `docs/studio/reference/patterns/words-to-check.md`, in the rows of
  * `docs/studio/reference/patterns/controls-on-a-phone.md`.
  */
+import { apart } from '@/shared/words'
 import { Fragment, useState } from 'react'
 import { constraintKind } from '@katib/core/craftCatalogue'
-import { isolateAuto, type WordingRule } from '@katib/core'
+import { type WordingRule } from '@katib/core'
+import { quotesApart } from '@katib/ui'
 import { RULE_KINDS, type RulesToCopyJob, type RuleToCopy } from '@/pages/editor/rulesToCopy'
 import { ChoiceRow, OptionList } from '@/shared/phone/controls'
 import { backTo } from '@/shared/phone/phoneWords'
 import { ListGroup, ListRow } from '@/shared/phone/rows'
 import { Sheet } from '@/shared/phone/Sheet'
-import { namesIsolated } from '@/shared/FactsDot'
 
 /** The bar has no room for the desk's title between Cancel and Copy. */
 const TITLE = 'Copy rules'
@@ -79,8 +80,8 @@ function RuleRow({ one: { rule, here, same }, taken, onPress }: { one: RuleToCop
   const detail = lines.map((words, at) => (
     <Fragment key={at}>
       {at > 0 ? <br /> : null}
-      {namesIsolated(words)}
+      {quotesApart(words)}
     </Fragment>
   ))
-  return <ListRow className="phone-terms__place" title={rule.avoid.map(isolateAuto).join(', ')} titleWraps {...(lines.length > 0 && { detail, detailText: lines[0], detailWraps: true })} checked={taken} checkAt="leading" disabled={same} onPress={onPress} />
+  return <ListRow className="phone-terms__place" title={apart(rule.avoid)} titleWraps {...(lines.length > 0 && { detail, detailText: lines[0], detailWraps: true })} checked={taken} checkAt="leading" disabled={same} onPress={onPress} />
 }

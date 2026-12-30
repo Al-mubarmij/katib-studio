@@ -26,7 +26,7 @@ import {
   type StudioDocument,
 } from '@katib/core'
 import { wholePublishRecipe, type BriefProfile, type DeliverablesProfile, type PackagingProfile } from '@katib/packs'
-import { Bidi } from '@katib/ui'
+import { Bidi, quotesApart } from '@katib/ui'
 import { HelpLink } from '@/shared/helpLink'
 import { withPathSeparators } from '@/shared/PathSeparator'
 import { handoffMessage, humanBytes } from '@/shared/download'
@@ -315,7 +315,7 @@ function DeskPublishView(props: PublishViewProps) {
         <ul className="pb-findings">
           {preflight.findings.filter(({ kind }) => kind === 'refusal').map((finding) => (
             <li className="pb-finding" key={finding.id} data-kind={finding.kind}>
-              <span className="w-value pb-finding__text">{finding.message}</span>
+              <span className="w-value pb-finding__text">{quotesApart(finding.message)}</span>
             </li>
           ))}
           {stillOpen.map(({ text, go }, index) => (
@@ -331,7 +331,7 @@ function DeskPublishView(props: PublishViewProps) {
           ))}
           {preflight.findings.filter(({ kind }) => kind !== 'refusal').map((finding) => (
             <li className="pb-finding" key={finding.id} data-kind={finding.kind}>
-              <span className="w-value pb-finding__text">{finding.message}</span>
+              <span className="w-value pb-finding__text">{quotesApart(finding.message)}</span>
             </li>
           ))}
         </ul>
@@ -697,7 +697,7 @@ function DeskPublishView(props: PublishViewProps) {
               </p>
               <ul className="w-meta pb-outcome__paths">
                 {outcome.reasons.map((reason) => (
-                  <li key={reason}>{reason}</li>
+                  <li key={reason}>{quotesApart(reason)}</li>
                 ))}
               </ul>
             </>

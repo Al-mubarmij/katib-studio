@@ -6,7 +6,7 @@
  * `reference/patterns/rows-and-lists-on-a-phone.md` for the row.
  */
 import { Fragment, memo, useState } from 'react'
-import { Bidi } from '@katib/ui'
+import { Words } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { ContextMenu } from '@/pages/editor/ContextMenu'
 import type { MenuBarItem } from '@/pages/editor/MenuBar'
@@ -52,7 +52,7 @@ export const PhoneNoteRow = memo(function PhoneNoteRow({ note, facts, marks = fa
       <button type="button" className="phone-item__main" ref={holdRef} aria-pressed={marks ? order !== undefined : undefined} onClick={() => void (marks ? onToggle?.(note.id) : onOpen(note.id))}>
         {marks ? <Mark at={order} /> : null}
         <span className="phone-item__text">
-          <Bidi className="phone-item__line1 phone-note__name">{note.title || NEW_NOTE}</Bidi>
+          <Words className="phone-item__line1 phone-note__name">{note.title || NEW_NOTE}</Words>
           <span className="phone-item__line2">
             {(facts ?? factsOf(note, new Date())).map((fact, index) => (
               <Fragment key={fact}>

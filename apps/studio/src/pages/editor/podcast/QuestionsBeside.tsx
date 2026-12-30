@@ -16,7 +16,7 @@ import { useMemo, type ReactNode } from 'react'
 import type { StudioDocument } from '@katib/core'
 import { askedIn, asksIn, questionsIn, sameWords, type AskedPlace, type Question } from '@katib/core/askedQuestions'
 import { formatFor } from '@katib/packs'
-import { Bidi, autoDir, cn } from '@katib/ui'
+import { autoDir, Bidi, cn, Words } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { CheckIcon } from '@/shared/icons'
 import { useWrites } from '@/shared/projectLimit'
@@ -77,9 +77,9 @@ function Themes({ phone = false, onDragSource }: { phone?: boolean; onDragSource
       {themes.map(({ id, title, questions }) => (
         <section key={id} className="qb-theme" aria-label={title || undefined}>
           {title ? (
-            <h3 className="w-row-title qb-theme__title" {...autoDir(title)}>
+            <Words as="h3" className="w-row-title qb-theme__title">
               {title}
-            </h3>
+            </Words>
           ) : null}
           <ul className="qb-list">
             {questions.map((question) => {
@@ -105,9 +105,9 @@ function Themes({ phone = false, onDragSource }: { phone?: boolean; onDragSource
                   <div className="qb-words" {...autoDir(question.words)}>
                     <p className="qb-question">{question.words}</p>
                     {question.under.map((line, at) => (
-                      <p key={at} className="qb-under" {...autoDir(line)}>
+                      <Words as="p" key={at} className="qb-under">
                         {line}
-                      </p>
+                      </Words>
                     ))}
                     {show.ready ? (
                       <p className="w-meta qb-use">

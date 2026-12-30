@@ -246,8 +246,8 @@ for (const language of ['en', 'ar'] as const) {
       await start(page, language, { kinds: false })
       const rests = sources(page).getByText(/^Rests on/)
       await caretBefore(page, words.linked, true)
-      // Isolated by the studio, and by WebKit's own list again.
-      await expect.poll(async () => (await rests.textContent())?.replace(/[\u2066-\u2069]/g, '')).toBe(`Rests on “${words.materials.report}” and “${words.materials.interview}”`)
+      // Isolated by the studio, and by WebKit's own list again; an Arabic name in its own marks (ADR 0243 point 7).
+      await expect.poll(async () => (await rests.textContent())?.replace(/[\u2066-\u2069]/g, '')).toBe(language === 'ar' ? `Rests on «${words.materials.report}» and «${words.materials.interview}»` : `Rests on “${words.materials.report}” and “${words.materials.interview}”`)
       for (const id of ['report', 'interview'] as const) {
         await openMaterial(page, words.materials[id])
         const kind = page.getByRole('combobox', { name: 'Kind' }).first()

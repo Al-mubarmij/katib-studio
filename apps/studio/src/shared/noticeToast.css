@@ -77,6 +77,7 @@
 
 /* A line holds 40 to 60 characters at best (M3), so a longer one wraps at 60. */
 .toast__text {
+  --lines: none;
   max-inline-size: 60ch;
   padding-inline-end: var(--w-space-2);
 }
@@ -235,14 +236,11 @@
   /* 11px above and below the words: one line sits in the 48, two make the 64. A margin, not
      padding: the clamp clips at the padding's edge, so a third line showed in the padding. */
   .toast__text {
+    --lines: 2;
     flex: 1;
     min-inline-size: 0;
     max-inline-size: none;
     margin-block: 11px;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: clip;
   }
   .toast__action {
     min-block-size: var(--w-touch-target);

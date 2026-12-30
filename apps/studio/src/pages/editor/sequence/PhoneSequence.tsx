@@ -132,7 +132,7 @@ function SequenceStep({ row, stepNoun, first, last, onOpen, onStep, onClose, onS
       )}
 
       <div className="phone-fields">
-        <PhoneField label="Why this one is here" value={row.reason} onChange={onSetReason} />
+        <PhoneField label="Why this one is here" multiline enterKeyHint="done" value={row.reason} onChange={onSetReason} />
       </div>
 
       <DockedToolbar

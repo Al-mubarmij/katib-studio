@@ -127,7 +127,7 @@ function ShortRecord({ row, duration, listTitle, frame, first, last, onStep, onC
         </FrameCard>
       ) : null}
       <ListGroup className="phone-short__words">
-        <ListRow title={row.text || 'Nothing written in this section yet.'} chevron onPress={onLocate} />
+        <ListRow title={row.text || 'Nothing written in this section yet.'} titleWraps chevron onPress={onLocate} />
       </ListGroup>
       <div className="phone-fields">
         {SHORT_FIELDS.map((entry) => (

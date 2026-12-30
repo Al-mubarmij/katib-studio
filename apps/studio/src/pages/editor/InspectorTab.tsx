@@ -9,7 +9,6 @@ import {
 } from 'react'
 import {
   anchorForSection,
-  clockTempos,
   countWords,
   cutTakesFor,
   documentThreads,
@@ -38,22 +37,13 @@ import {
   lostTakes,
   orderedTakesFor,
   sectionFrontTimeSeconds,
-  MAX_TARGET_MINUTES,
-  MAX_TARGET_WPM,
-  MIN_TARGET_WPM,
   openPromises,
-  paceBasis,
   paidOffPromises,
   promisesSetUpIn,
   runtimeMinutesForText,
-  runtimeTargetOf,
   sectionsWithThread,
-  setTargetMinutes,
-  setTargetWpm,
   speakingClockBasis,
   takePreview,
-  targetMethod,
-  targetReadout,
   toggleSectionThread,
   twoClocksMethod,
   type DocStatus,
@@ -73,7 +63,7 @@ import {
 } from '@katib/core'
 import type { findLaneCarriers } from '@katib/core/jobFindings'
 import { ladderFor, projectTypeFor } from '@katib/packs'
-import { Bidi, autoDir, fieldDir } from '@katib/ui'
+import { Bidi, autoDir, fieldDir, Words } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import {
   ChevronDownIcon,
@@ -104,6 +94,7 @@ import './clips.css'
 import './promises.css'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import { useWrites } from '@/shared/projectLimit'
+import { SentenceField } from '@/shared/SentenceField'
 import { useChosenLine } from './brief/chosenLine'
 import { useType, useTypeFacts, type TypeParts, type TypeRowProps } from './typeParts'
 import { DAY_AND_TIME, relativeTime, when } from '@/shared/when'
@@ -172,6 +163,9 @@ interface InspectorTabProps {
    */
   revealHeldBeats?: { sectionId: string; token: number } | null
   onHeldBeatsRevealed?: () => void
+  /** The runtime target's own field, asked for from where the target is said. */
+  revealTarget?: boolean
+  onTargetRevealed?: () => void
   onJumpPassage?: (link: MaterialPassageLink) => void
   onJumpSourcePassage?: (link: MaterialPassageLink) => void
   /** For words that need a source (ADR 0257 VD-15): go to them, or begin a link from them. */
@@ -477,22 +471,17 @@ function OptionField({
   const edits = useWrites()
   const [draft, setDraft] = useState(value)
   return (
-    <input
-      type="text"
+    <SentenceField
       className="ed-takes-field"
       aria-label={label}
       placeholder={placeholder}
       value={draft}
-      {...fieldDir(draft)}
       {...edits.type((e) => setDraft(e.target.value))}
       onBlur={() => edits.act(onCommit)(draft)}
       onKeyDown={(e) => {
-        if (e.key === 'Enter') {
-          e.currentTarget.blur()
-        } else if (e.key === 'Escape') {
-          setDraft(value)
-          e.currentTarget.blur()
-        }
+        if (e.key !== 'Escape') return
+        setDraft(value)
+        e.currentTarget.blur()
       }}
     />
   )
@@ -743,7 +732,7 @@ export function TakesGroup({ section }: { section: Section | null }) {
                 render={(take) => (
                   <li key={take.id} className="ed-takes-item">
                     <span className="w-meta ed-takes-when">{relativeTime(take.createdAt)}</span>
-                    <Bidi className="w-prose ed-takes-preview is-muted">{take.name || take.preview || '—'}</Bidi>
+                    <Words className="w-prose ed-takes-preview is-muted">{take.name || take.preview || '—'}</Words>
                     {/* A killed line is exactly the one whose reason goes missing
                         (pain 6), so it can be named after it is gone (ADR 0194). */}
                     <button
@@ -825,7 +814,7 @@ function LostTakeRow({
   const edits = useWrites()
   return (
     <li className="ed-takes-item">
-      <Bidi className="w-prose ed-takes-preview">{take.preview || '—'}</Bidi>
+      <Words className="w-prose ed-takes-preview">{take.preview || '—'}</Words>
       <button
         type="button"
         className="ed-link ed-takes-drop"
@@ -969,7 +958,7 @@ export function HandoffNoteGroup({
           <textarea
             className="ed-input ed-insp-note-input"
             rows={3}
-            {...fieldDir(handoffNoteOf(section))}
+            {...fieldDir(handoffNoteOf(section), spec.hint)}
             aria-label={`${spec.label} for ${section.title.trim() || 'this section'}`}
             value={handoffNoteOf(section)}
             placeholder={spec.hint}
@@ -1062,9 +1051,9 @@ export function PromisesGroup({ section }: { section: Section | null }) {
             className="ed-promise-list"
             render={(promise) => (
               <li key={promise.id} className="ed-promise-item">
-                <Bidi className="w-prose ed-promise-text">{promise.setupText || 'Untitled setup'}</Bidi>
+                <Words className="w-prose ed-promise-text">{promise.setupText || 'Untitled setup'}</Words>
                 <span className="w-meta ed-promise-where">
-                  Set up in {sectionName(activeDocument, promise.setupSectionId, activeFormat)}
+                  Set up in <Bidi>{sectionName(activeDocument, promise.setupSectionId, activeFormat)}</Bidi>
                 </span>
                 <span className="ed-promise-actions">
                   <button
@@ -1099,9 +1088,9 @@ export function PromisesGroup({ section }: { section: Section | null }) {
             className="ed-promise-list"
             render={(promise: StoryPromise) => (
               <li key={promise.id} className="ed-promise-item">
-                <Bidi className="w-prose ed-promise-text is-muted">{promise.setupText || 'Untitled setup'}</Bidi>
+                <Words className="w-prose ed-promise-text is-muted">{promise.setupText || 'Untitled setup'}</Words>
                 <span className="w-meta ed-promise-where">
-                  Paid off in {keptElsewhere.get(promise.id)}
+                  Paid off in <Bidi>{keptElsewhere.get(promise.id)}</Bidi>
                 </span>
                 <span className="ed-promise-actions">
                   <button
@@ -1128,8 +1117,8 @@ export function PromisesGroup({ section }: { section: Section | null }) {
             className="ed-promise-list"
             render={(promise) => (
               <li key={`${promise.sourceDocumentId}:${promise.promiseId}`} className="ed-promise-item">
-                <Bidi className="w-prose ed-promise-text">{promise.setupText || 'Untitled setup'}</Bidi>
-                <span className="w-meta ed-promise-where">Set up in {promise.sourceTitle}</span>
+                <Words className="w-prose ed-promise-text">{promise.setupText || 'Untitled setup'}</Words>
+                <span className="w-meta ed-promise-where">Set up in <Bidi>{promise.sourceTitle}</Bidi></span>
                 <span className="ed-promise-actions">
                   <button
                     type="button"
@@ -1155,9 +1144,9 @@ export function PromisesGroup({ section }: { section: Section | null }) {
             className="ed-promise-list"
             render={(row: KeptPromise) => (
               <li key={row.id} className="ed-promise-item">
-                <Bidi className="w-prose ed-promise-text is-muted">{row.setupText || 'Untitled setup'}</Bidi>
+                <Words className="w-prose ed-promise-text is-muted">{row.setupText || 'Untitled setup'}</Words>
                 <span className="w-meta ed-promise-where">
-                  Set up in {row.sourceTitle}, paid off in {sectionName(activeDocument, row.payoffSectionId, activeFormat)}
+                  Set up in <Bidi>{row.sourceTitle}</Bidi>, paid off in <Bidi>{sectionName(activeDocument, row.payoffSectionId, activeFormat)}</Bidi>
                 </span>
                 <span className="ed-promise-actions">
                   <button
@@ -1184,9 +1173,9 @@ export function PromisesGroup({ section }: { section: Section | null }) {
             className="ed-promise-list"
             render={(promise: StoryPromise) => (
               <li key={promise.id} className="ed-promise-item">
-                <Bidi className="w-prose ed-promise-text is-muted">{promise.setupText || 'Untitled setup'}</Bidi>
+                <Words className="w-prose ed-promise-text is-muted">{promise.setupText || 'Untitled setup'}</Words>
                 <span className="w-meta ed-promise-where">
-                  Paid off in {sectionName(activeDocument, promise.payoffSectionId, activeFormat)}
+                  Paid off in <Bidi>{sectionName(activeDocument, promise.payoffSectionId, activeFormat)}</Bidi>
                 </span>
                 <span className="ed-promise-actions">
                   <button
@@ -1635,129 +1624,6 @@ function SectionCapRow({ section, format }: { section: Section; format: Format |
 }
 
 /**
- * The runtime GOAL and how far in the script is (`targets.ts`, ledger §4d).
- *
- * A goal is two numbers and it never gates anything: it is here to be glanced at, and
- * going past it is a fact rather than an error. Every writing tool that has targets —
- * Scrivener's Project Targets, Ulysses' Goals — behaves this way, and none of them
- * blocks a keystroke.
- *
- * The pace is the Format's own speaking clock unless the writer sets their own, which
- * every real timing tool lets them do; the readout always says which pace it counted
- * at, so the number can never read as a fact about their delivery. The word budget is
- * plain arithmetic and carries its own method line (ADR 0004) — 15% is taken off for
- * the pauses and breaths a read has and a page does not.
- */
-function TargetGroup() {
-  const edits = useWrites()
-  const { activeDocument, activeFormat, editTarget } = useStudio()
-  // The writer's studio-wide pace (N6). It sits between the Format's clock and this
-  // document's own override: an empty pace field here now reads as "my usual pace"
-  // rather than as the Format's, which is what the setting means.
-  const { pace } = usePreferences()
-  const target = activeDocument ? runtimeTargetOf(activeDocument) : undefined
-  const readout = activeDocument
-    ? targetReadout(activeDocument, target, activeFormat, pace)
-    : null
-  // The honest clock (ADR 0042 §1) — the SAME sentence every other pace-bearing surface
-  // renders, so this hint reads as "the ladder, explained here" rather than a fifth
-  // sentence about the same number.
-  const basis = activeDocument ? paceBasis(activeDocument, activeFormat, pace) : null
-  const formatPace = clockTempos(activeFormat, pace).speakingWpm
-  if (!activeDocument) return null
-  // A runtime target is "I am aiming at an eight-minute video": it is stated in minutes
-  // of SPEECH and counted on the speaking clock (`targets.ts`'s own rule 2). For a
-  // Newsletter, Thread or Article there is no such number to aim at, so the whole group
-  // is HIDDEN rather than greyed — the Inspector's rule for a surface that belongs to
-  // another Format (ADR 0149 phase 2b's split, applied again here by ADR 0169). A target
-  // stored before this stays on disk untouched; it is simply not shown or edited.
-  if (!isSpokenSurface(activeFormat)) return null
-  return (
-    <>
-      <div className="ed-insp-row">
-        {/* "Runtime target", not the bare "Target" it said until F6 (C-051). A writer
-            hunting for how long the video should be searched two other surfaces and
-            gave up, on a page whose own word for the fact was one that could mean a
-            word count, an audience or a deadline. The word is label-only — the field
-            id, the record and every stored byte are untouched — and it now matches what
-            Help, Preferences and both pointers already call this number. The Section
-            card's "Runtime" above is the same word doing the same job one row down: what
-            plays, measured there and aimed at here. */}
-        <label className="w-label ed-insp-key" htmlFor="ed-insp-target-minutes">
-          {RUNTIME_TARGET_LABEL}
-        </label>
-        <span className="w-value ed-insp-val ed-insp-target">
-          <input
-            id="ed-insp-target-minutes"
-            className="w-value ed-insp-number"
-            type="number"
-            min={1}
-            max={MAX_TARGET_MINUTES}
-            step={1}
-            inputMode="numeric"
-            placeholder="—"
-            value={target?.minutes ?? ''}
-            {...edits.type((event) => {
-              const value = event.target.value.trim()
-              const minutes = value === '' ? null : Number(value)
-              editTarget(
-                (current) => setTargetMinutes(current, minutes),
-                'target:minutes',
-              )
-            })}
-          />
-          <span className="w-meta ed-insp-unit">minutes</span>
-        </span>
-      </div>
-      {readout ? (
-        <>
-          <div className="ed-insp-row">
-            <label className="w-label ed-insp-key" htmlFor="ed-insp-target-wpm">
-              Pace
-            </label>
-            <span className="w-value ed-insp-val ed-insp-target">
-              <input
-                id="ed-insp-target-wpm"
-                className="w-value ed-insp-number"
-                type="number"
-                min={MIN_TARGET_WPM}
-                max={MAX_TARGET_WPM}
-                step={1}
-                inputMode="numeric"
-                placeholder={String(formatPace)}
-                value={target?.wpm ?? ''}
-                {...edits.type((event) => {
-                  const value = event.target.value.trim()
-                  editTarget(
-                    (current) => setTargetWpm(current, value === '' ? null : Number(value)),
-                    'target:wpm',
-                  )
-                })}
-              />
-              <span className="w-meta ed-insp-unit">words a minute</span>
-            </span>
-          </div>
-          {plansLengths(activeFormat) ? null : <><Row label="Words">
-            {chromeCount(readout.words)} of{' '}
-            {chromeCount(readout.budgetWords)}
-            {readout.over
-              ? ` — ${chromeCount(Math.abs(readout.remainingWords))} over`
-              : ` — ${chromeCount(readout.remainingWords)} to go`}
-          </Row>
-          <Row label="Plays">≈ {formatMinutes(readout.playsMinutes)}</Row>
-          <p className="w-note ed-insp-note">{basis ? targetMethod(basis, readout) : null}</p></>}
-        </>
-      ) : plansLengths(activeFormat) ? null : (
-        <p className="w-note ed-insp-note">
-          No runtime target yet. Enter the runtime you are aiming at and this says how
-          many words that is — a guide.
-        </p>
-      )}
-    </>
-  )
-}
-
-/**
  * CARRIED IN (ADR 0224) — every document of the job that carries the selected lane.
  *
  * The Keywords card above puts a keyword ON a section. This one reads the same mark from
@@ -1821,8 +1687,9 @@ export function PillarCarriersGroup({ section }: { section: Section | null }) {
                 className="ed-link"
                 aria-label={`Open ${carrier.title.trim() || 'Untitled'}`}
                 onClick={() => void openDocument(carrier.documentId)}
+                {...autoDir(carrier.title.trim() || 'Untitled')}
               >
-                <Bidi>{carrier.title.trim() || 'Untitled'}</Bidi>
+                {carrier.title.trim() || 'Untitled'}
               </button>
             </li>
           )}
@@ -1945,7 +1812,7 @@ function ImportFactRow() {
   return <Row label="Imported"><><Bidi>{record.originalFilename}</Bidi> — source trail unknown</></Row>
 }
 
-function Row({ label, children }: { label: string; children: ReactNode }) {
+export function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="ed-insp-row">
       <span className="w-label ed-insp-key">{label}</span>
@@ -1955,7 +1822,8 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 }
 
 /** Written in by a press, and fetched with it (ADR 0129). */
-const HeldBeatForm = lazy(() => import('./HeldBeatForm'))
+const HeldBeatForm = lazy(() => import('./inspectorNumbers').then((m) => ({ default: m.HeldBeatForm })))
+const RuntimeTarget = lazy(() => import('./inspectorNumbers').then((m) => ({ default: m.RuntimeTarget })))
 const KeptRead = lazy(() => import('./rehearsal/YourRead'))
 const OwedByLine = lazy(() => import('./brief/OwedBy').then((m) => ({ default: m.OwedByLine })))
 
@@ -2000,6 +1868,8 @@ export function InspectorTab({
   onRequestAddHeldBeat,
   revealHeldBeats = null,
   onHeldBeatsRevealed,
+  revealTarget,
+  onTargetRevealed,
   onJumpPassage,
   onJumpSourcePassage,
   onGoToWords,
@@ -2045,7 +1915,7 @@ export function InspectorTab({
       {format?.ownPage ? null : <Row label="Length">{readout}</Row>}
       <ImportFactRow />
       <TwoClocksRow />
-      {format?.part ? null : <TargetGroup />}
+      {format?.part ? null : <Suspense><RuntimeTarget label={RUNTIME_TARGET_LABEL} reveal={revealTarget} onRevealed={onTargetRevealed} /></Suspense>}
       <Row label="Created">{when(createdAt, DAY_AND_TIME, '—')}</Row>
       <Row label="Updated">{when(updatedAt, DAY_AND_TIME, '—')}</Row>
     </section>
@@ -2062,9 +1932,9 @@ export function InspectorTab({
         <h3 className="w-card-title ed-insp-card-title">{row?.name ?? partWord(format)}</h3>
         {section ? (
           <>
-            <div className="w-subject ed-insp-section-name">
-              <Bidi>{row ? row.words : partTitle(section, activeDocument?.sections ?? [], format) || `Untitled ${partWord(format).toLowerCase()}`}</Bidi>
-            </div>
+            <Words as="div" className="w-subject ed-insp-section-name">
+              {row ? row.words : partTitle(section, activeDocument?.sections ?? [], format) || `Untitled ${partWord(format).toLowerCase()}`}
+            </Words>
             <SectionRoleRow section={section} format={format} />
             <SectionStageRow section={section} format={format} />
             <TypeRows at="section" section={section} tempo={tempo} />

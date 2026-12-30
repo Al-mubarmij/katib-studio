@@ -9,7 +9,7 @@ import {
   type ReactNode,
 } from 'react'
 import { createPortal } from 'react-dom'
-import { cn } from '@katib/ui'
+import { cn, quotesApart } from '@katib/ui'
 import {
   floatingMenuStyle,
   isPlacedForFocus,
@@ -605,7 +605,7 @@ export function MenuBar({ menus, onOpenChange, inert, corner, name = 'Main menu'
           onMouseEnter={() => truncateOpenPath(path)}
         >
           {checkable ? <MenuCheck checked={item.checked} /> : null}
-          <span className="ed-menu-label">{item.label}</span>
+          <span className="ed-menu-label">{quotesApart(item.label)}</span>
           {/* The accelerator column. Rows without a shortcut simply leave it empty —
               the label takes the space, so nothing shifts. */}
           {item.shortcut ? (
@@ -650,7 +650,7 @@ export function MenuBar({ menus, onOpenChange, inert, corner, name = 'Main menu'
             }}
             onKeyDown={(e) => onItemKeyDown({ topId, path, item }, e)}
           >
-            <span className="ed-menu-label">{item.label}</span>
+            <span className="ed-menu-label">{quotesApart(item.label)}</span>
             <span className="ed-menu-arrow" aria-hidden="true">
               ▸
             </span>

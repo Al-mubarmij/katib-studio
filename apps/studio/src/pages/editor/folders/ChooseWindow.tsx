@@ -6,7 +6,7 @@
  * `reference/patterns/turning-a-note-into-something.md`.
  */
 import { useState, type KeyboardEvent } from 'react'
-import { Bidi } from '@katib/ui'
+import { Words } from '@katib/ui'
 import { OptionList } from '@/shared/phone/controls'
 import { StudioWindow } from '@/shared/StudioWindow'
 import { useCompactShell } from '@/shared/useCompactShell'
@@ -58,9 +58,7 @@ export function ChooseWindow({ title, groups, first, onClose: close, onMove }: {
                 {choices.map(({ id, label }) => (
                   <label key={id} className="np-choice" onDoubleClick={() => move(id)}>
                     <input type="radio" name="move-to" value={id} checked={id === chosen} onChange={() => setChosen(id)} onKeyDown={onKeyDown(id)} />
-                    <span className="w-value np-choice__name">
-                      <Bidi>{label}</Bidi>
-                    </span>
+                    <Words className="w-value np-choice__name">{label}</Words>
                   </label>
                 ))}
               </div>

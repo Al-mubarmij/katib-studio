@@ -35,7 +35,7 @@ for (const language of LANGUAGES) {
       await page.keyboard.press(key)
       await expectPoint(page, w.points[at]!, w.points[at + 1]!, `${at + 1} of 5`)
     }
-    await expect(page.locator('.line-by-line__now')).toHaveAttribute('dir', 'auto')
+    await expect(page.locator('.line-by-line__now')).toHaveAttribute('dir', language === 'ar' ? 'rtl' : 'ltr')
     await expect(page.locator('.line-by-line__clock')).toHaveText(/^\d+:0[1-9]$/)
     await shot(page, `${language}-points`, ['ink'])
     expect(await violations(page, '.line-by-line')).toEqual([])

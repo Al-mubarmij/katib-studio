@@ -18,11 +18,10 @@
  */
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { mergeLexiconEntries, sharedSpellings, splitLexiconSpelling, updateLexiconEntry, type LexiconEntry, type SharedSpelling } from '@katib/core'
-import { Bidi } from '@katib/ui'
+import { Bidi, quotesApart } from '@katib/ui'
 import type { Place } from '@katib/core/projectPlaces'
 import type { ChangeEveryDocument } from '@/features/session/StudioProvider'
 import { ChevronDownIcon } from '@/shared/icons'
-import { namesIsolated } from '@/shared/FactsDot'
 import { ContextMenu } from '../ContextMenu'
 import { KeywordField, type KeywordFieldWords } from '../KeywordField'
 import type { RenameOutcome } from './TermRenameResult'
@@ -207,7 +206,7 @@ function mergeSentence(shared: readonly SharedSpelling[]): ReactNode {
   )
   const said = [...facts].join(' and ')
   const count = shared.length + 1
-  return namesIsolated(
+  return quotesApart(
     count === 2 ? `${said}, so the two become one.` : count === 3 ? `${said}, so the three become one.` : `${said}, so the ${count} become one.`,
   )
 }

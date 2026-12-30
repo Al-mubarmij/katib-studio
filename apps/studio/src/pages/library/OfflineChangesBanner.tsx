@@ -40,7 +40,7 @@ export function OfflineChangesBanner({ projects, onOpen, onReview, onLater }: Of
   if (projects.length === 0) return null
   return (
     <div className="toast offline-banner">
-      <span className="toast__text">Changes you made to {namesOf(projects)} while offline haven&apos;t synced yet.</span>
+      <span className="w-cut toast__text">Changes you made to {namesOf(projects)} while offline haven&apos;t synced yet.</span>
       {only ? (
         <button type="button" className="toast__action" onClick={() => onOpen(only.id)}>
           Open to sync

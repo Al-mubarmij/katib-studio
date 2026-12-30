@@ -8,9 +8,10 @@
  */
 import { Decoration } from 'prosemirror-view'
 import { saidOf, setPartNote, soundCueOf } from '@katib/core'
-import { autoDir, fieldDir } from '@katib/ui'
+import { autoDir } from '@katib/ui'
 import { ChoiceRow, PhoneField } from '@/shared/phone/controls'
 import { useWrites } from '@/shared/projectLimit'
+import { SentenceField } from '@/shared/SentenceField'
 import { useStudio } from '@/features/session/StudioProvider'
 import { headingDirection, lineDirectionKey } from '../canvas/headingLine'
 import { attrString } from '../canvas/schema'
@@ -40,14 +41,12 @@ export function SoundCueRow(props: TypeRowProps) {
   return (
     <div className="ed-insp-row">
       <label className="w-label ed-insp-key" htmlFor={id}>Sound cue</label>
-      <input
+      <SentenceField
         id={id}
         className="w-value ed-insp-number bk-cue-field"
-        type="text"
         autoComplete="off"
         placeholder="None"
         value={cue}
-        {...fieldDir(cue)}
         {...edits.type((event) => keep(event.target.value))}
       />
     </div>
@@ -58,7 +57,7 @@ function CuePage(props: TypeRowProps & { pop: () => void }) {
   const held = useCue(props)
   return held && (
     <div className="phone-properties__form">
-      <PhoneField label="Sound cue" labelHidden placeholder="None" enterKeyHint="done" value={held.cue} onChange={held.keep} onReturn={props.pop} />
+      <PhoneField label="Sound cue" labelHidden multiline placeholder="None" enterKeyHint="done" value={held.cue} onChange={held.keep} onReturn={props.pop} />
     </div>
   )
 }

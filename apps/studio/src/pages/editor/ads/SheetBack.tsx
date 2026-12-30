@@ -5,10 +5,10 @@
  *
  * Precedent: Google Ads Editor's import, `reference/patterns/an-ad-sheet-out-and-back.md`.
  */
+import { apart } from '@/shared/words'
 import { useId } from 'react'
 import { type AdNews, type Refusal } from '@katib/core/adSheet'
-import { isolateAuto } from '@katib/core'
-import { Bidi } from '@katib/ui'
+import { Bidi, Words } from '@katib/ui'
 import { useWrites } from '@/shared/projectLimit'
 import { useType } from '../typeParts'
 import { Row } from '../typeViews/facts'
@@ -20,16 +20,14 @@ import { NONE_FOUND, useSheetBack } from './useSheetBack'
 export function News({ one: { refused, accepted, figures, otherWords } }: { one: AdNews }) {
   return (
     <>
-      {refused ? <Bidi className="w-value">{refusedAs(refused.why)}</Bidi> : null}
+      {refused ? <Words className="w-value">{refusedAs(refused.why)}</Words> : null}
       {accepted ? <span className="w-value">Accepted</span> : null}
       {figures.map(({ label, was, now }) => (
         <span key={label} className="w-value">
           <Bidi>{label}</Bidi>{' '}
           {was === undefined ? null : (
             <>
-              <del className="fc-was">
-                <Bidi>{was}</Bidi>
-              </del>{' '}
+              <Words as="del" className="fc-was">{was}</Words>{' '}
             </>
           )}
           <Bidi>{now}</Bidi>
@@ -41,9 +39,7 @@ export function News({ one: { refused, accepted, figures, otherWords } }: { one:
 }
 export const RefusedWords = ({ words }: { words: Refusal['words'] }) =>
   words.map(({ label, words: said }) => (
-    <Bidi key={label} className="fc-fact__words fc-says">
-      {said}
-    </Bidi>
+    <Words key={label} className="fc-fact__words fc-says">{said}</Words>
   ))
 
 export function SheetBack({ sheet, ads }: { sheet: SheetHere; ads: Ads }) {
@@ -55,9 +51,7 @@ export function SheetBack({ sheet, ads }: { sheet: SheetHere; ads: Ads }) {
   return (
     <div className="tv-view fc-view">
       <header className="tv-head">
-        <h1 className="w-page-title tv-title">
-          <Bidi>{sheet.name}</Bidi>
-        </h1>
+        <Words as="h1" className="w-page-title tv-title">{sheet.name}</Words>
         <button type="button" className="ed-control" onClick={back.leave}>
           Cancel
         </button>
@@ -98,10 +92,8 @@ export function SheetBack({ sheet, ads }: { sheet: SheetHere; ads: Ads }) {
               {back.news.map((one) => (
                 <li key={one.ad.id} className="fc-fact">
                   <span className="fc-fact__said">
-                    <span className="fc-fact__name">
-                      <Bidi>{one.ad.name}</Bidi>
-                    </span>
-                    <Bidi className="w-meta">{one.ad.title || 'Untitled'}</Bidi>
+                    <Words className="fc-fact__name">{one.ad.name}</Words>
+                    <Words className="w-meta">{one.ad.title || 'Untitled'}</Words>
                     {one.refused ? <RefusedWords words={one.refused.words} /> : null}
                   </span>
                   <span className="fc-fact__where">
@@ -115,7 +107,7 @@ export function SheetBack({ sheet, ads }: { sheet: SheetHere; ads: Ads }) {
           )}
           {back.rest.map(({ label, names }) => (
             <p key={label} className="w-note">
-              {label}: {names.map(isolateAuto).join(', ')}
+              {label}: {apart(names)}
             </p>
           ))}
         </>

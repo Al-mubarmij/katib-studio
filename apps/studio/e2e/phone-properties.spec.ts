@@ -387,7 +387,7 @@ for (const size of PHONE_SIZES) {
       await settled(page)
       // The runtime goal: a tap anywhere on its row puts the caret in its field.
       const target = sheet.locator('#ed-insp-target-minutes')
-      await expect(target).toHaveAttribute('inputmode', 'decimal')
+      await expect(target).toHaveAttribute('inputmode', 'numeric')
       await row(documentGroup, 'Runtime target').locator('.phone-item__line1').tap()
       await expect(target).toBeFocused()
       await target.fill('5')

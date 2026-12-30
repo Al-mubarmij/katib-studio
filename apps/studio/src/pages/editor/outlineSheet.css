@@ -27,11 +27,18 @@
   line-height: 20px;
   cursor: pointer;
 }
-.phone-outline__length {
+/* One line, cut at the end of its words (ADR 0243 point 3). */
+.phone-outline__length,
+.phone-outline__filter-word,
+.phone-outline__small-line,
+.phone-outline__opening {
   min-inline-size: 0;
   overflow-x: clip;
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+
+.phone-outline__length {
   color: var(--w-ink-primary);
   font-variant-numeric: tabular-nums;
   padding-inline: 3px;
@@ -60,10 +67,6 @@
   color: var(--w-accent-nile);
 }
 .phone-outline__filter-word {
-  overflow-x: clip;
-  min-inline-size: 0;
-  white-space: nowrap;
-  text-overflow: ellipsis;
   padding-inline: 3px;
   margin-inline: -3px;
 }
@@ -96,25 +99,14 @@
 }
 .phone-outline__small-line {
   display: block;
-  overflow-x: clip;
-  min-inline-size: 0;
-  white-space: nowrap;
-  text-overflow: ellipsis;
   padding-inline: 3px;
   margin-inline: -3px;
 }
 .phone-outline__title {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: clip;
-  padding-block-end: 3px;
-  margin-block-end: -3px;
   font-size: var(--w-text-body);
   font-weight: var(--w-weight-semibold);
   line-height: 22px;
   color: var(--w-ink-primary);
-  text-align: start;
   padding-inline: 3px;
   margin-inline: -3px;
 }
@@ -128,10 +120,6 @@
 }
 .phone-outline__opening {
   flex: 1;
-  min-inline-size: 0;
-  overflow-x: clip;
-  white-space: nowrap;
-  text-overflow: ellipsis;
   text-align: start;
   padding-inline: 3px;
   margin-inline: -3px;

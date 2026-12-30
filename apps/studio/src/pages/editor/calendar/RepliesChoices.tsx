@@ -12,7 +12,7 @@ import { HANDOFF_PAGE_LIMITS } from '@katib/core/handoffPage'
 import { repliesHtml, type Replies } from '@katib/core/replies'
 import { publishLanguageFor } from '@katib/packs'
 import { REPLIES_PAGE } from '@katib/packs/posts'
-import { Bidi } from '@katib/ui'
+import { Words } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { saidInBrackets } from '../answers/inBrackets'
 import { updatePage } from '../publish/pagesClient'
@@ -100,7 +100,7 @@ export function RepliesChoices({ ref, onStanding }: { ref: Ref<OwnPage>; onStand
               })
             }
           />
-          <Bidi className="w-value">{title.trim() || 'Untitled'}</Bidi>
+          <Words className="w-value">{title.trim() || 'Untitled'}</Words>
         </label>
       ))}
     </fieldset>

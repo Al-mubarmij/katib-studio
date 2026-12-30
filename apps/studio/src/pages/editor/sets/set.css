@@ -45,16 +45,10 @@
 .st-first,
 .st-call {
   display: block;
-  overflow: clip;
+  overflow-x: clip;
+  min-inline-size: 0;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-.st-first {
-  text-align: left;
-}
-.st-first.is-right,
-.st-call.is-right {
-  text-align: right;
 }
 .st-call.is-out,
 .st-left.is-out {
@@ -154,17 +148,15 @@
 }
 .st-joke-row__name {
   inline-size: 100%;
-  overflow: clip;
+  overflow-x: clip;
+  min-inline-size: 0;
   text-overflow: ellipsis;
   white-space: nowrap;
   text-align: start;
 }
 .st-joke-row__length {
-  align-self: flex-start;
+  align-self: stretch;
   font-variant-numeric: tabular-nums;
-}
-.st-joke-row__length.is-right {
-  align-self: flex-end;
 }
 .st-joke-row.is-in .st-joke-row__name {
   color: var(--w-ink-secondary);

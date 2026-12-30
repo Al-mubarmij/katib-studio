@@ -6,7 +6,7 @@
  * Precedent: `reference/patterns/a-table-read-and-filtered.md`. Fetched with the first table (ADR 0129).
  */
 import { lazy, Suspense, useEffect, useState } from 'react'
-import { autoDir, Bidi } from '@katib/ui'
+import { Bidi, Words } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { FactsDot } from '@/shared/FactsDot'
 import { TABLE_PROBLEMS } from '@/shared/tableFile'
@@ -62,9 +62,9 @@ export default function MaterialTable(props: MaterialPageProps) {
         </p>
       ) : null}
       {material.body ? (
-        <p className="w-prose mr-page" {...autoDir(material.body)}>
+        <Words as="p" className="w-prose mr-page">
           {material.body}
-        </p>
+        </Words>
       ) : null}
     </div>
   )

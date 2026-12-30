@@ -8,9 +8,10 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { removeSourceNeed, setSourceNeedReason, sourceNeedsOf, type MaterialPassageLink, type Section, type SourceNeed } from '@katib/core'
 import { materialName } from '@katib/core/materialName'
-import { Bidi, fieldDir } from '@katib/ui'
+import { Bidi, Words, autoDir } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { useWrites } from '@/shared/projectLimit'
+import { SentenceField } from '@/shared/SentenceField'
 import { BoundedList } from './BoundedList'
 import type { CanvasBodySelection } from './canvas/useProseCanvas'
 import { shortCommentText, useRevealFloor } from './InspectorTab'
@@ -28,25 +29,22 @@ function ReasonField({ need, focus }: { need: SourceNeed; focus: boolean }) {
   const edits = useWrites()
   const kept = need.reason ?? ''
   const [typed, setTyped] = useState(kept)
-  const field = useRef<HTMLInputElement>(null)
+  const field = useRef<HTMLTextAreaElement>(null)
   useEffect(() => {
     if (focus) field.current?.focus()
   }, [focus])
   return (
     <label className="ed-takes-why">
       <span className="w-label">Reason</span>
-      <input
-        ref={field}
-        type="text"
+      <SentenceField
+        fieldRef={field}
         className="ed-takes-field"
         value={typed}
-        {...fieldDir(typed)}
         {...edits.type((event) => setTyped(event.target.value))}
         onBlur={() => typed.trim() !== kept && applyDocumentOperation((doc) => setSourceNeedReason(doc, need.id, typed))}
         onKeyDown={(event) => {
           if (event.nativeEvent.isComposing) return
           if (event.key === 'Escape') setTyped(kept)
-          if (event.key === 'Enter') event.currentTarget.blur()
         }}
       />
     </label>
@@ -103,9 +101,7 @@ function SectionNeeds({
             <p>
               {NEEDS_A_SOURCE} · {needSays({ ...need, reason: undefined })}
             </p>
-            <Bidi className="w-prose ed-comment-quote" text={need.quote}>
-              “{need.quote}”
-            </Bidi>
+            <Words className="w-prose ed-comment-quote" text={need.quote}>“{need.quote}”</Words>
             <ReasonField key={need.reason} need={need} focus={focused === need.id} />
             <div className="ed-comment-actions">
               <button type="button" aria-label={`Go to passage “${need.quote}”`} onClick={() => onGo?.(words)}>
@@ -221,16 +217,16 @@ export function SourcesGroup({
                   name is not a way there and "Go to source" is not offered. */}
               <p>
                 {material ? (
-                  <button type="button" className="ed-link ed-insp-source-title" onClick={() => onJumpSource?.(link)}>
-                    <Bidi>{materialName(material)}</Bidi>
+                  <button type="button" className="ed-link ed-insp-source-title" onClick={() => onJumpSource?.(link)} {...autoDir(materialName(material))}>
+                    {materialName(material)}
                   </button>
                 ) : (
                   <span className="ed-insp-source-title">Untitled material</span>
                 )}{' '}
                 · {link.material.state === 'attached' ? 'Source attached' : 'Source detached'} · {link.manuscript.state === 'attached' ? 'Manuscript attached' : 'Manuscript detached'}
               </p>
-              <Bidi className="w-prose ed-comment-quote">Source: “<Bidi>{link.material.quote}</Bidi>”</Bidi>
-              <Bidi className="w-prose ed-comment-quote">Manuscript: “<Bidi text={link.manuscript.quote}>{quotes ? <quotes.LinkWords link={link} /> : link.manuscript.quote}</Bidi>”</Bidi>
+              <Words className="w-prose ed-comment-quote">Source: “<Bidi>{link.material.quote}</Bidi>”</Words>
+              <Words className="w-prose ed-comment-quote">Manuscript: “<Bidi text={link.manuscript.quote}>{quotes ? <quotes.LinkWords link={link} /> : link.manuscript.quote}</Bidi>”</Words>
               <div className="ed-comment-actions">
                 <button type="button" aria-label={`Go to ${subject}`} onClick={() => onJump?.(link)}>Go to passage</button>
                 {material ? (

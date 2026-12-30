@@ -24,6 +24,7 @@
  * `docs/studio/reference/patterns/sign-in-with-an-emailed-code.md` rows 9 to 21 and
  * `docs/studio/reference/patterns/a-problem-with-the-service.md` (ADR 0237).
  */
+import { foldDigitsToWestern } from '@katib/core'
 import { useEffect, useId, useRef, useState, type FormEvent, type MutableRefObject } from 'react'
 import type { ActionOutcome } from '@/features/account/accountClient'
 import { submitOnEnter } from './submitOnEnter'
@@ -41,7 +42,7 @@ type CodeError = 'empty' | 'digits' | 'wrong' | 'expired' | 'too-many' | 'servic
 
 /** Only the digits, at most six — so a code pasted with a space or a dash in it still fills the field. */
 function codeDigits(value: string): string {
-  return value.replace(/\D/g, '').slice(0, CODE_LENGTH)
+  return foldDigitsToWestern(value).replace(/\D/g, '').slice(0, CODE_LENGTH)
 }
 
 export interface EmailCodeStepProps {

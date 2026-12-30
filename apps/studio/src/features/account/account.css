@@ -90,13 +90,15 @@
 }
 .acct-menu-name {
   margin: 0;
-  overflow: hidden;
+  overflow-x: clip;
+  min-inline-size: 0;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .acct-menu-email {
   margin: 0;
-  overflow: hidden;
+  overflow-x: clip;
+  min-inline-size: 0;
   text-overflow: ellipsis;
   white-space: nowrap;
 }

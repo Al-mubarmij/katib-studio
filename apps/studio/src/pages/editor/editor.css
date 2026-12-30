@@ -117,16 +117,29 @@
   padding-inline: var(--w-space-2);
   cursor: pointer;
 }
+/* One line, cut at the end of its words (ADR 0243 point 3). */
+.ed-back__label,
+.ed-project-name,
+.ed-document-name,
+.promise-strip__placeholder,
+.promise-strip__hook,
+.promise-strip__idea,
+.promise-strip__aim,
+.promise-strip__title,
+.ed-lanes-toggle span,
+.ed-lanes-label {
+  min-inline-size: 0;
+  overflow-x: clip;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
 /* The destination's own name (F6, C-045) — "Library" from the writing, the open
    document's title from a swapped surface. A writer's title can be any length, so it
    truncates here rather than pushing the project name and the promise strip along the
    row; the whole sentence stays reachable in the button's `aria-label`/`title`. */
 .ed-back__label {
-  min-inline-size: 0;
   max-inline-size: 12rem;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
 }
 
 .ed-sep {
@@ -142,10 +155,6 @@
 .ed-project-name {
   flex: none;
   max-inline-size: 22rem;
-  min-inline-size: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
   font-family: var(--w-font-reading);
   font-size: var(--w-text-subtitle);
   font-weight: var(--w-weight-semibold);
@@ -200,10 +209,6 @@
 .ed-document-name {
   flex: none;
   max-inline-size: 28rem;
-  min-inline-size: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
   font-family: var(--w-font-reading);
   font-size: var(--w-text-subtitle);
   font-weight: var(--w-weight-semibold);
@@ -247,10 +252,6 @@
 /* The hook is the quieter half: it is context for the title, not a second heading. */
 .promise-strip__placeholder,
 .promise-strip__hook {
-  min-inline-size: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
   font-size: var(--w-text-caption);
   color: var(--w-ink-faint);
 }
@@ -269,9 +270,6 @@
 .promise-strip__idea {
   flex: 0 1 auto;
   max-inline-size: 24rem;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
   font-family: var(--w-font-reading);
   font-size: var(--w-text-body-sm);
   font-weight: var(--w-weight-semibold);
@@ -283,18 +281,12 @@
 .promise-strip__aim {
   flex: none;
   max-inline-size: 16rem;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
   font-size: var(--w-text-caption);
   color: var(--w-ink-secondary);
 }
 .promise-strip__title {
   flex: 0 1 auto;
   max-inline-size: 32rem;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
   font-family: var(--w-font-reading);
   font-size: var(--w-text-body-sm);
   font-weight: var(--w-weight-semibold);
@@ -1309,12 +1301,6 @@ body.ed-resizing-rows {
   line-height: 1;
   color: var(--w-accent-nile);
 }
-/* The role word in Arabic (ADR 0243 §2) keeps its letters joined: the marker carries
-   the word's own `lang` (ADR 0243 §3). */
-.ed-section-marker:lang(ar) {
-  letter-spacing: normal;
-  text-transform: none;
-}
 /* ---- type -------------------------------------------------------------
  * The type roles live in `@katib/ui`'s `type.css` — one class per kind of text
  * (w-card-title · w-sub · w-row-title · w-view-title · w-label · w-value · w-prose ·
@@ -1600,7 +1586,7 @@ button.ed-chip--outline:hover:not(:disabled):where(:not([aria-disabled='true']))
 }
 .ed-statusbar-item {
   min-inline-size: 0;
-  overflow: hidden;
+  overflow-x: clip;
   text-overflow: ellipsis;
 }
 /* The panel toggles — ONE slot at the trailing end (ADR 0013 caps this bar at six).
@@ -1684,7 +1670,7 @@ button.ed-chip--outline:hover:not(:disabled):where(:not([aria-disabled='true']))
 }
 .ed-statusbar-language-name {
   min-inline-size: 0;
-  overflow: hidden;
+  overflow-x: clip;
   text-overflow: ellipsis;
 }
 /* the save-state reads a touch stronger than the surrounding facts (neutral
@@ -1759,9 +1745,6 @@ button.ed-chip--outline:hover:not(:disabled):where(:not([aria-disabled='true']))
 /* The soloed-thread label can be long — truncate it, keep the control compact. */
 .ed-lanes-toggle span {
   max-inline-size: 14ch;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
 }
 .ed-lanes-menu {
   position: absolute;
@@ -1828,10 +1811,6 @@ button.ed-chip--outline:hover:not(:disabled):where(:not([aria-disabled='true']))
 }
 .ed-lanes-label {
   flex: 1;
-  min-inline-size: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
 }
 
 /* ---- where this document came from (N9, ADR 0038) ----------------------

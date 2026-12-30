@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { cn, autoDir } from '@katib/ui'
+import { cn, Words } from '@katib/ui'
 import { CheckIcon, LanesIcon } from '@/shared/icons'
 import { BELOW_END, floatingMenuStyle, isWithinFloatingMenu, useFloating } from '@/shared/floatingMenu'
 
@@ -161,7 +161,7 @@ export function ManuscriptMasthead({
               onClick={() => setLanesOpen((on) => !on)}
             >
               <LanesIcon />
-              <span {...autoDir(solo ?? 'Keywords')}>{solo ?? 'Keywords'}</span>
+              <Words>{solo ?? 'Keywords'}</Words>
             </button>
             {/* The stated count (row 56): while a keyword is solo'd, the filter's reach
                 is a fact beside the control — Excel's "6 of 9 records found", in the
@@ -204,9 +204,9 @@ export function ManuscriptMasthead({
                     <span className="ed-lanes-check" aria-hidden="true">
                       {solo === thread ? <CheckIcon /> : null}
                     </span>
-                    <span className="ed-lanes-label" {...autoDir(thread)}>
+                    <Words className="ed-lanes-label">
                       {thread}
-                    </span>
+                    </Words>
                   </button>
                 ))}
               </LanesMenuDrop>

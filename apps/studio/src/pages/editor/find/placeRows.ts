@@ -18,6 +18,7 @@ import { BRIEF, canTick, rowOfPlace, type Place, type TextKind } from '@katib/co
 import { formatFor } from '@katib/packs'
 import type { Cut } from '@/shared/persistence/cutsStore'
 import { relativeTime } from '@/shared/when'
+import { apart } from '@/shared/words'
 import { endsWords, outWords, stageIn } from '@/shared/outWords'
 import type { MadeAgain } from './looking'
 
@@ -186,7 +187,7 @@ export function passedRow({ place, why, can = false, said }: Passed, known: Know
   const day = dayOf(page)
   // One that has gone out in a picture or a film says when beside its name, and what it is in at the end.
   if (why === 'out' && made) return { ...base, facts: [stageIn(page)!.label, ...(day ? [known.days.short(day)] : [])], where, made, row: null }
-  const part = [formatFor(page.formatId).structureTemplate.length < 2 && place.text.kind === 'words' ? '' : where, row].filter(Boolean).join(', ')
+  const part = apart([formatFor(page.formatId).structureTemplate.length < 2 && place.text.kind === 'words' ? '' : where, row])
   return { ...base, facts: part ? [part] : [], where: said ?? (why === 'capitals' ? 'Other capitals' : why === 'ignored' ? 'Ignored' : why === 'final' ? 'Final' : why === 'quote' ? 'Exact quote' : outWords(page, known.days)), made: false, row: null }
 }
 const PLAIN = { facts: [], where: '', made: false, row: null, by: null, can: false }

@@ -12,7 +12,7 @@
 import { useState, type KeyboardEvent } from 'react'
 import type { StudioDocument } from '@katib/core'
 import { PROJECT_LANGUAGE_CHOICES } from '@katib/packs'
-import { Bidi } from '@katib/ui'
+import { Words } from '@katib/ui'
 import { ChoiceRow, OptionList } from '@/shared/phone/controls'
 import { backTo } from '@/shared/phone/phoneWords'
 import { ListGroup, ListRow } from '@/shared/phone/rows'
@@ -154,9 +154,7 @@ function Row({ of: { id, label }, group, chosen, onChoose, onAct }: { of: Choice
   return (
     <label className="np-choice" onDoubleClick={() => onAct(id)}>
       <input type="radio" name={`write-from-it-${group}`} value={id} checked={chosen} onChange={() => onChoose(id)} onKeyDown={onKeyDown} />
-      <span className="w-value np-choice__name">
-        <Bidi>{label}</Bidi>
-      </span>
+      <Words className="w-value np-choice__name">{label}</Words>
     </label>
   )
 }

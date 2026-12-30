@@ -16,10 +16,10 @@ import { PackagingPreview } from '@/pages/editor/packaging/PackagingPreview'
  * ARABIC KEEPS ITS LETTERS JOINED AND ITS LINES WHOLE (ADR 0243 §3).
  *
  * Tracking pulls Arabic's joined letters apart, and Arabic has no capitals to set
- * (`arabic-script-standards-and-typography.md` §7.3). So every rule that tracks or
- * capitalises text an Arabic writer's words can land in has a `:lang(ar)` reset, and the
- * test reads the REAL rules out of the stylesheets and asks the browser engine what an
- * Arabic element and an English one get. jsdom's `getComputedStyle` honours `:lang()`,
+ * (`arabic-script-standards-and-typography.md` §7.3). One rule in `packages/ui/src/base.css`
+ * takes both off everything that says it is Arabic, whatever else is set on it, and the test
+ * reads the REAL rules out of the stylesheets and asks the browser engine what an Arabic
+ * element and an English one get. jsdom's `getComputedStyle` honours `:lang()`,
  * checked once before this was written. The second half is the other end of the same
  * rule: an element that truncates or clamps the writer's text takes its direction from
  * that text, so the ellipsis falls at the text's own end.
@@ -64,15 +64,15 @@ const RESETS: { name: string; sheet: () => string; selector: string; tag: string
 
 describe('no tracking and no capitals on Arabic letters (ADR 0243 §3)', () => {
   for (const reset of RESETS) {
-    it(`${reset.name}: reset for Arabic, unchanged for English`, () => {
+    it(`${reset.name}: taken off Arabic, unchanged for English`, () => {
       const sheet = reset.sheet()
       style = document.createElement('style')
-      style.textContent = `${rules(sheet, reset.selector)}\n${rules(sheet, `${reset.selector}:lang(ar)`)}`
+      style.textContent = `${rules(sheet, reset.selector)}\n${rules(UI('base.css'), ':lang(ar)')}`
       document.head.append(style)
       const english = computed(reset.tag, reset.selector.slice(1), null)
       const arabic = computed(reset.tag, reset.selector.slice(1), 'ar')
       expect(english.letterSpacing).not.toBe('normal')
-      expect(arabic.letterSpacing).toBe('normal')
+      expect(arabic.letterSpacing).toBe('0')
       if (reset.transform) {
         expect(english.textTransform).toBe('uppercase')
         expect(arabic.textTransform).toBe('none')
@@ -141,9 +141,9 @@ describe('each element says its own language and direction (ADR 0243 §3)', () =
       ),
     )
     const idea = host.querySelector('.promise-strip__idea')!
-    expect(idea.getAttribute('dir')).toBe('auto')
+    expect(idea.getAttribute('dir')).toBe('rtl')
     expect(idea.getAttribute('lang')).toBe('ar')
-    expect(host.querySelector('.promise-strip__title')?.getAttribute('dir')).toBe('auto')
+    expect(host.querySelector('.promise-strip__title')?.getAttribute('dir')).toBe('ltr')
     expect(host.querySelector('.promise-strip__title')?.hasAttribute('lang')).toBe(false)
     expect(host.querySelector('.promise-strip__hook')?.getAttribute('lang')).toBe('ar')
   })
@@ -167,7 +167,7 @@ describe('each element says its own language and direction (ADR 0243 §3)', () =
       ),
     )
     for (const clamped of ['.dl-sframe__title', '.dl-sframe__caption']) {
-      expect(host.querySelector(clamped)?.getAttribute('dir'), clamped).toBe('auto')
+      expect(host.querySelector(clamped)?.getAttribute('dir'), clamped).toBe('rtl')
       expect(host.querySelector(clamped)?.getAttribute('lang'), clamped).toBe('ar')
     }
   })
@@ -187,7 +187,7 @@ describe('each element says its own language and direction (ADR 0243 §3)', () =
       ),
     )
     for (const clamped of ['.pk-frame__title', '.pk-frame__snippet']) {
-      expect(host.querySelector(clamped)?.getAttribute('dir'), clamped).toBe('auto')
+      expect(host.querySelector(clamped)?.getAttribute('dir'), clamped).toBe('rtl')
       expect(host.querySelector(clamped)?.getAttribute('lang'), clamped).toBe('ar')
     }
   })

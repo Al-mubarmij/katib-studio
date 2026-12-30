@@ -29,10 +29,11 @@
  * Preview), laid out by the phone design's §6.17 to §6.19; Side by side is Part 7's L, a list
  * that opens a record (Numbers' form).
  */
+import { apart } from '@/shared/words'
 import { Suspense, createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { formatFrontTime, isolateAuto, type StudioDocument } from '@katib/core'
+import { formatFrontTime, type StudioDocument } from '@katib/core'
 import type { DeliverablesProfile, PreviewFrame } from '@katib/packs'
-import { autoDir, cn } from '@katib/ui'
+import { cn, Words } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { splitBody } from '@/pages/editor/canvas/sync'
 import type { MenuBarItem } from '@/pages/editor/MenuBar'
@@ -683,7 +684,7 @@ function useTwoLineRows(ids: readonly string[]): { tall: ReadonlySet<string>; li
         if (id === undefined) return
         // A line already let to wrap is two lines tall when it needs them; a line kept to one
         // is cut short when it needs two.
-        const wraps = line.classList.contains('phone-item__line2--wraps')
+        const wraps = line.classList.contains('w-cut')
         const lineHeight = Number.parseFloat(getComputedStyle(line).lineHeight) || 20
         if (wraps ? line.getBoundingClientRect().height > lineHeight * 1.5 : line.scrollWidth > line.clientWidth + 1) next.add(id)
       })
@@ -745,16 +746,16 @@ function SideBySideScreen({ documentTitle, onLeave }: { documentTitle: string; o
                       <div key={section.id}>
                         {/* The section's own title where it says more than its part's name. */}
                         {sectionTitle && sectionTitle.toLowerCase() !== row.label.toLowerCase() ? (
-                          <h3 className="phone-sbs__section-title" {...autoDir(sectionTitle)}>
+                          <Words as="h3" className="phone-sbs__section-title">
                             {sectionTitle}
-                          </h3>
+                          </Words>
                         ) : null}
                         {splitBody(section.body)
                           .filter((chunk) => chunk.text.trim() !== '')
                           .map((chunk, index) => (
-                            <p className="phone-sbs__para" key={index} {...autoDir(chunk.text)}>
+                            <Words as="p" className="phone-sbs__para" key={index}>
                               {chunk.text}
-                            </p>
+                            </Words>
                           ))}
                       </div>
                     )
@@ -765,6 +766,7 @@ function SideBySideScreen({ documentTitle, onLeave }: { documentTitle: string; o
             <div className="phone-sbs__why">
               <PhoneField
                 label="Why this one"
+                multiline
                 value={reasonFor(reasons, open.id)}
                 onChange={(value) => setDocumentReason(open.id, value)}
                 enterKeyHint="done"
@@ -792,7 +794,7 @@ function SideBySideScreen({ documentTitle, onLeave }: { documentTitle: string; o
                 />
                 {asideTitles.length > 0 ? (
                   <p className="phone-group__footer">
-                    Set aside: {asideTitles.map(isolateAuto).join(', ')}.
+                    Set aside: {apart(asideTitles)}.
                   </p>
                 ) : null}
               </section>

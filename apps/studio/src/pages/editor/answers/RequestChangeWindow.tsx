@@ -10,7 +10,7 @@ import { partTitle, unitAt, unitTitle } from '@katib/core'
 import type { AnswerOn } from '@katib/core/answers'
 import { isPicture } from '@katib/core/pictures'
 import { formatFor } from '@katib/packs'
-import { Bidi, fieldDir } from '@katib/ui'
+import { fieldDir, Words } from '@katib/ui'
 import { infoNotice } from '@/features/session/notice'
 import { useStudio } from '@/features/session/StudioProvider'
 import { StudioWindow } from '@/shared/StudioWindow'
@@ -58,9 +58,7 @@ export function RequestChangeWindow({ on, onClose }: { on?: string; onClose: () 
     >
       <div className="share-form">
         <form ref={form} className="share-add" onSubmit={send}>
-          <p id={about} className="w-value an-about">
-            <Bidi>{said.trim() || (section ? 'Untitled section' : 'Untitled')}</Bidi>
-          </p>
+          <Words as="p" id={about} className="w-value an-about">{said.trim() || (section ? 'Untitled section' : 'Untitled')}</Words>
           <textarea
             className="ed-input ed-input--well share-note"
             aria-label="Change"

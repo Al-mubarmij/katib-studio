@@ -125,8 +125,8 @@ describe("a project's own screen on a phone (Part 5, mock 08)", () => {
   it('groups the documents, the open document\'s rows under its title, and the project\'s rows under no heading', async () => {
     mount({ addMenu: () => [] })
     expect(headings()).toEqual(['Documents', 'The word for coffee'])
-    // The open document's title is the writer's, as typed: no capitals, its own direction.
-    expect(document.querySelectorAll('.phone-group__heading')[1]?.classList.contains('phone-group__heading--typed')).toBe(true)
+    // The open document's title is the writer's: its own direction.
+    expect(document.querySelectorAll('.phone-group__heading')[1]?.getAttribute('dir')).toBe('ltr')
     expect(document.querySelectorAll('.phone-group')).toHaveLength(3)
     expect(rowNamed('The word for coffee')?.getAttribute('aria-current')).toBe('true')
     expect(rowNamed('Newsletter')?.getAttribute('aria-current')).toBeNull()

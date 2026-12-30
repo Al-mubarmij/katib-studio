@@ -170,7 +170,7 @@ describe('the runtime target (ADR 0026)', () => {
     await openScript()
     expect(studio().activeDocument?.target).toBeUndefined()
     expect(all('.ed-statusbar-target')).toHaveLength(0)
-    expect(q('.ed-insp .ed-insp-note:last-of-type').textContent).toContain('No runtime target yet')
+    await vi.waitFor(() => expect(q('.ed-insp .ed-insp-note:last-of-type').textContent).toContain('No runtime target yet'))
   })
 
   /**

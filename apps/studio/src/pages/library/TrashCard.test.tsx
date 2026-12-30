@@ -71,7 +71,7 @@ describe('a Trash row, as the record gives it', () => {
 
   it('isolates the name for bidi, so an Arabic title reads in English chrome', () => {
     render({ ...doc, title: 'طريق الحرير' })
-    expect(host.querySelector('.doc-title-wrap bdi')?.textContent).toBe('طريق الحرير')
+    expect(host.querySelector('.doc-title-wrap [dir]')?.textContent).toBe('طريق الحرير')
   })
 
   it('prints NO time rather than a wrong one for a record written before the field', () => {

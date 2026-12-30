@@ -44,7 +44,7 @@ import {
   targetReadout,
   type LengthUnit,
 } from '@katib/core'
-import { cn, Bidi } from '@katib/ui'
+import { cn, Words } from '@katib/ui'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import { useStudio } from '@/features/session/StudioProvider'
 import { ContextMenu, type ScreenBarActs } from '@/pages/editor/ContextMenu'
@@ -175,9 +175,7 @@ export function SidebarHead({ title, titleField, rename, trash, more }: SidebarH
   return (
     <header className="tablet-sidebar-head">
       {titleField ?? (
-        <h2 className="tablet-sidebar-head__title">
-          <Bidi>{title}</Bidi>
-        </h2>
+        <Words as="h2" className="tablet-sidebar-head__title">{title}</Words>
       )}
       {more ? <MoreButton items={() => more(projectLocals({ rename, trash }))} menuLabel="Project" /> : null}
     </header>
@@ -526,7 +524,7 @@ export function ProjectScreen({
         </ListGroup>
       ) : null}
       {screen.documentRows ? (
-        <ListGroup heading={screen.documentRows.title} typedHeading>
+        <ListGroup heading={screen.documentRows.title}>
           {screen.documentRows.rows.map((row) => (
             <ProjectRow key={row.id} row={row} onPress={() => tap(row)} />
           ))}

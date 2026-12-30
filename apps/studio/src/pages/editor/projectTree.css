@@ -266,9 +266,9 @@
   background-color: transparent;
   color: var(--w-ink-secondary);
 }
-.pt-row.is-empty .pt-label {
+.pt-row.is-empty :is(.pt-said, .pt-label) {
+  block-size: auto;
   overflow: visible;
-  text-overflow: clip;
 }
 
 /* The twisty is its own hit target, carved out of the row so expanding and opening
@@ -295,12 +295,13 @@
 }
 
 /* The row's PRIMARY fact — the writer's own title. It truncates rather than wrapping,
-   but it is the last thing in the row allowed to give up space (see `.pt-note`). The box
+   but it is the last thing in the row allowed to give up space (see `.pt-said`). The box
    carries the title's own `dir` (ProjectTree.tsx), so the ellipsis stands at the title's
    logical end: an Arabic title is cut at its left and keeps its beginning. */
-.pt-label {
-  min-inline-size: 0;
-  overflow: hidden;
+.pt-label,
+.pt-note {
+  max-inline-size: 100%;
+  overflow-x: clip;
   text-overflow: ellipsis;
 }
 /* The open document's name, being typed in its row (File ▸ Rename…, the row's Rename…):
@@ -325,24 +326,23 @@
   outline-offset: 2px;
 }
 
-/* A plain qualifier and a plain count — facts, never verdicts (ADR 0004).
- *
- * A qualifier is secondary to the fact it qualifies, so it also yields first. `flex:
- * none` made it the opposite: the note held its full width while the title shrank, and
- * a Section row carrying a role note could render its title at 0px (walkthrough,
- * 2026-08-16). Shrinking is shared in proportion to shrink-factor × content width, so
- * the large factor spends the note's width before it touches the label's, and the note
- * truncates on its own ellipsis instead of pushing the title out of the row. */
-.pt-note {
-  flex: 0 100 auto;
+/* The name, then the plain words that qualify it (ADR 0004): one line, and what has no room on it
+   goes to a second one that is not shown. So a small word is read whole or not at all, and the name
+   has the row before it is cut. The padding is for the dots and marks of Arabic letters, which stand out of the line. */
+.pt-said {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--w-space-2) var(--w-space-1);
   min-inline-size: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  block-size: calc(1lh + 10px);
+  padding-block: 5px;
+  margin-block: -5px;
+  overflow: clip;
 }
-/* A standing word (ADR 0231: "In the hand-off", "Set aside") is read whole or not at all,
-   so it never shrinks; the title beside it carries the ellipsis instead. */
 .pt-standing {
-  flex: 0 0 auto;
+  flex: none;
 }
 .pt-waits {
   flex: none;

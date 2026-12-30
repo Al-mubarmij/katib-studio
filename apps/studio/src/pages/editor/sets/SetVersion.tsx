@@ -2,7 +2,7 @@
 import { useMemo } from 'react'
 import type { StudioDocument } from '@katib/core'
 import { rowsOf } from '@katib/core/lineUp'
-import { autoDir } from '@katib/ui'
+import { autoDir, Words } from '@katib/ui'
 import { jokeName } from '../jokes/jokeName'
 import { NO_JOKES } from './SetView'
 import { useSet } from './useSet'
@@ -23,9 +23,9 @@ export function SetVersion({ document }: { document: StudioDocument }) {
         {rows.map(({ id, of }) => {
           const name = names.get(of) ?? 'Deleted joke'
           return (
-            <li key={id} {...autoDir(name)}>
+            <Words as="li" key={id}>
               {name}
-            </li>
+            </Words>
           )
         })}
       </ol>

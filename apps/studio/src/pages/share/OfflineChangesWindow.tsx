@@ -21,7 +21,7 @@
  * copied from `docs/studio/reference/patterns/working-offline-on-a-shared-item.md` (ADR 0237).
  */
 import { useId } from 'react'
-import { Bidi } from '@katib/ui'
+import { Words } from '@katib/ui'
 import { useStudioStorage } from '@/shared/persistence/studioStorage'
 import { StudioWindow } from '@/shared/StudioWindow'
 import { useUnsentProjects } from './useUnsentProjects'
@@ -80,9 +80,7 @@ export function OfflineChangesWindow({ open, onClose, projects, onOpen }: Offlin
             const nameId = `${baseId}-${project.id}`
             return (
               <li key={project.id} className="share-person">
-                <span id={nameId} className="share-grow">
-                  <Bidi>{project.name}</Bidi>
-                </span>
+                <Words id={nameId} className="share-grow">{project.name}</Words>
                 <button type="button" className="ed-control" aria-describedby={nameId} onClick={() => onOpen(project.id)}>
                   Open to sync
                 </button>

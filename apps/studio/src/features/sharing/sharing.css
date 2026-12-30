@@ -126,7 +126,8 @@
 }
 
 .share-who > * {
-  overflow: hidden;
+  overflow-x: clip;
+  min-inline-size: 0;
   text-overflow: ellipsis;
   white-space: nowrap;
 }

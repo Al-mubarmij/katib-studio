@@ -19,6 +19,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { type JobKeywordRow, type KeywordPlace, type TermRenamePlace } from '@katib/core'
+import { Bidi } from '@katib/ui'
 import type { JobWideOutcome } from '@/features/session/StudioProvider'
 import { changedInTheJob, placesInDocuments } from '@/shared/commandFacts'
 import { FailedLine } from '@/shared/NoticeToast'
@@ -210,7 +211,7 @@ function KeywordRecord({
 
       <ListRow title="Rename in every document" tone="act" disabled={!canRename || running} writes onPress={rename} />
 
-      {merging ? <p className="w-note phone-keywords__merge">"{now}" is already a keyword here, so the two become one.</p> : null}
+      {merging ? <p className="w-note phone-keywords__merge">"<Bidi>{now}</Bidi>" is already a keyword here, so the two become one.</p> : null}
 
       {/* What could not be done, under the act it was run from (ADR 0237 C-4), above what did change. */}
       <FailedLine why={outcome?.failure} className="phone-failed" />

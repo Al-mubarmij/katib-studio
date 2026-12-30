@@ -12,7 +12,7 @@
  * `reference/patterns/the-instruments-on-a-phone.md`.
  */
 import { Suspense, lazy, useId, useRef, useState } from 'react'
-import { Bidi, autoDir, passageLang } from '@katib/ui'
+import { autoDir, passageLang, sideOf, Words } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { FactsDot } from '@/shared/FactsDot'
 import { FailedLine } from '@/shared/NoticeToast'
@@ -57,6 +57,7 @@ function Desk({ title }: { title: string }) {
   const grid = useRowGrid({ rows: of?.rows ?? [], movable: false, onMove: nothing, scroller: () => null, say: nothing, onPick: (id) => of?.pick(id), onOpen: edits.act((id) => of?.keep(id)) })
   if (!of) return null
   const { rows, selected, ready } = of
+  const side = sideOf(rows.map(({ title }) => title))
   return (
     <div className="ch-view">
       <header className="ch-head">
@@ -108,8 +109,8 @@ function Desk({ title }: { title: string }) {
           <thead>
             <tr>
               <td />
-              {['Time', 'Chapter', 'Runs'].map((label) => (
-                <th key={label} scope="col" className="w-label ep-colhead ch-colhead">
+              {['Time', 'Chapter', 'Runs'].map((label, at) => (
+                <th key={label} scope="col" dir={at === 1 ? side : undefined} className="w-label ep-colhead ch-colhead">
                   {label}
                 </th>
               ))}
@@ -117,7 +118,7 @@ function Desk({ title }: { title: string }) {
           </thead>
           <tbody ref={grid.body}>
             {rows.map((chapter, index) => (
-              <Row key={chapter.id} of={of} chapter={chapter} current={chapter === selected} props={grid.row(chapter, index, chapter === selected, chapter === selected)} />
+              <Row key={chapter.id} of={of} chapter={chapter} current={chapter === selected} side={side} props={grid.row(chapter, index, chapter === selected, chapter === selected)} />
             ))}
           </tbody>
         </table>
@@ -155,7 +156,7 @@ function Counts({ of }: { of: Chapters }) {
   )
 }
 
-function Row({ of, chapter, current, props }: { of: Chapters; chapter: Chapter; current: boolean; props: ReturnType<ReturnType<typeof useRowGrid>['row']> }) {
+function Row({ of, chapter, current, side, props }: { of: Chapters; chapter: Chapter; current: boolean; side: 'ltr' | 'rtl' | undefined; props: ReturnType<ReturnType<typeof useRowGrid>['row']> }) {
   const edits = useWrites()
   const why = useId()
   const { id, title, titled, job } = chapter
@@ -196,12 +197,12 @@ function Row({ of, chapter, current, props }: { of: Chapters; chapter: Chapter; 
           />
         ) : null}
       </td>
-      <th scope="row" className="ep-cell ch-cell--title">
+      <th scope="row" className="ep-cell ch-cell--title" dir={side}>
         <span className="ch-name" {...autoDir(title)}>
           {job ? (
-            <span className="ed-section-marker" lang={passageLang(job) ?? 'en'}>
-              <Bidi>{job}</Bidi>
-            </span>
+            <Words className="ed-section-marker" lang={passageLang(job) ?? 'en'}>
+              {job}
+            </Words>
           ) : null}
           <span className={chapter.chapter ? 'w-row-title' : 'w-value ch-off'}>{title}</span>
         </span>

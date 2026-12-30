@@ -1,4 +1,4 @@
-import { Bidi, autoDir } from '@katib/ui'
+import { Words } from '@katib/ui'
 import { type PackagingSafeZone, type PackagingSurface } from '@katib/packs'
 
 /**
@@ -162,9 +162,7 @@ function ThumbnailFrame({
       <div className={`pk-thumb pk-thumb--${size}`}>
         <div className="pk-thumb__plate" aria-hidden="true" />
         {thumbnailText ? (
-          <p className="pk-thumb__text">
-            <Bidi>{thumbnailText}</Bidi>
-          </p>
+          <Words as="p" className="pk-thumb__text">{thumbnailText}</Words>
         ) : (
           <p className="w-empty pk-thumb__empty">No thumbnail text yet</p>
         )}
@@ -215,11 +213,11 @@ function NeighbourTile() {
 
 function TitleSlot({ title, emptyTitleHint }: { title: string; emptyTitleHint: string }) {
   return title ? (
-    <p className="w-row-title pk-frame__title" {...autoDir(title)}>
+    <Words as="p" className="w-row-title w-cut pk-frame__title">
       {title}
-    </p>
+    </Words>
   ) : (
-    <p className="w-row-title pk-frame__title is-empty">{emptyTitleHint}</p>
+    <p className="w-row-title w-cut pk-frame__title is-empty">{emptyTitleHint}</p>
   )
 }
 
@@ -335,11 +333,11 @@ export function PackagingPreview({
         <TitleSlot title={title} emptyTitleHint={emptyTitleHint} />
         <ChromePlaceholders />
         {snippet ? (
-          <p className="w-meta pk-frame__snippet" {...autoDir(snippet)}>
+          <Words as="p" className="w-meta w-cut pk-frame__snippet">
             {snippet}
-          </p>
+          </Words>
         ) : (
-          <p className="w-meta pk-frame__snippet is-empty">No description yet</p>
+          <p className="w-meta w-cut pk-frame__snippet is-empty">No description yet</p>
         )}
       </div>
     </div>

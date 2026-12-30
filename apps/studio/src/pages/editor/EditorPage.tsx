@@ -3423,7 +3423,8 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     if (
       target.kind === 'source-link' ||
       target.kind === 'held-beats' ||
-      target.kind === 'worries'
+      target.kind === 'worries' ||
+      target.kind === 'runtime-target'
     )
       return
     // The control exists only after the dock and tab have rendered — which is exactly
@@ -3436,24 +3437,13 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
       select.scrollIntoView({ block: 'nearest' })
       return
     }
-    if (target.kind === 'promises') {
-      // The Promises card's own first control — it renders once the badge's section is
-      // picked (the card needs a selected section to offer "Mark as setup" at all).
-      const button = document.querySelector<HTMLButtonElement>('.ed-promise-add')
-      if (!button) return
-      setPropertiesReveal(null)
-      button.focus()
-      button.scrollIntoView({ block: 'nearest' })
-      return
-    }
-    // runtime-target. The row is the last of the last card in a panel that scrolls
-    // (~1300px down at 720p, which is the whole of C-051), so the reveal is the point
-    // — `focus()` alone relies on the browser's own scrolling.
-    const el = document.getElementById('ed-insp-target-minutes')
-    if (!(el instanceof HTMLInputElement)) return
+    // The Promises card's own first control — it renders once the badge's section is
+    // picked (the card needs a selected section to offer "Mark as setup" at all).
+    const button = document.querySelector<HTMLButtonElement>('.ed-promise-add')
+    if (!button) return
     setPropertiesReveal(null)
-    el.focus()
-    el.scrollIntoView({ block: 'nearest' })
+    button.focus()
+    button.scrollIntoView({ block: 'nearest' })
   }, [propertiesReveal, selectedSectionId, propertiesTab, propertiesShown, isCompact])
   /** The Inspector's card reveals, cleared when the card reports it has lit. */
   const clearPropertiesReveal = useCallback(() => setPropertiesReveal(null), [])
@@ -8288,6 +8278,8 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
             revealWorries={revealWorries}
             onWorriesRevealed={clearPropertiesReveal}
             onHeldBeatsRevealed={clearPropertiesReveal}
+            revealTarget={propertiesReveal?.target.kind === 'runtime-target'}
+            onTargetRevealed={clearPropertiesReveal}
             // The box for a new comment is in the margin now (ADR 0237 C-4); the
             // Inspector's own composer stays dormant until C-4 takes the comments out of it.
             comments={activeDocument.comments ?? NO_COMMENTS}

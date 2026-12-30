@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import type { DocumentVersion } from '@katib/core'
 import { formatFor } from '@katib/packs'
-import { Bidi, cn, autoDir, fieldDir } from '@katib/ui'
+import { cn, fieldDir, Words } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { FailedLine } from '@/shared/NoticeToast'
 import { useInlineConfirm } from '@/shared/useInlineConfirm'
@@ -140,7 +140,7 @@ function EntryRow({ entry, picked, shared, limit, onPick, onName, onRestore, onD
         ) : (
           <button type="button" className="vh-pick" aria-pressed={picked} onClick={onPick}>
             {entry.name !== null && (
-              <Bidi className="w-row-title vh-pick-name">{entry.name}</Bidi>
+              <Words className="w-row-title vh-pick-name">{entry.name}</Words>
             )}
             <span className={entry.name !== null ? 'w-meta vh-pick-when' : 'w-value vh-pick-when'}>{whenLabel(entry.at)}</span>
           </button>
@@ -159,9 +159,9 @@ function EntryRow({ entry, picked, shared, limit, onPick, onName, onRestore, onD
       )}
       {own && lengthOf(own) && <div className="w-meta ed-versions-meta">{lengthOf(own)}</div>}
       {note && (
-        <p className="w-prose ed-versions-note-text" {...autoDir(note)}>
+        <Words as="p" className="w-prose ed-versions-note-text">
           {note}
-        </p>
+        </Words>
       )}
       {own && noting && <VersionNote version={own} onDescribe={onDescribe} onDone={() => setNoting(false)} />}
       {restoreConfirm.isConfirming && <RestoreConfirm shared={shared} onRestore={restoreConfirm.confirm} onCancel={restoreConfirm.cancel} />}

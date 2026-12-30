@@ -12,10 +12,7 @@
  * still pin it.
  */
 
-/** Escape a string for use inside a RegExp — the query is user text, not a pattern. */
-function escapeRegExp(text: string): string {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-}
+import { foldedText } from '@katib/core'
 
 /**
  * A simple, dependency-free "fuzzy-ish" match: an exact prefix beats a word-boundary
@@ -23,12 +20,13 @@ function escapeRegExp(text: string): string {
  * match; `null` means the query doesn't match at all, so the row drops out.
  */
 export function fuzzyMatchScore(query: string, target: string): number | null {
-  const q = query.trim().toLowerCase()
+  const q = foldedText(query.trim())
   if (!q) return 0
-  const text = target.toLowerCase()
+  const text = foldedText(target)
 
   if (text.startsWith(q)) return 0
-  if (new RegExp(`\\b${escapeRegExp(q)}`).test(text)) return 1
+  // A word's start by its letters: a pattern's `\b` knows the Latin ones only.
+  for (let at = text.indexOf(q); at > 0; at = text.indexOf(q, at + 1)) if (!/[\p{L}\p{N}_]/u.test(text[at - 1]!)) return 1
 
   const idx = text.indexOf(q)
   if (idx !== -1) return 2 + idx / 1000

@@ -9,7 +9,7 @@
  * `reference/patterns/the-instruments-on-a-phone.md` and `reference/patterns/search-on-a-phone.md`.
  */
 import { useState } from 'react'
-import { Bidi, autoDir } from '@katib/ui'
+import { Words } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { PhoneField } from '@/shared/phone/controls'
 import { DockedToolbar } from '@/shared/phone/DockedToolbar'
@@ -69,9 +69,9 @@ export function PhoneFind({ back }: { back: TopBarBack }) {
           {splitBody(cut.section.body)
             .filter(({ text }) => text.trim() !== '')
             .map(({ text }, at) => (
-              <p key={at} {...autoDir(text)}>
+              <Words as="p" key={at}>
                 {text}
-              </p>
+              </Words>
             ))}
         </div>
         <ListGroup>
@@ -109,7 +109,7 @@ export function PhoneFind({ back }: { back: TopBarBack }) {
         left -= group.rows.length
         return rows.length === 0 ? null : (
           <section key={group.id} aria-label={group.name}>
-            <PlainHeading>{group.typed ? <Bidi>{group.name}</Bidi> : group.name}</PlainHeading>
+            <PlainHeading>{group.name}</PlainHeading>
             <PlainList label={group.name}>
               {rows.map((row) => {
                 const { place, can } = row

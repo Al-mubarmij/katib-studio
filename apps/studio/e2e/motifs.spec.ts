@@ -201,7 +201,7 @@ for (const language of ['en', 'ar'] as const) {
       await start(page, language)
       await review(page)
       await chip(page, 'Echo').click()
-      const echo = (word: string) => shelf(page).locator('.ed-findings-item').filter({ hasText: `“${word}”` }).or(shelf(page).locator('.ed-findings-item').filter({ hasText: `"${word}"` }))
+      const echo = (word: string) => shelf(page).locator('.ed-findings-item').filter({ hasText: language === 'ar' ? `«\u2068${word}\u2069»` : `“${word}”` })
       await expect(echo(words.repeated)).toHaveCount(1)
       // Said twice close together in one form alone in English; in Arabic each form is its own word.
       if (language === 'en') await expect(echo(words.motifWord)).toHaveCount(1)

@@ -391,16 +391,67 @@ li {
 }
 
 /*
- * Bidi isolation: IDs / numbers / Latin runs inside Arabic text are isolated so
- * the bidi algorithm cannot reorder them into nonsense. Prefer the <Bidi> / <Ltr>
- * components over these classes directly.
+ * ARABIC LETTERS ARE JOINED (ADR 0243 point 3): spacing pulls the joins apart, in Safari into long
+ * strokes, and Arabic has no capitals. The one rule for all of it, over whatever a class says, so
+ * no style sheet writes a reset of its own (`arabicLettersJoined.test.tsx`).
  */
-.isolate-ltr {
-  unicode-bidi: isolate;
-  direction: ltr;
+:lang(ar) {
+  letter-spacing: 0 !important;
+  text-transform: none !important;
 }
-.isolate-auto {
-  unicode-bidi: isolate;
+/*
+ * WORDS CUT TO SO MANY LINES, two unless `--lines` says another (ADR 0243 point 3). A box is cut at
+ * the edge of its last line, so an Arabic line in it is as tall as the letters are with their dots
+ * and marks: `--w-leading-cut`, measured from the two Arabic faces the studio ships («ي» reaches
+ * 0.52 of the size under the line, a hamza with a tanween 1.2 over it). One line is cut at its ends
+ * only, `overflow-x: clip`.
+ */
+.w-cut.w-cut {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--lines, 2);
+  overflow: clip;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.w-cut:lang(ar):lang(ar),
+.w-cut.w-cut:has(:lang(ar)) {
+  line-height: var(--w-leading-cut);
+}
+/* Words found or looked for, lit in a line. The colour goes over the letters by a tanween, whose ink
+   is not seen outside it. */
+.fc-lit,
+.fp-lit,
+.ol-lit {
+  padding: 2px 2px 0;
+  border-radius: 2px;
+  background-color: var(--w-accent-nile);
+  color: var(--w-ink-on-accent);
+}
+/* Words marked with a wash and a line under it: each line of them has its own, or Firefox draws the
+   line past both ends of an Arabic mark that goes on to a second line. */
+.pc-comment,
+.an-now,
+.an-was,
+.cmp-other,
+.fc-lit--linked {
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+/*
+ * ONE SIDE TO A CARD (ADR 0243 point 8): the studio's small line under the writer's words stands on
+ * the side the words stand on, and still reads its own way. A line that says a direction is the
+ * writer's, and has a side of its own.
+ */
+[dir]:not(input, textarea):dir(rtl) ~ :is(.w-meta, .nb-row__fact):not([dir], td),
+[dir]:dir(rtl) ~ .nb-row__fact:dir(ltr),
+[dir]:dir(rtl) > .w-meta[dir]:dir(ltr) {
+  text-align: right;
+}
+/* A table's column has the one side its cells and its head say, whatever is in them. */
+:is(td, th)[dir] [dir]:not(input, select, textarea) {
+  text-align: -webkit-match-parent;
+  text-align: match-parent;
 }
 
 /*

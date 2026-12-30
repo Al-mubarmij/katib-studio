@@ -9,7 +9,7 @@
 import { Suspense, lazy, useRef, useState } from 'react'
 import { addMonths, monthOf, weeksOf, type Day, type WeekStart } from '@katib/core/posts'
 import { POST_PLATFORMS } from '@katib/packs/posts'
-import { cn, Bidi } from '@katib/ui'
+import { Bidi, cn, Words } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { CreateButton } from '@/pages/phone/CreateButton'
 import { ChevronLeftIcon, ChevronRightIcon } from '@/shared/icons'
@@ -117,8 +117,12 @@ export function PhoneCalendar({ back }: { back: TopBarBack }) {
       back={back}
       actions={
         <>
-          <BarIconButton label="Previous month" icon={<ChevronLeftIcon size={24} />} onPress={() => turn(-1)} />
-          <BarIconButton label="Next month" icon={<ChevronRightIcon size={24} />} onPress={() => turn(1)} />
+          {/* The days of an Arabic month run to the left, and its arrows with them. */}
+          {([-1, 1] as const).map((left) => {
+            const by = words.rtl ? -left : left
+            const Icon = left < 0 ? ChevronLeftIcon : ChevronRightIcon
+            return <BarIconButton key={left} label={by < 0 ? 'Previous month' : 'Next month'} icon={<Icon size={24} />} onPress={() => turn(by)} />
+          })}
         </>
       }
       rows={rows}
@@ -129,9 +133,9 @@ export function PhoneCalendar({ back }: { back: TopBarBack }) {
           <div className="cal-dots" dir={words.rtl ? 'rtl' : 'ltr'}>
             <div className="cal-dots__week" aria-hidden="true">
               {weeks[0]!.map((one) => (
-                <span key={one} className="w-meta cal-dots__name">
+                <Words key={one} className="w-meta cal-dots__name">
                   {words.weekday(one, true)}
-                </span>
+                </Words>
               ))}
             </div>
             {weeks.map((week) => (
@@ -180,8 +184,8 @@ export function PhoneCalendar({ back }: { back: TopBarBack }) {
             ) : null}
             {days.map((one) => (
               <section key={one} data-day={one} aria-label={words.day(one)}>
-                <PlainHeading>
-                  <span dir={words.rtl ? 'rtl' : 'ltr'}>
+                <PlainHeading text={words.day(one)}>
+                  <span>
                     {words.day(one)}
                     {month.notes[one] && !(one === day && noting !== null) ? (
                       <>
@@ -225,8 +229,8 @@ export function PhoneCalendar({ back }: { back: TopBarBack }) {
       </div>
       {drag && carried ? (
         <div className="cal-card cal-carried" aria-hidden="true" style={{ insetInlineStart: drag.x, insetBlockStart: drag.y }}>
-          <span className="cal-card__title">{nameOf(carried)}</span>
-          <span className="w-meta cal-card__line">{carried.place}</span>
+          <Words className="cal-card__title">{nameOf(carried)}</Words>
+          <span className="w-meta cal-card__line" dir="ltr">{carried.place}</span>
         </div>
       ) : null}
       <p className="w-visually-hidden" aria-live="polite">

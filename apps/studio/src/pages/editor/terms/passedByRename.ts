@@ -7,6 +7,7 @@
  *
  * Fetched with the list (`NotRenamed.tsx`).
  */
+import { holdsTyped } from '@/shared/words'
 import { isRenamed, renameTermInDocuments, type StudioDocument, type TermRenameInput, type TermRenameResult } from '@katib/core'
 import { BRIEF, canReplace, changePage, changesAt, finderFor, placesIn, putAt, searchedPage, type Finder, type Place, type Searched } from '@katib/core/projectPlaces'
 import { formatFor } from '@katib/packs'
@@ -38,7 +39,7 @@ export function notRenamed(pages: readonly StudioDocument[], brief: Searched, fr
 
 /** The place is part of the new name, where that holds the old one: "Box" in "Starter Box". */
 function isWithin({ line, at, found }: Place, to: string): boolean {
-  if (!to.toLowerCase().includes(found.toLowerCase())) return false
+  if (!holdsTyped(found, to)) return false
   const [text, whole] = [line.toLowerCase(), to.toLowerCase()]
   for (let from = text.indexOf(whole); from !== -1; from = text.indexOf(whole, from + 1)) if (from <= at && at + found.length <= from + whole.length) return true
   return false

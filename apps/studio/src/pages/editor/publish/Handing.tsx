@@ -12,7 +12,7 @@ import { countOf, type PageChange, type PartChange } from '@katib/core/outChange
 import { dayIn, goneOutWords, languageNameIn, momentIn, OUT_WORDS } from '@katib/core/folderWords'
 import type { OutUntil } from '@katib/core/handOver'
 import { dayOfEnds, hourOfEnds } from '@katib/core/lastDay'
-import { autoDir, Bidi, fieldDir } from '@katib/ui'
+import { autoDir, Bidi, fieldDir, sideOf } from '@katib/ui'
 import { FactsDot } from '@/shared/FactsDot'
 import { useMembers } from '../catchUp/useMembers'
 import type { Folder } from './useFolder'
@@ -109,8 +109,9 @@ function Part({ part }: { part: PartChange }) {
   const fact = SAY.facts[part.id as keyof typeof SAY.facts]
   const facts = [part.kind === 'changed' ? '' : SAY[part.kind], part.picture && part.kind === 'changed' && !fact ? SAY.picture : '', part.letGo ? SAY.letGo : '', part.keyWas === undefined ? '' : `${part.key} ${SAY.was(part.keyWas)}`].filter(Boolean)
   const several = part.words.length > 1
+  const says = part.words.map(({ was, now }) => now ?? was ?? '')
   return (
-    <li className="pb-finding">
+    <li className="pb-finding" dir={sideOf(says)}>
       <span className="w-label pb-finding__text">
         <Bidi>{fact ?? (part.label || part.key || '')}</Bidi>
         {facts.map((one) => (
@@ -120,8 +121,8 @@ function Part({ part }: { part: PartChange }) {
           </span>
         ))}
       </span>
-      {part.words.map(({ language, was, now }) => (
-        <span key={language}>
+      {part.words.map(({ language, was, now }, at) => (
+        <span key={language} className="pb-finding__text" dir={sideOf([says[at]!])}>
           {several ? <span className="w-meta pb-finding__text">{languageNameIn(language, 'en')}</span> : null}
           {part.kind === 'moved' ? null : part.id === '@day' ? <Words was={was && dayOfOne(was)} now={now && dayOfOne(now)} /> : part.id === '@out' ? <Words was={was && goneOutWords(was, SAY).word} now={now && goneOutWords(now, SAY).word} /> : <Words was={was} now={now} />}
         </span>

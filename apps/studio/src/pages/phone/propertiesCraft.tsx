@@ -43,7 +43,7 @@ import {
 } from '@katib/core'
 import { BEAT_SHEET, craftInstrument } from '@katib/core/craftCatalogue'
 import { craftProfileFor, projectTypeFor } from '@katib/packs'
-import { autoDir, Bidi, cn } from '@katib/ui'
+import { autoDir, Bidi, cn, Words } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { CheckIcon } from '@/shared/icons'
 import { useStudioStorage } from '@/shared/persistence/studioStorage'
@@ -265,9 +265,9 @@ function SceneCard({ section }: { section: Section | null }) {
   const card = sceneCard(section)
   return (
     <section className="phone-group phone-properties__form">
-      <h2 className="phone-group__heading phone-group__heading--typed" {...autoDir(section.title.trim() || 'Untitled section')}>
+      <Words as="h2" className="phone-group__heading">
         {section.title.trim() || 'Untitled section'}
-      </h2>
+      </Words>
       <PhoneField label="Who wants what" value={card.intention} placeholder="She wants the letter back." multiline onChange={(intention) => setSceneCard(section.id, { intention })} />
       <PhoneField label="What blocks it" value={card.obstacle} placeholder="Her brother burned it." multiline onChange={(obstacle) => setSceneCard(section.id, { obstacle })} />
       {total > 0 ? <p className="phone-group__footer">{`${withCards} of ${total} sections have a card.`}</p> : null}
@@ -367,9 +367,9 @@ function Memory({ section, worryToken }: { section: Section | null; worryToken: 
                       <CheckIcon size={20} />
                     </span>
                     <span className="phone-item__text">
-                      <span className={cn('phone-item__line1', worry.settled && 'phone-craft__settled')} {...autoDir(worry.text)}>
+                      <Words className={cn('phone-item__line1', worry.settled && 'phone-craft__settled')}>
                         {worry.text}
-                      </span>
+                      </Words>
                     </span>
                   </button>
                   <span className="phone-item__trailing">
@@ -393,7 +393,7 @@ function Memory({ section, worryToken }: { section: Section | null; worryToken: 
         />
       </ListGroup>
       {fromSlot || surfaced ? (
-        <ListGroup heading={fromSlot ? `From what you have written for ${isolateAuto(slot)}` : 'From something you wrote before'}>
+        <ListGroup heading={fromSlot ? <>From what you have written for <Bidi>{slot}</Bidi></> : 'From something you wrote before'}>
           <ListRow
             title={(fromSlot ?? surfaced)!.text}
             detail={fromSlot ? fromSlot.from || 'Untitled' : [surfaced!.docTitle || 'Untitled', surfaced!.sectionTitle].filter(Boolean).map((name) => isolateAuto(name)).join(' · ')}

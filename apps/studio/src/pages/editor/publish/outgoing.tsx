@@ -10,7 +10,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { DEFAULT_PUBLISH_LANGUAGE, inShownNumerals, handedTitle, inItsVariety, outgoingOf, publishFileContent, publishItemHasContent, resolveJobConstraints, withOutgoing, withDeliveryTitles, withRowsNamed, type Outgoing, type PublishArchiveOptions, type PublishContext, type PublishedArchive, type PublishLanguage, type PublishMade, type PublishRecipe, type StudioDocument } from '@katib/core'
 import { dayWordsIn } from '@katib/core/posts'
 import { formatFor, publishLanguageFor, publishRecipeFor, type OutgoingOption } from '@katib/packs'
-import { Bidi } from '@katib/ui'
+import { Words } from '@katib/ui'
 import { writesUnder } from '@/shared/projectLimit'
 import { outFact } from '@/shared/outWords'
 import { untilIn, withUntilNotes, type SectionNote } from '@/shared/untilNotes'
@@ -67,14 +67,12 @@ export function useOutgoing({ project, onChangeProject, deliverablesProfile, scr
 export function ArchiveName({ name }: { name: string }) {
   const tail = /[\d-]*(?: \d{4})?(\.\w+|\/)$/.exec(name)?.index ?? name.length
   return (
-    <span style={{ display: 'inline-flex' }}>
-      <Bidi text={name}>
-        {name.slice(0, tail)}
-        <bdi dir="ltr" style={{ whiteSpace: 'nowrap' }}>
-          {name.slice(tail)}
-        </bdi>
-      </Bidi>
-    </span>
+    <Words style={{ display: 'inline-block' }} text={name}>
+      {name.slice(0, tail)}
+      <bdi dir="ltr" style={{ whiteSpace: 'nowrap' }}>
+        {name.slice(tail)}
+      </bdi>
+    </Words>
   )
 }
 

@@ -1,3 +1,4 @@
+import { apart } from '@/shared/words'
 import { Suspense, lazy, useMemo, useState } from 'react'
 import {
   addPackagingOption,
@@ -35,7 +36,7 @@ import {
   type PackagingOptionKind,
   type StudioDocument,
 } from '@katib/core'
-import { Lines, autoDir, fieldDir } from '@katib/ui'
+import { Lines, autoDir, fieldDir, quotesApart } from '@katib/ui'
 import { type PackagingProfile } from '@katib/packs'
 import { CapSource, CharacterCount } from './CharacterCount'
 import { HookField } from './HookTakes'
@@ -347,7 +348,7 @@ function DeskPackagingView(props: PackagingViewProps) {
                     id={inputId}
                     className="ed-input ed-input--well pk-input"
                     type="text"
-                    {...fieldDir(sponsorField(packaging, field.id))}
+                    {...fieldDir(sponsorField(packaging, field.id), field.placeholder)}
                     value={sponsorField(packaging, field.id)}
                     placeholder={field.placeholder}
                     aria-labelledby={labelId}
@@ -426,9 +427,7 @@ function DeskPackagingView(props: PackagingViewProps) {
                 and the disclosure itself, to the writer. */}
             <p className="w-note pk-field__note">
               {sponsorSections.length > 0
-                ? `This script marks ${sponsorSections.length === 1 ? 'a sponsor read' : `${sponsorSections.length} sponsor reads`}: ${sponsorSections
-                    .map((section) => section.title || 'Untitled section')
-                    .join(', ')}. The disclosure belongs in those spoken words as well as here.`
+                ? `This script marks ${sponsorSections.length === 1 ? 'a sponsor read' : `${sponsorSections.length} sponsor reads`}: ${apart(sponsorSections.map((section) => section.title || 'Untitled section'))}. The disclosure belongs in those spoken words as well as here.`
                 : 'This script marks no sponsor read. If the video is sponsored, give the section that role in the Inspector. The disclosure has to be in the video itself.'}
             </p>
 
@@ -614,7 +613,7 @@ function DeskPackagingView(props: PackagingViewProps) {
                 bidiHazards.map((hazard, index) => (
                   <li className="w-note pk-finding" key={`${hazard.sectionId}-${index}`}>
                     <span className="pk-finding__mark">Found</span>
-                    <span className="pk-finding__text">{hazard.message}</span>
+                    <span className="pk-finding__text">{quotesApart(hazard.message)}</span>
                   </li>
                 ))
               )}

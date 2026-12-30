@@ -58,10 +58,6 @@
 .ed-section-line__role {
   color: var(--w-accent-nile);
 }
-.ed-section-line__role:lang(ar) {
-  letter-spacing: normal;
-  text-transform: none;
-}
 .ed-section-line__tag {
   color: var(--w-chart-2);
 }

@@ -71,10 +71,9 @@ test('an Arabic name typed into the rename field reads right-to-left on the card
   await page.keyboard.press('Enter')
 
   await expect(card.locator('.project-name')).toContainText('الأندلس')
-  // The chrome stays LTR English (FR-U216); the NAME resolves RTL inside its own bidi
-  // isolate, which is the studio's standing rule for content in English chrome.
+  // The chrome stays LTR English (FR-U216); the NAME is a box with a direction of its own (ADR 0243 point 8).
   const resolved = await page.evaluate(() => {
-    const bdi = document.querySelector('.project-card .project-name bdi')
+    const bdi = document.querySelector('.project-card .project-name')
     if (!bdi) return null
     const style = getComputedStyle(bdi)
     return { dir: style.direction, unicodeBidi: style.unicodeBidi }

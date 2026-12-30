@@ -648,7 +648,7 @@ const PH1_CHUNKS: readonly { row: string; glob: string; module: string; importer
   // Which example of a count, or which other place on a page a Format draws, Find in project opened
   // (CY-2, ADR 0261); and the form a held beat is written in, opened by a press.
   { row: 'A place found on a page of its own chunk (gzip, on demand)', glob: 'dist/assets/placeFound-*.js', module: 'apps/studio/src/pages/editor/find/placeFound.ts', importer: 'apps/studio/src/pages/editor/find/goToPlace.ts', reach: "from './placeFound'", phone: false },
-  { row: "A held beat's form chunk (gzip, on demand)", glob: 'dist/assets/HeldBeatForm-*.js', module: 'apps/studio/src/pages/editor/HeldBeatForm.tsx', importer: 'apps/studio/src/pages/editor/InspectorTab.tsx', reach: "import('./HeldBeatForm')", phone: false },
+  { row: "The Inspector's boxes for a number chunk (gzip, on demand)", glob: 'dist/assets/inspectorNumbers-*.js', module: 'apps/studio/src/pages/editor/inspectorNumbers.tsx', importer: 'apps/studio/src/pages/editor/InspectorTab.tsx', reach: "import('./inspectorNumbers')", phone: false },
   // CY-3 (ADR 0261): what a press on Create makes; the window that starts a piece from a count; the
   // count written out, drawn beside the writing and put in the piece's folder.
   { row: 'What a new project starts with chunk (gzip, on demand)', glob: 'dist/assets/startProject-*.js', module: 'apps/studio/src/features/session/startProject.ts', importer: 'apps/studio/src/features/session/StudioProvider.tsx', reach: "import('./startProject')", phone: false },

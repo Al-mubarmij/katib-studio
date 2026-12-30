@@ -15,7 +15,7 @@ import { dayWordsIn, timeZoneOf, zoneHere, type DayWords } from '@katib/core/pos
 import { factsOf } from '@katib/core/projectFacts'
 import { MOST_CHOSEN } from '@katib/core/sharedProject/limits'
 import type { Chosen } from '@katib/core/sharedProject/reach'
-import { Bidi } from '@katib/ui'
+import { Bidi, Words } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { useStudioStorage } from '@/shared/persistence/studioStorage'
 import type { Limits } from '@/features/sharing/sharingClient'
@@ -101,7 +101,7 @@ export function LimitsLine({ pages, untilDay, ended, here }: Partial<Limits> & {
       {untilDay ? (
         <>
           {ended ? 'Ended ' : 'until '}
-          <bdi>{here.days.day(untilDay)}</bdi>
+          <Bidi>{here.days.day(untilDay)}</Bidi>
         </>
       ) : null}
     </span>
@@ -124,7 +124,7 @@ export function LimitsFields({ value, onChange, here }: { value: Limits; onChang
   )
   const page = ({ id, title }: { id: string; title: string }, folder: string | null) => {
     const byFolder = folder !== null && chosen!.folders.includes(folder)
-    return box(id, <Bidi className="w-value">{named(title)}</Bidi>, byFolder || chosen!.pages.includes(id), byFolder ? null : () => change({ pages: toggled(chosen!.pages, id) }), undefined, folder !== null)
+    return box(id, <Words className="w-value">{named(title)}</Words>, byFolder || chosen!.pages.includes(id), byFolder ? null : () => change({ pages: toggled(chosen!.pages, id) }), undefined, folder !== null)
   }
   const standing = here.pages.map((one) => ({ one, folder: folderOf(here.project, one.id) }))
   return (
@@ -156,7 +156,7 @@ export function LimitsFields({ value, onChange, here }: { value: Limits; onChang
               : null,
           )}
           {folders.map((folder) => [
-            box(folder.id, <Bidi className="w-value share-folder">{folder.name}</Bidi>, chosen.folders.includes(folder.id), () => change({ folders: toggled(chosen.folders, folder.id) })),
+            box(folder.id, <Words className="w-value share-folder">{folder.name}</Words>, chosen.folders.includes(folder.id), () => change({ folders: toggled(chosen.folders, folder.id) })),
             ...standing.filter((row) => row.folder === folder.id).map(({ one }) => page(one, folder.id)),
           ])}
           {standing.filter(({ folder }) => folder === null).map(({ one }) => page(one, null))}

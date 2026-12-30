@@ -7,7 +7,7 @@
  * Precedent: `reference/patterns/a-set-against-its-minutes.md`.
  */
 import { useRef, useState, type DragEvent, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
-import { autoDir, cn, fieldDir } from '@katib/ui'
+import { autoDir, cn, fieldDir, sideOf, Words } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { ReorderIcon } from '@/shared/phone/icons'
 import { factsLine } from '@/shared/FactsDot'
@@ -18,7 +18,6 @@ import { ContextMenu } from '../ContextMenu'
 import type { MenuBarItem } from '../MenuBar'
 import { useRowGrid } from '../typeViews/rowGrid'
 import { CallWords } from './CallWords'
-import { isRight } from '../jokes/jokeName'
 import { PhoneSet } from './PhoneSet'
 import { rowMenu } from './rowMenu'
 import { shown, isJokeDrag, jokeOf, useSet, type OpenSet, type SetRow } from './useSet'
@@ -93,6 +92,8 @@ function DeskSet({ set }: { set: OpenSet }) {
     if (set.jokes.some(({ id }) => id === of)) set.add(of, rows[lands]?.id)
   }
 
+  const side = sideOf(rows.map(({ title }) => title))
+
   return (
     <>
       {/* The whole of the page takes a joke from the list, by its row's Add button too. */}
@@ -150,7 +151,7 @@ function DeskSet({ set }: { set: OpenSet }) {
                     >
                       <td className="w-meta ep-cell st-time">{row.start}</td>
                       <td className="w-value ep-cell st-time">{shown(row.length)}</td>
-                      <th scope="row" className="ep-cell st-joke">
+                      <th scope="row" className="ep-cell st-joke" dir={side}>
                         <div className="st-line">
                           <div className="st-words">
                             <span className="ep-title-line" {...autoDir(row.title)}>
@@ -171,13 +172,13 @@ function DeskSet({ set }: { set: OpenSet }) {
                               )}
                             </span>
                             {row.line ? (
-                              <span className={cn('w-meta st-first', isRight(row.title) && 'is-right')} {...autoDir(row.line)}>
+                              <Words className="w-meta st-first">
                                 {row.line}
-                              </span>
+                              </Words>
                             ) : null}
-                            {row.facts.length > 0 ? <span className={cn('w-meta st-first', isRight(row.title) && 'is-right')}>{factsLine(row.facts.join(' · '))}</span> : null}
+                            {row.facts.length > 0 ? <span className="w-meta st-first">{factsLine(row.facts.join(' · '))}</span> : null}
                             {row.calls.map((call) => (
-                              <span key={call.to} className={cn('w-meta st-call', call.told !== 'before' && 'is-out', isRight(row.title) && 'is-right')}>
+                              <span key={call.to} className={cn('w-meta st-call', call.told !== 'before' && 'is-out')}>
                                 <CallWords call={call} />
                               </span>
                             ))}

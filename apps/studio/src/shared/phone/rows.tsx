@@ -31,20 +31,20 @@
  * (`reference/phone-design-2026-09-26/phone-design.md` Part 0 and §3.4).
  */
 import { type ReactNode } from 'react'
-import { Bidi, autoDir, cn } from '@katib/ui'
-import { FactsDot, factsLine } from '@/shared/FactsDot'
+import { Bidi, autoDir, cn, quotesApart, sideOf } from '@katib/ui'
+import { FactsDot, factsLine, outsideQuotes } from '@/shared/FactsDot'
 import { CheckIcon, ChevronRightIcon } from '@/shared/icons'
 import { useWrites } from '@/shared/projectLimit'
 import './phone.css'
 
 /**
  * A line's direction and language, read from its own words (`autoDir`; facts parted by the dot
- * each have their own, and the line has the page's), so a screen reader
+ * each have their own, and the line has the side of most of them), so a screen reader
  * reads an Arabic title with Arabic rules. A line drawn from more than a string says its
  * words beside it (`titleText`, `detailText`); a `<Bidi>` around them would hide them from
  * the line's own direction (`languageOfParts.test.ts`).
  */
-export const ownDirection = (text: ReactNode) => (typeof text !== 'string' || text.includes(' · ') ? {} : autoDir(text))
+export const ownDirection = (text: ReactNode) => (typeof text !== 'string' ? {} : text.includes(' · ') ? { dir: sideOf(text.split(' · ')) } : autoDir(outsideQuotes(text)))
 
 /** The dot between a row's facts, drawn and not read (`shared/FactsDot.tsx`). */
 export { FactsDot }
@@ -55,7 +55,7 @@ export function Facts({ facts }: { facts: readonly string[] }) {
   return facts.map((fact, index) => (
     <span key={`${index}-${fact}`}>
       {index > 0 ? <FactsDot /> : null}
-      <Bidi>{fact}</Bidi>
+      <Bidi text={outsideQuotes(fact)}>{quotesApart(fact)}</Bidi>
     </span>
   ))
 }
@@ -63,7 +63,7 @@ export function Facts({ facts }: { facts: readonly string[] }) {
 /** A row's facts on its line 2. */
 export function RowFacts({ id, facts }: { id?: string; facts: readonly string[] }) {
   return (
-    <span id={id} className="phone-item__line2">
+    <span id={id} className="phone-item__line2" dir={sideOf(facts)}>
       <Facts facts={facts} />
     </span>
   )
@@ -88,9 +88,6 @@ export function PlainList({ label, className, children }: PlainListProps) {
 export interface ListGroupProps {
   /** The heading over the card: the studio's words, or a title the writer typed. */
   heading?: ReactNode
-  /** The heading is words the writer typed: in its own direction, an Arabic title as typed
-   *  (no case, no spacing), an English one in the group's capitals. */
-  typedHeading?: boolean
   /** Footnote 13 under the card. */
   footer?: ReactNode
   className?: string
@@ -98,12 +95,12 @@ export interface ListGroupProps {
 }
 
 /** A card of rows with its heading and footer: a group on a screen of groups, or a form. */
-export function ListGroup({ heading, typedHeading = false, footer, className, children }: ListGroupProps) {
+export function ListGroup({ heading, footer, className, children }: ListGroupProps) {
   return (
     <section className={cn('phone-group', className)}>
       {heading ? (
-        <h2 className={cn('phone-group__heading', typedHeading && 'phone-group__heading--typed')} {...(typedHeading && typeof heading === 'string' ? autoDir(heading) : {})}>
-          {heading}
+        <h2 className="phone-group__heading" {...ownDirection(heading)}>
+          {factsLine(heading)}
         </h2>
       ) : null}
       <ul className="phone-items phone-items--grouped">{children}</ul>
@@ -224,11 +221,11 @@ export function ListRow(props: ListRowProps) {
         </span>
       ) : null}
       <span className="phone-item__text">
-        <span className={cn('phone-item__line1', titleWraps && 'phone-item__line1--wraps')} {...ownDirection(titleText ?? title)}>
-          {title}
+        <span className={cn('phone-item__line1', titleWraps && 'w-cut')} {...ownDirection(titleText ?? title)}>
+          {factsLine(title)}
         </span>
         {second !== undefined ? (
-          <span className={cn('phone-item__line2', detailWraps && 'phone-item__line2--wraps')} {...ownDirection(detailText ?? second)}>
+          <span className={cn('phone-item__line2', detailWraps && 'w-cut')} {...ownDirection(detailText ?? second)}>
             {factsLine(second)}
           </span>
         ) : null}

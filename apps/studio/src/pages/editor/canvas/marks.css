@@ -86,10 +86,13 @@
 }
 /* Words that need a source (ADR 0257 VD-15): a thin border, as Wikipedia draws round the words of
    its own mark, so the rung's underline stays free for the marks they may also carry. The mark
-   itself follows them (`.ed-needs-source`, below). */
+   itself follows them (`.ed-needs-source`, below). Its room is taken back at both ends, so the
+   words stand where they stood. A border and no outline: Firefox draws an outline round the
+   figures of an Arabic run by themselves. */
 .pc-needs-source {
-  outline: 1px solid var(--w-line-control);
-  outline-offset: 1px;
+  margin-inline: -2px;
+  padding-inline: 1px;
+  border: 1px solid var(--w-line-control);
 }
 /* DETACHED endpoints draw nothing on the manuscript, and that is a decision rather than
    an omission: a detached endpoint has no range left to draw over — that is what makes
@@ -506,12 +509,6 @@
 .ed-delivery-marker:focus-visible {
   color: var(--w-ink-primary);
   border-color: var(--w-chart-2);
-}
-/* Ready for an Arabic delivery word: no tracking, which breaks the joins, and no
-   capitals, which Arabic has none of (ADR 0243 §3). */
-.ed-delivery-marker:lang(ar) {
-  letter-spacing: normal;
-  text-transform: none;
 }
 
 /* ---- the inline pronunciation guide (ADR 0073) ---------------------------- */

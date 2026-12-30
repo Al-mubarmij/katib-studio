@@ -5,7 +5,7 @@
  * Precedent: `reference/patterns/a-gig-and-what-came-of-it.md` (a phone's rows).
  */
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { autoDir, fieldDir } from '@katib/ui'
+import { fieldDir, Words } from '@katib/ui'
 import { MoreButton } from '@/pages/phone/MoreButton'
 import { ListGroup, ListRow } from '@/shared/phone/rows'
 import { TopBar } from '@/shared/phone/TopBar'
@@ -76,9 +76,9 @@ export function PhoneGig({ gig, phone }: { gig: OpenGig; phone: GigPhone }) {
           {rows.map((row) => (
             <Row key={row.id} row={row} onHold={(element) => setHeld({ row, element })}>
               <div className="gg-top">
-                <h2 className="gg-name" {...autoDir(row.name)}>
+                <Words as="h2" className="gg-name">
                   {row.name}
-                </h2>
+                </Words>
                 <WriteButton
                   label={`Write what was new in “${row.name}”`}
                   onPress={() => {

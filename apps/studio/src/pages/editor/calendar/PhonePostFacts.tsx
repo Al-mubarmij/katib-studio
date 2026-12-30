@@ -82,7 +82,7 @@ export function PhonePostRows({ month, post, push, alone = false }: { month: Mon
   )
   return alone ? (
     <>
-      <ListGroup heading={post.title} typedHeading>
+      <ListGroup heading={post.title}>
         {rows}
       </ListGroup>
       {isAnswered(post) ? (

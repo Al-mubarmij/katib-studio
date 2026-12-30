@@ -68,7 +68,7 @@ export function MustSayLines({ profile, brief, id, placeholder }: { profile: Bri
             rows={1}
             aria-label={row === 0 ? undefined : `Line ${row + 1}`}
             placeholder={rows.length === 1 ? placeholder?.split('\n')[0] : undefined}
-            {...fieldDir(line)}
+            {...fieldDir(line, rows.length === 1 ? placeholder?.split('\n')[0] : undefined)}
             value={line}
             {...edits.type((event) => put(row, event.target.value, event.target.selectionStart))}
             aria-describedby={edits.described(row === 0 ? `${id}-help` : undefined)}

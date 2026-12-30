@@ -46,7 +46,7 @@
  */
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { cn, autoDir } from '@katib/ui'
+import { cn, Words } from '@katib/ui'
 import { Tooltip } from '@/shared/Tooltip'
 import { BELOW_END, floatingMenuStyle, isWithinFloatingMenu, useFloating } from '@/shared/floatingMenu'
 import { useAccountContext } from './AccountContext'
@@ -144,9 +144,9 @@ export function AccountCorner({ size }: AccountCornerProps = {}) {
       {open && (
         <AccountMenuDrop anchorEl={avatarRef.current} labelledBy={avatarId}>
           <div className="acct-menu-head">
-            <p className="w-note acct-menu-name" {...autoDir(person.name.trim() !== '' ? person.name : 'Account')}>
+            <Words as="p" className="w-note acct-menu-name">
               {person.name.trim() !== '' ? person.name : 'Account'}
-            </p>
+            </Words>
             <p className="w-meta acct-menu-email">{person.email}</p>
           </div>
           <button

@@ -28,6 +28,7 @@
  * The merge of two names and the split are the desk's own acts (`termActs.tsx`, ADR 0257 VD-3),
  * with Undo in the notice, as after a removal: this record's bar has none.
  */
+import { quotesApart } from '@katib/ui'
 import { Suspense, useEffect, useRef, useState, type ComponentProps, type ComponentType } from 'react'
 import { addLexiconEntry, isBlankLexiconEntry, removeLexiconEntry, updateLexiconEntry, type LexiconEntry } from '@katib/core'
 import { changedInTheJob, placesChanged } from '@/shared/commandFacts'
@@ -256,7 +257,7 @@ function TermRecord({
             <div role="status" className="phone-fields">
               <p className="w-note phone-terms__result">
                 {outcome.changed.length === 0
-                  ? `"${outcome.from}" is not in any document.`
+                  ? quotesApart(`"${outcome.from}" is not in any document.`)
                   : changedInTheJob(outcome.changed, openDocumentId)}
               </p>
               {outcome.changed.length > 0 ? (

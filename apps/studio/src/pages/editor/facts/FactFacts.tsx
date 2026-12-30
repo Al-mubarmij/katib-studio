@@ -19,7 +19,7 @@ import {
   type Fact,
 } from '@katib/core/projectFacts'
 import { isDay } from '@katib/core/posts'
-import { Bidi, fieldDir } from '@katib/ui'
+import { fieldDir, Words } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { commentChangeLimit } from '@/features/sharing/commentLimits'
 import { roleLimit } from '@/features/sharing/roleLimits'
@@ -163,7 +163,7 @@ function OneFact({ fact }: { fact: Fact }) {
           {earlier.map((one) => (
             <div key={one.id} className="fc-before">
               <div className="fc-before__words">
-                <Bidi className="w-value fc-was fc-says">{one.words}</Bidi>
+                <Words className="w-value fc-was fc-says">{one.words}</Words>
                 <button type="button" className="ed-control" aria-label={`Remove “${one.words}”`} {...edits.press(() => edit((now) => forgetWording(now, one.id)))}>
                   Remove
                 </button>
@@ -195,8 +195,8 @@ function Proof({ fact, edit }: { fact: Fact; edit: (run: (fact: Fact) => Fact) =
       <span className="w-label">Proof</span>
       {proof ? (
         <>
-          <Bidi className="w-body-sm fc-quote fc-says">{proof.quote}</Bidi>
-          {material ? <Bidi className="w-meta">{materialName(material)}</Bidi> : null}
+          <Words className="w-body-sm fc-quote fc-says">{proof.quote}</Words>
+          {material ? <Words className="w-meta">{materialName(material)}</Words> : null}
         </>
       ) : null}
       <span className="fc-acts">

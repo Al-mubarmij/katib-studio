@@ -2,6 +2,7 @@
  * MAKING A GIG (ADR 0262 SU-3): from the menus, from a set, and when On stage is done. It is a page of its
  * own, open as soon as it is made, with the jokes of the set as they are at that moment.
  */
+import { apart } from '@/shared/words'
 import type { StudioDocument } from '@katib/core'
 import { dayOfNight, toldAs } from '@katib/core/nights'
 import { dayOf, todayIn } from '@katib/core/posts'
@@ -22,7 +23,7 @@ const mintId = () => crypto.randomUUID()
 /** "The Cellar Door, 17 Dec"; `long`, "17 December". */
 export function gigName(gig: Pick<StudioDocument, 'title' | 'day'>, long = false): string {
   const day = dayOf(gig)
-  return [gig.title.trim() || 'Untitled gig', day && (long ? when(`${day}T00:00:00`, { day: 'numeric', month: 'long' }) : dayShort(day))].filter(Boolean).join(', ')
+  return apart([gig.title.trim() || 'Untitled gig', day && (long ? when(`${day}T00:00:00`, { day: 'numeric', month: 'long' }) : dayShort(day))])
 }
 
 /** A gig in the project, open. With a set it is that set's next one: its place, its day and its jokes. */

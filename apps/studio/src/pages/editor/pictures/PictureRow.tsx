@@ -8,7 +8,7 @@
 import { Suspense, lazy, useState } from 'react'
 import type { StudioDocument } from '@katib/core'
 import { pictureIn, setPicture } from '@katib/core/pictures'
-import { autoDir } from '@katib/ui'
+import { Words } from '@katib/ui'
 import { ChoiceRow } from '@/shared/phone/controls'
 import { ListRow } from '@/shared/phone/rows'
 import { useWrites } from '@/shared/projectLimit'
@@ -66,9 +66,9 @@ export function PictureRow({ document, on, name, change, push, usePage }: Pictur
               <span className="picture-thumb">
                 <PictureOn document={document} picture={picture} shape={ANY} alt="" />
               </span>
-              <span className="w-value picture-name" {...autoDir(picture.title)}>
+              <Words className="w-value picture-name">
                 {picture.title}
-              </span>
+              </Words>
             </span>
             <span className="picture-row">
               <button type="button" className="ed-control" aria-haspopup="dialog" aria-label={`Change ${name.toLowerCase()}…`} {...edits.press(() => setChoosing(true))}>

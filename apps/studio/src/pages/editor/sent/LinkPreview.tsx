@@ -12,7 +12,7 @@
 import type { Project, Section, StudioDocument } from '@katib/core'
 import { directionOfText } from '@katib/core'
 import type { PreviewFrame } from '@katib/packs'
-import { autoDir } from '@katib/ui'
+import { Words } from '@katib/ui'
 import { asItGoesOut } from '../calendar/asPasted'
 import { fitted } from './fitted'
 import './sent.css'
@@ -56,9 +56,9 @@ export function LinkPreview({ document, project, frame: { link }, onPick }: Link
   }
   const Line = ({ words, className }: { words: string; className: string }) =>
     words ? (
-      <span className={className} {...autoDir(words)}>
+      <Words className={className}>
         {words}
-      </span>
+      </Words>
     ) : (
       <span className={`${className} link-none`}>
         <span className="sent-bar" aria-hidden="true" />
@@ -78,23 +78,23 @@ export function LinkPreview({ document, project, frame: { link }, onPick }: Link
       {drawn('Search result, phone', search, ({ title, description }) => (
         <>
           {site}
-          <Line className="link-title link-title--phone" words={title} />
-          <Line className="link-under" words={description} />
+          <Line className="w-cut link-title" words={title} />
+          <Line className="w-cut link-under" words={description} />
         </>
       ))}
       {drawn('Search result, computer', search, ({ title, description }) => (
         <>
           {site}
-          <Line className="link-title" words={cut(title, TITLE)} />
-          <Line className="link-under link-under--whole" words={cut(description, UNDER)} />
+          <Line className="link-title link-whole" words={cut(title, TITLE)} />
+          <Line className="link-under link-whole" words={cut(description, UNDER)} />
         </>
       ))}
       {drawn('Shared link', shared, ({ title, description }) => (
         <>
           <span className="link-picture" aria-hidden="true" />
           {site}
-          <Line className="link-title link-title--card" words={title} />
-          <Line className="link-under link-under--card" words={description} />
+          <Line className="w-cut link-title link-title--card" words={title} />
+          <Line className="w-cut link-under link-under--card" words={description} />
         </>
       ))}
     </div>

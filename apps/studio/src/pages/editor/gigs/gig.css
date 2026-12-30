@@ -31,9 +31,6 @@
 .gg-night {
   margin-block-start: var(--w-space-2);
 }
-.gg-head > .is-right {
-  text-align: right;
-}
 .gg-night__write {
   padding: 0;
   min-block-size: var(--w-space-6);
@@ -349,9 +346,8 @@ button.gg-went:hover {
   font-weight: var(--w-weight-semibold);
 }
 /* The name on the side its own words are read from, by what was written under it. */
-.gg-version__name.is-right > :first-child {
+.gg-version__name > :first-child {
   flex: 1;
-  text-align: right;
 }
 
 /* ---- press states (ADR 0146; census: app/pressStates.test.ts) ----------- */

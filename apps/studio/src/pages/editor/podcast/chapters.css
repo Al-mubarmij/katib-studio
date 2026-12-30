@@ -179,7 +179,7 @@
 }
 .ch-cell--named {
   font-weight: var(--w-weight-regular);
-  overflow: clip;
+  overflow-x: clip;
   text-overflow: ellipsis;
 }
 .ch-cell--pick select {

@@ -27,9 +27,11 @@
   --w-radius-full: 9999px;
   --w-font-ui: 'IBM Plex Sans Arabic', 'IBM Plex Sans', 'Noto Sans Arabic', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --w-font-reading: 'Noto Naskh Arabic', 'IBM Plex Sans Arabic', Georgia, serif;
-  --w-font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --w-font-mono: 'IBM Plex Mono', 'IBM Plex Sans Arabic', ui-monospace, SFMono-Regular, Menlo, monospace;
   --w-text-caption: 12px;
   --w-leading-caption: 1.5;
+  /* An Arabic line that is cut below (`.w-cut`). */
+  --w-leading-cut: 1.75;
   --w-text-meta: 13px;
   --w-text-body-sm: 14px;
   --w-leading-body-sm: 1.6;

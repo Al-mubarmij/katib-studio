@@ -1,5 +1,5 @@
 import { Fragment } from 'react'
-import { autoDir } from '@katib/ui'
+import { Words } from '@katib/ui'
 import { type VideoPromise } from '@katib/core'
 
 /**
@@ -88,9 +88,9 @@ export function PromiseStrip({
           {idea.map((line, at) => (
             <Fragment key={at}>
               {at > 0 && <span className="promise-strip__sep" aria-hidden="true" />}
-              <span className="promise-strip__idea" {...autoDir(line)}>
+              <Words className="promise-strip__idea">
                 {line}
-              </span>
+              </Words>
             </Fragment>
           ))}
           {/* The aim the job was cut to, beside the idea that has to serve it (ADR 0226).
@@ -98,23 +98,23 @@ export function PromiseStrip({
               this is what the promise is FOR. */}
           {hasIdea && strategy && <span className="promise-strip__sep" aria-hidden="true" />}
           {strategy && (
-            <span className="promise-strip__aim" {...autoDir(strategy)}>
+            <Words className="promise-strip__aim">
               {strategy}
-            </span>
+            </Words>
           )}
           {(hasIdea || strategy) && (title || hook) && (
             <span className="promise-strip__sep" aria-hidden="true" />
           )}
           {title && (
-            <span className="promise-strip__title" {...autoDir(title)}>
+            <Words className="promise-strip__title">
               {title}
-            </span>
+            </Words>
           )}
           {title && hook && <span className="promise-strip__sep" aria-hidden="true" />}
           {hook && (
-            <span className="promise-strip__hook" {...autoDir(hook)}>
+            <Words className="promise-strip__hook">
               {hook}
-            </span>
+            </Words>
           )}
         </span>
       ) : (

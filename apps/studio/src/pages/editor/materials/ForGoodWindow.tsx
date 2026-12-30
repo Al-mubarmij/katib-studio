@@ -20,7 +20,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { isolateAuto, projectIdOf, type StudioDocument, type WordsPlace } from '@katib/core'
 import { deletionOf, goneMaterials, withoutMaterials } from '@katib/core/deleteForGood'
 import { placesOfWords, wordsOfMaterials, type MaterialWords, type MaterialWordsPlace } from '@katib/core/materialWordsOnPages'
-import { Bidi } from '@katib/ui'
+import { Bidi, Words } from '@katib/ui'
 import { infoNotice, type Notice } from '@/features/session/notice'
 import { useStudio } from '@/features/session/StudioProvider'
 import { FailedLine } from '@/shared/NoticeToast'
@@ -190,8 +190,8 @@ export default function ForGoodWindow({ asked, onAsk, onGoTo }: ForGoodWindowPro
                 return (
                   <li key={`${place.documentId}/${place.sectionId}/${place.field}/${place.start}`}>
                     <button type="button" className="ed-findings-row" onClick={() => goTo(place)}>
-                      <Bidi className="w-meta ed-findings-kind">{(titleOf.size > 1 ? document?.title.trim() : section?.title.trim()) || 'Untitled'}</Bidi>
-                      <Bidi className="w-value ed-findings-msg">{shorter(place.words)}</Bidi>
+                      <Words className="w-meta ed-findings-kind">{(titleOf.size > 1 ? document?.title.trim() : section?.title.trim()) || 'Untitled'}</Words>
+                      <Words className="w-value ed-findings-msg">{shorter(place.words)}</Words>
                     </button>
                   </li>
                 )

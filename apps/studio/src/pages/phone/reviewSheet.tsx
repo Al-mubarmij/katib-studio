@@ -62,7 +62,7 @@ import {
   type WordForms,
   type WrittenForm,
 } from '@katib/core'
-import { Bidi, autoDir } from '@katib/ui'
+import { Bidi, autoDir, Words, quotesApart } from '@katib/ui'
 import { type CanvasMatch } from '@/pages/editor/canvas/find'
 import { ContextMenu } from '@/pages/editor/ContextMenu'
 import {
@@ -99,7 +99,7 @@ import { SHELF_TABS, type ShelfTab } from '@/pages/editor/shelfTabs'
 import { TabPanel } from '@/pages/editor/TabStrip'
 import { exposureSpans, LANE_EMPTY, LANE_LABELS, laneCards } from '@/pages/editor/timelineCards'
 import { ADD_TO_TERMS_LABEL, findingFixLabel, placesChanged } from '@/shared/commandFacts'
-import { FactsDot, namesIsolated } from '@/shared/FactsDot'
+import { FactsDot, outsideQuotes } from '@/shared/FactsDot'
 import { CloseIcon } from '@/shared/icons'
 import { FailedLine } from '@/shared/NoticeToast'
 import { ChoiceRow, OptionList } from '@/shared/phone/controls'
@@ -376,7 +376,7 @@ function flaggedParts(finding: CheckFinding, body: string | undefined): { before
  */
 function FlaggedLine({ finding, body }: { finding: CheckFinding; body: string | undefined }) {
   const parts = flaggedParts(finding, body)
-  if (!finding.snippet) return <>{finding.message}</>
+  if (!finding.snippet) return <>{quotesApart(finding.message)}</>
   if (!parts) return <>“{finding.snippet}”</>
   return (
     <>
@@ -391,7 +391,7 @@ function FlaggedLine({ finding, body }: { finding: CheckFinding; body: string | 
 function FormsRow({ forms, onPress }: { forms: readonly WrittenForm[]; onPress: () => void }) {
   return (
     <ListRow
-      title={namesIsolated(inForms(forms))}
+      title={quotesApart(inForms(forms))}
       titleWraps
       detail={forms.map((form, index) => (
         <span key={form.text}>
@@ -557,7 +557,7 @@ function FindingsPage({ category, props, push, pop }: { category: FindingCategor
         <ListRow
           key={`${finding.check}-${finding.sectionId}-${finding.at?.start ?? index}-${index}`}
           title={<FlaggedLine finding={finding} body={bodies.get(finding.sectionId)} />}
-          titleText={finding.snippet || finding.message}
+          titleText={finding.snippet || outsideQuotes(finding.message)}
           detail={where(checkLabel(finding), titleOf(finding.sectionTitle))}
           onPress={() => props.onStartRound({ category, index })}
         />
@@ -756,7 +756,7 @@ function FindingBar({ finding, document, onFixFinding, onChangeWords, onIgnoreFi
         </Tooltip>
       </div>
       <p className="phone-finding-bar__message">
-        {change ? namesIsolated(finding.message) : <Bidi>{finding.message}</Bidi>}
+        {quotesApart(finding.message)}
       </p>
       {quotes && finding.quote ? (
         <p className="phone-finding-bar__message" {...autoDir(finding.quote.words)}>
@@ -765,13 +765,13 @@ function FindingBar({ finding, document, onFixFinding, onChangeWords, onIgnoreFi
       ) : null}
       <div className="phone-finding-bar__acts">
         {change ? (
-          <button type="button" className="phone-finding-bar__act" aria-label={`Change to “${change.kept}”`} {...edits.press(() => changeTo([change.place], change.kept))}>
-            <Bidi>{change.kept}</Bidi>
+          <button type="button" className="phone-finding-bar__act" aria-label={`Change to “${change.kept}”`} {...edits.press(() => changeTo([change.place], change.kept))} {...autoDir(change.kept)}>
+            {change.kept}
           </button>
         ) : null}
         {fix ? (
-          <button type="button" className="phone-finding-bar__act" aria-label={fix.accessibleName} {...edits.press(() => answered(onFixFinding(finding)))}>
-            <Bidi>{fix.text}</Bidi>
+          <button type="button" className="phone-finding-bar__act" aria-label={fix.accessibleName} {...edits.press(() => answered(onFixFinding(finding)))} {...autoDir(fix.text)}>
+            {fix.text}
           </button>
         ) : null}
         {quoteActs?.map(({ label, act }) => (
@@ -841,7 +841,7 @@ function Rhythm(props: PhoneReviewProps) {
           perSection.map(({ id, title, rhythm }) => (
             <li key={id} className="phone-item phone-rhythm">
               <div className="phone-item__main phone-rhythm__main">
-                <Bidi className="phone-rhythm__title">{title}</Bidi>
+                <Words className="phone-rhythm__title">{title}</Words>
                 {rhythm.count === 0 ? (
                   <span className="phone-rhythm__stats">No sentences yet.</span>
                 ) : (

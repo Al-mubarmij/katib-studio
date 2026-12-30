@@ -125,6 +125,7 @@
 }
 .ed-comment-who {
   display: grid;
+  justify-items: start;
   min-inline-size: 0;
   flex: 1;
 }
@@ -132,7 +133,8 @@
   cursor: default;
 }
 .ed-comment-name {
-  overflow: hidden;
+  max-inline-size: 100%;
+  overflow-x: clip;
   text-overflow: ellipsis;
   white-space: nowrap;
 }

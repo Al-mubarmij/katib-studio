@@ -7,6 +7,7 @@ import {
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
 } from 'react'
+import { quotesApart } from '@katib/ui'
 import { lastFocusedElement } from '@/shared/focusHistory'
 import { fuzzyMatchScore } from '@/shared/fuzzyMatch'
 import { useCompactShell } from '@/shared/useCompactShell'
@@ -286,7 +287,7 @@ function DeskCommandPalette({ open, ctx, onClose }: CommandPaletteProps) {
                     onMouseEnter={() => setHighlighted(rows.indexOf(row))}
                     onClick={() => runRow(row)}
                   >
-                    <span className="w-value cmdk-row-label">{row.label}</span>
+                    <span className="w-value cmdk-row-label">{quotesApart(row.label)}</span>
                     {row.command.shortcut ? (
                       <span className="w-meta cmdk-row-shortcut">
                         {formatShortcut(row.command.shortcut)}

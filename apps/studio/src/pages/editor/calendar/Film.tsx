@@ -9,7 +9,7 @@ import { useState, type ReactNode } from 'react'
 import { clockTempos, toNumerals, unitsOf, type Project, type StudioDocument } from '@katib/core'
 import { postText } from '@katib/core/postText'
 import { tableOf, tableRows } from '@katib/core/tableRows'
-import { autoDir } from '@katib/ui'
+import { Words } from '@katib/ui'
 import { formatFor, type PostFrame } from '@katib/packs'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import { ChevronLeftIcon, ChevronRightIcon } from '@/shared/icons'
@@ -71,10 +71,10 @@ export function Film({ document, project, film, caption, cover, coverId, picture
   return (
     <>
       <div className="feed-film picture-drop" {...drop}>
-        <p className="w-prose feed-film__words" {...autoDir(on)}>{on}</p>
+        <Words as="p" className="w-prose feed-film__words">{on}</Words>
         {open < 0 ? cover : film.tap && row ? pictureAt(row.cells.find(Boolean)!.id) : null}
         {caption || tap ? (
-          <div className="feed-film__foot">{caption ?? <p className="w-meta feed-film__tap" {...autoDir(tap)}>{tap}</p>}</div>
+          <div className="feed-film__foot">{caption ?? <Words as="p" className="w-meta feed-film__tap">{tap}</Words>}</div>
         ) : null}
       </div>
       {row || cover ? (

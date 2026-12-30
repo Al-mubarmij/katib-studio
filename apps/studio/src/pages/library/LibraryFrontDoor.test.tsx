@@ -423,7 +423,7 @@ describe('the list of projects', () => {
     expect(names).toEqual(['طريق الحرير', 'Rome’s roads'])
     // The name is `<bdi>`-isolated, the same protection the project tree gives its rows,
     // so an Arabic title cannot drag the row's English chrome around it.
-    expect(projectRows()[0]?.querySelector('.project-name bdi')?.textContent).toBe('طريق الحرير')
+    expect(projectRows()[0]?.querySelector('.project-name[dir]')?.textContent).toBe('طريق الحرير')
   })
 
   /**

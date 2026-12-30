@@ -8,7 +8,7 @@
 import { lazy, useId, useState } from 'react'
 import type { Refusal } from '@katib/core/adSheet'
 import { languageNameIn } from '@katib/core/folderWords'
-import { Bidi, fieldDir } from '@katib/ui'
+import { fieldDir, Words } from '@katib/ui'
 import { Facts as Joined } from '@/shared/phone/rows'
 import { useSomePages, useWrites } from '@/shared/projectLimit'
 import { DAY_AND_YEAR, when } from '@/shared/when'
@@ -31,9 +31,7 @@ export function AdFacts() {
   return (
     <>
       <section className="ed-insp-card fc-card" aria-label="Ad" key={row.ad.id}>
-        <h3 className="w-card-title ed-insp-card-title">
-          <Bidi>{row.ad.title || 'Untitled'}</Bidi>
-        </h3>
+        <Words as="h3" className="w-card-title ed-insp-card-title">{row.ad.title || 'Untitled'}</Words>
         {row.out.length > 0 ? (
           <Row label="Status">
             <span className="w-value ed-insp-val">
@@ -99,9 +97,7 @@ function AdRows({ row, ads, address = true }: { row: AdRow; ads: Ads; address?: 
     <>
       {name ? (
         <Row label="Name">
-          <span className="w-value ed-insp-val">
-            <Bidi>{name}</Bidi>
-          </span>
+          <Words className="w-value ed-insp-val">{name}</Words>
         </Row>
       ) : null}
       {address ? <HeldRow label="Leads to" value={ad.leadsTo} onKeep={(text) => ads.leadsTo(ad, text)} /> : null}
@@ -167,12 +163,10 @@ function RefusedBefore({ refusals }: { refusals: readonly Refusal[] }) {
       {refusals.map(({ at, why, words, over }) => (
         <div key={at} className="fc-before fc-fact__said">
           {words.map(({ label, words: said }) => (
-            <Bidi key={label} className="w-value fc-says">
-              {said}
-            </Bidi>
+            <Words key={label} className="w-value fc-says">{said}</Words>
           ))}
           <span className="w-meta">{when(at, DAY_AND_YEAR)}</span>
-          {over && why ? <Bidi className="w-meta">{why}</Bidi> : null}
+          {over && why ? <Words className="w-meta">{why}</Words> : null}
         </div>
       ))}
     </section>

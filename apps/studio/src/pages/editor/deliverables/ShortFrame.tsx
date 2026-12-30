@@ -1,5 +1,5 @@
 import { type CSSProperties, type ReactNode } from 'react'
-import { Bidi, autoDir } from '@katib/ui'
+import { Words } from '@katib/ui'
 import { type DeliverablesProfile } from '@katib/packs'
 
 /**
@@ -63,9 +63,7 @@ function MockPlate({
     >
       <div className="dl-sframe__ground" aria-hidden="true" />
       {words.trim() ? (
-        <p className="dl-sframe__cover">
-          <Bidi>{words}</Bidi>
-        </p>
+        <Words as="p" className="dl-sframe__cover">{words}</Words>
       ) : (
         <p className="w-empty dl-sframe__cover is-empty">{emptyLabel}</p>
       )}
@@ -114,19 +112,19 @@ export function ShortFrame({ frame, title, coverLine, caption, duration }: Short
 
       <div className="dl-sframe__body">
         {title.trim() ? (
-          <p className="w-row-title dl-sframe__title" {...autoDir(title)}>
+          <Words as="p" className="w-row-title w-cut dl-sframe__title">
             {title}
-          </p>
+          </Words>
         ) : (
-          <p className="w-row-title dl-sframe__title is-empty">No title yet</p>
+          <p className="w-row-title w-cut dl-sframe__title is-empty">No title yet</p>
         )}
         <MockChrome />
         {caption.trim() ? (
-          <p className="w-meta dl-sframe__caption" {...autoDir(caption)}>
+          <Words as="p" className="w-meta w-cut dl-sframe__caption">
             {caption}
-          </p>
+          </Words>
         ) : (
-          <p className="w-meta dl-sframe__caption is-empty">No description yet</p>
+          <p className="w-meta w-cut dl-sframe__caption is-empty">No description yet</p>
         )}
       </div>
     </div>
@@ -157,11 +155,11 @@ export function TeaserFrame({ frame, picture, caption }: TeaserFrameProps) {
       <div className="dl-sframe__body dl-tframe__body">
         <MockChrome />
         {caption.trim() ? (
-          <p className="w-meta dl-sframe__caption" {...autoDir(caption)}>
+          <Words as="p" className="w-meta w-cut dl-sframe__caption">
             {caption}
-          </p>
+          </Words>
         ) : (
-          <p className="w-meta dl-sframe__caption is-empty">No caption yet</p>
+          <p className="w-meta w-cut dl-sframe__caption is-empty">No caption yet</p>
         )}
       </div>
       <MockPlate

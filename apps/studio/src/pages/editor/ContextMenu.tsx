@@ -10,7 +10,7 @@ import {
   type RefObject,
 } from 'react'
 import type { MaterialItem, MaterialPassageLink } from '@katib/core'
-import { cn } from '@katib/ui'
+import { cn, quotesApart } from '@katib/ui'
 import { AT_POINT, AT_POINTER, floatingMenuStyle, useFloating } from '@/shared/floatingMenu'
 import { Tooltip } from '@/shared/Tooltip'
 import { useArrangement } from '@/shared/useCompactShell'
@@ -643,7 +643,7 @@ function DeskMenu({
               before={item.checked !== undefined ? <MenuCheck checked={item.checked} /> : null}
             >
               <span className="ed-menu-label">
-                {item.label}
+                {quotesApart(item.label)}
                 {item.detail && <span className="w-meta ed-menu-detail">{item.detail}</span>}
               </span>
               {item.shortcut ? (

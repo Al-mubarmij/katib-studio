@@ -1,7 +1,7 @@
 import { Suspense, lazy } from 'react'
 import { directionOfText, inShownNumerals, outgoingOf, type Format, type Project, type Section, type StudioDocument } from '@katib/core'
 import { type PreviewFrame } from '@katib/packs'
-import { Bidi } from '@katib/ui'
+import { autoDir } from '@katib/ui'
 import './adCards.css'
 
 const LinkPreview = lazy(() => import('./sent/LinkPreview').then((m) => ({ default: m.LinkPreview })))
@@ -98,8 +98,9 @@ function Slot({
       className={className ? `ad-card__slot ${className}` : 'ad-card__slot'}
       aria-label={`Open ${label}`}
       onClick={() => onPick(section.id)}
+      {...autoDir(lineOf(section))}
     >
-      <Bidi>{lineOf(section)}</Bidi>
+      {lineOf(section)}
     </button>
   )
 }
@@ -136,12 +137,9 @@ function PathLine({
             className="ad-card__slot"
             aria-label={`Open ${section.title || 'Untitled section'}`}
             onClick={() => onPick(section.id)}
+            {...autoDir(lineOf(section))}
           >
-            <Bidi>
-              {frame.pathSpaces === 'underscore'
-                ? lineOf(section).replace(/ /g, '_')
-                : lineOf(section)}
-            </Bidi>
+            {frame.pathSpaces === 'underscore' ? lineOf(section).replace(/ /g, '_') : lineOf(section)}
           </button>
         </span>
       ))}
@@ -233,7 +231,7 @@ function FeedCard({
       </div>
       {primary ? (
         <p className="w-prose ad-card__primary" dir={lineDirection([primary])}>
-          <Slot section={primary} onPick={onPick} className="ad-card__slot--clamped" />
+          <Slot section={primary} onPick={onPick} className="w-cut ad-card__slot--clamped" />
         </p>
       ) : (
         <p className="w-empty ad-card__primary">No primary text yet</p>

@@ -26,7 +26,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
 } from 'react'
 import { createPortal } from 'react-dom'
-import { cn } from '@katib/ui'
+import { cn, quotesApart } from '@katib/ui'
 import { useFocusTrap } from '@/shared/useFocusTrap'
 import { useHistoryLayer } from './historyStack'
 import './phone.css'
@@ -136,11 +136,11 @@ function OpenAlert({ title, message, buttons, onBack }: AlertProps) {
       >
         <div className="phone-alert__text">
           <h2 id={titleId} className="phone-alert__title">
-            {title}
+            {quotesApart(title)}
           </h2>
           {message ? (
             <p id={messageId} className="phone-alert__message">
-              {message}
+              {quotesApart(message)}
             </p>
           ) : null}
         </div>
@@ -156,7 +156,7 @@ function OpenAlert({ title, message, buttons, onBack }: AlertProps) {
               )}
               onClick={button.onPress}
             >
-              <span className="phone-alert__label">{button.label}</span>
+              <span className="phone-alert__label">{quotesApart(button.label)}</span>
             </button>
           ))}
         </div>

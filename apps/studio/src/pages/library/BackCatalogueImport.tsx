@@ -1,3 +1,4 @@
+import { apart } from '@/shared/words'
 import { useRef, useState } from 'react'
 import { type Format, type Project } from '@katib/core'
 import { Bidi } from '@katib/ui'
@@ -122,7 +123,7 @@ export function BackCatalogueImport({ projects, formats, defaultProjectId, onImp
                   not told cannot go and get them back (ADR 0174).
                 */}
                 {result.left && result.left.length > 0 && (
-                  <p className="w-note library-import__left">Not brought across: {result.left.join('; ')}.</p>
+                  <p className="w-note library-import__left">Not brought across: {apart(result.left, '; ')}.</p>
                 )}
               </li>
             ))}

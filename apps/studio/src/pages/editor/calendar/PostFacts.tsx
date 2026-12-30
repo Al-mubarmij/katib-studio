@@ -9,7 +9,7 @@
 import { Suspense, lazy, useId } from 'react'
 import type { WeekStart } from '@katib/core/posts'
 import { isFilmed, placeOf, POST_STAGES } from '@katib/packs/posts'
-import { autoDir, fieldDir } from '@katib/ui'
+import { fieldDir, Words } from '@katib/ui'
 import { useWrites } from '@/shared/projectLimit'
 import type { TypePage, TypeRowProps } from '../typeParts'
 import { Row, StageSelect } from '../typeViews/facts'
@@ -173,9 +173,9 @@ export function PostFacts({ push }: { push?: (page: TypePage) => void }) {
           The words
         </h3>
         {words ? (
-          <p className="w-body-sm cal-words" {...autoDir(words)}>
+          <Words as="p" className="w-body-sm w-cut cal-words">
             {words}
-          </p>
+          </Words>
         ) : null}
         <button type="button" className="ed-control ed-control--accent" onClick={() => month.open(post.id)}>
           Open

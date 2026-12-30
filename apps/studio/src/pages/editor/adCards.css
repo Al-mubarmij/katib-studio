@@ -180,10 +180,7 @@
    number is this frame's: Meta publishes none. The browser clips it, the
    same way the packaging frame's title is clipped; nothing here counts characters. */
 .ad-card__slot--clamped {
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+  --lines: 3;
 }
 
 /* The image slot. There is no image, so the plate is plainly a plate. */

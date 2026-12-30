@@ -12,7 +12,7 @@
  */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { formatSeconds } from '@katib/core'
-import { autoDir, cn } from '@katib/ui'
+import { cn, Words } from '@katib/ui'
 import { FullScreen } from '@/pages/phone/FullScreen'
 import { BarIconButton } from '@/shared/phone/TopBar'
 import { CloseSmallIcon } from '@/shared/icons'
@@ -154,13 +154,13 @@ export function LineByLine({ label, name, lines, from, onLeave }: LineByLineProp
   const next = lines[at + 1]
   return (
     <OneByOne label={label} at={at} first={first} last={last} onGo={setAt} onLeave={leave} clock={clock} aside={at < 0 ? null : `${at + 1} of ${lines.length}`}>
-      <p className="line-by-line__now" {...autoDir(line)}>
+      <Words as="p" className="line-by-line__now">
         {line}
-      </p>
+      </Words>
       {next === undefined ? null : (
-        <p className="line-by-line__next" {...autoDir(next)}>
+        <Words as="p" className="line-by-line__next">
           {next}
-        </p>
+        </Words>
       )}
     </OneByOne>
   )

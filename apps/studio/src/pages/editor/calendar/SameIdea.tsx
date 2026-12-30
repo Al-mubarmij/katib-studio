@@ -5,7 +5,7 @@
  *
  * Precedent: `reference/patterns/one-idea-on-several-platforms.md`.
  */
-import { Bidi } from '@katib/ui'
+import { Bidi, Words } from '@katib/ui'
 import { CloseIcon } from '@/shared/icons'
 import { ListRow, PlainList } from '@/shared/phone/rows'
 import { Tooltip } from '@/shared/Tooltip'
@@ -43,7 +43,7 @@ function DeskIdea({ idea }: { idea: Idea }) {
             <span key={id}>
               {' · '}
               <button type="button" className="w-meta idea-page" onClick={() => idea.toPage(id, sectionId)}>
-                <Bidi>{title}</Bidi>
+                <Words>{title}</Words>
               </button>
             </span>
           ))}

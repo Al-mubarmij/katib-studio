@@ -101,7 +101,8 @@ button.ed-timeline-card:focus-visible {
 .ed-timeline-card-line,
 .ed-timeline-card-meta {
   max-inline-size: 100%;
-  overflow: hidden;
+  overflow-x: clip;
+  min-inline-size: 0;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -240,7 +241,8 @@ button.ed-timeline-card:focus-visible {
 .ed-tension-title {
   margin: 0;
   max-inline-size: 100%;
-  overflow: hidden;
+  overflow-x: clip;
+  min-inline-size: 0;
   white-space: nowrap;
   text-overflow: ellipsis;
   font-family: var(--w-font-reading);

@@ -8,7 +8,7 @@
  * Precedent: `reference/patterns/an-ad-sheet-out-and-back.md`.
  */
 import { lazy, Suspense } from 'react'
-import { Bidi } from '@katib/ui'
+import { Bidi, sideOf, Words } from '@katib/ui'
 import { Facts as Joined } from '@/shared/phone/rows'
 import type { TopBarBack } from '@/shared/phone/TopBar'
 import { useWrites } from '@/shared/projectLimit'
@@ -61,8 +61,10 @@ function DeskAds() {
           {ads.rows.map((row) => (
             <li key={row.ad.id}>
               <button type="button" className="fc-fact" aria-pressed={row.ad.id === open} onClick={() => pickAd(row.ad.id)}>
-                <span className="fc-fact__said">
-                  <Bidi className="fc-fact__name">{row.ad.title || 'Untitled'}</Bidi>
+                <span className="fc-fact__said" dir={sideOf(textsByKind(row.ad).flatMap(({ words }) => words))}>
+                  <span className="fc-fact__name">
+                    <Bidi>{row.ad.title || 'Untitled'}</Bidi>
+                  </span>
                   <span className="w-meta">
                     <Joined facts={factsOfAd(row)} />
                   </span>
@@ -73,10 +75,10 @@ function DeskAds() {
                   ))}
                 </span>
                 <span className="fc-fact__where w-meta">
-                  {row.refused ? <Bidi className="w-value">{refusedAs(row.refused.why)}</Bidi> : null}
+                  {row.refused ? <Words className="w-value">{refusedAs(row.refused.why)}</Words> : null}
                   {row.figures.map(({ label, said }) => (
                     <span key={label}>
-                      <Bidi>{label}</Bidi> <Bidi className="w-value">{said}</Bidi>
+                      <Bidi>{label}</Bidi> <Words className="w-value">{said}</Words>
                     </span>
                   ))}
                 </span>

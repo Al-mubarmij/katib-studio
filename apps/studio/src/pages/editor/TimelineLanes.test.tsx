@@ -130,7 +130,7 @@ describe('format-driven Timeline lanes', () => {
     expect(container.textContent).toContain('2 sec')
     expect(container.textContent).toContain('6 sec')
     expect(container.textContent).toContain('4 sec')
-    expect([...container.querySelectorAll('bdi.isolate-auto')].map((node) => node.textContent))
+    expect([...container.querySelectorAll('[dir]')].map((node) => node.textContent))
       .toEqual(expect.arrayContaining(['look', 'دعها تتنفس']))
     act(() => buttons[2]?.click())
     expect(onJump).toHaveBeenCalledWith('second')
@@ -230,7 +230,7 @@ describe('format-driven Timeline lanes', () => {
 
     expect(host.textContent).toContain('مقدمة 2026')
     expect(host.textContent).toContain('هذا نص عربي مع English 42.')
-    expect(host.querySelectorAll('bdi.isolate-auto')).not.toHaveLength(0)
+    expect(host.querySelectorAll('[dir]')).not.toHaveLength(0)
   })
 
   it('distinguishes an open promise from a marked payoff whose section is gone', () => {

@@ -139,7 +139,7 @@ for (const language of LANGUAGES) {
       await kind(page, NAME).getByRole('checkbox', { name: new RegExp(`^${NAME}`) }).click()
       await rules(page).getByRole('textbox', { name: /^Words to check/ }).fill(w.word)
       await review(page)
-      await expect(lines(page).first().locator('.ed-findings-msg')).toHaveText(`"${w.said[0]}" is here.`)
+      await expect(lines(page).first().locator('.ed-findings-msg')).toHaveText(language === 'ar' ? `«\u2068${w.said[0]}\u2069» is here.` : `“${w.said[0]}” is here.`)
       await undo(page)
       await expect(rules(page)).toHaveCount(0)
       await shelf(page).getByRole('button', { name: 'Run again' }).click()

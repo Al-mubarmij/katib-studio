@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { openingLikeness } from '@katib/core'
-import { Bidi } from '@katib/ui'
+import { Words } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import './tension.css'
 
@@ -75,9 +75,7 @@ export function TensionStrip() {
               <span className="w-meta ed-tension-value">
                 {value}%{entry.isOpening ? ' · the opening' : ''}
               </span>
-              <h4 className="w-row-title ed-tension-title">
-                <Bidi>{title}</Bidi>
-              </h4>
+              <Words as="h4" className="w-row-title ed-tension-title">{title}</Words>
             </section>
           )
         })}

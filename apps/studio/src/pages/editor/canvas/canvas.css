@@ -89,9 +89,12 @@
    the direction of the title (`headingLine.ts` sets `dir` on the line and the heading from
    the title's first letter). Nothing is reserved for the tools beyond their own width, and
    nothing stands over the title: the 160px gutter that used to be kept at the line's
-   inline end sat at the RIGHT under an Arabic title, which is where that title begins. */
+   inline end sat at the RIGHT under an Arabic title, which is where that title begins.
+   The title is never narrower than its longest word, and has 12rem before anything stands
+   beside it: with less, the role's word and the tools take lines of their own. */
 .pc-heading-line {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   gap: var(--w-space-3);
   margin-block-end: calc(var(--w-reading-size) * 3 / 11);
@@ -100,9 +103,13 @@
    Nothing is drawn before the heading (ADR 0242 §3): Word, Google Docs, Final Draft,
    Highland, Scrivener and Ulysses mark a heading by its size, weight or case, never by a
    dash or a rule, so the 20px rule that led every heading is gone. Below it, Docs' 6pt. */
+.pc-heading,
+.pc-heading-text {
+  flex: 1 1 12rem;
+  min-inline-size: min-content;
+  max-inline-size: 100%;
+}
 .pc-heading {
-  flex: 1;
-  min-inline-size: 0;
   display: flex;
   align-items: baseline;
   flex-wrap: wrap;
@@ -119,6 +126,10 @@
   flex: initial;
   min-inline-size: var(--w-space-6);
   align-self: baseline;
+}
+/* Here the title's row is as wide as its words, so the words ask for no more. */
+.pc-heading:has(+ .pc-heading-note) > .pc-heading-text {
+  flex: initial;
 }
 .pc-heading + .pc-heading-note {
   background: none;
@@ -156,13 +167,6 @@
 }
 .pc-marker:hover {
   color: var(--w-accent-nile-hover);
-}
-/* The role word in Arabic (ADR 0243 §2) is set as it is written: no tracking, which
-   breaks the joins, and no capitals, which Arabic has none of (ADR 0243 §3). It applies
-   when the marker says its word's language. */
-.pc-marker:lang(ar) {
-  letter-spacing: normal;
-  text-transform: none;
 }
 .pc-marker:focus-visible,
 .pc-held-beat:focus-visible {
@@ -266,8 +270,6 @@
    line height is WCAG 1.4.8's 1.5, the token's own value. An empty title is an empty
    line, as it is in Word and Docs; nothing is written over it. */
 .pc-heading-text {
-  flex: 1;
-  min-inline-size: 0;
   font-family: var(--w-font-display);
   font-size: var(--pc-heading-size);
   line-height: var(--w-leading-subtitle);
@@ -772,7 +774,7 @@
 .at-menu__label {
   flex: 1;
   min-inline-size: 0;
-  overflow: hidden;
+  overflow-x: clip;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -944,8 +946,10 @@
 .ed-root--compact .pc-heading-line > .ed-section-line {
   order: -1;
 }
+/* In a column the 12rem would be its height. */
 .ed-root--compact .pc-heading {
   display: block;
+  flex: none;
   margin: 0;
 }
 .ed-root--compact .pc-heading > .pc-marker {

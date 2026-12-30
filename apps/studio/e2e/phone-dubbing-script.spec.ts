@@ -10,7 +10,7 @@
  *  · the files are in More; a viewer takes them.
  */
 import { mkdirSync, readFileSync } from 'node:fs'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import { DUBBED, csvRows, saidIn, sharedDubbedParts, writeDubbedProject, type DubbingLanguage } from './dubbingSeed'
 import { writing } from './phoneDocument'
 import { PHONE_SIZES, bar, chooseAnswer, expectDocked, expectNoSidewaysScroll, expectRows, openInstrument, openProjectByTouch, runMore, toProjectScreen } from './phoneHelpers'
@@ -31,6 +31,13 @@ const listed = (page: Page) => screen(page).locator('.phone-instrument__group .p
 const back = (page: Page, to: string) => bar(page).getByRole('button', { name: `Back to ${to}` }).tap()
 const row = (page: Page, name: string) => screen(page).locator('.phone-item').filter({ has: page.locator('.phone-item__line1', { hasText: name }) })
 const text = (page: Page) => screen(page).locator('.phone-tr__source')
+/** Where the words themselves are: their box is as wide as the row lets it be. */
+const inkOf = (line: Locator) =>
+  line.evaluate((element) => {
+    const words = document.createRange()
+    words.selectNodeContents(element)
+    return words.getBoundingClientRect()
+  })
 
 async function dubbing(page: Page): Promise<void> {
   await openInstrument(page, 'Deliverables')
@@ -85,7 +92,7 @@ for (const size of PHONE_SIZES) {
         await expect(row(page, says.heads[1])).toContainText('~')
         // A label stands at the screen's own side, and its value across from it.
         for (const head of [says.heads[1], says.heads[2], says.heads[3]]) {
-          const [label, value] = [(await row(page, head).locator('.phone-item__line1 bdi').boundingBox())!, (await row(page, head).locator('.phone-item__value').boundingBox())!]
+          const [label, value] = [await inkOf(row(page, head).locator('.phone-item__line1')), (await row(page, head).locator('.phone-item__value').boundingBox())!]
           expect(label.x, head).toBeLessThan(40)
           expect(size.width - value.x - value.width, head).toBeLessThan(40)
         }
@@ -140,7 +147,8 @@ test.describe('the dubbing script on a phone, its language, its section and its 
     await heading(page, 'Dubbing script')
     expect(readFileSync(await saved(page, 'Download DAPT', info.outputPath('french.ttml')), 'utf8')).toContain('Personne n’a prévenu la ville.')
     const [heads, ...rows] = csvRows(readFileSync(await saved(page, 'Download CSV', info.outputPath('all.csv')), 'utf8'))
-    expect(heads).toContain('English')
+    // An Arabic file names its languages in Arabic (ADR 0243 point 7).
+    expect(heads).toContain('الإنجليزية')
     expect(rows.map((cells) => cells[6])).toEqual(saidIn('ar').map((event) => event.words))
     expect(readFileSync(await saved(page, 'Download Word', info.outputPath('all.docx'))).length).toBeGreaterThan(1000)
     await listed(page).first().locator('.phone-item__main').tap()

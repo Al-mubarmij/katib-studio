@@ -15,7 +15,7 @@
  */
 import { Suspense, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react'
 import { type MarkedPassage, type MaterialItem } from '@katib/core'
-import { Bidi } from '@katib/ui'
+import { Words } from '@katib/ui'
 import { answerKey, keyAnswered } from '@/shared/answeredKeys'
 import { KeywordField } from '../KeywordField'
 import { InsertPassageButton } from './InsertPassageButton'
@@ -44,9 +44,7 @@ export function LinkingBanner({
   return target ? (
     <div className="mr-target" role="status">
       <p className="w-label mr-target__label">Linking from the {documentWord}</p>
-      <p className="mr-target__quote">
-        <Bidi className="w-prose">“{target.quote}”</Bidi>
-      </p>
+      <Words as="p" className="w-prose mr-target__quote">“{target.quote}”</Words>
       <p className="w-note mr-target__how">Select the words in this source that those words rest on, then link them.</p>
       <div className="mr-target__actions">
         <button

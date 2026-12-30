@@ -2,6 +2,7 @@
  * A HELD BEAT WRITTEN IN, new or changed: how long it is held, and what is played in it. Opened by a
  * press on the Inspector's Held beats card (`InspectorTab.tsx`), and fetched with that press (ADR 0129).
  */
+import { NumberField } from '@/shared/NumberField'
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import type { HeldBeat } from '@katib/core'
 import { fieldDir } from '@katib/ui'
@@ -13,7 +14,7 @@ interface HeldBeatFormProps {
   onCancel: () => void
 }
 
-export default function HeldBeatForm({ initial, onSubmit, onCancel }: HeldBeatFormProps) {
+export function HeldBeatForm({ initial, onSubmit, onCancel }: HeldBeatFormProps) {
   const edits = useWrites()
   const [duration, setDuration] = useState(String(initial?.durationSeconds ?? 1))
   const [intention, setIntention] = useState(initial?.intention ?? '')
@@ -41,18 +42,7 @@ export default function HeldBeatForm({ initial, onSubmit, onCancel }: HeldBeatFo
     }}>
       <label className="ed-held-field">
         <span className="w-label">Duration in seconds</span>
-        <input
-          className="ed-input"
-          ref={durationRef}
-          type="number"
-          min="0.01"
-          step="0.01"
-          inputMode="decimal"
-          dir="ltr"
-          value={duration}
-          {...edits.type((event) => setDuration(event.target.value))} aria-describedby={edits.described(!valid ? durationErrorId : undefined)}
-          aria-invalid={!valid}
-        />
+        <NumberField className="ed-input" ref={durationRef} min={0.01} step={0.01} dir="ltr" value={duration} onChange={(_, typed) => setDuration(typed)} aria-describedby={!valid ? durationErrorId : undefined} aria-invalid={!valid} />
       </label>
       <label className="ed-held-field">
         <span className="w-label">Playable intention (optional)</span>

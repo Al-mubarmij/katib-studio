@@ -6,6 +6,7 @@
  *
  * Fetched with the first table (ADR 0129).
  */
+import { apart } from '@/shared/words'
 import { useMemo, useSyncExternalStore } from 'react'
 import { chromeCount, type MaterialItem } from '@katib/core'
 import { cellText, columnValues, rowOf, rowsShown, tablesIn, WHOLE_TABLE, type TableView } from '@katib/core/sourceTable'
@@ -86,7 +87,7 @@ const letterOf = (column: number): string => (column >= 26 ? letterOf(Math.floor
 /** How a column's kept values are said on its button: "1, 2", and how many past three. */
 export function keptWords(values: readonly string[]): string {
   const said = values.map((text) => text || EMPTY)
-  return said.length > 3 ? `${said.slice(0, 2).join(', ')} +${said.length - 2}` : said.join(', ')
+  return said.length > 3 ? `${apart(said.slice(0, 2))} +${said.length - 2}` : apart(said)
 }
 
 /** What an empty cell is called in a list of values (Google Sheets' and Excel's own word). */

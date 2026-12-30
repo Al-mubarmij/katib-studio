@@ -17,22 +17,12 @@
   margin-inline-start: auto;
 }
 .wt-words {
-  display: -webkit-box;
-  overflow: hidden;
+  --lines: 8;
   margin-block: 0 var(--w-space-3);
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 8;
-  line-clamp: 8;
-  text-align: start;
   white-space: pre-wrap;
-  overflow-wrap: anywhere;
 }
 .wt-phone-words .phone-item__line1 {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 4;
-  line-clamp: 4;
+  --lines: 4;
   white-space: pre-line;
 }
 @media (pointer: coarse) {

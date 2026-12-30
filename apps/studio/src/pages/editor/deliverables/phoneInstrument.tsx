@@ -11,11 +11,13 @@
  * laid out by the phone design's Part 7 (`reference/phone-design-2026-09-26/phone-design.md`).
  */
 import { useState, type ReactNode } from 'react'
-import { autoDir, cn } from '@katib/ui'
+import { cn } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { infoNotice } from '@/features/session/notice'
 import type { MenuBarAction, MenuBarItem } from '@/pages/editor/MenuBar'
 import { MoreButton } from '@/pages/phone/MoreButton'
+import { factsLine } from '@/shared/FactsDot'
+import { ownDirection } from '@/shared/phone/rows'
 import { useHelpLink } from '@/shared/helpLink'
 import { useHistoryLayer } from '@/shared/phone/historyStack'
 import { CLOSE_LABEL } from '@/shared/phone/phoneWords'
@@ -91,16 +93,12 @@ export function EmptyLine({ children }: { children: ReactNode }) {
   return <p className="w-empty phone-instrument__empty">{children}</p>
 }
 
-/** A group's heading over plain rows (the caption list's count), at the gutter. */
-export function PlainHeading({ children }: { children: ReactNode }) {
-  return <h2 className="phone-group__heading phone-group__heading--plain">{children}</h2>
-}
-
-/** A writer's title as a heading over plain rows or pairs: as typed, in its own direction. */
-export function TypedHeading({ children }: { children: string }) {
+/** A group's heading over plain rows (the caption list's count), at the gutter; `text` is its words where
+ *  they are drawn from more than a string, and it stands on their side. */
+export function PlainHeading({ children, text }: { children: ReactNode; text?: string }) {
   return (
-    <h2 className="phone-group__heading phone-group__heading--typed phone-group__heading--plain" {...autoDir(children)}>
-      {children}
+    <h2 className="phone-group__heading phone-group__heading--plain" {...ownDirection(text ?? children)}>
+      {factsLine(children)}
     </h2>
   )
 }

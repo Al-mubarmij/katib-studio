@@ -114,7 +114,7 @@ describe('what a project card says about itself', () => {
         project: createProject({ id: 'ar', title: 'مشروع الفيديو', now: NOW }),
       },
     })
-    const name = host.querySelector('.project-name bdi')
+    const name = host.querySelector('.project-name[dir]')
     expect(name?.textContent).toBe('مشروع الفيديو')
   })
 

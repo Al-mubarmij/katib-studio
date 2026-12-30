@@ -242,6 +242,7 @@ import {
 // The functions that do no I/O stay directly imported here, unchanged, exactly as
 // `storageDoor.test.ts` (the door's guard) expects.
 import { cutsOffThePage } from '@/shared/cutsOffThePage'
+import { apart } from '@/shared/words'
 import { cutsByRow, makeCut, type Cut } from '@/shared/persistence/cutsStore'
 import { lostTakesMessage } from '@/shared/persistence/takesStore'
 import type { BackupDirectoryHandle, BackupFolderStatus } from '@/shared/persistence/backupFolderStore'
@@ -3595,7 +3596,7 @@ export function StudioProvider({
         const holders = given?.handOvers?.length ? (await import('@katib/core/handOver')).namesOfHolders(given, document.id) : []
         const moved: Notice = {
           kind: 'info',
-          text: `Moved "${isolateNoticeText(document.title)}" to Trash${holders.length > 0 ? `. Given to ${holders.map(isolateNoticeText).join(', ')}` : ''}`,
+          text: `Moved "${isolateNoticeText(document.title)}" to Trash${holders.length > 0 ? `. Given to ${apart(holders)}` : ''}`,
           action: { label: 'Undo', run: () => void undo() },
         }
         setNotice(said ? said(undo) : moved)

@@ -189,6 +189,7 @@ function Started({ count, pile, first, phone, onGo, onLists, onAdd }: StartedPro
       bar={
         <TopBar
           className="count-bar"
+          titleWraps={asking.at !== null}
           title={count.doc.title}
           titleField={phone?.titleField}
           back={back}

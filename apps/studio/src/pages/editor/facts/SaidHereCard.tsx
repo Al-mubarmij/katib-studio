@@ -11,7 +11,7 @@ import { useEffect, useState } from 'react'
 import type { Section, StudioDocument } from '@katib/core'
 import { factsOnPage, type FactPlace } from '@katib/core/factPlaces'
 import { factsOf, nameOfFact, unlinkFact, wordingOf } from '@katib/core/projectFacts'
-import { Bidi } from '@katib/ui'
+import { Bidi, sideOf, Words } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { beforeItWent } from '@/shared/outWords'
 import { ListGroup, ListRow } from '@/shared/phone/rows'
@@ -73,7 +73,7 @@ export function SaidHereCard({ document: page, section, push }: TypeRowProps & {
               old || says || fact.condition ? (
                 <>
                   {old ? <span className="fc-old fc-phone-old">{old}</span> : null}
-                  {says ? <Bidi className="fc-says">{says}</Bidi> : null}
+                  {says ? <Words className="fc-says">{says}</Words> : null}
                   <OnlyIf condition={fact.condition} />
                 </>
               ) : undefined
@@ -91,10 +91,12 @@ export function SaidHereCard({ document: page, section, push }: TypeRowProps & {
       <ul className="fc-here">
         {rows.map(({ fact, name, link, says, old }) => (
           <li key={fact.id} className="ed-insp-row">
-            <button type="button" className="fc-here__go" onClick={() => showFact?.(fact.id)}>
-              <Bidi className="w-value">{name}</Bidi>
+            <button type="button" className="fc-here__go" dir={sideOf([name])} onClick={() => showFact?.(fact.id)}>
+              <span className="w-value">
+                <Bidi>{name}</Bidi>
+              </span>
               {old ? <span className="w-meta fc-old">{old}</span> : null}
-              {says ? <Bidi className="w-meta fc-says">{says}</Bidi> : null}
+              {says ? <Words className="w-meta fc-says">{says}</Words> : null}
               <OnlyIf condition={fact.condition} />
             </button>
             {link ? (

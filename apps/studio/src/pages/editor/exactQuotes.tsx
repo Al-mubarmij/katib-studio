@@ -13,7 +13,7 @@
  */
 import { Fragment, useState, type ComponentProps } from 'react'
 import { QUOTE_CHANGED, changedOnCard, compareQuote, findChangedQuotes, findingsOutsideQuotes, markQuoteEdited, readQuote, restoreQuote, setExactQuote, type CheckFinding, type Format, type MaterialPassageLink, type QuoteReading, type ScreenNote, type Section, type StudioDocument } from '@katib/core'
-import { Bidi, autoDir } from '@katib/ui'
+import { autoDir, quotesApart, Words } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { useWrites } from '@/shared/projectLimit'
 import { FailedLine } from '@/shared/NoticeToast'
@@ -92,15 +92,13 @@ export function QuoteRow({ finding, kind, onGo, onChange }: { finding: CheckFind
     <li className="ed-findings-item">
       <button type="button" className="ed-findings-row ed-findings-row--forms" onClick={onGo}>
         <span className="w-stamp w-stamp--accent ed-findings-kind">{kind}</span>
-        <span className="w-value ed-findings-msg">{finding.message}</span>
-        <Bidi className="w-meta ed-findings-where">{finding.sectionTitle || 'Untitled section'}</Bidi>
+        <span className="w-value ed-findings-msg">{quotesApart(finding.message)}</span>
+        <Words className="w-meta ed-findings-where">{finding.sectionTitle || 'Untitled section'}</Words>
       </button>
       <span className="ed-findings-fix-slot" />
       <span className="ed-findings-actions" />
       <div className="ed-forms">
-        <Bidi className="w-value" text={words}>
-          <QuoteCompare source={source} words={words} />
-        </Bidi>
+        <Words className="w-value" text={words}><QuoteCompare source={source} words={words} /></Words>
         <span className="ed-forms__choice">
           {quoteActs(finding.quote).map(({ label, act }) => (
             <button key={label} type="button" className="ed-control" {...edits.press(() => setWhy(onChange(act)))}>

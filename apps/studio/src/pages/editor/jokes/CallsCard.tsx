@@ -6,7 +6,7 @@
  */
 import { callsOf, setCall } from '@katib/core/lineUp'
 import type { Section } from '@katib/core'
-import { Bidi } from '@katib/ui'
+import { Words } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { CloseSmallIcon } from '@/shared/icons'
 import { ListGroup, ListRow, PlainList } from '@/shared/phone/rows'
@@ -64,7 +64,7 @@ export function Calls({ joke, jokes, onCall, push }: CallsProps) {
         <ul className="lt-list lt-calls">
           {calls.map((one) => (
             <li key={one.id} className="lt-take">
-              <Bidi className="lt-called">{jokeName(one)}</Bidi>
+              <Words className="lt-called">{jokeName(one)}</Words>
               <Remove name={jokeName(one)} onPress={() => onCall(one.id, false)} />
             </li>
           ))}
@@ -76,7 +76,7 @@ export function Calls({ joke, jokes, onCall, push }: CallsProps) {
           <ul className="lt-list">
             {callers.map((one) => (
               <li key={one.id} className="lt-take">
-                <Bidi className="lt-called">{jokeName(one)}</Bidi>
+                <Words className="lt-called">{jokeName(one)}</Words>
               </li>
             ))}
           </ul>

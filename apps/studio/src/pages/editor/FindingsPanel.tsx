@@ -12,7 +12,7 @@ import {
   type WordsPlace,
   type LexiconEntry,
 } from '@katib/core'
-import { Bidi, cn } from '@katib/ui'
+import { cn, Words, autoDir, Bidi, quotesApart } from '@katib/ui'
 import { ADD_TO_TERMS_LABEL, findingFixLabel } from '@/shared/commandFacts'
 import {
   CHECK_LABELS,
@@ -40,6 +40,7 @@ import { roleLabel } from './InspectorTab'
 import { NameForms, SpellingVariations } from './NameForms'
 import { useExactQuotes } from './useExactQuotes'
 import { SPELLING_VARIATIONS, hasForm } from './spellingForms'
+import { outsideQuotes } from '@/shared/FactsDot'
 import { FailedLine } from '@/shared/NoticeToast'
 import { useWrites } from '@/shared/projectLimit'
 
@@ -143,8 +144,9 @@ function FixButton({
       className="ed-control ed-findings-fix"
       aria-label={accessibleName}
       {...edits.press(() => onFix(finding))}
+      {...autoDir(text)}
     >
-      <Bidi>{text}</Bidi>
+      {text}
     </button>
   )
 }
@@ -412,7 +414,7 @@ function StructuralSearch({ data, onJump }: { data: StructuralSearchData; onJump
                   <span className="w-stamp w-stamp--accent ed-findings-kind">
                     {section.role ? roleLabel(section.role, data.format) : 'Section'}
                   </span>
-                  <Bidi className="w-value ed-findings-msg">{section.title || 'Untitled section'}</Bidi>
+                  <Words className="w-value ed-findings-msg">{section.title || 'Untitled section'}</Words>
                 </button>
               </li>
             ))}
@@ -548,8 +550,8 @@ export function FindingsPanel({ findings, documentWord, promises = [], sourceLin
               <li key={`source-link-${link.id}`}>
                 <button type="button" className="ed-findings-row" onClick={() => onJumpSourceLink?.(link)}>
                   <span className="w-stamp w-stamp--accent ed-findings-kind">{categoryLabel(SOURCE_LINKS)}</span>
-                  <Bidi className="w-value ed-findings-msg">{detached} endpoint detached</Bidi>
-                  <Bidi className="w-meta ed-findings-snippet">“{link.material.quote}” ↔ “{link.manuscript.quote}”</Bidi>
+                  <Words className="w-value ed-findings-msg">{detached} endpoint detached</Words>
+                  <Words className="w-meta ed-findings-snippet" text={link.material.quote}>“<Bidi>{link.material.quote}</Bidi>” ↔ “<Bidi>{link.manuscript.quote}</Bidi>”</Words>
                   <span className="w-meta ed-findings-where">Link recorded; source not checked</span>
                 </button>
               </li>
@@ -559,8 +561,8 @@ export function FindingsPanel({ findings, documentWord, promises = [], sourceLin
             <li key={`screen-note-${note.id}`}>
               <button type="button" className="ed-findings-row" onClick={() => onJumpScreenNote?.(note)}>
                 <span className="w-stamp w-stamp--accent ed-findings-kind">{categoryLabel(SCREEN_NOTES)}</span>
-                <Bidi className="w-value ed-findings-msg">{screenNoteKindLabel(note.kind)} detached</Bidi>
-                <Bidi className="w-meta ed-findings-snippet">“{note.anchor.quote}”</Bidi>
+                <Words className="w-value ed-findings-msg">{screenNoteKindLabel(note.kind)} detached</Words>
+                <Words className="w-meta ed-findings-snippet">“{note.anchor.quote}”</Words>
                 <span className="w-meta ed-findings-where">These words are no longer in the {documentWord}</span>
               </button>
             </li>
@@ -569,8 +571,8 @@ export function FindingsPanel({ findings, documentWord, promises = [], sourceLin
             <li key={`shot-row-${row.id}`}>
               <button type="button" className="ed-findings-row" onClick={() => onJumpShotRow?.(row)}>
                 <span className="w-stamp w-stamp--accent ed-findings-kind">{categoryLabel(SHOT_ROWS)}</span>
-                <Bidi className="w-value ed-findings-msg">Shot-list row detached</Bidi>
-                <Bidi className="w-meta ed-findings-snippet">“{row.passage}”</Bidi>
+                <Words className="w-value ed-findings-msg">Shot-list row detached</Words>
+                <Words className="w-meta ed-findings-snippet">“{row.passage}”</Words>
                 <span className="w-meta ed-findings-where">These words are no longer in the {documentWord}</span>
               </button>
             </li>
@@ -583,15 +585,9 @@ export function FindingsPanel({ findings, documentWord, promises = [], sourceLin
                 onClick={() => onJump(promise.sectionId)}
               >
                 <span className="w-stamp w-stamp--accent ed-findings-kind">Promises</span>
-                <Bidi className="w-value ed-findings-msg">
-                  Open promise — nothing is marked as its payoff yet.
-                </Bidi>
-                <Bidi className="w-meta ed-findings-snippet">
-                  {promise.text ? `“${promise.text}”` : ''}
-                </Bidi>
-                <Bidi className="w-meta ed-findings-where">
-                  {promise.sectionTitle || 'Untitled section'}
-                </Bidi>
+                <Words className="w-value ed-findings-msg">Open promise — nothing is marked as its payoff yet.</Words>
+                <Words className="w-meta ed-findings-snippet">{promise.text ? `“${promise.text}”` : ''}</Words>
+                <Words className="w-meta ed-findings-where">{promise.sectionTitle || 'Untitled section'}</Words>
               </button>
             </li>
           ))}
@@ -636,15 +632,13 @@ export function FindingsPanel({ findings, documentWord, promises = [], sourceLin
                 <span className="w-stamp w-stamp--accent ed-findings-kind">
                   {checkLabel(f)}
                 </span>
-                <Bidi className="w-value ed-findings-msg">{f.message}</Bidi>
+                <Words className="w-value ed-findings-msg" text={outsideQuotes(f.message)}>{quotesApart(f.message)}</Words>
                 {f.snippet ? (
-                  <Bidi className="w-meta ed-findings-snippet">“{f.snippet}”</Bidi>
+                  <Words className="w-meta ed-findings-snippet">“{f.snippet}”</Words>
                 ) : (
                   <span className="w-meta ed-findings-snippet" />
                 )}
-                <Bidi className="w-meta ed-findings-where">
-                  {f.sectionTitle || 'Untitled section'}
-                </Bidi>
+                <Words className="w-meta ed-findings-where">{f.sectionTitle || 'Untitled section'}</Words>
               </button>
               {/* THE ONE CORRECTION, WHERE THERE IS ONE (ADR 0176). A cell of its own on
                   EVERY check row, empty where the finding knows no fix — so the control
@@ -678,9 +672,9 @@ export function FindingsPanel({ findings, documentWord, promises = [], sourceLin
               <li key={`dismissal-${key}`} className="ed-findings-item">
                 <span className="ed-findings-row ed-findings-row--static">
                   <span className="w-stamp w-stamp--accent ed-findings-kind">{CHECK_LABELS[dismissal.check]}</span>
-                  <Bidi className="w-value ed-findings-msg">{dismissalScope(dismissal)}</Bidi>
+                  <Words className="w-value ed-findings-msg">{dismissalScope(dismissal)}</Words>
                   {dismissal.text ? (
-                    <Bidi className="w-meta ed-findings-snippet">“{dismissal.text}”</Bidi>
+                    <Words className="w-meta ed-findings-snippet">“{dismissal.text}”</Words>
                   ) : (
                     <span className="w-meta ed-findings-snippet" />
                   )}

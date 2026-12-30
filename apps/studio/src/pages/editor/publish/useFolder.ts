@@ -7,6 +7,7 @@
  * so that the next one can say it. A person who may not change the project makes the same folder and is shown
  * the same changes, and nothing is kept of it.
  */
+import { sameName } from '@/shared/words'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   assembleProductionPacket,
@@ -16,6 +17,7 @@ import {
   handedNames,
   handedTitle,
   isJobScoped,
+  isolateAuto,
   isSpokenSurface,
   lastVersionPanel,
   madeFor,
@@ -76,7 +78,7 @@ function packagingCapsByArtifact(profile: PackagingProfile | null): Readonly<Rec
 /** The last hand-over to anybody, and to a person. Read here and not from `handOver.ts`, which comes with the
  *  rest of the folder's making. */
 const lastOf = (project: Pick<Project, 'handOvers'> | null, who?: string): HandOver | undefined => {
-  const all = (project?.handOvers ?? []).filter((one) => who === undefined || one.for.toLocaleLowerCase() === who.trim().toLocaleLowerCase())
+  const all = (project?.handOvers ?? []).filter((one) => who === undefined || sameName(one.for, who))
   return all.length > 0 ? all.reduce((last, one) => (one.at > last.at ? one : last)) : undefined
 }
 const sameDay = (a: string, b: string) => new Date(a).toDateString() === new Date(b).toDateString()
@@ -305,7 +307,7 @@ export function useFolder(props: PublishViewProps) {
           if (!findings.some((known) => known.id === finding.id)) findings.push(finding)
           continue
         }
-        findings.push(many ? { ...finding, id: `${target.id}:${finding.id}`, message: `${target.title || 'Untitled'} — ${finding.message}` } : finding)
+        findings.push(many ? { ...finding, id: `${target.id}:${finding.id}`, message: `${isolateAuto(target.title || 'Untitled')} — ${finding.message}` } : finding)
       }
     }
     return { wouldRefuse, findings }
@@ -340,7 +342,7 @@ export function useFolder(props: PublishViewProps) {
       if (selection.has('pictures'))
         for (const { file, of, kept } of job.pictures) {
           const read = await job.made.read?.(of, kept)
-          if (!read) return setOutcome({ kind: 'refused', reasons: [`${of.title || 'Untitled'} — a picture of it is not on this device.`] })
+          if (!read) return setOutcome({ kind: 'refused', reasons: [`${isolateAuto(of.title || 'Untitled')} — a picture of it is not on this device.`] })
           files[file.artifactId] = read
         }
       const now_ = { ...job.made, files }
@@ -354,7 +356,7 @@ export function useFolder(props: PublishViewProps) {
         const assembly = await assembleProductionPacket({ document: target, format: targetFormat, definitionId: deliveryRecipe.id, registry: buildPublishRegistry(options), generatedAt, sha256, pace })
         // The engine refuses a packet whole; the folder does too, and says which document stopped it.
         if (!assembly.ok || !assembly.packet)
-          return setOutcome({ kind: 'refused', reasons: assembly.issues.filter(({ severity }) => severity === 'error').map((issue) => `${target.title || 'Untitled'} — ${issue.message}`) })
+          return setOutcome({ kind: 'refused', reasons: assembly.issues.filter(({ severity }) => severity === 'error').map((issue) => `${isolateAuto(target.title || 'Untitled')} — ${issue.message}`) })
         parts.push({
           documentTitle: target.title,
           packet: assembly.packet,

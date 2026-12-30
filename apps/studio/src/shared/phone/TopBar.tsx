@@ -30,7 +30,7 @@
  * bar, HIG Toolbars' one primary action on the trailing side, Docs for Android's second line).
  */
 import { useEffect, useState, type ReactNode } from 'react'
-import { Bidi, cn } from '@katib/ui'
+import { cn, Words } from '@katib/ui'
 import { BackControl } from '@/shared/BackControl'
 import { sayDimmedReason } from '@/shared/dimmedReason'
 import { ChevronLeftIcon } from '@/shared/icons'
@@ -61,6 +61,8 @@ export interface TopBarProps {
   title: string
   /** The second line: the screen's state words, joined " · ", only while there are any. */
   subtitle?: string
+  /** The title is read on this screen: whole on three lines, and cut only after them. */
+  titleWraps?: boolean
   /** A field in the title's place while the name is being typed (Rename…). */
   titleField?: ReactNode
   /** Back to the previous screen; absent on the root. */
@@ -93,6 +95,7 @@ function useWindowScrolled(): boolean {
 export function TopBar({
   title,
   subtitle,
+  titleWraps = false,
   titleField,
   back,
   lead,
@@ -119,13 +122,13 @@ export function TopBar({
           onBack={back.onBack}
           glyph={<ChevronLeftIcon size={24} />}
         >
-          {back.label ? <Bidi className="phone-bar__back-label">{back.label}</Bidi> : null}
+          {back.label ? <Words className="phone-bar__back-label">{back.label}</Words> : null}
         </BackControl>
       ) : null}
       {lead}
       {titleField ?? (
         <h1 className={cn('phone-bar__title', subtitle && 'phone-bar__title--two-lines')}>
-          <Bidi className="phone-bar__title-line">{title}</Bidi>
+          <Words className={cn('phone-bar__title-line', titleWraps && 'w-cut')}>{title}</Words>
           {subtitle ? <span className="phone-bar__state">{factsLine(subtitle)}</span> : null}
         </h1>
       )}

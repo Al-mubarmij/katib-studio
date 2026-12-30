@@ -1,5 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react'
-import { Bidi, autoDir, fieldDir } from '@katib/ui'
+import { autoDir, fieldDir, Words } from '@katib/ui'
 import { type VideoPromise } from '@katib/core'
 import { BackControl } from '@/shared/BackControl'
 import { useProjectWrites, useWrites } from '@/shared/projectLimit'
@@ -237,7 +237,7 @@ export function ProjectBar({
           aria-hidden `←`, the whole-sentence aria-label and the tooltip live there,
           with the RTL mirroring convention recorded in its head comment (F4). */}
       <BackControl className="ed-back" accessibleName={back.accessibleName} onBack={back.onBack}>
-        <Bidi className="ed-back__label">{back.label}</Bidi>
+        <Words className="ed-back__label">{back.label}</Words>
       </BackControl>
       <span className="ed-sep" aria-hidden="true" />
 
@@ -254,9 +254,7 @@ export function ProjectBar({
           onBlur={rename.commit}
         />
       ) : (
-        <span className="ed-project-name" title={projectTitle} {...ours.twice(rename.start)}>
-          <Bidi>{projectTitle}</Bidi>
-        </span>
+        <Words className="ed-project-name" title={projectTitle} {...ours.twice(rename.start)}>{projectTitle}</Words>
       )}
       {/* The document's name straight after the project's, so the two read as one path;
           the project's type follows them, never between them, where it would read as the
@@ -276,9 +274,9 @@ export function ProjectBar({
               onKeyAnswer={() => requestAnimationFrame(() => documentName.current?.focus())}
             />
           ) : openDocument.onRename === undefined ? (
-            <span className="ed-document-name ed-document-name--line" title={openDocument.name} {...autoDir(openDocument.name)}>
+            <Words className="ed-document-name ed-document-name--line" title={openDocument.name}>
               {openDocument.name}
-            </span>
+            </Words>
           ) : (
             <button
               ref={documentName}

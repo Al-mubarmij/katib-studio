@@ -12,8 +12,8 @@
  */
 import { Suspense, useState, type ReactNode } from 'react'
 import { inForms, type LexiconEntry } from '@katib/core'
+import { quotesApart } from '@katib/ui'
 import { placesInDocuments } from '@/shared/commandFacts'
-import { namesIsolated } from '@/shared/FactsDot'
 import { SwitchRow } from '@/shared/phone/controls'
 import { ListGroup, ListRow } from '@/shared/phone/rows'
 import { OpenToAll } from '@/shared/projectLimit'
@@ -68,7 +68,7 @@ export function PhoneTermPlaces({ entries, entry, acts, onSplit, open, onOpen, j
 
       {forms ? (
         <section className="phone-terms__forms">
-          <p className="w-note phone-terms__result">{namesIsolated(inForms(forms))}</p>
+          <p className="w-note phone-terms__result">{quotesApart(inForms(forms))}</p>
           <ListGroup>
             {forms.map((form) => (
               <ListRow key={form.text} title={form.text} detail={placesInDocuments(form.places, form.documents)} />
@@ -77,7 +77,7 @@ export function PhoneTermPlaces({ entries, entry, acts, onSplit, open, onOpen, j
               <ListRow
                 key={`change ${form.text}`}
                 tone="act"
-                title={namesIsolated(`Change “${form.text}” in every document`)}
+                title={quotesApart(`Change “${form.text}” in every document`)}
                 titleWraps
                 writes
                 onPress={() => acts.changeForm(entry, form.text, changeOf(form.text))}
@@ -88,7 +88,7 @@ export function PhoneTermPlaces({ entries, entry, acts, onSplit, open, onOpen, j
       ) : null}
 
       {groups === null || word === '' ? null : groups.length === 0 ? (
-        renamed?.changed.length === 0 ? null : <EmptyLine>{`“${word}” is not in any document.`}</EmptyLine>
+        renamed?.changed.length === 0 ? null : <EmptyLine>{quotesApart(`“${word}” is not in any document.`)}</EmptyLine>
       ) : (
         <>
           <ListGroup className="phone-terms__places" heading={<span className="phone-terms__count">{placesInDocuments(places, documents)}</span>}>
@@ -100,7 +100,6 @@ export function PhoneTermPlaces({ entries, entry, acts, onSplit, open, onOpen, j
             <ListGroup
               key={`${group.documentId}/${group.sectionId}`}
               heading={`${group.documentTitle.trim() || 'Untitled'} · ${group.sectionTitle.trim() || 'Untitled section'}`}
-              typedHeading
             >
               {group.places.map((place) => {
                 const key = placeKey(place)

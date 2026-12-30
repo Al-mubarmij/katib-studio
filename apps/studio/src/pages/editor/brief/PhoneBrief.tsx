@@ -22,10 +22,11 @@
  * Built on `InstrumentScreen`, the same idiom `PhonePackaging.tsx` set for a project-level
  * instrument (ADR 0247 P3C).
  */
+import { apart } from '@/shared/words'
 import { Suspense, lazy, useCallback, useState } from 'react'
 import { briefField, setBriefField } from '@katib/core'
 import { type BriefField } from '@katib/packs'
-import { Bidi, autoDir } from '@katib/ui'
+import { Words } from '@katib/ui'
 import { type BriefFileImportOutcome } from '@/features/session/StudioProvider'
 import { BRIEF_FILES, chooseFile } from '@/shared/chooseFile'
 import { ChoiceRow, OptionList, PhoneField } from '@/shared/phone/controls'
@@ -244,27 +245,23 @@ function FillOutcome({ outcome }: { outcome: BriefFileImportOutcome }) {
       <p className="w-note phone-brief__fill-note">
         {outcome.placed.length === 0
           ? 'Nothing in that file matched a field here.'
-          : `Filled ${outcome.placed.length === 1 ? '1 field' : `${outcome.placed.length} fields`}: ${outcome.placed
-              .map((row) => row.heading)
-              .join(', ')}.`}
+          : `Filled ${outcome.placed.length === 1 ? '1 field' : `${outcome.placed.length} fields`}: ${apart(outcome.placed.map((row) => row.heading))}.`}
       </p>
       {outcome.left.length > 0 ? (
-        <p className="w-note phone-brief__fill-note">Not brought across: {outcome.left.join('; ')}.</p>
+        <p className="w-note phone-brief__fill-note">Not brought across: {apart(outcome.left, '; ')}.</p>
       ) : null}
       {outcome.unplaced.length > 0 ? (
         <div className="phone-brief__unplaced">
           <PlainHeading>These have no field here. They are yours to place.</PlainHeading>
           {outcome.unplaced.map((row, index) => (
             <div className="phone-brief__unplaced-row" key={`${row.heading}-${index}`}>
-              <p className="w-value phone-brief__unplaced-heading">
-                <Bidi>{row.heading}</Bidi>
-              </p>
+              <Words as="p" className="w-value phone-brief__unplaced-heading">{row.heading}</Words>
               {row.reason === 'field-already-written' ? (
                 <p className="w-note">You have already written this field.</p>
               ) : null}
-              <p className="w-note phone-brief__unplaced-text" {...autoDir(row.text)}>
+              <Words as="p" className="w-note phone-brief__unplaced-text">
                 {row.text}
-              </p>
+              </Words>
             </div>
           ))}
         </div>

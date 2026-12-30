@@ -39,13 +39,7 @@
   padding-block: var(--w-space-3);
 }
 .phone-shot__passage .phone-item__line1 {
-  display: -webkit-box;
-  -webkit-line-clamp: 5;
-  -webkit-box-orient: vertical;
-  overflow: clip;
-  padding-block-end: 3px;
-  margin-block-end: -3px;
-  white-space: normal;
+  --lines: 5;
   font-family: var(--w-font-reading);
 }
 /* Detached (its words left the script): the same sentence under any passage row. */
@@ -248,13 +242,7 @@
   align-items: center;
 }
 .phone-short__words .phone-item__line1 {
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: clip;
-  padding-block-end: 3px;
-  margin-block-end: -3px;
-  white-space: normal;
+  --lines: 3;
   font-size: var(--w-text-body-sm);
   line-height: 20px;
   color: var(--w-ink-secondary);

@@ -29,10 +29,11 @@
  * shared folder and Linear's "Recently deleted", copied from
  * `docs/studio/reference/patterns/restoring-a-deleted-page-inside-a-shared-item.md` (ADR 0237).
  */
+import { holdsTyped } from '@/shared/words'
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import type { Project, StudioDocument } from '@katib/core'
 import { namesOfHolders } from '@katib/core/handOver'
-import { autoDir } from '@katib/ui'
+import { Words } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { TrashCard } from '@/pages/library/TrashCard'
 import type { DeletedDocument } from '@/shared/persistence/studioStorage'
@@ -59,14 +60,14 @@ function Contents({ document }: { document: StudioDocument }) {
       {document.sections.map((section) => (
         <Fragment key={section.id}>
           {section.title ? (
-            <p className="w-sub" {...autoDir(section.title)}>
+            <Words as="p" className="w-sub">
               {section.title}
-            </p>
+            </Words>
           ) : null}
           {section.body ? (
-            <p className="w-note" {...autoDir(section.body)}>
+            <Words as="p" className="w-note">
               {section.body}
-            </p>
+            </Words>
           ) : null}
         </Fragment>
       ))}
@@ -84,8 +85,7 @@ export function DeletedDocumentsWindow({ open, onClose, documents, project, limi
   const listRef = useRef<HTMLUListElement | null>(null)
   const [query, setQuery] = useState('')
   const sorted = useMemo(() => newestFirst(documents), [documents])
-  const needle = query.trim().toLocaleLowerCase()
-  const shown = needle === '' ? sorted : sorted.filter((document) => document.title.toLocaleLowerCase().includes(needle))
+  const shown = sorted.filter((document) => holdsTyped(query, document.title))
   // The row whose Restore was pressed: once it has left the list, the caret goes to the Restore
   // now in its place, or to the window's first control when none is left, so it never falls
   // out of the window.

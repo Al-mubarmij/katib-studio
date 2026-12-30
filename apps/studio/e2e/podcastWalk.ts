@@ -76,8 +76,8 @@ export function wrongIn({ file, files }: Folder, language: ShowLanguage, show: s
   inIt(/script\.md$/, [w.intro, w.outro, w.idea[1], w.line, w.tease, w.sponsor[1], `[${w.cue}]`, `## ${w.break}`])
   for (const table of [/run-of-show\.csv$/, /run-of-show\.html$/]) {
     inIt(table, [w.break, w.sponsor[0], w.cue, w.line])
-    // The break's ads, and the words before them.
-    if (!/\b1:3\d\b/.test(file(table))) wrong.push(`${table.source} has no length for the break`)
+    // The break's ads, and the words before them, in the figures of the folder's language.
+    if (!/\b1:3\d\b|١:٣[٠-٩]/.test(file(table))) wrong.push(`${table.source} has no length for the break`)
   }
   for (const sheet of [/guests-sheet\.html$/, /guests-sheet\.docx$/]) {
     inIt(sheet, [show, w.idea[0], w.topics[0], w.line, w.told])

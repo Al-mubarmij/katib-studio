@@ -139,7 +139,7 @@ function Writing({ label, placeholder, body, onWrite, onDone }: { label: string;
       aria-label={label}
       placeholder={placeholder}
       value={typed}
-      {...fieldDir(typed)}
+      {...fieldDir(typed, placeholder)}
       {...edits.type(({ target }) => {
         said.current = target.value
         setTyped(target.value)

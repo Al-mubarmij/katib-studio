@@ -226,7 +226,7 @@ function GroupsScreen() {
           <ListRow key={title} title={title} current={index === 0} chevron onPress={() => undefined} />
         ))}
       </ListGroup>
-      <ListGroup heading={W.script} typedHeading={arabic}>
+      <ListGroup heading={W.script}>
         <ListRow title="Packaging" chevron onPress={() => undefined} />
         <ListRow title="Deliverables" count="8" chevron onPress={() => undefined} />
         <ListRow title="Shorts to cut" count="1" chevron onPress={() => undefined} />
@@ -380,7 +380,7 @@ function PanelScreen() {
         }
       >
         <div role="tabpanel" id={tabPanelId('Properties', segment)} aria-label={segment === 'inspector' ? 'Inspector' : 'Craft'}>
-          <ListGroup heading={W.script} typedHeading={arabic}>
+          <ListGroup heading={W.script}>
             <ListRow title="Role" value="Hook" chevron onPress={() => undefined} />
             <ListRow title="Awareness" value="Not decided yet" chevron onPress={() => undefined} />
           </ListGroup>

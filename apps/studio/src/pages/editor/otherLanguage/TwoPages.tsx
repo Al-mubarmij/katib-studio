@@ -98,12 +98,12 @@ function Columns({ two: { live, other, in: here, its }, onClose, section }: { tw
       <div key={`${of.id}-gap`} className="tl-gap" style={at(index + 1, language)}>
         {from ? (
           <button type="button" className="tl-gap__act" dir={lines} aria-label={`Go to ${called}, in ${LANGUAGE[language]}`} onClick={() => (onIt === live ? acts.goToSection(live.id, from.id) : open(from))}>
-            <Bidi>{partTitle(from, onIt.sections, format) || called}</Bidi>
+            {partTitle(from, onIt.sections, format) || called}
           </button>
         ) : (
           <button type="button" className="tl-gap__act" dir={lines} aria-label={`Add ${called}, in ${LANGUAGE[language]}`} {...edits.press(() => void writeThere(acts, { to: onIt.id, of, after, title }))}>
             <PlusIcon size={16} />
-            <Bidi>{called}</Bidi>
+            {called}
           </button>
         )}
       </div>

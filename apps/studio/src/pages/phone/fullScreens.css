@@ -260,10 +260,6 @@
   text-transform: uppercase;
   color: var(--w-accent-nile);
 }
-.phone-sbs__part-name:lang(ar) {
-  letter-spacing: normal;
-  text-transform: none;
-}
 .phone-sbs__section-title {
   margin: var(--w-space-2) 0 var(--w-space-1);
   font-family: var(--w-font-reading);

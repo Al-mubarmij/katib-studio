@@ -147,7 +147,7 @@ import {
   type DeliverablesProfile,
   type PackagingProfile,
 } from '@katib/packs'
-import { Bidi, autoDir, passageLang, translationDir, fieldDir } from '@katib/ui'
+import { autoDir, Bidi, fieldDir, passageLang, sideOf, translationDir, Words } from '@katib/ui'
 import { downloadFile } from '@/shared/download'
 import { ScreenNotesView } from './ScreenNotesView'
 import { HandoffView } from './HandoffView'
@@ -484,6 +484,8 @@ function ShotList({
   // the AV audio-column shape), sitting right after the passage as it does in the CSV, and the
   // whole column disappears when the production declares no delivery vocabulary. Speaker is before
   // it, as a script has the name over how the line is said.
+  /** The side a column stands on, its head with it. */
+  const side = (of: (entry: (typeof rows)[number]) => string) => sideOf(rows.map(of))
   const rowColumns = 9 + Number(hasDelivery) + Number(columns.speaker !== undefined)
 
   // One group per SECTION THAT HAS ROWS, in script order — the standard grouped-by-scene
@@ -558,7 +560,7 @@ function ShotList({
             <thead>
               <tr>
                 <th scope="col" className="w-meta dl-table__num">{columns.ordinal}</th>
-                <th scope="col" className="w-label" lang={passageLang(columns.passage)}>{columns.passage}</th>
+                <th scope="col" className="w-label" dir={side(({ passage }) => passage)} lang={passageLang(columns.passage)}>{columns.passage}</th>
                 <th scope="col" className="w-label dl-table__time" lang={passageLang(columns.start)}>{columns.start}</th>
                 <th scope="col" className="w-label dl-table__time" lang={passageLang(columns.end)}>{columns.end}</th>
                 {columns.speaker !== undefined && (
@@ -567,10 +569,10 @@ function ShotList({
                 {hasDelivery && (
                   <th scope="col" className="w-label" lang={passageLang(columns.delivery)}>{columns.delivery}</th>
                 )}
-                <th scope="col" className="w-label" lang={passageLang(columns.visual)}>{columns.visual}</th>
+                <th scope="col" className="w-label" dir={side(({ row }) => row.visual)} lang={passageLang(columns.visual)}>{columns.visual}</th>
                 <th scope="col" className="w-label" lang={passageLang(columns.footageType)}>{columns.footageType}</th>
-                <th scope="col" className="w-label" lang={passageLang(columns.source)}>{columns.source}</th>
-                <th scope="col" className="w-label" lang={passageLang(columns.notes)}>{columns.notes}</th>
+                <th scope="col" className="w-label" dir={side(({ row }) => row.source)} lang={passageLang(columns.source)}>{columns.source}</th>
+                <th scope="col" className="w-label" dir={side(({ row }) => row.notes)} lang={passageLang(columns.notes)}>{columns.notes}</th>
                 <th scope="col" className="w-label dl-shot-remove-col">Remove</th>
               </tr>
             </thead>
@@ -585,23 +587,25 @@ function ShotList({
                       type="button"
                       className="dl-locator dl-shot-group__section"
                       onClick={() => onLocateSection(group.sectionId)}
+                      {...autoDir(group.orphan ? `${group.sectionTitle} (removed)` : group.sectionTitle)}
                     >
-                      <Bidi>{group.orphan ? `${group.sectionTitle} (removed)` : group.sectionTitle}</Bidi>
+                      {group.orphan ? `${group.sectionTitle} (removed)` : group.sectionTitle}
                     </button>
                   </th>
                 </tr>
                 {group.entries.map((entry) => (
                   <tr key={entry.id} data-shot-row-id={entry.id}>
                     <td className="w-meta dl-table__num">{entry.ordinal}</td>
-                    <th scope="row" className="w-value dl-table__passage">
+                    <th scope="row" className="w-value dl-table__passage" dir={side(({ passage }) => passage)}>
                       {/* The marked passage IS the anchor's own quote (never retyped), and
                           it is a LOCATOR: it jumps to the section and pulses it. */}
                       <button
                         type="button"
                         className="dl-locator"
                         onClick={() => onLocateSection(entry.sectionId)}
+                        {...autoDir(entry.passage.trim() ? `“${entry.passage}”` : '(empty passage)')}
                       >
-                        <Bidi>{entry.passage.trim() ? `“${entry.passage}”` : '(empty passage)'}</Bidi>
+                        {entry.passage.trim() ? `“${entry.passage}”` : '(empty passage)'}
                       </button>
                       {entry.detached && (
                         <span className="w-note w-note--loud dl-warn dl-warn--inline">
@@ -952,9 +956,7 @@ function TranslationSectionRows({
                   is just nothing left on the script's side to align it to (ADR 0008 — the
                   words are never silently dropped). No coined sentence: an empty cell. */}
               {source && (
-                <p className="w-prose dl-tr-source">
-                  <Bidi>{source.text}</Bidi>
-                </p>
+                <Words as="p" className="w-prose dl-tr-source">{source.text}</Words>
               )}
               {/* Marks survive translation (LEX-038): this paragraph's own already-
                   anchored records, read-only — a comment, a shot-list passage, a screen
@@ -1157,8 +1159,9 @@ function Translations({
                     className="dl-locator dl-tr-lang__name"
                     aria-current={isCurrent ? 'true' : undefined}
                     onClick={() => setSelectedId(item.id)}
+                    {...autoDir(name)}
                   >
-                    <Bidi>{name}</Bidi>
+                    {name}
                   </button>
                   {itemArabic && (
                     <label className="dl-tr-lang-row__select">
@@ -1280,9 +1283,9 @@ function Translations({
               return (
                 <Fragment key={section.id}>
                   <div className="dl-tr-group" data-tr-section={section.id}>
-                    <div className="dl-tr-group__title" {...autoDir(label)}>
+                    <Words as="div" className="dl-tr-group__title">
                       {label}
-                    </div>
+                    </Words>
                     {stale && (
                       <div className="dl-tr-group__stale">
                         <span className="w-note w-note--loud dl-warn dl-warn--inline">
@@ -1625,13 +1628,13 @@ function Shorts({
                   onClick={() => setPreviewId(row.sectionId)}
                 >
                   <div className="dl-short__head">
-                    <h2 className="w-subject dl-short__title">
+                    <h2 className="w-subject dl-short__title" {...autoDir(row.sectionTitle)}>
                       <button
                         type="button"
                         className="dl-locator"
                         onClick={() => onLocateSection(row.sectionId)}
                       >
-                        <Bidi>{row.sectionTitle}</Bidi>
+                        {row.sectionTitle}
                       </button>
                     </h2>
                     {/* The script read at this format's speaking pace, for THIS section
@@ -1642,9 +1645,9 @@ function Shorts({
                     </span>
                   </div>
                   {/* The short's own words, then its opening line: both are the SCRIPT. */}
-                  <p className="w-prose dl-short__text" {...autoDir(row.text || 'Nothing written in this section yet.')}>
+                  <Words as="p" className="w-prose dl-short__text">
                     {row.text || 'Nothing written in this section yet.'}
-                  </p>
+                  </Words>
                   {SHORT_SCRIPT_FIELDS.map(field)}
                   {/* The three upload words — a scoped-down Packaging (ADR 0059), set
                       apart from the script above and drawn in the frame beside. */}
@@ -1659,9 +1662,7 @@ function Shorts({
               <h2 className="w-view-title dl-preview__title" id="dl-sframe-label">
                 Preview
               </h2>
-              <p className="w-meta dl-preview__for">
-                <Bidi>{current.sectionTitle}</Bidi>
-              </p>
+              <Words as="p" className="w-meta dl-preview__for">{current.sectionTitle}</Words>
               {profile.shortFrame && (
               <ShortFrame
                 frame={profile.shortFrame}

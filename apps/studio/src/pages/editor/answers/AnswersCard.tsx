@@ -5,7 +5,7 @@
  */
 import { answerers, goneSince, partAsKept, writtenUnits, alreadyApproved } from '@katib/core/answers'
 import { formatFor } from '@katib/packs'
-import { Bidi } from '@katib/ui'
+import { Words } from '@katib/ui'
 import { infoNotice } from '@/features/session/notice'
 import { useStudio } from '@/features/session/StudioProvider'
 import { roleLimit } from '@/features/sharing/roleLimits'
@@ -66,9 +66,7 @@ export function AnswersCard({ document: page, push }: TypeRowProps) {
         <AnsweredBy document={page} phone={false} />
         {gone.map(({ id, name }) => (
           <li key={id} className="ed-insp-row an-person">
-            <span className="w-value an-name">
-              <Bidi>{name || 'Untitled section'}</Bidi>
-            </span>
+            <Words className="w-value an-name">{name || 'Untitled section'}</Words>
             <span className="w-meta">Removed since approved</span>
           </li>
         ))}

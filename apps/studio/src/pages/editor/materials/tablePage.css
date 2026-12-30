@@ -108,7 +108,8 @@
   border-color: var(--w-accent-nile);
 }
 .mr-table__column-name {
-  overflow: hidden;
+  overflow-x: clip;
+  min-inline-size: 0;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -236,13 +237,17 @@
 .mr-values__value:hover {
   background-color: var(--w-surface-sunken);
 }
+.mr-values__value > .w-meta {
+  margin-inline-start: auto;
+}
 .mr-values__value > input {
   flex: none;
 }
+/* A value keeps beside its box, and its count at the other end. */
 .mr-values__text {
-  flex: 1;
+  flex: 0 1 auto;
   min-inline-size: 0;
-  overflow: hidden;
+  overflow-x: clip;
   text-overflow: ellipsis;
   white-space: nowrap;
 }

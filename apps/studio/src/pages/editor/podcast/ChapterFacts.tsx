@@ -8,7 +8,7 @@
 import { Suspense, lazy, useId, useState } from 'react'
 import { chromeCount, countGraphemes } from '@katib/core'
 import { APPLE_CHAPTERS, CHAPTER_TITLES } from '@katib/packs/podcastPlatforms'
-import { Bidi } from '@katib/ui'
+import { Bidi, Words } from '@katib/ui'
 import { useWrites } from '@/shared/projectLimit'
 import { LengthField } from '../typeViews/LengthField'
 import { countOf, useChapters, type Chapter, type Chapters } from './useChapters'
@@ -76,9 +76,9 @@ export function ChapterFacts() {
     <>
       <section className="ed-insp-card" aria-label={chapter.chapter ? 'Chapter' : 'Part'} key={chapter.id}>
         <h3 className="w-card-title ed-insp-card-title">{chapter.chapter ? 'Chapter' : 'Part'}</h3>
-        <div className="w-subject ed-insp-section-name">
-          <Bidi>{chapter.title}</Bidi>
-        </div>
+        <Words as="div" className="w-subject ed-insp-section-name">
+          {chapter.title}
+        </Words>
         {chapter.chapter ? <TimeField of={of} chapter={chapter} place="card" /> : null}
         <div className="ed-insp-row">
           <span className="w-label ed-insp-key">Title</span>

@@ -7,7 +7,7 @@
  */
 import { isolateAuto } from '@katib/core/bidiIsolate'
 import { untilsOf, type Until } from '@katib/core/lastDay'
-import { autoDir, Bidi } from '@katib/ui'
+import { autoDir, Words } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { ListGroup, ListRow } from '@/shared/phone/rows'
 import { useWrites } from '@/shared/projectLimit'
@@ -41,7 +41,7 @@ export function UntilCard({ document: page, section, push }: TypeRowProps) {
   }
   if (push)
     return untils.map(each).map(({ until, again, isBody, day, back, keep, change }) => (
-      <ListGroup key={until.id} heading={`Until ${day}`} typedHeading>
+      <ListGroup key={until.id} heading={`Until ${day}`}>
         <ListRow title={until.stands || 'Taken out'} titleWraps detail={`After: ${isolateAuto(until.words)}`} detailWraps chevron={isBody && !until.gone} onPress={isBody && !until.gone ? change : undefined} />
         <ListRow title="Put back" tone="act" writes onPress={back} />
         {again ? <ListRow title="Keep as it is" tone="act" writes onPress={keep} /> : null}
@@ -59,7 +59,7 @@ export function UntilCard({ document: page, section, push }: TypeRowProps) {
             <span className="w-value ed-insp-val">{day}</span>
           </Row>
           <Row label="After">
-            <Bidi className="w-value ed-insp-val ut-words">{until.words}</Bidi>
+            <Words className="w-value ed-insp-val ut-words">{until.words}</Words>
           </Row>
           <div className="ut-acts">
             <button type="button" className="ed-control" {...edits.press(back)}>

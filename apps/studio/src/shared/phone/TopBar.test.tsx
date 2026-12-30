@@ -103,6 +103,6 @@ describe('the top bar (§3.1)', () => {
 
   it('isolates a title in the writer\'s own language', () => {
     const el = mount(<TopBar title="حلقة عن الأندلس" back={{ accessibleName: 'Back to “حلقة عن الأندلس”', onBack: () => {} }} />)
-    expect(el.querySelector('h1 bdi')?.textContent).toBe('حلقة عن الأندلس')
+    expect(el.querySelector('h1 [dir]')?.textContent).toBe('حلقة عن الأندلس')
   })
 })

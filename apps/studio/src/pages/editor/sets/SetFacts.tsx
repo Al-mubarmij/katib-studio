@@ -1,12 +1,12 @@
 /** Beside a set, in the Inspector and in a phone's Properties: its minutes, what its jokes take, what is left,
  *  and its two acts; and for the row pressed, what that joke calls back to. */
+import { NumberField } from '@/shared/NumberField'
 import { useId } from 'react'
 import { MAX_TARGET_MINUTES } from '@katib/core'
-import { Bidi } from '@katib/ui'
+import { Words } from '@katib/ui'
 import { Calls } from '../jokes/CallsCard'
 import { useType, type TypePage } from '../typeParts'
 import { Row } from '../typeViews/facts'
-import { useWrites } from '@/shared/projectLimit'
 import { NightsCard } from '../gigs/NightsCard'
 import { NextGig } from './NextGig'
 import { ON_STAGE } from './OnStage'
@@ -21,7 +21,6 @@ export const PRINT = 'Print list'
 export function SetFacts({ push }: { push?: (page: TypePage) => void }) {
   const set = useSet()
   const acts = useType()?.acts
-  const edits = useWrites()
   const id = useId()
   if (!set) return null
   if (push) return <PhoneSetFacts set={set} />
@@ -32,26 +31,10 @@ export function SetFacts({ push }: { push?: (page: TypePage) => void }) {
     <div className="ed-insp">
       <section className="ed-insp-card" aria-label="Set">
         <h3 className="w-card-title ed-insp-card-title">Set</h3>
-        <p className="w-row-title ed-insp-section-name">
-          <Bidi>{set.name}</Bidi>
-        </p>
+        <Words as="p" className="w-row-title ed-insp-section-name">{set.name}</Words>
         <Row label={TIME} htmlFor={`${id}-minutes`}>
           <span className="w-value ed-insp-val ed-insp-target">
-            <input
-              id={`${id}-minutes`}
-              className="w-value ed-insp-number"
-              type="number"
-              inputMode="numeric"
-              min={1}
-              max={MAX_TARGET_MINUTES}
-              step={1}
-              placeholder="—"
-              value={set.minutes ?? ''}
-              {...edits.type((event) => {
-                const typed = event.target.value.trim()
-                set.setMinutes(typed === '' ? null : Number(typed))
-              })}
-            />
+            <NumberField id={`${id}-minutes`} className="w-value ed-insp-number" min={1} max={MAX_TARGET_MINUTES} placeholder="—" value={set.minutes} onChange={set.setMinutes} />
             <span className="w-meta ed-insp-unit">minutes</span>
           </span>
         </Row>
@@ -79,9 +62,7 @@ export function SetFacts({ push }: { push?: (page: TypePage) => void }) {
         <>
           <section className="ed-insp-card" aria-label="Joke">
             <h3 className="w-card-title ed-insp-card-title">Joke</h3>
-            <p className="w-row-title ed-insp-section-name">
-              <Bidi>{selected.title}</Bidi>
-            </p>
+            <Words as="p" className="w-row-title ed-insp-section-name">{selected.title}</Words>
             <Row label="Starts">
               <span className="w-value ed-insp-val">{selected.start}</span>
             </Row>

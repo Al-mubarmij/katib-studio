@@ -5,7 +5,7 @@
  * Precedent: `reference/patterns/a-joke-in-two-languages.md`.
  */
 import { alsoIn, setAlso } from '@katib/core/inTwoLanguages'
-import { Bidi } from '@katib/ui'
+import { Words } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { CloseSmallIcon } from '@/shared/icons'
 import { ListGroup, ListRow, PlainList } from '@/shared/phone/rows'
@@ -80,7 +80,7 @@ export function OtherLanguageCard({ document, section, push }: TypeRowProps) {
           {others.map((one) => (
             <li key={one.id} className="lt-take">
               <button type="button" className="lt-tell" onClick={() => acts.showPane(paneOf(one.id))}>
-                <Bidi className="lt-said">{jokeName(one)}</Bidi>
+                <Words className="lt-said">{jokeName(one)}</Words>
               </button>
               {remove(one.id, jokeName(one))}
             </li>

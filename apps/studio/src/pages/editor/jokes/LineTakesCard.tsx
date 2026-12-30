@@ -8,7 +8,7 @@ import { useEffect, useRef } from 'react'
 import { linesGone, type LineWithTakes } from '@katib/core/lineTakes'
 import type { NightOfPart } from '@katib/core/nights'
 import type { Section, StudioDocument } from '@katib/core'
-import { Bidi, cn } from '@katib/ui'
+import { cn, Words } from '@katib/ui'
 import { infoNotice } from '@/features/session/notice'
 import { useStudio } from '@/features/session/StudioProvider'
 import { CheckIcon, CloseSmallIcon } from '@/shared/icons'
@@ -90,7 +90,7 @@ function Line({ line, nights }: { line: LineWithTakes; nights: readonly NightOfP
             <button type="button" className="lt-tell" aria-pressed={told && line.onPage} {...(line.onPage ? edits.press(() => tell(acts, line, id)) : { disabled: true })}>
               <span className="lt-tick">{told && line.onPage ? <CheckIcon size={14} /> : null}</span>
               <span className="lt-said">
-                <Bidi className={cn(!words.trim() && 'lt-none')}>{words.trim() || NO_WORDS}</Bidi>
+                <Words className={cn(!words.trim() && 'lt-none')}>{words.trim() || NO_WORDS}</Words>
                 {when ? <span className="w-meta lt-when">{when}</span> : null}
               </span>
             </button>

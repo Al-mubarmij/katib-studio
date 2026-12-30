@@ -12,7 +12,7 @@
 import { useMemo, useState, type Ref } from 'react'
 import { joinRepeat, partRepeats, tallyOf, yesOnce, type Counted, type Pile } from '@katib/core/count'
 import { nextRepeat } from '@katib/core/repeats'
-import { autoDir } from '@katib/ui'
+import { Words } from '@katib/ui'
 import { useWrites } from '@/shared/projectLimit'
 import type { CountWords } from './countWords'
 import type { OpenCount } from './useCount'
@@ -24,9 +24,9 @@ export function Head({ pile, examples, words, number }: { pile: Pile; examples: 
   const name = pile.name || words.pile
   return (
     <>
-      <p className="count-end__name" {...autoDir(name)}>
+      <Words as="p" className="count-end__name">
         {name}
-      </p>
+      </Words>
       {pile.day ? (
         <>
           <p ref={number} tabIndex={number ? -1 : undefined} className="count-end__number">
@@ -86,9 +86,9 @@ export function Column({ count: { doc, words, changeDocument }, pile, examples, 
         <div className="count-pair">
           <ul className="count-pair__two">
             {pair.map(({ id, text }) => (
-              <li key={id} {...autoDir(text)}>
+              <Words as="li" key={id}>
                 {text}
-              </li>
+              </Words>
             ))}
           </ul>
           <div className="count-pair__acts">
@@ -107,10 +107,10 @@ export function Column({ count: { doc, words, changeDocument }, pile, examples, 
             <li key={one.id} className="count-line">
               {pile.day ? (
                 <button type="button" className="count-line__go" onClick={() => onGo(one.id)}>
-                  <Words of={one} />
+                  <Said of={one} />
                 </button>
               ) : (
-                <Words of={one} />
+                <Said of={one} />
               )}
               {same.length > 0 ? <Times words={words} many={same.length + 1} of={one} onPress={asks ? () => setAgain(one.id) : undefined} /> : null}
             </li>
@@ -121,16 +121,16 @@ export function Column({ count: { doc, words, changeDocument }, pile, examples, 
   )
 }
 
-function Words({ of }: { of: Counted }) {
+function Said({ of }: { of: Counted }) {
   return (
     <>
-      <span className="count-line__words" {...autoDir(of.text)}>
+      <Words className="count-line__words">
         {of.text}
-      </span>
+      </Words>
       {of.from ? (
-        <span className="count-quiet" {...autoDir(of.from)}>
+        <Words className="count-quiet">
           {of.from}
-        </span>
+        </Words>
       ) : null}
     </>
   )

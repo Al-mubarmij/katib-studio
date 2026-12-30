@@ -62,7 +62,7 @@ import {
 } from '@katib/core'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import { useStudio } from '@/features/session/StudioProvider'
-import { Bidi, autoDir, cn } from '@katib/ui'
+import { cn, Words } from '@katib/ui'
 import { ContextMenu } from '@/pages/editor/ContextMenu'
 import type { MenuBarItem } from '@/pages/editor/MenuBar'
 import { ChevronDownIcon } from '@/shared/icons'
@@ -323,9 +323,9 @@ export function OutlineSheet({
           aria-expanded={filterMenu}
           onClick={() => setFilterMenu((was) => !was)}
         >
-          <span className="phone-outline__filter-word" {...autoDir(filterLabel(filter))}>
+          <Words className="phone-outline__filter-word">
             {filterLabel(filter)}
-          </span>
+          </Words>
           <ChevronDownIcon size={18} />
         </button>
         {filterMenu ? (
@@ -347,16 +347,16 @@ export function OutlineSheet({
             const landing = reorder.landsBefore(index)
             const opening = (
               <span className="phone-outline__opening-line">
-                <span className="phone-outline__opening" {...autoDir(entry.opening)}>
+                <Words className="phone-outline__opening">
                   {entry.opening}
-                </span>
+                </Words>
                 {entry.length ? <span className="phone-outline__section-length">{entry.length}</span> : null}
               </span>
             )
             const title = (
-              <span className="phone-outline__title" {...autoDir(entry.title)}>
+              <Words className="w-cut phone-outline__title">
                 {entry.title}
-              </span>
+              </Words>
             )
             return (
               <OutlineRow
@@ -414,12 +414,12 @@ function SmallLine({ line }: { line: OutlineEntry['line'] }) {
       {parts.map((part, index) => (
         <span key={`${part.kind}-${part.text}`}>
           {index > 0 ? <FactsDot /> : null}
-          <span
+          <Words
             className={`phone-outline__${part.kind}`}
             lang={part.kind === 'role' && directionOfText(part.text) === 'rtl' ? 'ar' : undefined}
           >
-            <Bidi>{part.text}</Bidi>
-          </span>
+            {part.text}
+          </Words>
         </span>
       ))}
     </span>

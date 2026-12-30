@@ -138,7 +138,9 @@ for (const language of ['en', 'ar'] as const) {
       const csv = readFileSync(csvPath, 'utf8')
       expect(csv.startsWith('\uFEFF')).toBe(true)
       const [heads, ...rows] = csvRows(csv)
-      expect(heads).toEqual([says.heads[0], says.section, ...says.heads.slice(1, 6), 'French', says.heads[6]])
+      // An Arabic file names its languages in Arabic (ADR 0243 point 7).
+      const named = { en: ['Arabic', 'French'], ar: ['الإنجليزية', 'الفرنسية'] }[language]
+      expect(heads).toEqual([says.heads[0], says.section, ...says.heads.slice(1, 5), ...named, says.heads[6]])
       expect(rows.map((row) => [row[4], row[5], row[6]])).toEqual(saidIn(language).map((event) => [event.speaker, event.original, event.words]))
       expect(rows[0]![0]).toBe(says.digit)
       expect(rows.every((row) => row[2]!.startsWith('~') && row[3]!.startsWith('~'))).toBe(true)

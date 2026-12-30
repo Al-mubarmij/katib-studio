@@ -3,6 +3,7 @@
  * phone's screens. The field stays one text, a line to each, as the checks, the prep sheet and a file read it;
  * the kinds that owe a line go with the line where it is only reworded (`owedFollows`).
  */
+import { apart } from '@/shared/words'
 import { briefField, projectBriefOf, setBriefField, withProjectBrief, type Brief } from '@katib/core'
 import { kindsOwing, owedFollows, owedOf, piecesOwing, setOwing } from '@katib/core/owes'
 import { formatFor, type BriefProfile } from '@katib/packs'
@@ -22,7 +23,7 @@ export function useMustSay(profile: BriefProfile, brief: Brief) {
     lines: linesOf(briefField(brief, fieldId)),
     kinds,
     /** The kinds that owe a line, by name: "Pages, Emails". */
-    namesOf: (line: string) => kinds.filter(({ id }) => kindsOwing(line.trim(), kinds, owed).includes(id)).map(({ label }) => label).join(', ') || 'None',
+    namesOf: (line: string) => apart(kinds.filter(({ id }) => kindsOwing(line.trim(), kinds, owed).includes(id)).map(({ label }) => label)) || 'None',
     owes: (line: string, kind: string) => kindsOwing(line.trim(), kinds, owed).includes(kind),
     tick: (line: string, kind: string, on: boolean) => changeProject((project) => setOwing(project, line.trim(), kind, on, kinds)),
     write: (next: (lines: readonly string[]) => readonly string[]) =>

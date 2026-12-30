@@ -70,7 +70,7 @@ export function FindPage({ value, onChange, phone = false, none = false }: FindP
           ref={box}
           className="nb-side__field"
           type="search"
-          {...fieldDir(value)}
+          {...fieldDir(value, HINT)}
           aria-label={FIND}
           placeholder={HINT}
           autoComplete="off"

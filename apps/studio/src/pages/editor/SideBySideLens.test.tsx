@@ -175,8 +175,8 @@ function cellTitles(host: HTMLElement, row: number, column: number): string[] {
   )
 }
 
-function setInputValue(field: HTMLInputElement, value: string): void {
-  const descriptor = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')
+function setInputValue(field: HTMLTextAreaElement, value: string): void {
+  const descriptor = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')
   if (!descriptor?.set) throw new Error('input value setter is unavailable')
   descriptor.set.call(field, value)
   field.dispatchEvent(new InputEvent('input', { bubbles: true, data: value }))
@@ -206,9 +206,9 @@ describe('the alternatives, read against each other', () => {
     expect(paragraphs).toContain('It is quick.')
     expect(paragraphs).toContain('Really quick.')
     // Read-only, top to bottom: the only fields in the lens are the reason lines.
-    expect(host.querySelector('textarea')).toBeNull()
+    expect(host.querySelector('textarea:not(.ed-sbs-why__field)')).toBeNull()
     expect(host.querySelector('[contenteditable]')).toBeNull()
-    expect([...host.querySelectorAll('input')].every((el) => el.type === 'radio' || el.type === 'text')).toBe(true)
+    expect([...host.querySelectorAll('input')].every((el) => el.type === 'radio')).toBe(true)
   })
 
   it('banners a writer’s own section only when one exists', async () => {
@@ -256,7 +256,7 @@ describe('the choice, and the one line of why', () => {
 
   it('writes the line on the project, coalesced per document', async () => {
     const { host, studio } = await open()
-    const fields = () => [...host.querySelectorAll<HTMLInputElement>('.ed-sbs-why__field')]
+    const fields = () => [...host.querySelectorAll<HTMLTextAreaElement>('.ed-sbs-why__field')]
     expect(fields()).toHaveLength(3)
     expect(fields()[0]?.getAttribute('aria-label')).toBe('Why this one, Straight')
 
@@ -285,7 +285,7 @@ describe('the choice, and the one line of why', () => {
     act(() => studio().setDocumentAside('m3', true))
     await settle()
     expect(heads(host)).toEqual(['Straight', 'Playful'])
-    expect(host.querySelector('.ed-sbs-aside')?.textContent).toBe('Set aside: \u2068Plain\u2069.')
+    expect(host.querySelector('.ed-sbs-aside')?.textContent).toBe('Set aside: Plain.')
     // No control here: Bring back is the File menu's row and the tree's right-click.
     expect(host.querySelector('.ed-sbs-aside button')).toBeNull()
     // One column left with the others only set aside: the "only one here" line stays

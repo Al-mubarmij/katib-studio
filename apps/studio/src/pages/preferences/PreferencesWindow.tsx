@@ -35,6 +35,8 @@
  * work. The pane's automatic-backup controls (ADR 0115) follow the SAME entry's §3 —
  * `showDirectoryPicker({mode:'readwrite'})`'s own native chooser, no custom widget.
  */
+import { NumberField } from '@/shared/NumberField'
+import { holdsTyped } from '@/shared/words'
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import {
   ARABIC_SPEAKING_BAND,
@@ -48,7 +50,7 @@ import {
   SPEAKING_WPM,
   normalisePace,
 } from '@katib/core'
-import { autoDir } from '@katib/ui'
+import { Bidi, quotesApart } from '@katib/ui'
 import { PathSeparator, withPathSeparators } from '@/shared/PathSeparator'
 import { StudioWindow } from '@/shared/StudioWindow'
 import { useCompactShell } from '@/shared/useCompactShell'
@@ -171,11 +173,9 @@ export function usePaceDraft(value: number | undefined, onChange: (next: number 
 
 /** The pace fields' bounds and keyboard, the same on the desk and on a phone. */
 export const PACE_INPUT = {
-  type: 'number',
-  inputMode: 'numeric',
+  own: true,
   min: MIN_PACE_WPM,
   max: MAX_PACE_WPM,
-  step: 1,
 } as const
 
 /**
@@ -207,13 +207,13 @@ function PaceField({
       <label className="w-label pw-field-label">
         {label}
         <span className="pw-field-row">
-          <input
+          <NumberField
             id={id}
             className="ed-input ed-input--well pw-number"
             {...PACE_INPUT}
             placeholder={String(fallback)}
             value={shown}
-            onChange={(event) => setDraft(event.target.value)}
+            onChange={(_, typed) => setDraft(typed)}
             onBlur={(event) => commit(event.target.value)}
           />
           <span className="w-meta pw-unit">words a minute</span>
@@ -338,10 +338,9 @@ function DeskPreferencesWindow({ open, onClose, shortcuts }: PreferencesWindowPr
    * what a command is called or which key runs it.
    */
   const shortcutGroups = useMemo(() => {
-    const query = shortcutQuery.trim().toLowerCase()
     const groups = new Map<string, { path: string; rows: ShortcutRow[] }>()
     for (const row of shortcuts) {
-      if (query && !`${row.path} ${row.label} ${row.keys}`.toLowerCase().includes(query)) continue
+      if (!holdsTyped(shortcutQuery, `${row.path} ${row.label} ${row.keys}`)) continue
       const group = groups.get(row.path) ?? { path: row.path, rows: [] }
       group.rows.push(row)
       groups.set(row.path, group)
@@ -552,8 +551,8 @@ function DeskPreferencesWindow({ open, onClose, shortcuts }: PreferencesWindowPr
                           <tr key={row.id}>
                             {/* The label can name the open document, so it is the
                                 writer's own words and is isolated as such. */}
-                            <td className="w-value pw-keys-label" {...autoDir(row.label)}>
-                              {row.label}
+                            <td className="w-value pw-keys-label" dir="ltr">
+                              <Bidi>{row.label}</Bidi>
                             </td>
                             <td className="w-meta pw-keys-key">{row.keys}</td>
                           </tr>
@@ -621,10 +620,10 @@ function DeskPreferencesWindow({ open, onClose, shortcuts }: PreferencesWindowPr
                     what actually happened. */}
                 <dt className="w-label pw-fact-term">Automatic backups</dt>
                 <dd className="w-note pw-fact-note">
-                  {describeAutomaticBackup(
+                  {quotesApart(describeAutomaticBackup(
                     backupFolderStatus,
                     activeProject ? backupFolder.getLastBackupRecord(activeProject.id) : {},
-                  )}
+                  ))}
                 </dd>
               </dl>
               {backupFolderStatus.kind !== 'unsupported' ? (

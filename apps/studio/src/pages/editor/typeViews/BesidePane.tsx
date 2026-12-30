@@ -8,7 +8,7 @@
  * `reference/patterns/reading-a-second-document-beside-the-writing.md`.
  */
 import { type ReactNode } from 'react'
-import { Bidi } from '@katib/ui'
+import { Words } from '@katib/ui'
 import { CloseIcon, OpenInFullIcon } from '@/shared/icons'
 import { MoreButton } from '@/pages/phone/MoreButton'
 import { Sheet } from '@/shared/phone/Sheet'
@@ -69,9 +69,7 @@ export function BesidePane({ pane, title, close, resize, onOpen, children }: Bes
       />
       <header className="ed-dock-head mr-pane__head">
         <div className="mr-pane__titles">
-          <h2 className="w-row-title mr-pane__title qb-title">
-            <Bidi>{title}</Bidi>
-          </h2>
+          <Words as="h2" className="w-row-title mr-pane__title qb-title">{title}</Words>
           <PaneSwitch name="Read beside" rows={[...rows, { kind: 'separator', id: 'material.show-separator' }, ...pane.addRows]} />
         </div>
         {onOpen ? (

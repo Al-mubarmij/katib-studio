@@ -40,7 +40,7 @@
 }
 .ep-sort__label {
   min-inline-size: 0;
-  overflow: clip;
+  overflow-x: clip;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -70,7 +70,7 @@
 }
 .ep-cell--reason bdi {
   display: block;
-  overflow: clip;
+  overflow-x: clip;
   text-overflow: ellipsis;
 }
 .ep-cell.ep-cell--stage {

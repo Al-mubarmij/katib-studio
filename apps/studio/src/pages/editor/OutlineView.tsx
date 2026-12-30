@@ -1,3 +1,4 @@
+import { alphabetical } from '@/shared/words'
 import {
   useEffect,
   useMemo,
@@ -30,7 +31,7 @@ import {
   type StudioDocument,
 } from '@katib/core'
 import { materialName } from '@katib/core/materialName'
-import { Bidi, autoDir, cn, passageLang } from '@katib/ui'
+import { cn, passageLang, sideOf, Words } from '@katib/ui'
 import { ChevronDownIcon, ChevronUpIcon } from '@/shared/icons'
 import { Resizer } from './Resizer'
 import { type MenuBarAction } from './MenuBar'
@@ -108,9 +109,7 @@ interface Row {
   keywords: string[]
 }
 
-const compareText = (a: string, b: string) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' })
-
-function compareRows(a: Row, b: Row, column: OutlineColumnId): number {
+function compareRows(a: Row, b: Row, column: OutlineColumnId, compareText: (a: string, b: string) => number): number {
   switch (column) {
     case 'title':
       return compareText(a.label, b.label)
@@ -201,7 +200,8 @@ export function OutlineView({ document: activeDocument, format: activeFormat, ma
     )
     if (!sort) return kept
     const sign = sort.direction === 'ascending' ? 1 : -1
-    return [...kept].sort((a, b) => sign * compareRows(a, b, sort.column) || a.index - b.index)
+    const compareText = alphabetical(rows.map(({ label }) => label))
+    return [...kept].sort((a, b) => sign * compareRows(a, b, sort.column, compareText) || a.index - b.index)
   }, [rows, filter, sort])
 
   // The Outline takes the keyboard when it opens, on its first row: the page it replaces is
@@ -343,29 +343,30 @@ export function OutlineView({ document: activeDocument, format: activeFormat, ma
   }
 
   const cell = (id: OutlineColumnId, row: Row) => {
+    const dir = side[id]
     switch (id) {
       case 'title':
         return (
-          <th key={id} scope="row" className="ed-outline-cell ed-outline-cell--title">
+          <th key={id} scope="row" dir={dir} className="ed-outline-cell ed-outline-cell--title">
             <button type="button" className="ed-outline-open" onClick={() => onPick(row.section.id)} onKeyDown={onRowKey}>
               {row.role ? (
                 <span className="ed-section-marker" lang={passageLang(row.role)}>
                   {row.role}
                 </span>
               ) : null}
-              <span className="w-row-title ed-outline-title" {...autoDir(row.label)}>
+              <Words className="w-row-title ed-outline-title">
                 {row.label}
-              </span>
+              </Words>
             </button>
           </th>
         )
       case 'opening':
         return (
-          <td key={id} className="ed-outline-cell">
+          <td key={id} dir={dir} className="ed-outline-cell">
             {row.words > 0 ? (
-              <span className="w-prose ed-outline-line" {...autoDir(row.line)}>
+              <Words className="w-prose ed-outline-line">
                 {row.line}
-              </span>
+              </Words>
             ) : (
               <span className="w-empty ed-outline-empty">empty</span>
             )}
@@ -391,14 +392,12 @@ export function OutlineView({ document: activeDocument, format: activeFormat, ma
         )
       case 'source':
         return (
-          <td key={id} className="w-meta ed-outline-cell">
+          <td key={id} dir={dir} className="w-meta ed-outline-cell">
             {/* First, so a long list of names never cuts it off. */}
             {row.needs ? <span className="ed-outline-item">{row.needs}</span> : null}
             {row.sources.length > 0 ? (
               row.sources.map((title, at) => (
-                <span key={`${at}-${title}`} className="ed-outline-item">
-                  <Bidi>{title}</Bidi>
-                </span>
+                <Words key={`${at}-${title}`} className="ed-outline-item">{title}</Words>
               ))
             ) : (
               <span className="ed-outline-item ed-outline-bare">No source linked</span>
@@ -407,17 +406,17 @@ export function OutlineView({ document: activeDocument, format: activeFormat, ma
         )
       case 'keywords':
         return (
-          <td key={id} className="w-meta ed-outline-cell">
+          <td key={id} dir={dir} className="w-meta ed-outline-cell">
             {row.keywords.map((keyword) => (
-              <span key={keyword} className="ed-outline-item">
-                <Bidi>{keyword}</Bidi>
-              </span>
+              <Words key={keyword} className="ed-outline-item">{keyword}</Words>
             ))}
           </td>
         )
     }
   }
 
+  /** The side each column of words stands on, its head with it. */
+  const side: Partial<Record<OutlineColumnId, 'ltr' | 'rtl'>> = { title: sideOf(rows.map(({ label }) => label)), opening: sideOf(rows.map(({ line }) => line)), source: sideOf(rows.flatMap(({ sources }) => sources)), keywords: sideOf(rows.flatMap(({ keywords }) => keywords)) }
   const minWidth = columns.reduce((sum, id) => sum + (id === flex ? OUTLINE_WIDTH_MIN * 2 : widthOf(id)), 0)
 
   return (
@@ -457,6 +456,7 @@ export function OutlineView({ document: activeDocument, format: activeFormat, ma
                     id={`ed-outline-col-${id}`}
                     scope="col"
                     data-column={id}
+                    dir={side[id]}
                     aria-sort={sorted}
                     className={cn(
                       'w-label ed-outline-colhead',

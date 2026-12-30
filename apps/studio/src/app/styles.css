@@ -1,4 +1,6 @@
-@import 'tailwindcss';
+/* Tailwind's reset and nothing else. Its classes are not used, and by itself it makes a rule for every
+   word of the source that is also one of them ("shadow", "table", "ring"). */
+@import 'tailwindcss' source(none);
 
 /* Scrollbars are the one thing that genuinely crosses every screen, so they are
    declared once here rather than repeated in each scoped stylesheet. */
@@ -228,7 +230,7 @@ code {
 .cmdk-row-label {
   flex: 1;
   min-inline-size: 0;
-  overflow: hidden;
+  overflow-x: clip;
   text-overflow: ellipsis;
   white-space: nowrap;
 }

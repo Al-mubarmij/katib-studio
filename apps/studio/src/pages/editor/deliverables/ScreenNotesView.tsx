@@ -1,3 +1,4 @@
+import { NumberField } from '@/shared/NumberField'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   outgoingOf,
@@ -19,7 +20,7 @@ import {
   type ScreenNoteSourcePull,
 } from '@katib/core'
 import { screenNoteSpecFor } from '@katib/packs'
-import { Bidi, cn, autoDir, fieldDir } from '@katib/ui'
+import { autoDir, Bidi, cn, fieldDir, Words } from '@katib/ui'
 import { downloadFile } from '@/shared/download'
 import { HelpLink } from '@/shared/helpLink'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
@@ -126,6 +127,8 @@ export function ScreenNotesView({
   /** What a linked Material offers a card — the one lookup core, the views and every
    *  export share, so a card cannot be named one thing here and another in a file. */
   const quotedMaterial = useMemo(() => quoteSourceLookup(doc.materials ?? []), [doc.materials])
+  /** A quote card's source, which stands in its empty field. */
+  const sourceOf = (note: ScreenNote) => (kind === 'quote-card' && screenNoteSource(note, doc.passageLinks ?? [], materialSource).text) || undefined
   const sourcePullFor = (note: ScreenNote): ScreenNoteSourcePull =>
     screenNoteSourcePull(note, doc.passageLinks ?? [], quotedMaterial)
 
@@ -215,13 +218,13 @@ export function ScreenNotesView({
               onMouseDown={() => setSelectedNoteId(note.id)}
             >
               <div className="dl-note-card__fields">
-                <p className="w-prose dl-quote">
+                <p className="w-prose dl-quote" {...autoDir(note.anchor.quote)}>
                   <button
                     type="button"
                     className="dl-locator"
                     onClick={() => onLocateSection(note.anchor.sectionId)}
                   >
-                    <Bidi>“{note.anchor.quote}”</Bidi>
+                    “{note.anchor.quote}”
                   </button>
                 </p>
                 {note.anchor.state !== 'attached' && (
@@ -256,14 +259,9 @@ export function ScreenNotesView({
                   <span className="w-label">{secondaryLabel}</span>
                   <input
                     className="ed-input ed-input--well dl-input"
-                    {...fieldDir(note.secondary)}
+                    {...fieldDir(note.secondary, sourceOf(note))}
                     value={note.secondary}
-                    placeholder={
-                      kind === 'quote-card'
-                        ? screenNoteSource(note, doc.passageLinks ?? [], materialSource).text ||
-                          undefined
-                        : undefined
-                    }
+                    placeholder={sourceOf(note)}
                     {...edits.type((event) => onEditScreenNote(note.id, 'secondary', event.target.value))}
                   />
                 </label>
@@ -281,20 +279,14 @@ export function ScreenNotesView({
                 <div className="dl-note-hold">
                   <label className="dl-labelled">
                     <span className="w-label">Hold on screen (seconds)</span>
-                    <input
+                    <NumberField
                       className="ed-input ed-input--well dl-input"
-                      type="number"
-                      min="0.5"
-                      step="0.5"
-                      inputMode="decimal"
+                      min={0.5}
+                      step={0.5}
                       dir="ltr"
-                      value={note.holdSeconds ?? ''}
+                      value={note.holdSeconds}
                       placeholder={String(holdSeconds)}
-                      {...edits.type((event) =>
-                        onSetScreenNoteHold(
-                          note.id,
-                          event.target.value.trim() === '' ? null : Number(event.target.value),
-                        ))}
+                      onChange={(seconds) => onSetScreenNoteHold(note.id, seconds)}
                     />
                   </label>
                   {/* Only while the field is BLANK: the hint says what the blank state means,
@@ -464,12 +456,12 @@ function SourceOrigin({
 export function LowerThirdContent({ note }: { note: ScreenNote }) {
   return (
     <div className="dl-frame__lower">
-      <span className="w-row-title dl-frame__line1" {...autoDir(note.primary || 'Name')}>
+      <Words className="w-row-title dl-frame__line1">
         {note.primary || 'Name'}
-      </span>
-      <span className="w-meta dl-frame__line2" {...autoDir(note.secondary || 'Role')}>
+      </Words>
+      <Words className="w-meta dl-frame__line2">
         {note.secondary || 'Role'}
-      </span>
+      </Words>
     </div>
   )
 }
@@ -515,13 +507,13 @@ export function QuoteCardContent({
     <div className="dl-frame__card">
       <div className="dl-frame__slot">{speaker ? `Photo of ${speaker}` : 'Photo'}</div>
       <div className="dl-frame__card-text">
-        <Bidi className="w-prose dl-frame__quote">{quote ? `“${quote}”` : 'The quote goes here'}</Bidi>
+        <Words className="w-prose w-cut dl-frame__quote">{quote ? `“${quote}”` : 'The quote goes here'}</Words>
         {quotes && link ? <quotes.CardTranslations link={link} /> : null}
         {speaker && (
-          <Bidi className="w-row-title dl-frame__speaker">{speaker}</Bidi>
+          <Words className="w-row-title dl-frame__speaker">{speaker}</Words>
         )}
         {source.text && (
-          <Bidi className="w-meta dl-frame__source">{source.text}</Bidi>
+          <Words className="w-meta dl-frame__source">{source.text}</Words>
         )}
       </div>
     </div>

@@ -20,7 +20,7 @@
  */
 import { lazy, Suspense, useLayoutEffect, useRef, type FormEvent, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import type { CommentAuthor } from '@katib/core'
-import { Bidi, fieldDir } from '@katib/ui'
+import { fieldDir, Words } from '@katib/ui'
 import { initialOf } from '@/features/account/initialOf'
 import { useStudio } from '@/features/session/StudioProvider'
 import { SignInToComment } from '@/features/sharing/react/SignInToComment'
@@ -91,7 +91,7 @@ export function CommentComposer({ drafts, draftKey, onComment, onCancel }: Comme
             {initialOf(liveMe.name)}
           </span>
           <div className="ed-comment-who">
-            <Bidi className="w-value ed-comment-name">{liveMe.name}</Bidi>
+            <Words className="w-value ed-comment-name">{liveMe.name}</Words>
           </div>
         </header>
       )}

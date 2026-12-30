@@ -53,20 +53,16 @@
   outline-offset: -2px;
 }
 .cu-line__title {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
   font-size: var(--w-text-body-sm);
   font-weight: var(--w-weight-semibold);
-  overflow-wrap: anywhere;
 }
 .cu-line__at {
   grid-area: 1 / 2;
 }
-/* As in a phone's row: WebKit would take the line's direction from a name inside it. */
+/* Whole, on as many lines as it takes: cut, a sentence with an Arabic quote at its end loses the quote's start. */
 .cu-line .phone-item__line2 {
-  unicode-bidi: normal;
+  white-space: normal;
+  text-align: inherit;
 }
 .cu-late {
   color: var(--w-status-warn);
@@ -118,14 +114,7 @@
   outline-offset: -2px;
 }
 .cu-place-words {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
   font-size: var(--w-text-body-sm);
-  text-align: start;
-  overflow-wrap: anywhere;
 }
 /* Over plain rows on the project's screen, a heading stands where they do. */
 .cu-top .phone-group__heading {

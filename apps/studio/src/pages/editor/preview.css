@@ -95,12 +95,6 @@
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
-/* An Arabic section title keeps its letters joined (ADR 0243 §3); the cue carries
-   `lang` from `autoDir(block.header)`. */
-.pv-cue:lang(ar) {
-  text-transform: none;
-  letter-spacing: normal;
-}
 
 /* The section label as the jump-to-script control (ADR 0076) — the studio's own `tp-cue-open`
    shape (teleprompter.css): a bare button that inherits the cue's type and underlines on
@@ -344,10 +338,7 @@
 /* The free-typed quote is the one field with no inherent length limit — clamp it INSIDE the
    preview overlay only, so the standalone Deliverables card (same class) is untouched (§4). */
 .pv-overlay--quote .dl-frame__quote {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  overflow: hidden;
+  --lines: 3;
 }
 
 /* Overlay-composition fix (ADR 0090) — reuses the studio's OWN elevated-surface recipe,

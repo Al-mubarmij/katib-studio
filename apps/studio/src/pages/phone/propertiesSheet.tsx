@@ -27,6 +27,7 @@
  * `reference/patterns/swipe-actions-on-a-row.md` and
  * `reference/patterns/reordering-in-a-list-by-touch.md`.
  */
+import { figures, NumberField } from '@/shared/NumberField'
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   anchorForSection,
@@ -80,7 +81,7 @@ import {
 } from '@katib/core'
 import { materialName } from '@katib/core/materialName'
 import { ladderFor } from '@katib/packs'
-import { autoDir, Bidi, cn, Lines } from '@katib/ui'
+import { autoDir, Bidi, cn, Lines, Words } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import { KeywordField } from '@/pages/editor/KeywordField'
@@ -435,7 +436,7 @@ function SectionGroup({ section, tempo, push }: PhonePropertiesProps & { section
   const reelable = activeFormat?.reelCapable === true
   const shortParts = format?.part !== undefined
   return (
-    <ListGroup heading={(activeDocument && partTitle(section, activeDocument.sections, format)) || titleOfSection(section)} typedHeading footer={cap ? cap.limitSource : undefined}>
+    <ListGroup heading={(activeDocument && partTitle(section, activeDocument.sections, format)) || titleOfSection(section)} footer={cap ? cap.limitSource : undefined}>
       {roles ? (
         <ChoiceRow label="Role" answer={section.role ? roleInLists(section.role, format, languageOfPage(activeProject, activeDocument?.id, projectLanguage.language)) : 'No role'} onPress={() => push({ kind: 'role' })} />
       ) : null}
@@ -730,7 +731,7 @@ function HeldBeatsGroup({ section, openHeld }: { section: Section; openHeld: (be
               <span className="phone-item__line1" dir="ltr">
                 {seconds}
               </span>
-              <Bidi className="phone-item__line2">{beat.intention || 'No intention entered.'}</Bidi>
+              <Words className="phone-item__line2">{beat.intention || 'No intention entered.'}</Words>
             </span>
           )
           if (editing) {
@@ -845,30 +846,13 @@ export function NumberRow({
   max: number
   onChange: (value: number | null) => void
 }) {
-  const edits = useWrites()
   // The whole row is the field's label, so a tap anywhere on it puts the caret in the field
   // (iOS Settings' text rows).
   return (
     <li className="phone-item phone-item--1">
       <label className="phone-item__main phone-properties__number" htmlFor={id}>
         <span className="phone-item__line1">{label}</span>
-        <input
-          id={id}
-          className="phone-properties__number-field"
-          type="number"
-          inputMode="decimal"
-          enterKeyHint="done"
-          min={min}
-          max={max}
-          step={1}
-          dir="ltr"
-          placeholder={placeholder}
-          value={value ?? ''}
-          {...edits.type((event) => {
-            const typed = event.target.value.trim()
-            onChange(typed === '' ? null : Number(typed))
-          })}
-        />
+        <NumberField id={id} className="phone-properties__number-field" enterKeyHint="done" min={min} max={max} dir="ltr" placeholder={placeholder} value={value} onChange={onChange} />
         {unit ? <span className="phone-properties__unit">{unit}</span> : null}
       </label>
     </li>
@@ -1046,7 +1030,7 @@ function PageBody({ page, props, held, onHeld, heldValid, push, pop, worryToken 
             enterKeyHint="next"
             dir="ltr"
             help={heldValid ? undefined : 'Enter a duration greater than zero.'}
-            onChange={(duration) => onHeld({ ...held, duration })}
+            onChange={(duration) => onHeld({ ...held, duration: figures(duration, true) })}
           />
           {heldValid ? null : (
             <p className="phone-properties__error" role="alert">

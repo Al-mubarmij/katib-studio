@@ -68,7 +68,7 @@ describe('the list of projects with offline changes', () => {
       'There are unsynced changes from when you were offline. Open these projects to sync these changes.',
     )
     const rows = [...dialog().querySelectorAll('li')]
-    expect(rows.map((row) => row.querySelector('.share-grow bdi')?.textContent)).toEqual(['Episode 12', 'طريق الحرير'])
+    expect(rows.map((row) => row.querySelector('.share-grow[dir], .share-grow [dir]')?.textContent)).toEqual(['Episode 12', 'طريق الحرير'])
     for (const row of rows) {
       const open = row.querySelector('button')!
       expect(open.textContent).toBe('Open to sync')

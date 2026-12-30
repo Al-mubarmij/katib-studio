@@ -10,7 +10,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { earlierOf, nameOfFact, pageOfFact, sayFact, setFactField, wordingOf, type Fact, type FactLanguage } from '@katib/core/projectFacts'
 import { isDay } from '@katib/core/posts'
 import { alreadyApproved } from '@katib/core/answers'
-import { Bidi } from '@katib/ui'
+import { Words } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { CreateButton } from '@/pages/phone/CreateButton'
 import { ChoiceRow, OptionList, PhoneField } from '@/shared/phone/controls'
@@ -63,7 +63,7 @@ export function PhoneFacts({ back }: { back: TopBarBack }) {
                 className={fact.state === 'overruled' ? 'fc-phone-row fc-phone-row--overruled' : 'fc-phone-row'}
                 title={name || 'Untitled'}
                 titleWraps
-                detail={said.length > 0 ? said.map((words) => <Bidi key={words} className="fc-says">{words}</Bidi>) : undefined}
+                detail={said.length > 0 ? said.map((words) => <Words key={words} className="fc-says">{words}</Words>) : undefined}
                 detailWraps
                 extra={
                   <>
@@ -263,7 +263,7 @@ function Places({ title, rows, facts, children }: { title: string; rows: readonl
   const acts = useType()!.acts
   return (
     <section aria-label={title}>
-      <PlainHeading>
+      <PlainHeading text={title}>
         <span>
           <Joined facts={[title, String(rows.length)]} />
         </span>
@@ -278,6 +278,8 @@ function Places({ title, rows, facts, children }: { title: string; rows: readonl
               key={place.id}
               className="fc-phone-row"
               title={name}
+              // "Brief" over the words said there: the row stands on the side of the words.
+              titleText={place.line}
               detail={<FactLine place={place} />}
               detailText={place.line}
               detailWraps

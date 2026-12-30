@@ -1,5 +1,5 @@
 /** One line of a place, the words found lit; with what will stand there, the old struck out before it. */
-import { directionOfText, termPlaceLine } from '@katib/core'
+import { termPlaceLine } from '@katib/core'
 import type { Place } from '@katib/core/projectPlaces'
 
 /** How much of the end stays as it is, in whole words: the noun after a number it goes with as well. */
@@ -16,7 +16,6 @@ export function Line({ place, put }: { place: Place; put: string | null }) {
   const same = put === null ? 0 : sameEnd(cut.words, put)
   return (
     <>
-      {cut.before.startsWith('…') ? (directionOfText(line) === 'rtl' ? '\u200F' : '\u200E') : null}
       {cut.before}
       {put === null ? (
         <mark className="fp-lit">{cut.words}</mark>

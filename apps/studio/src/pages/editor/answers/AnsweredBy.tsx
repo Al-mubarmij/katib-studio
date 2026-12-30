@@ -9,7 +9,7 @@ import type { StudioDocument } from '@katib/core'
 import { answerers, answersTo, writtenUnits, type Answerer } from '@katib/core/answers'
 import { samePictures } from '@katib/core/pictures'
 import { formatFor } from '@katib/packs'
-import { autoDir, Bidi } from '@katib/ui'
+import { Words } from '@katib/ui'
 import { ListRow } from '@/shared/phone/rows'
 import { answeredWhen } from './answering'
 import './answers.css'
@@ -26,18 +26,16 @@ export function AnsweredBy({ document: page, phone, words = false, whole = false
   const stands = (one: Answerer) => (whole && one.asked ? { ...one, asked: page.sections.every((part) => answersTo(page, part).get(one.who)?.is === 'change') } : one)
   return answerers(page, format).map(stands).map((one) => {
     const asked = !words ? '' : one.last.verdict?.said === 'change' ? one.last.body : (one.last.replies?.find(({ id }) => id === `${one.last.id}-note`)?.body ?? '')
-    if (phone) return <ListRow key={one.who} title={one.name} detail={[said(one, partsOf(one), whole), answeredWhen(one.last)].join(' · ')} extra={asked ? <span className="an-asked" {...autoDir(asked)}>{asked}</span> : undefined} />
+    if (phone) return <ListRow key={one.who} title={one.name} detail={[said(one, partsOf(one), whole), answeredWhen(one.last)].join(' · ')} extra={asked ? <Words className="an-asked">{asked}</Words> : undefined} />
     return (
       <li key={one.who} className="ed-insp-row an-person">
-        <span className="w-value an-name">
-          <Bidi>{one.name}</Bidi>
-        </span>
+        <Words className="w-value an-name">{one.name}</Words>
         <span className="w-value">{said(one, partsOf(one), whole)}</span>
         <span className="w-meta an-when">{answeredWhen(one.last)}</span>
         {asked ? (
-          <span className="w-body-sm an-when" {...autoDir(asked)}>
+          <Words className="w-body-sm an-when">
             {asked}
-          </span>
+          </Words>
         ) : null}
       </li>
     )

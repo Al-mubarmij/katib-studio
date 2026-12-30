@@ -14,7 +14,7 @@
  */
 import { useState } from 'react'
 import type { RangeComment } from '@katib/core'
-import { autoDir, cn } from '@katib/ui'
+import { autoDir, cn, sideOf } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { commentChangeLimit } from '@/features/sharing/commentLimits'
 import { SignInToComment } from '@/features/sharing/react/SignInToComment'
@@ -80,6 +80,7 @@ function SuggestionCard({ item, picked, onPick, onRelease, replyHere = true, lin
   return (
     <article
       className={cn('ed-comment ed-suggestion', picked && 'is-picked')}
+      dir={sideOf([suggested.added || suggested.removed])}
       data-comment-id={item.id}
       tabIndex={-1}
       aria-label={commentSubject(item)}
@@ -96,7 +97,7 @@ function SuggestionCard({ item, picked, onPick, onRelease, replyHere = true, lin
       <SuggestionLine added={suggested.added} removed={suggested.removed} />
       {thread && (
         <ol className="ed-comment-replies">
-          <li className="ed-comment-reply" data-reply-id={thread.id}>
+          <li className="ed-comment-reply" data-reply-id={thread.id} dir={sideOf([thread.body])}>
             <CommentHead author={thread.author} createdAt={thread.createdAt}>
               <MoreMenu items={threadRows(threadLimit, copy, () => setEditing(true), () => removeRangeComment(thread.id))} />
             </CommentHead>

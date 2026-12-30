@@ -6,7 +6,7 @@
  */
 import { projectTypeIdOf } from '@katib/core'
 import { briefProfileFor, projectTypeFor, type BriefProfile } from '@katib/packs'
-import { Bidi } from '@katib/ui'
+import { Words } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { ListGroup, ListRow } from '@/shared/phone/rows'
 import { titleOf } from '../find/placeRows'
@@ -37,13 +37,11 @@ export function OwedBy({ profile, line, phone = false }: { profile: BriefProfile
   return (
     <section className="ed-insp-card" aria-label="Must say">
       <h3 className="w-card-title ed-insp-card-title">Must say</h3>
-      <p className="br-owed__line">
-        <Bidi className="w-body-sm">{line.trim()}</Bidi>
-      </p>
+      <Words as="p" className="w-body-sm br-owed__line">{line.trim()}</Words>
       {rows.length === 0 ? <p className="w-empty">No page is asked for it.</p> : null}
       {rows.map(({ doc, says, name, open }) => (
         <button key={doc.id} type="button" className="ed-insp-row br-owed" onClick={open}>
-          <Bidi className="w-value">{name}</Bidi>
+          <Words className="w-value">{name}</Words>
           <span className={says ? 'w-meta' : 'w-meta br-not-said'}>{says ? 'Said' : 'Not said'}</span>
         </button>
       ))}

@@ -52,7 +52,7 @@ export function AsItWent({ document: page, format, push }: TypeRowProps) {
   return (
     <section className="ed-insp-card" aria-label={title}>
       <h3 className="w-card-title ed-insp-card-title">{title}</h3>
-      <Lines className="w-body-sm wt-words" text={words} />
+      <Lines className="w-body-sm w-cut wt-words" text={words} />
       <button type="button" className="ed-control" onClick={open}>
         Open
       </button>

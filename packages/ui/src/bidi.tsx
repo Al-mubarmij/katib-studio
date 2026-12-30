@@ -1,6 +1,5 @@
-import { type ReactNode } from 'react'
-import { dirOfText, languageOfText, primaryLanguage } from '@katib/core/passageLanguage'
-import { cn } from './cn'
+import { type ComponentPropsWithRef, type ElementType, type JSX, type ReactNode } from 'react'
+import { directionOfText, languageOfText, primaryLanguage } from '@katib/core/passageLanguage'
 
 /**
  * Bidi isolation primitives (ported from the Deewan app).
@@ -18,7 +17,7 @@ import { cn } from './cn'
  * own language.
  *
  * WHICH DIRECTION (ADR 0243 point 6). Words that are shown run the way they are mostly
- * written (`dirOfText`), so an English remark that opens with the Arabic it is about reads as
+ * written (`directionOfText`), so an English remark that opens with the Arabic it is about reads as
  * English: `autoDir`, `<Bidi>`, `<Lines>`. A field being typed into keeps the browser's own
  * reading, its first letter (`fieldDir`), so a line never turns over under the writer's hands.
  */
@@ -48,23 +47,29 @@ export function passageLang(text: string): string | undefined {
 
 /** The text's direction, and `lang` when its language differs from the page's. */
 export interface AutoDir {
-  dir: ReturnType<typeof dirOfText>
+  dir: 'auto' | 'ltr' | 'rtl'
   lang?: string
 }
 
 /**
  * The two attributes for a field, an `<input>`, a `<textarea>` or anything else being typed
  * into: `<input {...fieldDir(value)}>`. The first letter settles its direction, and `lang`
- * follows what is typed (Firefox's spell check reads it there).
+ * follows what is typed (Firefox's spell check reads it there). `example` is what stands in the
+ * empty field, where that is words and not a figure: an Arabic one stands at the right.
  */
-export function fieldDir(text: string): AutoDir {
+export function fieldDir(text: string, example?: string): AutoDir {
+  if (text === '' && example && directionOfText(example) === 'rtl') return autoDir(example)
   const lang = passageLang(text)
   return lang ? { dir: 'auto', lang } : { dir: 'auto' }
 }
 
-/** The same for an element that shows the writer's text: `<p {...autoDir(text)}>`. */
+/**
+ * The same for an element that shows the writer's text: `<p {...autoDir(text)}>`. It says the
+ * direction by name: `auto` looks past every `<bdi>` in the box, so a line of the writer's words with
+ * its quote or its lit words set apart inside would stand at the left.
+ */
 export function autoDir(text: string): AutoDir {
-  return { ...fieldDir(text), dir: dirOfText(text) }
+  return { ...fieldDir(text), dir: directionOfText(text) ?? 'auto' }
 }
 
 /**
@@ -86,18 +91,56 @@ function plainText(children: ReactNode): string | undefined {
 }
 
 /**
- * Isolate a run whose direction should be inferred from its own content. Use for
- * user- or corpus-authored text of unknown language (draft bodies, entity names,
- * filenames). It carries the run's `lang` too: read from its children when they are
- * plain text, or from `text` when they are not (a highlighted excerpt, a quote in
- * marks).
+ * A LINE, A PARAGRAPH OR A NAME OF THE WRITER'S WORDS that has a box of its own: a heading, a
+ * cell, a row's title, a wording in a list (ADR 0243 point 8). Direction and language are on the
+ * box, so the words stand on their own side of it and a line too long for it is cut at the end of
+ * the words. `<Bidi>` inside a plain box gives the words their order and leaves the box the
+ * page's: Arabic on the left, and its first words lost at the cut.
+ *
+ * `as` is the element (a `<span>` with none), and `text` the words where they are drawn from more
+ * than plain text (a highlighted line, a quote in marks). A `<button>` or a link that is the
+ * writer's words takes `{...autoDir(words)}` itself, and so does the box it stands in.
  */
-export function Bidi({ children, className, text }: BidiProps & { text?: string }) {
-  return (
-    <bdi className={cn('isolate-auto', className)} {...autoDir(text ?? plainText(children) ?? '')}>
-      {children}
-    </bdi>
-  )
+export function Words<T extends keyof JSX.IntrinsicElements = 'span'>({ as, text, ...rest }: { as?: T; text?: string } & ComponentPropsWithRef<T>) {
+  const As = (as ?? 'span') as ElementType
+  return <As {...autoDir(text ?? plainText(rest.children) ?? '')} {...rest} />
+}
+
+/**
+ * A RUN inside a sentence of the studio's, or beside other words on one line: set apart, so its
+ * letters and numbers do not trade places with what stands round it. It has no class of its own:
+ * words that have a box, or a look, are `<Words>` (`arabicLaws.test.ts`). It carries the
+ * run's `lang` too: read from its children when they are plain text, or from `text` when they are
+ * not.
+ */
+export function Bidi(run: { children: ReactNode; text?: string }) {
+  return Words({ as: 'bdi', ...run })
+}
+
+/** In quotation marks, or in the two marks a string sets a name apart with (`isolateAuto`). */
+export const QUOTED = /(“[^”]*”|"[^"]*"|«[^»]*»|\u2068[^\u2069]*\u2069)/
+
+/**
+ * A SENTENCE OF THE STUDIO'S with the writer's words in quotation marks: "Delete “السوق”?". Each is
+ * set apart inside its marks, so the sentence keeps its order and its marks open the way it runs.
+ * Everything that draws a label, a notice or a row's line draws it through here, and the strings
+ * stay plain for a screen reader (`saidApart.test.tsx`).
+ */
+export function quotesApart(sentence: ReactNode): ReactNode {
+  return typeof sentence === 'string'
+    ? sentence.split(QUOTED).map((part, at) => (at % 2 ? [part[0], <Bidi key={at}>{part.slice(1, -1)}</Bidi>, part.at(-1)] : part))
+    : sentence
+}
+
+/**
+ * The one side a column or a card stands on, by most of the texts in it: the head and every cell
+ * take it as their `dir`, and each cell's own words are set apart inside. Nothing with letters in
+ * it gives nothing, and the page's own side stays.
+ */
+export function sideOf(texts: readonly string[]): 'ltr' | 'rtl' | undefined {
+  const sides = texts.map(directionOfText)
+  const left = sides.filter((side) => side === 'ltr').length
+  return sides.filter((side) => side === 'rtl').length > left ? 'rtl' : left ? 'ltr' : undefined
 }
 
 interface LinesProps {
@@ -132,7 +175,7 @@ export function Lines({ text, as: As = 'p', className, part = (from, to) => text
  */
 export function Ltr({ children, className }: BidiProps) {
   return (
-    <bdi className={cn('isolate-ltr', className)} dir="ltr">
+    <bdi className={className} dir="ltr">
       {children}
     </bdi>
   )
@@ -149,7 +192,7 @@ export function ContentDirection({
   className,
 }: BidiProps & { lang: 'ar' | 'en' }) {
   return (
-    <div lang={lang} dir={lang === 'ar' ? 'rtl' : 'ltr'} className={cn('isolate-auto', className)}>
+    <div lang={lang} dir={lang === 'ar' ? 'rtl' : 'ltr'} className={className}>
       {children}
     </div>
   )

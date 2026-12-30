@@ -1676,9 +1676,9 @@ describe('the teaser post announces the episode, and invents nothing', () => {
     // the caption's paragraph by its own `dir="auto"`. The paragraph never wraps its text
     // in a `<bdi>` as well: the browser skips a `<bdi>` when it resolves `dir="auto"`, so the
     // paragraph would read left-to-right around Arabic text and align it to the left.
-    expect(host.querySelector('.dl-sframe__cover bdi')?.textContent).toBe('لقطة من غرفة التحكم')
+    expect(host.querySelector('.dl-sframe__cover[dir]')?.textContent).toBe('لقطة من غرفة التحكم')
     const frameCaption = host.querySelector('.dl-sframe__caption')!
-    expect(frameCaption.getAttribute('dir')).toBe('auto')
+    expect(frameCaption.getAttribute('dir')).toBe('rtl')
     expect(frameCaption.querySelector('bdi')).toBeNull()
     expect(frameCaption.textContent).toBe('حلقة جديدة الجمعة ٧ مساءً')
   })

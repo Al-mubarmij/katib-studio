@@ -7,7 +7,7 @@
  */
 import type { StudioDocument } from '@katib/core'
 import { examplesIn, pilesOf, yesOnce } from '@katib/core/count'
-import { autoDir } from '@katib/ui'
+import { Words } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { Head, Times } from './Column'
 import { countWords } from './countWords'
@@ -20,9 +20,9 @@ export function CountVersion({ document }: { document: StudioDocument }) {
   const sentence = document.sections[0]?.body.trim()
   return (
     <div className="count-version" dir={words.dir} lang={words.lang}>
-      <h3 className="count-question" {...autoDir(document.title)}>
+      <Words as="h3" className="count-question">
         {document.title}
-      </h3>
+      </Words>
       {pilesOf(document).map((pile) => {
         const examples = examplesIn(document, pile.id)
         const name = pile.name || words.pile
@@ -34,9 +34,9 @@ export function CountVersion({ document }: { document: StudioDocument }) {
               <ul className="count-lines">
                 {lines.map(({ one, with: same }) => (
                   <li key={one.id} className="count-line">
-                    <span className="count-line__words" {...autoDir(one.text)}>
+                    <Words className="count-line__words">
                       {one.text}
-                    </span>
+                    </Words>
                     {same.length > 0 ? <Times words={words} many={same.length + 1} of={one} /> : null}
                   </li>
                 ))}
@@ -51,9 +51,9 @@ export function CountVersion({ document }: { document: StudioDocument }) {
         )
       })}
       {sentence ? (
-        <p className="count-version__sentence" {...autoDir(sentence)}>
+        <Words as="p" className="count-version__sentence">
           {sentence}
-        </p>
+        </Words>
       ) : null}
     </div>
   )

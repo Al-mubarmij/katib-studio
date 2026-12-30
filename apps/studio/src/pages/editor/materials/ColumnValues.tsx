@@ -8,8 +8,9 @@
  */
 import { useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Bidi, fieldDir } from '@katib/ui'
+import { fieldDir, Words } from '@katib/ui'
 import { answerKey } from '@/shared/answeredKeys'
+import { holdsTyped } from '@/shared/words'
 import { floatingMenuStyle, useFloating, type Placement } from '@/shared/floatingMenu'
 import { useDrawn } from '../typeViews/useDrawn'
 import { EMPTY } from './tableView'
@@ -19,10 +20,7 @@ const BELOW_START: Placement = { side: 'below', align: 'start', gap: 4, fit: tru
 export const SEARCHED = 10
 
 /** The values that hold what was typed, in the column's order. */
-export const valuesWith = (values: readonly { text: string; rows: number }[], typed: string) => {
-  const words = typed.trim().toLocaleLowerCase()
-  return words ? values.filter(({ text }) => (text || EMPTY).toLocaleLowerCase().includes(words)) : values
-}
+export const valuesWith = (values: readonly { text: string; rows: number }[], typed: string) => values.filter(({ text }) => holdsTyped(typed, text || EMPTY))
 /** The ticks with this one turned. */
 export const turned = (kept: readonly string[], text: string): string[] => (kept.includes(text) ? kept.filter((one) => one !== text) : [...kept, text])
 
@@ -93,7 +91,7 @@ export function ColumnValues({
           <li key={text}>
             <label className="mr-values__value">
               <input type="checkbox" checked={kept.includes(text)} aria-describedby={`${id}-${at}`} onChange={() => onKeep(turned(kept, text))} />
-              <Bidi className="mr-values__text">{text || EMPTY}</Bidi>
+              <Words className="mr-values__text">{text || EMPTY}</Words>
               <span id={`${id}-${at}`} className="w-meta">
                 {rows}
               </span>

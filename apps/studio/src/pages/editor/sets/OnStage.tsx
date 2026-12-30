@@ -12,7 +12,7 @@
  */
 import { useEffect, useRef, useState } from 'react'
 import { formatLength } from '@katib/core'
-import { autoDir, cn } from '@katib/ui'
+import { cn, Words } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { useStudioStorage } from '@/shared/persistence/studioStorage'
 import { useWrites } from '@/shared/projectLimit'
@@ -97,9 +97,9 @@ function Stage({ id, name, jokes, minutes, onLeave, onTold }: { id: string; name
     >
       <ol className="on-stage__names">
         {jokes.map((joke, index) => (
-          <li key={joke.id} ref={index === told ? next : undefined} className={cn('on-stage__name', index < told && 'is-told', index === told && 'is-next')} aria-current={index === told ? 'step' : undefined} {...autoDir(joke.title)}>
+          <Words as="li" key={joke.id} ref={index === told ? next : undefined} className={cn('on-stage__name', index < told && 'is-told', index === told && 'is-next')} aria-current={index === told ? 'step' : undefined}>
             {joke.title}
-          </li>
+          </Words>
         ))}
       </ol>
     </OneByOne>

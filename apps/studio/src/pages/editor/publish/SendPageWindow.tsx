@@ -31,7 +31,7 @@
  */
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { HANDOFF_PAGE_LIMITS } from '@katib/core/handoffPage'
-import { autoDir, fieldDir } from '@katib/ui'
+import { fieldDir, Words } from '@katib/ui'
 import './sendPage.css'
 import { infoNotice } from '@/features/session/notice'
 import { useStudio } from '@/features/session/StudioProvider'
@@ -466,9 +466,9 @@ function SentRow({
   return (
     <li className={onUpdate ? 'share-person an-again' : 'share-person'}>
       <span className="share-who">
-        <span id={nameId} className="w-value" {...autoDir(row.forWhom)}>
+        <Words id={nameId} className="w-value">
           {row.forWhom}
-        </span>
+        </Words>
         <span className="w-meta send-page-facts">{sentFacts(row, now, changed)}</span>
       </span>
       {deleting.isConfirming ? (

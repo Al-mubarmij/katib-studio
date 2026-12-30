@@ -62,7 +62,7 @@ export function SearchBand({
           ref={own}
           className="phone-search__input"
           type="search"
-          {...fieldDir(value)}
+          {...fieldDir(value, placeholder)}
           aria-label={label}
           placeholder={placeholder}
           enterKeyHint="search"

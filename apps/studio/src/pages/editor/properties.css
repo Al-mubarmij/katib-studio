@@ -155,9 +155,10 @@
 .ed-insp-key {
   flex: none;
 }
+/* At the right of its label, in either language: an Arabic value has a direction of its own, whose end is the left. */
 .ed-insp-val {
   min-inline-size: 0;
-  text-align: end;
+  text-align: right;
 }
 .ed-insp-empty {
   margin: 0;
@@ -277,12 +278,23 @@
   padding-inline-end: 0;
   border-inline-end: none;
 }
+/* One line, cut at the end of its words (ADR 0243 point 3). */
+.ed-rhythm-title,
+.ed-findings-kind,
+.ed-findings-msg,
+.ed-findings-snippet,
+.ed-findings-where,
+.ed-findings-fix,
+.ed-findings-ignore-btn {
+  min-inline-size: 0;
+  overflow-x: clip;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
 .ed-rhythm-title {
   margin: 0;
   max-inline-size: 100%;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
   font-family: var(--w-font-reading);
 }
 /* The bars stand on a shared baseline — the waveform read. They keep their own
@@ -416,18 +428,8 @@
   outline: 2px solid var(--w-focus-ring);
   outline-offset: -2px;
 }
-.ed-findings-kind {
-  min-inline-size: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
 .ed-findings-msg {
   display: block;
-  min-inline-size: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
 }
 /* A LIST OF PLACES (ADR 0225, ADR 0229): the same row, with only its stamp and its
    message — no location column and no action column, because the row IS the jump. On a
@@ -443,21 +445,17 @@
   white-space: normal;
   overflow-wrap: anywhere;
 }
+/* A name stands beside its stamp, as one stands beside its icon in the tree (ADR 0243 point 8). */
+.w-stamp + .ed-findings-msg[dir] {
+  text-align: left;
+}
 .ed-findings-snippet {
   display: block;
-  min-inline-size: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
   font-style: italic;
 }
 .ed-findings-where {
   display: block;
-  min-inline-size: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  text-align: end;
+  text-align: right;
   /* Meta under a row: 12px, ink-faint, like every other time-and-place line. */
 }
 
@@ -730,9 +728,6 @@
 .ed-findings-fix {
   inline-size: 100%;
   text-align: center;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
 }
 
 /* THE ANSWERS CELL (ADR 0177, widened by ADR 0186) — the third and last column of a
@@ -754,11 +749,7 @@
 }
 .ed-findings-ignore-btn {
   flex: 1 1 0;
-  min-inline-size: 0;
   text-align: center;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
 }
 /* Ordered last and given the whole width of the cell: it is the only answer here that
    outlives the document, and it wraps rather than ellipsing because the whole point of

@@ -9,12 +9,13 @@
  * Precedent: `reference/patterns/an-email-in-the-inbox.md`,
  * `reference/patterns/a-phone-message-and-its-count.md`.
  */
+import { apart } from '@/shared/words'
 import type { Project, Section, StudioDocument } from '@katib/core'
 import { fieldsIn, fieldWordsOf, filledIn, senderOf } from '@katib/core/mergeFields'
 import { dayWordsIn, hourOf } from '@katib/core/posts'
 import { directionOfText } from '@katib/core'
 import type { PreviewFrame } from '@katib/packs'
-import { autoDir, Bidi } from '@katib/ui'
+import { autoDir, Words } from '@katib/ui'
 import { asItGoesOut } from '../calendar/asPasted'
 import { fitted } from './fitted'
 import { readMessage, type Wording } from './message'
@@ -29,7 +30,7 @@ interface SentProps {
 }
 
 const wayOf = (...said: string[]) => directionOfText(said.join(' ')) ?? undefined
-const From = ({ name }: { name: string }) => (name ? <Bidi className="sent-from">{name}</Bidi> : <span className="sent-bar" aria-hidden="true" />)
+const From = ({ name }: { name: string }) => (name ? <Words className="sent-from">{name}</Words> : <span className="sent-bar" aria-hidden="true" />)
 
 export function SentPreview(props: SentProps) {
   return props.frame.inbox ? <Inbox {...props} inbox={props.frame.inbox} /> : <Phone {...props} />
@@ -56,8 +57,8 @@ function Inbox({ document, project, inbox, onPick }: SentProps & { inbox: NonNul
   // Only a field that can be seen here makes a second reader: the first few words are all an inbox shows.
   const fields = fieldsIn(`${typed.subject} ${typed.after.slice(0, 200)}`)
   const readers = [
-    { key: 'example', name: fields.length > 0 ? `With ${fields.join(', ')}` : undefined, words: (field: string) => fieldWordsOf(project, field).example ?? field },
-    ...(fields.length > 0 ? [{ key: 'missing', name: `Without ${fields.join(', ')}`, words: (field: string) => fieldWordsOf(project, field).missing ?? '' }] : []),
+    { key: 'example', name: fields.length > 0 ? `With ${apart(fields)}` : undefined, words: (field: string) => fieldWordsOf(project, field).example ?? field },
+    ...(fields.length > 0 ? [{ key: 'missing', name: `Without ${apart(fields)}`, words: (field: string) => fieldWordsOf(project, field).missing ?? '' }] : []),
   ].map(({ key, name, words }) => ({ key, name, subject: filledIn(typed.subject, words).text, after: filledIn(typed.after, words).text }))
   const open = () => onPick((subject ?? next ?? rest[0] ?? document.sections[0]!).id)
 
@@ -83,12 +84,12 @@ function Inbox({ document, project, inbox, onPick }: SentProps & { inbox: NonNul
             <From name={from} />
             {time ? <span className="sent-time">{time}</span> : null}
           </span>
-          <span className="sent-subject" {...autoDir(reader.subject)}>
+          <Words className="sent-subject">
             {reader.subject}
-          </span>
-          <span className="sent-after" {...autoDir(reader.after)}>
+          </Words>
+          <Words className="w-cut sent-after">
             {reader.after}
-          </span>
+          </Words>
         </>
       ))}
       {list('Computer', (reader) => {
@@ -144,9 +145,9 @@ function Phone({ document, project, onPick }: SentProps) {
       {wordings.map((wording) => (
         <li key={wording.section.id}>
           {wording.section.title.trim() && wordings.length > 1 ? (
-            <p className="w-label sent-where" {...autoDir(wording.section.title)}>
+            <Words as="p" className="w-label sent-where">
               {wording.section.title}
-            </p>
+            </Words>
           ) : null}
           <button type="button" className="sent-phone" dir={wayOf(wording.words)} onClick={() => onPick(wording.section.id)}>
             <span className="sent-phone__from">

@@ -34,6 +34,7 @@
  * own: `reference/patterns/the-instruments-on-a-phone.md`,
  * `reference/patterns/swipe-actions-on-a-row.md`, `reference/patterns/a-sheet-and-its-heights.md`.
  */
+import { alphabetical } from '@/shared/words'
 import { useCallback, useEffect, useId, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import {
   sourcesOf,
@@ -44,7 +45,7 @@ import {
   type MaterialSource,
 } from '@katib/core'
 import { MATERIAL_KINDS } from '@katib/packs'
-import { Bidi, cn, fieldDir } from '@katib/ui'
+import { cn, fieldDir, Words } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { infoNotice } from '@/features/session/notice'
 import { ContextMenu } from '@/pages/editor/ContextMenu'
@@ -261,7 +262,7 @@ function MaterialRow({
         onClick={onOpen}
       >
         <span className="phone-item__text">
-          <Bidi className="phone-item__line1">{name}</Bidi>
+          <Words className="phone-item__line1">{name}</Words>
           {facts.length > 0 ? <RowFacts id={factsId} facts={facts} /> : null}
         </span>
       </button>
@@ -317,7 +318,7 @@ function WordsBar({
         }}
       >
         <span className="phone-linking__title">Linking from the {documentWord}</span>
-        <Bidi className="phone-linking__quote">“{passageTarget.quote}”</Bidi>
+        <Words className="phone-linking__quote">“{passageTarget.quote}”</Words>
       </DockedToolbar>
     )
   }
@@ -367,9 +368,7 @@ function KeywordSheet({
   }
   return (
     <Sheet open modal title="Keyword" heights={['content']} close={null} act={{ label: 'Done', onAct: done }} onClose={done} className="phone-keyword-sheet">
-      <p className="phone-keyword-sheet__words">
-        <Bidi>“{quote}”</Bidi>
-      </p>
+      <Words as="p" className="w-cut phone-keyword-sheet__words">“{quote}”</Words>
       <KeywordField
         open
         keywords={here?.keywords ?? []}
@@ -914,14 +913,14 @@ function MarkedRows({
   const byKeyword = new Map<string, MarkedPassage[]>()
   for (const passage of marked)
     for (const keyword of passage.keywords) byKeyword.set(keyword, [...(byKeyword.get(keyword) ?? []), passage])
-  const groups = [...byKeyword.entries()].sort(([a], [b]) => a.localeCompare(b))
+  const groups = [...byKeyword.keys()].sort(alphabetical([...byKeyword.keys()])).map((keyword) => [keyword, byKeyword.get(keyword)!] as const)
   return (
     <section className="phone-material-sources__group">
       <h3 className="phone-group__heading">
         {groups.length} {groups.length === 1 ? 'keyword' : 'keywords'} in this source
       </h3>
       {groups.map(([keyword, rows]) => (
-        <ListGroup key={keyword} heading={keyword} typedHeading className="phone-material-sources__marks">
+        <ListGroup key={keyword} heading={keyword} className="phone-material-sources__marks">
           {rows.map((passage) => {
             const attached = passage.material.state === 'attached'
             const items: MenuBarItem[] = [
@@ -1005,9 +1004,9 @@ function LinkRows({
             <li key={link.id} className="phone-item phone-material-link" data-passage-link-id={link.id}>
               <button type="button" className="phone-item__main phone-material-link__main" onClick={() => onJump(link)}>
                 <span className="phone-material-link__label">In this source</span>
-                <Bidi className="phone-material-link__quote">“{link.material.quote}”</Bidi>
+                <Words className="phone-material-link__quote">“{link.material.quote}”</Words>
                 <span className="phone-material-link__label">{inPage(pageOf(link.id), documentWord)}</span>
-                <Bidi className="phone-material-link__quote">“{link.manuscript.quote}”</Bidi>
+                <Words className="phone-material-link__quote">“{link.manuscript.quote}”</Words>
                 <span className="phone-material-link__state">{linkState(link, pageOf(link.id) ? 'page' : documentWord)}</span>
               </button>
               <span className="phone-item__trailing">

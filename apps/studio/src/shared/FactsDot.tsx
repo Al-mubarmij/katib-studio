@@ -11,7 +11,13 @@
  * them (ADR 0129).
  */
 import { Fragment, type ReactNode } from 'react'
-import { Bidi } from '@katib/ui'
+import { Bidi, QUOTED, quotesApart } from '@katib/ui'
+
+/** What of a sentence is the studio's own, which says the way it runs; all of it where only the quotes have letters. */
+export function outsideQuotes(sentence: string): string {
+  const own = sentence.split(QUOTED).filter((_, at) => !(at % 2)).join('')
+  return /\p{L}/u.test(own) ? own : sentence
+}
 
 export function FactsDot() {
   return (
@@ -29,17 +35,11 @@ export function FactsDot() {
  * Arabic name among them does not turn the numbers beside it round.
  */
 export function factsLine(line: ReactNode): ReactNode {
-  if (typeof line !== 'string' || !line.includes(' · ')) return line
+  if (typeof line !== 'string' || !line.includes(' · ')) return quotesApart(line)
   return line.split(' · ').map((fact, index) => (
     <Fragment key={index}>
       {index > 0 ? <FactsDot /> : null}
-      <Bidi>{fact}</Bidi>
+      <Bidi text={outsideQuotes(fact)}>{quotesApart(fact)}</Bidi>
     </Fragment>
   ))
-}
-
-/** Each quoted name isolated, and the sentence not: a line that opened with an Arabic name would
- *  otherwise run from the right, its words out of order. */
-export function namesIsolated(sentence: string): ReactNode {
-  return sentence.split(/([“”])/).map((part, index) => (index % 4 === 2 ? <Bidi key={index}>{part}</Bidi> : part))
 }

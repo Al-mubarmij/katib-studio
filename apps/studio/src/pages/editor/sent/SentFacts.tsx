@@ -12,7 +12,7 @@ import { isolateAuto, updateSection, type Section, type StudioDocument } from '@
 import { fieldsIn, fieldWordsOf, senderOf, withFieldWords, withSender, type FieldWords } from '@katib/core/mergeFields'
 import { inPlain } from '@katib/core/phoneMessage'
 import { dayOf, dayWordsIn, goesToOf, hourOf, setDay, setGoesTo, setHour } from '@katib/core/posts'
-import { Bidi, fieldDir } from '@katib/ui'
+import { fieldDir, Words } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { ChoiceRow, FactRow, PhoneField } from '@/shared/phone/controls'
 import { ListRow } from '@/shared/phone/rows'
@@ -111,9 +111,7 @@ export function FieldsCard({ document, push }: TypeRowProps) {
   if (push)
     return <ProjectsOwn>{fields.map((field) => (
       <section key={field} className="phone-group phone-properties__note sent-fields">
-        <h2 className="phone-group__heading sent-field">
-          <Bidi>{field}</Bidi>
-        </h2>
+        <Words as="h2" className="phone-group__heading sent-field">{field}</Words>
         {STANDS.map(({ key, label }) => (
           <PhoneField key={key} label={label} value={fieldWordsOf(activeProject, field)[key] ?? ''} onChange={(text) => keep(field, key, text)} />
         ))}
@@ -124,9 +122,7 @@ export function FieldsCard({ document, push }: TypeRowProps) {
       <h3 className="w-card-title ed-insp-card-title">Fields</h3>
       {fields.map((field, at) => (
         <div key={field} role="group" aria-labelledby={`${id}-${at}`}>
-          <p id={`${id}-${at}`} className="w-value sent-field">
-            <Bidi>{field}</Bidi>
-          </p>
+          <Words as="p" id={`${id}-${at}`} className="w-value sent-field">{field}</Words>
           {STANDS.map(({ key, label }) => {
             const value = fieldWordsOf(activeProject, field)[key] ?? ''
             return (

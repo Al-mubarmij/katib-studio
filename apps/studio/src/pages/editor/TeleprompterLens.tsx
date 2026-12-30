@@ -40,7 +40,7 @@ import {
   chromeCount,
 } from '@katib/core'
 import { asSaid } from '@katib/core/tableRows'
-import { Bidi, cn, autoDir, passageLang } from '@katib/ui'
+import { cn, autoDir, passageLang, Words } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import { type ControlAvailability } from '@/shared/commandFacts'
@@ -366,14 +366,12 @@ function Runs({
  */
 function GuideMark({ guide, language, type }: { guide: AutocueGuide; language: PassageLanguage; type: PrompterType }) {
   return (
-    <span
+    <Words
       className="tp-guide"
-      title={guide.variant?.trim() ? `${guide.term} — ${guide.variant.trim()}` : guide.term}
+      title={guide.variant?.trim() ? `${guide.term} — ${guide.variant.trim()}` : guide.term} text={guide.respelling}
     >
-      <Bidi text={guide.respelling}>
         (<Faced text={guide.respelling} language={language} type={type} />)
-      </Bidi>
-    </span>
+    </Words>
   )
 }
 

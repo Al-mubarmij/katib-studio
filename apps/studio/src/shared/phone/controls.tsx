@@ -37,7 +37,7 @@ import {
   type Ref,
   type RefObject,
 } from 'react'
-import { Bidi, cn, fieldDir } from '@katib/ui'
+import { cn, fieldDir, Words } from '@katib/ui'
 import { CheckIcon, ChevronRightIcon } from '@/shared/icons'
 import { LIMIT_REASON_ID, useWrites } from '../projectLimit'
 import { ownDirection } from './rows'
@@ -79,7 +79,8 @@ export interface PhoneFieldProps {
   /**
    * What Return does instead of its own act: on a record's run of fields it moves to the
    * next field, and on the last it is done (the keyboard's `enterKeyHint` says which).
-   * Absent, Return is the field's own: a new line in a field of several lines.
+   * Absent, Return is the field's own: a new line in a field of several lines, unless the
+   * keyboard says "done" there, for a sentence that may be longer than the field is wide.
    */
   onReturn?: () => void
   /** The text control itself, for a caller that moves focus to it. */
@@ -119,11 +120,12 @@ export function PhoneField({
   }
   // Return moves on where the caller says so; a shifted Return, or one that ends a
   // composition, stays the field's own.
-  const onKeyDown = onReturn
+  const returned = onReturn ?? (multiline && enterKeyHint === 'done' ? () => areaRef.current?.blur() : undefined)
+  const onKeyDown = returned
     ? (event: ReactKeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) => {
         if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing) return
         event.preventDefault()
-        onReturn()
+        returned()
       }
     : undefined
   // A field of several lines grows with its text, a line at a time (no inner scroll).
@@ -138,7 +140,7 @@ export function PhoneField({
     id,
     value,
     placeholder,
-    ...(dir ? { dir, lang } : fieldDir(value)),
+    ...(dir ? { dir, lang } : fieldDir(value, placeholder)),
     enterKeyHint,
     'aria-describedby': described,
     onKeyDown,
@@ -368,7 +370,7 @@ export function ChoiceRow({ label, answer, onPress }: ChoiceRowProps) {
     <li className={cn('phone-item', below ? 'phone-item--2' : 'phone-item--1', limit && 'is-disabled')}>
       <button type="button" ref={mainRef} className={cn('phone-item__main phone-choice', below && 'phone-choice--below')} {...press(onPress)}>
         <span className="phone-item__text">
-          <span className="phone-item__line1 phone-choice__label"><Bidi>{label}</Bidi></span>
+          <Words className="phone-item__line1 phone-choice__label">{label}</Words>
           {below ? (
             <span className="phone-item__line2 phone-choice__answer" {...ownDirection(answer)}>
               {answer}
@@ -407,7 +409,7 @@ export function FactRow({ label, value, className }: FactRowProps) {
     <li className={cn('phone-item', below ? 'phone-item--2' : 'phone-item--1', className)}>
       <div ref={mainRef} className={cn('phone-item__main phone-choice', below && 'phone-choice--below')}>
         <span className="phone-item__text">
-          <span className="phone-item__line1 phone-choice__label"><Bidi>{label}</Bidi></span>
+          <Words className="phone-item__line1 phone-choice__label">{label}</Words>
           {below ? (
             <span className="phone-item__line2 phone-choice__answer" {...ownDirection(value)}>
               {value}
@@ -509,7 +511,7 @@ export function OptionList({ legend, headed = false, options, value, onChoose, c
                 <span className="phone-item__text">
                   <span className="phone-item__line1">{option.label}</span>
                   {option.help ? (
-                    <span className="phone-item__line2 phone-option__help" data-option={option.id}>
+                    <span className="phone-item__line2 w-cut phone-option__help" data-option={option.id}>
                       {option.help}
                     </span>
                   ) : null}

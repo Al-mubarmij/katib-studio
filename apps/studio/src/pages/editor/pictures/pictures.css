@@ -149,7 +149,8 @@
   aspect-ratio: 1;
 }
 .picture-name {
-  overflow: hidden;
+  overflow-x: clip;
+  min-inline-size: 0;
   text-overflow: ellipsis;
   white-space: nowrap;
 }

@@ -15,6 +15,7 @@
  * idiom `PhonePackaging.tsx` set for a project-level instrument (ADR 0247 P3C).
  */
 import { Suspense, useMemo, useState } from 'react'
+import { quotesApart } from '@katib/ui'
 import { publishItemWhyNot, type Outgoing } from '@katib/core'
 import { handoffMessage, humanBytes } from '@/shared/download'
 import { ChoiceRow, OptionList, PhoneField } from '@/shared/phone/controls'
@@ -129,7 +130,7 @@ export function PhonePublish(props: PhonePublishProps) {
       <ListGroup heading="Before you hand off">
         {preflight.some(({ kind }) => kind === 'refusal') ? <p className="w-note pb-phone__lead">Something here would stop the folder being written.</p> : null}
         {preflight.map((finding) => (
-          <ListRow key={finding.id} title={finding.message} />
+          <ListRow key={finding.id} title={finding.message} titleWraps />
         ))}
         {stillOpen.map(({ text, go }, index) => (
           <ListRow key={index} title={factsLine(text)} titleText={text} titleWraps {...(go && { onPress: go, chevron: true })} />
@@ -239,7 +240,7 @@ export function PhonePublish(props: PhonePublishProps) {
           <p className="w-value">Nothing was written. The folder is made in one piece or not at all:</p>
           <ul className="w-meta">
             {outcome.reasons.map((reason) => (
-              <li key={reason}>{reason}</li>
+              <li key={reason}>{quotesApart(reason)}</li>
             ))}
           </ul>
         </div>

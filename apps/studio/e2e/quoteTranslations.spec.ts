@@ -291,17 +291,19 @@ for (const language of ['en', 'ar'] as const) {
       // The file is in its project's own language, its date with it (ADR 0243 §2).
       const day = (locale: string) => new Date().toLocaleDateString(locale, { calendar: 'gregory', day: 'numeric', month: 'long', year: 'numeric' })
       const line = language === 'en' ? `Translation: ${words.name}, ${day('en-GB')}` : `الترجمة: ${words.name}، ${day('ar-u-nu-arab')}`
-      expect(list).toContain(`“${words.quote}”\n   “${words.words}”\n   ${line}`)
+      // Each in the marks of its own language.
+      expect(list).toContain(language === 'en' ? `«${words.quote}»\n   “${words.words}”\n   ${line}` : `“${words.quote}”\n   «${words.words}»\n   ${line}`)
       await deliverable(page, 'Editor handoff')
       await expect(cue).toHaveCount(2)
       await expect(cue.last()).toHaveText(`“${words.words}” Translation: ${words.name}, ${await shownDay(page)}`)
       await expect(cue.last().locator(`bdi[lang="${words.code}"]`).first()).toHaveAttribute('dir', words.dir)
-      // The line reads as the line of the card above it does, whichever language comes first in it.
-      const from = (line: Locator) => line.evaluate((element) => {
+      // The line reads as the line of the card above it does, whichever language comes first in it, and both stand
+      // on the side of their section's title (ADR 0243 point 8).
+      const from = (line: Locator) => line.evaluate((element, side) => {
         const range = document.createRange()
         range.selectNodeContents(element)
-        return [getComputedStyle(element).direction, Math.round(range.getBoundingClientRect().left - element.getBoundingClientRect().left)]
-      })
+        return [getComputedStyle(element).direction, Math.abs(Math.round(range.getBoundingClientRect()[side] - element.getBoundingClientRect()[side]))]
+      }, language === 'ar' ? ('right' as const) : ('left' as const))
       expect(await from(cue.last())).toEqual(['ltr', 0])
       expect(await from(cue.first())).toEqual(['ltr', 0])
       await shot(page, `${language}-handoff`)

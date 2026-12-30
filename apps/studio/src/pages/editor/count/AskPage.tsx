@@ -8,7 +8,7 @@
  */
 import { useEffect, useRef, type CSSProperties, type PointerEvent } from 'react'
 import { tallyOf, type Answer, type Counted, type Pile } from '@katib/core/count'
-import { autoDir, cn } from '@katib/ui'
+import { autoDir, cn, Words } from '@katib/ui'
 import { toastFoot } from '@/shared/phone/toastFoot'
 import { useWrites } from '@/shared/projectLimit'
 import { Tooltip } from '@/shared/Tooltip'
@@ -51,9 +51,9 @@ export function AskPage({ count, pile, asking, phone, onEnd }: { count: OpenCoun
           <Example key={one.id} one={one} rtl={words.dir === 'rtl'} onPush={give} />
         </div>
         <div className="count-side">
-          <span className="count-side__name" {...autoDir(name)}>
+          <Words className="count-side__name">
             {name}
-          </span>
+          </Words>
           <div className="count-side__pile" style={{ '--count-marks': examples.length } as CSSProperties}>
             <PileMarks name={name} examples={examples} at={at} words={words} onGo={go} />
           </div>
@@ -116,9 +116,9 @@ function Example({ one, rtl, onPush }: { one: Counted; rtl: boolean; onPush: (an
       onPointerCancel={(event) => end(event, false)}
     >
       <div ref={box} className="count-example__card" aria-live="polite">
-        <p className={cn('count-example__words', long > 420 ? 'is-longest' : long > 140 && 'is-long')} {...autoDir(one.text)}>
+        <Words as="p" className={cn('count-example__words', long > 420 ? 'is-longest' : long > 140 && 'is-long')}>
           {one.text}
-        </p>
+        </Words>
         {source ? (
           <p className="count-example__from" {...autoDir(source)}>
             {one.address ? (

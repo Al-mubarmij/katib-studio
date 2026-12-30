@@ -118,8 +118,9 @@ label.gs-tick {
 .gs-tick > input {
   flex: none;
 }
+/* A topic keeps beside its box, in either language. */
 .gs-tick__title {
-  flex: 1;
+  flex: 0 1 auto;
   min-inline-size: 0;
   text-align: start;
   overflow-wrap: anywhere;

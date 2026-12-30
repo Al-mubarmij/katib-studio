@@ -5,6 +5,7 @@
  *
  * Precedent: `reference/patterns/a-run-of-show.md`.
  */
+import { sameName } from '@/shared/words'
 import { useMemo } from 'react'
 import { partsWithNoLength, type StudioDocument } from '@katib/core'
 import { hasRunOfShow, setCutPlace } from '@katib/core/cutOrder'
@@ -36,7 +37,7 @@ export function useRun(tempo: number) {
       const { id, role } = row.section
       const title = row.section.title.trim()
       const slot = format.structureTemplate.find((each) => each.role === role)
-      const said = slot && [slot.label, ...Object.values(slot.labels ?? {})].some((word) => word.toLowerCase() === title.toLowerCase())
+      const said = slot && [slot.label, ...Object.values(slot.labels ?? {})].some((word) => sameName(word, title))
       const job = role ? roleInLists(role, format, language) : null
       // A part with no title of its own is named by its job, as the hand-off's run of show names it.
       return { ...row, id, title: title || job || 'Untitled section', job: row.fixed && title && !said ? job : null }

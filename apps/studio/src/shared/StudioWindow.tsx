@@ -49,7 +49,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
 } from 'react'
-import { cn } from '@katib/ui'
+import { cn, quotesApart } from '@katib/ui'
 import { lastFocusedElement } from './focusHistory'
 import { useCompactShell } from './useCompactShell'
 import { focusableWithin, useFocusTrap } from './useFocusTrap'
@@ -268,7 +268,7 @@ export function StudioWindow({
             title bar for the same reason. */}
         <div className="sw-header">
           {headerStart}
-          <h2 className="w-page-title sw-title">{title}</h2>
+          <h2 className="w-page-title sw-title">{quotesApart(title)}</h2>
           {headerEnd === undefined ? (
             <button type="button" className="ed-control sw-close" onClick={onClose}>
               Close

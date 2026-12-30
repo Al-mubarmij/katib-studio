@@ -5,7 +5,7 @@ import {
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
 } from 'react'
-import { autoDir } from '@katib/ui'
+import { autoDir, Words } from '@katib/ui'
 import { cn } from '@katib/ui'
 import { ChevronDownIcon, ChevronRightIcon, ChevronUpIcon, PlusIcon } from '@/shared/icons'
 import { withPathSeparators } from '@/shared/PathSeparator'
@@ -485,39 +485,39 @@ export function ProjectTree({
                 Arabic title is cut at its logical end and keeps its beginning; the whole
                 title shows on hover when the box had to cut it (`a-section-in-the-project-
                 tree.md`, Differences, element 1). */}
-            {renaming && renamingHere ? (
-              <DocumentNameField
-                id={labelId}
-                className="pt-name-input"
-                name={renaming.name}
-                onDone={renaming.onDone}
-                onKeyAnswer={() => requestAnimationFrame(() => rowEls.current.get(row.id)?.focus())}
-              />
-            ) : (
-              <Tooltip label={empty ? undefined : row.label} whenCut>
-                {/* The box itself is the isolate: `dir="auto"` reads the first strong letter of
-                    the text it holds, and skips a `<bdi>` inside it, so a nested one would leave
-                    the box, and its ellipsis, left to right under an Arabic title. */}
-                <span className={cn('pt-label', empty && 'w-empty')} id={labelId} {...autoDir(row.label)}>
-                  {empty ? withPathSeparators(row.label) : row.label}
-                </span>
-              </Tooltip>
-            )}
+            <span className="pt-said">
+              {renaming && renamingHere ? (
+                <DocumentNameField
+                  id={labelId}
+                  className="pt-name-input"
+                  name={renaming.name}
+                  onDone={renaming.onDone}
+                  onKeyAnswer={() => requestAnimationFrame(() => rowEls.current.get(row.id)?.focus())}
+                />
+              ) : (
+                <Tooltip label={empty ? undefined : row.label} whenCut>
+                  {/* The box itself is the isolate: `dir="auto"` reads the first strong letter of
+                      the text it holds, and skips a `<bdi>` inside it, so a nested one would leave
+                      the box, and its ellipsis, left to right under an Arabic title. */}
+                  <span className={cn('pt-label', empty && 'w-empty')} id={labelId} {...autoDir(row.label)}>
+                    {empty ? withPathSeparators(row.label) : row.label}
+                  </span>
+                </Tooltip>
+              )}
 
-            {/* A plain count and a plain qualifier — facts, never verdicts (ADR 0004). */}
-            {row.note && <span className="w-meta pt-note">{row.note}</span>}
-            {/* Where the document stands in the job, in WORDS (ADR 0231) — it wears the
-                qualifier's own face because it is one, and no colour carries any of it
-                (WCAG 1.4.1, `PackagingView.tsx`'s rule for its findings). Unlike the
-                qualifier it never gives way to the title: the 2026-09-12 walk read
-                "Untitled Messa… In the…" at the dock's real width, a word cut to nothing
-                beside a title the writer already knows. The title truncates instead. */}
-            {row.standing && <span className={cn('w-meta pt-note', !row.unsaved && 'pt-standing')}>{row.standing}</span>}
+              {/* A plain count and a plain qualifier — facts, never verdicts (ADR 0004). */}
+              {row.note && <Words className="w-meta pt-note">{row.note}</Words>}
+              {/* Where the document stands in the job, in WORDS (ADR 0231) — it wears the
+                  qualifier's own face because it is one, and no colour carries any of it
+                  (WCAG 1.4.1, `PackagingView.tsx`'s rule for its findings). Read whole or not
+                  at all: where there is no room beside the name it goes, and the name stays. */}
+              {row.standing && <span className="w-meta pt-note">{row.standing}</span>}
+            </span>
             {/* A page whose words wait for Save, in a word beside its name as macOS says "Edited",
                 and part of the row's own name to a screen reader. It is the one read whole, and it
                 stands at the row's end, as Visual Studio Code's marks do, where no count is. */}
             {row.unsaved && (
-              <span className={cn('w-meta', row.count === undefined ? 'pt-count' : 'pt-note pt-standing')} id={`${labelId}-unsaved`}>
+              <span className={cn('w-meta', row.count === undefined ? 'pt-count' : 'pt-standing')} id={`${labelId}-unsaved`}>
                 Unsaved
               </span>
             )}

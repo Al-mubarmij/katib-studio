@@ -9,14 +9,14 @@
  */
 import { useState, type ReactNode } from 'react'
 import { directionOfText, saidWhere, spellingsOf, type PrepPart } from '@katib/core'
-import { Lines, autoDir } from '@katib/ui'
+import { Lines, quotesApart, Words } from '@katib/ui'
 import { placesInDocuments } from '@/shared/commandFacts'
-import { factsLine, namesIsolated } from '@/shared/FactsDot'
+import { factsLine } from '@/shared/FactsDot'
 import { backTo } from '@/shared/phone/phoneWords'
 import { ListRow, PlainList } from '@/shared/phone/rows'
 import type { TopBarBack } from '@/shared/phone/TopBar'
 import { BoundedList } from '../BoundedList'
-import { EmptyLine, InstrumentScreen, TypedHeading, menuAct } from '../deliverables/phoneInstrument'
+import { EmptyLine, InstrumentScreen, menuAct, PlainHeading } from '../deliverables/phoneInstrument'
 import { PlaceLine, placeKey } from '../spellingForms'
 import { notSaid, useEntryReturnedTo, usePrepSheet, type PrepSheetProps } from './usePrepSheet'
 
@@ -53,7 +53,7 @@ export function PhonePrepSheet({ back, ...props }: PrepSheetProps & { back: TopB
     brief: () =>
       sheet.brief.map(({ id, label, text }) => (
         <div key={id} className="phone-tr__pair">
-          <h3 className="phone-field__label" {...autoDir(label)}>{label}</h3>
+          <Words as="h3" className="phone-field__label">{label}</Words>
           <Lines className="phone-tr__source" text={text} />
         </div>
       )),
@@ -111,9 +111,9 @@ export function PhonePrepSheet({ back, ...props }: PrepSheetProps & { back: TopB
           const places = placesOf(key)
           return (
             <section key={key} aria-label={word}>
-              <TypedHeading>{word}</TypedHeading>
+              <PlainHeading>{word}</PlainHeading>
               <p className="w-meta phone-instrument__empty">
-                {places === undefined ? 'Searching…' : places.length === 0 ? namesIsolated(notSaid(word)) : placesInDocuments(places.length, new Set(places.map(({ documentId }) => documentId)).size)}
+                {places === undefined ? 'Searching…' : places.length === 0 ? quotesApart(notSaid(word)) : placesInDocuments(places.length, new Set(places.map(({ documentId }) => documentId)).size)}
               </p>
               <BoundedList
                 items={places ?? []}
@@ -159,7 +159,7 @@ export function PhonePrepSheet({ back, ...props }: PrepSheetProps & { back: TopB
       {empty ? <EmptyLine>Nothing written yet.</EmptyLine> : null}
       {parts.map((name) => (
         <section key={name} className="phone-instrument__group">
-          <TypedHeading>{words.parts[name]}</TypedHeading>
+          <PlainHeading>{words.parts[name]}</PlainHeading>
           {part[name]()}
         </section>
       ))}

@@ -17,7 +17,7 @@ import { FACT_LANGUAGES, factsOf, nameOfFact, pageOfFact, wordingOf, type Fact }
 import { factsPageHtml, placesShown } from '@katib/core/factsPage'
 import { HANDOFF_PAGE_LIMITS } from '@katib/core/handoffPage'
 import { outgoingOf } from '@katib/core/shownNumerals'
-import { Bidi } from '@katib/ui'
+import { Words } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { beforeItWent } from '@/shared/outWords'
 import { NOTHING_LEFT, TOO_LONG } from '../answers/sendingWords'
@@ -117,7 +117,7 @@ export function FactsChoices({ ref, onStanding }: { ref: Ref<OwnPage>; onStandin
               })
             }
           />
-          <Bidi className="w-value">{nameOfFact(fact)}</Bidi>
+          <Words className="w-value">{nameOfFact(fact)}</Words>
           <span className="w-meta">{stateOf(fact)}</span>
         </label>
       ))}

@@ -7,7 +7,7 @@
 import { act, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { Bidi, Lines, Ltr, autoDir, fieldDir, passageLang, translationDir } from '@katib/ui'
+import { autoDir, Bidi, fieldDir, Lines, Ltr, passageLang, quotesApart, translationDir, Words } from '@katib/ui'
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean | undefined
@@ -47,8 +47,8 @@ describe('<Bidi> carries the language of its run (ADR 0240 §5)', () => {
   it('reads it from string children', () => {
     const page = render(
       <>
-        <Bidi className="a">{ARABIC}</Bidi>
-        <Bidi className="e">{ENGLISH}</Bidi>
+        <Words className="a">{ARABIC}</Words>
+        <Words className="e">{ENGLISH}</Words>
       </>,
     )
     expect(page.querySelector('.a')?.getAttribute('lang')).toBe('ar')
@@ -86,8 +86,8 @@ describe('<Bidi> carries the language of its run (ADR 0240 §5)', () => {
     document.documentElement.lang = 'ar'
     const page = render(
       <>
-        <Bidi className="a">{ARABIC}</Bidi>
-        <Bidi className="e">{ENGLISH}</Bidi>
+        <Words className="a">{ARABIC}</Words>
+        <Words className="e">{ENGLISH}</Words>
       </>,
     )
     expect(page.querySelector('.a')?.hasAttribute('lang')).toBe(false)
@@ -101,9 +101,9 @@ describe('<Bidi> carries the language of its run (ADR 0240 §5)', () => {
 })
 
 describe('autoDir, passageLang and translationDir (ADR 0240 §5)', () => {
-  it('autoDir gives dir="auto", and lang only when the text differs from the page', () => {
-    expect(autoDir(ARABIC)).toEqual({ dir: 'auto', lang: 'ar' })
-    expect(autoDir(ENGLISH)).toEqual({ dir: 'auto' })
+  it('autoDir names the direction, and lang only when the text differs from the page', () => {
+    expect(autoDir(ARABIC)).toEqual({ dir: 'rtl', lang: 'ar' })
+    expect(autoDir(ENGLISH)).toEqual({ dir: 'ltr' })
     expect(autoDir('')).toEqual({ dir: 'auto' })
     expect(passageLang(ARABIC)).toBe('ar')
     expect(passageLang(ENGLISH)).toBeUndefined()
@@ -116,15 +116,28 @@ describe('autoDir, passageLang and translationDir (ADR 0240 §5)', () => {
     expect(field.getAttribute('lang')).toBe('ar')
   })
 
+  it('an empty field starts where the words of its example do (ADR 0243 point 6)', () => {
+    expect(fieldDir('', 'سطر المصدر')).toEqual({ dir: 'rtl', lang: 'ar' })
+    expect(fieldDir('', 'The line of the source')).toEqual({ dir: 'auto' })
+    expect(fieldDir('a', 'سطر المصدر')).toEqual({ dir: 'auto' })
+  })
+
+  it('a line with words set apart inside it still stands on its own side (ADR 0243 point 8)', () => {
+    // `auto` looks past every <bdi>, so this line would have stood at the left.
+    const page = render(<Words text="“السوق”">{quotesApart('“السوق”')}</Words>)
+    expect(page.querySelector('span')!.dir).toBe('rtl')
+    expect(page.querySelector('bdi')!.dir).toBe('rtl')
+  })
+
   it('translationDir takes the translation’s own code, reduced to its primary subtag', () => {
     expect(translationDir({ code: 'ar-EG' }, '')).toEqual({ dir: 'auto', lang: 'ar' })
-    expect(translationDir({ code: 'fr' }, 'Le réacteur.')).toEqual({ dir: 'auto', lang: 'fr' })
+    expect(translationDir({ code: 'fr' }, 'Le réacteur.')).toEqual({ dir: 'ltr', lang: 'fr' })
   })
 
   it('translationDir falls back to the script rule without a code, or in the page’s own language', () => {
-    expect(translationDir({}, ARABIC)).toEqual({ dir: 'auto', lang: 'ar' })
-    expect(translationDir({}, ENGLISH)).toEqual({ dir: 'auto' })
-    expect(translationDir({ code: 'en-GB' }, ENGLISH)).toEqual({ dir: 'auto' })
+    expect(translationDir({}, ARABIC)).toEqual({ dir: 'rtl', lang: 'ar' })
+    expect(translationDir({}, ENGLISH)).toEqual({ dir: 'ltr' })
+    expect(translationDir({ code: 'en-GB' }, ENGLISH)).toEqual({ dir: 'ltr' })
   })
 })
 
@@ -138,12 +151,12 @@ describe('words in both scripts (ADR 0243 point 6)', () => {
     expect(translationDir({ code: 'fr' }, 'سارة arrive demain.')).toEqual({ dir: 'ltr', lang: 'fr' })
     const page = render(
       <>
-        <Bidi className="e">{ABOUT_ARABIC}</Bidi>
-        <Bidi className="a">{ABOUT_LATIN}</Bidi>
-        <Bidi className="one">{ARABIC}</Bidi>
+        <Words className="e">{ABOUT_ARABIC}</Words>
+        <Words className="a">{ABOUT_LATIN}</Words>
+        <Words className="one">{ARABIC}</Words>
       </>,
     )
-    expect([...page.querySelectorAll('bdi')].map((bdi) => bdi.getAttribute('dir'))).toEqual(['ltr', 'rtl', 'auto'])
+    expect([...page.querySelectorAll('[class]')].map((line) => line.getAttribute('dir'))).toEqual(['ltr', 'rtl', 'rtl'])
   })
 
   it('being typed, they keep the first letter’s way, so no word turns the line over', () => {
@@ -157,7 +170,7 @@ describe('words in both scripts (ADR 0243 point 6)', () => {
     const page = render(<Lines className="w" text={text} part={(from, to) => <b>{text.slice(from, to)}</b>} />)
     const words = page.querySelector('.w')!
     expect(words.textContent).toBe(text)
-    expect([...words.children].map((line) => line.getAttribute('dir'))).toEqual(['ltr', 'auto', 'auto', 'rtl'])
+    expect([...words.children].map((line) => line.getAttribute('dir'))).toEqual(['ltr', 'ltr', 'auto', 'rtl'])
     expect([...words.children].map((line) => line.getAttribute('lang'))).toEqual([null, null, null, 'ar'])
   })
 })

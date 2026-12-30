@@ -47,6 +47,7 @@
  *
  * Nothing here imports, fetches, clips, matches or checks anything.
  */
+import { alphabetical } from '@/shared/words'
 import {
   lazy,
   Suspense,
@@ -69,7 +70,7 @@ import {
   type MaterialSource,
 } from '@katib/core'
 import { MATERIAL_KINDS } from '@katib/packs'
-import { Bidi, autoDir, cn, fieldDir } from '@katib/ui'
+import { autoDir, Bidi, cn, fieldDir, sideOf, Words } from '@katib/ui'
 import type { PageNaming } from '@/features/session/materialsHere'
 import { ChoiceRow } from '../InspectorTab'
 import {
@@ -426,7 +427,7 @@ function WordsPage({
         tabIndex={0}
         contentEditable="plaintext-only"
         className="w-prose mr-page mr-page--editing"
-        {...fieldDir(body)}
+        {...fieldDir(body, material.file ? TRANSCRIPT : 'Paste the research document here.')}
         onDragStart={onDragStart}
         onPointerDown={onPointerDown}
         onInput={(event) => {
@@ -586,7 +587,7 @@ function MarkedPassages({
       else byKeyword.set(keyword, [passage])
     }
   }
-  const groups = [...byKeyword.entries()].sort(([a], [b]) => a.localeCompare(b))
+  const groups = [...byKeyword.keys()].sort(alphabetical([...byKeyword.keys()])).map((keyword) => [keyword, byKeyword.get(keyword)!] as const)
   return (
     <section className="mr-marks">
       <h3 className="w-card-title mr-marks__title">
@@ -594,13 +595,13 @@ function MarkedPassages({
       </h3>
       {groups.map(([keyword, rows]) => (
         <div key={keyword} className="mr-marks__group">
-          <h4 className="w-label mr-marks__keyword" {...autoDir(keyword)}>
+          <Words as="h4" className="w-label mr-marks__keyword">
             {keyword}
-          </h4>
+          </Words>
           <ul className="mr-marks__list" aria-label={`Passages marked ${keyword} in ${label}`}>
             {rows.map((passage, index) => (
               <li key={passage.id} className="mr-mark" data-marked-passage-id={passage.id}>
-                <Bidi className="w-prose mr-mark__quote">“{passage.material.quote}”</Bidi>
+                <Words className="w-prose mr-mark__quote">“{passage.material.quote}”</Words>
                 <p className="w-meta mr-mark__state">
                   {markState(passage, links, documentWord, pageOf)}
                 </p>
@@ -688,13 +689,13 @@ function PassageLinks({
       <ul className="mr-links__list" aria-label={`Passage links for ${label}`}>
         {links.map((link, index) => (
           <li key={link.id} className="mr-link" data-passage-link-id={link.id}>
-            <p className="mr-link__quote">
+            <p className="mr-link__quote" dir={sideOf([link.material.quote])}>
               <span className="w-label">In this source</span>
-              <Bidi className="w-prose">“{link.material.quote}”</Bidi>
+              <Words className="w-prose">“{link.material.quote}”</Words>
             </p>
-            <p className="mr-link__quote">
+            <p className="mr-link__quote" dir={sideOf([link.manuscript.quote])}>
               <span className="w-label">{inPage(pageOf(link.id), documentWord)}</span>
-              <Bidi className="w-prose">“{link.manuscript.quote}”</Bidi>
+              <Words className="w-prose">“{link.manuscript.quote}”</Words>
             </p>
             {/* Both ends detach on their own, and a detached one says so (ADR 0020). */}
             <p className="w-meta mr-link__state">
@@ -1369,9 +1370,7 @@ export function PaneMaterial(given: PaneMaterialProps) {
               onBlur={rename.commit}
             />
           ) : (
-            <h2 className="w-row-title mr-pane__title" {...edits.twice(rename.start)}>
-              <Bidi>{name}</Bidi>
-            </h2>
+            <Words as="h2" className="w-row-title mr-pane__title" {...edits.twice(rename.start)}>{name}</Words>
           )}
           {props.switcher}
         </div>

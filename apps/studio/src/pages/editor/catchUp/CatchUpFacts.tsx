@@ -6,7 +6,7 @@
  */
 import { useId } from 'react'
 import { resolveRangeComment } from '@katib/core'
-import { autoDir, Bidi } from '@katib/ui'
+import { autoDir, Words } from '@katib/ui'
 import { withQuestion, type QuestionChange } from '@katib/core/catchUp'
 import { factsOf } from '@katib/core/projectFacts'
 import { useStudio } from '@/features/session/StudioProvider'
@@ -79,7 +79,7 @@ function Facts({ line }: { line: Entry }) {
       ) : null}
       {question && !edits && holds ? <p className="w-meta">{holds}</p> : null}
       <Row label={isFact ? 'Fact' : 'Page'}>
-        <Bidi className="w-value ed-insp-val">{titleOf(pages.get(line.pageId))}</Bidi>
+        <Words className="w-value ed-insp-val">{titleOf(pages.get(line.pageId))}</Words>
       </Row>
       <div className="cu-acts">
         <button type="button" className="ed-control" onClick={() => go(line)}>

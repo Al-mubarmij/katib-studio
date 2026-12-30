@@ -9,7 +9,7 @@
  */
 import { lazy, Suspense, useEffect, useRef } from 'react'
 import { nameOfFact, sayFact, setFactField, wordingOf, type Fact, type FactLanguage } from '@katib/core/projectFacts'
-import { autoDir, Bidi, cn, fieldDir } from '@katib/ui'
+import { autoDir, cn, fieldDir, Words } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { Facts as Joined } from '@/shared/phone/rows'
 import type { TopBarBack } from '@/shared/phone/TopBar'
@@ -96,11 +96,9 @@ function FactSaid({ fact }: { fact: Fact }) {
   const said = (['ar', 'en'] as const).map((language) => wordingOf(fact, language)).filter((words) => words && words !== name)
   return (
     <span className={cn('fc-fact__said', fact.state === 'overruled' && 'fc-fact__said--overruled')}>
-      <Bidi className="fc-fact__name">{name || 'Untitled'}</Bidi>
+      <Words className="fc-fact__name">{name || 'Untitled'}</Words>
       {said.map((words) => (
-        <Bidi key={words} className="fc-fact__words fc-says">
-          {words}
-        </Bidi>
+        <Words key={words} className="fc-fact__words fc-says">{words}</Words>
       ))}
       <OnlyIf condition={fact.condition} />
     </span>
@@ -131,7 +129,7 @@ function FactPage({ fact, facts }: { fact: Fact; facts: Facts }) {
           className="w-page-title tv-title fc-name"
           aria-label="Name"
           placeholder={nameOfFact(fact) || 'Name'}
-          {...fieldDir(name.value || nameOfFact(fact))}
+          {...fieldDir(name.value || nameOfFact(fact), nameOfFact(fact) || 'Name')}
           value={name.value}
           {...edits.type((event) => name.type(event.target.value))}
           onBlur={name.settle}
@@ -142,8 +140,9 @@ function FactPage({ fact, facts }: { fact: Fact; facts: Facts }) {
         </button>
       </header>
       <div className="fc-wordings">
-        <Wording fact={fact} language="ar" facts={facts} />
+        {/* Level, as in the list: English at the left and Arabic at the right. */}
         <Wording fact={fact} language="en" facts={facts} />
+        <Wording fact={fact} language="ar" facts={facts} />
       </div>
       {old.length > 0 ? (
         <Places id="still" title={stillCalled(fact, old)} rows={old} facts={facts}>
@@ -170,7 +169,7 @@ function FactPage({ fact, facts }: { fact: Fact; facts: Facts }) {
           <ul className="fc-list">
             {holders.map(({ who, facts: said }) => (
               <li key={who} className="fc-fact">
-                <Bidi className="fc-fact__name">{who || 'Nobody named'}</Bidi>
+                <Words className="fc-fact__name">{who || 'Nobody named'}</Words>
                 <span className="w-meta">
                   <Joined facts={said} />
                 </span>
@@ -244,7 +243,7 @@ function Place({ row, facts }: { row: FactRow; facts: Facts }) {
     <li className="fc-place">
       <button type="button" className="fc-place__go" onClick={go}>
         <span className="fc-place__page">
-          <Bidi className="fc-fact__name">{name}</Bidi>
+          <Words className="fc-fact__name">{name}</Words>
           <span className="w-meta">
             <Joined facts={under} />
           </span>

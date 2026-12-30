@@ -8,7 +8,6 @@ export function FactLine({ place: { line, shown, link, old, fact } }: { place: F
   const cut = termPlaceLine({ paragraph: line, at: shown.at, start: shown.at, end: shown.end }, false)
   return (
     <>
-      {cut.before.startsWith('…') ? (directionOfText(line) === 'rtl' ? '\u200F' : '\u200E') : null}
       {cut.before}
       <mark className={cn('fc-lit', link && 'fc-lit--linked', !old && !link && fact.state !== 'overruled' && 'fc-lit--now')}>{cut.words}</mark>
       {cut.after}

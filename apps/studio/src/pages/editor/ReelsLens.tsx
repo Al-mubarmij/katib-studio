@@ -15,7 +15,7 @@ import {
 } from '@katib/core'
 import { deliverablesProfileFor, projectTypeFor } from '@katib/packs'
 import { promotedShortSectionIds, projectTypeIdOf } from '@katib/core'
-import { autoDir, passageLang } from '@katib/ui'
+import { autoDir, passageLang, Words } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { BasisCard } from '@/shared/BasisCard'
 import { MarkedText } from '@/shared/MarkedText'
@@ -152,9 +152,9 @@ export function ReelsLens({ onPick }: ReelsLensProps) {
                   {roleWord}
                 </span>
               ) : null}
-              <h2 className="w-view-title ed-reels-title" {...autoDir(label)}>
+              <Words as="h2" className="w-view-title ed-reels-title">
                 {label}
-              </h2>
+              </Words>
               {/* THIS clip's estimated length, so four marked moments can be compared
                   side by side instead of one at a time from the Inspector (QA 17). */}
               <span className="w-stamp ed-reels-clock">

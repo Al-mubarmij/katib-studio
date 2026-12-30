@@ -14,7 +14,7 @@ import { isPicture, picturesSeen } from '@katib/core/pictures'
 import { asksOf, pagesTogetherHtml, type PagesTogether } from '@katib/core/pagesTogether'
 import { outgoingOf } from '@katib/core/shownNumerals'
 import { formatFor } from '@katib/packs'
-import { Bidi } from '@katib/ui'
+import { Words } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { NOT_UPDATED, SendPageWindow, type PageToSend, type SendPageWindowProps } from '../publish/SendPageWindow'
 import type { SentPage } from '../publish/sentPages'
@@ -226,7 +226,7 @@ export default function SendPages({ own: ownFirst, onClose }: { own: boolean; on
             {listed.map(({ document, facts }) => (
               <label key={document.id} className="share-check">
                 <input type="checkbox" checked={chosen.has(document.id)} disabled={!isWritten(document)} onChange={() => toggle(document.id)} />
-                <Bidi className="w-value">{document.title.trim() || 'Untitled'}</Bidi>
+                <Words className="w-value">{document.title.trim() || 'Untitled'}</Words>
                 <span className="w-meta">{isWritten(document) ? facts : 'Nothing written yet'}</span>
               </label>
             ))}
@@ -240,8 +240,8 @@ export default function SendPages({ own: ownFirst, onClose }: { own: boolean; on
           return (
             <label key={doc.id} className="share-check">
               <input type="checkbox" checked={chosen.has(doc.id)} disabled={empty} onChange={() => toggle(doc.id)} />
-              <Bidi className="w-value">{doc.title.trim() || 'Untitled'}</Bidi>
-              {empty ? <span className="w-meta">Nothing written yet</span> : outFact(doc, days).map((said) => <span key={said} className="w-meta"><Bidi>{said}</Bidi></span>)}
+              <Words className="w-value">{doc.title.trim() || 'Untitled'}</Words>
+              {empty ? <span className="w-meta">Nothing written yet</span> : outFact(doc, days).map((said) => <Words key={said} className="w-meta">{said}</Words>)}
             </label>
           )
         })}
@@ -252,7 +252,7 @@ export default function SendPages({ own: ownFirst, onClose }: { own: boolean; on
           {pictures.map(({ key, material }) => (
             <label key={key} className="share-check">
               <input type="checkbox" checked={chosen.has(key)} onChange={() => toggle(key)} />
-              <Bidi className="w-value">{material.title}</Bidi>
+              <Words className="w-value">{material.title}</Words>
             </label>
           ))}
         </fieldset>

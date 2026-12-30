@@ -42,8 +42,8 @@ describe('PathSeparator (ADR 0147) — Google’s accessible path separator, one
     expect(span && computeAccessibleName(span)).toBe('and then')
   })
 
-  it('withPathSeparators leaves a string with no separator untouched — the same string, not a wrapper', () => {
-    expect(withPathSeparators('Nothing in Trash.')).toBe('Nothing in Trash.')
+  it('withPathSeparators leaves a string with no separator untouched — the same words, in no wrapper', () => {
+    expect(mount(<p>{withPathSeparators('Nothing in Trash.')}</p>).innerHTML).toBe('<p>Nothing in Trash.</p>')
   })
 
   it('wraps each separator without changing one visible character', () => {

@@ -6,7 +6,7 @@
  * `TermPage.tsx`).
  */
 import type { TermRenamePlace } from '@katib/core'
-import { Bidi } from '@katib/ui'
+import { Bidi, Words } from '@katib/ui'
 import { changedInTheJob, placesChanged } from '@/shared/commandFacts'
 import { FailedLine } from '@/shared/NoticeToast'
 import type { TermsViewProps } from './TermsView'
@@ -52,7 +52,7 @@ export function TermRenameResult({
                   <li key={place.id}>
                     <button type="button" className="ed-findings-row" onClick={() => onOpenDocument?.(place.id)}>
                       <span className="w-stamp w-stamp--accent ed-findings-kind">{placesChanged(place.count)}</span>
-                      <Bidi className="w-value ed-findings-msg">{place.title || 'Untitled'}</Bidi>
+                      <Words className="w-value ed-findings-msg">{place.title || 'Untitled'}</Words>
                     </button>
                   </li>
                 ))}

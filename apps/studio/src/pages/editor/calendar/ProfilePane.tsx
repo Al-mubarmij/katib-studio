@@ -5,7 +5,7 @@
  *  `reference/patterns/the-reading-pane-beside-the-editor.md` puts it. */
 import { wordingOn } from '@katib/core/posts'
 import { bioOf } from '@katib/packs/posts'
-import { autoDir } from '@katib/ui'
+import { Words } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import type { ReadBesidePaneProps } from '../materials/ReadBesidePane'
 import { BesidePane } from '../typeViews/BesidePane'
@@ -32,16 +32,16 @@ export function ProfilePane(pane: ReadBesidePaneProps) {
           <span className="feed-account__name" />
         </div>
         {words ? (
-          <p className="w-body-sm profile__bio" {...autoDir(words)}>
+          <Words as="p" className="w-body-sm profile__bio">
             {words}
-          </p>
+          </Words>
         ) : null}
         {pinned.length > 0 ? (
           <ul className="profile__pinned" aria-label="Pinned">
             {pinned.map((post) => (
-              <li key={post.id} className="w-label" {...autoDir(post.title)}>
+              <Words as="li" key={post.id} className="w-label">
                 {post.title}
-              </li>
+              </Words>
             ))}
           </ul>
         ) : null}

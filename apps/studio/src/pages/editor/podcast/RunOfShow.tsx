@@ -14,7 +14,7 @@
  */
 import { Suspense, lazy, useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import { directionOfText, formatLength, lengthIsApart, SAID, setPlannedSeconds, soundCueOf, timeOf } from '@katib/core'
-import { Bidi, autoDir, cn, passageLang } from '@katib/ui'
+import { autoDir, Bidi, cn, passageLang, sideOf, Words } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { LockIcon, VolumeIcon } from '@/shared/icons'
 import { FactsDot } from '@/shared/FactsDot'
@@ -60,6 +60,7 @@ function Desk({ run, section, onPick }: TypeLensProps & { run: Run }) {
   const [said, setSaid] = useState('')
   const [menu, setMenu] = useState<Menu | null>(null)
   const { parts, goes, facts, timed } = run
+  const side = sideOf(parts.map(({ title }) => title))
   const scroller = () => view.current?.closest('.ed-ms-scroll') ?? null
 
   // The page it stands for is hidden, so the keyboard comes here, to the part it was in.
@@ -103,7 +104,7 @@ function Desk({ run, section, onPick }: TypeLensProps & { run: Run }) {
         <thead>
           <tr>
             {['Starts', 'Part', 'Said', 'Length', ...(timed ? ['Must start by'] : [])].map((label) => (
-              <th key={label} scope="col" className={cn('w-label ep-colhead rs-head', label === 'Said' && 'rs-cell--said')}>
+              <th key={label} scope="col" dir={label === 'Part' ? side : undefined} className={cn('w-label ep-colhead rs-head', label === 'Said' && 'rs-cell--said')}>
                 {label}
               </th>
             ))}
@@ -112,7 +113,7 @@ function Desk({ run, section, onPick }: TypeLensProps & { run: Run }) {
         <Rows {...shared} list={parts} move={run.move}>
           {(part, stop, open) => (
             <>
-              <th scope="row" className="ep-cell rs-cell--part">
+              <th scope="row" className="ep-cell rs-cell--part" dir={side}>
                 <Name part={part} open={open} />
                 <Cue text={soundCueOf(part.section).trim()} dir={directionOfText(part.title) ?? 'ltr'} />
               </th>
@@ -140,7 +141,7 @@ function Desk({ run, section, onPick }: TypeLensProps & { run: Run }) {
           <Rows {...shared} list={goes} move={run.moveGoing} numbered>
             {(part, stop, open) => (
               <>
-                <th scope="row" className="ep-cell rs-cell--part">
+                <th scope="row" className="ep-cell rs-cell--part" dir={side}>
                   <Name part={part} open={open} />
                 </th>
                 <td className="w-meta ep-cell rs-cell--time rs-cell--length">{timeOf(part.length) ?? NONE}</td>
@@ -232,9 +233,7 @@ function Name({ part, open }: { part: RunPart; open: () => void }) {
   return (
     <span className="rs-name" {...autoDir(title)}>
       {job ? (
-        <span className="ed-section-marker" lang={passageLang(job) ?? 'en'}>
-          <Bidi>{job}</Bidi>
-        </span>
+        <Words className="ed-section-marker" lang={passageLang(job) ?? 'en'}>{job}</Words>
       ) : null}
       <button type="button" tabIndex={-1} className="w-row-title ep-open" onClick={open}>
         {title}

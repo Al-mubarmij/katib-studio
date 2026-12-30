@@ -1,3 +1,4 @@
+import { NumberField } from '@/shared/NumberField'
 import {
   Suspense,
   lazy,
@@ -38,7 +39,6 @@ import {
   type Section,
   type WordingRule,
   chromeCount,
-  isolateAuto,
 } from '@katib/core'
 // Its own path, not the barrel: the barrel sits in the entry chunk, and this module
 // joins its catalogues at module scope, so re-exported there its credits ride in the
@@ -63,7 +63,7 @@ import {
   type LadderChoice,
 } from '@katib/core/copyScaffolds'
 import { craftProfileFor, projectTypeFor } from '@katib/packs'
-import { Bidi, cn, autoDir, fieldDir } from '@katib/ui'
+import { Bidi, cn, fieldDir, quotesApart, Words } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { useStudioStorage, type KeyValueStore } from '@/shared/persistence/studioStorage'
 import { SAVE_LINE_WHY } from '@/shared/commandFacts'
@@ -578,9 +578,7 @@ function SceneCardView({ section }: { section: Section | null }) {
     <>
       {section ? (
         <>
-          <div className="w-row-title ed-craft-section-name">
-            <Bidi>{section.title.trim() || 'Untitled section'}</Bidi>
-          </div>
+          <Words as="div" className="w-row-title ed-craft-section-name">{section.title.trim() || 'Untitled section'}</Words>
           <label className="ed-craft-field">
             <span className="w-label ed-craft-field-label">Who wants what</span>
             <textarea
@@ -767,13 +765,7 @@ export function ConstraintRack() {
               {isOn(spec) && spec.parameter === 'number' && (
                 <p className="ed-craft-constraint-set">
                   <RackField label={spec.unitLabel}>
-                    <input
-                      type="number"
-                      min={1}
-                      className="ed-control ed-craft-constraint-number"
-                      value={active?.number ?? spec.defaultNumber ?? 1}
-                      {...edits.type((e) => set(spec, { number: Number(e.target.value) }))}
-                    />
+                    <NumberField min={1} className="ed-control ed-craft-constraint-number" value={active?.number ?? spec.defaultNumber ?? 1} onChange={(number) => set(spec, { number: number ?? 0 })} />
                   </RackField>
                 </p>
               )}
@@ -886,7 +878,7 @@ function WordingRules({
             className="ed-craft-rule"
             aria-describedby={rule.changed ? changedId : undefined}
           >
-            <legend className="w-label">{first ? `${words.name} "${first}"` : 'A new rule'}</legend>
+            <legend className="w-label">{first ? quotesApart(`${words.name} "${first}"`) : 'A new rule'}</legend>
             <RackField label={words.list}>
               <textarea
                 className="ed-control ed-craft-constraint-words"
@@ -917,7 +909,7 @@ function WordingRules({
                 className="ed-link"
                 {...edits.press(() => onChange(rules.filter((_, at) => at !== i)))}
               >
-                {first ? `Delete "${first}"` : 'Delete this rule'}
+                {first ? quotesApart(`Delete "${first}"`) : 'Delete this rule'}
               </button>
             </p>
           </fieldset>
@@ -963,7 +955,7 @@ function SparkCard() {
       <textarea
         className="ed-control ed-craft-spark"
         rows={3}
-        {...fieldDir(spark?.text ?? '')}
+        {...fieldDir(spark?.text ?? '', spec.summary)}
         aria-label={spec.name}
         placeholder={spec.summary}
         value={spark?.text ?? ''}
@@ -1059,7 +1051,7 @@ function WorriesCard({
                   checked={worry.settled === true}
                   {...edits.tick((e) => setWorrySettled(worry.id, e.target.checked))}
                 />
-                <Bidi className={cn('w-value ed-craft-worry-text', worry.settled && 'is-settled')}>{worry.text}</Bidi>
+                <Words className={cn('w-value ed-craft-worry-text', worry.settled && 'is-settled')}>{worry.text}</Words>
               </label>
               <button
                 type="button"
@@ -1125,11 +1117,11 @@ function MemoryPanel({
   const fromSlot = resurfacedFrom(onSlot, seed)
   const surfaced = resurfacedLine(savedLines, { seed, excludeDocId: activeDocument?.id ?? null })
   /** A line that comes back, and where it was written. */
-  const keptCard = (title: string, text: string, from: string, part?: string) => (
-    <CraftCardBox title={title}>
-      <blockquote className="w-prose ed-craft-quote" {...autoDir(text)}>
+  const keptCard = (title: string, text: string, from: string, part?: string, about?: string) => (
+    <CraftCardBox title={title} about={about}>
+      <Words as="blockquote" className="w-prose ed-craft-quote">
         {text}
-      </blockquote>
+      </Words>
       <p className="w-meta ed-craft-from">
         <Bidi>{from || 'Untitled'}</Bidi>
         {part && ' · '}
@@ -1164,7 +1156,7 @@ function MemoryPanel({
       </Tooltip>
 
       {fromSlot
-        ? keptCard(`From what you have written for ${isolateAuto(slot)}`, fromSlot.text, fromSlot.from)
+        ? keptCard('From what you have written for', fromSlot.text, fromSlot.from, undefined, slot)
         : surfaced && keptCard('From something you wrote before', surfaced.text, surfaced.docTitle, surfaced.sectionTitle)}
 
       <p className="w-sub ed-craft-sub">Saved lines</p>
@@ -1177,7 +1169,7 @@ function MemoryPanel({
         <ul className="ed-craft-lines">
           {savedLines.map((line) => (
             <li key={line.id} className="ed-craft-line">
-              <Bidi className="w-prose ed-craft-line-text">{takePreview(line.text)}</Bidi>
+              <Words className="w-prose ed-craft-line-text">{takePreview(line.text)}</Words>
               <span className="w-meta ed-craft-line-from">
                 <Bidi>{line.docTitle || 'Untitled'}</Bidi>
                 {` · ${when(line.savedAt, DAY)}`}

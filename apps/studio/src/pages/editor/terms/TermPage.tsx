@@ -13,9 +13,8 @@
  */
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { inForms, removeLexiconEntry, updateLexiconEntry, type LexiconEntry } from '@katib/core'
-import { Bidi, autoDir, fieldDir } from '@katib/ui'
+import { Bidi, autoDir, fieldDir, Words, quotesApart } from '@katib/ui'
 import { placesInDocuments } from '@/shared/commandFacts'
-import { namesIsolated } from '@/shared/FactsDot'
 import { SpellingsField, TermMerge, type TermActs } from './termActs'
 import { PlaceLine, placeKey } from '../spellingForms'
 import { usePlaceReturnedTo, useTermPlaces } from './termPlaces'
@@ -116,11 +115,11 @@ export function TermPage({ entries, entry, acts, onEdit, onRenameEverywhere, onO
 
       {forms ? (
         <section className="tm-forms">
-          <p className="w-note">{namesIsolated(inForms(forms))}</p>
+          <p className="w-note">{quotesApart(inForms(forms))}</p>
           <ul>
             {forms.map((form, index) => (
               <li key={form.text}>
-                <Bidi className="w-value">{form.text}</Bidi>
+                <Words className="w-value">{form.text}</Words>
                 <span className="w-meta">{placesInDocuments(form.places, form.documents)}</span>
                 {index > 0 && onRenameEverywhere ? (
                   <button

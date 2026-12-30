@@ -1,7 +1,8 @@
 /** A PHONE MESSAGE AS IT IS SENT AND CHARGED (ADR 0259 point 11): each wording of it with its digits as the
  *  project writes them, its fields filled in, and what it counts as. The page, the Inspector and the preview
  *  read it here, so the three cannot say three things. */
-import { chromeCount, isolateAuto, type Project, type Section, type StudioDocument } from '@katib/core'
+import { apart } from '@/shared/words'
+import { chromeCount, type Project, type Section, type StudioDocument } from '@katib/core'
 import { fieldWordsOf, filledIn } from '@katib/core/mergeFields'
 import { countMessage, wideningIn, type MessageCount, type Widening } from '@katib/core/phoneMessage'
 import { asItGoesOut } from '../calendar/asPasted'
@@ -47,6 +48,6 @@ export function readMessage(document: StudioDocument, project: Holder): Wording[
 }
 
 /** "55 of 70", and with a field nobody has given an example of, "48 of 70, and {name}". */
-export const charactersOf = ({ used, room, unknown }: Wording): string => `${chromeCount(used)} of ${room}${unknown.length > 0 ? `, and ${unknown.map(isolateAuto).join(', ')}` : ''}`
+export const charactersOf = ({ used, room, unknown }: Wording): string => `${chromeCount(used)} of ${room}${unknown.length > 0 ? `, and ${apart(unknown)}` : ''}`
 export const messagesOf = ({ messages }: Wording): string => `${messages} ${messages === 1 ? 'message' : 'messages'}`
 export const chargedAs = (wording: Wording): string => `${charactersOf(wording)} · ${messagesOf(wording)}`

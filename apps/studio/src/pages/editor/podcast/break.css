@@ -72,8 +72,8 @@
   overflow-wrap: anywhere;
 }
 /* On a phone, all of it: words to be said exactly are read to their end. */
-.bk-must__row .phone-item__line1--wraps {
-  -webkit-line-clamp: none;
+.bk-must__row .w-cut {
+  --lines: none;
 }
 .bk-tick {
   flex: none;

@@ -6,7 +6,7 @@
  * `reference/patterns/the-instruments-on-a-phone.md`.
  */
 import { useRef, useState } from 'react'
-import { Bidi } from '@katib/ui'
+import { Bidi, Words } from '@katib/ui'
 import { CreateButton } from '@/pages/phone/CreateButton'
 import { ChoiceRow, FactRow, OptionList, PhoneField, SwitchRow } from '@/shared/phone/controls'
 import { Facts as Joined, ListGroup, ListRow, PlainList } from '@/shared/phone/rows'
@@ -42,10 +42,12 @@ export function PhoneAds({ back }: { back: TopBarBack }) {
               key={row.ad.id}
               className="fc-phone-row"
               title={row.ad.title || 'Untitled'}
+              // The name of an ad stands on the side of its words: "A-1" over Arabic ones.
+              titleText={textsByKind(row.ad).flatMap(({ words }) => words).join(' ') || undefined}
               titleWraps
               detail={
                 <>
-                  {row.refused ? <Bidi className="fc-says">{refusedAs(row.refused.why)}</Bidi> : null}
+                  {row.refused ? <Words className="fc-says">{refusedAs(row.refused.why)}</Words> : null}
                   {/* The row has two lines for them; the rest is in the ad. */}
                   {textsByKind(row.ad).slice(0, row.refused ? 1 : 2).map(({ label, words, dir }) => (
                     <span key={label} className="fc-says" dir={dir}>

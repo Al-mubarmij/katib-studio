@@ -131,13 +131,20 @@
   border-inline-start-color: var(--w-accent-nile);
   background-color: var(--w-press-surface);
 }
-/* The name stands on the side its words are read from; what is under it on the interface's. */
+/* One line, cut at the end of its words (ADR 0243 point 3). */
+.nb-row__name,
+.nb-row__fact,
+.nb-side__folder {
+  min-inline-size: 0;
+  overflow-x: clip;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* The name stands on the side its words are read from; and what is under it with it (base.css). */
 .nb-row__name {
   display: block;
   inline-size: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   font-size: var(--w-text-body-sm);
   line-height: 1.6;
   text-align: start;
@@ -145,9 +152,6 @@
 .nb-row__fact {
   display: block;
   inline-size: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   font-size: var(--w-text-caption);
   line-height: 1.5;
   color: var(--w-ink-secondary);
@@ -195,9 +199,5 @@
 /* A folder's row over the notes (ADR 0259 point 12): its name gives way, and its count stays. */
 .nb-side__folder {
   flex: 1;
-  min-inline-size: 0;
-  overflow: hidden;
   text-align: start;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }

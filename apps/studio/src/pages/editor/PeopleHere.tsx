@@ -26,7 +26,7 @@
  * so a writer alone downloads none of it.
  */
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { Bidi } from '@katib/ui'
+import { Words } from '@katib/ui'
 import { initialOf } from '@/features/account/initialOf'
 import { useStudio } from '@/features/session/StudioProvider'
 import { useStudioStorage, type LivePerson } from '@/shared/persistence/studioStorage'
@@ -215,9 +215,7 @@ export function PeopleHere() {
     <>
       {followedPerson && (
         <span className="people-following">
-          <span className="role-pill people-face" data-color-index={followedPerson.color}>
-            <Bidi>{followedPerson.name}</Bidi>
-          </span>
+          <Words className="role-pill people-face" data-color-index={followedPerson.color}>{followedPerson.name}</Words>
           <button type="button" className="ed-control share-button" onClick={stop}>
             Stop following
           </button>

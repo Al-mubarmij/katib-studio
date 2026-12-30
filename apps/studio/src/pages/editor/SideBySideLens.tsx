@@ -1,11 +1,13 @@
+import { apart } from '@/shared/words'
 import { Fragment, useEffect, useMemo, useState, type CSSProperties } from 'react'
-import { isolateAuto, otherLanguageOf, pageOrder, projectIdOf, type StudioDocument } from '@katib/core'
+import { otherLanguageOf, pageOrder, projectIdOf, type StudioDocument } from '@katib/core'
 import { formatFor } from '@katib/packs'
-import { autoDir, fieldDir } from '@katib/ui'
+import { Words } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { splitBody } from './canvas/sync'
 import './sideBySide.css'
 import { useWrites } from '@/shared/projectLimit'
+import { SentenceField } from '@/shared/SentenceField'
 
 /**
  * The SIDE BY SIDE lens — the alternatives written from one brief, read against each
@@ -253,9 +255,9 @@ export function SideBySideLens() {
                 checked={column.id === liveId}
                 {...edits.tick(() => putInHandoff(column.id))}
               />
-              <span className="w-label ed-sbs-head__title" {...autoDir(column.title.trim() || 'Untitled')}>
+              <Words className="w-label ed-sbs-head__title">
                 {column.title.trim() || 'Untitled'}
-              </span>
+              </Words>
             </label>
           ))}
         </div>
@@ -270,10 +272,8 @@ export function SideBySideLens() {
             return (
               <label className="ed-sbs-why" key={column.id}>
                 <span className="w-label ed-sbs-why__label">Why this one</span>
-                <input
-                  type="text"
+                <SentenceField
                   className="ed-input ed-input--well ed-sbs-why__field"
-                  {...fieldDir(reasonFor(reasons, column.id))}
                   aria-label={`Why this one, ${title}`}
                   value={reasonFor(reasons, column.id)}
                   {...edits.type((event) => setDocumentReason(column.id, event.target.value))}
@@ -290,7 +290,7 @@ export function SideBySideLens() {
             from one brief share their ROLES, never their paragraph count. */}
         {rows.map((row) => (
           <Fragment key={row.key}>
-            <h2 className="w-label ed-sbs-role" {...autoDir(row.label)}>{row.label}</h2>
+            <Words as="h2" className="w-label ed-sbs-role">{row.label}</Words>
             {columns.map((column) => {
               const sections = sectionsIn(column.id, row)
               return (
@@ -300,15 +300,15 @@ export function SideBySideLens() {
                       does not reach. */}
                   {sections.map((section) => (
                     <div className="ed-sbs-section" key={section.id}>
-                      <h3 className="w-label ed-sbs-section__title" {...autoDir(section.title.trim() || 'Untitled section')}>
+                      <Words as="h3" className="w-label ed-sbs-section__title">
                         {section.title.trim() || 'Untitled section'}
-                      </h3>
+                      </Words>
                       {splitBody(section.body)
                         .filter((chunk) => chunk.text.trim() !== '')
                         .map((chunk, index) => (
-                          <p className="w-prose ed-sbs-para" key={index} {...autoDir(chunk.text)}>
+                          <Words as="p" className="w-prose ed-sbs-para" key={index}>
                             {chunk.text}
-                          </p>
+                          </Words>
                         ))}
                     </div>
                   ))}
@@ -324,7 +324,7 @@ export function SideBySideLens() {
           already lives. */}
       {asideTitles.length > 0 && (
         <p className="w-meta ed-sbs-aside">
-          Set aside: {asideTitles.map(isolateAuto).join(', ')}.
+          Set aside: {apart(asideTitles)}.
         </p>
       )}
 

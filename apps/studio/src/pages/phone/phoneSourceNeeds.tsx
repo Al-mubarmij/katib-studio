@@ -78,7 +78,7 @@ export function NeedPage({
 
       </ListGroup>
       <div className="phone-properties__form">
-        <PhoneField label="Reason" value={typed} enterKeyHint="done" inputRef={field} onChange={setTyped} onBlur={keep} onReturn={() => field.current?.blur()} />
+        <PhoneField label="Reason" multiline value={typed} enterKeyHint="done" inputRef={field} onChange={setTyped} onBlur={keep} />
       </div>
       <ListGroup>
         <ListRow title="Go to passage" tone="act" onPress={act(onGo)} />

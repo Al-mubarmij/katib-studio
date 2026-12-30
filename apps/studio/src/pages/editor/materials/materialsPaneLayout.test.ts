@@ -111,7 +111,7 @@ describe('the pane never re-competes for its own body\'s height (ADR 0040 §2)',
     const title = declarationsFor('.mr-pane__title')
     expect(title['white-space']).toBe('nowrap')
     expect(title['text-overflow']).toBe('ellipsis')
-    expect(title.overflow).toBe('hidden')
+    expect(title['overflow-x']).toBe('clip')
     // The title's column is the one thing in the row that gives up width.
     expect(declarationsFor('.mr-pane__titles')['min-inline-size']).toBe('0')
     for (const selector of ['.mr-pane__open', '.mr-pane__close', '.mr-menu']) {

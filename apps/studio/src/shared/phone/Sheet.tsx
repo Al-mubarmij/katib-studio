@@ -46,7 +46,7 @@
  */
 import { useEffect, useLayoutEffect, useRef, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { Bidi, cn } from '@katib/ui'
+import { cn, Words } from '@katib/ui'
 import { sayDimmedReason } from '@/shared/dimmedReason'
 import { ChevronLeftIcon, CloseIcon } from '@/shared/icons'
 import { lastFocusedElement } from '@/shared/focusHistory'
@@ -291,9 +291,7 @@ function OpenSheet({
           {leading}
           {barContent ??
             (heading ? (
-              <h2 className="phone-sheet__title">
-                <Bidi>{title}</Bidi>
-              </h2>
+              <Words as="h2" className="phone-sheet__title">{title}</Words>
             ) : (
               <span className="phone-sheet__spacer" />
             ))}

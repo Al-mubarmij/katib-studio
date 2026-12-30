@@ -23,7 +23,7 @@
 import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
 import { addDays, addMonths, monthOf, weekdayOf, weeksOf, type Day } from '@katib/core/posts'
 import { POST_PLATFORMS, POST_STAGES } from '@katib/packs/posts'
-import { Bidi, autoDir, cn, fieldDir } from '@katib/ui'
+import { autoDir, Bidi, cn, fieldDir, sideOf, Words } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { CheckIcon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, PlusIcon } from '@/shared/icons'
 import { useWrites } from '@/shared/projectLimit'
@@ -63,6 +63,7 @@ export function DeskCalendar({ month }: { month: Month }) {
   const acts = useType()?.acts
   const edits = useWrites()
   const { look, see, words, ready, plain } = month
+  const [Back, On] = words.rtl ? [ChevronRightIcon, ChevronLeftIcon] : [ChevronLeftIcon, ChevronRightIcon]
   const feed = look.as === 'feed'
   const root = useRef<HTMLDivElement>(null)
   const port = useRef<HTMLDivElement>(null)
@@ -228,14 +229,15 @@ export function DeskCalendar({ month }: { month: Month }) {
       <div className={cn('cal-stage', drag && 'is-dragging')} ref={root} role="presentation" onKeyDown={onKey} onContextMenu={onContextMenu}>
         <div className="tv-view cal-view" ref={port}>
           <header className="tv-head">
-            <h1 className="w-page-title tv-title cal-month">
+            {/* The days of an Arabic month run to the left, and its arrows with them (Google Calendar in Arabic). */}
+            <h1 className="w-page-title tv-title cal-month" dir={words.rtl ? 'rtl' : 'ltr'}>
               <Bidi>{words.month(month.month)}</Bidi>
               <span className="cal-turn">
                 <Turn label="Previous month" onPress={() => see({ month: addMonths(month.month, -1), day: null })}>
-                  <ChevronLeftIcon size={18} />
+                  <Back size={18} />
                 </Turn>
                 <Turn label="Next month" onPress={() => see({ month: addMonths(month.month, 1), day: null })}>
-                  <ChevronRightIcon size={18} />
+                  <On size={18} />
                 </Turn>
               </span>
             </h1>
@@ -282,9 +284,9 @@ export function DeskCalendar({ month }: { month: Month }) {
             <div className="cal-grid" role="grid" aria-label={words.month(month.month)} dir={words.rtl ? 'rtl' : 'ltr'}>
               <div className="cal-week cal-week--names" role="row">
                 {weeks[0]!.map((day) => (
-                  <span key={day} role="columnheader" className="w-label cal-name">
+                  <Words key={day} role="columnheader" className="w-label cal-name">
                     {words.weekday(day)}
-                  </span>
+                  </Words>
                 ))}
               </div>
               {weeks.map((week) => (
@@ -310,7 +312,7 @@ export function DeskCalendar({ month }: { month: Month }) {
                         onFocus={({ target }) => target.matches('[data-day], [data-post]') && setStop({ day, post: target.dataset.post ?? null })}
                       >
                         <div className="cal-day__head">
-                          <span className={cn('w-meta cal-number', named && 'is-named', day === month.today && 'is-today')}>{named ? words.short(day) : words.number(day)}</span>
+                          <Words className={cn('w-meta cal-number', named && 'is-named', day === month.today && 'is-today')}>{named ? words.short(day) : words.number(day)}</Words>
                           {noting === day ? (
                             <NoteField
                               note={note ?? ''}
@@ -425,18 +427,18 @@ export function CardWords({ post }: { post: Post | NewBio }) {
   const said = post.stage !== POST_STAGES[0]
   return (
     <>
-      <span className="cal-card__title" {...autoDir(post.title)}>
+      <Words className="cal-card__title">
         {post.title}
-      </span>
+      </Words>
       <span className="w-meta cal-card__line" dir="ltr">
         {post.place}
       </span>
       {post.idea !== null || said || post.unsaved ? (
         <span className="w-meta cal-card__line cal-card__last">
           {post.idea !== null ? (
-            <span className="cal-card__idea" {...autoDir(post.idea)}>
+            <Words className="cal-card__idea">
               {post.idea}
-            </span>
+            </Words>
           ) : null}
           {post.unsaved ? <span className="cal-card__fact">Unsaved</span> : null}
           {said && !approved ? <span className="cal-card__fact">{post.stage.label}</span> : null}
@@ -453,7 +455,7 @@ export function CardWords({ post }: { post: Post | NewBio }) {
 
 function Card({ post, tabbed, selected, lifted, onPress, onOpen }: { post: Post; tabbed: boolean; selected: boolean | undefined; lifted: boolean; onPress: () => void; onOpen: (() => void) | undefined }) {
   return (
-    <button type="button" data-post={post.id} data-fixed={post.fixed || undefined} tabIndex={tabbed ? 0 : -1} aria-pressed={selected} className={cn('cal-card', selected && 'is-selected', lifted && 'is-lifted')} onClick={onPress} onDoubleClick={onOpen}>
+    <button type="button" dir={sideOf([post.title])} data-post={post.id} data-fixed={post.fixed || undefined} tabIndex={tabbed ? 0 : -1} aria-pressed={selected} className={cn('cal-card', selected && 'is-selected', lifted && 'is-lifted')} onClick={onPress} onDoubleClick={onOpen}>
       <CardWords post={post} />
     </button>
   )

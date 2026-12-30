@@ -32,9 +32,9 @@
  * Precedent: Google Drive's Trash with Figma's permanent delete, copied from
  * `docs/studio/reference/patterns/deleting-a-shared-item.md` (ADR 0237).
  */
+import { apart } from '@/shared/words'
 import { useId, useState, type ComponentType, type ReactNode, type RefObject } from 'react'
-import { isolateAuto } from '@katib/core'
-import { Bidi } from '@katib/ui'
+import { Bidi, Words } from '@katib/ui'
 import { Tooltip } from '@/shared/Tooltip'
 import { useInlineConfirm } from '@/shared/useInlineConfirm'
 import { relativeTime } from '@/shared/when'
@@ -74,7 +74,7 @@ export function TrashCard({ entry, onRestore, onDeleteForever, restoreLimit = nu
   const contentsId = useId()
   const [reading, setReading] = useState(false)
   const project = entry.kind !== 'document'
-  const title = <Bidi className="w-subject doc-title">{entry.title}</Bidi>
+  const title = <Words className="w-subject doc-title">{entry.title}</Words>
 
   return (
     <Row className={contents === undefined ? 'doc-row' : 'doc-row doc-row--readable'} rowRef={forever.ref} onRestore={restoreLimit === null ? onRestore : undefined} onDeleteForever={onDeleteForever && forever.request}>
@@ -97,7 +97,7 @@ export function TrashCard({ entry, onRestore, onDeleteForever, restoreLimit = nu
         )}
         {entry.givenTo?.length ? (
           <span className="w-meta doc-meta">
-            Given to {entry.givenTo.map(isolateAuto).join(', ')}
+            Given to {apart(entry.givenTo)}
           </span>
         ) : null}
       </div>

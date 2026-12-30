@@ -6,14 +6,14 @@
  */
 import { memo, useMemo, useRef, useState } from 'react'
 import type { Section } from '@katib/core'
-import { autoDir, cn, fieldDir } from '@katib/ui'
+import { cn, fieldDir, Words } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { factsLine } from '@/shared/FactsDot'
 import { CheckIcon, CloseIcon, PlusIcon, SearchIcon } from '@/shared/icons'
 import { useWrites } from '@/shared/projectLimit'
 import { Tooltip } from '@/shared/Tooltip'
 import { newJoke } from '../jokes/jokeActs'
-import { isRight, jokeName } from '../jokes/jokeName'
+import { jokeName } from '../jokes/jokeName'
 import { useType } from '../typeParts'
 import { found } from '../jokes/found'
 import { shown, liftJoke, useSet } from './useSet'
@@ -79,10 +79,10 @@ const JokeRow = memo(function JokeRow({ joke, facts, isIn, can, act }: { joke: S
   return (
     <li className={cn('st-joke-row', isIn && 'is-in')} draggable={can && !isIn} onDragStart={(event) => liftJoke(event, joke.id)}>
       <button type="button" className="st-joke-row__open" onClick={() => act.open(joke.id)}>
-        <span className="st-joke-row__name" {...autoDir(name)}>
+        <Words className="st-joke-row__name">
           {name}
-        </span>
-        <span className={cn('w-meta st-joke-row__length', isRight(name) && 'is-right')}>{factsLine(facts)}</span>
+        </Words>
+        <span className="w-meta st-joke-row__length">{factsLine(facts)}</span>
       </button>
       {isIn ? (
         <span className="st-joke-row__add">

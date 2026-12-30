@@ -199,14 +199,14 @@ describe('the feed card draws a post at a phone’s width', () => {
 })
 
 describe('the writer’s own words, in their own direction', () => {
-  it('puts an Arabic headline inside a bdi, so the chrome around it stays put', () => {
+  it('runs an Arabic headline from the right in its own box, so the chrome around it stays put', () => {
     draw(
       adDocument('format.google-search-ad', [
         { id: 'h1', role: 'headline', title: 'العنوان', body: 'تأمين سيارتك في دقائق' },
       ]),
       googleFrame,
     )
-    const isolated = host!.querySelector('.ad-card__headline bdi')
+    const isolated = host!.querySelector('.ad-card__headline [dir="rtl"], .ad-card__headline[dir]')
     expect(isolated).not.toBeNull()
     expect(isolated!.textContent).toBe('تأمين سيارتك في دقائق')
     expect(host!.querySelector('.ad-card__headline')!.getAttribute('dir')).toBe('rtl')

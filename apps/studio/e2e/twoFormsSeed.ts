@@ -124,5 +124,6 @@ export const boldText = (page: Page): Promise<string> =>
     .first()
     .evaluate((root) => [...root.querySelectorAll('*')].filter((element) => element.children.length === 0 && Number(getComputedStyle(element).fontWeight) >= 600).map((element) => element.textContent).join(''))
 
-/** "Nimbus" is said to be in two forms. */
-export const inTwoForms = (name: string, count = 'two') => `“${name}” appears in ${count} different forms.`
+/** "Nimbus" is said to be in two forms. An Arabic name has the marks of its own language, set apart. */
+export const inTwoForms = (name: string, count = 'two') =>
+  `${/\p{Script=Arabic}/u.test(name) ? `«\u2068${name}\u2069»` : `“${name}”`} appears in ${count} different forms.`

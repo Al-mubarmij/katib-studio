@@ -15,7 +15,7 @@ import { DockedToolbar } from '@/shared/phone/DockedToolbar'
 import { backTo } from '@/shared/phone/phoneWords'
 import { Facts, ListGroup, ListRow, PlainList } from '@/shared/phone/rows'
 import { useDubbing } from './dubbingFiles'
-import { EmptyLine, InstrumentScreen, PlainHeading, TypedHeading, menuAct } from './phoneInstrument'
+import { EmptyLine, InstrumentScreen, PlainHeading, menuAct } from './phoneInstrument'
 import type { PhoneNodeProps } from './PhoneShotList'
 
 /** A part of an event that is empty. */
@@ -69,7 +69,7 @@ export function PhoneDubbingScript(props: PhoneNodeProps) {
         </div>
         {translation && shown ? (
           <>
-            <TypedHeading>{shown.name}</TypedHeading>
+            <PlainHeading>{shown.name}</PlainHeading>
             <div className="phone-tr__pair">
               <p className="phone-tr__source" {...translationDir(translation, line)}>
                 {(translation.numerals ? toNumerals(line, translation.numerals) : line) || EMPTY}
@@ -127,7 +127,7 @@ export function PhoneDubbingScript(props: PhoneNodeProps) {
           </p>
           {sections.map(([section, own]) => (
             <section className="phone-instrument__group" key={section.id}>
-              <TypedHeading>{section.title || 'Untitled section'}</TypedHeading>
+              <PlainHeading>{section.title || 'Untitled section'}</PlainHeading>
               <PlainList>
                 {own.map((one) => (
                   <ListRow

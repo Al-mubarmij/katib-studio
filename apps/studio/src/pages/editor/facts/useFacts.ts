@@ -3,6 +3,7 @@
  * point 5). The places are found while one of them is up and never as a page is written: every page is read
  * by `heldPages.ts`, and what one page says of the facts is found once for as long as both stay the same.
  */
+import { apart } from '@/shared/words'
 import { useCallback, useMemo } from 'react'
 import { projectBriefOf, type Project } from '@katib/core'
 import { holdersOfFact } from '@katib/core/factHolders'
@@ -111,11 +112,11 @@ export function useFacts() {
       const said = factsOnPage(page, facts, beforeItWent(page, activeProject))
       add(stage?.out ? said.filter(({ text }) => text.kind !== 'usual') : said, (place) => {
         const { where, row, made, by: maker } = whereIn({ ...place, restsOn: undefined }, page, known)
-        const part = place.text.kind === 'title' ? 'Title' : one ? '' : [where, row].filter(Boolean).join(', ')
+        const part = place.text.kind === 'title' ? 'Title' : one ? '' : apart([where, row])
         return {
           name: titleOf(page),
           under: [made ? '' : part, stage?.label ?? '', final ? 'Final' : '', place.link ? 'linked to this fact' : ''].filter(Boolean),
-          made: made ? [part, maker].filter(Boolean).join(', ') : null,
+          made: made ? apart([part, maker]) : null,
           can: !stage?.out && canSayNow(place),
           passed: passedBy(place),
         }

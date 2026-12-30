@@ -82,8 +82,8 @@ for (const size of PHONE_SIZES) {
       test('the names in their order, a tap puts one on the shot, and the list says who speaks', async ({ page }) => {
         await start(page, language)
         await said(page, null, first, second)
-        // Its number, its times and its speaker run one way whatever the name's language.
-        for (const number of [2, 3]) expect(await listed(page, number).evaluate(startsAt), `shot ${number}`).toBe('left')
+        // Its number, its times and its speaker stand under its passage, on the passage's side; the third is in the other language.
+        for (const number of [2, 3]) expect(await listed(page, number).evaluate(startsAt), `shot ${number}`).toBe((language === 'ar') === (number === 2) ? 'right' : 'left')
         await shot(page, `${language}-list`)
         await openNames(page, 1, words.column)
         await expect(names(page)).toHaveText(['—', ...offered(language)])

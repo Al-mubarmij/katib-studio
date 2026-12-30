@@ -41,9 +41,10 @@
  * the projects the account would not take, `reference/patterns/moving-work-to-the-account.md`; for
  * the Notebook, `reference/patterns/a-notebook-and-its-notes.md`.
  */
+import { apart } from '@/shared/words'
 import { useState, type ComponentType, type ReactNode } from 'react'
-import { isolateAuto, type SearchHit } from '@katib/core'
-import { Bidi } from '@katib/ui'
+import { findSearchSpans, type SearchHit } from '@katib/core'
+import { Bidi, Words } from '@katib/ui'
 import { TUTORIALS } from '@katib/packs'
 import { AccountCorner } from '@/features/account/react/AccountCorner'
 import { useAccountContext } from '@/features/account/react/AccountContext'
@@ -269,13 +270,13 @@ export default function PhoneLibrary({
 
 /** A match's words, the searched words in the ink's semibold where they are found. */
 function Matched({ text, query }: { text: string; query: string }) {
-  const at = query === '' ? -1 : text.toLocaleLowerCase().indexOf(query.toLocaleLowerCase())
-  if (at < 0) return <>{text}</>
+  const [found] = findSearchSpans(text, query, { limit: 1 })
+  if (!found) return <>{text}</>
   return (
     <>
-      {text.slice(0, at)}
-      <strong className="phone-library__match">{text.slice(at, at + query.length)}</strong>
-      {text.slice(at + query.length)}
+      {text.slice(0, found.start)}
+      <strong className="phone-library__match">{text.slice(found.start, found.end)}</strong>
+      {text.slice(found.end)}
     </>
   )
 }
@@ -315,6 +316,7 @@ function PhoneSearchResults({ query, hits, failure, searching, onOpen, projectOf
               className="phone-library__result"
               title={hit.docTitle}
               // The project, then the words: the chrome's order, each part in its own direction.
+              detailText={hit.snippet}
               detail={
                 <>
                   {project !== null ? (
@@ -451,13 +453,13 @@ function PhoneTrashRow({ entry, onRestore, onDeleteForever }: { entry: TrashEntr
     >
       <div className="phone-item__main" ref={holdRef}>
         <span className="phone-item__text">
-          <Bidi className="phone-item__line1 phone-trash-row__title">{entry.title}</Bidi>
+          <Words className="phone-item__line1 phone-trash-row__title">{entry.title}</Words>
           <span className="phone-item__line2">
             {noun}
             {/* No date at all rather than a wrong one, for a record written before the field
                 was carried through (ADR 0004). */}
             {entry.deletedAt !== '' ? ` · trashed ${relativeTime(entry.deletedAt)}` : null}
-            {entry.givenTo?.length ? <> · given to {entry.givenTo.map(isolateAuto).join(', ')}</> : null}
+            {entry.givenTo?.length ? <> · given to {apart(entry.givenTo)}</> : null}
           </span>
         </span>
       </div>

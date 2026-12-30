@@ -148,11 +148,11 @@ function DeskLine({ line, stop, selected, onKeyDown }: { line: Entry; stop: bool
     // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions
     <li className={cn('cu-line', selected && 'is-selected')} onClick={() => select(line.key)}>
       <button type="button" className="cu-line__go" tabIndex={stop ? 0 : -1} aria-current={selected || undefined} onFocus={() => select(line.key)} onClick={() => go(line)} onKeyDown={onKeyDown}>
-        <span className="cu-line__title">{line.typed ? <bdi {...autoDir(line.title)}>{line.title}</bdi> : line.title}</span>
+        <span className="w-cut cu-line__title" {...(line.typed && autoDir(line.title))}>{line.title}</span>
         <span className="w-meta">
           <RowFacts facts={line.facts} />
         </span>
-        <span className={cn('w-meta cu-line__at', line.late && 'cu-late')}>{line.at}</span>
+        <span dir="ltr" className={cn('w-meta cu-line__at', line.late && 'cu-late')}>{line.at}</span>
       </button>
       {act}
     </li>

@@ -6,7 +6,7 @@
  * Precedent: `reference/patterns/words-with-a-last-day.md`.
  */
 import { useId } from 'react'
-import { autoDir, cn, Bidi } from '@katib/ui'
+import { autoDir, cn, Words } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { ListRow } from '@/shared/phone/rows'
 import { useWrites } from '@/shared/projectLimit'
@@ -74,12 +74,10 @@ export function HeldFacts({ of }: { of: Held }) {
         {held.map((one) => (
           <li key={one.until.id}>
             <button type="button" className="cu-place-go" onClick={() => goToHeld(one)}>
-              <span className="cu-place-words" {...autoDir(lineIn(one))}>
+              <span className="w-cut cu-place-words" {...autoDir(lineIn(one))}>
                 {lineIn(one) || 'Taken out'}
               </span>
-              <span className="w-meta">
-                <Bidi>{titleOf(one.page)}</Bidi>
-              </span>
+              <Words className="w-meta">{titleOf(one.page)}</Words>
             </button>
           </li>
         ))}

@@ -7,7 +7,7 @@
 import { useEffect, useState } from 'react'
 import type { MaterialItem, StudioDocument } from '@katib/core'
 import { pictureIn, picturesAmong } from '@katib/core/pictures'
-import { autoDir } from '@katib/ui'
+import { Words } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { ListRow, PlainList } from '@/shared/phone/rows'
 import { StudioWindow } from '@/shared/StudioWindow'
@@ -91,9 +91,9 @@ export function PictureChoices({ document: page, on, change, name, onDone, phone
                 <span className="picture-thumb">
                   <PictureOn document={document} picture={material} shape={WHOLE} alt="" />
                 </span>
-                <span className="w-value picture-name" {...autoDir(material.title)}>
+                <Words className="w-value picture-name">
                   {material.title}
-                </span>
+                </Words>
               </button>
             </li>
           ))}

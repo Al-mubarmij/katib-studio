@@ -438,7 +438,8 @@
   padding: 0;
   cursor: pointer;
   max-inline-size: 20ch;
-  overflow: hidden;
+  overflow-x: clip;
+  min-inline-size: 0;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -552,7 +553,7 @@
   flex: 1;
   margin: 0;
   min-inline-size: 0;
-  overflow: hidden;
+  overflow-x: clip;
   text-overflow: ellipsis;
   white-space: nowrap;
 }

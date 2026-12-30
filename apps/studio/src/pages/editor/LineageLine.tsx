@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { chromeCount, derivedStampOf } from '@katib/core'
 import { derivedSourceState } from '@katib/core/derivedSource'
-import { autoDir } from '@katib/ui'
+import { quotesApart } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { HelpLink } from '@/shared/helpLink'
 import { when } from '@/shared/when'
@@ -90,7 +90,7 @@ export function LineageLine() {
   return (
     <aside className="ed-lineage" aria-label="Where this document came from">
       <p className="w-meta ed-lineage__said">
-        <span {...autoDir(madeFrom)}>{madeFrom}</span>{' '}
+        {quotesApart(madeFrom)}{' '}
         <span>{said}</span>
       </p>
       <div className="ed-lineage__acts">

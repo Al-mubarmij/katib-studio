@@ -13,7 +13,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { formatTime, readTime } from '@katib/core/chapters'
 import { decodeList, isUnnamed, matchMarkers, readMarkers, type Marker } from '@katib/core/markerList'
-import { Bidi, autoDir, fieldDir } from '@katib/ui'
+import { autoDir, Bidi, fieldDir, sideOf } from '@katib/ui'
 import { chooseFile } from '@/shared/chooseFile'
 import { FactsDot } from '@/shared/FactsDot'
 import { FailedLine } from '@/shared/NoticeToast'
@@ -209,6 +209,7 @@ function Paste({ work, phone }: { work: ListWork; phone: boolean }) {
 }
 
 function Markers({ of, work, list }: { of: Chapters; work: ListWork; list: List }) {
+  const side = sideOf(list.markers.map(({ name }) => name))
   return (
     <div className="ch-markers">
       <table className="ep-table">
@@ -219,8 +220,8 @@ function Markers({ of, work, list }: { of: Chapters; work: ListWork; list: List 
         </colgroup>
         <thead>
           <tr>
-            {['Time', 'In the list', 'Chapter'].map((label) => (
-              <th key={label} scope="col" className="w-label ep-colhead ch-colhead">
+            {['Time', 'In the list', 'Chapter'].map((label, at) => (
+              <th key={label} scope="col" dir={at === 1 ? side : undefined} className="w-label ep-colhead ch-colhead">
                 {label}
               </th>
             ))}
@@ -235,7 +236,7 @@ function Markers({ of, work, list }: { of: Chapters; work: ListWork; list: List 
             return (
               <tr key={at}>
                 <td className="w-value ep-cell ch-cell--time">{shown}</td>
-                <th scope="row" className="w-meta ep-cell ch-cell--named">
+                <th scope="row" className="w-meta ep-cell ch-cell--named" dir={side}>
                   <Bidi>{name || NONE}</Bidi>
                 </th>
                 <td className="ep-cell ch-cell--pick">

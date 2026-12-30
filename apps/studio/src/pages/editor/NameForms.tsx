@@ -10,9 +10,9 @@
  */
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { inForms, placesToChange, writeAsForm, type CheckFinding, type FormPlace, type LexiconEntry, type StudioDocument, type TermPlace, type WrittenForm } from '@katib/core'
-import { Bidi, autoDir } from '@katib/ui'
+import { Bidi, autoDir, quotesApart } from '@katib/ui'
 import { placesChanged } from '@/shared/commandFacts'
-import { FactsDot, namesIsolated } from '@/shared/FactsDot'
+import { FactsDot } from '@/shared/FactsDot'
 import { FailedLine } from '@/shared/NoticeToast'
 import { CHOOSE_SPELLING, PlaceLine, SPELLING_VARIATIONS, hasForm, placeKey, useKeptForm, useSpellingVariations } from './spellingForms'
 import { useWrites } from '@/shared/projectLimit'
@@ -48,7 +48,7 @@ export function NameForms({ kind, forms, document, open, onToggle, onGoToPlace, 
     <li ref={row} className="ed-findings-item">
       <button type="button" className="ed-findings-row ed-findings-row--forms" aria-expanded={open} aria-controls={open ? id : undefined} onClick={onToggle}>
         <span className="w-stamp w-stamp--accent ed-findings-kind">{kind}</span>
-        <span className="w-value ed-findings-msg">{namesIsolated(inForms(forms))}</span>
+        <span className="w-value ed-findings-msg">{quotesApart(inForms(forms))}</span>
         <span className="w-meta ed-findings-snippet">
           {forms.map((form, index) => (
             <span key={form.text}>

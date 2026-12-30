@@ -136,7 +136,7 @@
   font-size: var(--w-text-body);
   font-weight: 600;
   color: var(--w-ink-primary);
-  overflow: clip;
+  overflow-x: clip;
   white-space: nowrap;
   text-overflow: ellipsis;
 }

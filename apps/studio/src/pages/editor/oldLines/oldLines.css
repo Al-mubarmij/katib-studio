@@ -78,12 +78,6 @@
   line-height: 1.5;
   color: var(--w-ink-secondary);
 }
-.ol-lit {
-  padding-inline: 2px;
-  border-radius: 2px;
-  background-color: var(--w-accent-nile);
-  color: var(--w-ink-on-accent);
-}
 .ol-row__acts {
   display: flex;
   gap: var(--w-space-2);

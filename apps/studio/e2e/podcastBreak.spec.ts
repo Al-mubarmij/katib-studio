@@ -166,7 +166,7 @@ for (const language of LANGUAGES) {
     await cue(page, 0).click()
     await expect(cueField(page)).toBeFocused()
     await expect(cueField(page)).toHaveValue(r.cue)
-    await page.keyboard.press('End')
+    await page.keyboard.press(process.platform === 'darwin' ? 'Meta+ArrowDown' : 'End')
     await page.keyboard.type(' x y')
     await expect(cue(page, 0)).toHaveText(`${r.cue} x y`)
     await menu(page, 'Edit', /^Undo/)

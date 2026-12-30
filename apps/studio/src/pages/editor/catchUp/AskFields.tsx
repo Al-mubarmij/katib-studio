@@ -11,12 +11,13 @@
  * Precedent: `reference/patterns/ask-and-catch-up.md`.
  */
 import { useEffect, useId, useRef, useState } from 'react'
-import type { AskedPerson, RangeComment, RangeCommentStamp } from '@katib/core'
+import { type AskedPerson, type RangeComment, type RangeCommentStamp } from '@katib/core'
 import { questionFields, withQuestion, type QuestionChange } from '@katib/core/catchUp'
 import type { Day } from '@katib/core/posts'
 import { cn, fieldDir, Bidi } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { FactsDot } from '@/shared/FactsDot'
+import { sameName, apart } from '@/shared/words'
 import { useProjectDocuments } from './useProjectDocuments'
 import { OpenToAll, ProjectLimit, writesUnder } from '@/shared/projectLimit'
 import { DayField } from '../calendar/DayField'
@@ -43,7 +44,7 @@ export function ForField({ id, value, onChange, everyLetter = false, focus = fal
   const now = typed ?? shown
   const give = (text: string) => {
     const name = text.trim()
-    const member = members.find((one) => one.name.toLocaleLowerCase() === name.toLocaleLowerCase())
+    const member = name === '' ? undefined : members.find((one) => sameName(one.name, name))
     const next = member?.person ?? (name === '' ? null : { name })
     if (next?.id !== value?.id || next?.name !== value?.name) onChange(next)
   }
@@ -151,12 +152,12 @@ export function AskedLine({ comment, edits, focus }: { comment: RangeComment; ed
       due && <span className={cn(due.late && 'cu-late')}>{due.text}</span>,
       holds.length > 0 && (
         <>
-          holds up <Bidi>{holds.join(', ')}</Bidi>
+          holds up {apart(holds)}
         </>
       ),
     ].filter(Boolean)
     return (
-      <p className="w-meta ask-said">
+      <p className="w-meta ask-said" dir="ltr">
         {facts.map((fact, index) => (
           <span key={index}>
             {index > 0 ? <FactsDot /> : null}
@@ -168,7 +169,7 @@ export function AskedLine({ comment, edits, focus }: { comment: RangeComment; ed
   }
   const change = (next: QuestionChange) => void changeDocument(activeDocument!.id, (doc) => withQuestion(doc, comment.id, next))
   return (
-    <div className="ask-line">
+    <div className="ask-line" dir="ltr">
       <label className="w-label" htmlFor={`${id}-for`}>
         For
       </label>

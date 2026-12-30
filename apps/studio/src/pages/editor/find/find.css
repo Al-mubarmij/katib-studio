@@ -142,12 +142,6 @@ button.fp-row__go {
   line-height: 1.7;
   overflow-wrap: anywhere;
 }
-.fp-lit {
-  padding-inline: 2px;
-  border-radius: 2px;
-  background-color: var(--w-accent-nile);
-  color: var(--w-ink-on-accent);
-}
 .fp-was {
   color: var(--w-ink-secondary);
 }
@@ -176,12 +170,7 @@ button.fp-row__go {
   margin-block: 0 var(--w-space-3);
 }
 .fp-words {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 8;
-  line-clamp: 8;
-  text-align: start;
+  --lines: 8;
   white-space: pre-wrap;
 }
 

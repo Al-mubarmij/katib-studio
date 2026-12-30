@@ -5,12 +5,12 @@
  * Precedent: `reference/patterns/room-for-a-string.md` (Lokalise's character limit, set on the key and held
  * against every language), in the Inspector's own rows.
  */
+import { figures, NumberField } from '@/shared/NumberField'
 import { useId } from 'react'
 import type { Section } from '@katib/core'
 import { roomOf, setRoom } from '@katib/core/room'
 import { useStudio } from '@/features/session/StudioProvider'
 import { ChoiceRow, FactRow, PhoneField } from '@/shared/phone/controls'
-import { useWrites } from '@/shared/projectLimit'
 import type { TypeRowProps } from '../typeParts'
 import { Row } from '../typeViews/facts'
 import { lengthsOf } from './strings'
@@ -23,8 +23,8 @@ function useRoom(section: Section) {
   return {
     value: String(roomOf(section) ?? ''),
     keep: (typed: string) => {
-      const digits = typed.replace(/[^\d]/g, '')
-      if (activeDocument) void changeDocument(activeDocument.id, (doc) => setRoom(doc, section.id, digits === '' ? null : Number(digits)), `room:${section.id}`)
+      const [digits] = figures(typed).split('.')
+      if (activeDocument) void changeDocument(activeDocument.id, (doc) => setRoom(doc, section.id, !digits ? null : Number(digits)), `room:${section.id}`)
     },
   }
 }
@@ -42,7 +42,6 @@ function RoomField({ section }: { section: Section }) {
 }
 
 export function RoomRows({ document, section, push }: TypeRowProps & { section: Section }) {
-  const edits = useWrites()
   const id = useId()
   const { value, keep } = useRoom(section)
   const lengths = lengthsOf(document, section)
@@ -58,7 +57,7 @@ export function RoomRows({ document, section, push }: TypeRowProps & { section: 
   return (
     <>
       <Row label={ROOM} htmlFor={id}>
-        <input id={id} type="text" inputMode="numeric" className="w-value ed-insp-number" autoComplete="off" value={value} {...edits.type((event) => keep(event.target.value))} />
+        <NumberField id={id} className="w-value ed-insp-number" min={1} value={value} onChange={(_, typed) => keep(typed)} />
       </Row>
       {lengths.map(({ language, said }) => (
         <Row key={language ?? ''} label={language ?? OWN}>

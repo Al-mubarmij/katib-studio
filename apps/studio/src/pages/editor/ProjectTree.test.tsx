@@ -226,9 +226,9 @@ describe('a section row’s title reads in its own direction, and whole on hover
 
   it('gives the truncating box the title’s direction, so an Arabic title keeps its beginning', () => {
     renderTree({ rows: withArabic() })
-    expect(label('first').getAttribute('dir')).toBe('auto')
+    expect(label('first').getAttribute('dir')).toBe('rtl')
     expect(label('first').getAttribute('lang')).toBe('ar')
-    expect(label('second').getAttribute('dir')).toBe('auto')
+    expect(label('second').getAttribute('dir')).toBe('ltr')
     expect(label('second').hasAttribute('lang')).toBe(false)
   })
 
@@ -250,7 +250,7 @@ describe('a section row’s title reads in its own direction, and whole on hover
       hover(label('first'))
       const bubble = document.querySelector('[role="tooltip"]')
       expect(bubble?.textContent).toBe(ARABIC)
-      expect(bubble?.getAttribute('dir')).toBe('auto')
+      expect(bubble?.getAttribute('dir')).toBe('rtl')
 
       pointer(label('first'), 'pointerout')
       act(() => {

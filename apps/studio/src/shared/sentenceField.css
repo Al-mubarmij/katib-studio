@@ -1,0 +1,6 @@
+.w-sentence {
+  display: block;
+  field-sizing: content;
+  resize: none;
+  overflow: hidden;
+}

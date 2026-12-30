@@ -4,7 +4,7 @@ import { useId } from 'react'
 import { lengthOfPart } from '@katib/core/lineUp'
 import { formatLength, spokenWpm } from '@katib/core'
 import { JOKES_FORMAT } from '@katib/packs/standUp'
-import { Bidi } from '@katib/ui'
+import { Words } from '@katib/ui'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import { useWrites } from '@/shared/projectLimit'
 import { DayField } from '../calendar/DayField'
@@ -38,9 +38,7 @@ export function GigFacts({ push }: { push?: (page: TypePage) => void }) {
     <div className="ed-insp">
       <section className="ed-insp-card" aria-label="Gig">
         <h3 className="w-card-title ed-insp-card-title">Gig</h3>
-        <p className="w-row-title ed-insp-section-name">
-          <Bidi>{gig.gig.title.trim() || 'Untitled gig'}</Bidi>
-        </p>
+        <Words as="p" className="w-row-title ed-insp-section-name">{gig.gig.title.trim() || 'Untitled gig'}</Words>
         <Row label="Day" htmlFor={`${id}-day`}>
           <DayField id={`${id}-day`} value={gig.day} words={DAY_WORDS} onChange={gig.setDay} />
         </Row>
@@ -86,9 +84,7 @@ function JokeCard({ gig, row }: { gig: OpenGig; row: GigRow }) {
   return (
     <section className="ed-insp-card" aria-label="Joke">
       <h3 className="w-card-title ed-insp-card-title">Joke</h3>
-      <p className="w-row-title ed-insp-section-name">
-        <Bidi>{joke ? jokeName(joke) : row.name}</Bidi>
-      </p>
+      <Words as="p" className="w-row-title ed-insp-section-name">{joke ? jokeName(joke) : row.name}</Words>
       {joke ? null : <p className="w-meta gg-off">{gig.isCut(row.of) ? 'In Cuts' : 'Deleted joke'}</p>}
       {lines.map(({ id: line, takes }) => {
         const told = tells.find((one) => one.line === line)
@@ -115,9 +111,7 @@ function JokeCard({ gig, row }: { gig: OpenGig; row: GigRow }) {
       })}
       {gone.map(({ line, words }) => (
         <Row key={line} label="Take told">
-          <span className="w-value ed-insp-val">
-            <Bidi>{words}</Bidi>
-          </span>
+          <Words className="w-value ed-insp-val">{words}</Words>
         </Row>
       ))}
       {length ? (

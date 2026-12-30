@@ -1,6 +1,6 @@
 import { type CSSProperties, type ReactNode, useMemo } from 'react'
 import { formatHeldSeconds, formatSeconds, type DocTakes, type Format, type StudioDocument, type TimelineLane } from '@katib/core'
-import { Bidi } from '@katib/ui'
+import { Bidi, Words } from '@katib/ui'
 import { Tooltip } from '@/shared/Tooltip'
 import type { CanvasBodySelection } from './canvas/useProseCanvas'
 import { exposureSpans, LANE_EMPTY, LANE_LABELS, laneCards } from './timelineCards'
@@ -102,8 +102,8 @@ function SectionCard({ id, title, line, meta, onJump, seconds }: SectionCardProp
       style={seconds === undefined ? undefined : ({ '--lane-width': laneWidth(seconds) } as CSSProperties)}
       onClick={() => onJump(id)}
     >
-      <Bidi className="w-row-title ed-timeline-card-title">{title}</Bidi>
-      {line ? <Bidi className="w-prose ed-timeline-card-line">{line}</Bidi> : <span className="w-empty ed-timeline-card-empty">Nothing written yet.</span>}
+      <Words className="w-row-title ed-timeline-card-title">{title}</Words>
+      {line ? <Words className="w-prose ed-timeline-card-line">{line}</Words> : <span className="w-empty ed-timeline-card-empty">Nothing written yet.</span>}
       {meta ? <span className="w-meta ed-timeline-card-meta">{meta}</span> : null}
     </button>
   )
@@ -218,7 +218,7 @@ export function TimelineLanes({
                     return (
                       <div key={card.key} className="ed-timeline-card is-unavailable">
                         <span className="w-row-title ed-timeline-card-title">The setup section is gone.</span>
-                        <Bidi className="w-prose ed-timeline-card-line">{card.line}</Bidi>
+                        <Words className="w-prose ed-timeline-card-line">{card.line}</Words>
                       </div>
                     )
                   }
@@ -236,11 +236,11 @@ export function TimelineLanes({
                         aria-label={`Open ${card.title} — Held Beat ${formatHeldSeconds(card.seconds)}`}
                         onClick={() => onJump(card.sectionId)}
                       >
-                        <Bidi className="w-row-title ed-timeline-card-title">{card.title}</Bidi>
+                        <Words className="w-row-title ed-timeline-card-title">{card.title}</Words>
                         <span className="w-meta ed-timeline-held-duration" dir="ltr">
                           Held in this Section · {formatHeldSeconds(card.seconds)}
                         </span>
-                        {card.intention ? <Bidi className="w-prose ed-timeline-card-line">{card.intention}</Bidi> : null}
+                        {card.intention ? <Words className="w-prose ed-timeline-card-line">{card.intention}</Words> : null}
                       </button>
                     )
                   }

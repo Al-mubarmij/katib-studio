@@ -68,7 +68,7 @@
  * `docs/studio/reference/patterns/deleting-an-account-that-owns-shared-items.md` (ADR 0237).
  */
 import { lazy, Suspense, useEffect, useId, useRef, useState, type FormEvent } from 'react'
-import { autoDir, fieldDir } from '@katib/ui'
+import { fieldDir, Words } from '@katib/ui'
 import { StudioWindow } from '@/shared/StudioWindow'
 import { useCompactShell } from '@/shared/useCompactShell'
 import { useStudio } from '@/features/session/StudioProvider'
@@ -613,9 +613,9 @@ export function DeleteConfirmation({ a, onCancel }: { a: AccountSettings; onCanc
         <p className="w-note">These will be deleted for everyone in them:</p>
         <ul className="acct-list">
           {withOthers.map((project) => (
-            <li key={project.id} className="w-value" {...autoDir(project.name)}>
+            <Words as="li" key={project.id} className="w-value">
               {project.name}
-            </li>
+            </Words>
           ))}
         </ul>
         <p className="w-note">Type "Delete account" below to continue.</p>
@@ -638,9 +638,9 @@ export function DeleteConfirmation({ a, onCancel }: { a: AccountSettings; onCanc
           <p className="w-note">This will permanently delete:</p>
           <ul className="acct-list">
             {ownedList.map((project) => (
-              <li key={project.id} className="w-value" {...autoDir(project.name)}>
+              <Words as="li" key={project.id} className="w-value">
                 {project.name}
-              </li>
+              </Words>
             ))}
           </ul>
         </>
@@ -695,9 +695,9 @@ function DeskAccountWindow(props: AccountWindowProps) {
             </form>
           ) : (
             <>
-              <p className="w-value acct-value" {...autoDir(person.name)}>
+              <Words as="p" className="w-value acct-value">
                 {person.name}
-              </p>
+              </Words>
               <button ref={refs.updateProfileRef} type="button" className="ed-control" onClick={a.openProfile}>
                 Update profile
               </button>

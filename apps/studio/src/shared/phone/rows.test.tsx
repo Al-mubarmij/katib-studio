@@ -100,17 +100,17 @@ describe('rows (§3.4)', () => {
     await expectAxeClean(el)
   })
 
-  it('lets the writer\'s words take their own direction, and a typed heading stay as typed', () => {
+  it('lets the writer\'s words take their own direction, under a heading too', () => {
     const el = mount(
-      <ListGroup heading="النص" typedHeading>
+      <ListGroup heading="النص">
         <ListRow title="قهوة. kahve. koffie. coffee." />
       </ListGroup>,
     )
     // Three words of four are Latin (ADR 0243 point 6).
     expect(el.querySelector('.phone-item__line1')?.getAttribute('dir')).toBe('ltr')
     const heading = el.querySelector('.phone-group__heading')
-    expect(heading?.getAttribute('dir')).toBe('auto')
-    expect(heading?.classList.contains('phone-group__heading--typed')).toBe(true)
+    expect(heading?.getAttribute('dir')).toBe('rtl')
+    expect(heading?.getAttribute('lang')).toBe('ar')
   })
 
   it('draws the dot between a line\'s facts and leaves it out of the row\'s name (ADR 0247 P2G)', () => {

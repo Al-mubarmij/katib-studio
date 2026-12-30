@@ -10,7 +10,7 @@ import { useId } from 'react'
 import { chromeCount, countGraphemes, type Section } from '@katib/core'
 import { fromOf, setFrom, type Day } from '@katib/core/posts'
 import { bioOf } from '@katib/packs/posts'
-import { autoDir } from '@katib/ui'
+import { autoDir, Words } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { FactRow } from '@/shared/phone/controls'
 import { ListGroup, ListRow } from '@/shared/phone/rows'
@@ -93,7 +93,7 @@ function PostsCard({ name, month, posts, facts, phone }: { name: string; month: 
         {posts.map((post) => (
           <li key={post.id} className="w-value">
             <button type="button" className="w-value bio-pinned__post" onClick={() => month.open(post.id)}>
-              <span {...autoDir(post.title)}>{post.title}</span>
+              <Words>{post.title}</Words>
               <span className="w-meta">{day(post)}</span>
             </button>
           </li>
@@ -120,7 +120,7 @@ export function NewBioFacts({ month, bio }: { month: Month; bio: NewBio }) {
           <section key={section.id} className="ed-insp-card" aria-label={label}>
             <h3 className="w-card-title ed-insp-card-title">{label}</h3>
             {section.body.trim() ? (
-              <p className="w-body-sm cal-words" {...autoDir(section.body)}>
+              <p className="w-body-sm w-cut cal-words" {...autoDir(section.body)}>
                 {section.body.trim()}
               </p>
             ) : null}

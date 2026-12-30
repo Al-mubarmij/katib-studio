@@ -1,7 +1,8 @@
+import { apart } from '@/shared/words'
 import { Suspense, lazy, useState, type ReactNode } from 'react'
 import { briefField, setBriefField, type Brief } from '@katib/core'
 import { type BriefField, type BriefProfile } from '@katib/packs'
-import { Bidi, autoDir, fieldDir } from '@katib/ui'
+import { fieldDir, Words } from '@katib/ui'
 import { BRIEF_FILES, chooseFile } from '@/shared/chooseFile'
 import { HelpLink } from '@/shared/helpLink'
 import { backTo } from '@/shared/phone/phoneWords'
@@ -238,7 +239,7 @@ function DeskBriefView({
                   id={id}
                   className="ed-input ed-input--well br-input"
                   type="text"
-                  {...fieldDir(value)}
+                  {...fieldDir(value, field.placeholder)}
                   value={value}
                   placeholder={field.placeholder}
                   {...edits.type((event) =>
@@ -251,7 +252,7 @@ function DeskBriefView({
                 <textarea
                   id={id}
                   className="ed-input ed-input--well br-textarea"
-                  {...fieldDir(value)}
+                  {...fieldDir(value, field.placeholder)}
                   rows={3}
                   value={value}
                   placeholder={field.placeholder}
@@ -436,12 +437,10 @@ function BriefFileImport({
               <p className="w-note">
                 {outcome.placed.length === 0
                   ? 'Nothing in that file matched a field here.'
-                  : `Filled ${outcome.placed.length === 1 ? '1 field' : `${outcome.placed.length} fields`}: ${outcome.placed
-                      .map((row) => row.heading)
-                      .join(', ')}.`}
+                  : `Filled ${outcome.placed.length === 1 ? '1 field' : `${outcome.placed.length} fields`}: ${apart(outcome.placed.map((row) => row.heading))}.`}
               </p>
               {outcome.left.length > 0 && (
-                <p className="w-note">Not brought across: {outcome.left.join('; ')}.</p>
+                <p className="w-note">Not brought across: {apart(outcome.left, '; ')}.</p>
               )}
               {outcome.unplaced.length > 0 && (
                 <>
@@ -449,9 +448,9 @@ function BriefFileImport({
                   <ul className="br-import__unplaced">
                     {outcome.unplaced.map((row, index) => (
                       <li key={`${row.heading}-${index}`}>
-                        <b><Bidi>{row.heading}</Bidi></b>
+                        <Words as="b">{row.heading}</Words>
                         {row.reason === 'field-already-written' ? ' — you have already written this field' : ''}
-                        <p {...autoDir(row.text)}>{row.text}</p>
+                        <Words as="p">{row.text}</Words>
                       </li>
                     ))}
                   </ul>

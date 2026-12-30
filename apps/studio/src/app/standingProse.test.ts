@@ -92,34 +92,34 @@ const TABLE: StandingNoteRow[] = [
   },
   {
     file: 'apps/studio/src/pages/editor/brief/BriefView.tsx',
-    line: 224,
+    line: 225,
     classes: 'w-note br-field__help',
     reason: 'field.help — the one-sentence description beside the input it names (ADR 0026).',
   },
   {
     file: 'apps/studio/src/pages/editor/brief/BriefView.tsx',
-    line: 379,
+    line: 380,
     classes: 'w-note br-choice__help',
     reason:
       'choice.help — what ONE answer of a closed-choice field means, on the row it names (ADR 0192). The same class-(a) qualifier the field help above is, one level down: it says what picking this rung claims about the reader, which is the whole content of the choice.',
   },
   {
     file: 'apps/studio/src/pages/editor/brief/PhoneBrief.tsx',
-    line: 241,
+    line: 242,
     classes: 'w-note phone-brief__fill-note',
     reason:
       'The whole `FillOutcome` component is only ever mounted once a file has been read (`{outcome ? <FillOutcome outcome={outcome} /> : …}`, PhoneBrief.tsx\'s own fill screen) — a caller\'s choice the JSX-local guard cannot see, the same limit `ProjectNodeView`\'s row states. This branch is the file\'s own reason it could not be read (`UnreadableBriefFileError`\'s sentence, `fileImports.ts`), a live fact about the file just chosen, not standing explanation.',
   },
   {
     file: 'apps/studio/src/pages/editor/brief/PhoneBrief.tsx',
-    line: 244,
+    line: 245,
     classes: 'w-note phone-brief__fill-note',
     reason:
       'Same component-level condition as the row above — what the import found, in the desk\'s own words (`BriefView.tsx`\'s `BriefFileImport`, ADR 0046): which fields the file just chosen filled, a live consequence of that file, not standing explanation.',
   },
   {
     file: 'apps/studio/src/pages/editor/brief/PhoneBrief.tsx',
-    line: 265,
+    line: 262,
     classes: 'w-note phone-brief__unplaced-text',
     reason:
       'A passage\'s own exact text, one per unplaced heading — the manifest-row shape, repeated by `.map()` the way `publishRecipes.ts`\'s checklist rows already are (a second mechanical limit on top of the row above\'s: the guard also stops at a `.map()` callback\'s own function boundary). Shown only once `outcome.unplaced.length > 0`, inside the same caller-guarded `FillOutcome`.',
@@ -165,7 +165,7 @@ const TABLE: StandingNoteRow[] = [
   },
   {
     file: 'apps/studio/src/pages/editor/CraftTab.tsx',
-    line: 762,
+    line: 760,
     classes: 'w-note ed-craft-constraint-summary',
     reason:
       'A constraint’s own one-line summary, the field-caption shape, one per row of the rack (ADR 0187).',
@@ -178,101 +178,101 @@ const TABLE: StandingNoteRow[] = [
   },
   {
     file: 'apps/studio/src/pages/editor/deliverables/DeliverablesView.tsx',
-    line: 757,
+    line: 761,
     classes: 'w-note dl-head__blurb',
     reason:
       'Captions’ own node summary — the one blurb the 2026-08-21 census’s verdict did NOT move (its "pick a language" line is a unique, functional instruction the untimed-draft citation does not carry).',
   },
   {
     file: 'apps/studio/src/pages/editor/deliverables/DeliverablesView.tsx',
-    line: 823,
+    line: 827,
     classes: 'w-note dl-facts__src',
     reason:
       'The Speaking clock’s own pace-basis method line — ADR 0034 §5’s own named example ("the method line under a derived figure"), not an external citation, so the owner’s 2026-08-21 citation-prose note does not reach it.',
   },
   {
     file: 'apps/studio/src/pages/editor/deliverables/DeliverablesView.tsx',
-    line: 1578,
+    line: 1581,
     classes: 'w-note dl-facts__src',
     reason:
       'Shorts to cut’s "Each duration is counted…" line — the census’s own named load-bearing method line, already the ONE shared pace-basis sentence (ADR 0042 §1), not a hand-written duplicate.',
   },
   {
     file: 'apps/studio/src/pages/editor/deliverables/ScreenNotesView.tsx',
-    line: 448,
+    line: 440,
     classes: 'w-note dl-note',
     reason:
       'SourceOrigin’s "linked" branch — a field-consequence qualifier (census). The guard cannot see the enclosing function’s early-return by source.origin, which is the real conditional.',
   },
   {
     file: 'apps/studio/src/pages/editor/deliverables/ScreenNotesView.tsx',
-    line: 440,
+    line: 432,
     classes: 'w-note dl-note',
     reason: 'SourceOrigin’s "none" branch — same field-consequence shape and the same mechanical limit as the row above.',
   },
   {
     file: 'apps/studio/src/pages/editor/InspectorTab.tsx',
-    line: 966,
+    line: 955,
     classes: 'w-note ed-insp-note-blurb',
     reason:
       'The declared note’s own one-sentence description, straight from the pack (`PublishRecipe.sectionNote.blurb`, ADR 0195) — the field-caption shape the Brief’s `field.help` row above already licenses, beside the field it names.',
   },
   {
     file: 'apps/studio/src/pages/editor/InspectorTab.tsx',
-    line: 1504,
+    line: 1493,
     classes: 'w-note ed-insp-note',
     reason:
       'The clock method line — ADR 0034 §5’s own named example of a value qualifier that stays. It states two clocks on a spoken Format and the reading one alone on a written Format (ADR 0169); either way it qualifies the value beside it.',
   },
   {
     file: 'apps/studio/src/pages/editor/packaging/PackagingView.tsx',
-    line: 418,
+    line: 419,
     classes: 'w-note pk-field__note',
     reason:
       'The FTC sponsorship sentence — ADR 0034 §5’s own named example: it makes the "Add a sponsorship line" ACTION honest, not merely a general explanation.',
   },
   {
     file: 'apps/studio/src/pages/editor/packaging/PackagingView.tsx',
-    line: 427,
+    line: 428,
     classes: 'w-note pk-field__note',
     reason: 'Whether THIS script marks a sponsor read — a live fact about the open document, not general explanation.',
   },
   {
     file: 'apps/studio/src/pages/editor/packaging/PackagingView.tsx',
-    line: 456,
+    line: 455,
     classes: 'w-note pk-field__note',
     reason: 'The derived chapter count’s own method line (ADR 0004’s proxy-labelling rule).',
   },
   {
     file: 'apps/studio/src/pages/editor/packaging/PackagingView.tsx',
-    line: 779,
+    line: 778,
     classes: 'w-note pk-field__note',
     reason: 'A labelled estimate beside the value it qualifies (ADR 0004) — visible-title/thumbnail-word counts.',
   },
   {
     file: 'apps/studio/src/pages/editor/packaging/PhonePackaging.tsx',
-    line: 128,
+    line: 129,
     classes: 'w-note pk-field__note',
     reason:
       'A safe-area zone’s own cited sentence (PackagingPreview.tsx’s `estimateSource`), moved behind the zone’s own label on a phone (P3C fix, ADR 0247) instead of the desk’s always-visible `SafeZoneNotes` list — `Sheet`’s own children render only while `open` (`reveal !== null`) is true, the same caller-guard limit named for the Sponsorship line below.',
   },
   {
     file: 'apps/studio/src/pages/editor/packaging/PhonePackaging.tsx',
-    line: 236,
+    line: 237,
     classes: 'w-note pk-field__note',
     reason:
       'The desk’s own chapter-count method line (PackagingView.tsx:480), on the phone’s pushed Chapters screen instead — guarded by `screen.kind === \'chapters\'` a level up, the shape this guard cannot see through a caller’s `if` (the ProjectNodeView.tsx precedent above); within that screen it always shows.',
   },
   {
     file: 'apps/studio/src/pages/editor/packaging/PhonePackaging.tsx',
-    line: 309,
+    line: 310,
     classes: 'w-note pk-field__note',
     reason:
       'The desk’s own premiere-source note (PackagingView.tsx:618, ternary-guarded there by `profile.premiere ?`), on the phone’s pushed Premiere-time screen instead — guarded by `screen.kind === \'premiere\' && profile.premiere` a level up, the same caller-guard shape as the row above.',
   },
   {
     file: 'apps/studio/src/pages/editor/packaging/PhonePackaging.tsx',
-    line: 784,
+    line: 785,
     classes: 'w-note pk-field__note',
     reason:
       'The desk’s own "This script marks a sponsor read" fact (PackagingView.tsx:432), read inside the phone’s Sponsorship-line window instead of always on the Description screen — the whole `SponsorshipWindow` component is only ever mounted by its caller’s `sponsorOpen ?` ternary, the class-(a) limit this guard’s own doc comment names for a component conditionally mounted by its caller.',
@@ -286,7 +286,7 @@ const TABLE: StandingNoteRow[] = [
   },
   {
     file: 'apps/studio/src/pages/editor/InspectorTab.tsx',
-    line: 1632,
+    line: 1621,
     classes: 'w-note ed-insp-note',
     reason:
       'Whose limit the Length row above it counts against (ADR 0208) — the same value-qualifier shape as the clock method line, and the fact that makes the number readable as somebody else’s rule rather than the studio’s opinion.',
@@ -320,13 +320,13 @@ const TABLE: StandingNoteRow[] = [
   },
   {
     file: 'apps/studio/src/pages/editor/publish/Handing.tsx',
-    line: 172,
+    line: 173,
     classes: 'w-note pb-preflight__lead',
     reason: 'The pages that are new, gone or as they were since the last folder, by name: what was found, and no explanation.',
   },
   {
     file: 'apps/studio/src/pages/editor/ads/SheetBack.tsx',
-    line: 117,
+    line: 109,
     classes: 'w-note',
     reason: 'The names in a sheet that are not in the project, and the ads that are not in the sheet: what was found, and no explanation.',
   },
@@ -357,7 +357,7 @@ const TABLE: StandingNoteRow[] = [
   },
   {
     file: 'apps/studio/src/pages/editor/TensionStrip.tsx',
-    line: 85,
+    line: 83,
     classes: 'w-note ed-tension-method',
     reason:
       'The strip’s own method line — the census’s own named load-bearing example. No external citation rides with it (it is the studio’s own proxy, not a Netflix/BBC figure), so the owner’s 2026-08-21 citation-prose note does not reach it.',
@@ -370,7 +370,7 @@ const TABLE: StandingNoteRow[] = [
   },
   {
     file: 'apps/studio/src/pages/preferences/PreferencesWindow.tsx',
-    line: 142,
+    line: 144,
     classes: 'w-note pw-choice-blurb',
     reason: 'A radio option’s own one-line caption — Preferences IS destination 2 (ADR 0034), not an instance of the violation.',
   },
@@ -447,14 +447,14 @@ const TABLE: StandingNoteRow[] = [
   },
   {
     file: 'apps/studio/src/pages/account/EmailCodeStep.tsx',
-    line: 141,
+    line: 142,
     classes: 'w-note',
     reason:
       'The code step\'s line naming the address the code went to, with "Edit email address" beside it (`sign-in-with-an-emailed-code.md` rows 10 and 11, ADR 0237 C-2) — a live status of this step, not an explanation. The whole component is mounted only while its caller is at the code step, the limit this guard names: it cannot see a guard one level up.',
   },
   {
     file: 'apps/studio/src/pages/account/EmailCodeStep.tsx',
-    line: 185,
+    line: 186,
     classes: 'w-note acct-resend',
     reason:
       '"Didn’t receive a code?" before its "Resend" (`sign-in-with-an-emailed-code.md` rows 14 and 15, ADR 0237 C-2) — the label of the one control on its line, mounted only with the code step, as the row above.',
@@ -566,7 +566,7 @@ function scan(file: string, relativePath: string): Hit[] {
   function walk(node: ts.Node): void {
     if ((ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) && ts.isIdentifier(node.tagName)) {
       const tag = node.tagName.text
-      if (tag === 'p' || tag === 'span') {
+      if (tag === 'p' || tag === 'span' || tag === 'Words') {
         const classAttr = node.attributes.properties.find(
           (property): property is ts.JsxAttribute =>
             ts.isJsxAttribute(property) && ts.isIdentifier(property.name) && property.name.text === 'className',

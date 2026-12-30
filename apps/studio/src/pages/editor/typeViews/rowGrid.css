@@ -42,7 +42,8 @@
   text-align: start;
   vertical-align: baseline;
   font-weight: var(--w-weight-regular);
-  overflow: clip;
+  overflow-x: clip;
+  min-inline-size: 0;
   text-overflow: ellipsis;
   white-space: nowrap;
   border-block-end: 1px solid var(--w-line-hairline);
@@ -52,7 +53,8 @@
   display: inline-block;
   max-inline-size: 100%;
   padding: 0;
-  overflow: clip;
+  overflow-x: clip;
+  min-inline-size: 0;
   text-overflow: ellipsis;
   white-space: nowrap;
   vertical-align: bottom;
