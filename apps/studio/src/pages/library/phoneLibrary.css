@@ -172,8 +172,11 @@
   display: inline-flex;
   color: var(--w-ink-secondary);
 }
-/* A shared project's confirmation, in the row's own corner (the desk card's). */
+/* A shared project's confirmation, in the row's own corner (the desk card's), as wide as its words. */
 .phone-project__confirm .icon-btn {
+  inline-size: auto;
+  padding-inline: var(--w-space-2);
+  white-space: nowrap;
   min-block-size: var(--w-touch-target);
   margin-inline-end: var(--w-space-2);
 }
