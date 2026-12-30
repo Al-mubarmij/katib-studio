@@ -96,8 +96,9 @@ for (const size of PHONE_SIZES) {
         // A line in the other language starts from its own side.
         const sides = await text(page).evaluateAll((lines) =>
           lines.map((line) => {
+            // The letters' own boxes: a line of its own inside is as wide as the text it is in.
             const range = document.createRange()
-            range.selectNodeContents(line)
+            range.selectNodeContents(document.createTreeWalker(line, NodeFilter.SHOW_TEXT).nextNode()!)
             const [ink, box] = [range.getBoundingClientRect(), line.getBoundingClientRect()]
             return ink.left - box.left < box.right - ink.right ? 'left' : 'right'
           }),

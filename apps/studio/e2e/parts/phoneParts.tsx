@@ -34,7 +34,7 @@ const arabic = params.get('lang') === 'ar'
 /** The content, in the writer's language; the chrome stays English. */
 const W = arabic
   ? {
-      project: 'قهوة. kahve. koffie. coffee.',
+      project: 'قهوة وهال وسكّر. kahve. coffee.',
       second: 'حلقة عن الأندلس',
       third: 'ملاحظات عن قرطبة',
       documents: ['النص', 'المقدمة', 'الخاتمة'],
