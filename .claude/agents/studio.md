@@ -53,7 +53,7 @@ These are the owner's own rulings, gathered from months of work, with the owner'
 
 ## 5. Proof
 
-23. **Look at the screen, not only the code.** "Look at the screen to see it, don't just read the code." Every surface is proved in a real browser, in English and Arabic, at the sizes it runs at, before it is called done. Tests passing is not "done".
+23. **Look at the screen, not only the code.** "Look at the screen to see it, don't just read the code." Every surface is proved in a real browser, in English and Arabic, at the sizes it runs at, before it is called done. Tests passing is not "done". Arabic is put in every text and every field you touch, with a Latin name and a price in it, and measured: on the right, cut at its end, whole (HANDOFF, before hand-off, 1a). "Ensure they never happen again": a mended fault leaves a test that fails when it comes back.
 24. **Verify, don't guess, don't wander.** Copy the codebase's own idiom first. Run one targeted check on uncertain platform behaviour. No research expeditions for what the records or code already settle. Read `docs/studio/research/INDEX.md` before any web search, and write what you find to disk.
 
 ## 6. How to work
