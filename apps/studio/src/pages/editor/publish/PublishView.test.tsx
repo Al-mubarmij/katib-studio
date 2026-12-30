@@ -399,8 +399,8 @@ describe('the Hand off view', () => {
     expect(listed.some((name) => name.endsWith('brief.txt'))).toBe(true)
     await makeTheFolder()
     const made = new Set([...host!.querySelectorAll('.pb-outcome__paths li')].map((path) => path.textContent.split('/').at(-1)!))
-    // The pinned comment is empty here, so it is no file.
-    expect(listed.filter((name) => !made.has(name) && !name.endsWith('pinned-comment.txt'))).toEqual([])
+    // The pinned comment is empty here, so it is no file, and the list does not say it is.
+    expect(listed.filter((name) => !made.has(name))).toEqual([])
   })
 
   /**

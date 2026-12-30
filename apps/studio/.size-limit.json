@@ -1664,7 +1664,7 @@
       "dist/assets/PhoneTable-*.js",
       "dist/assets/PhoneTable-*.css"
     ],
-    "limit": "171.2 kB",
+    "limit": "171.3 kB",
     "gzip": true
   },
   {

@@ -577,7 +577,7 @@ function DeskPublishView(props: PublishViewProps) {
                             (ADR 0030) — a list that showed the recipe's bare leaf names
                             would not match the archive the writer then opens. */}
                         <p className="w-meta pb-item__files">
-                          {namesOnDisk((deliveryRecipe.items.find((each) => each.id === item.id) ?? item).files, item).map((name, at) => (
+                          {namesOnDisk(folder.filesOf(deliveryRecipe.items.find((each) => each.id === item.id) ?? item), item).map((name, at) => (
                             <Fragment key={name}>
                               {at ? ' · ' : null}
                               <Bidi>{name}</Bidi>

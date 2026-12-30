@@ -332,6 +332,9 @@ export function useFolder(props: PublishViewProps) {
   /** The file as it will be called in the folder: where several documents go, the open one's. */
   const { at } = placesOf({ recipe: deliveryRecipe, parts: parts.length ? parts : [{ documentTitle: doc.title, files: [] }], projectTitle, generatedAt: previewAt, again }, language.dir === 'rtl')
   const nameOnDisk = (item: PublishItem, file: PublishFile) => at(mine, { item, file }).entryName
+  /** Of an item that goes, the files with something in them: an empty one is not made. */
+  const filled = new Set(parts.flatMap(({ files }) => files.map(({ file }) => file.artifactId)))
+  const filesOf = ({ id, files }: PublishItem) => (selection.has(id) ? files.filter(({ artifactId }) => filled.has(artifactId)) : files)
   const making = outcome.kind === 'working' || outcome.kind === 'waiting'
   const blocked = fileCount === 0 || making
   const blockedWhy = making ? 'The folder is being written.' : chosenDocuments.length === 0 ? 'Tick at least one document first.' : fileCount === 0 ? 'Tick at least one thing to put in the folder first.' : undefined
@@ -419,7 +422,7 @@ export function useFolder(props: PublishViewProps) {
     projectTitle, language, languageCode, setLanguageCode, languageOptions, settings,
     who, setWho, names: useMemo(() => (jobs ? jobs.handedTo(project) : []), [jobs, project]), earlier, since: since ?? earlier[0]?.id, setSince, changes,
     recipe, deliveryRecipe, resolveDocument, leftOut, toggleDocument, chosenDocuments, context, availability, selection, toggle, applyPreset,
-    preflight, about, fileCount, bytes, nameOnDisk, archiveName: publishArchiveFilename(projectTitle, previewAt, again),
+    preflight, about, fileCount, bytes, nameOnDisk, filesOf, archiveName: publishArchiveFilename(projectTitle, previewAt, again),
     outcome, making, blocked, blockedWhy, undo,
     make: () => {
       if (!blocked) void (ready ? run() : setOutcome({ kind: 'waiting' }))
