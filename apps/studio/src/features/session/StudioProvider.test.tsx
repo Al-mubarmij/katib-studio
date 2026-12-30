@@ -675,7 +675,8 @@ describe('nothing else moved', () => {
     harness = mountStudio()
     const sectionId = await openDocument(harness)
     const title = 'المقدمة Hook'
-    const isolatedTitle = `\u2068${title}\u2069`
+    // In both scripts, as many words in each: the first settles it, and the notice says so (ADR 0243 point 6).
+    const isolatedTitle = `\u2067${title}\u2069`
 
     act(() => harness?.studio().editSection(sectionId, { title }))
     act(() => harness?.studio().addHeldBeat(sectionId, 2.5, 'first'))
