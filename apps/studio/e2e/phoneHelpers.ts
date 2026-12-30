@@ -504,7 +504,7 @@ export const chooseAnswer = (page: Page, name: string) =>
 /** The tutorial project, opened, on its own screen (the project's list of what it holds). */
 export async function openTutorial(page: Page): Promise<void> {
   await openStudio(page)
-  await page.getByRole('button', { name: 'Open the tutorial project' }).first().tap()
+  await page.getByRole('button', { name: 'Open the YouTube video tutorial project' }).first().tap()
   await expect(page.locator('.ed-root')).toBeVisible()
   await toProjectScreen(page)
 }

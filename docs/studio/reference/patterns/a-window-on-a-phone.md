@@ -55,5 +55,5 @@ _A pattern record (ADR 0237), for a surface the phone's path needs and no record
 | 3 | Help pages | Studio help's list of pages on a phone: the desk rail's own name | ADR 0039 |
 | 5 | Search help | the search band over Help's pages, its name and its placeholder | the phone design, Part 8 |
 | 5 | Nothing here matches that. Try a plainer word — “chapters”, “save”, “sources”. | when a search of Help finds nothing: the desk's sentence | ADR 0039 |
-| 5 | Open the tutorial project | on Getting started's page, as on the desk | ADR 0039 |
+| 5 | Open the YouTube video tutorial project; Open the Campaign tutorial project | on Getting started's page, as on the desk | ADR 0039 |
 | 2 | the close glyph, named "Close", trailing; a form not yet sent has "Cancel" leading and its act trailing (Share's "Send", Sign in's none); Share with nothing typed has "Done" | one bar, never two: the desk's footer buttons move into the bar | the phone design, §3.2 and Part 8 |

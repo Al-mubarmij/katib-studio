@@ -11,7 +11,6 @@ import {
   type Project,
 } from '@katib/core'
 import {
-  TUTORIAL_PROJECT_TYPE,
   defaultSourceRoleLabel,
   deliverablesProfileFor,
   formatsAtDocumentLimit,
@@ -768,7 +767,7 @@ function AppShellInner() {
         setHelpTopic(topic)
         setHelpOpen(true)
       },
-      openTutorial: () => void studio.createProjectOfType(TUTORIAL_PROJECT_TYPE.id),
+      openTutorial: (tutorial) => void studio.createProjectOfType(tutorial),
       openAbout: () => setAboutOpen(true),
     }),
     [
@@ -1079,12 +1078,12 @@ function AppShellInner() {
               open={helpOpen}
               topic={helpTopic}
               onClose={() => setHelpOpen(false)}
-              onOpenTutorial={() => {
+              onOpenTutorial={(tutorial) => {
                 // Close first, then make it: the tutorial opens a project and lands the
                 // caret in its first line, and a window still over the page would take
                 // that caret straight back.
                 setHelpOpen(false)
-                ctx.openTutorial()
+                ctx.openTutorial(tutorial)
               }}
             />
           </Suspense>

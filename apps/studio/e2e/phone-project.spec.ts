@@ -428,7 +428,7 @@ test.describe("the pictures, beside the design's mocks", () => {
     }
     await openStudio(page)
     await topBarOf(page).getByRole('button', { name: 'More' }).tap()
-    await page.getByRole('menu', { name: 'More' }).getByRole('menuitem', { name: 'Open the tutorial project' }).tap()
+    await page.getByRole('menu', { name: 'More' }).getByRole('menuitem', { name: 'Open the YouTube video tutorial project' }).tap()
     await shoot('08-project-en', currentDocumentRow(page))
     await topBarOf(page).getByRole('button', { name: 'More' }).tap()
     await shoot('09-project-more-en', page.getByRole('menu', { name: 'More' }))

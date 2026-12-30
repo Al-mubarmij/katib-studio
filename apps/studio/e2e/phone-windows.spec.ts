@@ -193,7 +193,7 @@ for (const size of PHONE_SIZES) {
       const article = sheet.getByRole('article', { name: 'Getting started' })
       await expect(article).toContainText('the + button in the Library')
       await expect(article).not.toContainText('File > New project')
-      await expect(article.getByRole('button', { name: 'Open the tutorial project' })).toBeVisible()
+      await expect(article.getByRole('button', { name: 'Open the YouTube video tutorial project' })).toBeVisible()
       await expectTargets(article)
       // Its words at 17 in the 16px column.
       const para = article.locator('.hw-para').first()

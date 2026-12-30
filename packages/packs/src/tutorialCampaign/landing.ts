@@ -12,7 +12,6 @@ export const LANDING_PAGES: readonly TutorialPage[] = [
     pair: 'landing-en',
     state: 'final',
     idea: 'a',
-    goesTo: 'rawa.example/ar',
     parts: [
       part('headline', 'headline', 'العنوان الرئيسي', 'ما نحمّصها إلا إذا طلبتها'),
       part('subhead', 'subhead', 'العنوان الفرعي', 'اطلب قبل ظهر الثلاثاء، نحمّصها الأربعاء، وتصلك الأحد في الرياض.'),
@@ -47,8 +46,9 @@ export const LANDING_PAGES: readonly TutorialPage[] = [
 تخطَّ الشهر من صفحتك، ولا تدفع عنه شيئًا.`),
       part('closing', 'closing-cta', 'دعوة ختامية لاتخاذ الإجراء', `المحمصة باردة الآن.
 طلب الصندوق`),
-      part('meta', undefined, 'في نتيجة البحث وعند المشاركة', `روا | قهوة نحمّصها بعد طلبك، في الرياض
-اطلب قبل ظهر الثلاثاء، نحمّصها الأربعاء، وتصلك الأحد. 109 ريالات في الشهر، شامل التوصيل والضريبة.`, { note: 'Sara: the first line is the title of the page in search results, the second is the description. The shared link shows the same two, with the picture of the empty bag.' }),
+      part('seo-title', 'seo-title', 'عنوان الصفحة', 'روا | قهوة نحمّصها بعد طلبك، في الرياض'),
+      part('meta-description', 'meta-description', 'الوصف التعريفي', 'اطلب قبل ظهر الثلاثاء، نحمّصها الأربعاء، وتصلك الأحد. 109 ريالات في الشهر، شامل التوصيل والضريبة.', { note: 'The shared link shows the same two, with the picture of the empty bag.' }),
+      part('alt', 'alt-text', 'النص البديل', 'كيس قهوة فارغ على طاولة خشب، وخانة التاريخ عليه بيضاء.'),
     ],
   },
   {
@@ -59,7 +59,6 @@ export const LANDING_PAGES: readonly TutorialPage[] = [
     folder: 'page',
     state: 'final',
     idea: 'a',
-    goesTo: 'rawa.example/en',
     parts: [
       part('headline', 'headline', 'Headline', 'Your coffee hasn’t been roasted yet.'),
       part('subhead', 'subhead', 'Subhead', 'Order before Tuesday noon and we roast it on Wednesday. It reaches you on Sunday, anywhere we deliver in Riyadh.'),
@@ -96,8 +95,9 @@ I ordered on a Tuesday afternoon.
 Then it goes into next week’s roast. The day it arrives is on the screen before you pay.`),
       part('closing', 'closing-cta', 'Closing call to action', `The roaster is cold. Whenever you’re ready.
 Order a box`),
-      part('meta', undefined, 'Search result and shared link', `Rawa | Coffee we roast after you order it, in Riyadh
-Order before Tuesday noon, we roast it on Wednesday, and it reaches you on Sunday. 109 riyals a month, delivery and tax included.`, { note: 'Sara: title first, description second. Same two for the shared link, with the picture of the empty bag.' }),
+      part('seo-title', 'seo-title', 'SEO title', 'Rawa | Coffee we roast after you order it, in Riyadh'),
+      part('meta-description', 'meta-description', 'Meta description', 'Order before Tuesday noon, we roast it on Wednesday, and it reaches you on Sunday. 109 riyals a month, delivery and tax included.', { note: 'Same two for the shared link, with the picture of the empty bag.' }),
+      part('alt', 'alt-text', 'Alt text', 'An empty coffee bag on a wooden table. The space for the date on it is blank.'),
     ],
   },
 ]

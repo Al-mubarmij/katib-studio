@@ -9,7 +9,10 @@
  * stays. A page of the Notebook that asks for a project of its own is the first page of a new one
  * (ADR 0262): the type's documents are all made, and stand after it.
  *
- * THE TUTORIAL alone then performs every feature on its one seeded Script (ADR 0034 addendum 4, owner
+ * THE CAMPAIGN'S TUTORIAL is no type (`TUTORIALS`): it is a Campaign performed whole, and kept only when it is
+ * whole (`campaignTutorial.ts`).
+ *
+ * THE VIDEO'S TUTORIAL alone then performs every feature on its one seeded Script (ADR 0034 addendum 4, owner
  * ruling), the worked-example half a `ProjectTypeSeedContent` cannot carry, by running the studio's own
  * action closures over it (`tutorialSeed.ts`).
  *
@@ -25,9 +28,13 @@ import {
   type DocumentRepository,
   type DocumentSeedContent,
   type Project,
+  type ProjectRepository,
   type StudioDocument,
 } from '@katib/core'
-import { landingSeed, projectLanguageChoiceById, projectTypeFor, TUTORIAL_PROJECT_TYPE, type ProjectType, type ProjectTypeDocumentSeed } from '@katib/packs'
+import { CAMPAIGN_TUTORIAL, landingSeed, projectLanguageChoiceById, projectTypeFor, TUTORIAL_PROJECT_TYPE, type ProjectType, type ProjectTypeDocumentSeed } from '@katib/packs'
+import type { Dispatch, SetStateAction } from 'react'
+import type { StudioStorage } from '@/shared/persistence/studioStorage'
+import { errorNotice, progressNotice, type Notice } from './notice'
 import type { DocumentShape, StudioValue } from './StudioProvider'
 import type { performTutorial } from './tutorialSeed'
 
@@ -49,17 +56,17 @@ interface StartSeams extends Pick<Tutorial, 'promoteShort' | 'newFromScript' | '
   projects: () => readonly Project[]
   writeProject: (project: Project) => void
   makeDocument: Make
-  repository: Pick<DocumentRepository, 'save'>
+  repository: DocumentRepository
   /** The document you write first, made and opened. */
   createDocument: (formatId: string, projectId: string, title?: string, shape?: DocumentShape, content?: DocumentSeedContent) => Promise<void>
   /** It is the project that opens, and not only this document. */
-  opensProject: () => void
+  opensProject: (documentId?: string) => void
   tutorial: () => StudioValue | null
   active: () => StudioDocument | null
   resetHistory: () => void
   markDirty: (dirty: boolean) => void
   setLastSavedAt: (at: string) => void
-  setNotice: (notice: null) => void
+  setNotice: Dispatch<SetStateAction<Notice | null>>
   projectsAgain: () => Promise<void>
 }
 
@@ -69,6 +76,8 @@ export interface StartProject extends StartSeams {
   createProject: (title: string | undefined, typeId: string, languageId: string | undefined) => Promise<string | null | undefined>
   /** A new project holds what it starts with. */
   started: (projectId: string) => void
+  /** Where the library is kept, and the two lists of it read again. */
+  library: { projects: ProjectRepository; store: StudioStorage; again: () => Promise<unknown> }
 }
 
 /** The project as one of this type, in this language. */
@@ -79,7 +88,30 @@ function asType(project: Project, type: ProjectType, languageId: string | undefi
   return !projectIsNamed(project) && project.title === projectTypeFor(projectTypeIdOf(project)).label ? { ...spoken, title: type.label } : spoken
 }
 
-export async function startProjectOfType({ typeId, createProject, started, ...seams }: StartProject): Promise<void> {
+/** A wait shorter than this shows nothing, as a Word file's does (`exportScript.ts`). */
+const SHOWN_AFTER_MS = 300
+
+async function openCampaignTutorial({ repository, library: { projects, store, again }, started, opensProject, openDocument, setNotice }: StartProject): Promise<void> {
+  const making = progressNotice('Making the tutorial project…')
+  const waiting = window.setTimeout(() => setNotice(making), SHOWN_AFTER_MS)
+  try {
+    const { makeCampaignTutorial } = await import('./campaignTutorial')
+    const { projectId, documentId } = await makeCampaignTutorial(repository, projects, store, new Date().toISOString())
+    await again()
+    started(projectId)
+    opensProject(documentId)
+    await openDocument(documentId)
+    window.clearTimeout(waiting)
+    setNotice((current) => (current === making ? null : current))
+  } catch {
+    window.clearTimeout(waiting)
+    setNotice(errorNotice('Sorry, that project could not be created.'))
+  }
+}
+
+export async function startProjectOfType(start: StartProject): Promise<void> {
+  if (start.typeId === CAMPAIGN_TUTORIAL) return openCampaignTutorial(start)
+  const { typeId, createProject, started, library: _library, ...seams } = start
   const type = projectTypeFor(typeId)
   // A type that seeds documents names the project after the production ("Long video"); a type
   // that seeds nothing keeps the plain "Untitled project" the library's own + affordance uses,

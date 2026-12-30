@@ -2,6 +2,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 import ts from 'typescript'
+import { TUTORIALS } from '@katib/packs'
 import type { EditorCommandBridge } from '@/pages/editor/EditorPage'
 import type { MenuBarItem } from '@/pages/editor/MenuBar'
 import { buildMenus, commandLabel, resolveCommands, type CommandContext } from './commands'
@@ -125,8 +126,8 @@ const RESERVED: ReservedWord[] = [
       'ed-reels-body', 'ed-reels-none',
     ]),
     homes: [
-      // The kinds of post, and the Campaign's page of Help.
-      /^packages\/packs\/src\/(posts|postingSheet|campaignHelp)\.ts$/,
+      // The kinds of post, the Campaign's page of Help, and its tutorial's own reel.
+      /^packages\/packs\/src\/(posts|postingSheet|campaignHelp|tutorialCampaign\/\w+)\.ts$/,
     ],
   },
   {
@@ -392,7 +393,8 @@ const RESERVED: ReservedWord[] = [
     // The stored ids outside the packs that carry the word: the artifact ids of the deck's
     // options file (ADR 0194) and of `calendar.csv` (ADR 0258). They name the campaign's own
     // recipe, a rename would have to keep them, and no writer ever reads them.
-    literals: new Set<string>(['publish.campaign.options', 'publish.campaign.calendar', 'publish.campaign.slides-html', 'publish.campaign.slides-docx', 'publish.campaign.films-html', 'publish.campaign.films-docx', 'publish.campaign.posts-html', 'publish.campaign.replies-html', 'publish.campaign.replies-csv', 'publish.campaign.creator-html', 'publish.campaign.creator-docx']),
+    // The Campaign's tutorial is a command by its type's name, as the video's is.
+    literals: new Set<string>(['help.tutorial.campaign', 'publish.campaign.options', 'publish.campaign.calendar', 'publish.campaign.slides-html', 'publish.campaign.slides-docx', 'publish.campaign.films-html', 'publish.campaign.films-docx', 'publish.campaign.posts-html', 'publish.campaign.replies-html', 'publish.campaign.replies-csv', 'publish.campaign.creator-html', 'publish.campaign.creator-docx']),
     classes: new Set<string>(),
     homes: [
       // The type's, the brief's and the recipe's own records — labels, blurbs and hints.
@@ -891,8 +893,9 @@ describe('the command registry speaks the same word', () => {
     // amount of parsing would see the string that reaches the menu.
     //
     // A command label is never an id or a class name, so the technical allowlists do not
-    // apply here; a reserved word appearing in one is always the writer reading it.
-    const offences = said.flatMap((phrase) =>
+    // apply here; a reserved word appearing in one is always the writer reading it. A
+    // tutorial's command says the name of its project type, which is the word's one meaning.
+    const offences = said.filter((phrase) => !TUTORIALS.some(({ label }) => label === phrase)).flatMap((phrase) =>
       RESERVED.filter((reserved) => reserved.banned.test(phrase)).map(
         (reserved) => `${JSON.stringify(phrase)} · "${reserved.word}" means ${reserved.means}`,
       ),

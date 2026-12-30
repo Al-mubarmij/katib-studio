@@ -108,7 +108,7 @@ Key: **Library** (its New project menu, its More, its top bar); **Project** (the
 |---|---|---|---|
 | `view.commandPalette` (2762) | "Command palette" | Library ▸ More; Document ▸ More | the same |
 | `help.home` (2781) | "Studio help" | Library ▸ More; Document ▸ More | the same |
-| `help.tutorial` (2791) | "Open the tutorial project" | Library ▸ More; the empty library | the same |
+| `help.tutorial`, `help.tutorial.campaign` | "Open the YouTube video tutorial project", "Open the Campaign tutorial project" | Library ▸ More; the empty library | the same |
 | `help.about` (2806) | "About Katib Studio" | Library ▸ More | the same |
 
 **Coverage.** Every entry has a home. Four families are desk only on a phone: `view.toggleSections`, `view.width.*`, the four layout commands, and `file.close` / `view.back` (which Back replaces). None is a capability a phone writer loses: each lays out the desk's panels or the page's width, which a phone does not have. The main session records the cut in the unit's ADR (ADR 0008).

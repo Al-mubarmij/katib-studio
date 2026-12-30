@@ -6,7 +6,7 @@
  * THE SUBJECT IS THE TUTORIAL PROJECT — the neutral, non-identifying sample D14's
  * direction asks for, and the same project every screenshot already shows. This
  * script drives the shipped, built studio through its own doors (the ⌘K palette's
- * "Open the tutorial project", then Hand off ▸ "Make the folder"), takes the real
+ * "Open the YouTube video tutorial project", then Hand off ▸ "Make the folder"), takes the real
  * download, extracts it with macOS's own `ditto` (the same independent-extractor
  * rule apps/studio/e2e/coreflow.spec.ts states), and copies the folder into
  * public/sample/. Nothing is authored here; whatever the app writes is what ships.
@@ -69,7 +69,7 @@ async function openTutorial(page) {
   const palette = page.getByRole('dialog', { name: 'Command palette' })
   await palette.waitFor({ state: 'visible', timeout: 10_000 })
   await palette.getByRole('combobox').fill('tutorial')
-  await palette.getByRole('option', { name: 'Open the tutorial project' }).click()
+  await palette.getByRole('option', { name: 'Open the YouTube video tutorial project' }).click()
   await page.locator('.ProseMirror').first().waitFor({ state: 'visible', timeout: 30_000 })
   await page.waitForFunction(
     () => {

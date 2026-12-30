@@ -142,7 +142,7 @@ for (const size of PHONE_SIZES) {
         near(menuBox.x + menuBox.width, size.width - 8, 'its trailing edge 8 in')
         near(Number.parseFloat(await styleOf(menu, 'border-top-left-radius')), 14, 'radius 14')
         const items = menu.getByRole('menuitem')
-        await expect(items).toHaveText(['Sign in…', 'Preferences…', 'Open the tutorial project', 'Command palette', 'About Katib Studio', 'Studio help'])
+        await expect(items).toHaveText(['Sign in…', 'Preferences…', 'New project…', 'Command palette', 'About Katib Studio', 'Studio help'])
         for (let i = 0; i < 6; i++) near((await boxOf(items.nth(i))).height, 48, `menu row ${i}`)
         near(Number.parseFloat(await styleOf(items.first(), 'font-size')), 17, 'a menu row is 17')
         near((await boxOf(menu.locator('.ed-menu-sep').first())).height, 8, 'groups parted by an 8px band')

@@ -62,7 +62,7 @@ for (const size of PHONE_SIZES) {
       // The home-screen icon carries the name (HIG Launching); the phone draws no brand block.
       await expect(page.locator('.library__brand')).toHaveCount(0)
       await expect(page.getByText('No projects yet.', { exact: true })).toBeVisible()
-      const tutorial = page.getByRole('button', { name: 'Open the tutorial project' })
+      const tutorial = page.getByRole('button', { name: 'Open the YouTube video tutorial project' })
       await expect(tutorial).toBeVisible()
       expect((await boxOf(tutorial)).height).toBeGreaterThanOrEqual(47.5)
       await expect(page.getByRole('searchbox')).toHaveCount(0)
@@ -357,7 +357,8 @@ for (const size of PHONE_SIZES) {
         'Import older writing (.txt, .md, .docx)…',
         'Sign in…',
         'Preferences…',
-        'Open the tutorial project',
+        'Open the YouTube video tutorial project',
+        'Open the Campaign tutorial project',
         'Command palette',
         'About Katib Studio',
         'Studio help',

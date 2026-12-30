@@ -52,7 +52,6 @@ export const SOCIAL_PAGES: readonly TutorialPage[] = [
     language: 'ar',
     folder: 'dana',
     state: 'final',
-    goesTo: 'rawa.example/dana',
     parts: [
       part('message', 'message', 'الرسالة', 'ما نحمّص قهوتك إلا إذا طلبتها. قوليها بكلامك، مو بكلامنا.'),
       part('facts', 'facts', 'الحقائق', `اطلب قبل ظهر الثلاثاء، نحمّصها الأربعاء.

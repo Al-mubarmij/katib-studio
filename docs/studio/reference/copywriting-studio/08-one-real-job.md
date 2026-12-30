@@ -10,6 +10,8 @@ Written 2026-12-26 from the owner's request, by two people of the trade who had 
 - Each project type ends at its hand-off, and the studio does not publish, send or buy anything (ADR 0222).
 - No scores and no generated writing (ADR 0004).
 
+**Kept as the tutorial, 2026-12-30.** The job opens from Help as the Campaign's tutorial. Where each of the seventy is met in it, and what stands for the few that need a second person or a link, is in `09-the-tutorial-campaign.md`. The six things it leaves to be mended were done in the running app, at the desk and on a phone.
+
 ## Jobs
 | no | under | who | the job | mark | what was seen |
 |---|---|---|---|---|---|

@@ -97,7 +97,7 @@ describe('Help on a phone (ADR 0247 point 3)', () => {
     const text = page()?.textContent ?? ''
     expect(text).toContain('the + button in the Library')
     expect(text).not.toContain('File > New project')
-    expect(page()?.querySelector('.phone-window__button')?.textContent).toBe('Open the tutorial project')
+    expect(page()?.querySelector('.phone-window__button')?.textContent).toBe('Open the YouTube video tutorial project')
   })
 
   it('lands on the page a topic names', async () => {

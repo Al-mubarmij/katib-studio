@@ -95,9 +95,9 @@ const GETTING_STARTED: HelpPage = {
     },
     {
       kind: 'para',
-      text: 'If you would rather learn by poking at something real, use Help > Open the tutorial project. It makes an ordinary project — no different from one of yours — already filled in, with each part explaining itself in its own words. Change it, break it, delete it when you are done.',
+      text: 'To learn from one that is finished, use Help > Open the YouTube video tutorial project, or Open the Campaign tutorial project. The first is one script with every mark on it. The second is a coffee company in the week before it opens in Riyadh, in Arabic and English, with a few things left for you to mend. Each makes an ordinary project, yours to change or delete.',
       phone:
-        'If you would rather learn by poking at something real, use More > Open the tutorial project in the Library. It makes an ordinary project — no different from one of yours — already filled in, with each part explaining itself in its own words. Change it, break it, delete it when you are done.',
+        'To learn from one that is finished, use More in the Library, then Open the YouTube video tutorial project, or Open the Campaign tutorial project. The first is one script with every mark on it. The second is a coffee company in the week before it opens in Riyadh, in Arabic and English, with a few things left for you to mend. Each makes an ordinary project, yours to change or delete.',
     },
     {
       kind: 'facts',

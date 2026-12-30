@@ -27,7 +27,6 @@ export const STRING_PAGES: readonly TutorialPage[] = [
       text('code_not_come', 'hint', 'لم يصل؟ يتأخر أحيانًا دقيقة. وإن طال، نرسل غيره.', 'Nothing yet? It can take a minute. After that we’ll send another.', 80),
       text('code_again', 'button', 'إرسال رمز جديد', 'Send a new code', 20),
       text('signup_button', 'button', 'متابعة', 'Continue', 16),
-      text('alt_empty_bag', 'alt-text', 'كيس قهوة فارغ على طاولة خشب، وخانة التاريخ عليه بيضاء.', 'An empty coffee bag on a wooden table. The space for the date on it is blank.'),
     ],
   },
   {

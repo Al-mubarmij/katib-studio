@@ -25,6 +25,7 @@
  * beside it); an earlier version of this comment over-attributed the shape to "VS
  * Code" specifically, corrected here per that entry's own finding.
  */
+import { TUTORIALS } from '@katib/packs'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { withPathSeparators } from '@/shared/PathSeparator'
 import { withKbdChips } from '@/shared/KbdChip'
@@ -105,13 +106,13 @@ export interface HelpWindowProps {
    * the page about the thing they were looking at rather than at the front of a manual.
    */
   topic?: string | null
-  /** Start the tutorial project — Scrivener's pattern, offered from Getting started. */
-  onOpenTutorial: () => void
+  /** Start one of the tutorial projects — Scrivener's pattern, offered from Getting started. */
+  onOpenTutorial: (tutorial: string) => void
 }
 
-/** The tutorial's offer, beside its button on Getting started. */
+/** What the two make, beside their buttons on Getting started. */
 export const TUTORIAL_NOTE =
-  'It makes an ordinary project you can change, break and delete. Scrivener has taught its writers this way for years, and it works better than reading about a studio: using one that is already filled in.'
+  'Each makes an ordinary project you can change, break and delete.'
 
 // The phone's form (the head comment), fetched only under 600px.
 const PhoneHelpWindow = lazy(() => import('./PhoneHelpWindow'))
@@ -239,13 +240,11 @@ function DeskHelpWindow({ open, onClose, topic, onOpenTutorial }: HelpWindowProp
               ))}
               {current.id === 'getting-started' ? (
                 <div className="hw-actions">
-                  <button
-                    type="button"
-                    className="ed-control ed-control--accent hw-tutorial"
-                    onClick={onOpenTutorial}
-                  >
-                    Open the tutorial project
-                  </button>
+                  {TUTORIALS.map(({ id, label }) => (
+                    <button key={id} type="button" className="ed-control ed-control--accent hw-tutorial" onClick={() => onOpenTutorial(id)}>
+                      {label}
+                    </button>
+                  ))}
                   <p className="w-note hw-para">{TUTORIAL_NOTE}</p>
                 </div>
               ) : null}

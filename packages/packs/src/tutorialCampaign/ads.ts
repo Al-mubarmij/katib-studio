@@ -30,7 +30,7 @@ const picture = (language: 'ar' | 'en', { id, title, idea, pair, above, onPictur
   day: 0,
   hour: '09:00',
   out: true,
-  goesTo: `rawa.example/${language}`,
+  leadsTo: `rawa.example/${language}`,
   parts: [
     part('above', 'primary-text', language === 'ar' ? 'النص الأساسي' : 'Primary text', above),
     part('picture', 'on-picture', language === 'ar' ? 'النص على الصورة' : 'On the picture', onPicture, meaning ? { meaning } : {}),
@@ -49,7 +49,7 @@ export const AD_PAGES: readonly TutorialPage[] = [
     pair: 'search-en',
     day: 0,
     hour: '09:00',
-    goesTo: 'rawa.example/ar',
+    leadsTo: 'rawa.example/ar',
     parts: [
       ...several('h', 'headline', 'العنوان', [
         'قهوة نحمّصها بعد طلبك',
@@ -82,7 +82,7 @@ export const AD_PAGES: readonly TutorialPage[] = [
     day: 0,
     hour: '09:00',
     state: 'final',
-    goesTo: 'rawa.example/en',
+    leadsTo: 'rawa.example/en',
     parts: [
       ...several('h', 'headline', 'Headline', [
         'Coffee Roasted After You Order',

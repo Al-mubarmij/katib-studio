@@ -4059,12 +4059,13 @@ export function StudioProvider({
         createProject: createProjectAction,
         // Signed in, the project goes to the account once it holds what it starts with (ACCT-2).
         started: (projectId) => accountMoverRef.current?.made(projectId),
+        library: { projects: projectsRepo, store: storage, again: () => Promise.all([refreshLibrary(), refreshProjects()]) },
         projects: () => projectsRef.current,
         writeProject,
         makeDocument,
         repository,
         createDocument: createDocumentAction,
-        opensProject: () => void (openedAsProjectRef.current = 'new'),
+        opensProject: (id = 'new') => void (openedAsProjectRef.current = id),
         tutorial: () => tutorialActionsRef.current,
         active: () => activeDocRef.current,
         resetHistory,
@@ -4080,7 +4081,7 @@ export function StudioProvider({
         openDocument,
       })
     },
-    [createProjectAction, writeProject, makeDocument, repository, createDocumentAction, resetHistory, markDirty, projectsRepo, promoteShortAction, newFromScriptAction, clearBackup, openDocument],
+    [createProjectAction, writeProject, makeDocument, repository, storage, refreshLibrary, refreshProjects, createDocumentAction, resetHistory, markDirty, projectsRepo, promoteShortAction, newFromScriptAction, clearBackup, openDocument],
   )
 
   /**

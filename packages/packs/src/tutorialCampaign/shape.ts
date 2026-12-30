@@ -49,7 +49,7 @@ export interface TutorialPage {
   language: Lang | 'both'
   /** A folder's id (`calendar.ts`), or null for a page that stands above them. */
   folder: string | null
-  /** The same page in the other language, by its id. Said by one of the two. */
+  /** The same page in the other language, or the post that says it in the other, by its id. Said by one of the two. */
   pair?: string
   state?: PageState
   /** The stage of a post whose day has not come. One whose day has passed is Published. */
@@ -62,7 +62,9 @@ export interface TutorialPage {
   /** The idea it carries, by the id of the Message's pillar. */
   idea?: IdeaId
   makes?: string
+  /** Who has it, on an email or a phone message. */
   goesTo?: string
+  /** The address of an ad. */
   leadsTo?: string
   pinned?: true
   /** The page of the creator who publishes it. */
@@ -174,6 +176,8 @@ export interface TutorialTake {
 /** A part that was on a page and was taken off, kept in its Cuts. */
 export interface TutorialCut {
   page: string
+  /** The part it stood after. */
+  after: string
   part: TutorialPart
   at: Moment
 }

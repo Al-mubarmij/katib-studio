@@ -436,9 +436,11 @@
       "!dist/assets/levelRows-*.js",
       "!dist/assets/useMembers-*.js",
       "!dist/assets/csvRead-*.js",
-      "!dist/assets/folderItems-*.js"
+      "!dist/assets/folderItems-*.js",
+      "!dist/assets/campaignTutorial-*.js",
+      "!dist/assets/owed-*.js"
     ],
-    "limit": "500.4 kB",
+    "limit": "500.8 kB",
     "gzip": true
   },
   {
@@ -992,7 +994,7 @@
   {
     "name": "Studio help on a phone chunk (gzip, on demand)",
     "path": "dist/assets/PhoneHelpWindow-*.js",
-    "limit": "1.25 kB",
+    "limit": "1.26 kB",
     "gzip": true
   },
   {
@@ -1142,7 +1144,7 @@
   {
     "name": "The Brief on a phone chunk (gzip, on demand)",
     "path": "dist/assets/PhoneBrief-*.js",
-    "limit": "3.01 kB",
+    "limit": "3020 B",
     "gzip": true
   },
   {
@@ -1430,7 +1432,7 @@
   {
     "name": "The job's own findings chunk (gzip, on demand)",
     "path": "dist/assets/jobFindings-*.js",
-    "limit": "1.55 kB",
+    "limit": "1.56 kB",
     "gzip": true
   },
   {
@@ -2008,7 +2010,7 @@
   {
     "name": "The month, styles (gzip, on demand)",
     "path": "dist/assets/DeskCalendar-*.css",
-    "limit": "1.98 kB",
+    "limit": "1990 B",
     "gzip": true
   },
   {
@@ -2486,13 +2488,13 @@
   {
     "name": "Must say on a phone chunk (gzip, on demand)",
     "path": "dist/assets/PhoneMustSay-*.js",
-    "limit": "1.55 kB",
+    "limit": "1.56 kB",
     "gzip": true
   },
   {
     "name": "The pages that owe a line chunk (gzip, on demand)",
     "path": "dist/assets/OwedBy-*.js",
-    "limit": "1.25 kB",
+    "limit": "1260 B",
     "gzip": true
   },
   {
@@ -2504,7 +2506,7 @@
   {
     "name": "What the checks ask of a page here chunk (gzip, on demand)",
     "path": "dist/assets/owing-*.js",
-    "limit": "720 B",
+    "limit": "740 B",
     "gzip": true
   },
   {
@@ -2789,7 +2791,7 @@
   {
     "name": "What a new project starts with chunk (gzip, on demand)",
     "path": "dist/assets/startProject-*.js",
-    "limit": "1.11 kB",
+    "limit": "2.1 kB",
     "gzip": true
   },
   {
@@ -3462,6 +3464,18 @@
     "name": "A page in a search and as a link chunk (gzip, on demand)",
     "path": "dist/assets/LinkPreview-*.js",
     "limit": "970 B",
+    "gzip": true
+  },
+  {
+    "name": "The Campaign's tutorial chunk (gzip, on demand)",
+    "path": "dist/assets/campaignTutorial-*.js",
+    "limit": "44 kB",
+    "gzip": true
+  },
+  {
+    "name": "Which kinds of piece owe a line, as they were ticked chunk (gzip, on demand)",
+    "path": "dist/assets/owed-*.js",
+    "limit": "430 B",
     "gzip": true
   }
 ]

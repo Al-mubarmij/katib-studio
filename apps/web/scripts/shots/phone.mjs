@@ -106,7 +106,7 @@ export async function capturePhoneEnglish(context, step) {
   const page = await context.newPage()
   await step('phone: open the tutorial project', async () => {
     await openLibrary(page)
-    await page.getByRole('button', { name: 'Open the tutorial project' }).first().tap()
+    await page.getByRole('button', { name: 'Open the YouTube video tutorial project' }).first().tap()
     await expect(page.locator('.ed-root')).toBeVisible()
     await toProjectScreen(page)
     await openTheDocument(page)

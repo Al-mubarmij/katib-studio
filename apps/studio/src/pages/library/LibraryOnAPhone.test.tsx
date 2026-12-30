@@ -189,7 +189,7 @@ describe('the Library on a phone (ADR 0247 point 4; the phone design §4.1 to §
     expect(document.querySelector('.phone-library__nothing')?.textContent).toBe('No projects yet.')
     expect(document.querySelector('.library--phone [role="search"]')).toBeNull()
     expect(document.querySelector('.phone-library__trash')).toBeNull()
-    expect(document.querySelector('.phone-library__tutorial')?.textContent).toBe('Open the tutorial project')
+    expect(document.querySelector('.phone-library__tutorial')?.textContent).toBe('Open the YouTube video tutorial project')
     await expectAxeClean(host!)
   })
 

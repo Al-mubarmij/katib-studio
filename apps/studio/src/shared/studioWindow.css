@@ -596,6 +596,7 @@ ol.hw-list {
 
 .hw-tutorial {
   margin-block-end: var(--w-space-2);
+  margin-inline-end: var(--w-space-2);
 }
 
 /* ---- a window's own error line ------------------------------------------

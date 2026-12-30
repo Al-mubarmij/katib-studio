@@ -4,7 +4,7 @@
  * (`shared/phone/*`, Part 3).
  *
  *  · THE TOP BAR: "Library"; trailing, the account button when signed in, then More (§1.6:
- *    "Sign in…" while signed out, "Preferences…" | "Open the tutorial project", "Command
+ *    "Sign in…" while signed out, "Preferences…" | the two tutorial projects, "Command
  *    palette" | "About Katib Studio", "Studio help"). Signed out there is no account button:
  *    Sign in is in the More (HIG, "Delay sign-in").
  *  · THE SEARCH BAND (§3.7), once the Library holds writing. While it is on, the create button
@@ -20,7 +20,7 @@
  *    the Projects heading, and in the More with "Add a Project Copy (.ktb)…" and "Import older
  *    writing (.txt, .md, .docx)…", a window (§4.4, `PhoneImportWindow.tsx`).
  *  · THE FIRST RUN (mock 02): no search, no Trash row; the Notebook, then "No projects yet." and the
- *    tutorial project as a plain button.
+ *    tutorial projects as plain buttons.
  *
  * THE TRASH (§4.2, mock 07): its top bar ‹ "Trash" and More ("Empty trash", red, which asks in
  * an alert; "Studio help"); plain rows of 64, the name and "Project · trashed 2 days ago"; a
@@ -44,7 +44,7 @@
 import { useState, type ComponentType, type ReactNode } from 'react'
 import type { SearchHit } from '@katib/core'
 import { Bidi } from '@katib/ui'
-import { TUTORIAL_PROJECT_TYPE } from '@katib/packs'
+import { TUTORIALS } from '@katib/packs'
 import { AccountCorner } from '@/features/account/react/AccountCorner'
 import { useAccountContext } from '@/features/account/react/AccountContext'
 import { useStudio } from '@/features/session/StudioProvider'
@@ -221,9 +221,11 @@ export default function PhoneLibrary({
             (!loadingLibrary && rows.length === 0 ? (
               <div className="phone-library__empty">
                 <p className="phone-library__nothing">No projects yet.</p>
-                <button type="button" className="phone-library__tutorial" onClick={() => void createProjectOfType(TUTORIAL_PROJECT_TYPE.id)}>
-                  Open the tutorial project
-                </button>
+                {TUTORIALS.map(({ id, label }) => (
+                  <button key={id} type="button" className="phone-library__tutorial" onClick={() => void createProjectOfType(id)}>
+                    {label}
+                  </button>
+                ))}
               </div>
             ) : null)}
           {!loadingLibrary && (rows.length > 0 || showsTrash) ? (

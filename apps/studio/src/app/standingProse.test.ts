@@ -364,7 +364,7 @@ const TABLE: StandingNoteRow[] = [
   },
   {
     file: 'apps/studio/src/pages/help/HelpWindow.tsx',
-    line: 94,
+    line: 95,
     classes: 'w-note hw-source',
     reason: 'Help rendering a page’s own "source" block — this IS destination 2 (ADR 0034), not an instance of the violation.',
   },

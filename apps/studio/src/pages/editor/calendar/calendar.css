@@ -380,6 +380,13 @@
 .cal-row__hour {
   font-variant-numeric: tabular-nums;
 }
+/* A day's note is the writer's own words: all of it, on as many lines as it takes. */
+.cal-phone .phone-group__heading {
+  block-size: auto;
+  min-block-size: 32px;
+  padding-block-start: 8px;
+  white-space: normal;
+}
 .cal-phone [data-post] {
   -webkit-touch-callout: none;
   user-select: none;

@@ -28,7 +28,7 @@ import {
   writing,
 } from './tabletHelpers'
 
-const LIBRARY_MORE = ['Preferences…', 'Open the tutorial project', 'Command palette', 'About Katib Studio', 'Studio help']
+const LIBRARY_MORE = ['Preferences…', 'Open the YouTube video tutorial project', 'Open the Campaign tutorial project', 'Command palette', 'About Katib Studio', 'Studio help']
 
 for (const name of TABLET_NAMES) {
   const size = TABLET[name]

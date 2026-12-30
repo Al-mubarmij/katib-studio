@@ -29,7 +29,7 @@ async function phone(browser: Browser, server: ShareStandIn, person: StandInPers
 }
 
 /** What leaves the project, the page or the browser; and Help and the palette, which are no project's. */
-const LEAVES = /“(Back to |Library|Close|Done|Cancel|New project|Open the tutorial project|Sign out|Download|Share a copy|Add a Project Copy|Reload|Command palette|Studio help|Drag handle)/
+const LEAVES = /“(Back to |Library|Close|Done|Cancel|New project|Open the YouTube video tutorial project|Open the Campaign tutorial project|Sign out|Download|Share a copy|Add a Project Copy|Reload|Command palette|Studio help|Drag handle)/
 
 type Step = string | RegExp
 

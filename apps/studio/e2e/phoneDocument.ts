@@ -43,11 +43,11 @@ export async function openDocumentMore(page: Page): Promise<Locator> {
 
 /**
  * The script of the tutorial ("The word for coffee"), open on its page: the Library's
- * "Open the tutorial project", then the script's row where the project opens on its own screen.
+ * "Open the YouTube video tutorial project", then the script's row where the project opens on its own screen.
  */
 export async function openTutorialScript(page: Page): Promise<void> {
   await openStudio(page)
-  await page.getByRole('button', { name: 'Open the tutorial project' }).tap()
+  await page.getByRole('button', { name: 'Open the YouTube video tutorial project' }).tap()
   const page_ = writing(page)
   // The project may open on its own screen (the phone design's §1.4); the script is its row.
   const row = page.getByText('The word for coffee', { exact: true }).first()

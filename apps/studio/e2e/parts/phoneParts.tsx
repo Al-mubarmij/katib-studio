@@ -64,7 +64,7 @@ const LIBRARY_MORE: MenuBarItem[] = [
   act('sign-in', 'Sign in…'),
   act('preferences', 'Preferences…'),
   band('a'),
-  act('tutorial', 'Open the tutorial project'),
+  act('new', 'New project…'),
   act('palette', 'Command palette'),
   band('b'),
   act('about', 'About Katib Studio'),

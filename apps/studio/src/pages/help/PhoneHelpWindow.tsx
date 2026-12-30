@@ -6,7 +6,7 @@
  *    sections as headings (START HERE, WRITING, THE PIPELINE, DELIVERABLES, KEEPING YOUR WORK,
  *    WORKING WITH OTHERS) over cards of their pages; a search narrows them, as on the desk.
  *  · A row pushes its page inside the sheet, with Back and the page's title in the bar: its
- *    summary, then its words at 17. "Open the tutorial project" stays on "Getting started".
+ *    summary, then its words at 17. The two tutorial projects stay on "Getting started".
  *  · A page reads the phone's way where it has one (`helpContent.ts`, `HelpBlock`): the + button
  *    in the Library where the desk says File > New project, the phone's saving where the desk
  *    says ⌘S.
@@ -17,6 +17,7 @@
  * Precedent: `reference/patterns/a-window-on-a-phone.md` (iOS Settings' list of pages), with
  * `reference/patterns/search-on-a-phone.md` and `reference/patterns/rows-and-lists-on-a-phone.md`.
  */
+import { TUTORIALS } from '@katib/packs'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Sheet } from '@/shared/phone/Sheet'
 import { SearchBand } from '@/shared/phone/SearchBand'
@@ -35,7 +36,7 @@ export default function PhoneHelpWindow({
 }: {
   onClose: () => void
   topic: string | null
-  onOpenTutorial: () => void
+  onOpenTutorial: (tutorial: string) => void
 }) {
   const pages = useMemo(() => buildHelpPages(), [])
   const [query, setQuery] = useState('')
@@ -78,9 +79,11 @@ export default function PhoneHelpWindow({
             ))}
             {current.id === 'getting-started' ? (
               <div className="phone-help__actions">
-                <button type="button" className="phone-window__button" onClick={onOpenTutorial}>
-                  Open the tutorial project
-                </button>
+                {TUTORIALS.map(({ id, label }) => (
+                  <button key={id} type="button" className="phone-window__button" onClick={() => onOpenTutorial(id)}>
+                    {label}
+                  </button>
+                ))}
                 <p className="w-note">{TUTORIAL_NOTE}</p>
               </div>
             ) : null}

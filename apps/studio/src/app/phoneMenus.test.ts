@@ -183,7 +183,7 @@ describe("the Library's More (the phone design's §1.6)", () => {
     expect(groups(more)).toEqual([
       ['New project…', 'Add a Project Copy (.ktb)…', 'Import older writing (.txt, .md, .docx)…'],
       ['Sign in…', 'Preferences…'],
-      ['Open the tutorial project', 'Command palette'],
+      ['Open the YouTube video tutorial project', 'Open the Campaign tutorial project', 'Command palette'],
       ['About Katib Studio', 'Studio help'],
     ])
   })

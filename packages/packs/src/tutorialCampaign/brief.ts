@@ -43,3 +43,6 @@ export const PROJECT = {
   },
   senders: { email: 'لينا من روا', sms: 'RAWA' },
 } as const
+
+/** The page it opens on. */
+export const OPENS_ON = 'message-en'

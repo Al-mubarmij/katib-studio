@@ -92,7 +92,7 @@ async function runMore(page: Page, name: string): Promise<void> {
 /** The tutorial project, opened, on its own screen (the list of what it holds). */
 async function openTutorial(page: Page): Promise<void> {
   await openStudio(page)
-  await page.getByRole('button', { name: 'Open the tutorial project' }).first().tap()
+  await page.getByRole('button', { name: 'Open the YouTube video tutorial project' }).first().tap()
   await expect(page.locator('.ed-root')).toBeVisible()
   await toProjectScreen(page)
   // The script is the document whose deliverables these are: open it, then come back.
@@ -574,7 +574,7 @@ test.describe('pictures at 390×844', () => {
       // A phone's keyboard: the Insert sheet below stands in its place (`runInsertAct`).
       await withKeyboard(page)
 
-      // The tutorial FIRST, always: its own "Open the tutorial project" row shows only
+      // The tutorial FIRST, always: its own "Open the YouTube video tutorial project" row shows only
       // while the Library is empty (`PhoneLibrary.tsx`), gone the moment either Arabic
       // project below is made.
       await openTutorial(page)

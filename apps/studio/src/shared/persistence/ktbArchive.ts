@@ -87,6 +87,8 @@ export type KtbImportStore = KtbExportStore & Pick<StudioStorage, 'importJournal
 
 /** The Katib build that stamps `appVersion` into a written file — informational only. */
 export const KATIB_APP_VERSION = '0.0.0'
+/** For whoever writes a bundle and has it brought in here (`campaignTutorial.ts`). */
+export { KTB_FORMAT_VERSION } from '@katib/core'
 
 /* ---- File System Access API (Chromium) — minimal typing --------------------
  * Declared locally (not `any`, not `lib.dom`'s partial coverage) so we can

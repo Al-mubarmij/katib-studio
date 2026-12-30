@@ -1,7 +1,7 @@
 /** One message to the 1,480 people who left a number, on the first Tuesday, at half past nine. */
 import { part, type TutorialPage } from './shape'
 
-const message = { format: 'format.phone-message', folder: 'phone', out: true, day: 2, hour: '09:30', idea: 'a', goesTo: 'rawa.example/r', state: 'final' } as const
+const message = { format: 'format.phone-message', folder: 'phone', out: true, day: 2, hour: '09:30', idea: 'a', state: 'final' } as const
 
 export const PHONE_PAGES: readonly TutorialPage[] = [
   {

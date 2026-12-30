@@ -31,7 +31,7 @@ import {
   type ExportPresetId,
   type ForeignPromise,
 } from '@katib/core'
-import { ARABIC_REGISTERS } from '@katib/packs'
+import { ARABIC_REGISTERS, TUTORIALS } from '@katib/packs'
 import type { ProjectRole } from '@katib/core/sharedProject/roles'
 import { roleLimit } from '@/features/sharing/roleLimits'
 import type { EditorCommandBridge } from '@/pages/editor/EditorPage'
@@ -298,7 +298,7 @@ export interface CommandContext {
    */
   openHelp: (topic: string | null) => void
   /** Make and open the tutorial project — a real project, seeded from pack data (N6). */
-  openTutorial: () => void
+  openTutorial: (tutorial: string) => void
   /** Open the About window — the standard About surface (ADR 0152 part d). */
   openAbout: () => void
 }
@@ -3092,8 +3092,8 @@ const REGISTRY: CommandEntry[] = [
     group: 'help',
     run: (c) => c.openHelp(null),
   },
-  {
-    id: 'help.tutorial',
+  ...TUTORIALS.map((tutorial, at): CommandEntry => ({
+    id: at === 0 ? 'help.tutorial' : `help.${tutorial.id}`,
     // Scrivener puts its interactive tutorial on the Help menu, and so does this. It is
     // not in the New project window on purpose: that window lists the kinds of production a
     // writer chooses between, and a tutorial is not one of them (the type carries
@@ -3101,12 +3101,12 @@ const REGISTRY: CommandEntry[] = [
     //
     // It makes a REAL project — same records, same tree, same Save, deletable like any
     // other — so it goes through `createProjectOfType` like every other type rather than
-    // through a route of its own.
-    label: 'Open the tutorial project',
+    // through a route of its own. There is one of a video and one of a campaign, each by its name.
+    label: tutorial.label,
     menu: ['Help'],
     group: 'help',
-    run: (c) => c.openTutorial(),
-  },
+    run: (c) => c.openTutorial(tutorial.id),
+  })),
   {
     id: 'help.about',
     // The standard About surface — the one dedicated identity surface every desktop

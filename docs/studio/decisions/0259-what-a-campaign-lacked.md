@@ -321,6 +321,8 @@ The two that mend harm come first. Approve comes before the rest because most of
 
 Building all twelve with ADR 0258's ten should turn 60 of the 68 unfinished jobs to done. That is a forecast. The eight that stay are in the design's part d. Many of the products it copies were read through a search's summary and not on their own page; each is marked there.
 
+The finished job is the Campaign's tutorial since 2026-12-30 (ADR 0034 addendum 6). What it could not hold and C9-14 did not build is listed in `reference/copywriting-studio/09-the-tutorial-campaign.md`: what repeats every week, a permission a line rests on, five emails read in a row, where a post's link goes, and an email's two languages as one step of a sequence.
+
 ## Open to the owner
 
 1. An email carries its day, its hour and who gets it, and may be marked Sent, on its own page and not on the Calendar.

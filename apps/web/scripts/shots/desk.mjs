@@ -36,7 +36,7 @@ const DESK_AR = { form: 'desk', language: 'ar' }
  * ---------------------------------------------------------------------------------------- */
 
 /**
- * `Open the tutorial project` runs `ctx.openTutorial()` → `void studio.createProjectOfType(...)`,
+ * `Open the YouTube video tutorial project` runs `ctx.openTutorial()` → `void studio.createProjectOfType(...)`,
  * a call the click never awaits, so there is no promise to wait on. The routine creates the
  * project and its Script, performs every `tutorialSeed.ts` act, promotes the marked Short,
  * derives the Newsletter (which changes the active document), and only then reopens the Script.
@@ -74,7 +74,7 @@ export async function openTutorial(page) {
   const palette = page.getByRole('dialog', { name: 'Command palette' })
   await palette.waitFor({ state: 'visible', timeout: 10_000 })
   await palette.getByRole('combobox').fill('tutorial')
-  await palette.getByRole('option', { name: 'Open the tutorial project' }).click()
+  await palette.getByRole('option', { name: 'Open the YouTube video tutorial project' }).click()
   await waitForTutorialSettled(page)
 }
 

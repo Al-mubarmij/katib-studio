@@ -316,6 +316,11 @@ const ON_DEMAND: readonly { surface: string; module: string; row: string | null 
     row: 'Tutorial worked-example chunk (gzip, on demand)',
   },
   {
+    surface: "the Campaign's tutorial, its words and what performs them (ADR 0034)",
+    module: 'apps/studio/src/features/session/campaignTutorial.ts',
+    row: "The Campaign's tutorial chunk (gzip, on demand)",
+  },
+  {
     surface: 'the .ktb project file (ADR 0190)',
     module: 'apps/studio/src/shared/persistence/ktbArchive.ts',
     row: 'Project file (.ktb) chunk (gzip, on demand)',
@@ -862,6 +867,8 @@ const CORE_CHUNKS: readonly { row: string; module: string; takes: string; home?:
   { row: 'Facts, as a project keeps them chunk (gzip, on demand)', module: 'projectFacts', takes: 'sayFact' },
   { row: 'Every place a fact stands chunk (gzip, on demand)', module: 'factPlaces', takes: 'factsOnPage' },
   { row: 'Which pieces owe a line chunk (gzip, on demand)', module: 'owes', takes: 'piecesOwing' },
+  // Apart from those, which read the checks: the Campaign's tutorial ticks a line and opens no page.
+  { row: 'Which kinds of piece owe a line, as they were ticked chunk (gzip, on demand)', module: 'owed', takes: 'setOwing' },
   { row: 'Several pages on one link chunk (gzip, on demand)', module: 'pagesTogether', takes: 'pagesTogetherHtml' },
   { row: 'The page of things to approve chunk (gzip, on demand)', module: 'approvalSheet', takes: 'approvalSheetHtml' },
 ]

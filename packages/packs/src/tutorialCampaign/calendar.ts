@@ -30,16 +30,18 @@ export const DAY_NOTES: Readonly<Record<string, string>> = {
   '17': 'Last day of the waiting list’s price.',
 }
 
-/** Why each email stands where it does after the one before it, in days (`SequenceStep`). */
+/** Why each email stands where it does after the one before it, in days (`SequenceStep`). The studio reads the
+ *  Arabic and the English of an email as two, so the English comes no days after the Arabic. */
 export const EMAIL_GAPS: Readonly<Record<string, { days: number; why: string }>> = {
+  'email-1-en': { days: 0, why: '' },
   'email-2-ar': { days: 4, why: 'The first says that the price is in the next one. Four days is as long as anybody waits for a price.' },
-  'email-2-en': { days: 4, why: 'The first says that the price is in the next one. Four days is as long as anybody waits for a price.' },
+  'email-2-en': { days: 0, why: 'The first says that the price is in the next one. Four days is as long as anybody waits for a price.' },
   'email-3-ar': { days: 10, why: 'Nothing between: they know how it works, and there is nothing to buy yet.' },
-  'email-3-en': { days: 10, why: 'Nothing between: they know how it works, and there is nothing to buy yet.' },
-  'email-4-ar': { days: 2, why: 'The morning the list closes, and only to those who have not ordered.' },
-  'email-4-en': { days: 2, why: 'The morning the list closes, and only to those who have not ordered.' },
-  'email-5-ar': { days: 5, why: 'The first boxes are at their doors that day. Only to those who have not ordered, and then nothing more.' },
-  'email-5-en': { days: 5, why: 'The first boxes are at their doors that day. Only to those who have not ordered, and then nothing more.' },
+  'email-3-en': { days: 0, why: 'Nothing between: they know how it works, and there is nothing to buy yet.' },
+  'email-4-ar': { days: 2, why: 'The morning the list closes.' },
+  'email-4-en': { days: 0, why: 'The morning the list closes.' },
+  'email-5-ar': { days: 5, why: 'The first boxes are at their doors that day, and then nothing more.' },
+  'email-5-en': { days: 0, why: 'The first boxes are at their doors that day, and then nothing more.' },
 }
 
 /** The two ideas that were not chosen, set aside with the reason that goes with them. */

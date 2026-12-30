@@ -28,7 +28,7 @@ declaration: the type now says how its content ARRIVES, not what it is.
 
 **Is it verified and grounded?** Yes. The numbers are the gate's own `size` step before and
 after. The behaviour is two tests in a real Chromium: writing in an ordinary project never
-requests either chunk, and Help ▸ Open the tutorial project fetches both, lands the script
+requests either chunk, and Help ▸ Open the YouTube video tutorial project fetches both, lands the script
 with its Arabic section, and shows the documents the birth routine derives from it.
 
 ## The change

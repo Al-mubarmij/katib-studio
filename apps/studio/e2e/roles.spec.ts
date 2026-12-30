@@ -194,7 +194,7 @@ function campaignPlaces(language: RolesLanguage): Place[] {
 }
 
 /** What leaves the project, the page or the browser, or puts the panels away; and Help, which is no project's. */
-const LEAVES = /“(Show navigator|Show properties|Show shelf|Hide panels|Hide navigator|Hide properties|Default layout|Restore saved layout|Back to the Library|Library|Close|New project…|Open the tutorial project|Sign out|Download|Add a Project Copy|Reload|Studio help|How this works|What is this|Preferences)/
+const LEAVES = /“(Show navigator|Show properties|Show shelf|Hide panels|Hide navigator|Hide properties|Default layout|Restore saved layout|Back to the Library|Library|Close|New project…|Open the YouTube video tutorial project|Open the Campaign tutorial project|Sign out|Download|Add a Project Copy|Reload|Studio help|How this works|What is this|Preferences)/
 
 /** A few of what a role never limits, one from each kind (ADR 0236 §1.8). */
 const OPEN_TO_ALL = ['Download a copy (.ktb)…', 'Teleprompter', 'Read Aloud', 'Find and replace', 'Outline', 'Hand off']

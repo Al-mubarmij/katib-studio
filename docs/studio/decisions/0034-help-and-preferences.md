@@ -66,9 +66,9 @@ The record is two optional numbers (`PaceDefaults`, `packages/core/src/pace.ts`)
 
 **Where the subject is pack DATA, the page reads the pack.** The caption norms, the destination's limits and estimates, the deliverable nodes and the screen-note conventions are all declared in `@katib/packs` and are already what the views render, so Help renders the same fields. A prose copy would drift the first time a pack changed, and drift with nothing enforcing it is precisely what N3 had to write a compiler-backed test to stop.
 
-**The teaching half is Scrivener's:** an **interactive tutorial PROJECT**, opened from `Help ▸ Open the tutorial project`, that teaches by being used. Task 5 compared four ways real apps teach and found this the closest fit to this product's own values; a **guided modal tour is refused**, because ADR 0003 argues against exactly that ceremony and Task 5 reached the same conclusion independently. Q3's remedy — template-first onboarding with pre-populated sample content, from Notion, Scrivener and Canva — is the same finding from the other side.
+**The teaching half is Scrivener's:** an **interactive tutorial PROJECT** that teaches by being used, for two types, each by its name: `Help ▸ Open the YouTube video tutorial project` and `Help ▸ Open the Campaign tutorial project` (addendum 6). Both are also on Getting started's page, in the palette, and on a phone in the Library's More and its empty screen. Task 5 compared four ways real apps teach and found this the closest fit to this product's own values; a **guided modal tour is refused**, because ADR 0003 argues against exactly that ceremony and Task 5 reached the same conclusion independently. Q3's remedy — template-first onboarding with pre-populated sample content, from Notion, Scrivener and Canva — is the same finding from the other side.
 
-It is **pack DATA and nothing else**. `ProjectTypeDocumentSeed` gains optional `content` (sections with real bodies, materials, brief values) and `ProjectType` gains `hidden`; `createDocument` gains an optional `DocumentSeedContent`. There is **no tutorial mode**: nothing in the studio can tell this project from one the writer made — same records, same tree, same undo, same Save, deletable like any other. That is the whole design, and it is what lets a writer type over the lesson, mark a Short, delete a section and put it back, with every one of those being the real action. `hidden` keeps it out of `File ▸ New project`, where Scrivener also does not put its own: that menu lists the kinds of production a writer chooses between, and a tutorial is not one. It is a **Long video project in every other respect**, because a tutorial showing a reduced studio would teach a studio that does not exist. One section is **Arabic on purpose**, so a writer meets a right-to-left paragraph on their first day rather than on a deadline.
+Its words are **pack DATA**, and its records are made at birth by the studio's own acts (addenda 4 and 6). `ProjectTypeDocumentSeed` gains optional `content` (sections with real bodies, materials, brief values) and `ProjectType` gains `hidden`; `createDocument` gains an optional `DocumentSeedContent`. There is **no tutorial mode**: nothing in the studio can tell this project from one the writer made — same records, same tree, same undo, same Save, deletable like any other. That is the whole design, and it is what lets a writer type over the lesson, mark a Short, delete a section and put it back, with every one of those being the real action. `hidden` keeps it out of `File ▸ New project`, where Scrivener also does not put its own: that menu lists the kinds of production a writer chooses between, and a tutorial is not one. It is a **Long video project in every other respect**, because a tutorial showing a reduced studio would teach a studio that does not exist. One section is **Arabic on purpose**, so a writer meets a right-to-left paragraph on their first day rather than on a deadline.
 
 It **pre-performs nothing the lesson asks for**: no comments, no source links, no packaging, no deliverables. Getting the writer to select a sentence and press the button that appears IS the lesson; doing it for them would leave a page of prose.
 
@@ -94,7 +94,7 @@ Removal never precedes its replacement — Help shipped first, in the same commi
 - **No autosave, backup folder or backup frequency**, for the reason given above.
 - **No density switch, no marks defaults, no interface language.**
 - **No first-run modal, no tour widget, no checklist, no coach marks.** The tutorial project and the reopenable page are the answer; a blocking overlay would need an exception carved out of ADR 0003 and Task 5 recommends against it on its own evidence.
-- **No second tutorial and no other seeded project type.** One hidden type exists; adding another is a pack decision with an owner.
+- **No other seeded project type.** One hidden type exists, the video's. The Campaign's tutorial is of the Campaign's own type and needs none (addendum 6, ruled by the owner on 2026-12-26); a third tutorial is a pack decision with an owner.
 - **No help CONTENT for anything unbuilt.** Every page describes shipped behaviour. A Help page is not a place to promise a feature.
 - **No external links, no support site, no telemetry.** This is local-first and offline; a Help page that needed the network would be a page that fails.
 - **The pace does not become a Format edit.** A writer's pace is theirs; `formats.ts` keeps its own labelled clocks and the writer's number sits above them at read time. Nothing writes a pace into a pack.
@@ -240,3 +240,21 @@ cut the draft's extra Arabic sentence and the translation carries no em-dash. Th
 seed's anchors are untouched — the diacritized قَهْوَةً cannot collide with the bare
 قهوة anchor. Sections downstream (captions, teleprompter, the packet) inherit the
 verse through the normal derivations; the sample and captures rebuild follows.
+
+## Addendum 6 (2026-12-30) — the Campaign's tutorial, performed at birth
+
+The owner asked on 2026-12-26 for a tutorial of the Campaign, "a solid one": one real job, first a test of the studio and then kept (`reference/copywriting-studio/08-one-real-job.md`). It is Rawa, a coffee roaster that opens in Riyadh: 55 pages in Arabic and English, 9 materials, 14 facts and 65 comments (`09-the-tutorial-campaign.md`).
+
+**The door.** Two tutorials, told apart by the type of project in their names, as Numbers and Pages name a template by what it is. They stand where the one stood.
+
+**What the writer gets.** A Campaign of their own, saved, open on The message, with nothing to undo. It is an ordinary project. Asked for again, a second is made, and the first is left as it is.
+
+**Performed, as addendum 4 has it, by acts that are told the moment.** The video's is made in one sitting, so the store's acts do for it. This job has five weeks behind it: a yes on the 4th, a price on the 6th, a folder on the 5th. The store's acts stamp the minute they are done. So `campaignTutorial.ts` calls the pure functions under those acts, which take the moment as a value. Nothing is written as a finished record: a page that changed since its yes is approved in its old words and then changed, and the studio finds the rest. No screen can say a moment, so nobody can date anything by hand.
+
+**The days.** The opening is the Sunday after the day of birth, and every other day is counted from it, in Riyadh's time. The test makes it on each of the seven weekdays, over the end of a month and over the end of a year.
+
+**Whole or not at all.** It goes into the library through the journal that a copy of a project goes in by. Where any of it fails, all of it is taken out again and the writer is told.
+
+**Fetched when it is asked for,** words and all, in one chunk (ADR 0129). Measured from the press to the words on the page, on this Mac: 0.2 seconds in Chromium at the desk and 0.3 in WebKit, 0.5 and 0.6 on a phone's profile, 0.6 to 1.1 with the processor slowed four times. After 0.3 seconds a passing notice says that it is being made.
+
+**No field was added** to a project or a page for it.

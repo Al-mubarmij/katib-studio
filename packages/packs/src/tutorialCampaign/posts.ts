@@ -21,6 +21,9 @@ const story = (at: number, seen: string, screen: string, said: string, tap: stri
 ]
 const slide = (at: number, words: string, english: string): TutorialPart => part(`s${at}`, 'slide', 'Slide', words, { english })
 
+/** Written under the first carousel once its price was the old one. */
+export const FIRST_COMMENT = 'السعر على الشريحة الخامسة كان يوم نشرناها. صار 109 ريالات في الشهر، شامل التوصيل والضريبة. ومن سجّل في قائمة الانتظار فسعره 89 ريالًا حتى [[17 date ar]].'
+
 export const POST_PAGES: readonly TutorialPage[] = [
   {
     ...post,
@@ -104,7 +107,7 @@ Every bag has a date it ends. Look for the date it was roasted, and tell us if y
 
 #قهوة_البيت #الرياض #روا`),
       part('alt', 'alt-text', 'Alt text', 'سبع شرائح بخط كبير على لون البن الأخضر. الأولى تسأل: ليش قهوتك طعمها قديم؟'),
-      part('first', 'first-comment', 'First comment', 'السعر على الشريحة الخامسة كان يوم نشرناها. صار 109 ريالات في الشهر، شامل التوصيل والضريبة. ومن سجّل في قائمة الانتظار فسعره 89 ريالًا حتى [[17 date ar]].'),
+      part('first', 'first-comment', 'First comment', FIRST_COMMENT),
     ],
   },
   {
@@ -134,7 +137,6 @@ Every bag has a date it ends. Look for the date it was roasted, and tell us if y
     makes: 'Dana',
     creator: 'dana',
     idea: 'b',
-    goesTo: 'rawa.example/dana',
     parts: [
       ...shot(1, 4, 'Dana’s own kitchen, morning. Opens the cupboard, shakes a bag by her ear.', 'إعلان مع روا', 'هذا صوت كيسي آخر كل شهر.'),
       ...shot(2, 7, 'The empty Rawa bag next to the machine.', 'ما حُمّصت بعد', 'روا ما يحمّصون قهوتك إلا بعد ما تطلبها. يعني قهوتي الجاية للحين خضراء.'),
@@ -203,7 +205,6 @@ The green beans are months old, and that’s fine. Ask when they were roasted.
     stage: 'approved',
     makes: 'Omar',
     pinned: true,
-    goesTo: 'rawa.example/ar',
     parts: [
       part('caption', 'caption', 'Caption', `فتحنا في الرياض، وما عندنا ولا كيس جاهز.
 
@@ -226,12 +227,12 @@ We’re open, and there isn’t a roasted bag in the place. Order before Tuesday
     format: 'format.x-thread',
     title: 'سلسلة الافتتاح',
     language: 'ar',
+    pair: 'x-thread-en',
     folder: 'x',
     day: 0,
     hour: '09:30',
     stage: 'review',
     pinned: true,
-    goesTo: 'rawa.example/x',
     parts: [
       part('p1', 'hook', 'الخطاف', 'الرياض ما ينقصها قهوة. ليش جينا إذن؟'),
       part('p2', 'point', '', 'فيها محامص ممتازة، واللي عنده وقت يمرّ على واحدة كل أسبوع ما يحتاجنا.\n\nجينا للي اشترى مكينة محترمة، وحطّها في المطبخ، ويشتري لها قهوة من السوبرماركت.'),
@@ -252,7 +253,6 @@ We’re open, and there isn’t a roasted bag in the place. Order before Tuesday
     day: 0,
     hour: '17:00',
     stage: 'review',
-    goesTo: 'rawa.example/x',
     parts: [
       part('p1', 'hook', 'Hook', 'We opened a coffee company in Riyadh today and we have no coffee.'),
       part('p2', 'point', '', 'Rawa has green beans, a cold roaster and a list.\n\nOrder before Tuesday noon and we roast it on Wednesday. It reaches you on Sunday, in Riyadh, with the roasting date on the bag in ink.'),
@@ -269,7 +269,6 @@ We’re open, and there isn’t a roasted bag in the place. Order before Tuesday
     day: 1,
     hour: '20:00',
     stage: 'approved',
-    leadsTo: 'The three stories of the next morning',
     parts: [
       ...shot(1, 5, 'The clock on the roastery wall. Hala under it with the order list, not looking at us.', 'الثلاثاء، 11:58', ''),
       ...shot(2, 7, 'Hala looks up.', '', 'ضايل دقيقتين. اللي بيطلب هلأ بنحمّصله بكرا.'),
@@ -293,7 +292,6 @@ Every Tuesday at noon the list closes and the scale comes out.
     day: 2,
     hour: '08:30',
     stage: 'approved',
-    goesTo: 'rawa.example/ar',
     parts: [
       ...story(1, 'The order list on the wall, half full.', 'بكرة نحمّص للرياض أول مرة.', '', 'استطلاع: كيف تشربها؟ مع حليب / بدون'),
       ...story(2, 'The clock and the scale in one frame.', 'القائمة تُغلق 12 ظهرًا.', 'لسا في وقت.', 'العد التنازلي: 12:00'),
@@ -309,7 +307,6 @@ Every Tuesday at noon the list closes and the scale comes out.
     day: 2,
     hour: '10:00',
     stage: 'approved',
-    goesTo: 'rawa.example/x',
     parts: [
       part('words', 'words', 'Words', `باقي ساعتان وتُغلق القائمة.
 
@@ -376,7 +373,6 @@ Our coffee has a birthday, and it’s written on the bag.
     stage: 'review',
     makes: 'Dana',
     creator: 'dana',
-    goesTo: 'rawa.example/dana',
     parts: [
       ...shot(1, 4, 'The bag on the counter. Dana reads the date out loud.', 'إعلان مع روا', 'الأربعاء. مكتوبة بخط اليد، شوفوا.'),
       ...shot(2, 8, 'Grinds, pulls a shot, says nothing until the first sip.', '', 'لحظة.'),

@@ -14,7 +14,8 @@
     "./standUp": "./src/standUp.ts",
     "./posts": "./src/posts.ts",
     "./postingSheet": "./src/postingSheet.ts",
-    "./pagesToSend": "./src/pagesToSend.ts"
+    "./pagesToSend": "./src/pagesToSend.ts",
+    "./tutorialCampaign": "./src/tutorialCampaign/index.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

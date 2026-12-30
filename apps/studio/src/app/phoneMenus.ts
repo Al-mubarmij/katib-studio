@@ -154,7 +154,7 @@ const LIBRARY: readonly Entry[] = [
   { local: LOCAL_ACTS.signIn },
   { ids: ['file.preferences'] },
   'break',
-  { ids: ['help.tutorial', 'view.commandPalette'] },
+  { ids: ['help.tutorial', 'help.tutorial.campaign', 'view.commandPalette'] },
   'break',
   { ids: ['help.about'] },
   'help',

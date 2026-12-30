@@ -40,6 +40,7 @@ import {
   openingFor,
   PAGES,
   REFUSALS,
+  SAYS_IT_ON_PURPOSE,
   SET_ASIDE,
   TAKES,
   TERMS,
@@ -65,7 +66,7 @@ const OPENINGS = [...new Set(BIRTHS.map(openingFor))]
 
 const byId = new Map(PAGES.map((page) => [page.id, page]))
 const partOf = (page: string, part: string): TutorialPart | undefined => byId.get(page)?.parts.find(({ id }) => id === part)
-const nameOf = ({ page, part }: Place) => `${page} › ${part}`
+const nameOf = ({ page, part }: Pick<Place, 'page' | 'part'>) => `${page} › ${part}`
 const all = PAGES.flatMap((page) => page.parts.map((part) => ({ page, part, name: `${page.id} › ${part.id}` })))
 const wrong = <T>(list: readonly T[], isWrong: (one: T) => boolean, say: (one: T) => string): string[] => list.filter(isWrong).map(say)
 
@@ -149,13 +150,15 @@ describe('the pages', () => {
   it('are whole in both languages', () => {
     const paired = new Set(PAGES.flatMap(({ id, pair }) => (pair ? [id, pair] : [])))
     // One language on purpose: a post holds its own, and these are read by people of one.
-    const alone = PAGES.filter(({ id, language, creator, format }) => language !== 'both' && !paired.has(id) && !creator && format !== 'format.x-thread' && format !== 'format.microcopy').map(({ id }) => id)
+    const alone = PAGES.filter(({ id, language, creator, format }) => language !== 'both' && !paired.has(id) && !creator && format !== 'format.microcopy').map(({ id }) => id)
     expect(alone).toEqual(['first-lines', 'dana'])
     for (const { id, pair } of PAGES) {
       if (!pair) continue
       const [one, other] = [byId.get(id)!, byId.get(pair)!]
       expect([one.language, other.language].sort(), id).toEqual(['ar', 'en'])
-      expect([other.format, other.folder, other.day, other.hour], id).toEqual([one.format, one.folder, one.day, one.hour])
+      expect([other.format, other.folder, other.day], id).toEqual([one.format, one.folder, one.day])
+      // Two posts that are one in two languages each keep an hour of their own (ADR 0259 point 12).
+      if (!one.stage) expect(other.hour, id).toBe(one.hour)
       const roles = (page: TutorialPage) => [...new Set(page.parts.map(({ role }) => role ?? ''))].sort()
       expect(roles(other), id).toEqual(roles(one))
     }
@@ -223,9 +226,12 @@ describe('what stands on the words', () => {
       ...LINKS.map(({ to }) => to),
       ...UNTILS.map(({ on }) => on),
       ...FACTS.flatMap(({ linked }) => linked ?? []),
-      ...EARLIER.map(({ page, part, now }) => ({ page, part, words: now })),
+      ...EARLIER.filter(({ english }) => !english).map(({ page, part, now }) => ({ page, part, words: now })),
     ]
     expect(wrong(places, (one) => !isThere(one) || one.words === '', nameOf)).toEqual([])
+    expect(wrong(EARLIER.filter(({ english }) => english), ({ page, part, now }) => !partOf(page, part)?.english?.includes(now), nameOf)).toEqual([])
+    expect(CUTS.filter(({ page, after }) => !partOf(page, after))).toEqual([])
+    expect(SAYS_IT_ON_PURPOSE.filter(({ page, part }) => !partOf(page, part))).toEqual([])
   })
 
   it('came from a passage that is in its material', () => {
@@ -277,11 +283,6 @@ describe('the facts', () => {
       'email-2-ar: قائمة الانتظار',
       'email-2-en: waiting list',
       'search-ar: قائمة الانتظار',
-      // Its Arabic says the fact and the condition; its few words of English say neither, and are asked for one.
-      'tiktok-shelf: delivery and tax included',
-      'ig-open: in Riyadh',
-      'ig-open: delivery and tax included',
-      'profile: delivery and tax included',
       // Said to somebody who has ordered already.
       'strings-after: قبل ظهر الثلاثاء',
     ])

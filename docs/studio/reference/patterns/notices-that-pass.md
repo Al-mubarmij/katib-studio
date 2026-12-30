@@ -131,6 +131,7 @@ Every message the studio shows, as ADR 0237 C-4 left it: its words, with each va
 | That file could not be opened. Try again. | stays | A material's Open, when its file cannot be had | `materialFileActs.ts`, `openFile` |
 | That file could not be downloaded. Try again. | stays | A material's Download, the same | `materialFileActs.ts`, `downloadFile` |
 | Sorry, this browser could not open its print dialog. | stays | Export as PDF | `exportScript.ts` |
+| Making the tutorial project… | from the first third of a second until it is open | Help > Open the Campaign tutorial project, on a slow computer | `startProject.ts`, `openCampaignTutorial` |
 | Preparing the Word file… | stays until the file is made | Export as Word, while the file is made | `exportScript.ts` |
 | Sorry, the Word file could not be made. | stays | The same, when it fails | `exportScript.ts` |
 | Sorry, this project could not be backed up. | stays | File > Back up now, with no folder to write to | `StudioProvider.tsx`, `backupNow` |

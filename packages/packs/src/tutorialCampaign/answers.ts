@@ -3,19 +3,24 @@
  * what the ad platform refused. A yes covers the words it was given for (`answers.ts` in core), so a page changed
  * since says so by itself.
  */
+import { FIRST_COMMENT } from './posts'
 import { part, type Moment, type TutorialAnswer, type TutorialCut, type TutorialRefusal, type TutorialTake, type TutorialUntil } from './shape'
 
 /** The moments the campaign turned on. */
 export const YEMEN: Moment = { day: -12, hour: '09:20' }
 export const LINA_IMPROVES: Moment = { day: -9, hour: '10:20' }
 export const PRICE_NIGHT: Moment = { day: -8, hour: '20:00' }
+/** The same evening, once it was settled what the waiting list pays. */
+export const LIST_KEEPS: Moment = { day: -8, hour: '21:10' }
 
 export interface Earlier {
   page: string
   part: string
-  /** What it says now, and what stood there before. */
+  /** What it says now, and what stood there before: nothing, for words that were written then. */
   now: string
   was: string
+  /** They are the part's English (`TutorialPart.english`). */
+  english?: true
   /** When it was changed, and by whom where it was not Noura. */
   until: Moment
   by?: string
@@ -30,11 +35,11 @@ export const EARLIER: readonly Earlier[] = [
   before(YEMEN, 'ig-box', 'caption', 'من كولومبيا', 'من اليمن'),
   before(LINA_IMPROVES, 'landing-ar', 'how', 'قهوتك محمّصة هذا الأسبوع دائمًا، وعلى الكيس', 'نحمّصها الأربعاء، وعلى الكيس', 'Lina'),
   before(PRICE_NIGHT, 'landing-ar', 'price', '109 ريالات', '89 ريالًا'),
-  before(PRICE_NIGHT, 'landing-ar', 'price', '\n\nسجّلت في قائمة الانتظار؟ سعرك 89 ريالًا حتى [[17 date ar]].', ''),
-  before(PRICE_NIGHT, 'landing-ar', 'meta', '109 ريالات', '89 ريالًا'),
+  before(LIST_KEEPS, 'landing-ar', 'price', '\n\nسجّلت في قائمة الانتظار؟ سعرك 89 ريالًا حتى [[17 date ar]].', ''),
+  before(PRICE_NIGHT, 'landing-ar', 'meta-description', '109 ريالات', '89 ريالًا'),
   before(PRICE_NIGHT, 'landing-en', 'price', '109 riyals', '89 riyals'),
-  before(PRICE_NIGHT, 'landing-en', 'price', '\n\nOn the waiting list? You pay 89 riyals until [[17 date en]].', ''),
-  before(PRICE_NIGHT, 'landing-en', 'meta', '109 riyals', '89 riyals'),
+  before(LIST_KEEPS, 'landing-en', 'price', '\n\nOn the waiting list? You pay 89 riyals until [[17 date en]].', ''),
+  before(PRICE_NIGHT, 'landing-en', 'meta-description', '109 riyals', '89 riyals'),
   before(PRICE_NIGHT, 'search-ar', 'd2', '109 ريالات', '89 ريالًا'),
   before(PRICE_NIGHT, 'search-en', 'h7', '109 Riyals', '89 Riyals'),
   before(PRICE_NIGHT, 'search-en', 'd2', '109 riyals', '89 riyals'),
@@ -45,12 +50,24 @@ export const EARLIER: readonly Earlier[] = [
   before(PRICE_NIGHT, 'idea-c', 'sum-ar', 'أقل من 4 ريالات', 'أقل من 3 ريالات'),
   before(PRICE_NIGHT, 'idea-c', 'sum-en', 'under 4 riyals', 'under 3 riyals'),
   before(PRICE_NIGHT, 'strings-checkout', 'price_line', '109 ريالات', '89 ريالًا'),
+  { ...before(PRICE_NIGHT, 'strings-checkout', 'price_line', '109 riyals', '89 riyals'), english: true },
+  before(LIST_KEEPS, 'strings-checkout', 'price_list', 'سعر قائمة الانتظار: 89 ريالًا حتى [[17 date ar]]', ''),
+  { ...before(LIST_KEEPS, 'strings-checkout', 'price_list', 'Your waiting list price: 89 riyals until [[17 date en]]', ''), english: true },
   before(PRICE_NIGHT, 'x-thread-ar', 'p5', '109 ريالات', '89 ريالًا'),
   before(PRICE_NIGHT, 'x-thread-en', 'p3', '109 riyals', '89 riyals'),
   before(PRICE_NIGHT, 'ig-open', 'caption', '109 ريالات', '89 ريالًا'),
   before(PRICE_NIGHT, 'tiktok-shelf', 's4-screen', '109 ريالات', '89 ريالًا'),
   before(PRICE_NIGHT, 'dana', 'facts', '109 ريالات', '89 ريالًا'),
   before(PRICE_NIGHT, 'profile', 'ig-after', '109 ريالات', '89 ريالًا'),
+  // Beneath a post that was out already, with the old price on its fifth slide.
+  before({ day: -8, hour: '21:30' }, 'ig-shelf', 'first', FIRST_COMMENT, ''),
+]
+
+/** The places that say the old price and are right: what was said to the waiting list, and why it is another now. */
+export const SAYS_IT_ON_PURPOSE: readonly { page: string; part: string; fact: string }[] = [
+  { page: 'email-3-ar', part: 'body', fact: 'price' },
+  { page: 'email-3-en', part: 'body', fact: 'price' },
+  { page: 'replies', part: 'r-was-89', fact: 'price' },
 ]
 
 /** Nobody has an account in a project of one's own, so each of these is an answer to a page that was sent. */
@@ -97,9 +114,9 @@ rawa.example/x`, name: 'Shorter' },
 ]
 
 export const CUTS: readonly TutorialCut[] = [
-  { page: 'landing-ar', at: { day: -20, hour: '16:10' }, part: part('cut-waiting', 'section', 'سطر سقط', 'قهوتك تنتظر طلبك', { note: 'Cut from the top of the page: the headline says it already. Tareq asked where it went, and he was right to. It is the subject of email 4.' }) },
-  { page: 'landing-ar', at: { day: -14, hour: '10:40' }, part: part('cut-cafe', 'section', 'أرخص من الكافيه', 'اشترِ بثمن خمسة أكواب من الكافيه قهوةَ شهر كامل في بيتك.', { note: 'Cut when Lina chose A. If C wins in the ads, this is where the second round starts.' }) },
-  { page: 'landing-en', at: { day: -19, hour: '15:00' }, part: part('cut-guests', 'section', 'For guests', 'Keep a bag for guests. Not for the dallah: for whoever asks for a black coffee after dinner.', { note: 'The Arabic page has it and this one doesn’t. To an English reader in Riyadh it explains Saudi hospitality back to people who live in it.' }) },
+  { page: 'landing-ar', after: 'subhead', at: { day: -20, hour: '16:10' }, part: part('cut-waiting', 'section', 'سطر سقط', 'قهوتك تنتظر طلبك', { note: 'Cut from the top of the page: the headline says it already. Tareq asked where it went, and he was right to. It is the subject of email 4.' }) },
+  { page: 'landing-ar', after: 'price', at: { day: -14, hour: '10:40' }, part: part('cut-cafe', 'section', 'أرخص من الكافيه', 'اشترِ بثمن خمسة أكواب من الكافيه قهوةَ شهر كامل في بيتك.', { note: 'Cut when Lina chose A. If C wins in the ads, this is where the second round starts.' }) },
+  { page: 'landing-en', after: 'box', at: { day: -19, hour: '15:00' }, part: part('cut-guests', 'section', 'For guests', 'Keep a bag for guests. Not for the dallah: for whoever asks for a black coffee after dinner.', { note: 'The Arabic page has it and this one doesn’t. To an English reader in Riyadh it explains Saudi hospitality back to people who live in it.' }) },
 ]
 
 export const REFUSALS: readonly TutorialRefusal[] = [

@@ -41,6 +41,6 @@ _A journey record (ADR 0237), written from `TEMPLATE.md` by Pass A of the mobile
 
 | Step | Studio's step | Reason | Ruling |
 |---|---|---|---|
-| 1 | the empty state keeps the tutorial beside New project: "Open the tutorial project" | Pages' second button, "Choose a Template"; the HIG's optional tutorial, easy to find later | ADR 0039 for the words |
+| 1 | the empty state keeps the two tutorials beside New project, each by its type: "Open the YouTube video tutorial project", "Open the Campaign tutorial project" | Pages' second button, "Choose a Template"; the HIG's optional tutorial, easy to find later | ADR 0039 for the words |
 | 2 | 2 taps, where the desk's one press makes a project | the phone has one create button, which also holds the two imports (Drive's New holds Upload) | this record |
 | 5 | one line, once, in an empty home-screen library, saying that work made in the browser stays there | the storage split has no precedent's words | for the owner |

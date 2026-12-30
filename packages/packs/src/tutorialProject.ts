@@ -85,3 +85,14 @@ export const TUTORIAL_PROJECT_TYPE: ProjectType = {
   craftProfileId: 'craft.story-structure',
   publishRecipeId: 'publish.long-video',
 }
+
+/**
+ * THE TUTORIALS THERE ARE, and what each is offered as: in Help, in a phone's Library and in the Help window
+ * (ADR 0034 addendum 6). The Campaign's is no type of its own. It is a Campaign that the studio performs, whole,
+ * from words of its own (`tutorialCampaign/`), so its id names only what is asked for.
+ */
+export const CAMPAIGN_TUTORIAL = 'tutorial.campaign'
+export const TUTORIALS = [
+  { id: TUTORIAL_PROJECT_TYPE.id, label: 'Open the YouTube video tutorial project' },
+  { id: CAMPAIGN_TUTORIAL, label: 'Open the Campaign tutorial project' },
+] as const

@@ -46,6 +46,7 @@
     "./projectFacts": "./src/projectFacts.ts",
     "./factPlaces": "./src/factPlaces.ts",
     "./factsPage": "./src/factsPage.ts",
+    "./owed": "./src/owed.ts",
     "./owes": "./src/owes.ts",
     "./sourceTable": "./src/sourceTable.ts",
     "./csvRead": "./src/csvRead.ts",
