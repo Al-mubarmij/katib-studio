@@ -412,7 +412,7 @@ async function madeProject(page: Page, kind: string, language: 'English' | 'Arab
   const field = bar.getByRole('textbox', { name: 'Project name' })
   await field.fill(title)
   await field.press('Enter')
-  await expect(bar.getByRole('heading', { level: 1, name: title })).toBeVisible()
+  await expect(bar.getByRole('heading', { level: 1 })).toHaveText(title)
 }
 
 test.describe("the pictures, beside the design's mocks", () => {
