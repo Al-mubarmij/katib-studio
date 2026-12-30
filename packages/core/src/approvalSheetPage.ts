@@ -63,7 +63,7 @@ const WORDS = {
   },
   ar: {
     waiting: 'بانتظار ردّك', approved: 'موافقة', changes: 'طُلب تعديل', approve: 'موافقة', request: 'طلب تعديل', what: 'ما الذي تريد تعديله؟',
-    name: 'اسمك', send: 'إرسال', cancel: 'إلغاء', needName: 'اكتب اسمك أولاً.', needBody: 'اكتب التعليق أولاً.',
+    name: 'اسمك', send: 'إرسال', cancel: 'إلغاء', needName: 'اكتب اسمك أولًا.', needBody: 'اكتب التعليق أولًا.',
     asks: 'تعديل', published: 'نُشر', changed: 'تغيّر بعد ردّك', waits: 'لم يُرسل بعد', ended: 'انتهى هذا الرابط.', previous: 'السابق', next: 'التالي', copy: 'نسخ', copied: 'نُسخ', selected: 'حُدِّد النص', comma: '، ',
   },
 }

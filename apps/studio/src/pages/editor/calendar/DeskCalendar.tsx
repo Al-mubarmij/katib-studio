@@ -434,7 +434,7 @@ export function CardWords({ post }: { post: Post | NewBio }) {
         {post.place}
       </span>
       {post.idea !== null || said || post.unsaved ? (
-        <span className="w-meta cal-card__line cal-card__last">
+        <span className="w-meta cal-card__line cal-card__last" dir={sideOf([post.title]) ?? 'ltr'}>
           {post.idea !== null ? (
             <Words className="cal-card__idea">
               {post.idea}

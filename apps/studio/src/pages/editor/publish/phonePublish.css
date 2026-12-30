@@ -9,6 +9,10 @@
   padding: var(--w-space-2) var(--w-gutter-phone) 0;
 }
 
+/* What is still missing is said whole: a long name before it would leave no room for the reason. */
+.pb-phone .phone-item__text > .w-cut {
+  --lines: none;
+}
 .pb-phone__facts {
   margin: var(--w-space-4) var(--w-gutter-phone);
 }

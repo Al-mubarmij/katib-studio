@@ -128,8 +128,8 @@ const CATALOGUE = {
     yourName: 'اسمك',
     send: 'إرسال',
     cancel: 'إلغاء',
-    needName: 'اكتب اسمك أولاً.',
-    needBody: 'اكتب التعليق أولاً.',
+    needName: 'اكتب اسمك أولًا.',
+    needBody: 'اكتب التعليق أولًا.',
     notSent: 'لم يصل التعليق. حاول مرة أخرى.',
   },
 } as const

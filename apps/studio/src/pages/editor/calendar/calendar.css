@@ -225,10 +225,6 @@
   display: inline-flex;
   align-items: center;
   flex: none;
-  margin-inline-start: auto;
-}
-.cal-card__fact + .cal-card__fact {
-  margin-inline-start: 0;
 }
 .is-dragging,
 .is-dragging .cal-card {
