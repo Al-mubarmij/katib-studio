@@ -40,7 +40,8 @@ export const COPIED_STYLE = [
   '[data-text] header{display:flex;align-items:center;justify-content:space-between;gap:1rem;min-height:48px;margin-block-end:.4rem}',
 ]
 
-/** A text on its own side and in its own language; one with no letter in it, a price or an hour, on the page's. */
+/** A text on its own side and in its own language, for a box whose lines each run their own way: the texts of a
+ *  post, which hold a line that would be read wrong already (`postText.ts`). One with no letter in it, a price or an hour, on the page's. */
 export const textAttrs = (text: string, code: string): string => `${/\p{L}/u.test(text) ? ' dir="auto"' : ''}${langAttr(text, code)}`
 
 /** The numbers a page's own script writes. */

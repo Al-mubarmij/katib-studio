@@ -27,7 +27,7 @@ export function News({ one: { refused, accepted, figures, otherWords } }: { one:
           {was === undefined ? null : (
             <>
               <del className="fc-was">
-                <bdi>{was}</bdi>
+                <Bidi>{was}</Bidi>
               </del>{' '}
             </>
           )}
@@ -98,7 +98,7 @@ export function SheetBack({ sheet, ads }: { sheet: SheetHere; ads: Ads }) {
                 <li key={one.ad.id} className="fc-fact">
                   <span className="fc-fact__said">
                     <span className="fc-fact__name">
-                      <bdi>{one.ad.name}</bdi>
+                      <Bidi>{one.ad.name}</Bidi>
                     </span>
                     <Bidi className="w-meta">{one.ad.title || 'Untitled'}</Bidi>
                     {one.refused ? <RefusedWords words={one.refused.words} /> : null}

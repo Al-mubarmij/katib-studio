@@ -9,7 +9,7 @@
 import { Suspense, lazy, useRef, useState } from 'react'
 import { addMonths, monthOf, weeksOf, type Day, type WeekStart } from '@katib/core/posts'
 import { POST_PLATFORMS } from '@katib/packs/posts'
-import { cn } from '@katib/ui'
+import { cn, Bidi } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { CreateButton } from '@/pages/phone/CreateButton'
 import { ChevronLeftIcon, ChevronRightIcon } from '@/shared/icons'
@@ -186,7 +186,7 @@ export function PhoneCalendar({ back }: { back: TopBarBack }) {
                     {month.notes[one] && !(one === day && noting !== null) ? (
                       <>
                         {' · '}
-                        <bdi>{month.notes[one]}</bdi>
+                        <Bidi>{month.notes[one]}</Bidi>
                       </>
                     ) : null}
                   </span>

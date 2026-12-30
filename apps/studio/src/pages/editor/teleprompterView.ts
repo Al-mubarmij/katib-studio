@@ -14,7 +14,7 @@
  * width: a small useful range exposed as named steps a writer can repeat, not a slider
  * that invites landing on a measure nobody chose.
  */
-import { arabicLetterCounts, languageOfText, type AutocueBlock, type PassageLanguage } from '@katib/core'
+import { directionOfText, languageOfWords, type AutocueBlock, type PassageLanguage } from '@katib/core'
 import type { StudioPreferences } from '@/features/preferences/preferences'
 
 /**
@@ -249,15 +249,15 @@ export function inType(type: PrompterType, language: PassageLanguage, scale = 1)
 export function blockLanguages(blocks: readonly AutocueBlock[]) {
   const texts = blocks.flatMap(({ header, lines, cues }) => [header, ...lines.map(({ text }) => text), ...cues])
   const read = (text: string | null | undefined) =>
-    text && arabicLetterCounts(text).letters > 0 ? (languageOfText(text, '') ?? 'en') : null
+    text ? languageOfWords(text) : null
   let last: PassageLanguage = texts.map(read).find((language) => language !== null) ?? 'en'
   const next = (text: string | null | undefined) => (last = read(text) ?? last)
   return blocks.map(({ header, lines, cues }) => ({ header: next(header), lines: lines.map(({ text }) => next(text)), cues: cues.map(next) }))
 }
 
-/** The side a line starts from: its own first letter's, and for a line with no letter ("1986.") that of the words it goes with. */
+/** The side a line starts from: its own words', and for a line with no letter ("1986.") that of the words it goes with. */
 export const startOf = (text: string, language: PassageLanguage) =>
-  arabicLetterCounts(text).letters > 0 ? 'auto' : language === 'ar' ? 'rtl' : 'ltr'
+  directionOfText(text) ?? (language === 'ar' ? 'rtl' : 'ltr')
 
 /** From the first letter of the other script to its last, with what stands between them. */
 const OTHER_SCRIPT: Record<PassageLanguage, RegExp> = {

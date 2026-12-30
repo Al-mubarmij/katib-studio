@@ -1,5 +1,5 @@
 import { type ReactNode } from 'react'
-import { languageOfText, primaryLanguage } from '@katib/core/passageLanguage'
+import { dirOfText, languageOfText, primaryLanguage } from '@katib/core/passageLanguage'
 import { cn } from './cn'
 
 /**
@@ -16,6 +16,11 @@ import { cn } from './cn'
  * core's one rule, `languageOfText` (ADR 0164): the text's script, against the
  * language the page inherits. Interface words need nothing: they are in the page's
  * own language.
+ *
+ * WHICH DIRECTION (ADR 0243 point 6). Words that are shown run the way they are mostly
+ * written (`dirOfText`), so an English remark that opens with the Arabic it is about reads as
+ * English: `autoDir`, `<Bidi>`, `<Lines>`. A field being typed into keeps the browser's own
+ * reading, its first letter (`fieldDir`), so a line never turns over under the writer's hands.
  */
 
 interface BidiProps {
@@ -41,20 +46,25 @@ export function passageLang(text: string): string | undefined {
   return languageOfText(text, pageLanguage()) ?? undefined
 }
 
-/** `dir="auto"`, and `lang` when the text's language differs from the page's. */
+/** The text's direction, and `lang` when its language differs from the page's. */
 export interface AutoDir {
-  dir: 'auto'
+  dir: ReturnType<typeof dirOfText>
   lang?: string
 }
 
 /**
- * The two attributes for a plain element, or an `<input>` or `<textarea>`, holding the
- * writer's text: `<p {...autoDir(text)}>`. On a field, pass the field's value, so
- * `lang` follows what is typed (Firefox's spell check reads it there).
+ * The two attributes for a field, an `<input>`, a `<textarea>` or anything else being typed
+ * into: `<input {...fieldDir(value)}>`. The first letter settles its direction, and `lang`
+ * follows what is typed (Firefox's spell check reads it there).
  */
-export function autoDir(text: string): AutoDir {
+export function fieldDir(text: string): AutoDir {
   const lang = passageLang(text)
   return lang ? { dir: 'auto', lang } : { dir: 'auto' }
+}
+
+/** The same for an element that shows the writer's text: `<p {...autoDir(text)}>`. */
+export function autoDir(text: string): AutoDir {
+  return { ...fieldDir(text), dir: dirOfText(text) }
 }
 
 /**
@@ -62,22 +72,17 @@ export function autoDir(text: string): AutoDir {
  * the translation's own BCP 47 code, reduced to its primary subtag as H58 asks (`ar` for
  * `ar-EG`), when it differs from the page's. A translation with no code (written before
  * the language picker) falls back to the script rule, as does one in the page's own
- * language.
+ * language. On a field, take its `lang` beside `fieldDir`.
  */
 export function translationDir(translation: { code?: string }, text: string): AutoDir {
-  const code = translation.code ? primaryLanguage(translation.code) : ''
-  if (code && code !== primaryLanguage(pageLanguage())) return { dir: 'auto', lang: code }
-  return autoDir(text)
+  const code = primaryLanguage(translation.code ?? '')
+  return { ...autoDir(text), ...(code && code !== primaryLanguage(pageLanguage()) && { lang: code }) }
 }
 
 /** The text a run's language is read from: its children, when they are plain text. */
 function plainText(children: ReactNode): string | undefined {
-  if (typeof children === 'string') return children
-  if (typeof children === 'number') return String(children)
-  if (Array.isArray(children) && children.every((c) => typeof c === 'string' || typeof c === 'number')) {
-    return children.join('')
-  }
-  return undefined
+  const parts = [children].flat()
+  return parts.every((part) => typeof part === 'string' || typeof part === 'number') ? parts.join('') : undefined
 }
 
 /**
@@ -88,12 +93,35 @@ function plainText(children: ReactNode): string | undefined {
  * marks).
  */
 export function Bidi({ children, className, text }: BidiProps & { text?: string }) {
-  const content = text ?? plainText(children)
-  const lang = content === undefined ? undefined : passageLang(content)
   return (
-    <bdi className={cn('isolate-auto', className)} lang={lang}>
+    <bdi className={cn('isolate-auto', className)} {...autoDir(text ?? plainText(children) ?? '')}>
       {children}
     </bdi>
+  )
+}
+
+interface LinesProps {
+  text: string
+  as?: 'p' | 'span'
+  className?: string
+  /** Draws a stretch of the words, where they are more than plain text. */
+  part?: (from: number, to: number) => ReactNode
+}
+
+/**
+ * Words of several lines that each run their own way: a caption in two languages, a section of
+ * a script.
+ */
+export function Lines({ text, as: As = 'p', className, part = (from, to) => text.slice(from, to) }: LinesProps) {
+  let end = 0
+  return (
+    <As className={className}>
+      {text.split(/(?<=\n)/).map((line, at) => (
+        <span key={at} {...autoDir(line)} style={{ display: 'block' }}>
+          {part(end, (end += line.length))}
+        </span>
+      ))}
+    </As>
   )
 }
 

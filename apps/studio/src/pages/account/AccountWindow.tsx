@@ -68,7 +68,7 @@
  * `docs/studio/reference/patterns/deleting-an-account-that-owns-shared-items.md` (ADR 0237).
  */
 import { lazy, Suspense, useEffect, useId, useRef, useState, type FormEvent } from 'react'
-import { autoDir } from '@katib/ui'
+import { autoDir, fieldDir } from '@katib/ui'
 import { StudioWindow } from '@/shared/StudioWindow'
 import { useCompactShell } from '@/shared/useCompactShell'
 import { useStudio } from '@/features/session/StudioProvider'
@@ -471,7 +471,7 @@ export function NameField({ a }: { a: AccountSettings }) {
         id={ids.nameFieldId}
         className="ed-input ed-input--well acct-field"
         type="text"
-        {...autoDir(draftName)}
+        {...fieldDir(draftName)}
         autoComplete="name"
         value={draftName}
         aria-describedby={nameMissing || nameFailed ? ids.nameErrorId : undefined}

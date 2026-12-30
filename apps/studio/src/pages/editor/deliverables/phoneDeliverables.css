@@ -138,7 +138,6 @@
   font-size: var(--w-text-body-sm);
   line-height: 20px;
   overflow-wrap: anywhere;
-  unicode-bidi: plaintext;
 }
 /* Each line resolves its own base direction, as the desk's `.dl-cue__line` does (WebVTT's rule).
    The line also carries `dir="auto"` and starts at its own start edge: a list item hands its
@@ -146,7 +145,6 @@
    the left on an iPhone (ADR 0255). */
 .phone-cue__line {
   display: block;
-  unicode-bidi: plaintext;
   text-align: start;
 }
 
@@ -173,7 +171,6 @@
   color: var(--w-ink-secondary);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  unicode-bidi: plaintext;
 }
 .phone-tr__marks {
   margin-inline-start: var(--w-space-2);

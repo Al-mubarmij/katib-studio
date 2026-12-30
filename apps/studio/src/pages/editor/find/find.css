@@ -182,8 +182,6 @@ button.fp-row__go {
   -webkit-line-clamp: 8;
   line-clamp: 8;
   text-align: start;
-  /* Each paragraph from its own side: a caption is often in two languages. */
-  unicode-bidi: plaintext;
   white-space: pre-wrap;
 }
 

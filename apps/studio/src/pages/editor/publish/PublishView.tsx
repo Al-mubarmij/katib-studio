@@ -570,7 +570,7 @@ function DeskPublishView(props: PublishViewProps) {
                           {namesOnDisk((deliveryRecipe.items.find((each) => each.id === item.id) ?? item).files, item).map((name, at) => (
                             <Fragment key={name}>
                               {at ? ' · ' : null}
-                              <bdi>{name}</bdi>
+                              <Bidi>{name}</Bidi>
                             </Fragment>
                           ))}
                         </p>

@@ -12,7 +12,7 @@
  * copied from `docs/studio/reference/patterns/version-history-in-a-document.md` (ADR 0237).
  */
 import { useId, useState, type FormEvent } from 'react'
-import { autoDir } from '@katib/ui'
+import { fieldDir } from '@katib/ui'
 import { FailedLine } from '@/shared/NoticeToast'
 import { StudioWindow } from '@/shared/StudioWindow'
 import { useVersionActs } from './versionHistoryActs'
@@ -66,7 +66,7 @@ export function NameCurrentVersionWindow({ open, onClose }: NameCurrentVersionWi
           value={name}
           maxLength={200}
           aria-describedby={note !== null ? noteId : undefined}
-          {...autoDir(name)}
+          {...fieldDir(name)}
           onChange={(event) => {
             setName(event.target.value)
             setProblem(null)

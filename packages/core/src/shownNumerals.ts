@@ -14,6 +14,7 @@ import { documentIsPredominantlyArabic, updateSection, type StudioDocument } fro
 import { doNotTranslateForSection, deliverablesOf } from './documentDeliverables'
 import type { ExportedFile } from './exportPresets'
 import { foldDigitsToWestern, isNumeralSystem, toNumerals, type NumeralSystem } from './numerals'
+import { directionOfText } from './passageLanguage'
 import { bodyParagraphRanges, firstStrongDirection, paragraphDirectionAt, paragraphDirectionsOf, type ParagraphDirection } from './paragraphDirection'
 import type { OutgoingCalendar } from './publishChrome'
 import { placePins } from './pins'
@@ -129,14 +130,14 @@ const withMarks = (text: string, marks: readonly number[]): string =>
 
 /** Words outside a section's text: its title, or what a card says. `whole` is the script's own way. */
 const showLine = (text: string, numerals: ScriptNumerals, whole: ParagraphDirection): string => {
-  const { text: shown, marks } = showIn(text, numerals, firstStrongDirection(text) ?? whole, [])
+  const { text: shown, marks } = showIn(text, numerals, directionOfText(text) ?? whole, [])
   return withMarks(shown, marks)
 }
 
-/** The way each paragraph is read: as the writer set it, or by its first letter. One with no letter,
+/** The way each paragraph is read: as the writer set it, or by its own words. One with no letter,
  *  a year on its own line, goes on as the one before it, as Return carries a direction on in Pages. */
 function directionsOf(paragraphs: readonly { text: string; set: ParagraphDirection | null }[], whole: ParagraphDirection): ParagraphDirection[] {
-  const own = paragraphs.map(({ text, set }) => set ?? firstStrongDirection(text))
+  const own = paragraphs.map(({ text, set }) => set ?? directionOfText(text))
   let last = own.find((dir) => dir) ?? whole
   return own.map((dir) => (last = dir ?? last))
 }

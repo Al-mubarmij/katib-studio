@@ -12,7 +12,7 @@ import { Fragment, useEffect, useRef, useState, type ClipboardEvent } from 'reac
 import { linesWith } from '@katib/core/broughtList'
 import { examplesIn, namePile, PILE_LIMIT, setAside, startPiles, type Pile } from '@katib/core/count'
 import { todayIn } from '@katib/core/posts'
-import { autoDir, cn } from '@katib/ui'
+import { autoDir, cn, fieldDir } from '@katib/ui'
 import { chooseFile } from '@/shared/chooseFile'
 import { useAutoGrow } from '@/shared/autoGrow'
 import { sayDimmedReason } from '@/shared/dimmedReason'
@@ -91,7 +91,7 @@ export function ListPage({ count, lists, to, show, phone, reason, onStart, onBac
                 // The press that opened it was for typing in it.
                 // eslint-disable-next-line jsx-a11y/no-autofocus
                 autoFocus
-                {...(finding ? autoDir(finding) : { dir: words.dir })}
+                {...(finding ? fieldDir(finding) : { dir: words.dir })}
                 value={finding}
                 onChange={(event) => setFinding(event.currentTarget.value)}
                 onKeyDown={(event) => {
@@ -115,7 +115,7 @@ export function ListPage({ count, lists, to, show, phone, reason, onStart, onBac
                   aria-label={words.pile}
                   placeholder={words.pile}
                   value={list.name}
-                  {...autoDir(list.name || words.pile)}
+                  {...fieldDir(list.name || words.pile)}
                   {...edits.type((event) => {
                     const name = event.currentTarget.value
                     void changeDocument(doc.id, (was) => namePile(was, list.id, name), `count:name:${list.id}`)

@@ -17,6 +17,7 @@
  * No string is read as markup (ADR 0254). Precedent: `docs/studio/reference/patterns/an-answer-on-each-post.md`.
  */
 import { HANDOFF_PAGE_LIMITS, type NewAnswerRequest, type ShownAnswer } from './handoffPage'
+import { dirOfText } from './passageLanguage'
 import type { copyOnSheet, followSheet, momentOnSheet, SheetServer } from './sheetFollow'
 import type { SheetPictures } from './sheetPictures'
 
@@ -168,6 +169,7 @@ export function runApprovalSheet(moment: typeof momentOnSheet, follow: typeof fo
       const words = verdict === 'change' ? (kept.asked[on] ?? '') : ''
       at(thing, '.asked').hidden = words === ''
       at(thing, '.asked').textContent = words
+      at(thing, '.asked').dir = dirOfText(words)
       const yes = at<HTMLButtonElement>(thing, '.yes')
       yes.hidden = out || verdict === 'approved'
       yes.disabled = !host.pictures.here(at(thing, '.look'))
@@ -370,7 +372,6 @@ export function runApprovalSheet(moment: typeof momentOnSheet, follow: typeof fo
         give(thing, verdict, text)
       })
       const asked = make('p', 'asked')
-      asked.dir = 'auto'
       foot.append(acts, form)
       thing.append(asked, foot)
       // What was being written when the page was left.

@@ -21,6 +21,7 @@
  */
 
 import { captureCommentAnchor } from '@katib/core/handoffPage'
+import { dirOfText } from '@katib/core/passageLanguage'
 import { layAnswers } from './answers'
 import { layApproval, layReplies, laySheet } from './sheet'
 import { buildNewCommentRequest, checkComposeLimits, commentRows, readTokenFromPathname, resolveCommentTarget, type CommentRow } from './commentsLogic'
@@ -63,18 +64,11 @@ function idFor(pre: HTMLPreElement): string {
 
 /** The flat character offset of `(node, offset)` within `pre`'s own `textContent`. */
 function offsetWithin(pre: HTMLPreElement, node: Node, offset: number): number {
-  const walker = document.createTreeWalker(pre, NodeFilter.SHOW_TEXT)
-  let total = 0
-  let current = walker.nextNode()
-  while (current) {
-    if (current === node) return total + offset
-    total += (current.textContent ?? '').length
-    current = walker.nextNode()
-  }
-  // The boundary sits on an element, not a text node (e.g. the very end) — treat
-  // it as the end of everything walked so far, which is what `Range` uses for a
-  // boundary that falls between nodes rather than inside one.
-  return total
+  // A line of its own direction stands in an element, so a boundary may lie between two of them.
+  const before = document.createRange()
+  before.selectNodeContents(pre)
+  before.setEnd(node, offset)
+  return before.toString().length
 }
 
 interface PendingSelection {
@@ -271,6 +265,7 @@ function commentArticle(row: CommentRow): HTMLElement {
   article.dataset.sectionId = row.sectionId
   const quote = document.createElement('blockquote')
   quote.className = 'katib-comment-quote'
+  quote.dir = dirOfText(row.quote)
   quote.textContent = row.quote
   const body = document.createElement('p')
   body.className = 'katib-comment-body'

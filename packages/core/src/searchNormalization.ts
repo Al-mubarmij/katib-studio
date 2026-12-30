@@ -12,6 +12,7 @@
  * provides it; an older runtime fails explicitly instead of silently using unsafe
  * code-point offsets. No normalization dependency is required.
  */
+import { remembered } from './remembered'
 
 export interface SearchNormalizationOptions {
   /** Preserve Latin upper/lower case when true. Arabic folding is unaffected. */
@@ -36,14 +37,6 @@ export interface MappedSearchText {
   boundaries: ReadonlySet<number>
 }
 
-const ALEF_VARIANTS: Readonly<Record<string, string>> = {
-  '\u0622': '\u0627', // ALEF WITH MADDA ABOVE
-  '\u0623': '\u0627', // ALEF WITH HAMZA ABOVE
-  '\u0625': '\u0627', // ALEF WITH HAMZA BELOW
-  '\u0671': '\u0627', // ALEF WASLA
-}
-
-const ARABIC_MARK = /\p{M}/u
 /**
  * Exported for the same reason `BIDI_CONTROL` below is: `arabicText.ts` needs the exact
  * same "is this character Arabic script" test this module folds by, and two copies of a
@@ -76,11 +69,6 @@ export const BIDI_CONTROL = /\p{Bidi_Control}/u
  */
 const TATWEEL = '\u0640'
 
-/** Any Unicode letter — the denominator for a script share, so punctuation, digits,
- *  marks and whitespace (which carry no script information for this purpose) neither
- *  inflate nor dilute the count. */
-const ANY_LETTER = /\p{L}/u
-
 /** The two counts `arabicScriptShare` is a ratio of — exposed so a caller that owns
  *  several pieces of text (a manuscript's sections) can sum the COUNTS across pieces and
  *  divide once, rather than joining the pieces into one string first (ADR 0131). Summing
@@ -92,67 +80,36 @@ export interface ArabicLetterCounts {
   arabicLetters: number
 }
 
-/**
- * Bounded, content-keyed cache for `arabicLetterCounts` (ADR 0131), the same shape and
- * for the same reason as `graphemeBoundaries`' cache in `textRange.ts`: a document-wide
- * Arabic-share check re-scans every section's full text on every keystroke elsewhere in
- * the document, even though only one section's text changed. Keyed by the exact string
- * VALUE (`===` is already value equality for strings in JavaScript), so it hits
- * regardless of which layer rebuilt an unchanged section's text. The result is a plain
- * `{letters, arabicLetters}` value object, never mutated once cached, so sharing one
- * instance across callers is safe. Bounded for the same reason: an actively-edited
- * section's text changes every keystroke and must not grow this without limit.
- *
- * The bound counts BYTES, not entries (ADR 0153): the value is two small numbers, so
- * the KEY string dominates every entry — same reasoning and same eviction shape as
- * `countWords`' cache in `runtime.ts`.
- */
-const ARABIC_LETTER_COUNTS_BUDGET_BYTES = 512 * 1024
-const arabicLetterCountsCache = new Map<string, ArabicLetterCounts>()
-let arabicLetterCountsCacheBytes = 0
+/** What says nothing of a text's own language: what it quotes or already sets apart (UAX #9 P2 passes over an
+ *  isolate too), and an address, a file's name or a handle, in Latin letters whatever stands around it. */
+const NOT_ITS_OWN = /«[^»\n]*»|“[^”\n]*”|"[^"\n]*"|[\u2066-\u2068][^\u2069]*\u2069|(?:^|\s)\S*(?::\/\/|@|\.\w)\S*/g
+const WORDS = /\p{L}\S*/gu
 
-/** Key string (UTF-16, deliberately generous) + Map-entry/value-object overhead. */
-const arabicLetterCountsEntryBytes = (key: string) => key.length * 2 + 32
+/** A text's own words, each by the script of its first letter: `true` for Arabic. With no word of its own, all there are. */
+export const wordSides = (text: string): boolean[] =>
+  (text.replace(NOT_ITS_OWN, ' ').match(WORDS) ?? text.match(WORDS) ?? []).map((word) => ARABIC_SCRIPT.test(word[0]!))
 
-function computeArabicLetterCounts(text: string): ArabicLetterCounts {
-  let letters = 0
-  let arabicLetters = 0
-  for (const character of text) {
-    if (!ANY_LETTER.test(character)) continue
-    letters += 1
-    if (ARABIC_SCRIPT.test(character)) arabicLetters += 1
-  }
-  return { letters, arabicLetters }
+/** Whether most of a text's words are Arabic; where as many are not, the first word settles it. */
+function mostlyArabic(text: string): boolean {
+  const sides = wordSides(text)
+  return sides.filter(Boolean).length * 2 + (sides[0] ? 1 : 0) > sides.length
 }
 
-/** `{letters, arabicLetters}` over `text` — see `arabicScriptShare` for what each counts. */
-export function arabicLetterCounts(text: string): ArabicLetterCounts {
-  const cached = arabicLetterCountsCache.get(text)
-  if (cached) {
-    arabicLetterCountsCache.delete(text)
-    arabicLetterCountsCache.set(text, cached)
-    return cached
-  }
-  const counts = computeArabicLetterCounts(text)
-  const bytes = arabicLetterCountsEntryBytes(text)
-  while (
-    arabicLetterCountsCache.size > 0 &&
-    arabicLetterCountsCacheBytes + bytes > ARABIC_LETTER_COUNTS_BUDGET_BYTES
-  ) {
-    const oldestKey = arabicLetterCountsCache.keys().next().value
-    if (oldestKey === undefined) break
-    arabicLetterCountsCache.delete(oldestKey)
-    arabicLetterCountsCacheBytes -= arabicLetterCountsEntryBytes(oldestKey)
-  }
-  arabicLetterCountsCache.set(text, counts)
-  arabicLetterCountsCacheBytes += bytes
-  return counts
+function computeArabicLetterCounts(text: string) {
+  const written = text.match(/\p{L}/gu) ?? []
+  const letters = written.length
+  const arabicLetters = written.filter((letter) => ARABIC_SCRIPT.test(letter)).length
+  return { letters, arabicLetters, mostlyArabic: arabicLetters > 0 && mostlyArabic(text) }
 }
+
+/** `{letters, arabicLetters}` over `text` — see `arabicScriptShare` for what each counts — and whether
+ *  it is mostly written in Arabic (`passageLanguage.ts` has the rule). */
+export const arabicLetterCounts: (text: string) => ArabicLetterCounts & { mostlyArabic: boolean } = remembered(512 * 1024, computeArabicLetterCounts, (text) => text.length * 2 + 32)
 
 /**
  * The share of LETTERS in `text` that are Arabic script (ADR 0042 §2) — a mechanical
  * codepoint fact, the same class of fact as the bidi rendering the app already does and
- * counted with the same `Script_Extensions=Arabic` test `normalizeGrapheme` above uses
+ * counted with the same `Script_Extensions=Arabic` test the folding below uses
  * (which also covers Persian, Urdu and every other language written in the Arabic
  * script, not Arabic-the-language specifically).
  *
@@ -181,50 +138,23 @@ function graphemeSegmenter(): Intl.Segmenter {
   return sharedSegmenter
 }
 
-function decimalDigit(character: string): string | null {
-  const point = character.codePointAt(0)
-  if (point === undefined) return null
-  if (point >= 0x30 && point <= 0x39) return character
-  if (point >= 0x0660 && point <= 0x0669) return String(point - 0x0660)
-  if (point >= 0x06f0 && point <= 0x06f9) return String(point - 0x06f0)
-  return null
-}
+/** Alef with madda or hamza, and alef wasla: read as the plain letter. */
+const ALEFS = '\u0622\u0623\u0625\u0671'
+const PLAIN_ALEF = '\u0627'
 
-function normalizeGrapheme(grapheme: string): string {
-  let normalized = ''
-  // NFC keeps canonically equivalent input aligned without applying compatibility
-  // folds. Mapping remains safe because the whole output maps to this raw grapheme.
-  for (const character of grapheme.normalize('NFC')) {
-    if (BIDI_CONTROL.test(character)) continue
-    if (ARABIC_MARK.test(character) && ARABIC_SCRIPT.test(character)) continue
-    if (character === TATWEEL) continue
+/** What is folded: controls, the tatweel, the alefs, the two Arabic families of digits, Arabic marks. */
+const FOLDED = new RegExp(`[\\p{Bidi_Control}${TATWEEL}${ALEFS}\\u0660-\\u0669\\u06f0-\\u06f9]|(?=\\p{Script_Extensions=Arabic})\\p{M}`, 'gu')
 
-    const digit = decimalDigit(character)
-    if (digit !== null) {
-      normalized += digit
-      continue
-    }
-
-    const alef = ALEF_VARIANTS[character]
-    if (alef !== undefined) {
-      normalized += alef
-      continue
-    }
-
-    normalized += character
-  }
-  return normalized
-}
-
-const FOLDED = /[\p{Bidi_Control}\u0640\u0622\u0623\u0625\u0671\u0660-\u0669\u06f0-\u06f9]|(?=\p{Script_Extensions=Arabic})\p{M}/gu
+// NFC keeps canonically equivalent input aligned without applying compatibility folds. The value of an
+// Arabic digit is the last four bits of its codepoint, in both families.
+const fold = (text: string): string =>
+  text
+    .normalize('NFC')
+    .replace(FOLDED, (character) => (ALEFS.includes(character) ? PLAIN_ALEF : /\p{Nd}/u.test(character) ? String(character.charCodeAt(0) & 15) : ''))
 
 /** The normalized text by itself, with no way back to the original: what says at a tenth of the cost that
  *  a page does not hold a word, before the pages that do are mapped (a thousand notes, ADR 0262). */
-export const foldedText = (raw: string): string =>
-  raw
-    .normalize('NFC')
-    .replace(FOLDED, (character) => decimalDigit(character) ?? ALEF_VARIANTS[character] ?? '')
-    .toLowerCase()
+export const foldedText = (raw: string): string => fold(raw).toLowerCase()
 
 /** Normalize text and retain a UTF-16 mapping back to every source grapheme. */
 export function normalizeSearchText(
@@ -242,7 +172,7 @@ export function normalizeSearchText(
   for (const part of graphemeSegmenter().segment(raw)) {
     const rawStart = part.index
     const rawEnd = rawStart + part.segment.length
-    const characters = [...normalizeGrapheme(part.segment)]
+    const characters = [...fold(part.segment)]
     for (let index = 0; index < characters.length; index += 1) {
       const character = characters[index]
       if (character === undefined) continue

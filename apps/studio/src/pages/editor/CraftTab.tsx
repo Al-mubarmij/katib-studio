@@ -1,6 +1,7 @@
 import {
   Suspense,
   lazy,
+  useCallback,
   useEffect,
   useId,
   useMemo,
@@ -37,6 +38,7 @@ import {
   type Section,
   type WordingRule,
   chromeCount,
+  isolateAuto,
 } from '@katib/core'
 // Its own path, not the barrel: the barrel sits in the entry chunk, and this module
 // joins its catalogues at module scope, so re-exported there its credits ride in the
@@ -61,7 +63,7 @@ import {
   type LadderChoice,
 } from '@katib/core/copyScaffolds'
 import { craftProfileFor, projectTypeFor } from '@katib/packs'
-import { Bidi, cn, autoDir } from '@katib/ui'
+import { Bidi, cn, autoDir, fieldDir } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { useStudioStorage, type KeyValueStore } from '@/shared/persistence/studioStorage'
 import { SAVE_LINE_WHY } from '@/shared/commandFacts'
@@ -584,7 +586,7 @@ function SceneCardView({ section }: { section: Section | null }) {
             <textarea
               className="ed-input ed-craft-input"
               rows={2}
-              {...autoDir(sceneCard(section).intention)}
+              {...fieldDir(sceneCard(section).intention)}
               value={sceneCard(section).intention}
               placeholder="She wants the letter back."
               {...edits.type((e) => setSceneCard(section.id, { intention: e.target.value }))}
@@ -595,7 +597,7 @@ function SceneCardView({ section }: { section: Section | null }) {
             <textarea
               className="ed-input ed-craft-input"
               rows={2}
-              {...autoDir(sceneCard(section).obstacle)}
+              {...fieldDir(sceneCard(section).obstacle)}
               value={sceneCard(section).obstacle}
               placeholder="Her brother burned it."
               {...edits.type((e) => setSceneCard(section.id, { obstacle: e.target.value }))}
@@ -708,10 +710,7 @@ export function ConstraintRack() {
     spec.scope === 'job'
       ? (jobConstraints.find((c) => c.id === spec.id) ?? null)
       : activeConstraint(activeDocument, spec.id)
-  const set = (spec: ConstraintSpec, value: ConstraintValue | null) => {
-    if (spec.scope === 'job') setJobConstraint(spec.id, value)
-    else setConstraint(spec.id, value)
-  }
+  const set = (spec: ConstraintSpec, value: ConstraintValue | null) => (spec.scope === 'job' ? setJobConstraint : setConstraint)(spec.id, value)
   const isOn = (spec: ConstraintSpec) => on(spec) !== null || opened.includes(spec.id)
   // The words to check are no constraint: nothing is crossed, and Findings has them under their own name.
   const count = CONSTRAINT_KINDS.filter((kind) => kind.id !== 'review-list' && on(kind) !== null).length
@@ -735,7 +734,7 @@ export function ConstraintRack() {
    * and closing it again leaves every date where it was.
    */
   const writeRules = (spec: ConstraintSpec, next: readonly WordingRule[]) => {
-    const hasWord = (rule: WordingRule) => rule.avoid.some((word) => word.trim() !== '')
+    const hasWord = (rule: WordingRule) => rule.avoid.some((word) => word.trim())
     const keep = next.filter(hasWord)
     start(spec.id, next.filter((rule) => !hasWord(rule)))
     set(spec, keep.length > 0 ? { rules: keep } : null)
@@ -785,7 +784,7 @@ export function ConstraintRack() {
                     <textarea
                       className="ed-control ed-craft-constraint-words"
                       rows={3}
-                      {...autoDir((active?.words ?? []).join('\n'))}
+                      {...fieldDir((active?.words ?? []).join('\n'))}
                       value={(active?.words ?? []).join('\n')}
                       {...edits.type((e) => set(spec, { words: e.target.value.split('\n') }))}
                     />
@@ -880,19 +879,19 @@ function WordingRules({
     <div className="ed-craft-constraint-set">
       {rules.map((rule, i) => {
         const changedId = `${baseId}-${i}-changed`
-        const first = rule.avoid.find((word) => word.trim() !== '')
+        const first = rule.avoid.find((word) => word.trim())
         return (
           <fieldset
             key={i}
             className="ed-craft-rule"
-            {...(rule.changed ? { 'aria-describedby': changedId } : {})}
+            aria-describedby={rule.changed ? changedId : undefined}
           >
             <legend className="w-label">{first ? `${words.name} "${first}"` : 'A new rule'}</legend>
             <RackField label={words.list}>
               <textarea
                 className="ed-control ed-craft-constraint-words"
                 rows={2}
-                {...autoDir(rule.avoid.join('\n'))}
+                {...fieldDir(rule.avoid.join('\n'))}
                 value={rule.avoid.join('\n')}
                 {...edits.type((e) => edit(i, { avoid: e.target.value.split('\n') }))}
               />
@@ -901,7 +900,7 @@ function WordingRules({
               <RackField key={field} label={label}>
                 <input
                   className="ed-control ed-craft-constraint-words"
-                  {...autoDir(rule[field] ?? '')}
+                  {...fieldDir(rule[field] ?? '')}
                   value={rule[field] ?? ''}
                   {...edits.type((e) => edit(i, { [field]: e.target.value }))}
                 />
@@ -964,7 +963,7 @@ function SparkCard() {
       <textarea
         className="ed-control ed-craft-spark"
         rows={3}
-        {...autoDir(spark?.text ?? '')}
+        {...fieldDir(spark?.text ?? '')}
         aria-label={spec.name}
         placeholder={spec.summary}
         value={spark?.text ?? ''}
@@ -1021,7 +1020,7 @@ function WorriesCard({
   const worries = worriesOf(activeDocument)
 
   const park = () => {
-    if (draft.trim() === '') return
+    if (!draft.trim()) return
     parkWorry(draft)
     setDraft('')
   }
@@ -1034,7 +1033,7 @@ function WorriesCard({
           ref={field}
           type="text"
           className="ed-control ed-craft-park-field"
-          {...autoDir(draft)}
+          {...fieldDir(draft)}
           aria-label={spec.name}
           placeholder="What is nagging you?"
           value={draft}
@@ -1060,12 +1059,7 @@ function WorriesCard({
                   checked={worry.settled === true}
                   {...edits.tick((e) => setWorrySettled(worry.id, e.target.checked))}
                 />
-                <span
-                  className={cn('w-value ed-craft-worry-text', worry.settled && 'is-settled')}
-                  {...autoDir(worry.text)}
-                >
-                  {worry.text}
-                </span>
+                <Bidi className={cn('w-value ed-craft-worry-text', worry.settled && 'is-settled')}>{worry.text}</Bidi>
               </label>
               <button
                 type="button"
@@ -1120,7 +1114,7 @@ function MemoryPanel({
    */
   const slot = section?.title.trim() ?? ''
   const onSlot = useMemo(() => {
-    if (slot.length === 0) return []
+    if (!slot) return []
     return slotMemory({
       lines: savedLines,
       options: sectionOptions(takes, activeDocument?.sections ?? []),
@@ -1129,9 +1123,23 @@ function MemoryPanel({
     })
   }, [slot, savedLines, takes, activeDocument, section])
   const fromSlot = resurfacedFrom(onSlot, seed)
-  const surfaced = fromSlot
-    ? null
-    : resurfacedLine(savedLines, { seed, excludeDocId: activeDocument?.id ?? null })
+  const surfaced = resurfacedLine(savedLines, { seed, excludeDocId: activeDocument?.id ?? null })
+  /** A line that comes back, and where it was written. */
+  const keptCard = (title: string, text: string, from: string, part?: string) => (
+    <CraftCardBox title={title}>
+      <blockquote className="w-prose ed-craft-quote" {...autoDir(text)}>
+        {text}
+      </blockquote>
+      <p className="w-meta ed-craft-from">
+        <Bidi>{from || 'Untitled'}</Bidi>
+        {part && ' · '}
+        <Bidi>{part}</Bidi>
+      </p>
+      <button type="button" className="ed-control ed-craft-btn" onClick={() => setSeed((s) => s + 1)}>
+        Show another
+      </button>
+    </CraftCardBox>
+  )
 
   return (
     <>
@@ -1155,34 +1163,9 @@ function MemoryPanel({
         </button>
       </Tooltip>
 
-      {fromSlot && (
-        <CraftCardBox title={`From what you have written for ${slot}`}>
-          <blockquote className="w-prose ed-craft-quote" {...autoDir(fromSlot.text)}>
-            {fromSlot.text}
-          </blockquote>
-          <p className="w-meta ed-craft-from">
-            <Bidi>{fromSlot.from || 'Untitled'}</Bidi>
-          </p>
-          <button type="button" className="ed-control ed-craft-btn" onClick={() => setSeed((s) => s + 1)}>
-            Show another
-          </button>
-        </CraftCardBox>
-      )}
-
-      {surfaced && (
-        <CraftCardBox title="From something you wrote before">
-          <blockquote className="w-prose ed-craft-quote" {...autoDir(surfaced.text)}>
-            {surfaced.text}
-          </blockquote>
-          <p className="w-meta ed-craft-from">
-            <Bidi>{surfaced.docTitle || 'Untitled'}</Bidi>
-            {surfaced.sectionTitle ? ` · ${surfaced.sectionTitle}` : ''}
-          </p>
-          <button type="button" className="ed-control ed-craft-btn" onClick={() => setSeed((s) => s + 1)}>
-            Show another
-          </button>
-        </CraftCardBox>
-      )}
+      {fromSlot
+        ? keptCard(`From what you have written for ${isolateAuto(slot)}`, fromSlot.text, fromSlot.from)
+        : surfaced && keptCard('From something you wrote before', surfaced.text, surfaced.docTitle, surfaced.sectionTitle)}
 
       <p className="w-sub ed-craft-sub">Saved lines</p>
       {savedLines.length === 0 ? (
@@ -1194,9 +1177,7 @@ function MemoryPanel({
         <ul className="ed-craft-lines">
           {savedLines.map((line) => (
             <li key={line.id} className="ed-craft-line">
-              <span className="w-prose ed-craft-line-text" {...autoDir(line.text)}>
-                {takePreview(line.text)}
-              </span>
+              <Bidi className="w-prose ed-craft-line-text">{takePreview(line.text)}</Bidi>
               <span className="w-meta ed-craft-line-from">
                 <Bidi>{line.docTitle || 'Untitled'}</Bidi>
                 {` · ${when(line.savedAt, DAY)}`}
@@ -1254,21 +1235,18 @@ export function CraftTab({
   )
   const rows = useMemo(() => methodRows(profile?.methodIds ?? [], choice), [profile, choice])
   const token = revealWorries?.token ?? null
+  const update = useCallback(
+    (patch: Partial<CraftView>) =>
+      setView((cur) => {
+        const next = { ...cur, ...patch }
+        writeCraftView(next, viewState)
+        return next
+      }),
+    [viewState],
+  )
   useEffect(() => {
-    if (token === null) return
-    setView((cur) => {
-      const next = { ...cur, sub: 'memory' as const }
-      writeCraftView(next, viewState)
-      return next
-    })
-  }, [token, viewState])
-  const update = (patch: Partial<CraftView>) => {
-    setView((cur) => {
-      const next = { ...cur, ...patch }
-      writeCraftView(next, viewState)
-      return next
-    })
-  }
+    if (token !== null) update({ sub: 'memory' })
+  }, [token, update])
 
   return (
     <div className="ed-craft">

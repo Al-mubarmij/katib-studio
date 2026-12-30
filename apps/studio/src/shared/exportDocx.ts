@@ -20,7 +20,7 @@ import {
   MARK_HIGHLIGHT_HEX,
   MARK_HIGHLIGHT_INK_HEX,
   MARK_TEXT_COLOR_HEX,
-  firstStrongDirection,
+  directionOfText,
   manuscriptBlocks,
   type ManuscriptBlock,
   type ManuscriptBlockKind,
@@ -251,7 +251,7 @@ export async function blocksDocxBytes(title: string, blocks: readonly Manuscript
  *  table's. A right-to-left paragraph with no alignment of its own starts at the right. */
 const lines = (text: string, dir: 'ltr' | 'rtl', bold = false, look: IParagraphOptions = { style: 'Normal', spacing: { after: 0 } }): Paragraph[] =>
   text.split(/\n+/).map((line) => {
-    const rtl = (firstStrongDirection(line) ?? dir) === 'rtl'
+    const rtl = (directionOfText(line) ?? dir) === 'rtl'
     return new Paragraph({ ...look, bidirectional: rtl, children: [new TextRun({ text: line, bold, rightToLeft: rtl })] })
   })
 

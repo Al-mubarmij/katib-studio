@@ -198,14 +198,6 @@
   margin: 0;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  /* A description is many lines and they are not all in one language: an Arabic
-     opening above a block of `00:00 Hook` chapter lines is the ordinary case here.
-     `plaintext` resolves the direction of EACH line from its own first strong
-     character (a hard newline starts a new bidi paragraph under `pre-wrap`), so a
-     timestamp line keeps its timestamp at the start instead of being flipped to the
-     end by the Arabic paragraph above it. One isolate around the whole block cannot
-     do this — it would resolve the entire preview as one direction. */
-  unicode-bidi: plaintext;
 }
 /* Where "Show more" is estimated to fall — a marker in the writer's own text, not a
    verdict on it. */

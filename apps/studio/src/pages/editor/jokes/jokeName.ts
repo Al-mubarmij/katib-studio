@@ -1,5 +1,5 @@
 /** What a joke is called in a list, a set and on stage: its name, or the words it opens with. */
-import { firstStrongDirection, type Section } from '@katib/core'
+import { directionOfText, type Section } from '@katib/core'
 
 type Joke = Pick<Section, 'title' | 'body'>
 
@@ -18,4 +18,4 @@ export function jokeName(joke: Joke): string {
 export const isWritten = ({ title, body }: Joke): boolean => title.trim() !== '' || body.trim() !== ''
 
 /** What stands under a joke's name stands at the name's side, whatever language it is in. */
-export const isRight = (name: string) => firstStrongDirection(name) === 'rtl'
+export const isRight = (name: string) => directionOfText(name) === 'rtl'

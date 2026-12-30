@@ -15,6 +15,7 @@
  * Pure, and fetched with Find in project.
  */
 import { stripArabicDiacritics } from './arabicText'
+import { westernDigits } from './numerals'
 
 /** A noun by the three forms a number asks for, and whether it is feminine. */
 interface Counted {
@@ -185,10 +186,7 @@ export function inTheDigitsOf(like: string, text: string): string {
 
 /** The whole number `text` begins with, and what comes after it; null where it begins with none. */
 export function numberIn(text: string): { number: number; rest: string } | null {
-  const plain = text
-    .trim()
-    .replace(/[\u0660-\u0669]/g, (digit) => String(digit.charCodeAt(0) - 0x660))
-    .replace(/[\u06f0-\u06f9]/g, (digit) => String(digit.charCodeAt(0) - 0x6f0))
+  const plain = westernDigits(text.trim())
   const found = /^(\d{1,3}(?:[,٬]\d{3})+|\d{1,9})(?![\d.,٫٬])\s*(.*)$/su.exec(plain)
   return found ? { number: Number(found[1]!.replace(/[,٬]/g, '')), rest: found[2]! } : null
 }

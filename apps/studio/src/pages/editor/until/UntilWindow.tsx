@@ -8,7 +8,7 @@
 import { useId, useRef, useState, type FormEvent } from 'react'
 import { untilsOf } from '@katib/core/lastDay'
 import { changePage, passageUntil } from '@katib/core/projectPlaces'
-import { autoDir } from '@katib/ui'
+import { fieldDir } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { StudioWindow } from '@/shared/StudioWindow'
 import { useCompactShell } from '@/shared/useCompactShell'
@@ -53,7 +53,7 @@ export function UntilWindow({ id, onClose }: { id?: string; onClose: () => void 
       <label className="w-label" htmlFor={`${fieldId}-${label}`}>
         {label}
       </label>
-      <textarea id={`${fieldId}-${label}`} className="ed-input ed-input--well ut-text" rows={2} value={value} {...autoDir(value)} onChange={(event) => set(event.target.value)} />
+      <textarea id={`${fieldId}-${label}`} className="ed-input ed-input--well ut-text" rows={2} value={value} {...fieldDir(value)} onChange={(event) => set(event.target.value)} />
     </>
   )
   return (

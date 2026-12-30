@@ -8,7 +8,7 @@
 import { lazy, useId, useState } from 'react'
 import type { Refusal } from '@katib/core/adSheet'
 import { languageNameIn } from '@katib/core/folderWords'
-import { autoDir, Bidi } from '@katib/ui'
+import { Bidi, fieldDir } from '@katib/ui'
 import { Facts as Joined } from '@/shared/phone/rows'
 import { useSomePages, useWrites } from '@/shared/projectLimit'
 import { DAY_AND_YEAR, when } from '@/shared/when'
@@ -77,7 +77,7 @@ function HeldRow({ label, value, onKeep, multiline }: { label: string; value: st
   const id = useId()
   const edits = useWrites()
   const text = useHeldText(value, onKeep)
-  const field = { id, ...autoDir(text.value), value: text.value, onBlur: text.settle }
+  const field = { id, ...fieldDir(text.value), value: text.value, onBlur: text.settle }
   return multiline ? (
     <div className="ed-insp-row fc-note">
       <label className="w-label" htmlFor={id}>
@@ -100,7 +100,7 @@ function AdRows({ row, ads, address = true }: { row: AdRow; ads: Ads; address?: 
       {name ? (
         <Row label="Name">
           <span className="w-value ed-insp-val">
-            <bdi>{name}</bdi>
+            <Bidi>{name}</Bidi>
           </span>
         </Row>
       ) : null}
@@ -138,7 +138,7 @@ function NewFigure({ onAdd }: { onAdd: (label: string, said: string) => void }) 
   }
   return (
     <div className="ed-insp-row">
-      <input type="text" className="w-label ed-insp-number fc-text" aria-label="New figure" placeholder="New figure" list="ad-figures" autoComplete="off" {...autoDir(label)} value={label} {...edits.type((event) => setLabel(event.target.value))} />
+      <input type="text" className="w-label ed-insp-number fc-text" aria-label="New figure" placeholder="New figure" list="ad-figures" autoComplete="off" {...fieldDir(label)} value={label} {...edits.type((event) => setLabel(event.target.value))} />
       <datalist id="ad-figures">
         <option value="Cost" />
         <option value="Sold" />
@@ -148,7 +148,7 @@ function NewFigure({ onAdd }: { onAdd: (label: string, said: string) => void }) 
         className="w-value ed-insp-number fc-text"
         aria-label={label.trim() || 'Its figure'}
         autoComplete="off"
-        {...autoDir(said)}
+        {...fieldDir(said)}
         value={said}
         {...edits.type((event) => setSaid(event.target.value))}
         onBlur={add}

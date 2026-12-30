@@ -12,7 +12,7 @@
  */
 import { useRef, useState } from 'react'
 import { updateSection } from '@katib/core'
-import { autoDir } from '@katib/ui'
+import { fieldDir } from '@katib/ui'
 import { errorNotice, infoNotice, partNotLoaded } from '@/features/session/notice'
 import { useStudio } from '@/features/session/StudioProvider'
 import { useAutoGrow } from '@/shared/autoGrow'
@@ -59,7 +59,7 @@ export function SentenceFoot({ count: { doc, words, changeDocument } }: { count:
         rows={1}
         aria-label={words.sentence}
         placeholder={words.sentence}
-        {...(sentence ? autoDir(sentence) : { dir: words.dir })}
+        {...(sentence ? fieldDir(sentence) : { dir: words.dir })}
         value={sentence}
         {...edits.type((event) => {
           const body = event.currentTarget.value.replace(/\s*\n\s*/g, ' ')

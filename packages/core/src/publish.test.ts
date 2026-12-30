@@ -1893,7 +1893,7 @@ describe('numbers and dates that go out another way than they were typed (ADR 02
       language: { code: 'en', dir: 'ltr', calendar: 'both' },
     })
     const bytes = new TextDecoder().decode(archive.bytes)
-    expect(bytes).toContain('<h1 dir="auto">عام ١٩٨٦</h1>')
+    expect(bytes).toContain('<h1 dir="auto" lang="ar">عام ١٩٨٦</h1>')
     expect(bytes).toMatch(/2026[^<]*\(3 Rabiʻ I 1448 AH\)/)
     expect(archive.paths.every((path) => path.includes('1986') && !path.includes('١٩٨٦'))).toBe(true)
     expect(archive.filename).toContain('1986')

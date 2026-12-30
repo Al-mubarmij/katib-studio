@@ -10,7 +10,7 @@ import { partTitle, unitAt, unitTitle } from '@katib/core'
 import type { AnswerOn } from '@katib/core/answers'
 import { isPicture } from '@katib/core/pictures'
 import { formatFor } from '@katib/packs'
-import { autoDir, Bidi } from '@katib/ui'
+import { Bidi, fieldDir } from '@katib/ui'
 import { infoNotice } from '@/features/session/notice'
 import { useStudio } from '@/features/session/StudioProvider'
 import { StudioWindow } from '@/shared/StudioWindow'
@@ -67,7 +67,7 @@ export function RequestChangeWindow({ on, onClose }: { on?: string; onClose: () 
             aria-describedby={about}
             rows={4}
             value={note}
-            {...autoDir(note)}
+            {...fieldDir(note)}
             onChange={(event) => setNote(event.target.value)}
           />
           <div className="share-footer share-footer--end">

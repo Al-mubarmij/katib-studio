@@ -2,12 +2,12 @@
  *  nothing on the screen shows it, a notice says so and leads to the fact. */
 import { captureDurableTextRange, type MaterialItem } from '@katib/core'
 import { withAnswer, type Said } from '@katib/core/answers'
+import { languageOfWords } from '@katib/core/passageLanguage'
 import { findFacts } from '@katib/core/factPlaces'
 import {
   addFact,
   changeFact,
   factsOf,
-  languageOfWords,
   linkToFact,
   nameOfFact,
   newFact,

@@ -10,6 +10,7 @@
 import { answerers, writtenUnits } from './answers'
 import { toCsv } from './csv'
 import type { StudioDocument } from './document'
+import { autoDirAttrs } from './deliveredWords'
 import { escapeHtml } from './export'
 import { handoffNoteOf } from './handoffNotes'
 import { goneOut } from './goneOut'
@@ -121,7 +122,7 @@ export function pagesHtml(groups: readonly OutGroup[], options: OutPagesOptions)
             return [
               ...(lines.length > 0 ? [`<p class="about" dir="auto">${escapeHtml(aboutLine([...by, ...lines], language.dir))}</p>`] : []),
               ...(picture ? [`<p class="about">${pictureLink(picture)}</p>`] : []),
-              ...versions.map((line) => `<p class="about" dir="auto">${escapeHtml(line)}</p>`),
+              ...versions.map((line) => `<p class="about"${autoDirAttrs(line, language)}>${escapeHtml(line)}</p>`),
             ]
           }),
           ...rowsTable(group, options, words),

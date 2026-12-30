@@ -6,7 +6,7 @@
  * Precedent: `reference/patterns/words-with-a-last-day.md`.
  */
 import { useId } from 'react'
-import { autoDir, cn } from '@katib/ui'
+import { autoDir, cn, Bidi } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { ListRow } from '@/shared/phone/rows'
 import { useWrites } from '@/shared/projectLimit'
@@ -78,7 +78,7 @@ export function HeldFacts({ of }: { of: Held }) {
                 {lineIn(one) || 'Taken out'}
               </span>
               <span className="w-meta">
-                <bdi>{titleOf(one.page)}</bdi>
+                <Bidi>{titleOf(one.page)}</Bidi>
               </span>
             </button>
           </li>

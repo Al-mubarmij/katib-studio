@@ -8,7 +8,7 @@
  * The words are `reference/patterns/one-example-at-a-time.md`'s, `a-list-brought-in.md`'s and
  * `a-number-and-its-pile.md`'s.
  */
-import { firstStrongDirection, outgoingOf, toNumerals } from '@katib/core'
+import { directionOfText, outgoingOf, toNumerals } from '@katib/core'
 import { dayWordsIn, isDay } from '@katib/core/posts'
 
 type Project = Parameters<typeof outgoingOf>[0]
@@ -88,7 +88,7 @@ export interface CountWords extends PageWords {
 }
 
 export function countWords(question: string, projectLanguage: string | null | undefined, project: Project): CountWords {
-  const direction = firstStrongDirection(question) ?? (projectLanguage?.split('-')[0] === 'ar' ? 'rtl' : 'ltr')
+  const direction = directionOfText(question) ?? (projectLanguage?.split('-')[0] === 'ar' ? 'rtl' : 'ltr')
   const arabic = direction === 'rtl'
   const chosen = outgoingOf(project).numerals
   const system = chosen === 'context' ? (arabic ? 'arab' : 'latn') : (chosen ?? 'latn')

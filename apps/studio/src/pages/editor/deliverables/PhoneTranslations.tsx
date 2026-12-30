@@ -37,7 +37,7 @@ import {
 } from '@katib/core'
 import { roomOf, roomSentence } from '@katib/core/room'
 import { formatFor, registerLabel } from '@katib/packs'
-import { Bidi, passageLang, translationDir } from '@katib/ui'
+import { Bidi, autoDir, passageLang, translationDir } from '@katib/ui'
 import { splitBody } from '../canvas/sync'
 import { translationRows, withTranslationRow } from './translationRows'
 import { MoreButton } from '@/pages/phone/MoreButton'
@@ -265,7 +265,7 @@ function LanguagePage(props: LanguagePageProps) {
               return (
                 <div className="phone-tr__pair" key={i}>
                   {source ? (
-                    <p className="phone-tr__source">
+                    <p className="phone-tr__source" dir={autoDir(source.text).dir}>
                       <span lang={passageLang(source.text)}>{source.text}</span>
                       {marks.length > 0 ? (
                         <button

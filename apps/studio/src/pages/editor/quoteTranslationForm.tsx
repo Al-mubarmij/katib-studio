@@ -9,9 +9,9 @@
  * Fetched with the first exact quote looked at; never at the start (ADR 0129).
  */
 import { useContext, useRef, useState, useSyncExternalStore } from 'react'
-import { attestQuoteTranslation, projectTypeIdOf, quoteOfCard, quoteOriginal, quotesOffCards, removeQuoteTranslation, setQuoteTranslation, translationsOfQuote, writtenTranslations, type MaterialPassageLink, type QuoteTranslation, type ScreenNote, type StudioDocument } from '@katib/core'
+import { attestQuoteTranslation, dirOfText, projectTypeIdOf, quoteOfCard, quoteOriginal, quotesOffCards, removeQuoteTranslation, setQuoteTranslation, translationsOfQuote, writtenTranslations, type MaterialPassageLink, type QuoteTranslation, type ScreenNote, type StudioDocument } from '@katib/core'
 import { deliverablesProfileFor, projectTypeFor, WRITTEN_LANGUAGES } from '@katib/packs'
-import { autoDir, Bidi } from '@katib/ui'
+import { Bidi, fieldDir } from '@katib/ui'
 import { AccountReactContext } from '@/features/account/react/AccountContext'
 import { useStudio } from '@/features/session/StudioProvider'
 import { useWrites } from '@/shared/projectLimit'
@@ -28,7 +28,7 @@ function useLanguages() {
   const { activeProject } = useStudio()
   return deliverablesProfileFor(projectTypeFor(activeProject ? projectTypeIdOf(activeProject) : null).deliverablesProfileId)?.languages ?? WRITTEN_LANGUAGES
 }
-const inLanguage = (code: string) => ({ lang: code, dir: WRITTEN_LANGUAGES.find((language) => language.code === code)?.dir ?? ('auto' as const) })
+const inLanguage = (code: string, text = '') => ({ lang: code, dir: WRITTEN_LANGUAGES.find((language) => language.code === code)?.dir ?? dirOfText(text) })
 
 /* ---- who attests --------------------------------------------------------------------- */
 
@@ -72,7 +72,7 @@ export const TranslationLine = ({ attested }: Pick<QuoteTranslation, 'attested'>
 export const CardTranslations = ({ link }: { link: MaterialPassageLink }) =>
   writtenTranslations(link).map((translation) => (
     <div key={translation.code}>
-      <div className="w-prose dl-frame__quote" {...inLanguage(translation.code)}>
+      <div className="w-prose dl-frame__quote" {...inLanguage(translation.code, translation.text)}>
         “{translation.text.trim()}”
       </div>
       {translation.attested ? (
@@ -94,7 +94,7 @@ export function HandoffTranslations({ doc, note, sectionId, cards = [] }: { doc:
             “<Bidi>{quoteOriginal(link).trim()}</Bidi>”{' '}
           </>
         )}
-        “<bdi {...inLanguage(translation.code)}>{translation.text.trim()}</bdi>” <TranslationLine {...translation} />
+        “<bdi {...inLanguage(translation.code, translation.text)}>{translation.text.trim()}</bdi>” <TranslationLine {...translation} />
       </p>
     )),
   )
@@ -181,7 +181,7 @@ export function QuoteTranslations({ link, subject }: { link: MaterialPassageLink
       {signer ? (
         <label className="dl-labelled">
           <span className="w-label">{YOUR_NAME}</span>
-          <input className="ed-input ed-input--well" {...autoDir(signer.name)} autoComplete="name" value={signer.name} {...edits.type((event) => signer.type(event.target.value))} />
+          <input className="ed-input ed-input--well" {...fieldDir(signer.name)} autoComplete="name" value={signer.name} {...edits.type((event) => signer.type(event.target.value))} />
         </label>
       ) : null}
       {addable.length > 0 ? (

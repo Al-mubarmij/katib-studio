@@ -76,7 +76,6 @@
   line-height: 22px;
   color: var(--w-ink-primary);
   text-align: start;
-  unicode-bidi: plaintext;
   overflow-wrap: anywhere;
   padding-inline: 3px;
   margin-inline: -3px;
@@ -90,7 +89,6 @@
   line-height: 20px;
   color: var(--w-ink-secondary);
   text-align: start;
-  unicode-bidi: plaintext;
   padding-inline: 3px;
   margin-inline: -3px;
 }

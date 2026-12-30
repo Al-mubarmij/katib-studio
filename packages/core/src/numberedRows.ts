@@ -13,6 +13,7 @@
  * own: the page draws its number in the title's place, and a list calls it "Slide 3" or "Shot 3, Said".
  */
 import type { PartApproval, Section, StudioDocument } from './document'
+import { languageOfWords } from './passageLanguage'
 import type { Format, SectionSlot } from './types'
 
 export type RowSlot = SectionSlot & Required<Pick<SectionSlot, 'rows'>>
@@ -138,7 +139,7 @@ export function rowsCounted({ sections }: Pick<StudioDocument, 'sections'>, form
 function dated({ title, body, from }: Section): string {
   const at = new Date(`${from}T00:00:00Z`)
   if (Number.isNaN(at.getTime())) return title
-  const arabic = /\p{Script=Arabic}/u.test(body)
+  const arabic = languageOfWords(body) === 'ar'
   return `${title}${arabic ? '، من' : ', from'} ${at.toLocaleDateString(arabic ? 'ar' : 'en-GB', { day: 'numeric', month: 'long', calendar: 'gregory', numberingSystem: 'latn', timeZone: 'UTC' })}`
 }
 

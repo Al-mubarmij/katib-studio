@@ -52,6 +52,7 @@ import {
   isArabicDiacritic,
 } from './arabicText'
 import { PREDOMINANTLY_ARABIC_SHARE } from './document'
+import { foldDigitsToWestern, toNumerals } from './numerals'
 import { arabicScriptShare } from './searchNormalization'
 import type { ArabicOperationId } from './arabicOperationIds'
 import type { TextEdit } from './textEdits'
@@ -212,8 +213,6 @@ function arabicPunctuationEdits(text: string): TextEdit[] {
  * the corpus records as *"bulk numeral-family conversion, distinct from display"*
  * (`research/arabic-writing-software.md`).
  */
-const DIGIT_BASES = { latn: 0x30, arab: 0x660, arabext: 0x6f0 } as const
-
 /** `U+066B ARABIC DECIMAL SEPARATOR` and `U+066C ARABIC THOUSANDS SEPARATOR`. */
 const ARABIC_DECIMAL_SEPARATOR = '٫'
 const ARABIC_THOUSANDS_SEPARATOR = '٬'
@@ -241,30 +240,11 @@ function digitEdits(text: string, to: 'arab' | 'latn'): TextEdit[] {
     const start = match.index
     const end = start + match[0].length
     if (LATIN_LETTER.test(text.charAt(start - 1)) || LATIN_LETTER.test(text.charAt(end))) continue
-    let replacement = ''
-    for (const character of match[0]) {
-      replacement += convertDigitCharacter(character, to)
-    }
+    const western = foldDigitsToWestern(match[0])
+    const replacement = to === 'latn' ? western : toNumerals(western, to).replaceAll('.', ARABIC_DECIMAL_SEPARATOR).replaceAll(',', ARABIC_THOUSANDS_SEPARATOR)
     if (replacement !== match[0]) edits.push({ start, end, replacement })
   }
   return edits
-}
-
-function convertDigitCharacter(character: string, to: 'arab' | 'latn'): string {
-  const code = character.codePointAt(0) ?? 0
-  for (const base of [DIGIT_BASES.latn, DIGIT_BASES.arab, DIGIT_BASES.arabext]) {
-    if (code >= base && code <= base + 9) {
-      return String.fromCodePoint(DIGIT_BASES[to] + (code - base))
-    }
-  }
-  if (to === 'arab') {
-    if (character === '.') return ARABIC_DECIMAL_SEPARATOR
-    if (character === ',') return ARABIC_THOUSANDS_SEPARATOR
-    return character
-  }
-  if (character === ARABIC_DECIMAL_SEPARATOR) return '.'
-  if (character === ARABIC_THOUSANDS_SEPARATOR) return ','
-  return character
 }
 
 /* ------------------------------------------------------------------------- *

@@ -37,7 +37,7 @@ import {
   type Ref,
   type RefObject,
 } from 'react'
-import { autoDir, Bidi, cn } from '@katib/ui'
+import { Bidi, cn, fieldDir } from '@katib/ui'
 import { CheckIcon, ChevronRightIcon } from '@/shared/icons'
 import { LIMIT_REASON_ID, useWrites } from '../projectLimit'
 import { ownDirection } from './rows'
@@ -66,7 +66,7 @@ export interface PhoneFieldProps {
   /**
    * The direction the field is written in when the studio knows it better than the text
    * does: a translation's field takes its language's direction even while it is empty
-   * (`translationDir`). Absent, the field follows what it holds (`autoDir`).
+   * (`translationDir`). Absent, the field follows what it holds (`fieldDir`).
    */
   dir?: 'ltr' | 'rtl'
   /** The language of what is typed, with `dir`. */
@@ -138,7 +138,7 @@ export function PhoneField({
     id,
     value,
     placeholder,
-    ...(dir ? { dir, lang } : autoDir(value)),
+    ...(dir ? { dir, lang } : fieldDir(value)),
     enterKeyHint,
     'aria-describedby': described,
     onKeyDown,

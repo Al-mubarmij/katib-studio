@@ -5,7 +5,7 @@
  * Precedent: `reference/patterns/a-gig-and-what-came-of-it.md`.
  */
 import { useId } from 'react'
-import { autoDir, Bidi } from '@katib/ui'
+import { Bidi, fieldDir } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { ListGroup, ListRow } from '@/shared/phone/rows'
 import { useWrites } from '@/shared/projectLimit'
@@ -36,7 +36,7 @@ export function NextGig({ set }: { set: OpenSet }) {
     <section className="ed-insp-card" aria-label={NEXT}>
       <h3 className="w-card-title ed-insp-card-title">{NEXT}</h3>
       <Row label="Place" htmlFor={`${id}-place`}>
-        <input id={`${id}-place`} type="text" className="w-value ed-insp-number st-place" autoComplete="off" placeholder="None" list={`${id}-places`} value={set.place} {...autoDir(set.place)} {...edits.type((event) => set.setPlace(event.target.value))} />
+        <input id={`${id}-place`} type="text" className="w-value ed-insp-number st-place" autoComplete="off" placeholder="None" list={`${id}-places`} value={set.place} {...fieldDir(set.place)} {...edits.type((event) => set.setPlace(event.target.value))} />
         <PlaceNames id={`${id}-places`} places={set.places} />
       </Row>
       <Row label="Day" htmlFor={`${id}-day`}>

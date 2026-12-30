@@ -44,7 +44,7 @@ import {
   targetReadout,
   type LengthUnit,
 } from '@katib/core'
-import { cn } from '@katib/ui'
+import { cn, Bidi } from '@katib/ui'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import { useStudio } from '@/features/session/StudioProvider'
 import { ContextMenu, type ScreenBarActs } from '@/pages/editor/ContextMenu'
@@ -176,7 +176,7 @@ export function SidebarHead({ title, titleField, rename, trash, more }: SidebarH
     <header className="tablet-sidebar-head">
       {titleField ?? (
         <h2 className="tablet-sidebar-head__title">
-          <bdi>{title}</bdi>
+          <Bidi>{title}</Bidi>
         </h2>
       )}
       {more ? <MoreButton items={() => more(projectLocals({ rename, trash }))} menuLabel="Project" /> : null}

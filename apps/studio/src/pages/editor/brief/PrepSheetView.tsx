@@ -12,7 +12,7 @@
  * Fetched when it is first opened (ADR 0129).
  */
 import { useId, type ReactNode } from 'react'
-import { firstStrongDirection, saidWhere, spellingsOf, type PrepPart } from '@katib/core'
+import { directionOfText, saidWhere, spellingsOf, type PrepPart } from '@katib/core'
 import { autoDir, Bidi, passageLang } from '@katib/ui'
 import { placesInDocuments } from '@/shared/commandFacts'
 import { factsLine, namesIsolated } from '@/shared/FactsDot'
@@ -27,7 +27,7 @@ export function PrepSheetView(props: PrepSheetProps) {
   const returnedTo = useEntryReturnedTo(entry)
   const id = useId()
   /** An entry and the facts under it stand on one side: the entry's words', else the sheet's. */
-  const side = (text: string) => ({ dir: firstStrongDirection(text) ?? words.language.dir, lang: passageLang(text) })
+  const side = (text: string) => ({ dir: directionOfText(text) ?? words.language.dir, lang: passageLang(text) })
   const at = (key: string) => ({ ref: returnedTo(key), 'aria-current': entry === key || undefined })
 
   const part: Record<PrepPart, () => ReactNode> = {

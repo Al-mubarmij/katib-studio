@@ -9,7 +9,7 @@
  */
 import { useState } from 'react'
 import { dubbingNotes, formatFrontTime, toNumerals, type DubbingEvent } from '@katib/core'
-import { autoDir, translationDir } from '@katib/ui'
+import { Lines, translationDir } from '@katib/ui'
 import { ChoiceRow, FactRow, OptionList } from '@/shared/phone/controls'
 import { DockedToolbar } from '@/shared/phone/DockedToolbar'
 import { backTo } from '@/shared/phone/phoneWords'
@@ -65,7 +65,7 @@ export function PhoneDubbingScript(props: PhoneNodeProps) {
         </ListGroup>
         <PlainHeading>{words.original}</PlainHeading>
         <div className="phone-tr__pair">
-          <p className="phone-tr__source" {...autoDir(event.original)}>{event.original || EMPTY}</p>
+          <Lines className="phone-tr__source" text={event.original || EMPTY} />
         </div>
         {translation && shown ? (
           <>
@@ -82,7 +82,7 @@ export function PhoneDubbingScript(props: PhoneNodeProps) {
             <PlainHeading>{words.notes}</PlainHeading>
             <div className="phone-tr__pair">
               {notes.map((note) => (
-                <p className="phone-tr__source" key={note} {...autoDir(note)}>{note}</p>
+                <Lines className="phone-tr__source" key={note} text={note} />
               ))}
             </div>
           </>

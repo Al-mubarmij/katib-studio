@@ -73,7 +73,7 @@ import {
 } from '@katib/core'
 import type { findLaneCarriers } from '@katib/core/jobFindings'
 import { ladderFor, projectTypeFor } from '@katib/packs'
-import { Bidi, autoDir } from '@katib/ui'
+import { Bidi, autoDir, fieldDir } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import {
   ChevronDownIcon,
@@ -483,7 +483,7 @@ function OptionField({
       aria-label={label}
       placeholder={placeholder}
       value={draft}
-      {...autoDir(draft)}
+      {...fieldDir(draft)}
       {...edits.type((e) => setDraft(e.target.value))}
       onBlur={() => edits.act(onCommit)(draft)}
       onKeyDown={(e) => {
@@ -743,9 +743,7 @@ export function TakesGroup({ section }: { section: Section | null }) {
                 render={(take) => (
                   <li key={take.id} className="ed-takes-item">
                     <span className="w-meta ed-takes-when">{relativeTime(take.createdAt)}</span>
-                    <span className="w-prose ed-takes-preview is-muted" {...autoDir(take.name || take.preview || '—')}>
-                      {take.name || take.preview || '—'}
-                    </span>
+                    <Bidi className="w-prose ed-takes-preview is-muted">{take.name || take.preview || '—'}</Bidi>
                     {/* A killed line is exactly the one whose reason goes missing
                         (pain 6), so it can be named after it is gone (ADR 0194). */}
                     <button
@@ -827,9 +825,7 @@ function LostTakeRow({
   const edits = useWrites()
   return (
     <li className="ed-takes-item">
-      <span className="w-prose ed-takes-preview" {...autoDir(take.preview || '—')}>
-        {take.preview || '—'}
-      </span>
+      <Bidi className="w-prose ed-takes-preview">{take.preview || '—'}</Bidi>
       <button
         type="button"
         className="ed-link ed-takes-drop"
@@ -973,7 +969,7 @@ export function HandoffNoteGroup({
           <textarea
             className="ed-input ed-insp-note-input"
             rows={3}
-            {...autoDir(handoffNoteOf(section))}
+            {...fieldDir(handoffNoteOf(section))}
             aria-label={`${spec.label} for ${section.title.trim() || 'this section'}`}
             value={handoffNoteOf(section)}
             placeholder={spec.hint}
@@ -1066,9 +1062,7 @@ export function PromisesGroup({ section }: { section: Section | null }) {
             className="ed-promise-list"
             render={(promise) => (
               <li key={promise.id} className="ed-promise-item">
-                <span className="w-prose ed-promise-text" {...autoDir(promise.setupText || 'Untitled setup')}>
-                  {promise.setupText || 'Untitled setup'}
-                </span>
+                <Bidi className="w-prose ed-promise-text">{promise.setupText || 'Untitled setup'}</Bidi>
                 <span className="w-meta ed-promise-where">
                   Set up in {sectionName(activeDocument, promise.setupSectionId, activeFormat)}
                 </span>
@@ -1105,9 +1099,7 @@ export function PromisesGroup({ section }: { section: Section | null }) {
             className="ed-promise-list"
             render={(promise: StoryPromise) => (
               <li key={promise.id} className="ed-promise-item">
-                <span className="w-prose ed-promise-text is-muted" {...autoDir(promise.setupText || 'Untitled setup')}>
-                  {promise.setupText || 'Untitled setup'}
-                </span>
+                <Bidi className="w-prose ed-promise-text is-muted">{promise.setupText || 'Untitled setup'}</Bidi>
                 <span className="w-meta ed-promise-where">
                   Paid off in {keptElsewhere.get(promise.id)}
                 </span>
@@ -1136,9 +1128,7 @@ export function PromisesGroup({ section }: { section: Section | null }) {
             className="ed-promise-list"
             render={(promise) => (
               <li key={`${promise.sourceDocumentId}:${promise.promiseId}`} className="ed-promise-item">
-                <span className="w-prose ed-promise-text" {...autoDir(promise.setupText || 'Untitled setup')}>
-                  {promise.setupText || 'Untitled setup'}
-                </span>
+                <Bidi className="w-prose ed-promise-text">{promise.setupText || 'Untitled setup'}</Bidi>
                 <span className="w-meta ed-promise-where">Set up in {promise.sourceTitle}</span>
                 <span className="ed-promise-actions">
                   <button
@@ -1165,9 +1155,7 @@ export function PromisesGroup({ section }: { section: Section | null }) {
             className="ed-promise-list"
             render={(row: KeptPromise) => (
               <li key={row.id} className="ed-promise-item">
-                <span className="w-prose ed-promise-text is-muted" {...autoDir(row.setupText || 'Untitled setup')}>
-                  {row.setupText || 'Untitled setup'}
-                </span>
+                <Bidi className="w-prose ed-promise-text is-muted">{row.setupText || 'Untitled setup'}</Bidi>
                 <span className="w-meta ed-promise-where">
                   Set up in {row.sourceTitle}, paid off in {sectionName(activeDocument, row.payoffSectionId, activeFormat)}
                 </span>
@@ -1196,9 +1184,7 @@ export function PromisesGroup({ section }: { section: Section | null }) {
             className="ed-promise-list"
             render={(promise: StoryPromise) => (
               <li key={promise.id} className="ed-promise-item">
-                <span className="w-prose ed-promise-text is-muted" {...autoDir(promise.setupText || 'Untitled setup')}>
-                  {promise.setupText || 'Untitled setup'}
-                </span>
+                <Bidi className="w-prose ed-promise-text is-muted">{promise.setupText || 'Untitled setup'}</Bidi>
                 <span className="w-meta ed-promise-where">
                   Paid off in {sectionName(activeDocument, promise.payoffSectionId, activeFormat)}
                 </span>

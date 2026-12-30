@@ -7,7 +7,7 @@
 import { act, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { Bidi, Ltr, autoDir, passageLang, translationDir } from '@katib/ui'
+import { Bidi, Lines, Ltr, autoDir, fieldDir, passageLang, translationDir } from '@katib/ui'
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean | undefined
@@ -109,8 +109,8 @@ describe('autoDir, passageLang and translationDir (ADR 0240 §5)', () => {
     expect(passageLang(ENGLISH)).toBeUndefined()
   })
 
-  it('a field spread with autoDir follows its value', () => {
-    const page = render(<textarea aria-label="Note" {...autoDir(ARABIC)} value={ARABIC} readOnly />)
+  it('a field spread with fieldDir follows its value', () => {
+    const page = render(<textarea aria-label="Note" {...fieldDir(ARABIC)} value={ARABIC} readOnly />)
     const field = page.querySelector('textarea')!
     expect(field.getAttribute('dir')).toBe('auto')
     expect(field.getAttribute('lang')).toBe('ar')
@@ -125,5 +125,39 @@ describe('autoDir, passageLang and translationDir (ADR 0240 §5)', () => {
     expect(translationDir({}, ARABIC)).toEqual({ dir: 'auto', lang: 'ar' })
     expect(translationDir({}, ENGLISH)).toEqual({ dir: 'auto' })
     expect(translationDir({ code: 'en-GB' }, ENGLISH)).toEqual({ dir: 'auto' })
+  })
+})
+
+describe('words in both scripts (ADR 0243 point 6)', () => {
+  const ABOUT_ARABIC = '«طازة كل يوم» is wrong twice.'
+  const ABOUT_LATIN = 'Instagram ما يحتاج هذا كله.'
+
+  it('shown, they run the way they are mostly written, and say so', () => {
+    expect(autoDir(ABOUT_ARABIC)).toEqual({ dir: 'ltr' })
+    expect(autoDir(ABOUT_LATIN)).toEqual({ dir: 'rtl', lang: 'ar' })
+    expect(translationDir({ code: 'fr' }, 'سارة arrive demain.')).toEqual({ dir: 'ltr', lang: 'fr' })
+    const page = render(
+      <>
+        <Bidi className="e">{ABOUT_ARABIC}</Bidi>
+        <Bidi className="a">{ABOUT_LATIN}</Bidi>
+        <Bidi className="one">{ARABIC}</Bidi>
+      </>,
+    )
+    expect([...page.querySelectorAll('bdi')].map((bdi) => bdi.getAttribute('dir'))).toEqual(['ltr', 'rtl', 'auto'])
+  })
+
+  it('being typed, they keep the first letter’s way, so no word turns the line over', () => {
+    let typed = ''
+    const ways = [...ABOUT_ARABIC].map((letter) => fieldDir((typed += letter)).dir)
+    expect(new Set(ways)).toEqual(new Set(['auto']))
+  })
+
+  it('<Lines> tells each such line its own way, and leaves the words as they were', () => {
+    const text = `${ABOUT_ARABIC}\n00:00 Hook\n\n${ABOUT_LATIN}`
+    const page = render(<Lines className="w" text={text} part={(from, to) => <b>{text.slice(from, to)}</b>} />)
+    const words = page.querySelector('.w')!
+    expect(words.textContent).toBe(text)
+    expect([...words.children].map((line) => line.getAttribute('dir'))).toEqual(['ltr', 'auto', 'auto', 'rtl'])
+    expect([...words.children].map((line) => line.getAttribute('lang'))).toEqual([null, null, null, 'ar'])
   })
 })

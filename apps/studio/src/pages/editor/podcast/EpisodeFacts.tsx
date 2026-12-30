@@ -14,7 +14,7 @@ import { Suspense, lazy, useId, useRef } from 'react'
 import { MAX_TARGET_MINUTES, runtimeTargetOf, setSequenceStep, setTargetMinutes } from '@katib/core'
 import { MAX_EPISODE_NUMBER, setEpisodeNumber, setEpisodeType, setSeason, setStage, type EpisodeType } from '@katib/core/episodes'
 import { EPISODE_STAGES } from '@katib/packs/podcast'
-import { Bidi, autoDir } from '@katib/ui'
+import { Bidi, fieldDir } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { useAutoGrow } from '@/shared/autoGrow'
 import { useWrites } from '@/shared/projectLimit'
@@ -119,7 +119,7 @@ function Reason({ show, episode, labelledBy }: { show: Show; episode: Episode; l
       className="ed-input ed-input--well ep-reason"
       rows={2}
       ref={ref}
-      {...autoDir(episode.reason)}
+      {...fieldDir(episode.reason)}
       value={episode.reason}
       {...edits.type((event) => actsOn(show, episode).reason(event.target.value))}
     />

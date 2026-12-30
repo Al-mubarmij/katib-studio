@@ -30,6 +30,7 @@
  * (ADR 0237).
  */
 import { useEffect, useId, useRef, useState } from 'react'
+import { fieldDir } from '@katib/ui'
 import { StudioWindow } from '@/shared/StudioWindow'
 import { ServiceProblem } from '@/shared/NoticeToast'
 
@@ -106,7 +107,7 @@ export function NoAccessWindow({ open, onClose, projectId, mode = 'no-access', o
             <textarea
               ref={noteRef}
               className="ed-input ed-input--well acct-field"
-              dir="auto"
+              {...fieldDir(note)}
               rows={3}
               // Named by the words that opened it: Request access's button, or the window's title.
               aria-labelledby={editing ? undefined : requestId}

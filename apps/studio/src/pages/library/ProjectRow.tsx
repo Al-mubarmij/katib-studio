@@ -1,5 +1,5 @@
 import { useCallback, useImperativeHandle, useRef, useState, type Ref } from 'react'
-import { Bidi, cn, autoDir } from '@katib/ui'
+import { Bidi, cn, fieldDir } from '@katib/ui'
 import { DownloadIcon, MoreIcon } from '@/shared/icons'
 import { Tooltip } from '@/shared/Tooltip'
 // The studio's ONE popover-menu implementation (ADR 0046) — reused, never re-rolled.
@@ -263,7 +263,7 @@ export function ProjectRow({
           <input
             ref={rename.inputRef}
             className="w-subject project-name-input"
-            {...autoDir(rename.draft)}
+            {...fieldDir(rename.draft)}
             value={rename.draft}
             onChange={(event) => rename.setDraft(event.target.value)}
             onKeyDown={rename.onKeyDown}

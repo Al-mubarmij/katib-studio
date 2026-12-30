@@ -21,11 +21,10 @@
  *
  * PURE: no DOM, no clock, no engine.
  */
-import { PREDOMINANTLY_ARABIC_SHARE, type StudioDocument } from './document'
+import { type StudioDocument } from './document'
 import { autocueBlocks } from './export'
 import { paragraphDirectionsOf, paragraphSpanAt } from './paragraphDirection'
-import type { PassageLanguage } from './passageLanguage'
-import { arabicLetterCounts } from './searchNormalization'
+import { languageOfWords as languageOf, type PassageLanguage } from './passageLanguage'
 
 /** The field of a section a stretch was cut from; its offsets count in that string. */
 export type SpokenField = 'title' | 'body'
@@ -114,12 +113,6 @@ function cutToLength(piece: Piece): Piece[] {
   }
   pieces.push(rest)
   return pieces
-}
-
-function languageOf(text: string): PassageLanguage | null {
-  const { letters, arabicLetters } = arabicLetterCounts(text)
-  if (letters === 0) return null
-  return arabicLetters / letters > PREDOMINANTLY_ARABIC_SHARE ? 'ar' : 'en'
 }
 
 /** Cut a line where its language changes, for the languages a voice of the other cannot say. */

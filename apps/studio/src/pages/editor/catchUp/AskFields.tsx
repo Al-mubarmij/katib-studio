@@ -14,7 +14,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import type { AskedPerson, RangeComment, RangeCommentStamp } from '@katib/core'
 import { questionFields, withQuestion, type QuestionChange } from '@katib/core/catchUp'
 import type { Day } from '@katib/core/posts'
-import { autoDir, cn } from '@katib/ui'
+import { cn, fieldDir, Bidi } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { FactsDot } from '@/shared/FactsDot'
 import { useProjectDocuments } from './useProjectDocuments'
@@ -56,7 +56,7 @@ export function ForField({ id, value, onChange, everyLetter = false, focus = fal
         className="w-value ed-insp-number ask-for"
         autoComplete="off"
         list={members.length > 0 ? list : undefined}
-        {...autoDir(now)}
+        {...fieldDir(now)}
         value={now}
         {...writesUnder(limit).type(({ target }) => {
           setTyped(target.value)
@@ -109,7 +109,7 @@ export function HoldsField({ question, pageId, onChange }: { question: RangeComm
         }
       >
         <span className="w-visually-hidden">Holds up </span>
-        {only ? <bdi>{only}</bdi> : holds.length === 0 ? 'None' : `${holds.length} pages`}
+        {only ? <Bidi>{only}</Bidi> : holds.length === 0 ? 'None' : `${holds.length} pages`}
       </MenuButton>
     </OpenToAll>
   )
@@ -145,13 +145,13 @@ export function AskedLine({ comment, edits, focus }: { comment: RangeComment; ed
     const facts = [
       comment.for && (
         <>
-          For <bdi>{comment.for.name}</bdi>
+          For <Bidi>{comment.for.name}</Bidi>
         </>
       ),
       due && <span className={cn(due.late && comment.state === 'open' && 'cu-late')}>{comment.state === 'open' ? due.text : `by ${told.days.short(comment.by!)}`}</span>,
       holds.length > 0 && (
         <>
-          holds up <bdi>{holds.join(', ')}</bdi>
+          holds up <Bidi>{holds.join(', ')}</Bidi>
         </>
       ),
     ].filter(Boolean)

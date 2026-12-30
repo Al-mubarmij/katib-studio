@@ -48,6 +48,7 @@ import {
   hasHandoffNote,
   heldBeatIntegrity,
   heldBeatsForSection,
+  isolateAuto,
   isSpokenSurface,
   plansLengths,
   keptPromisesOf,
@@ -600,18 +601,17 @@ function PromisesGroup({ section }: { section: Section | null }) {
     dropKeptPromise,
   } = useStudio()
   if (!activeDocument || activeFormat?.timelineLanes.includes('promises') !== true) return null
-  const keptElsewhere = new Map(promisesKeptElsewhere.map((row) => [row.promiseId, row.byTitle]))
-  const open = openPromises(activeDocument).filter((promise) => !keptElsewhere.has(promise.id))
-  const keptAway = openPromises(activeDocument).filter((promise) => keptElsewhere.has(promise.id))
+  const keptElsewhere = new Map(promisesKeptElsewhere.map((row) => [row.promiseId, isolateAuto(row.byTitle)]))
+  const unpaid = openPromises(activeDocument)
+  const open = unpaid.filter((promise) => !keptElsewhere.has(promise.id))
+  const keptAway = unpaid.filter((promise) => keptElsewhere.has(promise.id))
   const paid = paidOffPromises(activeDocument)
   const keptHere = keptPromisesOf(activeDocument)
-  const keptKeys = new Set(keptHere.map((row) => `${row.sourceDocumentId} ${row.promiseId}`))
-  const elsewhere = jobPromises.filter((row) => !keptKeys.has(`${row.sourceDocumentId} ${row.promiseId}`))
+  const elsewhere = jobPromises.filter((row) => !keptHere.some((kept) => kept.sourceDocumentId === row.sourceDocumentId && kept.promiseId === row.promiseId))
   const here = section ? promisesSetUpIn(activeDocument, section.id) : []
   const nameOf = (id: string | undefined): string => {
-    if (!id) return ''
     const found = activeDocument.sections.find((candidate) => candidate.id === id)
-    return found ? partTitle(found, activeDocument.sections, activeFormat) || 'Untitled section' : 'a section that is gone'
+    return isolateAuto(found ? partTitle(found, activeDocument.sections, activeFormat) || 'Untitled section' : id ? 'a section that is gone' : '')
   }
   const payoffHere = (run: () => void): SwipeAct[] => (section ? [{ id: 'payoff', label: 'Payoff here', onAct: run }] : [])
   return (
@@ -637,7 +637,6 @@ function PromisesGroup({ section }: { section: Section | null }) {
               key={promise.id}
               title={promise.setupText || 'Untitled setup'}
               detail={`Set up in ${nameOf(promise.setupSectionId)}`}
-              menuLabel={promise.setupText || 'Untitled setup'}
               acts={[
                 ...payoffHere(() => section && markPromisePayoff(promise.id, section.id)),
                 { id: 'remove', label: 'Remove', destructive: true, onAct: () => removePromise(promise.id) },
@@ -652,8 +651,7 @@ function PromisesGroup({ section }: { section: Section | null }) {
             <ActsRow
               key={promise.id}
               title={promise.setupText || 'Untitled setup'}
-              detail={`Paid off in ${keptElsewhere.get(promise.id) ?? ''}`}
-              menuLabel={promise.setupText || 'Untitled setup'}
+              detail={`Paid off in ${keptElsewhere.get(promise.id)}`}
               acts={[{ id: 'remove', label: 'Remove', destructive: true, onAct: () => removePromise(promise.id) }]}
             />
           ))}
@@ -663,17 +661,10 @@ function PromisesGroup({ section }: { section: Section | null }) {
         <SubList name="Open elsewhere">
           {elsewhere.map((promise) => {
             const acts = payoffHere(() => section && keepPromiseFromElsewhere(promise, section.id))
-            return acts.length > 0 ? (
-              <ActsRow
-                key={`${promise.sourceDocumentId}:${promise.promiseId}`}
-                title={promise.setupText || 'Untitled setup'}
-                detail={`Set up in ${promise.sourceTitle}`}
-                menuLabel={promise.setupText || 'Untitled setup'}
-                acts={acts}
-              />
-            ) : (
-              <ListRow key={`${promise.sourceDocumentId}:${promise.promiseId}`} title={promise.setupText || 'Untitled setup'} detail={`Set up in ${promise.sourceTitle}`} />
-            )
+            const key = `${promise.sourceDocumentId}:${promise.promiseId}`
+            const title = promise.setupText || 'Untitled setup'
+            const detail = `Set up in ${isolateAuto(promise.sourceTitle)}`
+            return acts.length > 0 ? <ActsRow key={key} title={title} detail={detail} acts={acts} /> : <ListRow key={key} title={title} detail={detail} />
           })}
         </SubList>
       ) : null}
@@ -683,8 +674,7 @@ function PromisesGroup({ section }: { section: Section | null }) {
             <ActsRow
               key={row.id}
               title={row.setupText || 'Untitled setup'}
-              detail={`Set up in ${row.sourceTitle}, paid off in ${nameOf(row.payoffSectionId)}`}
-              menuLabel={row.setupText || 'Untitled setup'}
+              detail={`Set up in ${isolateAuto(row.sourceTitle)}, paid off in ${nameOf(row.payoffSectionId)}`}
               acts={[{ id: 'reopen', label: 'Reopen', onAct: () => dropKeptPromise(row.id) }]}
             />
           ))}
@@ -697,7 +687,6 @@ function PromisesGroup({ section }: { section: Section | null }) {
               key={promise.id}
               title={promise.setupText || 'Untitled setup'}
               detail={`Paid off in ${nameOf(promise.payoffSectionId)}`}
-              menuLabel={promise.setupText || 'Untitled setup'}
               acts={[{ id: 'reopen', label: 'Reopen', onAct: () => reopenPromise(promise.id) }]}
             />
           ))}
@@ -735,7 +724,14 @@ function HeldBeatsGroup({ section, openHeld }: { section: Section; openHeld: (be
       <ul ref={listRef} className={cn('phone-items phone-items--grouped', reorder.drag && 'is-dragging')}>
         {beats.map((beat, index) => {
           const seconds = formatHeldSeconds(beat.durationSeconds)
-          const intention = beat.intention || 'No intention entered.'
+          const text = (
+            <span className="phone-item__text">
+              <span className="phone-item__line1" dir="ltr">
+                {seconds}
+              </span>
+              <Bidi className="phone-item__line2">{beat.intention || 'No intention entered.'}</Bidi>
+            </span>
+          )
           if (editing) {
             const dragged = reorder.drag?.id === beat.id
             return (
@@ -750,16 +746,7 @@ function HeldBeatsGroup({ section, openHeld }: { section: Section; openHeld: (be
                 )}
                 style={dragged ? { transform: `translateY(${reorder.drag?.dy ?? 0}px)` } : undefined}
               >
-                <div className="phone-item__main">
-                  <span className="phone-item__text">
-                    <span className="phone-item__line1" dir="ltr">
-                      {seconds}
-                    </span>
-                    <span className="phone-item__line2" {...autoDir(intention)}>
-                      {intention}
-                    </span>
-                  </span>
-                </div>
+                <div className="phone-item__main">{text}</div>
                 <span className="phone-item__trailing">
                   <button type="button" className="phone-reorder__handle" aria-label={`Reorder Held Beat ${index + 1}`} {...reorder.handle(beat.id)}>
                     <ReorderIcon size={24} />
@@ -784,14 +771,7 @@ function HeldBeatsGroup({ section, openHeld }: { section: Section; openHeld: (be
                   if (!locked) openHeld(beat.id)
                 })}
               >
-                <span className="phone-item__text">
-                  <span className="phone-item__line1" dir="ltr">
-                    {seconds}
-                  </span>
-                  <span className="phone-item__line2" {...autoDir(intention)}>
-                    {intention}
-                  </span>
-                </span>
+                {text}
               </button>
               {locked ? null : (
                 <span className="phone-item__trailing">
@@ -1098,7 +1078,7 @@ function TakesPage({ section, push }: { section: Section | null; push: (page: Pa
   const removed = anchor ? cutTakesFor(takes, anchor.id) : []
   const orphaned = lostTakes(takes)
   const order = anchor ? orderedTakesFor(takes, anchor.id) : []
-  const current = anchor?.currentId ? (order.find((take) => take.id === anchor.currentId) ?? null) : null
+  const current = order.find((take) => take.id === anchor?.currentId)
   // A take that already has its name or its reason opens them to be read by any role.
   const why = (id: string): MenuBarItem => {
     const row: MenuBarAction = { kind: 'action', id: `why-${id}`, label: 'Say why', run: () => push({ kind: 'why', takeId: id }) }

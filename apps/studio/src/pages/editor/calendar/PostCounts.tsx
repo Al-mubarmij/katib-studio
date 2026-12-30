@@ -16,7 +16,7 @@ import { errorNotice, infoNotice } from '@/features/session/notice'
 import { useStudio } from '@/features/session/StudioProvider'
 import { FactRow, PhoneField } from '@/shared/phone/controls'
 import { ListGroup, ListRow } from '@/shared/phone/rows'
-import { autoDir } from '@katib/ui'
+import { fieldDir } from '@katib/ui'
 import { useWrites } from '@/shared/projectLimit'
 import type { TypeRowProps } from '../typeParts'
 import { Row } from '../typeViews/facts'
@@ -142,7 +142,7 @@ export function LayoutCard({ document, section, push, words: { card, label } }: 
       {fields.map(({ name, value, keep }) => (
         <label key={name} className="cal-told">
           <span className="w-label">{name}</span>
-          <textarea className="ed-input ed-insp-note-input" rows={2} value={value} {...autoDir(value)} {...edits.type((event) => keep(event.target.value))} />
+          <textarea className="ed-input ed-insp-note-input" rows={2} value={value} {...fieldDir(value)} {...edits.type((event) => keep(event.target.value))} />
         </label>
       ))}
     </section>

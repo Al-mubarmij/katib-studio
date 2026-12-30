@@ -8,7 +8,7 @@
  * Precedent: `reference/patterns/an-old-line-beside-the-page.md`.
  */
 import { Fragment, memo, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
-import { Bidi, autoDir, cn } from '@katib/ui'
+import { Bidi, autoDir, cn, fieldDir } from '@katib/ui'
 import { litIn, type OldLine } from '@katib/core/oldLines'
 import { useAccountContext } from '@/features/account/react/AccountContext'
 import { useStudio } from '@/features/session/StudioProvider'
@@ -199,7 +199,7 @@ export function LinesDock({ onClose, over }: { onClose: () => void; over: boolea
           ref={(input) => void (field = input)}
           className="nb-side__field"
           type="search"
-          {...autoDir(all.words)}
+          {...fieldDir(all.words)}
           aria-label={SEARCH}
           placeholder="Search all your writing…"
           autoComplete="off"

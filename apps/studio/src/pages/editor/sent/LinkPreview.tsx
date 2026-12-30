@@ -10,7 +10,7 @@
  * Precedent: `reference/patterns/a-page-in-a-search-and-as-a-link.md`.
  */
 import type { Project, Section, StudioDocument } from '@katib/core'
-import { firstStrongDirection } from '@katib/core'
+import { directionOfText } from '@katib/core'
 import type { PreviewFrame } from '@katib/packs'
 import { autoDir } from '@katib/ui'
 import { asItGoesOut } from '../calendar/asPasted'
@@ -47,7 +47,7 @@ export function LinkPreview({ document, project, frame: { link }, onPick }: Link
       <section aria-label={label}>
         <p className="w-label sent-where">{label}</p>
         <div className="sent-list">
-          <button type="button" className="sent-row" dir={firstStrongDirection(`${words.title} ${words.description}`) ?? undefined} disabled={!to} onClick={() => to && onPick(to.id)}>
+          <button type="button" className="sent-row" dir={directionOfText(`${words.title} ${words.description}`) ?? undefined} disabled={!to} onClick={() => to && onPick(to.id)}>
             {card(words)}
           </button>
         </div>

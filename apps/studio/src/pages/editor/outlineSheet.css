@@ -115,7 +115,6 @@
   line-height: 22px;
   color: var(--w-ink-primary);
   text-align: start;
-  unicode-bidi: plaintext;
   padding-inline: 3px;
   margin-inline: -3px;
 }
@@ -134,7 +133,6 @@
   white-space: nowrap;
   text-overflow: ellipsis;
   text-align: start;
-  unicode-bidi: plaintext;
   padding-inline: 3px;
   margin-inline: -3px;
 }

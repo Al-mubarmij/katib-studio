@@ -9,7 +9,7 @@
 import { Suspense, lazy, useId } from 'react'
 import type { WeekStart } from '@katib/core/posts'
 import { isFilmed, placeOf, POST_STAGES } from '@katib/packs/posts'
-import { autoDir } from '@katib/ui'
+import { autoDir, fieldDir } from '@katib/ui'
 import { useWrites } from '@/shared/projectLimit'
 import type { TypePage, TypeRowProps } from '../typeParts'
 import { Row, StageSelect } from '../typeViews/facts'
@@ -84,7 +84,7 @@ function DeskRows({ month, post }: { month: Month; post: Post }) {
         <Picture document={post.doc} change={month.change} />
       </Suspense>
       <Row label={makesLabel(post)} htmlFor={`${id}-makes`}>
-        <input id={`${id}-makes`} type="text" className="w-value ed-insp-number cal-field" autoComplete="off" {...autoDir(acts.typed.makes)} value={acts.typed.makes} {...edits.type((event) => acts.makes(event.target.value))} />
+        <input id={`${id}-makes`} type="text" className="w-value ed-insp-number cal-field" autoComplete="off" {...fieldDir(acts.typed.makes)} value={acts.typed.makes} {...edits.type((event) => acts.makes(event.target.value))} />
       </Row>
       <Row label="Pinned" htmlFor={`${id}-pinned`}>
         <input id={`${id}-pinned`} type="checkbox" checked={post.pinned} {...edits.tick((event) => acts.pinned(event.target.checked))} />
@@ -157,7 +157,7 @@ export function PostFacts({ push }: { push?: (page: TypePage) => void }) {
     <>
       <section className="ed-insp-card" aria-label="Post" key={post.id}>
         <h3 className="w-card-title ed-insp-card-title">Post</h3>
-        <input type="text" className="ed-input cal-title" aria-label="Title" placeholder="Untitled" {...autoDir(acts.typed.title)} value={acts.typed.title} {...edits.type((event) => acts.title(event.target.value))} />
+        <input type="text" className="ed-input cal-title" aria-label="Title" placeholder="Untitled" {...fieldDir(acts.typed.title)} value={acts.typed.title} {...edits.type((event) => acts.title(event.target.value))} />
         <Row label="Where">
           <span className="w-value ed-insp-val">{post.place}</span>
         </Row>

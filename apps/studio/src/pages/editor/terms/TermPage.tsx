@@ -13,7 +13,7 @@
  */
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { inForms, removeLexiconEntry, updateLexiconEntry, type LexiconEntry } from '@katib/core'
-import { Bidi, autoDir } from '@katib/ui'
+import { Bidi, autoDir, fieldDir } from '@katib/ui'
 import { placesInDocuments } from '@/shared/commandFacts'
 import { namesIsolated } from '@/shared/FactsDot'
 import { SpellingsField, TermMerge, type TermActs } from './termActs'
@@ -54,7 +54,7 @@ export function TermPage({ entries, entry, acts, onEdit, onRenameEverywhere, onO
         <h1 className="w-visually-hidden">{name || 'New word'}</h1>
         <input
           className="ed-input ed-input--well tm-title"
-          {...autoDir(entry.word)}
+          {...fieldDir(entry.word)}
           value={entry.word}
           placeholder="Word or name"
           aria-label="Word or name"
@@ -71,7 +71,7 @@ export function TermPage({ entries, entry, acts, onEdit, onRenameEverywhere, onO
           id="tm-note"
           ref={note}
           className="ed-input ed-input--well"
-          {...autoDir(entry.note ?? '')}
+          {...fieldDir(entry.note ?? '')}
           value={entry.note ?? ''}
           placeholder="optional"
           {...edits.type((event) => edit('note', event.target.value))}

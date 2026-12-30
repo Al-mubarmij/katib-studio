@@ -292,7 +292,6 @@
    specifies — and it is the same fix the packaging description fold needed, where one
    Arabic opening flipped every Latin line in the block. */
 .dl-cue__line {
-  unicode-bidi: plaintext;
   /* With the line's own `dir="auto"`, so the start edge is the line's in WebKit too (ADR 0255). */
   text-align: start;
   overflow-wrap: anywhere;
@@ -638,11 +637,9 @@
   background-color: var(--w-surface-card);
 }
 .dl-frame__line1 {
-  unicode-bidi: plaintext;
   overflow-wrap: anywhere;
 }
 .dl-frame__line2 {
-  unicode-bidi: plaintext;
   overflow-wrap: anywhere;
 }
 .dl-frame__card {
@@ -679,14 +676,9 @@
 }
 .dl-frame__quote {
   font-family: var(--w-font-reading);
-  unicode-bidi: plaintext;
   overflow-wrap: anywhere;
 }
-.dl-frame__speaker {
-  unicode-bidi: plaintext;
-}
 .dl-frame__source {
-  unicode-bidi: plaintext;
   overflow-wrap: anywhere;
 }
 
@@ -712,7 +704,6 @@
 }
 .dl-handoff__section-title {
   margin: 0 0 var(--w-space-2);
-  unicode-bidi: plaintext;
 }
 .dl-handoff__body {
   margin: 0 0 var(--w-space-3);
@@ -722,7 +713,6 @@
   color: var(--w-ink-primary);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  unicode-bidi: plaintext;
 }
 .dl-handoff__meta {
   margin: 0 0 var(--w-space-3);
@@ -733,7 +723,6 @@
 .dl-handoff__meta dd {
   margin: 0;
   overflow-wrap: anywhere;
-  unicode-bidi: plaintext;
 }
 /* The screenplay form for a super: the cue in capitals, the words in quotes. */
 .dl-handoff__cue {
@@ -750,7 +739,6 @@
 }
 .dl-handoff__list li {
   overflow-wrap: anywhere;
-  unicode-bidi: plaintext;
 }
 
 /* ---- captions: the language switcher (de-personalization #6) ------------------ */
@@ -872,9 +860,6 @@
   padding-inline: var(--w-space-2);
   background-color: var(--w-surface-panel);
   font-weight: var(--w-weight-medium);
-}
-.dl-tr-group__title {
-  unicode-bidi: plaintext;
 }
 /* "Source changed — re-check" (LEX-035) — the shot list's own detached-warning span
    (`.w-note--loud.dl-warn.dl-warn--inline`, unchanged) plus a plain "Mark reviewed"

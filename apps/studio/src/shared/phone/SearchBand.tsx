@@ -13,7 +13,7 @@
  * out by the phone design's §3.7 (`reference/phone-design-2026-09-26/phone-design.md`).
  */
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
-import { autoDir, cn } from '@katib/ui'
+import { cn, fieldDir } from '@katib/ui'
 import { SearchIcon } from '@/shared/icons'
 import { CANCEL_LABEL } from './phoneWords'
 import './phone.css'
@@ -62,7 +62,7 @@ export function SearchBand({
           ref={own}
           className="phone-search__input"
           type="search"
-          {...autoDir(value)}
+          {...fieldDir(value)}
           aria-label={label}
           placeholder={placeholder}
           enterKeyHint="search"

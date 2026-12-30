@@ -21,7 +21,7 @@
 import type { CommentAuthor, MaterialRangeAnchor, RangeComment, Section, StudioDocument } from './document'
 import { isPin, type Pin } from './pins'
 import type { Searched, Text } from './projectPlaces'
-import { arabicLetterCounts } from './searchNormalization'
+import { languageOfWords } from './passageLanguage'
 import { captureDurableTextRange } from './textRange'
 
 export type FactLanguage = 'ar' | 'en'
@@ -81,11 +81,6 @@ export function readFact(value: unknown): Fact | null {
 }
 export const factsOf = (project: { facts?: readonly Fact[] } | null | undefined): readonly Fact[] => project?.facts ?? []
 
-/** The language of some words by their letters (ADR 0175); null where they have none, as «89» has none. */
-export function languageOfWords(words: string): FactLanguage | null {
-  const { letters, arabicLetters } = arabicLetterCounts(words)
-  return letters === 0 ? null : arabicLetters / letters > 0.5 ? 'ar' : 'en'
-}
 
 /* ---- How it is said ------------------------------------------------------------------------- */
 

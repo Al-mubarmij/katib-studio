@@ -27,6 +27,7 @@ import { formAfter, inTheDigitsOf, isSameNoun, nounAfter, nounFor, nounOf, numbe
 import type { MaterialItem, Section, StudioDocument } from './document'
 import { updateSection } from './document'
 import { editInPlace, exactQuotesIn, isQuoted } from './editsInPlace'
+import { westernDigits } from './numerals'
 import { isOnlyItsKind, rowSlotOf, unitsOf } from './numberedRows'
 import { linesIn } from './lineTakes'
 import { isToldKey } from './pins'
@@ -186,13 +187,9 @@ export interface Finder {
 
 /** Only to say which lines to read: it folds all that Find folds, and more. */
 const fold = (text: string): string =>
-  text
-    .normalize('NFC')
-    .toLowerCase()
+  westernDigits(text.normalize('NFC').toLowerCase())
     .replace(/[\p{M}\p{Bidi_Control}ـ]/gu, '')
     .replace(/[آأإٱ]/g, 'ا')
-    .replace(/[\u0660-\u0669]/g, (digit) => String(digit.charCodeAt(0) - 0x660))
-    .replace(/[\u06f0-\u06f9]/g, (digit) => String(digit.charCodeAt(0) - 0x6f0))
 
 /** What these words are looked for as, or null for nothing typed. */
 export function finderFor(typed: string): Finder | null {

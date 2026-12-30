@@ -12,9 +12,9 @@
 import type { Project, Section, StudioDocument } from '@katib/core'
 import { fieldsIn, fieldWordsOf, filledIn, senderOf } from '@katib/core/mergeFields'
 import { dayWordsIn, hourOf } from '@katib/core/posts'
-import { firstStrongDirection } from '@katib/core'
+import { directionOfText } from '@katib/core'
 import type { PreviewFrame } from '@katib/packs'
-import { autoDir } from '@katib/ui'
+import { autoDir, Bidi } from '@katib/ui'
 import { asItGoesOut } from '../calendar/asPasted'
 import { fitted } from './fitted'
 import { readMessage, type Wording } from './message'
@@ -28,8 +28,8 @@ interface SentProps {
   onPick: (sectionId: string) => void
 }
 
-const wayOf = (...said: string[]) => firstStrongDirection(said.join(' ')) ?? undefined
-const From = ({ name }: { name: string }) => (name ? <bdi className="sent-from">{name}</bdi> : <span className="sent-bar" aria-hidden="true" />)
+const wayOf = (...said: string[]) => directionOfText(said.join(' ')) ?? undefined
+const From = ({ name }: { name: string }) => (name ? <Bidi className="sent-from">{name}</Bidi> : <span className="sent-bar" aria-hidden="true" />)
 
 export function SentPreview(props: SentProps) {
   return props.frame.inbox ? <Inbox {...props} inbox={props.frame.inbox} /> : <Phone {...props} />

@@ -14,7 +14,7 @@ import {
   type IdeaQuestionSetId,
   type Section,
 } from '@katib/core'
-import { autoDir } from '@katib/ui'
+import { Bidi, autoDir, fieldDir } from '@katib/ui'
 import { craftInstrument } from '@katib/core/craftCatalogue'
 import { useStudio } from '@/features/session/StudioProvider'
 import { selectedText } from '@/shared/selection'
@@ -91,9 +91,7 @@ export function QuestionSetView({ set, onClose }: { set: IdeaQuestionSet; onClos
   const steps = set.steps.map((step) => (
     <li key={step.id} className="ed-craft-step">
       <span className="w-row-title ed-craft-step-term">{step.term}</span>
-      <span className="w-value ed-craft-step-question" {...autoDir(step.question)}>
-        {step.question}
-      </span>
+      <Bidi className="w-value ed-craft-step-question">{step.question}</Bidi>
     </li>
   ))
 
@@ -169,7 +167,7 @@ export function ObviousTakesCard() {
               <input
                 type="text"
                 className="ed-control ed-craft-obvious-input"
-                {...autoDir(takes[i] ?? '')}
+                {...fieldDir(takes[i] ?? '')}
                 value={takes[i] ?? ''}
                 aria-label={`Obvious take ${i + 1}`}
                 {...edits.type((e) => setObviousTake(i, e.target.value))}

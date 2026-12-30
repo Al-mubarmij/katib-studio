@@ -18,12 +18,10 @@ export interface ActsRowProps {
   title: string
   detail?: ReactNode
   acts: readonly SwipeAct[]
-  /** The ⋯ menu's name: what the row is. */
-  menuLabel: string
   rowClass?: string
 }
 
-export function ActsRow({ title, detail, acts, menuLabel, rowClass }: ActsRowProps) {
+export function ActsRow({ title, detail, acts, rowClass }: ActsRowProps) {
   const edits = useWrites()
   const items: MenuBarItem[] = acts.map((act) => edits.row({ kind: 'action', id: act.id, label: act.label, run: act.onAct }))
   return (
@@ -46,7 +44,7 @@ export function ActsRow({ title, detail, acts, menuLabel, rowClass }: ActsRowPro
           items={items}
           label={`More actions for ${title}`}
           hint="More actions"
-          menuLabel={menuLabel}
+          menuLabel={title}
           destructive={acts.filter((act) => act.destructive).map((act) => act.id)}
         />
       </span>

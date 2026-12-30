@@ -2,7 +2,7 @@
  *  takes it out (ADR 0262 SU-2). */
 import { useMemo, useState } from 'react'
 import type { Section } from '@katib/core'
-import { autoDir } from '@katib/ui'
+import { fieldDir } from '@katib/ui'
 import { CLOSE_LABEL } from '@/shared/phone/phoneWords'
 import { ListRow, PlainList } from '@/shared/phone/rows'
 import { Sheet } from '@/shared/phone/Sheet'
@@ -28,7 +28,7 @@ export function AddJokes({ jokes, has, onPress, value, onClose }: AddJokesProps)
   return (
     <Sheet open onClose={onClose} title="Add jokes" kind="panel" modal heights={HEIGHTS} close={{ label: CLOSE_LABEL }} focusOnOpen={false}>
       <div className="nb-side__search st-find" role="search">
-        <input className="nb-side__field" type="search" {...autoDir(typed)} aria-label="Find in Jokes" placeholder="Find in Jokes…" autoComplete="off" value={typed} onChange={(event) => setTyped(event.target.value)} />
+        <input className="nb-side__field" type="search" {...fieldDir(typed)} aria-label="Find in Jokes" placeholder="Find in Jokes…" autoComplete="off" value={typed} onChange={(event) => setTyped(event.target.value)} />
       </div>
       <PlainList label="Jokes to add">
         {listed.map((joke) => (

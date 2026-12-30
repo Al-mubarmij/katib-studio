@@ -12,7 +12,7 @@ import { countOf, type PageChange, type PartChange } from '@katib/core/outChange
 import { dayIn, goneOutWords, languageNameIn, momentIn, OUT_WORDS } from '@katib/core/folderWords'
 import type { OutUntil } from '@katib/core/handOver'
 import { dayOfEnds, hourOfEnds } from '@katib/core/lastDay'
-import { autoDir, Bidi } from '@katib/ui'
+import { autoDir, Bidi, fieldDir } from '@katib/ui'
 import { FactsDot } from '@/shared/FactsDot'
 import { useMembers } from '../catchUp/useMembers'
 import type { Folder } from './useFolder'
@@ -52,7 +52,7 @@ export function ForWhom({ folder: { who, setWho, names }, shared }: { folder: Fo
         type="text"
         autoComplete="off"
         list={id}
-        {...autoDir(typed ?? who)}
+        {...fieldDir(typed ?? who)}
         value={typed ?? who}
         onChange={(event) => {
           setTyped(event.target.value)

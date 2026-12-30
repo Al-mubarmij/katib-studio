@@ -12,7 +12,7 @@
  * `reference/patterns/folders-in-the-project-tree.md` for its folders.
  */
 import { Fragment, memo, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
-import { Bidi, autoDir, cn } from '@katib/ui'
+import { Bidi, autoDir, cn, fieldDir } from '@katib/ui'
 import { chromeCount, isHomeProject, projectIdOf } from '@katib/core'
 import { useAccountContext } from '@/features/account/react/AccountContext'
 import { useStudio } from '@/features/session/StudioProvider'
@@ -145,7 +145,7 @@ export function NotebookSidebar() {
         <input
           className="nb-side__field"
           type="search"
-          {...autoDir(search.input)}
+          {...fieldDir(search.input)}
           aria-label="Search all your writing"
           placeholder="Search all your writing…"
           autoComplete="off"

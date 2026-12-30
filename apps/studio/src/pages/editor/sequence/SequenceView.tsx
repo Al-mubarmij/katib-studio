@@ -2,7 +2,7 @@ import { useWrites } from '@/shared/projectLimit'
 import { Suspense, lazy } from 'react'
 import { type SequenceRow } from '@katib/core'
 import { type SequenceProfile } from '@katib/packs'
-import { Bidi, autoDir } from '@katib/ui'
+import { Bidi, fieldDir } from '@katib/ui'
 import { Facts } from '@/shared/phone/rows'
 import { useCompactShell } from '@/shared/useCompactShell'
 import type { PhoneSequenceSeam } from './PhoneSequence'
@@ -136,7 +136,7 @@ function DeskSequenceView({ profile, rows, onOpen, onSetGap, onSetReason }: Sequ
                       id={reasonId}
                       className="ed-input ed-input--well sq-field__reason"
                       type="text"
-                      {...autoDir(row.reason)}
+                      {...fieldDir(row.reason)}
                       value={row.reason}
                       {...edits.type((event) => onSetReason(row.id, event.target.value))}
                     />

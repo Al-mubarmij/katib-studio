@@ -45,7 +45,7 @@
  */
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import type { CommentAuthor, RangeComment } from '@katib/core'
-import { Bidi, autoDir, cn } from '@katib/ui'
+import { Bidi, autoDir, cn, fieldDir } from '@katib/ui'
 import { initialOf } from '@/features/account/initialOf'
 import { useStudio } from '@/features/session/StudioProvider'
 import { commentChangeLimit } from '@/features/sharing/commentLimits'
@@ -434,7 +434,7 @@ function ReplyField({ thread, limit, focus }: { thread: RangeComment; limit: str
         <MentionField
           ref={fieldRef}
           className={FIELD}
-          {...autoDir(draft)}
+          {...fieldDir(draft)}
           aria-label="Reply"
           placeholder="Reply"
           rows={1}
@@ -512,7 +512,7 @@ function NewComment({
             // The sheet opens because the writer asked to comment; the field is what they asked for.
             // eslint-disable-next-line jsx-a11y/no-autofocus
             autoFocus
-            {...autoDir(text)}
+            {...fieldDir(text)}
             aria-label="Comment"
             rows={1}
             value={text}

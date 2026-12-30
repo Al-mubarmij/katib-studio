@@ -9,7 +9,7 @@ import { useId } from 'react'
 import { writtenSections } from '@katib/core'
 import { goneOut } from '@katib/core/goneOut'
 import { dayOf, setDay } from '@katib/core/posts'
-import { autoDir } from '@katib/ui'
+import { Lines } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { ListGroup, ListRow } from '@/shared/phone/rows'
 import { DayField, PickerRow } from '../calendar/DayField'
@@ -46,15 +46,13 @@ export function AsItWent({ document: page, format, push }: TypeRowProps) {
   if (push)
     return (
       <ListGroup heading={title}>
-        <ListRow title={words} titleWraps className="wt-phone-words" chevron onPress={open} />
+        <ListRow title={<Lines as="span" text={words} />} titleWraps className="wt-phone-words" chevron onPress={open} />
       </ListGroup>
     )
   return (
     <section className="ed-insp-card" aria-label={title}>
       <h3 className="w-card-title ed-insp-card-title">{title}</h3>
-      <p className="w-body-sm wt-words" {...autoDir(words)}>
-        {words}
-      </p>
+      <Lines className="w-body-sm wt-words" text={words} />
       <button type="button" className="ed-control" onClick={open}>
         Open
       </button>

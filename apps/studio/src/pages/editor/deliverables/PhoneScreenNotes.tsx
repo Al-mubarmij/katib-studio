@@ -16,6 +16,7 @@
  */
 import { useEffect, useMemo, useState } from 'react'
 import {
+  isolateAuto,
   outgoingOf,
   shownFile,
   GRAPHIC_HOLD_FALLBACK_SECONDS,
@@ -347,7 +348,7 @@ function ScreenNoteRecord({
           {pull ? (
             <ListGroup>
               {pull.status === 'available' ? (
-                <ListRow title="Pull the source’s exact words" detail={`from ${pull.materialTitle}`} tone="act" writes onPress={onPull} />
+                <ListRow title="Pull the source’s exact words" detail={`from ${isolateAuto(pull.materialTitle)}`} tone="act" writes onPress={onPull} />
               ) : pull.status === 'no-quotation' ? (
                 <ListRow title="Open the source" tone="act" onPress={() => onOpenMaterial(pull.materialId)} />
               ) : (

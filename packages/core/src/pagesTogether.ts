@@ -16,12 +16,12 @@
 import { writtenSections, type MaterialItem, type StudioDocument } from './document'
 import { coveredNow, type Asked } from './answers'
 import { langAttr } from './deliveredWords'
-import { blockDirection, bodyParagraphRuns, escapeHtml, inlineMarkStyle, runsToHtml } from './export'
+import { blockDirection, bodyParagraphRuns, escapeHtml, inlineMarkStyle, linesToHtml, runsToHtml } from './export'
 import { paragraphDirectionsOf, paragraphSpanAt } from './paragraphDirection'
 import { deliverySectionTitle } from './publishChrome'
 import { withRowsNamed } from './numberedRows'
 import { inShownNumerals, type Outgoing } from './shownNumerals'
-import { marksOf, textRuns } from './textMarks'
+import { marksOf } from './textMarks'
 import type { Format } from './types'
 
 
@@ -103,7 +103,7 @@ export function pagesTogetherHtml(input: PagesTogether, asks: readonly Asked[] =
       // One piece of words where the paragraphs run alike, so a comment can hold any of them; one
       // for each where the writer set a paragraph's own way.
       const pieces = set.length === 0
-        ? [`<pre class="script"${attrs(section.body)}>${runsToHtml(textRuns(section.body, marks), inlineMarkStyle)}</pre>`]
+        ? [`<pre class="script"${attrs(section.body)}>${linesToHtml(section.body, marks, inlineMarkStyle)}</pre>`]
         : bodyParagraphRuns(section.body, marks).filter(({ text }) => text.trim() !== '').map(({ text, runs, start }) => {
             const span = paragraphSpanAt(set, start)
             return `<pre class="script" dir="${blockDirection(rtl, text, span?.dir)}"${langAttr(text, language.code, span?.lang)}>${runsToHtml(runs, inlineMarkStyle)}</pre>`

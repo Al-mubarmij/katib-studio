@@ -8,7 +8,7 @@
  * the start (ADR 0129).
  */
 import { useEffect, useState } from 'react'
-import { documentHasArabic, findNamesInTwoForms, firstStrongDirection, termPlaceLine, wordsInTwoForms, type ArabicStemLexicon, type CheckFinding, type Format, type LexiconEntry, type StudioDocument, type TermPlace, type WordForms, type WrittenForm } from '@katib/core'
+import { documentHasArabic, findNamesInTwoForms, directionOfText, termPlaceLine, wordsInTwoForms, type ArabicStemLexicon, type CheckFinding, type Format, type LexiconEntry, type StudioDocument, type TermPlace, type WordForms, type WrittenForm } from '@katib/core'
 import { loadArabicStemLexicon } from '@/shared/arabicStems'
 
 /** The check, for a document whose format declares it (`Format.checkIds`, ADR 0191). */
@@ -67,7 +67,7 @@ export function PlaceLine({ place, whole }: { place: TermPlace; whole: boolean }
   const line = termPlaceLine(place, whole)
   return (
     <>
-      {line.before.startsWith('…') ? (firstStrongDirection(place.paragraph) === 'rtl' ? '\u200F' : '\u200E') : null}
+      {line.before.startsWith('…') ? (directionOfText(place.paragraph) === 'rtl' ? '\u200F' : '\u200E') : null}
       {line.before}
       <strong>{line.words}</strong>
       {line.after}

@@ -237,17 +237,17 @@ export function remapParagraphDirections(
 
 /** The scripts written right to left. A letter in any other script reads left to right. */
 const RIGHT_TO_LEFT_SCRIPT =
-  /[\p{Script=Arabic}\p{Script=Hebrew}\p{Script=Syriac}\p{Script=Thaana}\p{Script=Nko}\p{Script=Samaritan}\p{Script=Mandaic}\p{Script=Adlam}]/u
+  /[\u200f\u061c\p{Script=Arabic}\p{Script=Hebrew}\p{Script=Syriac}\p{Script=Thaana}\p{Script=Nko}\p{Script=Samaritan}\p{Script=Mandaic}\p{Script=Adlam}]/u
 
-const ANY_LETTER = /\p{L}/u
+/** Letters, and the three marks written to be read as one (UAX #9 §2.6). */
+const STRONG = /[\p{L}\u200e\u200f\u061c]/u
 
 /**
  * The direction HTML's `dir="auto"` gives a run of text: the one its FIRST strong letter
  * reads in, or null when it has none (an empty title, a number, punctuation).
  *
  * The browser's rule reads Unicode's bidi classes, which a script regex cannot name, so
- * this reads letters: every letter is strong, and digits, marks, spaces and punctuation are
- * not. For the Charter's two languages the two rules agree letter for letter.
+ * this reads letters: every letter is strong, and digits, spaces and punctuation are not. For the Charter's two languages the two rules agree letter for letter.
  *
  * A section heading takes its line's direction from here (ADR 0242 §1). The heading holds
  * the role's word and the tool row as well as the title, so the direction is read from the
@@ -255,9 +255,6 @@ const ANY_LETTER = /\p{L}/u
  * the page's direction.
  */
 export function firstStrongDirection(text: string): ParagraphDirection | null {
-  for (const character of text) {
-    if (!ANY_LETTER.test(character)) continue
-    return RIGHT_TO_LEFT_SCRIPT.test(character) ? 'rtl' : 'ltr'
-  }
-  return null
+  const first = STRONG.exec(text)
+  return first && (RIGHT_TO_LEFT_SCRIPT.test(first[0]) ? 'rtl' : 'ltr')
 }

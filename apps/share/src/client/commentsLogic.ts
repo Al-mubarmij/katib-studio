@@ -7,6 +7,7 @@
  */
 
 import { HANDOFF_PAGE_LIMITS, type NewCommentRequest, type PageComment } from '@katib/core/handoffPage'
+import { directionOfText } from '@katib/core/passageLanguage'
 
 // ---------------------------------------------------------------------------
 // The honest rule for a selection that spans two `<pre>` elements (reader's-link
@@ -102,7 +103,8 @@ export function commentRows(comments: readonly PageComment[]): CommentRow[] {
     quote: comment.quote,
     body: comment.body,
     authorName: comment.authorName,
-    dir: comment.authorDir === 'rtl' ? 'rtl' : 'ltr',
+    // The comment's own way; one with no letter in it, a number, as it was typed.
+    dir: directionOfText(comment.body) ?? (comment.authorDir === 'rtl' ? 'rtl' : 'ltr'),
   }))
 }
 

@@ -34,7 +34,7 @@
  * `reference/patterns/deleting-a-shared-item.md` for the two confirmations.
  */
 import { useId, useState, type ReactNode } from 'react'
-import { Bidi, cn, autoDir } from '@katib/ui'
+import { Bidi, cn, fieldDir } from '@katib/ui'
 import { PeopleIcon } from '@/shared/phone/icons'
 import { FactsDot } from '@/shared/phone/rows'
 import { SwipeRow, type SwipeAct } from '@/shared/phone/SwipeRow'
@@ -96,7 +96,7 @@ function ProjectRowFrame({ title, facts, rename, renameLabel, onOpen, acts, full
             <input
               ref={rename.inputRef}
               className="phone-item__line1 phone-project__rename"
-              {...autoDir(rename.draft)}
+              {...fieldDir(rename.draft)}
               enterKeyHint="done"
               value={rename.draft}
               onChange={(event) => rename.setDraft(event.target.value)}

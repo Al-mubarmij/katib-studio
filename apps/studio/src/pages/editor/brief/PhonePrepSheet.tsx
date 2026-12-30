@@ -8,8 +8,8 @@
  * Precedent: `reference/patterns/a-prep-sheet.md` and `reference/patterns/the-instruments-on-a-phone.md`.
  */
 import { useState, type ReactNode } from 'react'
-import { firstStrongDirection, saidWhere, spellingsOf, type PrepPart } from '@katib/core'
-import { autoDir } from '@katib/ui'
+import { directionOfText, saidWhere, spellingsOf, type PrepPart } from '@katib/core'
+import { Lines, autoDir } from '@katib/ui'
 import { placesInDocuments } from '@/shared/commandFacts'
 import { factsLine, namesIsolated } from '@/shared/FactsDot'
 import { backTo } from '@/shared/phone/phoneWords'
@@ -31,7 +31,7 @@ export function PhonePrepSheet({ back, ...props }: PrepSheetProps & { back: TopB
   /** The facts under an entry, whole, and on the side its words are on, as the desk's are. */
   const facts = (of: string, line: string) =>
     line ? (
-      <span dir={firstStrongDirection(of) ?? words.language.dir} style={{ display: 'block', whiteSpace: 'normal' }}>
+      <span dir={directionOfText(of) ?? words.language.dir} style={{ display: 'block', whiteSpace: 'normal' }}>
         {factsLine(line)}
       </span>
     ) : undefined
@@ -54,7 +54,7 @@ export function PhonePrepSheet({ back, ...props }: PrepSheetProps & { back: TopB
       sheet.brief.map(({ id, label, text }) => (
         <div key={id} className="phone-tr__pair">
           <h3 className="phone-field__label" {...autoDir(label)}>{label}</h3>
-          <p className="phone-tr__source" {...autoDir(text)}>{text}</p>
+          <Lines className="phone-tr__source" text={text} />
         </div>
       )),
     materials: () =>
@@ -68,7 +68,7 @@ export function PhonePrepSheet({ back, ...props }: PrepSheetProps & { back: TopB
               className="phone-terms__place"
               title={title}
               titleWraps
-              detail={facts(title, [...(kind ? [kind] : []), ...sources].join(' · '))}
+              detail={facts(title, [kind, ...sources].filter(Boolean).join(' · '))}
               {...at(key)}
               onPress={() => seam.onOpenMaterial(material.id, key)}
             />
@@ -90,7 +90,7 @@ export function PhonePrepSheet({ back, ...props }: PrepSheetProps & { back: TopB
       <PlainList>
         {sheet.names.map((name) => {
           const [word, ...others] = spellingsOf(name)
-          const about = [...others, ...(name.note?.trim() ? [name.note.trim()] : [])].join(' · ')
+          const about = [...others, name.note?.trim()].filter(Boolean).join(' · ')
           return <ListRow key={name.id} className="phone-terms__place" title={word} detail={facts(word!, about)} {...at(`name:${name.id}`)} onPress={() => seam.onOpenName(name.id, `name:${name.id}`)} />
         })}
       </PlainList>

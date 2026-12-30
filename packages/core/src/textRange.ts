@@ -1,4 +1,5 @@
 /** Owner-neutral durable text ranges. Offsets are UTF-16, matching DOM/ProseMirror. */
+import { remembered } from './remembered'
 export const TEXT_RANGE_CONTEXT = 32
 
 /**
@@ -51,50 +52,6 @@ export interface DurableTextRange {
 
 export type DurableTextRangeIssue = 'id' | 'range' | 'quote' | 'context' | 'state'
 
-/**
- * Bounded, content-keyed cache for `graphemeBoundaries` (ADR 0131; representation and
- * bound reworked by ADR 0153). Every writer-facing per-keystroke recomputation this
- * file is called from — `normaliseTextMarks` fingerprinting every section for the
- * canvas echo guard, a comment/link re-anchoring its quote, a breath mark validating
- * its position — asks for the SAME whole-body boundary table again and again for every
- * section the writer did NOT just touch, because a document-wide pass re-derives each
- * section from scratch rather than remembering that section's own unchanged text.
- *
- * Keyed by the exact string VALUE, not by object identity: `===` on a string is already a
- * value comparison in JavaScript, so two call sites that hand in separately-built but
- * byte-identical text (a ProseMirror snapshot rebuilds every section's body string on every
- * keystroke, not only the edited one) still hit the same cache entry — no object-identity
- * plumbing is needed for this to be correct. `Intl.Segmenter` grapheme boundaries are a
- * pure function of the text (the runtime's default locale does not change mid-session), so
- * a cached table is byte-identical to a freshly computed one, and a `Uint32Array` has no
- * mutating API a reader could reach for, so sharing one instance across callers is safe
- * STRUCTURALLY, not just by convention.
- *
- * Two decisions from the 2026-08-31 memory investigation (ADR 0153, grounding spec
- * `reference/memory-fix-grounding-2026-08-31.md` §1):
- *  · The value is a SORTED `Uint32Array`, not a `Set<number>` — the Set was measured at
- *    13.7 bytes per character retained (~46.7 MB for a filled cache at a 12k-character
- *    section); a raw 4-byte slot per boundary is ~3.4× smaller, and the nearest-boundary
- *    queries the callers actually make become O(log n) binary searches (the shipped
- *    precedent is mozilla/source-map's GREATEST_LOWER_BOUND/LEAST_UPPER_BOUND search).
- *  · The bound counts BYTES, not entries — an entry-count bound leaves the ceiling
- *    proportional to entry size, which is exactly how the actively-edited section (a
- *    permanent cache miss whose every version is a new key) filled ~100 MB. Eviction is
- *    oldest-first, which becomes LRU because a hit re-inserts its key at the newest
- *    position (`Map` preserves insertion order); one insert may evict SEVERAL small
- *    entries to fit a large one. A single entry larger than the whole budget is still
- *    admitted (the loop stops at an empty cache), matching the old bound's behavior of
- *    always caching at least the current text.
- */
-const GRAPHEME_BOUNDARIES_BUDGET_BYTES = 4 * 1024 * 1024
-const graphemeBoundariesCache = new Map<string, Uint32Array>()
-let graphemeBoundariesCacheBytes = 0
-
-/** Key string (UTF-16, deliberately generous for latin1) + 4 bytes per boundary + overhead. */
-function graphemeBoundariesEntryBytes(key: string, boundaryCount: number): number {
-  return key.length * 2 + boundaryCount * 4 + 64
-}
-
 function computeGraphemeBoundaries(text: string): Uint32Array {
   const boundaries: number[] = [0]
   const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' })
@@ -105,29 +62,19 @@ function computeGraphemeBoundaries(text: string): Uint32Array {
   return Uint32Array.from(boundaries)
 }
 
-export function graphemeBoundaries(text: string): Uint32Array {
-  const cached = graphemeBoundariesCache.get(text)
-  if (cached) {
-    graphemeBoundariesCache.delete(text)
-    graphemeBoundariesCache.set(text, cached)
-    return cached
-  }
-  const boundaries = computeGraphemeBoundaries(text)
-  const bytes = graphemeBoundariesEntryBytes(text, boundaries.length)
-  while (
-    graphemeBoundariesCache.size > 0 &&
-    graphemeBoundariesCacheBytes + bytes > GRAPHEME_BOUNDARIES_BUDGET_BYTES
-  ) {
-    const oldestKey = graphemeBoundariesCache.keys().next().value
-    if (oldestKey === undefined) break
-    const oldest = graphemeBoundariesCache.get(oldestKey)
-    graphemeBoundariesCache.delete(oldestKey)
-    if (oldest) graphemeBoundariesCacheBytes -= graphemeBoundariesEntryBytes(oldestKey, oldest.length)
-  }
-  graphemeBoundariesCache.set(text, boundaries)
-  graphemeBoundariesCacheBytes += bytes
-  return boundaries
-}
+/**
+ * Where a text may be cut without splitting a character the reader sees, kept for the texts asked for
+ * last (`remembered.ts`): fingerprinting every section for the canvas echo guard, a comment
+ * re-anchoring its quote and a breath mark validating its place all ask for the same whole-body table
+ * again, for every section the writer did not just touch. `Intl.Segmenter` gives the same edges for the
+ * same text as long as the session lasts.
+ *
+ * A sorted `Uint32Array`, not a `Set<number>` (ADR 0153, `reference/memory-fix-grounding-2026-08-31.md`
+ * §1): the Set held 13.7 bytes a character, ~46.7 MB for a filled cache at a 12k-character section. A
+ * raw 4-byte slot is ~3.4 times smaller, and the nearest-boundary questions callers ask are binary
+ * searches (the shipped precedent is mozilla/source-map's GREATEST_LOWER_BOUND/LEAST_UPPER_BOUND search).
+ */
+export const graphemeBoundaries: (text: string) => Uint32Array = remembered(4 * 1024 * 1024, computeGraphemeBoundaries, (text, boundaries) => text.length * 2 + boundaries.length * 4 + 64)
 
 /** Binary search: is `value` one of `boundaries` (sorted ascending)? O(log n). */
 export function hasGraphemeBoundary(boundaries: Uint32Array, value: number): boolean {

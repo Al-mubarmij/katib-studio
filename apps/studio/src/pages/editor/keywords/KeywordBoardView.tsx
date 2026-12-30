@@ -1,7 +1,7 @@
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
 import { type JobKeywordRow, type KeywordPlace, type TermRenamePlace } from '@katib/core'
 import type { JobWideOutcome } from '@/features/session/StudioProvider'
-import { Bidi, autoDir } from '@katib/ui'
+import { Bidi, fieldDir } from '@katib/ui'
 import { HelpLink } from '@/shared/helpLink'
 import { FailedLine } from '@/shared/NoticeToast'
 import { changedInTheJob, placesInDocuments } from '@/shared/commandFacts'
@@ -210,7 +210,7 @@ function DeskKeywordBoardView({
                       word runs, and a bilingual writer marks in both. */}
                   <input
                     className="ed-input ed-input--well kb-input"
-                    {...autoDir(draft)}
+                    {...fieldDir(draft)}
                     value={draft}
                     aria-label={`Keyword: ${row.keyword}`}
                     {...edits.type((event) =>

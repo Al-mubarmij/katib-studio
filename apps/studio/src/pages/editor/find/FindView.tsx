@@ -17,7 +17,7 @@
  * Studio Code's replace across files, and Rename in every document).
  */
 import { Suspense, lazy, useEffect, useRef, type KeyboardEvent } from 'react'
-import { Bidi, autoDir } from '@katib/ui'
+import { Bidi, fieldDir } from '@katib/ui'
 import type { TopBarBack } from '@/shared/phone/TopBar'
 import { useWrites } from '@/shared/projectLimit'
 import { useCompactShell } from '@/shared/useCompactShell'
@@ -90,8 +90,8 @@ function DeskFind() {
     <div className="tv-view fp-view">
       <h1 className="w-visually-hidden">Find in project</h1>
       <div className="fp-fields" role="search">
-        <input ref={field} type="text" className="ed-input ed-input--well fp-field" aria-label="Find" placeholder="Find" autoComplete="off" {...autoDir(find.typed)} value={find.typed} onChange={(event) => find.type(event.target.value)} />
-        <input type="text" className="ed-input ed-input--well fp-field" aria-label="Replace with" placeholder="Replace with" autoComplete="off" {...autoDir(find.to)} value={find.to} {...edits.type((event) => find.see({ to: event.target.value }))} />
+        <input ref={field} type="text" className="ed-input ed-input--well fp-field" aria-label="Find" placeholder="Find" autoComplete="off" {...fieldDir(find.typed)} value={find.typed} onChange={(event) => find.type(event.target.value)} />
+        <input type="text" className="ed-input ed-input--well fp-field" aria-label="Replace with" placeholder="Replace with" autoComplete="off" {...fieldDir(find.to)} value={find.to} {...edits.type((event) => find.see({ to: event.target.value }))} />
         <UntilControl value={find.until} words={find.days} onChange={(until) => find.see({ until })} />
         <button type="button" className="ed-control ed-control--accent" {...edits.press(find.replace, find.replacing === 0)}>
           {find.replacing > 0 ? `Replace ${find.replacing}` : 'Replace'}

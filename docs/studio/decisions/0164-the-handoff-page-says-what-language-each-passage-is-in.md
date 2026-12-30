@@ -68,8 +68,8 @@ language a Latin run is left unmarked and correctly inherits the page.
 
 ## Stated limits
 
-- **The mark is per element, from the majority of its letters.** A cell genuinely mixing
-  the two scripts is called by its majority. Marking each run INSIDE a cell would need
+- **The mark is per element, from the majority of its words** (letters until 2026-12-30, ADR
+  0243 point 6). A cell genuinely mixing the two scripts is called by its majority. Marking each run INSIDE a cell would need
   tokenisation this file does not have, and the studio's `<bdi>` isolation already
   handles the direction half of that case.
 - **A Latin proper name inside an Arabic page is marked `lang="en"`** where SC 3.1.2 would

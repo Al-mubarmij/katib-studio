@@ -21,7 +21,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { type DocTakes, type Section, type Take } from '@katib/core'
-import { autoDir } from '@katib/ui'
+import { autoDir, fieldDir } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { type Cut } from '@/shared/persistence/cutsStore'
 import './takes.css'
@@ -101,7 +101,7 @@ export function CutsTab({ cuts, shown, onRestore }: CutsTabProps) {
           value={query}
           aria-label="Search cuts"
           placeholder="Search cuts"
-          {...autoDir(query)}
+          {...fieldDir(query)}
           onChange={(e) => setQuery(e.target.value)}
         />
       )}

@@ -44,7 +44,7 @@ import {
   type MaterialSource,
 } from '@katib/core'
 import { MATERIAL_KINDS } from '@katib/packs'
-import { Bidi, autoDir, cn } from '@katib/ui'
+import { Bidi, cn, fieldDir } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { infoNotice } from '@/features/session/notice'
 import { ContextMenu } from '@/pages/editor/ContextMenu'
@@ -831,7 +831,7 @@ function SourceField({
           id={`${idPrefix}-source-${source.id}`}
           className="phone-field__input"
           value={source.text}
-          {...autoDir(source.text)}
+          {...fieldDir(source.text)}
           placeholder="Link or citation"
           aria-label={`Source ${position}`}
           enterKeyHint="done"

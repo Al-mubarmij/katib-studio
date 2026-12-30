@@ -6,7 +6,7 @@
  * Precedent: `reference/patterns/folders-in-the-project-tree.md` (the filter over Xcode's navigator).
  */
 import { useRef } from 'react'
-import { autoDir, Bidi } from '@katib/ui'
+import { Bidi, fieldDir } from '@katib/ui'
 import { foldedText, foldersOf } from '@katib/core'
 import { CloseIcon, SearchIcon } from '@/shared/icons'
 import { SearchBand } from '@/shared/phone/SearchBand'
@@ -70,7 +70,7 @@ export function FindPage({ value, onChange, phone = false, none = false }: FindP
           ref={box}
           className="nb-side__field"
           type="search"
-          {...autoDir(value)}
+          {...fieldDir(value)}
           aria-label={FIND}
           placeholder={HINT}
           autoComplete="off"

@@ -12,7 +12,7 @@
  * test), in the form of the title candidates above it (ADR 0024).
  */
 import { hookSection, hookTakes, paceBasis, type HookTake } from '@katib/core'
-import { Bidi, autoDir } from '@katib/ui'
+import { Bidi, Lines, autoDir } from '@katib/ui'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import { useStudio } from '@/features/session/StudioProvider'
 import { WhoseRead } from '../rehearsal/YourRead'
@@ -85,9 +85,7 @@ export function HookField(props: PackagingViewProps) {
               ) : null}
               {take.text.trim() ? (
                 <>
-                  <p className="pk-fold__text" {...autoDir(take.text)}>
-                    {take.text}
-                  </p>
+                  <Lines className="pk-fold__text" text={take.text} />
                   <span className="w-meta pk-count" id={`pk-hook-${index}`}>
                     <HookTime take={take} window={opening.seconds} destination={props.profile.label} />
                   </span>

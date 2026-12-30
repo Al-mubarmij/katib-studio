@@ -23,7 +23,7 @@ import {
   type StudioDocument,
   type TextRun,
 } from '@katib/core'
-import { autoDir, passageLang, translationDir } from '@katib/ui'
+import { autoDir, translationDir } from '@katib/ui'
 import { captionRulesOf, footageTypeLabel, type DeliverablesProfile } from '@katib/packs'
 import { CaptionsIcon } from '@/shared/icons'
 import { FullscreenExitIcon, FullscreenIcon, PauseIcon, PlayTriangleIcon, SettingsIcon } from '@/shared/onDemand/playerIcons'
@@ -453,9 +453,9 @@ export function PreviewStage({
                 </h2>
               ) : null}
               {/* The writer's own paragraph direction where they set one (ADR 0175),
-                  `dir="auto"` where they did not. */}
+                  its words' own where they did not. */}
               {block.lines.map((line, index) => (
-                <p className="pv-line" key={index} dir={line.dir ?? 'auto'} lang={passageLang(line.text)}>
+                <p className="pv-line" key={index} {...autoDir(line.text)} {...(line.dir ? { dir: line.dir } : {})}>
                   <Runs runs={line.runs} />
                 </p>
               ))}

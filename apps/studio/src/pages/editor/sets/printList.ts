@@ -5,7 +5,7 @@
  *
  * Precedent: `reference/patterns/a-set-on-stage.md` (a printed set list).
  */
-import { escapeHtml } from '@katib/core'
+import { dirOfText, escapeHtml } from '@katib/core'
 import { printSheet } from '@/shared/printScript'
 import type { SetRow } from './useSet'
 import './set.css'
@@ -16,7 +16,7 @@ const LARGEST = 80
 const SMALLEST = 12
 
 export const listHtml = (names: readonly string[], size: number) =>
-  `<ol class="st-printed" style="font-size:${size}pt">${names.map((name) => `<li dir="auto">${escapeHtml(name)}</li>`).join('')}</ol>`
+  `<ol class="st-printed" style="font-size:${size}pt">${names.map((name) => `<li dir="${dirOfText(name)}">${escapeHtml(name)}</li>`).join('')}</ol>`
 
 export function printList(title: string, rows: readonly SetRow[]) {
   const names = rows.filter(({ gone }) => !gone).map((row) => row.title)

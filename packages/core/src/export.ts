@@ -17,7 +17,6 @@ import {
   documentIsPredominantlyArabic,
   formatHeldSeconds,
   heldBeatsForSection,
-  PREDOMINANTLY_ARABIC_SHARE,
   type HeldBeat,
   type Section,
   type StudioDocument,
@@ -34,9 +33,9 @@ import {
   type ParagraphSettings,
 } from './paragraphDirection'
 import { soundCueLine } from './partNotes'
-import { arabicLetterCounts } from './searchNormalization'
+import { directionOfText, dirOfText } from './passageLanguage'
 import { splitSentences } from './sentences'
-import { markClassName, markSemanticTag, marksOf, textRuns, type TextMark, type TextRun } from './textMarks'
+import { markClassName, markSemanticTag, marksOf, sliceTextMarks, textRuns, type TextMark, type TextRun } from './textMarks'
 
 /* ---- Shared with the string serializers (`textExports.ts`) ---------------- */
 
@@ -402,8 +401,8 @@ function runsThroughMap(
 
 /**
  * Whether ONE block reads right-to-left: the writer's own paragraph override where
- * they set one (ADR 0175) wins outright; otherwise it is the share reading of the
- * block's OWN text (`arabicLetterCounts`, `PREDOMINANTLY_ARABIC_SHARE`), falling back
+ * they set one (ADR 0175) wins outright; otherwise it is the reading of the block's
+ * OWN text (`directionOfText`, what every surface goes by), falling back
  * to the document's own direction (`documentIsPredominantlyArabic`) for a block with
  * no letters at all — a lone number, a timecode. Words that are isolated in it (`isolateAuto`)
  * are not asked, as UAX #9 passes them over (P2): "Until Sunday: “…”." runs its own way.
@@ -418,9 +417,7 @@ export function blockDirection(
   override?: ParagraphDirection | null,
 ): ParagraphDirection {
   if (override === 'rtl' || override === 'ltr') return override
-  const { letters, arabicLetters } = arabicLetterCounts(text.replace(/\u2068[^\u2069]*\u2069/g, ''))
-  const rtl = letters === 0 ? documentRtl : arabicLetters / letters > PREDOMINANTLY_ARABIC_SHARE
-  return rtl ? 'rtl' : 'ltr'
+  return directionOfText(text) ?? (documentRtl ? 'rtl' : 'ltr')
 }
 
 /**
@@ -537,6 +534,17 @@ export function runsToHtml(
     .join('')
 }
 
+/**
+ * Words of several lines in one `<pre>`. Where a line holds both scripts, each stands in an element that says
+ * its own direction (`dirOfText`); the page's text is the same to the character, since a comment is held by it.
+ */
+export function linesToHtml(text: string, marks: readonly TextMark[] = [], markStyle?: Parameters<typeof runsToHtml>[1]): string {
+  const lines = text.split(/(?<=\n)/)
+  if (lines.every((line) => dirOfText(line) === 'auto')) return runsToHtml(textRuns(text, marks), markStyle)
+  let end = 0
+  return lines.map((line) => `<span dir="${dirOfText(line)}" style="display:block">${runsToHtml(textRuns(line, sliceTextMarks(marks, end, (end += line.length))), markStyle)}</span>`).join('')
+}
+
 /** A body's paragraphs as marked runs, keeping each paragraph's own single line breaks. */
 export function bodyParagraphRuns(
   body: string,
@@ -551,14 +559,7 @@ export function bodyParagraphRuns(
     const trimmedStart = start + (raw.length - raw.trimStart().length)
     const text = raw.trim()
     if (!text) continue
-    const local = marks
-      .map((mark) => ({
-        ...mark,
-        start: mark.start - trimmedStart,
-        end: mark.end - trimmedStart,
-      }))
-      .filter((mark) => mark.end > 0 && mark.start < text.length)
-    out.push({ text, runs: textRuns(text, local), start: trimmedStart })
+    out.push({ text, runs: textRuns(text, sliceTextMarks(marks, trimmedStart, trimmedStart + text.length)), start: trimmedStart })
   }
   return out
 }

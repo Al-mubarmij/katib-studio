@@ -1,7 +1,7 @@
 import { Suspense, lazy, useState, type ReactNode } from 'react'
 import { briefField, setBriefField, type Brief } from '@katib/core'
 import { type BriefField, type BriefProfile } from '@katib/packs'
-import { Bidi, autoDir } from '@katib/ui'
+import { Bidi, autoDir, fieldDir } from '@katib/ui'
 import { BRIEF_FILES, chooseFile } from '@/shared/chooseFile'
 import { HelpLink } from '@/shared/helpLink'
 import { backTo } from '@/shared/phone/phoneWords'
@@ -238,7 +238,7 @@ function DeskBriefView({
                   id={id}
                   className="ed-input ed-input--well br-input"
                   type="text"
-                  {...autoDir(value)}
+                  {...fieldDir(value)}
                   value={value}
                   placeholder={field.placeholder}
                   {...edits.type((event) =>
@@ -251,7 +251,7 @@ function DeskBriefView({
                 <textarea
                   id={id}
                   className="ed-input ed-input--well br-textarea"
-                  {...autoDir(value)}
+                  {...fieldDir(value)}
                   rows={3}
                   value={value}
                   placeholder={field.placeholder}

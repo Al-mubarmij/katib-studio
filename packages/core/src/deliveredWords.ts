@@ -4,7 +4,7 @@
  * lines a quote's translations have there (`quoteTranslations.ts`).
  */
 import { isolateAuto } from './bidiIsolate'
-import { languageOfText } from './passageLanguage'
+import { dirOfText, languageOfText } from './passageLanguage'
 import type { PublishLanguage } from './publishChrome'
 
 /**
@@ -46,8 +46,8 @@ export const inQuotes = (text: string, isolate = isolateIfPresent): string => (i
 /* ---- the language of a run, not only its direction (WCAG 2.2 SC 3.1.2) -------- */
 
 /**
- * `dir="auto"` and, when the run's own script disagrees with the page's language,
- * `lang` as well (ADR 0164).
+ * The run's direction (`dirOfText`) and, when its own script disagrees with the page's
+ * language, `lang` as well (ADR 0164).
  *
  * THE DEFECT THIS CLOSES: every packet page sets `lang` ONCE, on `<html>`, from the
  * delivery language, and never again. `dir="auto"` on the cells and quotes below
@@ -62,7 +62,7 @@ export const inQuotes = (text: string, isolate = isolateIfPresent): string => (i
  * these words (ADR 0257 VD-18), which a reading of their letters never gives.
  */
 export function autoDirAttrs(text: string, language: PublishLanguage, dialect?: string): string {
-  return ` dir="auto"${langAttr(text, language.code, dialect)}`
+  return ` dir="${dirOfText(text)}"${langAttr(text, language.code, dialect)}`
 }
 
 /** The language of words whose direction is already settled, where it is not the page's. */

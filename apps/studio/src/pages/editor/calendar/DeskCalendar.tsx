@@ -23,7 +23,7 @@
 import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
 import { addDays, addMonths, monthOf, weekdayOf, weeksOf, type Day } from '@katib/core/posts'
 import { POST_PLATFORMS } from '@katib/packs/posts'
-import { Bidi, autoDir, cn } from '@katib/ui'
+import { Bidi, autoDir, cn, fieldDir } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { CheckIcon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, PlusIcon } from '@/shared/icons'
 import { useWrites } from '@/shared/projectLimit'
@@ -474,7 +474,7 @@ function NoteField({ note, label, onDone }: { note: string; label: string; onDon
       type="text"
       className="ed-input cal-note-field"
       aria-label={label}
-      {...autoDir(typed)}
+      {...fieldDir(typed)}
       value={typed}
       onChange={(event) => setTyped(event.target.value)}
       onBlur={() => finish(typed)}

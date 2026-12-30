@@ -9,7 +9,7 @@
  */
 import { lazy, Suspense, useEffect, useRef } from 'react'
 import { nameOfFact, sayFact, setFactField, wordingOf, type Fact, type FactLanguage } from '@katib/core/projectFacts'
-import { autoDir, Bidi, cn } from '@katib/ui'
+import { autoDir, Bidi, cn, fieldDir } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { Facts as Joined } from '@/shared/phone/rows'
 import type { TopBarBack } from '@/shared/phone/TopBar'
@@ -104,7 +104,7 @@ function FactSaid({ fact }: { fact: Fact }) {
       ))}
       {fact.condition?.split('\n').filter((line) => line.trim()).map((line) => (
         <span key={line} className="w-meta">
-          Only if <bdi>{line}</bdi>
+          Only if <Bidi>{line}</Bidi>
         </span>
       ))}
     </span>
@@ -135,7 +135,7 @@ function FactPage({ fact, facts }: { fact: Fact; facts: Facts }) {
           className="w-page-title tv-title fc-name"
           aria-label="Name"
           placeholder={nameOfFact(fact) || 'Name'}
-          {...autoDir(name.value || nameOfFact(fact))}
+          {...fieldDir(name.value || nameOfFact(fact))}
           value={name.value}
           {...edits.type((event) => name.type(event.target.value))}
           onBlur={name.settle}

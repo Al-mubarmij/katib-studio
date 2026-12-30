@@ -40,8 +40,8 @@ interface PostFeedProps {
   onPick?: (sectionId: string, how: 'press' | 'key') => void
 }
 
-/** The side the words begin on: by the mark in front of them where there is one, else by their letters. */
-const sideOf = (words: string) => (words.startsWith('\u200F') ? 'rtl' : words.startsWith('\u200E') ? 'ltr' : (firstStrongDirection(words) ?? undefined))
+/** The side the words begin on: by the mark in front of them where there is one, else by their first letter. */
+const sideOf = (words: string) => firstStrongDirection(words) ?? undefined
 
 /** The words of a post, folded at so many lines where the frame folds. */
 function Words({ text, fold }: { text: string; fold?: number }) {

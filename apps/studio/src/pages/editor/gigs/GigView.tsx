@@ -5,7 +5,7 @@
  * Precedent: `reference/patterns/a-gig-and-what-came-of-it.md`.
  */
 import { useId, useRef, useState, type MouseEvent, type ReactNode } from 'react'
-import { autoDir, cn } from '@katib/ui'
+import { autoDir, cn, fieldDir } from '@katib/ui'
 import type { TopBarBack } from '@/shared/phone/TopBar'
 import { useWrites } from '@/shared/projectLimit'
 import { useCompactShell } from '@/shared/useCompactShell'
@@ -74,7 +74,7 @@ function DeskGig({ gig }: { gig: OpenGig }) {
             list={places}
             autoComplete="off"
             value={gig.gig.title}
-            {...autoDir(gig.gig.title)}
+            {...fieldDir(gig.gig.title)}
             {...edits.type((event) => gig.setPlace(event.target.value))}
           />
           <PlaceNames id={places} places={gig.nights.places} />

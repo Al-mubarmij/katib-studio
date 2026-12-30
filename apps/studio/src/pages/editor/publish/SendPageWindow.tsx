@@ -31,7 +31,7 @@
  */
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { HANDOFF_PAGE_LIMITS } from '@katib/core/handoffPage'
-import { autoDir } from '@katib/ui'
+import { autoDir, fieldDir } from '@katib/ui'
 import './sendPage.css'
 import { infoNotice } from '@/features/session/notice'
 import { useStudio } from '@/features/session/StudioProvider'
@@ -366,7 +366,7 @@ export function SendPageWindow({ open, onClose, documentId, projectId, page, chi
           <input
             id={forId}
             className="ed-input ed-input--well"
-            {...autoDir(forWhom)}
+            {...fieldDir(forWhom)}
             required
             maxLength={HANDOFF_PAGE_LIMITS.labelChars}
             autoComplete="off"

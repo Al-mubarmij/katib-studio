@@ -13,7 +13,8 @@ import { CHANGES_STYLE, changesHtml } from './changesPage'
 import type { OutUntil } from './handOver'
 import type { PageChange } from './outChanges'
 import { momentIn, outWordsFor } from './folderWords'
-import { aboutLine } from './sheetPage'
+import { autoDirAttrs } from './deliveredWords'
+import { aboutLine, sheetWords } from './sheetPage'
 import { ZIP_MIME, type ZipEntry, zipArchive } from './zip'
 // The studio's own already-shipped Arabic-script detector (COMIC-010's own reasoning
 // in `research/rtl-and-localization.md`: one detector, not two) — reused here to check
@@ -342,7 +343,7 @@ export function publishIndexHtml(options: PublishIndexOptions): string {
             )}</p>\n`
           : ''
       return (many || part.job === true) && !options.recipe.oneFolder
-        ? `<h2 dir="auto">${escapeHtml(part.documentTitle)}</h2>\n${runtimeLine}${folders}`
+        ? `<h2${autoDirAttrs(part.documentTitle, language)}>${escapeHtml(part.documentTitle)}</h2>\n${runtimeLine}${folders}`
         : `${runtimeLine}${folders}`
     })
     .filter((block) => block.length > 0)
@@ -386,7 +387,7 @@ export function publishIndexHtml(options: PublishIndexOptions): string {
     '</style>',
     '</head>',
     '<body>',
-    `<h1 dir="auto">${escapeHtml(options.projectTitle)}</h1>`,
+    `<h1${autoDirAttrs(options.projectTitle, language)}>${escapeHtml(options.projectTitle)}</h1>`,
     ...(handing
       ? [`<p class="note" dir="auto">${escapeHtml(aboutLine([...(handing.who ? [outWordsFor(language).for(handing.who)] : []), momentIn(options.generatedAt, language)], language.dir))}</p>`]
       : []),
@@ -409,7 +410,7 @@ export function publishIndexHtml(options: PublishIndexOptions): string {
       ),
     ).replace(
       '{names}',
-      documentParts.map((part) => `<bdi>${escapeHtml(part.documentTitle)}</bdi>`).join(', '),
+      documentParts.map((part) => sheetWords(part.documentTitle, language)).join(', '),
     )}</p>`,
     // The folder-order line. Until the owner's second read (ADR 0027 addendum, round
     // two) this paragraph also explained the file- and folder-naming scheme, on Harvard

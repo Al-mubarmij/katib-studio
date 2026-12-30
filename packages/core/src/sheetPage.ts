@@ -11,6 +11,7 @@ import type { Section } from './document'
 import { langAttr } from './deliveredWords'
 import { blockDirection, bodyParagraphRuns, escapeHtml, inlineMarkStyle, runsToHtml, type ManuscriptBlock } from './export'
 import { paragraphDirectionsOf, paragraphSpanAt } from './paragraphDirection'
+import { dirOfText } from './passageLanguage'
 import { marksOf } from './textMarks'
 
 export type Way = 'ltr' | 'rtl'
@@ -52,8 +53,8 @@ export interface SheetColumn {
  *  else be read as the name's. */
 export const aboutLine = (about: readonly string[], dir: Way): string => about.join(dir === 'rtl' ? ' \u200F·\u200F ' : ' · ')
 
-/** Words on the page, in their own language. */
-export const sheetWords = (text: string, language: SheetLanguage) => `<bdi${langAttr(text, language.code)}>${escapeHtml(text)}</bdi>`
+/** Words on the page, in their own direction and language: a `<bdi>` finds the one by itself, but where they hold both scripts. */
+export const sheetWords = (text: string, language: SheetLanguage) => `<bdi${dirOfText(text) === 'auto' ? '' : ` dir="${dirOfText(text)}"`}${langAttr(text, language.code)}>${escapeHtml(text)}</bdi>`
 
 /** One table: what each row is by, already as the page has it, then the columns. */
 export function sheetTable(corner: string, rowHeads: readonly string[], columns: readonly SheetColumn[], language: SheetLanguage): string[] {

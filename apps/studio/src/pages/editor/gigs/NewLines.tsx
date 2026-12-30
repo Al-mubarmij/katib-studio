@@ -9,7 +9,7 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import type { Section } from '@katib/core'
 import type { NewLine } from '@katib/core/nights'
-import { autoDir, cn } from '@katib/ui'
+import { autoDir, cn, fieldDir } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { useAutoGrow } from '@/shared/autoGrow'
 import { PencilIcon } from '@/shared/icons'
@@ -139,7 +139,7 @@ function Writing({ label, placeholder, body, onWrite, onDone }: { label: string;
       aria-label={label}
       placeholder={placeholder}
       value={typed}
-      {...autoDir(typed)}
+      {...fieldDir(typed)}
       {...edits.type(({ target }) => {
         said.current = target.value
         setTyped(target.value)

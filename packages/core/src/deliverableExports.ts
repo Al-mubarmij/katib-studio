@@ -61,9 +61,9 @@ import {
   shotListRows,
   type Deliverables,
 } from './documentDeliverables'
-import { MARK_HIGHLIGHT_HEX, MARK_HIGHLIGHT_INK_HEX, MARK_TEXT_COLOR_HEX, escapeHtml, runsToHtml } from './export'
+import { MARK_HIGHLIGHT_HEX, MARK_HIGHLIGHT_INK_HEX, MARK_TEXT_COLOR_HEX, escapeHtml, linesToHtml, runsToHtml } from './export'
 import { fileNameStem, type ExportedFile } from './exportPresets'
-import { marksOf, textRuns } from './textMarks'
+import { marksOf, sliceTextMarks, textRuns, type TextMark } from './textMarks'
 import {
   bodyParagraphRanges,
   paragraphDirectionsOf,
@@ -896,6 +896,11 @@ export function shortsCsv(
  * strongest possible sense — a static file has no controls to leave out.
  */
 
+/** Words of several lines, spaces and breaks as typed: the way the writer set, else each line its own. */
+function scriptHtml(text: string, marks: readonly TextMark[], language: PublishLanguage, set?: { dir?: string; lang?: string } | null): string {
+  return `<pre class="script" dir="${set?.dir ?? 'auto'}"${langAttr(text, language.code, set?.lang)}>${set?.dir ? runsToHtml(textRuns(text, marks)) : linesToHtml(text, marks)}</pre>`
+}
+
 function handoffSectionHtml(
   doc: StudioDocument,
   labels: DeliverableExportLabels,
@@ -940,13 +945,10 @@ function handoffSectionHtml(
     // typed; the runs add <strong>/<em>/<u>/<span> over it and nothing else.
     //
     // ONE <pre> FOR THE SECTION, UNLESS THE WRITER SET A PARAGRAPH'S DIRECTION (ADR 0175).
-    // `dir="auto"` on the whole section reads its FIRST strong character and lays every
-    // paragraph out that way, so a direction set on the third paragraph would arrive at
-    // the recipient as nothing at all. A section carrying at least one override therefore
-    // emits one <pre> per paragraph, each with its own direction — set where the writer
-    // set one, `dir="auto"` where they did not, which is the same inference each of those
-    // paragraphs would have had on its own. A section with no override is byte-identical
-    // to what this function produced before the field existed.
+    // The <pre>'s lines each run by their own words (`linesToHtml`), so a direction set on the
+    // third paragraph would arrive at the recipient as nothing at all. A section carrying at
+    // least one override therefore emits one <pre> per paragraph, each with its own direction —
+    // set where the writer set one, its lines' own where they did not.
     //
     // A dialect is the same (ADR 0257 VD-18): `inItsVariety` has put it on the paragraphs in
     // one, and a section all in one dialect stays one <pre>.
@@ -958,24 +960,14 @@ function handoffSectionHtml(
       return span && !span.dir && span.lang === first.lang
     })
     if (alike) {
-      parts.push(
-        `<pre class="script"${autoDirAttrs(section.body, language, first?.lang)}>${runsToHtml(textRuns(section.body, marksOf(section)))}</pre>`,
-      )
+      parts.push(scriptHtml(section.body, marksOf(section), language, first && { lang: first.lang }))
     } else {
       const marks = marksOf(section)
       for (const range of bodyParagraphRanges(section.body)) {
         const text = section.body.slice(range.start, range.end)
         if (!text.trim()) continue
         const set = paragraphSpanAt(directions, range.start)
-        const attrs = set?.dir ? ` dir="${set.dir}"${langAttr(text, language.code, set.lang)}` : autoDirAttrs(text, language, set?.lang)
-        const local = marks
-          .filter((mark) => mark.end > range.start && mark.start < range.end)
-          .map((mark) => ({
-            ...mark,
-            start: Math.max(0, mark.start - range.start),
-            end: Math.min(text.length, mark.end - range.start),
-          }))
-        parts.push(`<pre class="script"${attrs}>${runsToHtml(textRuns(text, local))}</pre>`)
+        parts.push(scriptHtml(text, sliceTextMarks(marks, range.start, range.end), language, set))
       }
     }
   }
@@ -1194,7 +1186,7 @@ export function editorHandoffHtml(
     extras.push(
       `<h2>${escapeHtml(chrome.editorHandoff.captionsHeading)}</h2>`,
       `<p class="note">${escapeHtml(labels.captions.untimedNote)}</p>`,
-      `<pre class="script"${autoDirAttrs(captions, language, dialectOfScript(doc))}>${escapeHtml(captions)}</pre>`,
+      scriptHtml(captions, [], language, { lang: dialectOfScript(doc) }),
     )
   }
 
@@ -1224,7 +1216,8 @@ export function editorHandoffHtml(
     // Breaking mid-word is ugly; losing the words is worse, and ordinary text with
     // ordinary spaces never reaches this rule at all. (Found in a walkthrough: 8 of 9
     // blocks were clipped.)
-    'pre.script{white-space:pre-wrap;font:inherit;margin:0 0 1rem;unicode-bidi:plaintext;overflow-wrap:break-word}',
+    'pre.script{white-space:pre-wrap;font:inherit;margin:0 0 1rem;overflow-wrap:break-word}',
+    'pre[dir=auto]{unicode-bidi:plaintext}',
     // The writer's six formatting marks (ADR 0035 + addendum). <strong>/<em>/<u>/<s> style
     // themselves; only the two valued kinds need a rule, and they carry the same names the
     // studio uses so a reader comparing the page with the canvas sees the same colour.

@@ -13,7 +13,7 @@
  * the form of `reference/patterns/an-outline-with-columns.md`.
  */
 import { Suspense, lazy, useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
-import { firstStrongDirection, formatLength, lengthIsApart, SAID, setPlannedSeconds, soundCueOf, timeOf } from '@katib/core'
+import { directionOfText, formatLength, lengthIsApart, SAID, setPlannedSeconds, soundCueOf, timeOf } from '@katib/core'
 import { Bidi, autoDir, cn, passageLang } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { LockIcon, VolumeIcon } from '@/shared/icons'
@@ -114,7 +114,7 @@ function Desk({ run, section, onPick }: TypeLensProps & { run: Run }) {
             <>
               <th scope="row" className="ep-cell rs-cell--part">
                 <Name part={part} open={open} />
-                <Cue text={soundCueOf(part.section).trim()} dir={firstStrongDirection(part.title) ?? 'ltr'} />
+                <Cue text={soundCueOf(part.section).trim()} dir={directionOfText(part.title) ?? 'ltr'} />
               </th>
               <td className="w-meta ep-cell rs-cell--said">{SAID[part.length.said]}</td>
               <td className="ep-cell rs-cell--time">

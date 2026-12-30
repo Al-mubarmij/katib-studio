@@ -13,7 +13,7 @@
  */
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
-import { firstStrongDirection, partTitle, partWord, type Section, type StudioDocument } from '@katib/core'
+import { directionOfText, partTitle, partWord, type Section, type StudioDocument } from '@katib/core'
 import { Bidi } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { CloseIcon, PlusIcon } from '@/shared/icons'
@@ -93,7 +93,7 @@ function Columns({ two: { live, other, in: here, its }, onClose, section }: { tw
     const after = before?.[language === 'en' ? 'left' : 'right'] ?? null
     const title = nameIn(of, format, language)
     const called = title || partTitle(of, (onIt === live ? other : live).sections, format) || partWord(format)
-    const lines = firstStrongDirection(called) ?? (language === 'ar' ? 'rtl' : 'ltr')
+    const lines = directionOfText(called) ?? (language === 'ar' ? 'rtl' : 'ltr')
     return (
       <div key={`${of.id}-gap`} className="tl-gap" style={at(index + 1, language)}>
         {from ? (

@@ -6,7 +6,7 @@
  */
 import { memo, useMemo, useRef, useState } from 'react'
 import type { Section } from '@katib/core'
-import { autoDir, cn } from '@katib/ui'
+import { autoDir, cn, fieldDir } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { factsLine } from '@/shared/FactsDot'
 import { CheckIcon, CloseIcon, PlusIcon, SearchIcon } from '@/shared/icons'
@@ -50,7 +50,7 @@ export function SetSidebar() {
         <input
           className="nb-side__field"
           type="search"
-          {...autoDir(typed)}
+          {...fieldDir(typed)}
           aria-label="Find in Jokes"
           placeholder="Find in Jokes…"
           autoComplete="off"

@@ -19,7 +19,7 @@ import {
   type ScreenNoteSourcePull,
 } from '@katib/core'
 import { screenNoteSpecFor } from '@katib/packs'
-import { Bidi, cn, autoDir } from '@katib/ui'
+import { Bidi, cn, autoDir, fieldDir } from '@katib/ui'
 import { downloadFile } from '@/shared/download'
 import { HelpLink } from '@/shared/helpLink'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
@@ -247,7 +247,7 @@ export function ScreenNotesView({
                   <span className="w-label">{primaryLabel}</span>
                   <input
                     className="ed-input ed-input--well dl-input"
-                    {...autoDir(note.primary)}
+                    {...fieldDir(note.primary)}
                     value={note.primary}
                     {...edits.type((event) => onEditScreenNote(note.id, 'primary', event.target.value))}
                   />
@@ -256,7 +256,7 @@ export function ScreenNotesView({
                   <span className="w-label">{secondaryLabel}</span>
                   <input
                     className="ed-input ed-input--well dl-input"
-                    {...autoDir(note.secondary)}
+                    {...fieldDir(note.secondary)}
                     value={note.secondary}
                     placeholder={
                       kind === 'quote-card'
@@ -381,7 +381,7 @@ function QuoteCardText({
         <textarea
           className="ed-input ed-input--well dl-input dl-quote-edit__field"
           aria-label="The words on the card"
-          {...autoDir(note.quoteText ?? '')}
+          {...fieldDir(note.quoteText ?? '')}
           rows={2}
           value={note.quoteText ?? ''}
           placeholder="The words shown on the card"
@@ -515,19 +515,13 @@ export function QuoteCardContent({
     <div className="dl-frame__card">
       <div className="dl-frame__slot">{speaker ? `Photo of ${speaker}` : 'Photo'}</div>
       <div className="dl-frame__card-text">
-        <span className="w-prose dl-frame__quote" {...autoDir(quote ? `“${quote}”` : 'The quote goes here')}>
-          {quote ? `“${quote}”` : 'The quote goes here'}
-        </span>
+        <Bidi className="w-prose dl-frame__quote">{quote ? `“${quote}”` : 'The quote goes here'}</Bidi>
         {quotes && link ? <quotes.CardTranslations link={link} /> : null}
         {speaker && (
-          <span className="w-row-title dl-frame__speaker" {...autoDir(speaker)}>
-            {speaker}
-          </span>
+          <Bidi className="w-row-title dl-frame__speaker">{speaker}</Bidi>
         )}
         {source.text && (
-          <span className="w-meta dl-frame__source" {...autoDir(source.text)}>
-            {source.text}
-          </span>
+          <Bidi className="w-meta dl-frame__source">{source.text}</Bidi>
         )}
       </div>
     </div>

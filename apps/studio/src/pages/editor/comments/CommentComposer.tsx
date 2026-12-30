@@ -20,7 +20,7 @@
  */
 import { lazy, Suspense, useRef, type FormEvent, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import type { CommentAuthor } from '@katib/core'
-import { Bidi, autoDir } from '@katib/ui'
+import { Bidi, fieldDir } from '@katib/ui'
 import { initialOf } from '@/features/account/initialOf'
 import { useStudio } from '@/features/session/StudioProvider'
 import { SignInToComment } from '@/features/sharing/react/SignInToComment'
@@ -96,7 +96,7 @@ export function CommentComposer({ drafts, draftKey, onComment, onCancel }: Comme
           asked for (Steps 1: "with the caret in the field"). */}
       {liveWithoutAccount ? null : (
         // eslint-disable-next-line jsx-a11y/no-autofocus
-        <MentionField ref={fieldRef} className="ed-input" autoFocus {...autoDir(draft)} aria-label="Comment" value={draft} onValueChange={(text) => keep({ text })} onMention={(person) => keep({ mentions: [...(drafts.get(draftKey)?.mentions ?? []), person] })} onKeyDown={onKeyDown} />
+        <MentionField ref={fieldRef} className="ed-input" autoFocus {...fieldDir(draft)} aria-label="Comment" value={draft} onValueChange={(text) => keep({ text })} onMention={(person) => keep({ mentions: [...(drafts.get(draftKey)?.mentions ?? []), person] })} onKeyDown={onKeyDown} />
       )}
       {asked ? (
         <Suspense fallback={null}>

@@ -4,7 +4,7 @@
  */
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import type { HeldBeat } from '@katib/core'
-import { autoDir } from '@katib/ui'
+import { fieldDir } from '@katib/ui'
 import { useWrites } from '@/shared/projectLimit'
 
 interface HeldBeatFormProps {
@@ -58,7 +58,7 @@ export default function HeldBeatForm({ initial, onSubmit, onCancel }: HeldBeatFo
         <span className="w-label">Playable intention (optional)</span>
         <textarea
           className="ed-input"
-          {...autoDir(intention)}
+          {...fieldDir(intention)}
           rows={2}
           value={intention}
           {...edits.type((event) => setIntention(event.target.value))}

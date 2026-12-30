@@ -43,7 +43,7 @@ _† the full row is in [the archive](../reference/research-index-archive-2026-0
 - [Highlight colours in dark mode](highlight-colors-in-dark-mode.md) — why the studio's translucent `color-mix(in srgb, …, transparent)` highlight washes go near-invisible on the Ink theme
 - [Disabled controls](disabled-controls.md) — aria-disabled versus the disabled attribute; who keeps greyed controls focusable and why
 - [Keyboard and popover contracts](keyboard-and-popover-contracts.md) — the APG Toolbar keyboard pattern in full; menu/popover dismissal (Escape, focus return, outside click)
-- [RTL and localization](rtl-and-localization.md) — UI mirrors with the display language, never with the content's direction (Microsoft, Google, Material all agree)
+- [RTL and localization](rtl-and-localization.md) — UI mirrors with the display language, never with the content's direction (Microsoft, Google, Material all agree); which way a line in two languages runs (2026-12-30)
 - [RTL/bidi app-chrome hardening — CSS logical properties enforcement, LTR-chrome/Arabic-content correctness, and how real projects test it](rtl-chrome-hardening-and-logical-css.md) — †
 - [View switchers and window chrome](view-switchers-and-window-chrome.md) — where real tools put view/mode switchers; the scope rule that survived scrutiny (the switcher's home matches the scope of what it switches)
 - [Startup and project models](startup-and-project-models.md) — whether a one-window-one-project app repeats the project as a tree row (it does not, and Obsidian 1.6.0 removed one)

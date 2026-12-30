@@ -16,6 +16,7 @@
  */
 import { type Block, type BlockKind, type LengthUnit } from './types'
 import { chromeCount } from './numerals'
+import { remembered } from './remembered'
 
 export const DEFAULT_WPM = 240
 
@@ -33,54 +34,16 @@ const KIND_FACTOR: Record<BlockKind, number> = {
 const SHORT_PARAGRAPH_WORDS = 12
 const SHORT_PARAGRAPH_FACTOR = 0.9 // short lines land fast (dialogue beats, one-line paras)
 
-/**
- * Bounded, content-keyed cache for `countWords` (ADR 0131). `documentWordCount` sums this
- * over EVERY section on every keystroke elsewhere in the document, so an unedited
- * section's word count was being recomputed from scratch every time, not just the one
- * section that changed. Keyed by the exact string value — `===` on a string is already
- * value equality in JavaScript — so it is correct regardless of which layer rebuilt an
- * unchanged section's text. Bounded because the actively-edited section's body changes on
- * every keystroke and must not grow this without limit; see `graphemeBoundaries`'
- * matching cache in `textRange.ts` for the fuller rationale, shared here.
- *
- * The bound counts BYTES, not entries (ADR 0153): the value is one number, so the KEY
- * string dominates every entry — an entry-count bound left the ceiling proportional to
- * the actively-edited section's length, which is how the 2026-08-31 memory
- * investigation found ~25 KB retained per cached version of a 12k-character section.
- * Same oldest-first LRU as before; one large insert may evict several small entries.
- */
-const WORD_COUNT_BUDGET_BYTES = 512 * 1024
-const wordCountCache = new Map<string, number>()
-let wordCountCacheBytes = 0
-
-/** Key string (UTF-16, deliberately generous) + Map-entry/boxed-number overhead. */
-const wordCountEntryBytes = (key: string) => key.length * 2 + 16
-
 function computeWordCount(text: string): number {
   const trimmed = text.trim()
   if (!trimmed) return 0
   return trimmed.split(/\s+/).length
 }
 
-export function countWords(text: string): number {
-  const cached = wordCountCache.get(text)
-  if (cached !== undefined) {
-    wordCountCache.delete(text)
-    wordCountCache.set(text, cached)
-    return cached
-  }
-  const words = computeWordCount(text)
-  const bytes = wordCountEntryBytes(text)
-  while (wordCountCache.size > 0 && wordCountCacheBytes + bytes > WORD_COUNT_BUDGET_BYTES) {
-    const oldestKey = wordCountCache.keys().next().value
-    if (oldestKey === undefined) break
-    wordCountCache.delete(oldestKey)
-    wordCountCacheBytes -= wordCountEntryBytes(oldestKey)
-  }
-  wordCountCache.set(text, words)
-  wordCountCacheBytes += bytes
-  return words
-}
+/** The key's string (UTF-16, deliberately generous) and the entry's own overhead. */
+const entryBytes = (text: string) => text.length * 2 + 16
+
+export const countWords: (text: string) => number = remembered(512 * 1024, computeWordCount, entryBytes)
 
 /**
  * Heuristic kind inference (regex, deterministic) — a stand-in for the real
@@ -116,51 +79,15 @@ function computeRuntimeMinutesForText(text: string, wpm: number): number {
     .reduce((sum, p) => sum + minutesForParagraph(p, inferBlockKind(p), wpm), 0)
 }
 
-/**
- * Bounded, content-keyed cache for `runtimeMinutesForText` (ADR 0131), one bucket per wpm
- * actually asked for (a session queries only a handful of distinct tempos — the reading
- * and speaking clocks, occasionally a Format's own or a runtime target's — so the outer
- * map stays small; each bucket is independently bounded the same way `countWords`' cache
- * above is). `documentRuntimeMinutes` sums this over EVERY section on every keystroke
- * elsewhere in the document, so this closes the identical whole-document-recomputed-per-
- * keystroke gap `countWords`' cache closes, at the one extra dimension (wpm) this
- * function's result actually depends on.
- *
- * Each bucket is bounded in BYTES (ADR 0153), tracked per bucket exactly as the old
- * per-bucket entry count was — the key string dominates the entry, same reasoning as
- * `countWords`' cache above.
- */
-const RUNTIME_MINUTES_BUDGET_BYTES_PER_WPM = 256 * 1024
-const runtimeMinutesCache = new Map<number, { entries: Map<string, number>; bytes: number }>()
-
-/** Key string (UTF-16, deliberately generous) + Map-entry/boxed-number overhead. */
-const runtimeMinutesEntryBytes = (key: string) => key.length * 2 + 16
+/** One for each tempo asked for, a handful in a session: the reading and speaking clocks, a Format's own, a target's. */
+const minutesAt = new Map<number, (text: string) => number>()
 
 /** Split an editable buffer into paragraphs (blank-line separated), infer each
  *  kind, and sum — so a ticker reflects exactly what is on screen. */
 export function runtimeMinutesForText(text: string, wpm: number = DEFAULT_WPM): number {
-  let bucket = runtimeMinutesCache.get(wpm)
-  if (!bucket) {
-    bucket = { entries: new Map<string, number>(), bytes: 0 }
-    runtimeMinutesCache.set(wpm, bucket)
-  }
-  const cached = bucket.entries.get(text)
-  if (cached !== undefined) {
-    bucket.entries.delete(text)
-    bucket.entries.set(text, cached)
-    return cached
-  }
-  const minutes = computeRuntimeMinutesForText(text, wpm)
-  const bytes = runtimeMinutesEntryBytes(text)
-  while (bucket.entries.size > 0 && bucket.bytes + bytes > RUNTIME_MINUTES_BUDGET_BYTES_PER_WPM) {
-    const oldestKey = bucket.entries.keys().next().value
-    if (oldestKey === undefined) break
-    bucket.entries.delete(oldestKey)
-    bucket.bytes -= runtimeMinutesEntryBytes(oldestKey)
-  }
-  bucket.entries.set(text, minutes)
-  bucket.bytes += bytes
-  return minutes
+  let minutes = minutesAt.get(wpm)
+  if (!minutes) minutesAt.set(wpm, (minutes = remembered(256 * 1024, (words) => computeRuntimeMinutesForText(words, wpm), entryBytes)))
+  return minutes(text)
 }
 
 /** "59 min" under an hour; "4h 12m" at or above. */

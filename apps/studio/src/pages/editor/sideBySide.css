@@ -70,7 +70,6 @@
 .ed-sbs-head__title {
   min-inline-size: 0;
   overflow-wrap: anywhere;
-  unicode-bidi: plaintext;
 }
 
 /* The one line of why, one field per column — the translator's-note field's own shape
@@ -98,7 +97,6 @@
   padding-inline: var(--w-space-2);
   background-color: var(--w-surface-panel);
   font-weight: var(--w-weight-medium);
-  unicode-bidi: plaintext;
 }
 
 /* One cell: this document's sections in that role, or nothing at all. The hairline under
@@ -115,7 +113,6 @@
 }
 .ed-sbs-section__title {
   margin: 0 0 var(--w-space-1);
-  unicode-bidi: plaintext;
 }
 /* The words themselves, read-only. `.w-prose` supplies the type; this only wraps rather
    than forcing the column wide (`.dl-tr-source`). */

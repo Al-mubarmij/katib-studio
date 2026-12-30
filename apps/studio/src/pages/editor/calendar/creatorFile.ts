@@ -7,6 +7,7 @@
  */
 import { manuscriptBlocks, writtenSections, type ManuscriptBlock, type Project, type PublishLanguage, type PublishMade, type StudioDocument } from '@katib/core'
 import { approvalSheetHtml, type ApprovalText, type ApprovalThing } from '@katib/core/approvalSheet'
+import { directionOfText } from '@katib/core/passageLanguage'
 import { CREATOR_ROLES } from '@katib/packs/posts'
 import type { useStudio } from '@/features/session/StudioProvider'
 import { picturesToSend } from '../pictures/toSend'
@@ -19,10 +20,8 @@ const FILES = ['publish.campaign.creator-html', 'publish.campaign.creator-docx']
 
 /** One post as a script's own blocks: its name, when and where, and each part of its words. */
 function blocksOf({ title, when, place, look }: ApprovalThing, dir: 'ltr' | 'rtl'): ManuscriptBlock[] {
-  const line = (kind: ManuscriptBlock['kind'], text: string): ManuscriptBlock[] => {
-    const own = /\p{L}/u.exec(text)?.[0]
-    return text ? [{ kind, text, runs: [{ text, marks: [] }], rtl: own ? /\p{Script=Arabic}/u.test(own) : dir === 'rtl' }] : []
-  }
+  const line = (kind: ManuscriptBlock['kind'], text: string): ManuscriptBlock[] =>
+    text ? [{ kind, text, runs: [{ text, marks: [] }], rtl: (directionOfText(text) ?? dir) === 'rtl' }] : []
   const words = ({ name = '', text }: ApprovalText) => [...line('cue', name), ...text.split(/\n+/).flatMap((one) => line('paragraph', one))]
   return [
     ...line('section-title', title),

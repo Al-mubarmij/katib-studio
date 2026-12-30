@@ -247,8 +247,9 @@ describe('a face and a size for each language (ADR 0257 VD-10)', () => {
   it('starts a line with no letter from the side of the words it goes with', () => {
     expect(startOf('1986.', 'ar')).toBe('rtl')
     expect(startOf('1986.', 'en')).toBe('ltr')
-    expect(startOf('سنة 1986.', 'ar')).toBe('auto')
-    expect(startOf('NASA في 1986.', 'ar')).toBe('auto')
+    expect(startOf('سنة 1986.', 'ar')).toBe('rtl')
+    // One that holds both scripts starts on the side most of its words are on (ADR 0243 point 6).
+    expect(startOf('NASA أطلقته في 1986.', 'ar')).toBe('rtl')
   })
 
   it('sets the other script’s words apart whole, and loses nothing', () => {

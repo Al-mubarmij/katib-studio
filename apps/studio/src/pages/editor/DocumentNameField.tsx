@@ -1,5 +1,5 @@
 import { useRef } from 'react'
-import { autoDir } from '@katib/ui'
+import { fieldDir } from '@katib/ui'
 import { useInlineRename } from '@/shared/useInlineRename'
 
 /**
@@ -46,7 +46,7 @@ export function DocumentNameField({
       ref={rename.inputRef}
       id={id}
       className={className}
-      {...autoDir(rename.draft)}
+      {...fieldDir(rename.draft)}
       enterKeyHint="done"
       value={rename.draft}
       aria-label={label}

@@ -238,7 +238,7 @@ export default function SendPages({ own: ownFirst, onClose }: { own: boolean; on
             <label key={doc.id} className="share-check">
               <input type="checkbox" checked={chosen.has(doc.id)} disabled={empty} onChange={() => toggle(doc.id)} />
               <Bidi className="w-value">{doc.title.trim() || 'Untitled'}</Bidi>
-              {empty ? <span className="w-meta">Nothing written yet</span> : outFact(doc, days).map((said) => <span key={said} className="w-meta"><bdi>{said}</bdi></span>)}
+              {empty ? <span className="w-meta">Nothing written yet</span> : outFact(doc, days).map((said) => <span key={said} className="w-meta"><Bidi>{said}</Bidi></span>)}
             </label>
           )
         })}

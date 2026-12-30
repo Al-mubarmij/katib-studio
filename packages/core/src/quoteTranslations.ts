@@ -17,6 +17,7 @@
  */
 import { isolateAuto } from './bidiIsolate'
 import { autoDirAttrs, inQuotes } from './deliveredWords'
+import { dirOfText } from './passageLanguage'
 import type { MaterialPassageLink, StudioDocument } from './document'
 import { deliverablesOf, doNotTranslateForSection, linkTouchingNote, type ScreenNote } from './documentDeliverables'
 import { escapeHtml } from './export'
@@ -237,7 +238,7 @@ const byLine = ({ attested }: QuoteTranslation, language: PublishLanguage, chrom
 const byLineHtml = (translation: QuoteTranslation, language: PublishLanguage, chrome: PublishChrome): string =>
   byLine(translation, language, chrome, (by) => `<bdi${autoDirAttrs(by, language)}>${escapeHtml(by)}</bdi>`)
 
-const inLanguage = ({ code }: QuoteTranslation, { languageDir }: Directions): string => ` dir="${languageDir?.(code) ?? 'auto'}" lang="${escapeHtml(code)}"`
+const inLanguage = ({ code, text }: QuoteTranslation, { languageDir }: Directions): string => ` dir="${languageDir?.(code) ?? dirOfText(text)}" lang="${escapeHtml(code)}"`
 
 /** A quote's translations in a text file, each on its own line with its line under it. */
 export const translationLines = (translations: readonly QuoteTranslation[], language: PublishLanguage, chrome: PublishChrome): string[] =>

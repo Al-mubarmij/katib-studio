@@ -11,6 +11,7 @@ import {
   screenNoteSource,
   shortRows,
   shotListRows,
+  sliceTextMarks,
   writtenTranslations,
   type ShotListRow,
   type StudioDocument,
@@ -23,7 +24,7 @@ import {
   NO_CAPTION_NORMS,
   NO_SHOT_COLUMNS,
 } from '@katib/packs'
-import { Bidi, autoDir, passageLang } from '@katib/ui'
+import { Bidi, Lines, autoDir, passageLang } from '@katib/ui'
 import { MarkedText } from '@/shared/MarkedText'
 import { useExactQuotes } from '../useExactQuotes'
 import { type DeliverablesViewProps } from './DeliverablesView'
@@ -149,9 +150,7 @@ export function HandoffView(typed: HandoffViewProps) {
                 /* The writer's own formatting, drawn exactly as the exported
                    `editor-handoff.html` draws it (ADR 0035 §6) — a preview that
                    disagreed with the file it previews would be worse than none. */
-                <p className="dl-handoff__body" {...autoDir(section.body)}>
-                  <MarkedText text={section.body} marks={marksOf(section)} />
-                </p>
+                <Lines className="dl-handoff__body" text={section.body} part={(from, to) => <MarkedText text={section.body.slice(from, to)} marks={sliceTextMarks(marksOf(section), from, to)} />} />
               ) : (
                 <p className="w-empty dl-empty">Nothing written in this section yet.</p>
               )}
@@ -164,9 +163,8 @@ export function HandoffView(typed: HandoffViewProps) {
                   <dl className="w-meta dl-handoff__meta" key={shot.id}>
                     <div>
                       <dt>{shotColumns.passage}</dt>
-                      {/* The cell's direction is read from the passage (its `plaintext`), which
-                          a <Bidi> would hide; the note after it is the page's own words. */}
-                      <dd>
+                      {/* The cell runs the passage's way; the note after it is the page's own words. */}
+                      <dd dir={autoDir(shot.passage).dir}>
                         <span lang={passageLang(shot.passage)}>{shot.passage.trim() ? `“${shot.passage}”` : '(empty passage)'}</span>
                         {/* The same words as the packet's own `detachedCheckLine`
                             (`publishChrome.ts`), kept in step by hand. */}

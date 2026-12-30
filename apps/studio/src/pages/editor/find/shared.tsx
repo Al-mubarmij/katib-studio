@@ -4,7 +4,7 @@
  *
  * Precedent: `reference/patterns/words-found-across-the-project.md`.
  */
-import { Bidi, autoDir } from '@katib/ui'
+import { Bidi, fieldDir } from '@katib/ui'
 import { errorNotice, infoNotice } from '@/features/session/notice'
 import { useStudio } from '@/features/session/StudioProvider'
 import { useWrites } from '@/shared/projectLimit'
@@ -22,7 +22,7 @@ export function Writings({ find }: { find: Find }) {
           <li key={key}>
             <Bidi className="fp-writing__was">{text}</Bidi>
             <span className="w-meta">{places}</span>
-            <input type="text" className="ed-input ed-input--well fp-field" aria-label={`“${text}” becomes`} autoComplete="off" {...autoDir(value || text)} value={value} {...edits.type((event) => find.see({ said: { ...find.said, [key]: event.target.value } }))} />
+            <input type="text" className="ed-input ed-input--well fp-field" aria-label={`“${text}” becomes`} autoComplete="off" {...fieldDir(value || text)} value={value} {...edits.type((event) => find.see({ said: { ...find.said, [key]: event.target.value } }))} />
           </li>
         )
       })}

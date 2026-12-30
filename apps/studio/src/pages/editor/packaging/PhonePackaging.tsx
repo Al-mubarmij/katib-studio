@@ -67,7 +67,7 @@ import { CapSource, CharacterCount } from './CharacterCount'
 import { HookTime, useHook } from './HookTakes'
 import { PackagingPreview } from './PackagingPreview'
 import { EmptyLine, FrameCard, InstrumentScreen, menuAct } from '../deliverables/phoneInstrument'
-import { testReason, type PackagingViewProps } from './PackagingView'
+import { Folded, testReason, type PackagingViewProps } from './PackagingView'
 import './phonePackaging.css'
 import { useWrites } from '@/shared/projectLimit'
 
@@ -721,16 +721,7 @@ function DescriptionScreen({
       <CapSource caps={[profile.description, ...(profile.description.alsoCapped ?? [])]} />
       <div className="pk-fold">
         <p className="w-label pk-fold__label">Before “Show more” — an estimate.</p>
-        <p className="w-prose pk-fold__text">
-          {packaging.description ? (
-            <>
-              {packaging.description.slice(0, foldIndex)}
-              {foldIndex < packaging.description.length ? <span className="w-meta pk-fold__marker">… Show more</span> : null}
-            </>
-          ) : (
-            <span className="w-empty pk-fold__empty">Nothing written yet.</span>
-          )}
-        </p>
+        <Folded text={packaging.description} at={foldIndex} whole={false} />
       </div>
       {sponsorOpen ? (
         <SponsorshipWindow

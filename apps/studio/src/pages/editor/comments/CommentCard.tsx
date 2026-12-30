@@ -29,7 +29,7 @@
  */
 import { lazy, Suspense, useEffect, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
 import type { CommentAuthor, CommentReply, RangeComment } from '@katib/core'
-import { Bidi, autoDir, cn } from '@katib/ui'
+import { Bidi, autoDir, cn, fieldDir } from '@katib/ui'
 import { initialOf } from '@/features/account/initialOf'
 import { infoNotice } from '@/features/session/notice'
 import { useStudio } from '@/features/session/StudioProvider'
@@ -157,7 +157,7 @@ export function EditBox({ initial, onSave, onCancel }: { initial: string; onSave
       <textarea
         ref={fieldRef}
         className="ed-input"
-        {...autoDir(text)}
+        {...fieldDir(text)}
         aria-label="Edit"
         value={text}
         onChange={(event) => setText(event.target.value)}
@@ -212,7 +212,7 @@ export function EditableText({ body, editing, onSave, onClose }: { body: string;
   return (
     // `tabIndex` -1 so the focus can come back here after an edit without the text being a
     // tab stop.
-    <Bidi className="w-prose ed-comment-text">
+    <Bidi className="w-prose ed-comment-text" text={body}>
       <span ref={textRef} tabIndex={-1}>
         {body}
       </span>
@@ -299,7 +299,7 @@ export function ReplyForm({ comment, onCancel, postTo }: { comment: RangeComment
       <MentionField
         ref={fieldRef}
         className="ed-input"
-        {...autoDir(draft)}
+        {...fieldDir(draft)}
         aria-label="Reply"
         value={draft}
         onValueChange={setDraft}

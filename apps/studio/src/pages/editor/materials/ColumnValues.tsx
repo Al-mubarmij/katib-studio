@@ -8,7 +8,7 @@
  */
 import { useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { autoDir, Bidi } from '@katib/ui'
+import { Bidi, fieldDir } from '@katib/ui'
 import { answerKey } from '@/shared/answeredKeys'
 import { floatingMenuStyle, useFloating, type Placement } from '@/shared/floatingMenu'
 import { useDrawn } from '../typeViews/useDrawn'
@@ -87,7 +87,7 @@ export function ColumnValues({
         if (event.relatedTarget instanceof Node && !event.currentTarget.contains(event.relatedTarget) && event.relatedTarget !== anchor) onClose()
       }}
     >
-      {values.length > SEARCHED ? <input type="search" className="ed-input ed-input--well mr-values__find" aria-label="Find" placeholder="Find" autoComplete="off" {...autoDir(typed)} value={typed} onChange={(event) => setTyped(event.target.value)} /> : null}
+      {values.length > SEARCHED ? <input type="search" className="ed-input ed-input--well mr-values__find" aria-label="Find" placeholder="Find" autoComplete="off" {...fieldDir(typed)} value={typed} onChange={(event) => setTyped(event.target.value)} /> : null}
       <ul className="mr-values__list">
         {shown.slice(0, drawn).map(({ text, rows }, at) => (
           <li key={text}>

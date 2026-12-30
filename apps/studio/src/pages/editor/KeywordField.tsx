@@ -30,7 +30,7 @@
  * alone, and `app/vocabulary.test.ts` licenses each one by name.
  */
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
-import { autoDir } from '@katib/ui'
+import { autoDir, fieldDir } from '@katib/ui'
 import { useWrites } from '@/shared/projectLimit'
 import { Tooltip } from '@/shared/Tooltip'
 
@@ -144,7 +144,7 @@ export function KeywordField({
             className="ed-chip ed-thread-input"
             list={listId}
             value={draft}
-            {...autoDir(draft)}
+            {...fieldDir(draft)}
             placeholder={words?.hint ?? 'Keyword…'}
             aria-label={add}
             {...edits.type((event) => setDraft(event.target.value))}

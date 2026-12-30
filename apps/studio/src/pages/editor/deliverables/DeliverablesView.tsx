@@ -147,7 +147,7 @@ import {
   type DeliverablesProfile,
   type PackagingProfile,
 } from '@katib/packs'
-import { Bidi, autoDir, passageLang, translationDir } from '@katib/ui'
+import { Bidi, autoDir, passageLang, translationDir, fieldDir } from '@katib/ui'
 import { downloadFile } from '@/shared/download'
 import { ScreenNotesView } from './ScreenNotesView'
 import { HandoffView } from './HandoffView'
@@ -651,7 +651,7 @@ function ShotList({
                     <td>
                       <input
                         className="ed-input ed-input--well dl-input"
-                        {...autoDir(entry.row.visual)}
+                        {...fieldDir(entry.row.visual)}
                         value={entry.row.visual}
                         aria-label={`${columns.visual} for this shot`}
                         {...edits.type((event) => onEditShotRow(entry.id, 'visual', event.target.value))}
@@ -673,7 +673,7 @@ function ShotList({
                     <td>
                       <input
                         className="ed-input ed-input--well dl-input"
-                        {...autoDir(entry.row.source)}
+                        {...fieldDir(entry.row.source)}
                         value={entry.row.source}
                         aria-label={`${columns.source} for this shot`}
                         {...edits.type((event) => onEditShotRow(entry.id, 'source', event.target.value))}
@@ -682,7 +682,7 @@ function ShotList({
                     <td>
                       <input
                         className="ed-input ed-input--well dl-input"
-                        {...autoDir(entry.row.notes)}
+                        {...fieldDir(entry.row.notes)}
                         value={entry.row.notes}
                         aria-label={`${columns.notes} for this shot`}
                         {...edits.type((event) => onEditShotRow(entry.id, 'notes', event.target.value))}
@@ -919,7 +919,8 @@ function TranslationSectionRows({
         <div className="dl-tr-cell">
           <textarea
             className="ed-input ed-input--well dl-input dl-tr-field"
-            {...translationDir(translation, translation.sections[section.id] ?? '')}
+            {...fieldDir(translation.sections[section.id] ?? '')}
+            lang={translationDir(translation, translation.sections[section.id] ?? '').lang}
             rows={3}
             aria-label={`${label}, in this language`}
             value={translation.sections[section.id] ?? ''}
@@ -1011,7 +1012,8 @@ function TranslationSectionRows({
             <div className="dl-tr-cell">
               <textarea
                 className="ed-input ed-input--well dl-input dl-tr-field"
-                {...translationDir(translation, target?.text ?? '')}
+                {...fieldDir(target?.text ?? '')}
+                lang={translationDir(translation, target?.text ?? '').lang}
                 rows={2}
                 aria-label={`${label}, paragraph ${i + 1}, in this language`}
                 value={target?.text ?? ''}
@@ -1301,7 +1303,7 @@ function Translations({
                           <span className="w-label">Note for the translator</span>
                           <textarea
                             className="ed-input ed-input--well dl-input dl-tr-note-field"
-                            {...autoDir(note)}
+                            {...fieldDir(note)}
                             rows={2}
                             aria-label={`Note for the translator, ${label}`}
                             value={note}
@@ -1325,7 +1327,7 @@ function Translations({
                           <span className="w-label">Note on the {languageName}</span>
                           <textarea
                             className="ed-input ed-input--well dl-input dl-tr-note-field dl-tr-lang-note-field"
-                            {...autoDir(languageNote)}
+                            {...fieldDir(languageNote)}
                             rows={2}
                             aria-label={`Note on the ${languageName}, ${label}`}
                             value={languageNote}
@@ -1397,7 +1399,7 @@ function Pronunciation({ document: doc, language, project, profile, deliverables
             <li className="dl-term" key={term.id}>
               <input
                 className="ed-input ed-input--well dl-input"
-                {...autoDir(term.term)}
+                {...fieldDir(term.term)}
                 value={term.term}
                 placeholder="Term"
                 aria-label="Term"
@@ -1409,7 +1411,7 @@ function Pronunciation({ document: doc, language, project, profile, deliverables
               />
               <input
                 className="ed-input ed-input--well dl-input"
-                {...autoDir(term.respelling)}
+                {...fieldDir(term.respelling)}
                 value={term.respelling}
                 // Caps-for-stress is the broadcast trade's own convention (BBC/AP;
                 // research/pronunciation-guides.md §A1/§A3). The placeholder TEACHES it by
@@ -1425,7 +1427,7 @@ function Pronunciation({ document: doc, language, project, profile, deliverables
               />
               <input
                 className="ed-input ed-input--well dl-input"
-                {...autoDir(term.transliteration ?? '')}
+                {...fieldDir(term.transliteration ?? '')}
                 value={term.transliteration ?? ''}
                 placeholder="Transliteration (optional)"
                 aria-label="Transliteration"
@@ -1438,7 +1440,7 @@ function Pronunciation({ document: doc, language, project, profile, deliverables
               />
               <input
                 className="ed-input ed-input--well dl-input"
-                {...autoDir(term.ipa ?? '')}
+                {...fieldDir(term.ipa ?? '')}
                 value={term.ipa ?? ''}
                 placeholder="IPA (optional)"
                 aria-label="IPA"
@@ -1454,7 +1456,7 @@ function Pronunciation({ document: doc, language, project, profile, deliverables
                   labels grow; research/pronunciation-guides.md §C3) — never a closed enum. */}
               <input
                 className="ed-input ed-input--well dl-input"
-                {...autoDir(term.variant ?? '')}
+                {...fieldDir(term.variant ?? '')}
                 value={term.variant ?? ''}
                 placeholder="Variant (optional)"
                 aria-label="Variant"
@@ -1587,7 +1589,7 @@ function Shorts({
                   <span className="w-label">{entry.label}</span>
                   <input
                     className="ed-input ed-input--well dl-input"
-                    {...autoDir(row.plan[entry.field])}
+                    {...fieldDir(row.plan[entry.field])}
                     value={row.plan[entry.field]}
                     title={entry.help}
                     {...edits.type((event) =>
@@ -1711,7 +1713,7 @@ function Teaser({
             <span className="w-label">Picture</span>
             <input
               className="ed-input ed-input--well dl-input"
-              {...autoDir(plan.picture)}
+              {...fieldDir(plan.picture)}
               value={plan.picture}
               {...edits.type((event) =>
                 onEdit(
@@ -1724,7 +1726,7 @@ function Teaser({
             <span className="w-label">Caption</span>
             <textarea
               className="ed-input ed-input--well dl-input"
-              {...autoDir(plan.caption)}
+              {...fieldDir(plan.caption)}
               rows={5}
               value={plan.caption}
               {...edits.type((event) =>

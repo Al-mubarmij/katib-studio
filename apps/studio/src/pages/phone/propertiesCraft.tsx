@@ -35,6 +35,7 @@ import {
   sectionOptions,
   slotMemory,
   sparkOf,
+  isolateAuto,
   takePreview,
   worriesOf,
   type IdeaQuestionSetId,
@@ -392,10 +393,10 @@ function Memory({ section, worryToken }: { section: Section | null; worryToken: 
         />
       </ListGroup>
       {fromSlot || surfaced ? (
-        <ListGroup heading={fromSlot ? `From what you have written for ${slot}` : 'From something you wrote before'}>
+        <ListGroup heading={fromSlot ? `From what you have written for ${isolateAuto(slot)}` : 'From something you wrote before'}>
           <ListRow
             title={(fromSlot ?? surfaced)!.text}
-            detail={fromSlot ? fromSlot.from || 'Untitled' : `${surfaced!.docTitle || 'Untitled'}${surfaced!.sectionTitle ? ` · ${surfaced!.sectionTitle}` : ''}`}
+            detail={fromSlot ? fromSlot.from || 'Untitled' : [surfaced!.docTitle || 'Untitled', surfaced!.sectionTitle].filter(Boolean).map((name) => isolateAuto(name)).join(' · ')}
             titleWraps
             className="phone-craft__quote"
           />

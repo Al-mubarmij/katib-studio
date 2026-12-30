@@ -3,6 +3,7 @@ import { isolateAuto, isolateLtr } from './bidiIsolate'
 
 const FSI = '⁨'
 const LRI = '⁦'
+const RLI = '\u2067'
 const PDI = '⁩'
 
 describe('isolateAuto wraps a run in FSI…PDI (UAX #9)', () => {
@@ -16,10 +17,9 @@ describe('isolateAuto wraps a run in FSI…PDI (UAX #9)', () => {
     expect(isolateAuto(text)).toBe(`⁨${text}⁩`)
   })
 
-  it('wraps mixed-direction text without altering it', () => {
-    const mixed = 'CHOSEN: لماذا لا'
-    expect(isolateAuto(mixed)).toBe(`${FSI}${mixed}${PDI}`)
-    expect(isolateAuto(mixed)).toContain(mixed)
+  it('says the direction of text in both scripts, the one most of its words are in, and alters nothing', () => {
+    expect(isolateAuto('CHOSEN: لماذا لا')).toBe(`${RLI}CHOSEN: لماذا لا${PDI}`)
+    expect(isolateAuto('«طازة كل يوم» is wrong twice.')).toBe(`${LRI}«طازة كل يوم» is wrong twice.${PDI}`)
   })
 
   it('wraps an empty string, producing just the two control characters', () => {

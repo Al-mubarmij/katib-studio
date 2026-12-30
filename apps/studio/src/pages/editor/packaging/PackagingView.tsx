@@ -34,7 +34,7 @@ import {
   type PackagingOptionKind,
   type StudioDocument,
 } from '@katib/core'
-import { autoDir } from '@katib/ui'
+import { Lines, autoDir, fieldDir } from '@katib/ui'
 import { type PackagingProfile } from '@katib/packs'
 import { CapSource, CharacterCount } from './CharacterCount'
 import { HookField } from './HookTakes'
@@ -307,7 +307,7 @@ function DeskPackagingView(props: PackagingViewProps) {
             </p>
             <textarea
               className="ed-input ed-input--well pk-textarea pk-textarea--tall"
-              {...autoDir(packaging.description)}
+              {...fieldDir(packaging.description)}
               value={packaging.description}
               aria-labelledby="pk-description-label"
               {...edits.type((event) =>
@@ -346,7 +346,7 @@ function DeskPackagingView(props: PackagingViewProps) {
                     id={inputId}
                     className="ed-input ed-input--well pk-input"
                     type="text"
-                    {...autoDir(sponsorField(packaging, field.id))}
+                    {...fieldDir(sponsorField(packaging, field.id))}
                     value={sponsorField(packaging, field.id)}
                     placeholder={field.placeholder}
                     aria-labelledby={labelId}
@@ -436,26 +436,7 @@ function DeskPackagingView(props: PackagingViewProps) {
                 their own opening exactly as far as it goes. */}
             <div className="pk-fold">
               <p className="w-label pk-fold__label">Before “Show more” — an estimate.</p>
-              {/* No isolate around the halves: the block resolves each LINE's own
-                  direction (see `.pk-fold__text`), which is what keeps an Arabic
-                  opening RTL above LTR `00:00 Hook` chapter lines. */}
-              <p className="w-prose pk-fold__text">
-                {packaging.description ? (
-                  <>
-                    {packaging.description.slice(0, foldIndex)}
-                    {foldIndex < packaging.description.length && (
-                      <>
-                        <span className="w-meta pk-fold__marker">… Show more</span>
-                        <span className="pk-fold__rest">
-                          {packaging.description.slice(foldIndex)}
-                        </span>
-                      </>
-                    )}
-                  </>
-                ) : (
-                  <span className="w-empty pk-fold__empty">Nothing written yet.</span>
-                )}
-              </p>
+              <Folded text={packaging.description} at={foldIndex} />
             </div>
           </section>
 
@@ -504,7 +485,7 @@ function DeskPackagingView(props: PackagingViewProps) {
                     <span className="w-meta pk-chapter__stamp">{chapter.stamp}</span>
                     <input
                       className="ed-input ed-input--well pk-input pk-chapter__label"
-                      {...autoDir(chapter.label)}
+                      {...fieldDir(chapter.label)}
                       value={chapter.label}
                       aria-label={`Chapter at ${chapter.stamp}`}
                       {...edits.type((event) =>
@@ -542,7 +523,7 @@ function DeskPackagingView(props: PackagingViewProps) {
             <p className="w-meta pk-field__meta">Separated by commas.</p>
             <textarea
               className="ed-input ed-input--well pk-textarea"
-              {...autoDir(packaging.tags)}
+              {...fieldDir(packaging.tags)}
               value={packaging.tags}
               aria-labelledby="pk-tags-label"
               {...edits.type((event) =>
@@ -570,7 +551,7 @@ function DeskPackagingView(props: PackagingViewProps) {
             </p>
             <textarea
               className="ed-input ed-input--well pk-textarea"
-              {...autoDir(packaging.pinnedComment)}
+              {...fieldDir(packaging.pinnedComment)}
               value={packaging.pinnedComment}
               aria-labelledby="pk-pinned-label"
               {...edits.type((event) =>
@@ -723,6 +704,30 @@ function DeskPackagingView(props: PackagingViewProps) {
 
 /* ---- the candidate list ---------------------------------------------------- */
 
+/** The description with the place it folds at. Each LINE runs its own way (`Lines`), so an Arabic
+ *  opening stays right to left above `00:00 Hook` chapter lines. On a phone it stops at the fold. */
+export function Folded({ text, at, whole = true }: { text: string; at: number; whole?: boolean }) {
+  if (!text)
+    return (
+      <p className="w-prose pk-fold__text">
+        <span className="w-empty pk-fold__empty">Nothing written yet.</span>
+      </p>
+    )
+  return (
+    <Lines
+      className="w-prose pk-fold__text"
+      text={whole ? text : text.slice(0, at)}
+      part={(from, to) => (
+        <>
+          {text.slice(from, Math.min(to, at))}
+          {at >= from && at < text.length && (whole ? at < to : to === at) ? <span className="w-meta pk-fold__marker">… Show more</span> : null}
+          {to > at ? <span className="pk-fold__rest">{text.slice(Math.max(from, at), to)}</span> : null}
+        </>
+      )}
+    />
+  )
+}
+
 /** Why a candidate cannot join a full test, on the desk and on a phone. */
 export const testReason = ({ label, test }: PackagingProfile, kind: PackagingOptionKind): string | undefined =>
   test && `${label} tests up to ${test.max} ${kind === 'title' ? 'titles' : 'thumbnails'}.`
@@ -819,7 +824,7 @@ function OptionsField({
               <div className="pk-option__field">
                 <input
                   className="ed-input ed-input--well pk-input"
-                  {...autoDir(option.text)}
+                  {...fieldDir(option.text)}
                   value={option.text}
                   aria-label={`${config.title} ${index + 1}`}
                   {...edits.type((event) =>

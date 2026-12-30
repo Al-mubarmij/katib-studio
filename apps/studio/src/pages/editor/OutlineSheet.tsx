@@ -40,7 +40,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   chromeCount,
   countWords,
-  firstStrongDirection,
+  directionOfText,
   formatLength,
   formatSeconds,
   isSpokenSurface,
@@ -363,7 +363,7 @@ export function OutlineSheet({
                 key={entry.id}
                 id={entry.id}
                 current={entry.id === currentId}
-                dir={firstStrongDirection(entry.title) ?? firstStrongDirection(entry.opening) ?? undefined}
+                dir={directionOfText(entry.title) ?? directionOfText(entry.opening) ?? undefined}
                 lined={lined}
                 line={lined ? <SmallLine line={entry.line} /> : title}
                 detail={lined ? title : opening}
@@ -416,7 +416,7 @@ function SmallLine({ line }: { line: OutlineEntry['line'] }) {
           {index > 0 ? <FactsDot /> : null}
           <span
             className={`phone-outline__${part.kind}`}
-            lang={part.kind === 'role' && firstStrongDirection(part.text) === 'rtl' ? 'ar' : undefined}
+            lang={part.kind === 'role' && directionOfText(part.text) === 'rtl' ? 'ar' : undefined}
           >
             <Bidi>{part.text}</Bidi>
           </span>

@@ -5,7 +5,7 @@
  * anchor can hold it.
  */
 import { useEffect, type ReactNode, type RefObject } from 'react'
-import { firstStrongDirection, graphemeBoundaries, hasGraphemeBoundary, type MaterialPassageLink } from '@katib/core'
+import { directionOfText, graphemeBoundaries, hasGraphemeBoundary, type MaterialPassageLink } from '@katib/core'
 import { autoDir } from '@katib/ui'
 import type { PageSelection } from './MaterialReader'
 
@@ -74,7 +74,7 @@ export const wordsOf = ({ body, links, found }: CellsProps, start: number, end: 
   withFound(body, start, end, links.length > 0 ? links.filter(({ material }) => material.start < end && material.end > start) : links, found)
 
 /** A cell's direction: its words' own, or, for a figure or a date, left to right at the column's side. */
-export const cellDir = (text: string) => (text === '' ? {} : firstStrongDirection(text) ? autoDir(text) : { dir: 'ltr' as const, 'data-figure': '' })
+export const cellDir = (text: string) => (text === '' ? {} : directionOfText(text) ? autoDir(text) : { dir: 'ltr' as const, 'data-figure': '' })
 
 /**
  * A linked passage leads to its other end: a plain tap on a phone (a finger held on the words selects them

@@ -580,7 +580,6 @@ function IgnoredRows({ props }: { props: PhoneReviewProps }) {
             key={key}
             title={title}
             detail={`${kind} · ${dismissalScope(dismissal)}`}
-            menuLabel={title}
             acts={[{ id: 'restore', label: 'Restore', onAct: () => props.onRestoreDismissal(key) }]}
           />
         )

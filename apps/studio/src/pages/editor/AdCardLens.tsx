@@ -1,5 +1,5 @@
 import { Suspense, lazy } from 'react'
-import { firstStrongDirection, inShownNumerals, outgoingOf, type Format, type Project, type Section, type StudioDocument } from '@katib/core'
+import { directionOfText, inShownNumerals, outgoingOf, type Format, type Project, type Section, type StudioDocument } from '@katib/core'
 import { type PreviewFrame } from '@katib/packs'
 import { Bidi } from '@katib/ui'
 import './adCards.css'
@@ -77,9 +77,9 @@ function written(document: StudioDocument, role: string): Section[] {
   return document.sections.filter((section) => section.role === role && lineOf(section) !== '')
 }
 
-/** A line's direction, from its first words: each slot isolates its own, and `dir="auto"` does not
+/** A line's direction, from all of its words: each slot isolates its own, and an element does not
  *  read inside an isolate. */
-const lineDirection = (sections: readonly Section[]) => firstStrongDirection(sections.map(lineOf).join(' ')) ?? undefined
+const lineDirection = (sections: readonly Section[]) => directionOfText(sections.map(lineOf).join(' ')) ?? undefined
 
 /** The press-to-open row, as `OutlineView` writes it: a real button naming its own section. */
 function Slot({

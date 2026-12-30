@@ -116,7 +116,8 @@ function build(mark: Mark, open: boolean, acts: Read['acts'], change: Read['chan
   const { who } = mark
   if (!who) return card
   const by = make('span', '')
-  by.append(make('bdi', '', who.comment.author?.name ?? ''), `, ${answeredWhen(who.comment)}`)
+  const name = who.comment.author?.name ?? ''
+  by.append(Object.assign(make('bdi', '', name), autoDir(name)), `, ${answeredWhen(who.comment)}`)
   line.append(by)
   const button = (label: string, run: () => void) => {
     const made = make('button', 'ed-control', label)

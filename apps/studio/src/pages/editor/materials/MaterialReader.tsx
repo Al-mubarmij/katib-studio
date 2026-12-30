@@ -68,7 +68,7 @@ import {
   type MaterialSource,
 } from '@katib/core'
 import { MATERIAL_KINDS } from '@katib/packs'
-import { Bidi, autoDir, cn } from '@katib/ui'
+import { Bidi, autoDir, cn, fieldDir } from '@katib/ui'
 import type { PageNaming } from '@/features/session/materialsHere'
 import { ChoiceRow } from '../InspectorTab'
 import {
@@ -410,7 +410,7 @@ function WordsPage({
         tabIndex={0}
         contentEditable="plaintext-only"
         className="w-prose mr-page mr-page--editing"
-        {...autoDir(body)}
+        {...fieldDir(body)}
         onDragStart={onDragStart}
         onInput={(event) => {
           const text = plainTextOf(event.currentTarget)
@@ -769,7 +769,7 @@ function MaterialSourceRow({
         id={`${idPrefix}-source-${source.id}`}
         className="w-meta mr-source__input"
         value={source.text}
-        {...autoDir(source.text)}
+        {...fieldDir(source.text)}
         placeholder="Link or citation"
         aria-label={`Source ${position}`}
         {...edits.type((event) => onEditSource(material.id, source.id, event.target.value))}
@@ -1250,7 +1250,7 @@ function DeskMaterialView(given: MaterialViewProps) {
             id={`${idPrefix}-title`}
             className="w-page-title mr-view__title"
             value={material.title}
-            {...autoDir(material.title)}
+            {...fieldDir(material.title)}
             aria-label="Title"
             placeholder="e.g. a report or interview"
             {...ours.type((event) => onEdit(material.id, { title: event.target.value }))}
@@ -1356,7 +1356,7 @@ export function PaneMaterial(given: PaneMaterialProps) {
             <input
               ref={rename.inputRef}
               className="w-row-title mr-pane__title-input"
-              {...autoDir(rename.draft)}
+              {...fieldDir(rename.draft)}
               value={rename.draft}
               aria-label="Title"
               placeholder="e.g. a report or interview"

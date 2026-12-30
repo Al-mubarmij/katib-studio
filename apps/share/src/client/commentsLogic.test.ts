@@ -95,10 +95,11 @@ describe('commentRows', () => {
     expect(commentRows([])).toEqual([])
   })
 
-  it('gives the quote, the body, and the author, each in their own direction', () => {
-    expect(commentRows([comment, { ...comment, id: 'c2', authorName: 'مها', authorDir: 'rtl' }])).toEqual([
+  it('gives the quote, the body, the author, and the way the comment runs', () => {
+    expect(commentRows([comment, { ...comment, id: 'c2', body: 'Instagram ما يحتاج هذا', authorName: 'مها' }, { ...comment, id: 'c3', body: '٥٠٪', authorDir: 'rtl' }])).toEqual([
       { sectionId: 's1', quote: 'quick', body: 'Make this punchier.', authorName: 'Sam', dir: 'ltr' },
-      { sectionId: 's1', quote: 'quick', body: 'Make this punchier.', authorName: 'مها', dir: 'rtl' },
+      { sectionId: 's1', quote: 'quick', body: 'Instagram ما يحتاج هذا', authorName: 'مها', dir: 'rtl' },
+      { sectionId: 's1', quote: 'quick', body: '٥٠٪', authorName: 'Sam', dir: 'rtl' },
     ])
   })
 

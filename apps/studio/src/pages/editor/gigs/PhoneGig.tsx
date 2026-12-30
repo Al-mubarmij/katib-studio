@@ -5,7 +5,7 @@
  * Precedent: `reference/patterns/a-gig-and-what-came-of-it.md` (a phone's rows).
  */
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { autoDir } from '@katib/ui'
+import { autoDir, fieldDir } from '@katib/ui'
 import { MoreButton } from '@/pages/phone/MoreButton'
 import { ListGroup, ListRow } from '@/shared/phone/rows'
 import { TopBar } from '@/shared/phone/TopBar'
@@ -164,7 +164,7 @@ export function PlaceRow({ id, value, places, onChange }: { id: string; value: s
     <li className="phone-item phone-item--1">
       <label className="phone-item__main phone-properties__number" htmlFor={id}>
         <span className="phone-item__line1">Place</span>
-        <input id={id} className="gg-place-field" type="text" autoComplete="off" enterKeyHint="done" list={`${id}-places`} value={value} {...autoDir(value)} {...edits.type((event) => onChange(event.target.value))} />
+        <input id={id} className="gg-place-field" type="text" autoComplete="off" enterKeyHint="done" list={`${id}-places`} value={value} {...fieldDir(value)} {...edits.type((event) => onChange(event.target.value))} />
         <PlaceNames id={`${id}-places`} places={places} />
       </label>
     </li>

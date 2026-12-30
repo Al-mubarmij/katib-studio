@@ -38,7 +38,7 @@ import {
   type Project,
 } from '@katib/core'
 import { projectTypeFor } from '@katib/packs'
-import { autoDir } from '@katib/ui'
+import { fieldDir } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { ChevronRightIcon, CloseIcon, KatibSymbolIcon, NotebookIcon, PlusIcon, SearchIcon, TrashIcon } from '@/shared/icons'
 import type { LibraryMenus } from '@/pages/phone/localActs'
@@ -458,7 +458,7 @@ export function LibraryPage({ onShare, onReviewOfflineChanges, menus }: LibraryP
         className="ed-input library-search__input"
         aria-label="Search all your writing"
         placeholder="Search all your writing…"
-        {...autoDir(searchInput)}
+        {...fieldDir(searchInput)}
         // Virtual-keyboard hints (ADR 0110 Phase 6a, AC-4.5): request the search
         // keyboard variant and label its Enter key "search". Both affect on-screen
         // keyboards only, so desktop physical typing is unchanged.

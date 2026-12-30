@@ -19,20 +19,17 @@
  */
 import { documentIsPredominantlyArabic, type Section, type StudioDocument } from './document'
 import { firstStrongDirection, paragraphDirectionAt, paragraphDirectionsOf, type ParagraphDirection } from './paragraphDirection'
+import { wordSides } from './searchNormalization'
 
 const RIGHT_TO_LEFT_MARK = '\u200F'
 const LEFT_TO_RIGHT_MARK = '\u200E'
 
-/** What a line quotes or points at, which says nothing of the line's own language. */
-const NOT_ITS_OWN = /«[^»\n]*»|“[^”\n]*”|"[^"\n]*"|(?:https?:\/\/|www\.)\S+|@[\w.]+/gu
-const WORD = /[\p{L}\p{M}]+/gu
 const FIRST_SAID = /[\p{L}\p{N}]/u
 
 /** The way a line is meant to run, or null for one with no letter in it. */
 function meant(line: string, whole: ParagraphDirection): ParagraphDirection | null {
-  const own = line.replace(NOT_ITS_OWN, ' ')
-  const words = own.match(WORD) ?? line.match(WORD) ?? []
-  const arabic = words.filter((word) => firstStrongDirection(word) === 'rtl').length
+  const words = wordSides(line)
+  const arabic = words.filter(Boolean).length
   const latin = words.length - arabic
   if (words.length === 0) return null
   if (arabic >= latin * 2) return 'rtl'

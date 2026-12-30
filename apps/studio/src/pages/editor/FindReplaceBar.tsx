@@ -1,6 +1,6 @@
 import { useEffect, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type RefObject } from 'react'
 import { replaceAll, type StudioDocument } from '@katib/core'
-import { cn, autoDir } from '@katib/ui'
+import { cn, fieldDir } from '@katib/ui'
 import { answerKey, keyAnswered } from '@/shared/answeredKeys'
 import { ChevronDownIcon, ChevronRightIcon, ChevronUpIcon, CloseSmallIcon, MoreIcon, SearchIcon } from '@/shared/icons'
 import { useKebabMenu } from '@/shared/overflowCollapse'
@@ -192,7 +192,7 @@ export function FindReplaceBar({
               aria-label="Find in document"
               placeholder="Find in document"
               enterKeyHint={phone ? 'search' : undefined}
-              {...autoDir(query)}
+              {...fieldDir(query)}
               value={query}
               onChange={(e) => onQueryChange(e.target.value)}
               onKeyDown={onFindKeyDown}
@@ -284,7 +284,7 @@ export function FindReplaceBar({
                 className="ed-input ed-find-input"
                 aria-label="Replace with"
                 placeholder="Replace with"
-                {...autoDir(replacement)}
+                {...fieldDir(replacement)}
                 value={replacement}
                 {...edits.type((e) => onReplacementChange(e.target.value))}
               />

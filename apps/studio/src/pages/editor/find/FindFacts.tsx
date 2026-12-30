@@ -6,7 +6,7 @@
  */
 import { capCount, capSentence, type LengthCap, type Section, type StudioDocument } from '@katib/core'
 import { documentWordFor, formatFor, projectTypeFor } from '@katib/packs'
-import { autoDir } from '@katib/ui'
+import { Lines, autoDir } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { ListGroup, ListRow } from '@/shared/phone/rows'
 import { useWrites } from '@/shared/projectLimit'
@@ -72,9 +72,7 @@ export function FindFacts({ push }: { push?: (page: TypePage) => void }) {
       ) : null}
       <section className="ed-insp-card" aria-label={heading}>
         <h3 className="w-card-title ed-insp-card-title">{heading}</h3>
-        <p className="w-body-sm fp-words" {...autoDir(words)}>
-          {words}
-        </p>
+        <Lines className="w-body-sm fp-words" text={words} />
         {length ? (
           <Row label="Length">
             <span className="w-value ed-insp-val">{length}</span>

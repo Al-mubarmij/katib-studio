@@ -19,7 +19,7 @@ import {
   type Fact,
 } from '@katib/core/projectFacts'
 import { isDay } from '@katib/core/posts'
-import { autoDir, Bidi } from '@katib/ui'
+import { Bidi, fieldDir } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { commentChangeLimit } from '@/features/sharing/commentLimits'
 import { roleLimit } from '@/features/sharing/roleLimits'
@@ -77,7 +77,7 @@ function TextRow({ label, value, onKeep }: { label: string; value: string; onKee
         type="text"
         className="w-value ed-insp-number fc-text"
         autoComplete="off"
-        {...autoDir(text.value)}
+        {...fieldDir(text.value)}
         value={text.value}
         {...edits.type((event) => text.type(event.target.value))}
         onBlur={text.settle}
@@ -96,7 +96,7 @@ function NoteField({ label, value, onKeep }: { label: string; value: string; onK
       <label className="w-label" htmlFor={id}>
         {label}
       </label>
-      <textarea id={id} rows={1} className="ed-input ed-insp-note-input" {...autoDir(text.value)} value={text.value} {...edits.type((event) => text.type(event.target.value))} onBlur={text.settle} />
+      <textarea id={id} rows={1} className="ed-input ed-insp-note-input" {...fieldDir(text.value)} value={text.value} {...edits.type((event) => text.type(event.target.value))} onBlur={text.settle} />
     </div>
   )
 }
@@ -250,7 +250,7 @@ function Answers({ fact }: { fact: Fact }) {
         <div className="an-acts">
           {asking ? (
             <>
-              <textarea className="ed-input ed-insp-note-input" aria-label="Change" rows={3} ref={focusOnce} {...autoDir(note)} value={note} onChange={(event) => setNote(event.target.value)} />
+              <textarea className="ed-input ed-insp-note-input" aria-label="Change" rows={3} ref={focusOnce} {...fieldDir(note)} value={note} onChange={(event) => setNote(event.target.value)} />
               <AnswerActs acts={[{ label: 'Cancel', run: () => setAsking(false) }, { label: 'Send', run: send, off: note.trim() === '', primary: true }]} />
             </>
           ) : (

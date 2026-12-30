@@ -16,7 +16,7 @@
  * lays out. Fetched with the first table (ADR 0129).
  */
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent, type KeyboardEvent } from 'react'
-import { firstStrongDirection } from '@katib/core'
+import { directionOfText } from '@katib/core'
 import { cellText, type SheetTable, type TableRow } from '@katib/core/sourceTable'
 import { autoDir, Bidi, cn } from '@katib/ui'
 import { ChevronDownIcon, ChevronUpIcon } from '@/shared/icons'
@@ -183,7 +183,7 @@ export default function TablePage({ material, idPrefix, onSelectionChange, revea
   }, [focusToken])
 
   // The columns run the way their headings read.
-  const dir = firstStrongDirection(body.slice(heading.start, heading.end)) ?? 'ltr'
+  const dir = directionOfText(body.slice(heading.start, heading.end)) ?? 'ltr'
   const onKeyDown = (event: KeyboardEvent<HTMLTableElement>) => {
     const { key, target } = event
     if (key === 'Escape' && window.getSelection()?.toString()) {

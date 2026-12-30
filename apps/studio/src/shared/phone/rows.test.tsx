@@ -106,7 +106,8 @@ describe('rows (§3.4)', () => {
         <ListRow title="قهوة. kahve. koffie. coffee." />
       </ListGroup>,
     )
-    expect(el.querySelector('.phone-item__line1')?.getAttribute('dir')).toBe('auto')
+    // Three words of four are Latin (ADR 0243 point 6).
+    expect(el.querySelector('.phone-item__line1')?.getAttribute('dir')).toBe('ltr')
     const heading = el.querySelector('.phone-group__heading')
     expect(heading?.getAttribute('dir')).toBe('auto')
     expect(heading?.classList.contains('phone-group__heading--typed')).toBe(true)

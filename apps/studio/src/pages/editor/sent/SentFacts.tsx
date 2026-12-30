@@ -12,7 +12,7 @@ import { isolateAuto, updateSection, type Section, type StudioDocument } from '@
 import { fieldsIn, fieldWordsOf, senderOf, withFieldWords, withSender, type FieldWords } from '@katib/core/mergeFields'
 import { inPlain } from '@katib/core/phoneMessage'
 import { dayOf, dayWordsIn, goesToOf, hourOf, setDay, setGoesTo, setHour } from '@katib/core/posts'
-import { autoDir, Bidi } from '@katib/ui'
+import { Bidi, fieldDir } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { ChoiceRow, FactRow, PhoneField } from '@/shared/phone/controls'
 import { ListRow } from '@/shared/phone/rows'
@@ -87,7 +87,7 @@ export function SentRows({ document, format, push }: TypeRowProps) {
       </Row>
       {texts.map((which) => (
         <Row key={which} label={LABELS[which]} htmlFor={`${id}-${which}`}>
-          <input id={`${id}-${which}`} type="text" className="w-value ed-insp-number cal-field" autoComplete="off" {...autoDir(typed[which].value)} value={typed[which].value} {...(which === 'from' ? ours : edits).type((event) => typed[which].keep(event.target.value))} />
+          <input id={`${id}-${which}`} type="text" className="w-value ed-insp-number cal-field" autoComplete="off" {...fieldDir(typed[which].value)} value={typed[which].value} {...(which === 'from' ? ours : edits).type((event) => typed[which].keep(event.target.value))} />
         </Row>
       ))}
     </>
@@ -131,7 +131,7 @@ export function FieldsCard({ document, push }: TypeRowProps) {
             const value = fieldWordsOf(activeProject, field)[key] ?? ''
             return (
               <Row key={key} label={label} htmlFor={`${id}-${at}-${key}`}>
-                <input id={`${id}-${at}-${key}`} type="text" className="w-value ed-insp-number cal-field" autoComplete="off" {...autoDir(value)} value={value} {...edits.type((event) => keep(field, key, event.target.value))} />
+                <input id={`${id}-${at}-${key}`} type="text" className="w-value ed-insp-number cal-field" autoComplete="off" {...fieldDir(value)} value={value} {...edits.type((event) => keep(field, key, event.target.value))} />
               </Row>
             )
           })}

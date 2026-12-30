@@ -107,7 +107,8 @@ describe('the prompter marks each line with its language (ADR 0240 §5)', () => 
     const arabic = lines.find((line) => line.textContent?.includes('المفاعل'))
     const english = lines.find((line) => line.textContent?.includes('reactor'))
     expect(arabic?.getAttribute('lang')).toBe('ar')
-    expect(arabic?.getAttribute('dir')).toBe('auto')
+    expect(arabic?.getAttribute('dir')).toBe('rtl')
+    expect(english?.getAttribute('dir')).toBe('ltr')
     expect(english?.hasAttribute('lang')).toBe(false)
     // The section's cue header is the writer's title too.
     expect(page.querySelector('.tp-cue')?.getAttribute('lang')).toBe('ar')

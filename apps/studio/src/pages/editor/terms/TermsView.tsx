@@ -6,7 +6,7 @@ import {
   type LexiconEntry,
 } from '@katib/core'
 import type { ChangeEveryDocument, JobWideOutcome } from '@/features/session/StudioProvider'
-import { autoDir } from '@katib/ui'
+import { fieldDir } from '@katib/ui'
 import { HelpLink } from '@/shared/helpLink'
 import { useWrites } from '@/shared/projectLimit'
 import { useCompactShell } from '@/shared/useCompactShell'
@@ -178,7 +178,7 @@ function DeskTermsView(props: TermsViewProps) {
                     languages types both into the same list. */}
                 <input
                   className="ed-input ed-input--well tm-input tm-input--word"
-                  {...autoDir(entry.word)}
+                  {...fieldDir(entry.word)}
                   value={entry.word}
                   placeholder="Word or name"
                   aria-label="Word or name"
@@ -201,7 +201,7 @@ function DeskTermsView(props: TermsViewProps) {
                 ) : null}
                 <input
                   className="ed-input ed-input--well tm-input"
-                  {...autoDir(entry.note ?? '')}
+                  {...fieldDir(entry.note ?? '')}
                   value={entry.note ?? ''}
                   placeholder="What it is (optional)"
                   aria-label="What it is"

@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { otherLanguageOf, pageOrder, projectIdOf, type StudioDocument } from '@katib/core'
 import { formatFor } from '@katib/packs'
-import { Bidi, autoDir } from '@katib/ui'
+import { Bidi, autoDir, fieldDir } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { splitBody } from './canvas/sync'
 import './sideBySide.css'
@@ -273,7 +273,7 @@ export function SideBySideLens() {
                 <input
                   type="text"
                   className="ed-input ed-input--well ed-sbs-why__field"
-                  {...autoDir(reasonFor(reasons, column.id))}
+                  {...fieldDir(reasonFor(reasons, column.id))}
                   aria-label={`Why this one, ${title}`}
                   value={reasonFor(reasons, column.id)}
                   {...edits.type((event) => setDocumentReason(column.id, event.target.value))}
@@ -290,7 +290,7 @@ export function SideBySideLens() {
             from one brief share their ROLES, never their paragraph count. */}
         {rows.map((row) => (
           <Fragment key={row.key}>
-            <h2 className="w-label ed-sbs-role">{row.label}</h2>
+            <h2 className="w-label ed-sbs-role" {...autoDir(row.label)}>{row.label}</h2>
             {columns.map((column) => {
               const sections = sectionsIn(column.id, row)
               return (

@@ -35,13 +35,14 @@
  *    by, and Remind sends it once more as "[Name] is waiting for your answer".
  *
  * Every name, note and project name is the writer's own text and is escaped; each keeps its
- * own direction (`dir="auto"`), so an Arabic name reads right inside an English email and the
+ * own direction (`dirOfText`), so an Arabic name reads right inside an English email and the
  * other way round. The link is the only address in either email.
  *
  * The Arabic is a first-pass Modern Standard translation and awaits the owner's native check,
  * as the studio's other Arabic catalogues do (ADR 0101, open-questions A12).
  */
 
+import { dirOfText } from '@katib/core/passageLanguage'
 import { dayWordsIn } from '@katib/core/posts'
 import type { EmailSenderAddress, OutgoingEmail } from './email'
 import type { EmailLang } from './signInCodeEmail'
@@ -166,7 +167,7 @@ function page(lang: EmailLang, subject: string, paragraphs: readonly string[], l
 
 /** A paragraph of the writer's own text, keeping its own direction. */
 function ownText(text: string, extraStyle = ''): string {
-  return `<p dir="auto" style="margin:0 0 16px 0;unicode-bidi:plaintext;${extraStyle}">${escapeHtml(text)}</p>`
+  return `<p dir="${dirOfText(text)}" style="margin:0 0 16px 0;unicode-bidi:isolate;${extraStyle}">${escapeHtml(text)}</p>`
 }
 
 function plain(text: string): string {
@@ -345,7 +346,7 @@ export function buildCommentEmail(input: CommentEmailInput): OutgoingEmail {
     `<p style="margin:0 0 4px 0;"><span dir="auto" style="unicode-bidi:isolate;font-weight:bold;">${escapeHtml(name)}</span>` +
     (isNew ? `&nbsp;&nbsp;<span style="font-size:13px;color:#555555;">${escapeHtml(strings.isNew)}</span>` : '') +
     `</p>`
-  const chip = `<p style="margin:0 0 16px 0;"><a href="${escapeHtml(input.projectLink)}" dir="auto" style="unicode-bidi:isolate;color:#1a1a1a;font-size:20px;font-weight:bold;">${escapeHtml(project)}</a></p>`
+  const chip = `<p style="margin:0 0 16px 0;"><a href="${escapeHtml(input.projectLink)}" dir="${dirOfText(project)}" style="unicode-bidi:isolate;color:#1a1a1a;font-size:20px;font-weight:bold;">${escapeHtml(project)}</a></p>`
   // The day as the calendar writes it in the reader's language (`posts.ts`).
   const dayLine = (item: CommentEmailItem) => (item.by ? strings.by(dayWordsIn(input.lang, null).day(item.by)) : null)
   // Microsoft's mention email opens with the file's name, then "[Name] mentioned you".

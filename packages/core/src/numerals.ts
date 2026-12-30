@@ -83,6 +83,9 @@ export function numeralFamiliesIn(text: string): NumeralSystem[] {
   return found
 }
 
+/** The digits alone. An Arabic digit's value is the last four bits of its codepoint, in both families. */
+export const westernDigits = (text: string): string => text.replace(/[\u0660-\u0669\u06f0-\u06f9]/g, (digit) => String(digit.charCodeAt(0) & 15))
+
 /**
  * Every Arabic-Indic and Extended Arabic-Indic digit in `text` rewritten as its Western
  * equivalent, plus the two Arabic separators (`٫` U+066B decimal, `٬` U+066C thousands)
@@ -96,18 +99,7 @@ export function numeralFamiliesIn(text: string): NumeralSystem[] {
  * writer's own characters are never replaced in storage.
  */
 export function foldDigitsToWestern(text: string): string {
-  let out = ''
-  for (const character of text) {
-    const point = character.codePointAt(0)
-    if (point === undefined) continue
-    if (point >= 0x660 && point <= 0x669) out += String(point - 0x660)
-    else if (point >= 0x6f0 && point <= 0x6f9) out += String(point - 0x6f0)
-    else if (point === 0x66b) out += '.'
-    else if (point === 0x66c) out += ','
-    else if (point === 0x66a) out += '%'
-    else out += character
-  }
-  return out
+  return westernDigits(text).replace(/[\u066a-\u066c]/g, (sign) => '%.,'[sign.charCodeAt(0) - 0x66a]!)
 }
 
 /**

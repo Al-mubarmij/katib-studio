@@ -7,7 +7,7 @@
  * Precedent: `reference/patterns/a-set-against-its-minutes.md`.
  */
 import { useRef, useState, type DragEvent, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
-import { autoDir, cn } from '@katib/ui'
+import { autoDir, cn, fieldDir } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { ReorderIcon } from '@/shared/phone/icons'
 import { factsLine } from '@/shared/FactsDot'
@@ -103,7 +103,7 @@ function DeskSet({ set }: { set: OpenSet }) {
             aria-label="Name of the set"
             placeholder="Untitled set"
             value={set.set.title}
-            {...autoDir(set.set.title)}
+            {...fieldDir(set.set.title)}
             {...edits.type((event) => void changeDocument(set.set.id, (doc) => ({ ...doc, title: event.target.value }), 'title'))}
           />
         </header>

@@ -8,7 +8,7 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import type { Brief } from '@katib/core'
 import type { BriefProfile } from '@katib/packs'
-import { autoDir } from '@katib/ui'
+import { fieldDir } from '@katib/ui'
 import { useWrites } from '@/shared/projectLimit'
 import { MenuButton } from '../typeViews/MenuButton'
 import { chooseLine } from './chosenLine'
@@ -68,7 +68,7 @@ export function MustSayLines({ profile, brief, id, placeholder }: { profile: Bri
             rows={1}
             aria-label={row === 0 ? undefined : `Line ${row + 1}`}
             placeholder={rows.length === 1 ? placeholder?.split('\n')[0] : undefined}
-            {...autoDir(line)}
+            {...fieldDir(line)}
             value={line}
             {...edits.type((event) => put(row, event.target.value, event.target.selectionStart))}
             aria-describedby={edits.described(row === 0 ? `${id}-help` : undefined)}

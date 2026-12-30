@@ -19,6 +19,8 @@
  *     first strongly-directional character, exactly what a bare `<bdi>` element (no
  *     `dir` attribute) does. This is `isolateAuto`, for writer-authored text of unknown
  *     or mixed direction: a title, a quote, a name, a note.
+ *     Where the text holds both scripts it is told its direction instead, the one most of its
+ *     words are in (`passageLanguage.ts`), by LRI or by RIGHT-TO-LEFT ISOLATE (RLI, U+2067).
  *   · Left-to-Right Isolate (LRI, U+2066) — the run is forced left-to-right regardless
  *     of its own content, exactly what `<Ltr>`'s `dir="ltr"` does. This is `isolateLtr`,
  *     for the same class of content `<Ltr>` documents: IDs, timestamps, filenames —
@@ -31,8 +33,11 @@
  * points at `isolateAuto` rather than carrying its own copy of the same characters.
  */
 
+import { dirOfText } from './passageLanguage'
+
 const FSI = '\u2068'
 const LRI = '\u2066'
+const RLI = '\u2067'
 const PDI = '\u2069'
 
 /**
@@ -42,7 +47,7 @@ const PDI = '\u2069'
  * caption header) so the run's own direction cannot drag the surrounding words with it.
  */
 export function isolateAuto(text: string): string {
-  return `${FSI}${text}${PDI}`
+  return `${{ auto: FSI, rtl: RLI, ltr: LRI }[dirOfText(text)]}${text}${PDI}`
 }
 
 /**

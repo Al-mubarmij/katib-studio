@@ -968,17 +968,26 @@ describe('the language of a run, not only its direction (ADR 0164)', () => {
     expect(html).toContain('<pre class="script" dir="auto">')
   })
 
-  it('calls a mixed run by the majority of its letters, which is the stated limit', () => {
+  it('calls a mixed run by the majority of its words, and says its direction outright (ADR 0243 point 6)', () => {
     const mostlyArabic = doc({
       sections: [{ id: 's1', role: 'hook', title: 'Hook', body: `${ARABIC_BODY} RBMK` }],
     })
     expect(editorHandoffHtml(mostlyArabic, LABELS).content).toContain(
-      '<pre class="script" dir="auto" lang="ar">',
+      '<pre class="script" dir="auto" lang="ar"><span dir="rtl" ',
     )
     const mostlyEnglish = doc({
-      sections: [{ id: 's1', role: 'hook', title: 'Hook', body: `${ENGLISH_BODY} مفاعل` }],
+      sections: [{ id: 's1', role: 'hook', title: 'Hook', body: `مفاعل: ${ENGLISH_BODY}` }],
     })
-    expect(editorHandoffHtml(mostlyEnglish, LABELS).content).toContain('<pre class="script" dir="auto">')
+    expect(editorHandoffHtml(mostlyEnglish, LABELS).content).toContain('<pre class="script" dir="auto"><span dir="ltr" ')
+  })
+
+  it('runs each line of a section its own way, with the text as typed', () => {
+    const body = `Instagram ما يحتاج هذا كله.\n٥٠٪\n\n«${ARABIC_BODY}» is wrong twice.`
+    const page = editorHandoffHtml(doc({ sections: [{ id: 's1', role: 'hook', title: 'Hook', body, marks: [{ kind: 'bold', start: 12, end: 14 }] }] }), LABELS).content
+    const pre = /<pre class="script"[^>]*>(.*?)<\/pre>/s.exec(page)![1]!
+    expect([...pre.matchAll(/<span dir="(\w+)" style="display:block">/g)].map(([, dir]) => dir)).toEqual(['rtl', 'auto', 'auto', 'ltr'])
+    expect(pre.replace(/<[^>]+>/g, '')).toBe(body)
+    expect(pre).toContain(`<strong>${body.slice(12, 14)}</strong>`)
   })
 
   it('marks an Arabic cell in a table page, where the page language is English', () => {

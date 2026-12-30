@@ -9,6 +9,7 @@ import type { MaterialItem } from '@katib/core'
 import { factsOf, nameOfFact } from '@katib/core/projectFacts'
 import { useStudio } from '@/features/session/StudioProvider'
 import { useWrites, writesUnder } from '@/shared/projectLimit'
+import { Bidi } from '@katib/ui'
 import { useType } from '../typeParts'
 import { MenuButton } from '../typeViews/MenuButton'
 import { keepPassage, proveFact } from './factActs'
@@ -32,7 +33,7 @@ export function OnSourceWords({ material, start, end, onDone }: { material: Mate
   if (wanted)
     return (
       <button type="button" className="ed-control ed-control--accent" {...edits.press(() => prove(wanted.id))}>
-        Proof of “<bdi>{name}</bdi>”
+        Proof of “<Bidi>{name}</Bidi>”
       </button>
     )
   return (

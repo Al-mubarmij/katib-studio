@@ -9,7 +9,7 @@
  * Fetched with a document's first motif, never at the start (ADR 0129).
  */
 import { useEffect, useRef, useState } from 'react'
-import { formatFrontTime, formatSeconds, type StoryMotif } from '@katib/core'
+import { formatFrontTime, formatSeconds, isolateAuto, type StoryMotif } from '@katib/core'
 import { Bidi } from '@katib/ui'
 import { useWrites } from '@/shared/projectLimit'
 import { useStudio } from '@/features/session/StudioProvider'
@@ -145,7 +145,7 @@ export function MotifsLane({ onGo }: { onGo?: (words: CanvasBodySelection) => vo
       <Bidi className="w-meta">“{motif.phrase}”</Bidi>
       <div className="ed-exposure-bar">
         {uses.map((use) => (
-          <Tooltip key={`${use.sectionId}${use.start}`} label={`${formatFrontTime(use.at)}, ${titleOf(use)}`}>
+          <Tooltip key={`${use.sectionId}${use.start}`} label={`${formatFrontTime(use.at)}, ${isolateAuto(titleOf(use))}`}>
             <button
               type="button"
               className="ed-exposure-segment"

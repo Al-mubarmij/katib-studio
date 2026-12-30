@@ -15,7 +15,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 import { createPortal, flushSync } from 'react-dom'
 import { normalizeSearchText, renameSpeaker, setSpeaker, speakerName, speakerStands, type Deliverables, type ShotRow } from '@katib/core'
-import { autoDir, Bidi } from '@katib/ui'
+import { Bidi, fieldDir } from '@katib/ui'
 import { useWrites } from '@/shared/projectLimit'
 import { AT_CARET, floatingMenuStyle, measureFloating } from '@/shared/floatingMenu'
 
@@ -198,7 +198,7 @@ export function NameField({ kept, offers, stands, onKeep, onRename, label, field
         aria-autocomplete="list"
         aria-activedescendant={at ? `${listId}-${active}` : undefined}
         autoComplete="off"
-        {...autoDir(shown)}
+        {...fieldDir(shown)}
         value={shown}
         {...edits.type((event) => {
           setTyped(event.target.value)

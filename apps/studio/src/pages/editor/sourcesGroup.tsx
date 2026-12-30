@@ -7,7 +7,7 @@
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { removeSourceNeed, setSourceNeedReason, sourceNeedsOf, type MaterialPassageLink, type Section, type SourceNeed } from '@katib/core'
-import { Bidi, autoDir } from '@katib/ui'
+import { Bidi, fieldDir } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { useWrites } from '@/shared/projectLimit'
 import { BoundedList } from './BoundedList'
@@ -39,7 +39,7 @@ function ReasonField({ need, focus }: { need: SourceNeed; focus: boolean }) {
         type="text"
         className="ed-takes-field"
         value={typed}
-        {...autoDir(typed)}
+        {...fieldDir(typed)}
         {...edits.type((event) => setTyped(event.target.value))}
         onBlur={() => typed.trim() !== kept && applyDocumentOperation((doc) => setSourceNeedReason(doc, need.id, typed))}
         onKeyDown={(event) => {
@@ -229,7 +229,7 @@ export function SourcesGroup({
                 · {link.material.state === 'attached' ? 'Source attached' : 'Source detached'} · {link.manuscript.state === 'attached' ? 'Manuscript attached' : 'Manuscript detached'}
               </p>
               <Bidi className="w-prose ed-comment-quote">Source: “<Bidi>{link.material.quote}</Bidi>”</Bidi>
-              <Bidi className="w-prose ed-comment-quote" text={link.manuscript.quote}>Manuscript: “{quotes ? <quotes.LinkWords link={link} /> : link.manuscript.quote}”</Bidi>
+              <Bidi className="w-prose ed-comment-quote">Manuscript: “<Bidi text={link.manuscript.quote}>{quotes ? <quotes.LinkWords link={link} /> : link.manuscript.quote}</Bidi>”</Bidi>
               <div className="ed-comment-actions">
                 <button type="button" aria-label={`Go to ${subject}`} onClick={() => onJump?.(link)}>Go to passage</button>
                 {material ? (

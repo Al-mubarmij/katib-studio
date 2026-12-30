@@ -8,7 +8,7 @@
  */
 import { Decoration } from 'prosemirror-view'
 import { saidOf, setPartNote, soundCueOf } from '@katib/core'
-import { autoDir } from '@katib/ui'
+import { autoDir, fieldDir } from '@katib/ui'
 import { ChoiceRow, PhoneField } from '@/shared/phone/controls'
 import { useWrites } from '@/shared/projectLimit'
 import { useStudio } from '@/features/session/StudioProvider'
@@ -47,7 +47,7 @@ export function SoundCueRow(props: TypeRowProps) {
         autoComplete="off"
         placeholder="None"
         value={cue}
-        {...autoDir(cue)}
+        {...fieldDir(cue)}
         {...edits.type((event) => keep(event.target.value))}
       />
     </div>

@@ -38,12 +38,13 @@ import { useWrites } from '@/shared/projectLimit'
 import './phone.css'
 
 /**
- * A line's direction and language, read from its own words (`autoDir`), so a screen reader
+ * A line's direction and language, read from its own words (`autoDir`; facts parted by the dot
+ * each have their own, and the line has the page's), so a screen reader
  * reads an Arabic title with Arabic rules. A line drawn from more than a string says its
  * words beside it (`titleText`, `detailText`); a `<Bidi>` around them would hide them from
  * the line's own direction (`languageOfParts.test.ts`).
  */
-export const ownDirection = (text: ReactNode) => (typeof text === 'string' ? autoDir(text) : {})
+export const ownDirection = (text: ReactNode) => (typeof text !== 'string' || text.includes(' · ') ? {} : autoDir(text))
 
 /** The dot between a row's facts, drawn and not read (`shared/FactsDot.tsx`). */
 export { FactsDot }
@@ -101,7 +102,7 @@ export function ListGroup({ heading, typedHeading = false, footer, className, ch
   return (
     <section className={cn('phone-group', className)}>
       {heading ? (
-        <h2 className={cn('phone-group__heading', typedHeading && 'phone-group__heading--typed')} dir={typedHeading ? 'auto' : undefined}>
+        <h2 className={cn('phone-group__heading', typedHeading && 'phone-group__heading--typed')} {...(typedHeading && typeof heading === 'string' ? autoDir(heading) : {})}>
           {heading}
         </h2>
       ) : null}

@@ -24,7 +24,9 @@ import { inTheDigitsOf, nounAfter, nounOf, numberIn, spelledOut, type NounAfter,
 import type { StudioDocument } from './document'
 import { exactQuotesIn, isQuoted } from './editsInPlace'
 import { isIgnored } from './ignoredPlaces'
-import { earlierOf, FACT_LANGUAGES, factLinksOf, languageOfWords, wordingOf, wordingsOf, type Fact, type FactLanguage, type FactLink, type HeldWording } from './projectFacts'
+import { foldDigitsToWestern, westernDigits } from './numerals'
+import { languageOfWords } from './passageLanguage'
+import { earlierOf, FACT_LANGUAGES, factLinksOf, wordingOf, wordingsOf, type Fact, type FactLanguage, type FactLink, type HeldWording } from './projectFacts'
 import { becomes, canReplace, changesAt, finderFor, searchedPage, type Place, type Searched, type TextChange, type TextKind } from './projectPlaces'
 import { stripArabicDiacritics } from './arabicText'
 import { findSearchSpans } from './searchNormalization'
@@ -88,14 +90,7 @@ interface Counted {
   found: string
   noun?: NounAfter
 }
-const valueOf = (digits: string): number =>
-  Number(
-    digits
-      .replace(/[\u0660-\u0669]/g, (digit) => String(digit.charCodeAt(0) - 0x660))
-      .replace(/[\u06f0-\u06f9]/g, (digit) => String(digit.charCodeAt(0) - 0x6f0))
-      .replace(/[,٬]/g, '')
-      .replace('٫', '.'),
-  )
+const valueOf = (digits: string): number => Number(foldDigitsToWestern(digits).replace(/,/g, ''))
 
 /** What stands right after a number: the thing it counts, or null where it counts none that is written. */
 function counted(after: string): { unit: Unit | null; length: number; noun?: NounAfter } {
@@ -135,7 +130,7 @@ interface Reading {
   words: readonly { words: string; folded: string }[]
 }
 
-const fold = (text: string): string => plain(text.normalize('NFC')).replace(/[\p{M}\p{Bidi_Control}ـ]/gu, '').replace(/[\u0660-\u0669]/g, (digit) => String(digit.charCodeAt(0) - 0x660)).replace(/[\u06f0-\u06f9]/g, (digit) => String(digit.charCodeAt(0) - 0x6f0))
+const fold = (text: string): string => westernDigits(plain(text.normalize('NFC')).replace(/[\p{M}\p{Bidi_Control}ـ]/gu, ''))
 
 const quantityOf = (words: string) => {
   const first = numbersIn(words)[0]

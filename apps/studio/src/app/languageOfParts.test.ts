@@ -27,15 +27,15 @@ vi.setConfig({ testTimeout: 30_000 })
  * fingers already know, so it is the shape that comes back. This guard fails on it: a
  * `.tsx` file under the studio's source that writes `dir="auto"` (or `dir={'auto'}`) as a
  * literal attribute, outside `packages/ui/src/bidi.tsx`, which is the one place the pair
- * is made. The same shape as `titleAttribute.test.ts` and `patterns.test.ts` beside it
+ * is made. It fails on a bare `<bdi>` for the same reason: `<Bidi>` says the language, and the
+ * direction of words in both scripts. The same shape as `titleAttribute.test.ts` and `patterns.test.ts` beside it
  * (ADR 0046): the remaining sites are DATA, each with its reason, and a row whose element
  * is gone is stale and fails too.
  *
  * ── WHAT THIS GUARD CANNOT SEE (stated, not discovered later) ──────────────────
  *
- * A computed `dir` (`dir={line.dir ?? 'auto'}`, the prompter's and the preview's own
- * paragraph direction) cannot be read from the source; those two sites carry
- * `lang={passageLang(line.text)}` beside it, by hand. An element that holds the writer's
+ * A computed `dir` (`dir={line.dir ?? …}`, the prompter's own paragraph direction) cannot be
+ * read from the source; such a site carries `lang={passageLang(line.text)}` beside it, by hand. An element that holds the writer's
  * words with no `dir` at all is not seen either. And a `dir` set from plain DOM code (the
  * canvas's markers in `sectionTools.ts`) is not JSX; those markers are interface words
  * and say the page's language outright (`speaksTheInterface`).
@@ -51,21 +51,20 @@ interface Kept {
 }
 
 const KEPT: readonly Kept[] = [
-  // ── Not yet converted: files another builder held while G-5 ran ────────────────
   {
-    path: /^apps\/studio\/src\/pages\/share\/ShareWindow\.tsx$/,
-    element: 'textarea.share-note',
-    why: 'NOT YET CONVERTED, not exempt: the note sent with an invitation is the writer’s own words. `pages/share/` belonged to another builder while G-5 ran (ADR 0240 §5), so the file was left alone; the conversion is `{...autoDir(note)}`, and this row goes with it.',
+    path: /^apps\/studio\/src\/pages\/editor\/calendar\/DayField\.tsx$/,
+    element: 'bdi',
+    why: 'A day in the interface’s own words, set apart so its figures keep their order in an Arabic row.',
   },
   {
-    path: /^apps\/studio\/src\/pages\/share\/ShareWindow\.tsx$/,
-    element: 'span.w-value',
-    why: 'NOT YET CONVERTED, not exempt: a person’s name in the access requests and the people list. Left alone for the same reason as the note above; the conversion is `{...autoDir(request.name)}` and `{...autoDir(row.name)}`.',
+    path: /^apps\/studio\/src\/pages\/share\/limits\.tsx$/,
+    element: 'bdi',
+    why: 'The last day a person has the project, in the interface’s own words.',
   },
   {
-    path: /^apps\/studio\/src\/pages\/share\/NoAccessWindow\.tsx$/,
-    element: 'textarea.acct-field',
-    why: 'NOT YET CONVERTED, not exempt: the note sent with a request for access is the writer’s own words. Left alone for the same reason as ShareWindow above; the conversion is `{...autoDir(note)}`.',
+    path: /^apps\/studio\/src\/pages\/editor\/brief\/PrepSheetView\.tsx$/,
+    element: 'bdi',
+    why: 'A sentence of the interface about how many places were found; the word in it is isolated by `namesIsolated`.',
   },
 ]
 
@@ -114,7 +113,7 @@ function literalValue(attribute: ts.JsxAttribute): string | null {
   return null
 }
 
-/** Every element in this file that writes `dir="auto"` as a literal attribute. */
+/** Every element in this file that writes `dir="auto"` as a literal attribute, and every bare `<bdi>`. */
 function bareAutoSites(file: string, relativePath: string): Site[] {
   const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
   const found: Site[] = []
@@ -122,11 +121,12 @@ function bareAutoSites(file: string, relativePath: string): Site[] {
     if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
       const attributes = node.attributes.properties.filter(ts.isJsxAttribute)
       const dir = attributes.find((a) => ts.isIdentifier(a.name) && a.name.text === 'dir')
-      if (dir && literalValue(dir) === 'auto') {
+      const bare = node.tagName.getText(source) === 'bdi' && !dir && !node.attributes.properties.some(ts.isJsxSpreadAttribute)
+      if (bare || (dir && literalValue(dir) === 'auto')) {
         const className = attributes.find((a) => ts.isIdentifier(a.name) && a.name.text === 'className')
         found.push({
           relativePath,
-          line: source.getLineAndCharacterOfPosition(dir.getStart(source)).line + 1,
+          line: source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1,
           tag: node.tagName.getText(source),
           classes: (className ? literalValue(className) ?? '' : '').split(/\s+/).filter(Boolean),
         })
@@ -186,7 +186,7 @@ function hiddenWords(file: string, relativePath: string): string[] {
     if (ts.isJsxElement(node)) {
       const own = node.openingElement.attributes.properties.some((a) =>
         ts.isJsxSpreadAttribute(a)
-          ? /^(autoDir|translationDir|ownDirection)\(/.test(a.expression.getText(source))
+          ? /^(autoDir|fieldDir|translationDir|ownDirection)\(/.test(a.expression.getText(source))
           : a.name.getText(source) === 'dir' && literalValue(a) === 'auto',
       )
       if (own && node.children.some(isolates)) add(node, `<${node.openingElement.tagName.getText(source)}> reads its own direction, and a <Bidi> hides its words from it`)
@@ -201,6 +201,52 @@ function hiddenWords(file: string, relativePath: string): string[] {
   return found
 }
 
+/**
+ * A FIELD KEEPS ITS FIRST LETTER'S DIRECTION; WORDS THAT ARE SHOWN TAKE THE ONE THEY ARE MOSTLY IN
+ * (ADR 0243 point 6).
+ *
+ * Shown words are read whole, so `autoDir`, `<Bidi>` and `<Lines>` count them. In a field that count
+ * changes with every word typed, and the line would turn over under the hand: a field spreads
+ * `fieldDir`. Neither may be used for the other.
+ *
+ * What this cannot see: attributes made beside the element and spread from a name
+ * (`PhoneField`'s `common`, `AdFacts`' `field`).
+ */
+const FIELD = /^(input|textarea|MentionField)$/
+function fieldsAndWords(file: string, relativePath: string): { fields: number; wrong: string[] } {
+  const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
+  const seen = { fields: 0, wrong: [] as string[] }
+  const walk = (node: ts.Node): void => {
+    if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
+      const names = node.attributes.properties.filter(ts.isJsxAttribute).map((a) => a.name.getText(source))
+      const field = FIELD.test(node.tagName.getText(source)) || (names.includes('contentEditable') && !names.includes('aria-readonly'))
+      for (const spread of node.attributes.properties.filter(ts.isJsxSpreadAttribute)) {
+        const helper = /^(autoDir|fieldDir|translationDir|ownDirection)\(/.exec(spread.expression.getText(source))?.[1]
+        if (!helper) continue
+        if (field) seen.fields += 1
+        if (field === (helper === 'fieldDir')) continue
+        const at = `${relativePath}:${source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1}`
+        seen.wrong.push(field ? `${at} — a field with ${helper}: its line would turn over while it is typed. Write {...fieldDir(value)}.` : `${at} — fieldDir on words that are shown. Write {...autoDir(text)}, or <Lines> for lines that each run their own way.`)
+      }
+    }
+    ts.forEachChild(node, walk)
+  }
+  walk(source)
+  return seen
+}
+
+describe('a field is not turned over while it is typed in (ADR 0243 point 6)', () => {
+  it('fields spread fieldDir, and shown words do not', () => {
+    const root = repoRoot()
+    const seen = ROOTS.flatMap((tree) => sourceFiles(join(root, tree)))
+      .filter((file) => !HOME.test(relative(root, file)))
+      .map((file) => fieldsAndWords(file, relative(root, file)))
+    expect(seen.flatMap(({ wrong }) => wrong)).toEqual([])
+    // The positive control: it read the fields there are.
+    expect(seen.reduce((sum, { fields }) => sum + fields, 0)).toBeGreaterThan(100)
+  })
+})
+
 describe('an element that reads its own direction holds its words itself', () => {
   it('no <Bidi> stands between such an element and its words', () => {
     const root = repoRoot()
@@ -214,7 +260,7 @@ describe('every passage says which language it is in (ADR 0240 §5)', () => {
       .filter((site) => !KEPT.some((row) => keptBy(row, site)))
       .map(
         (site) =>
-          `${site.relativePath}:${site.line} — <${site.tag} dir="auto">. Direction without language: a screen reader reads the writer's Arabic with English rules. Write {...autoDir(text)} from @katib/ui (or <Bidi>, or translationDir for a translation's text), which gives dir="auto" and the lang the text needs. If this element truly holds no writer text, add a row to KEPT saying why.`,
+          `${site.relativePath}:${site.line} — <${site.tag}>. Direction without language: a screen reader reads the writer's Arabic with English rules. Write {...autoDir(text)} from @katib/ui (or <Bidi>, or translationDir for a translation's text), which gives the direction and the lang the text needs. If this element truly holds no writer text, add a row to KEPT saying why.`,
       )
     expect([...new Set(undeclared)]).toEqual([])
   })

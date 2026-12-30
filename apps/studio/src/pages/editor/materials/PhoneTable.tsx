@@ -11,9 +11,9 @@
  * time, with previous and next). Fetched with a phone's first table (ADR 0129).
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { firstStrongDirection } from '@katib/core'
+import { directionOfText } from '@katib/core'
 import { cellText, type TableRow } from '@katib/core/sourceTable'
-import { autoDir, Bidi } from '@katib/ui'
+import { autoDir, Bidi, fieldDir } from '@katib/ui'
 import { ChevronDownIcon, ChevronUpIcon } from '@/shared/icons'
 import { HistoryLayer } from '@/shared/phone/historyStack'
 import { CLOSE_LABEL, backTo } from '@/shared/phone/phoneWords'
@@ -48,7 +48,7 @@ export default function PhoneTable({ material, idPrefix, onSelectionChange, reve
   const found = reveal && reveal.end <= body.length && reveal.end > reveal.start ? reveal : null
   const cells = { body, links: drawnLinks, found }
   // The columns run the way their headings read, and so do a row's fields.
-  const dir = firstStrongDirection(body.slice(heading.start, heading.end)) ?? 'ltr'
+  const dir = directionOfText(body.slice(heading.start, heading.end)) ?? 'ltr'
   const at = row === null ? -1 : rows.findIndex(({ number }) => number === row)
   const opened = rows[at]
   useLinkPress(rootRef, drawnLinks, onOpenLink, true)
@@ -254,7 +254,7 @@ function ColumnPage({ table, column }: { table: OpenTable; column: number }) {
       </ListGroup>
       {values.length > SEARCHED ? (
         <span className="phone-field__box phone-table__find">
-          <input type="search" className="phone-field__input" aria-label="Find" placeholder="Find" autoComplete="off" enterKeyHint="search" {...autoDir(typed)} value={typed} onChange={(event) => setTyped(event.target.value)} />
+          <input type="search" className="phone-field__input" aria-label="Find" placeholder="Find" autoComplete="off" enterKeyHint="search" {...fieldDir(typed)} value={typed} onChange={(event) => setTyped(event.target.value)} />
         </span>
       ) : null}
       <ListGroup>

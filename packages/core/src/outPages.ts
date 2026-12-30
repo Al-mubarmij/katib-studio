@@ -20,6 +20,7 @@ import { handoffNoteOf } from './handoffNotes'
 import { KEYS, namesOut, outPage, type OutPage, type OutPart, type OutUntil } from './handOver'
 import { levelRows } from './levelRows'
 import { otherLanguageOf } from './pageOrder'
+import { languageOfWords } from './passageLanguage'
 import { pictureIn } from './pictures'
 import { overRoom, roomOf } from './room'
 import { translationsOf } from './translations'
@@ -56,12 +57,6 @@ export interface OutGroup {
 }
 
 type Lettered = 'ar' | 'en'
-/** Which of the two some words are in, by their letters. */
-export function langOf(text: string, otherwise: Lettered): Lettered {
-  const arabic = text.match(/\p{Script=Arabic}/gu)?.length ?? 0
-  const latin = text.match(/\p{Script=Latin}/gu)?.length ?? 0
-  return arabic === latin ? otherwise : arabic > latin ? 'ar' : 'en'
-}
 
 const ORDER = ['en', 'ar']
 /** English at the left and Arabic at the right, and the others between them. */
@@ -96,7 +91,7 @@ export function languageOfSource(project: Holder, { typed }: Pick<OutSource, 'ty
   const said = otherLanguageOf(project, typed.id)?.in
   if (said) return said
   const words = typed.sections.map(({ body }) => body).join(' ')
-  const seems = langOf(words.trim() ? words : typed.sections.map(({ title }) => title).join(' '), projects)
+  const seems = languageOfWords(words.trim() ? words : typed.sections.map(({ title }) => title).join(' ')) ?? projects
   const into = new Set(translationsOf(typed).map(({ code, language }) => (code ?? language).toLowerCase().split('-')[0]))
   const other = seems === 'ar' ? 'en' : 'ar'
   return !into.has(seems) ? seems : into.has(other) ? projects : other

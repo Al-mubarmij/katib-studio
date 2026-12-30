@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import type { DocumentVersion } from '@katib/core'
 import { formatFor } from '@katib/packs'
-import { cn, autoDir } from '@katib/ui'
+import { Bidi, cn, autoDir, fieldDir } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { FailedLine } from '@/shared/NoticeToast'
 import { useInlineConfirm } from '@/shared/useInlineConfirm'
@@ -82,7 +82,7 @@ function VersionNote({ version, onDescribe, onDone }: { version: DocumentVersion
         className="ed-input ed-versions-note-field"
         // eslint-disable-next-line jsx-a11y/no-autofocus -- the writer asked for this field; see above
         autoFocus
-        {...autoDir(draft)}
+        {...fieldDir(draft)}
         aria-label="What changed in this version"
         value={draft}
         onChange={(event) => setDraft(event.target.value)}
@@ -132,7 +132,7 @@ function EntryRow({ entry, picked, shared, limit, onPick, onName, onRestore, onD
             className="w-row-title ed-versions-name-input"
             value={rename.draft}
             aria-label="Version name"
-            {...autoDir(rename.draft)}
+            {...fieldDir(rename.draft)}
             onChange={(event) => rename.setDraft(event.target.value)}
             onKeyDown={rename.onKeyDown}
             onBlur={rename.commit}
@@ -140,9 +140,7 @@ function EntryRow({ entry, picked, shared, limit, onPick, onName, onRestore, onD
         ) : (
           <button type="button" className="vh-pick" aria-pressed={picked} onClick={onPick}>
             {entry.name !== null && (
-              <span className="w-row-title vh-pick-name" {...autoDir(entry.name)}>
-                {entry.name}
-              </span>
+              <Bidi className="w-row-title vh-pick-name">{entry.name}</Bidi>
             )}
             <span className={entry.name !== null ? 'w-meta vh-pick-when' : 'w-value vh-pick-when'}>{whenLabel(entry.at)}</span>
           </button>

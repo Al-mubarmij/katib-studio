@@ -6,7 +6,7 @@
  * documents, Word's View Side by Side).
  */
 import { useEffect, useState } from 'react'
-import { firstStrongDirection, type StudioDocument } from '@katib/core'
+import { directionOfText, type StudioDocument } from '@katib/core'
 import { autoDir, Bidi } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import type { ReadBesidePaneProps } from '../materials/ReadBesidePane'
@@ -41,7 +41,7 @@ export function ComparePane({ of, ...pane }: ReadBesidePaneProps & { of: string 
     <BesidePane pane={pane} title={title} close="Close comparison" resize="Resize comparison" onOpen={other.sections[0] && (() => go(other.sections[0]!.id))}>
       {parts.length === 0 ? <p className="w-empty">Nothing written yet</p> : null}
       {parts.map(({ id, title: name, words }) => (
-        <section key={id} className="cmp-part" dir={firstStrongDirection(words.map(({ text }) => text).join('')) ?? undefined}>
+        <section key={id} className="cmp-part" dir={directionOfText(words.map(({ text }) => text).join('')) ?? undefined}>
           <h3 className="w-label cmp-part__name">
             <Bidi>{name}</Bidi>
           </h3>

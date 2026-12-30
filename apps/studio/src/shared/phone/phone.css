@@ -471,7 +471,6 @@
   display: block;
   padding-block-start: 8px;
   text-align: start;
-  unicode-bidi: plaintext;
 }
 .phone-group__heading--typed:dir(rtl) {
   letter-spacing: 0;
@@ -573,14 +572,14 @@ label.phone-item__main:active {
   white-space: nowrap;
   text-overflow: ellipsis;
   text-align: start;
-  unicode-bidi: plaintext;
   padding-inline: 3px;
   margin-inline: -3px;
 }
-/* A line of parts, each in its own direction, runs the screen's way. WebKit would take the line's
-   from a name inside a part, where the others pass over it. */
-.phone-item__text > :has(bdi) {
-  unicode-bidi: normal;
+/* A line that says no direction goes by its first letter; one of parts, each in its own direction, runs
+   the screen's way. WebKit would take that line's from a name inside a part, where the others pass
+   over it. */
+.phone-item__text > :not([dir], :has(bdi)) {
+  unicode-bidi: plaintext;
 }
 /* A line that may take two: a long title (the row grows from 48 to 64), or a kind's
    description. */
@@ -741,7 +740,6 @@ label.phone-item__main:active {
   font-size: var(--w-text-body);
   line-height: 22px;
   text-align: start;
-  unicode-bidi: plaintext;
 }
 /* One line fills the box exactly: WebKit sets an input's line box by the font, not by
    line-height, so the height is given, and the line centres itself. */

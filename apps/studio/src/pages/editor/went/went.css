@@ -24,8 +24,6 @@
   -webkit-line-clamp: 8;
   line-clamp: 8;
   text-align: start;
-  /* Each paragraph from its own side. */
-  unicode-bidi: plaintext;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -35,7 +33,6 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 4;
   line-clamp: 4;
-  unicode-bidi: plaintext;
   white-space: pre-line;
 }
 @media (pointer: coarse) {

@@ -9,7 +9,7 @@ import { useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { flushSync } from 'react-dom'
 import { mustSayOf, setPartNote, takesMustSay, type Section } from '@katib/core'
 import { mustSayLines } from '@katib/core/checks'
-import { Bidi, autoDir } from '@katib/ui'
+import { Bidi, fieldDir } from '@katib/ui'
 import { CheckIcon } from '@/shared/icons'
 import { PhoneField } from '@/shared/phone/controls'
 import { ListGroup, ListRow } from '@/shared/phone/rows'
@@ -98,7 +98,7 @@ function Card({ document: episode, section, push }: Omit<TypeRowProps, 'section'
           aria-label="Must say"
           placeholder={HINT}
           value={asked}
-          {...autoDir(asked)}
+          {...fieldDir(asked)}
           {...edits.type((event) => keep(event.target.value))}
           onBlur={leave}
           onKeyDown={onKeyDown}

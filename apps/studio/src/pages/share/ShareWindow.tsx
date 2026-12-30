@@ -58,7 +58,7 @@
  */
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type RefObject } from 'react'
 import type { Project } from '@katib/core'
-import { autoDir } from '@katib/ui'
+import { autoDir, fieldDir } from '@katib/ui'
 import { FailedLine, ServiceProblem } from '@/shared/NoticeToast'
 import { StudioWindow } from '@/shared/StudioWindow'
 import { useStudio } from '@/features/session/StudioProvider'
@@ -531,7 +531,7 @@ export function ShareWindow({ open, onClose, project, invite = null }: ShareWind
           <div ref={limitsRef} className="share-add">
             <div className="share-person">
               <span className="share-who">
-                <span className="w-value" dir="auto">
+                <span className="w-value" {...autoDir('name' in whose ? whose.name : whose.email)}>
                   {'name' in whose ? whose.name : whose.email}
                 </span>
                 {'name' in whose && whose.name !== whose.email && <span className="w-meta">{whose.email}</span>}
@@ -608,7 +608,7 @@ export function ShareWindow({ open, onClose, project, invite = null }: ShareWind
                     <textarea
                       id={noteId}
                       className="ed-input ed-input--well share-note"
-                      dir="auto"
+                      {...fieldDir(note)}
                       rows={3}
                       value={note}
                       onChange={(event) => setNote(event.target.value)}
@@ -649,7 +649,7 @@ export function ShareWindow({ open, onClose, project, invite = null }: ShareWind
                     {requests.map((request) => (
                       <li key={request.userId} className="share-add">
                         <span className="share-who">
-                          <span className="w-value" dir="auto">
+                          <span className="w-value" {...autoDir(request.name)}>
                             {request.name}
                           </span>
                           {request.name !== request.email && <span className="w-meta">{request.email}</span>}
@@ -702,7 +702,7 @@ export function ShareWindow({ open, onClose, project, invite = null }: ShareWind
                   {view.people.map((row) => (
                     <li key={row.userId} className="share-person" data-email={row.email}>
                       <span className="share-who">
-                        <span className="w-value" dir="auto">
+                        <span className="w-value" {...autoDir(row.name)}>
                           {row.userId === person?.id ? `${row.name} (you)` : row.name}
                         </span>
                         {row.name !== row.email && <span className="w-meta">{row.email}</span>}
