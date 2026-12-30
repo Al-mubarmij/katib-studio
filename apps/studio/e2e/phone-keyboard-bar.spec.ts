@@ -240,11 +240,11 @@ for (const size of PHONE_SIZES) {
         'Save this line',
         'Park a worry',
       ])
-      // The registry's own truncation (`commands.ts`'s `shortenForLabel`, 24 chars) cuts this
+      // The registry's own truncation (`commands.ts`'s `shortenForLabel`, 24 chars, to the end of a word) cuts this
       // title short here, same as everywhere else it is quoted in a menu row — verified
       // against real behaviour, not the WIP draft's untruncated guess.
-      expect(names.slice(13, 16)).toEqual(['Add breath mark', 'Insert a section here', 'Split "The sound change that g…" here'])
-      expect(names.slice(16)).toEqual(['Add take to "The sound change that g…"', 'Add Held Beat to "The sound change that g…"'])
+      expect(names.slice(13, 16)).toEqual(['Add breath mark', 'Insert a section here', 'Split "The sound change that…" here'])
+      expect(names.slice(16)).toEqual(['Add take to "The sound change that…"', 'Add Held Beat to "The sound change that…"'])
       // Rows of 48; a dimmed row gives its reason as its second line, 64 tall.
       const first = menu.getByRole('menuitem', { name: 'Add comment' })
       expect((await boxOf(first)).height).toBeCloseTo(48, 0)
