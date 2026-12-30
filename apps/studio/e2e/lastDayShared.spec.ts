@@ -40,7 +40,8 @@ async function shared(baseURL: string | undefined, language: Language, role: 'ed
 const button = (page: Page, name: string | RegExp) => page.locator('.fp-view').getByRole('button', { name, exact: typeof name === 'string' })
 const card = (page: Page) => properties(page).getByRole('region', { name: 'Until a day' })
 
-async function replace(page: Page, was: string, to: string, until?: string): Promise<void> {
+/** `final`: the page that is marked Final, which a change leaves alone unless it is ticked. */
+async function replace(page: Page, was: string, to: string, until?: string, final?: string): Promise<void> {
   await menu(page, 'Edit', 'Find in project')
   await page.getByRole('textbox', { name: 'Find', exact: true }).fill(was)
   await page.getByRole('textbox', { name: 'Replace with' }).fill(to)
@@ -48,6 +49,7 @@ async function replace(page: Page, was: string, to: string, until?: string): Pro
     await button(page, 'Until…').click()
     await setDay(page.getByRole('group', { name: 'Until' }).getByLabel('Until'), until)
   }
+  if (final) await group(page, 'Not changed').locator('.fp-row').filter({ hasText: final }).getByRole('checkbox').check()
   await button(page, /^Replace \d+$/).click()
   await told(page, /places? replaced in/)
 }
@@ -134,7 +136,7 @@ for (const language of LANGUAGES) {
     await onPage(one, w.two)
     await onPage(two, w.two)
     server.cut(two.context())
-    await replace(two, w.price, w.now)
+    await replace(two, w.price, w.now, undefined, w.two)
     await properties(one).getByText('Sent', { exact: true }).click()
     await expect(line(one)).toBeVisible()
     await expect(properties(one).getByRole('region', { name: 'As it was sent' })).toContainText(w.price)

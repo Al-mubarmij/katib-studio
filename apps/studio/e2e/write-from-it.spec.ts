@@ -25,8 +25,11 @@ const file = async (page: Page, name: RegExp) => {
 const window_ = (page: Page) => page.getByRole('dialog', { name: 'Write from it' })
 const linked = (page: Page) => page.locator('.ProseMirror .pc-source-passage')
 const saved = async (page: Page) => {
-  await page.keyboard.press('ControlOrMeta+s')
-  await expect(page.locator('.ed-statusbar')).toContainText(/Saved/)
+  // Pressed in the same moment as a change, on a slow machine, it can come before the change: the page then says it is unsaved, and is saved by the next.
+  await expect(async () => {
+    await page.keyboard.press('ControlOrMeta+s')
+    await expect(page.locator('.ed-statusbar')).toContainText(/Saved/, { timeout: 2000 })
+  }).toPass()
 }
 
 for (const language of LANGUAGES) {

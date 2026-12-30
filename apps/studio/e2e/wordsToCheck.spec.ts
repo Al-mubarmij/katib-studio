@@ -79,7 +79,7 @@ const noPicker = (page: Page) =>
     delete (window as unknown as Record<string, unknown>).showOpenFilePicker
   })
 const choices = (page: Page) => copyWindow(page).getByRole('combobox', { name: 'Project' }).locator('option').allTextContents()
-const tick = (page: Page, words: string): Locator => copyWindow(page).getByRole('checkbox', { name: new RegExp(`^${words}`) })
+const tick = (page: Page, words: string): Locator => copyWindow(page).getByRole('checkbox', { name: new RegExp(`^\u2068?${words}`) })
 
 test.use({ viewport: { width: 1440, height: 900 }, serviceWorkers: 'block' })
 
