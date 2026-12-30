@@ -61,7 +61,9 @@ test('opened from Help, by name: a Campaign of the writer’s own, on The messag
   await page.getByRole('menuitem', { name: OPEN }).click()
   await expect.poll(async () => (await kept(page)).pages).toBe(56 + 55)
   await expect.poll(openOn).not.toBe(was)
-  expect((await kept(page)).words).toContain(first.words.slice(1, 400))
+  // Page by page: a browser keeps them by their ids, and the second one's fall anywhere among the first's.
+  const now = (await kept(page)).words
+  for (const page of JSON.parse(first.words) as unknown[]) expect(now).toContain(JSON.stringify(page))
   await reloadInLibrary(page)
   await expect(page.getByRole('button', { name: new RegExp(`^Open ${PROJECT}`) })).toHaveCount(2)
 })

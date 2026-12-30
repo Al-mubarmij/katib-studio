@@ -7,7 +7,7 @@ import { mkdirSync } from 'node:fs'
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { openDocumentMore } from './phoneDocument'
-import { boxOf, expectBar, expectInsideWindow, expectNoSidewaysScroll, expectRows, expectTargets, MIN_TARGET, moreRows, openInstrument, PHONE_SIZES, runMore, toProjectScreen } from './phoneHelpers'
+import { boxOf, expectBar, expectInsideWindow, expectNoSidewaysScroll, expectRows, expectTargets, MIN_TARGET, moreRows, openDeliverable, PHONE_SIZES, runMore, toProjectScreen } from './phoneHelpers'
 import { ASKING, GUESTS, guestDocuments, LANGUAGES, SHOW, writeSeason, type ShowLanguage } from './podcastSeed'
 
 const SHOTS = process.env.PODCAST_SHOTS
@@ -132,7 +132,7 @@ for (const size of PHONE_SIZES)
         })
         await openEpisode(page, language, ['salma'])
         await toProjectScreen(page)
-        await openInstrument(page, 'Guest’s sheet')
+        await openDeliverable(page, 'Guest’s sheet')
         await expectBar(page, 'Guest’s sheet', size)
         const own = page.locator('.phone-instrument')
         const topics = own.locator('.gs-paper').getByRole('listitem')

@@ -12,7 +12,16 @@ const leftInTheLibrary = (page: Page) =>
         sessionStorage.setItem('left', 'yes')
         localStorage.removeItem('katib.leftAt')
       })
-    : page.evaluate(() => localStorage.removeItem('katib.leftAt')).catch(() => {})
+    : page
+        .evaluate(() => {
+          localStorage.removeItem('katib.leftAt')
+          // A page just opened may still be on its way to being remembered: this one is not, until the next load.
+          const keep = Reflect.get<Storage, 'setItem'>(Storage.prototype, 'setItem')
+          Storage.prototype.setItem = function (key, value) {
+            if (key !== 'katib.leftAt') keep.call(this, key, value)
+          }
+        })
+        .catch(() => {})
 
 export async function openLibrary(page: Page): Promise<void> {
   await leftInTheLibrary(page)
