@@ -4583,10 +4583,10 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     setPickedComment(null)
   }, [])
   // One sheet at a time (§3.2): Properties, the Shelf, the Outline or Word count rising takes the
-  // comments down.
+  // comments down. So does leaving the page: left up, they stood over the next page's Approve.
   useEffect(() => {
-    if (touchSheet !== null && phoneCommentsNow.current !== null) leavePhoneThread(null)
-  }, [touchSheet, leavePhoneThread])
+    if ((touchSheet !== null || phoneScreen === 'project') && phoneCommentsNow.current !== null) leavePhoneThread(null)
+  }, [touchSheet, phoneScreen, leavePhoneThread])
   /**
    * WHERE THE WRITER LAST PICKED A COMMENT: on the page (its words, or its card in the
    * margin) or in the Comments tab. A comment has one Reply field on screen, and it stands

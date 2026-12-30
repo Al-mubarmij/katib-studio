@@ -38,11 +38,13 @@ test('a remark in two languages, wherever it is shown', async ({ browser, baseUR
     const sheet = lina.locator('.phone-comments-sheet').first()
     await expectEachItsOwnWay(() => sheet, 'Comments', [remark])
     await shot(lina, `phone-comments-${remark.runs}`)
-    await sheet.getByRole('button', { name: 'Close' }).tap()
+    // The page is left with the comment still up: it goes with its page, and is not over the next one's Approve.
     await toProjectScreen(lina)
   }
 
   await openProjectRow(lina, CASE.en.strings)
+  await expect(lina.getByRole('group', { name: 'Answers' })).toBeVisible()
+  await expect(lina.locator('.phone-comments-sheet')).toHaveCount(0)
   await lina.getByRole('group', { name: 'Answers' }).getByRole('button', { name: 'Request a change' }).tap()
   await typeWithoutTurning(lina.getByRole('textbox', { name: 'Change' }), ENGLISH)
   await lina.getByRole('button', { name: 'Send' }).filter({ visible: true }).first().tap()
