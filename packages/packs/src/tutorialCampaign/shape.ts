@@ -51,6 +51,8 @@ export interface TutorialPage {
   folder: string | null
   /** The same page in the other language, or the post that says it in the other, by its id. Said by one of the two. */
   pair?: string
+  /** The parts of its pair that are the same ones, by the id they share, where their order does not say it. */
+  same?: readonly string[]
   state?: PageState
   /** The stage of a post whose day has not come. One whose day has passed is Published. */
   stage?: 'draft' | 'review' | 'approved' | 'queued' | 'hold'

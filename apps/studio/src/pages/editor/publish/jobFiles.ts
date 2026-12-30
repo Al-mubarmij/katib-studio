@@ -11,6 +11,7 @@ import {
   DEFAULT_PUBLISH_LANGUAGE,
   deliverySectionTitle,
   folderOf,
+  foldersOf,
   publishDocumentFolderNames,
   publishFileContent,
   type MaterialFile,
@@ -146,6 +147,7 @@ export function jobFiles({ project, title, who, at, recipe, contexts, typed, cha
   const put = (id: string, make: () => string) => {
     if (has.has(id)) files[id] = make()
   }
+  const folderNames = new Map(foldersOf(project).map(({ id, name }) => [id, name]))
   put(PAGES_FILE, () =>
     groups.some(({ rows }) => rows.length > 0)
       ? pagesHtml(groups, {
@@ -153,7 +155,7 @@ export function jobFiles({ project, title, who, at, recipe, contexts, typed, cha
           who,
           generatedAt: at,
           language,
-          folderOf: (page) => (project ? folderOf(project, page) : null),
+          folderOf: (page) => folderNames.get(folderOf(project, page) ?? '') ?? null,
           keys: (page) => selection.has('strings') && stringPages.has(page),
           versionOf: (doc) => versionWords(versionOf(doc), chrome, language),
           pictureOf: selection.has('pictures') ? (doc, on) => placed.get(`${doc.id} ${on}`) ?? null : undefined,

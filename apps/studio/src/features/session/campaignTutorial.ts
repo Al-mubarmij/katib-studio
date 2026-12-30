@@ -178,6 +178,9 @@ export async function performCampaign(now: string): Promise<Performed> {
   for (const { id, creator } of job.PAGES) if (creator) change(id, (doc) => setCreator(doc, pageId(creator)))
   for (const { id, pair, language } of job.PAGES)
     if (pair) project = withOtherLanguage(project, pageId(id), pageId(pair), language === 'en' ? { its: 'en', others: 'ar' } : { its: 'ar', others: 'en' })
+  for (const { id: page, pair, same = [] } of job.PAGES)
+    for (const id of pair ? same : [])
+      change(page, (doc) => ({ ...doc, sections: doc.sections.map((one) => (one.id === partId(page, id) ? { ...one, [`also:${partId(pair!, id)}`]: true } : one)) }))
 
   /** What a page has beside its words: the notes to its parts, its English, its day and its idea. */
   function dressed(made: StudioDocument, page: job.TutorialPage, held: readonly job.TutorialPart[]): StudioDocument {

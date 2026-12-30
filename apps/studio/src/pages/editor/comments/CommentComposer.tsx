@@ -18,7 +18,7 @@
  * typing (F4, C-038). Escape closes an empty box and leaves one holding words open, words and
  * all (the record's Differences row for rows 5, 8, 20 and 21).
  */
-import { lazy, Suspense, useRef, type FormEvent, type KeyboardEvent as ReactKeyboardEvent } from 'react'
+import { lazy, Suspense, useLayoutEffect, useRef, type FormEvent, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import type { CommentAuthor } from '@katib/core'
 import { Bidi, fieldDir } from '@katib/ui'
 import { initialOf } from '@/features/account/initialOf'
@@ -56,6 +56,9 @@ export function CommentComposer({ drafts, draftKey, onComment, onCancel }: Comme
   const mayAsk = useMayAsk()
   const fieldRef = useRef<HTMLTextAreaElement>(null)
   useAutoGrow(fieldRef, [draft])
+  // The caret is in the field as the box opens. The box may not stand in its place yet, so the page is not
+  // to go after it: `autoFocus` threw it to its top.
+  useLayoutEffect(() => fieldRef.current?.focus({ preventScroll: true }), [])
   const post = () => {
     const text = draft.trim()
     if (!text) return
@@ -95,8 +98,7 @@ export function CommentComposer({ drafts, draftKey, onComment, onCancel }: Comme
       {/* The box opens because the writer just asked for it, and the field is what they
           asked for (Steps 1: "with the caret in the field"). */}
       {liveWithoutAccount ? null : (
-        // eslint-disable-next-line jsx-a11y/no-autofocus
-        <MentionField ref={fieldRef} className="ed-input" autoFocus {...fieldDir(draft)} aria-label="Comment" value={draft} onValueChange={(text) => keep({ text })} onMention={(person) => keep({ mentions: [...(drafts.get(draftKey)?.mentions ?? []), person] })} onKeyDown={onKeyDown} />
+        <MentionField ref={fieldRef} className="ed-input" {...fieldDir(draft)} aria-label="Comment" value={draft} onValueChange={(text) => keep({ text })} onMention={(person) => keep({ mentions: [...(drafts.get(draftKey)?.mentions ?? []), person] })} onKeyDown={onKeyDown} />
       )}
       {asked ? (
         <Suspense fallback={null}>

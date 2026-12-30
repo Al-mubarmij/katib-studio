@@ -430,6 +430,11 @@ export const CommentMargin = memo(function CommentMargin({
   // The box holds its exact place while it is open; otherwise the picked card does.
   const tops = stackCards(entries, composing ? COMPOSE_ID : (picked?.id ?? null))
   const composeSlotTop = tops.get(COMPOSE_ID)
+  // Placed, the box is brought whole into sight, once: its words may be the last on the screen.
+  const composePlaced = composing !== null && partsReady && composeSlotTop !== undefined
+  useEffect(() => {
+    if (composePlaced) slots.current.get(COMPOSE_ID)?.scrollIntoView?.({ block: 'nearest' })
+  }, [composePlaced, composeKey])
 
   return (
     <aside ref={laneRef} className="ed-comment-margin" data-view={effectiveView} aria-label="Comments">

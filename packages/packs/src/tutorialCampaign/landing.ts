@@ -10,6 +10,7 @@ export const LANDING_PAGES: readonly TutorialPage[] = [
     language: 'ar',
     folder: 'page',
     pair: 'landing-en',
+    same: ['how', 'box', 'price'],
     state: 'final',
     idea: 'a',
     parts: [
