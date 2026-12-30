@@ -10,7 +10,7 @@ import { stageOf } from '@katib/core/episodes'
 import { dayOf, fromOf, hourOf, ideaOf, inOrder, isPinned } from '@katib/core/posts'
 import { formatFor } from '@katib/packs'
 import { bioOf, LAID_OUT_ROLES, MESSAGE_PAGE, placeOf, POST_STAGES, PROFILE_PAGE, REPLIES_PAGE } from '@katib/packs/posts'
-import { BIO_SAID, STAGES_AR } from '@katib/packs/postingSheet'
+import { BIO_SAID, KINDS_SAID, STAGES_AR } from '@katib/packs/postingSheet'
 import type { TypeParts } from '../typeParts'
 import { creatorIn, creatorsIn, isCreatorPage, type Creator } from './creators'
 import { ideasIn } from './month'
@@ -55,7 +55,7 @@ export function calendarCsv(posts: readonly StudioDocument[], ideas: readonly st
           dayOf(doc) ?? '',
           hourOf(doc) ?? '',
           place.platform.label,
-          place.kind,
+          (arabic && KINDS_SAID[doc.formatId]?.ar) || place.kind,
           doc.title.trim(),
           ideaOf(doc, ideas) ?? '',
           (arabic && STAGES_AR[stage.id]) || stage.label,

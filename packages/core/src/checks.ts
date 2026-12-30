@@ -25,6 +25,8 @@ import {
   findSpaceBeforePunctuation,
   findTatweelRuns,
 } from './arabicText'
+import { isolateLtr } from './bidiIsolate'
+import { nameInQuotes } from './deliveredWords'
 import { PREDOMINANTLY_ARABIC_SHARE, type Section, type StudioDocument } from './document'
 // Read directly rather than through `document.ts`'s wrappers, the posture `publish.ts`
 // states for the same two records: this file already takes `StudioDocument` structurally,
@@ -649,8 +651,33 @@ const BIDI_CONTROL_NAMES: Readonly<Record<number, string>> = {
   0x2069: 'POP DIRECTIONAL ISOLATE',
 }
 
-/** A run of plain Latin letters / Western digits — what needs isolating inside RTL text. */
-const LATIN_OR_DIGIT_RUN = /[A-Za-z0-9]+/
+/** One number: its own point, comma, slash or colon keeps it whole, and so does a no-break space. */
+const NUMBER = '[0-9٠-٩](?:[.,:/٫٬\\u00a0]?[0-9٠-٩])*'
+/** Numbers beside one another with a space, a dash or brackets between, and what leads the first. */
+const NUMBERS = new RegExp(`(?<![\\p{L}0-9٠-٩])[+(]?${NUMBER}(?:[ ()\\-–—]{1,3}${NUMBER})*`, 'gu')
+const PIECES = new RegExp(`${NUMBER}|.`, 'gu')
+
+/** Is it one number written in parts: a range, a phone number or a long number with spaces in it? */
+function inParts(numbers: string): boolean {
+  const digits = numbers.replace(/[^0-9٠-٩]/g, '').length
+  const parts = numbers.split(/[ ()\-–—]+/).filter(Boolean).length
+  return numbers.startsWith('+') ? digits >= 7 : parts > 1 && (/[-–—]/.test(numbers) || (digits >= 7 && (parts > 2 || /^[(]?[0٠]/.test(numbers))))
+}
+
+/**
+ * How a line that runs from the right shows a number written in parts: the parts change places,
+ * `+966 50 123 4567` is read `4567 123 50 966+` (UAX #9: each part is a number of its own there, and
+ * what is between them runs with the line). After a Latin word it stays as it was written, and so does
+ * a dash between Western digits that no Arabic letter comes before.
+ */
+function turnedRound(before: string, numbers: string): string | null {
+  const last = before.slice(before.lastIndexOf('\n') + 1).match(/[\p{L}\u200e\u2066\u2068]/gu)?.at(-1)
+  if (!inParts(numbers) || (last ? !/\p{Script=Arabic}/u.test(last) : /^[0-9+.,:/-]+$/.test(numbers))) return null
+  return (numbers.match(PIECES) ?? [])
+    .reverse()
+    .map((piece) => ({ '(': ')', ')': '(' })[piece] ?? piece)
+    .join('')
+}
 
 /** Paragraphs split the same way the canvas does — on a blank line (`splitBody`, `sync.ts`). */
 const PARAGRAPH_SPLIT = /(\n{2,})/
@@ -662,16 +689,12 @@ function bidiControlName(codePoint: number): string {
 }
 
 /**
- * RTL/bidi hygiene (COMIC-010) — two read-only hazard classes over the section's own text,
- * never a fix (ADR 0004): (i) an invisible bidi control/format character, one finding per
- * occurrence, named and located; (ii) a Latin/digit run sitting un-isolated inside an
- * Arabic-dominant paragraph, ONE finding per paragraph (not per run/word — kept low-noise
- * on purpose). "Arabic-dominant" reuses the same share and threshold the manuscript-level
- * `documentIsPredominantlyArabic` already uses (`PREDOMINANTLY_ARABIC_SHARE`, ADR 0042 §2),
- * so a paragraph is judged by the identical rule the rest of the app judges the document by.
- * `Section.body` never contains isolate characters by construction (ADR 0035 keeps marks
- * beside the string, never in it), so any Latin/digit run found here IS un-isolated —
- * nothing more to check. See `research/rtl-and-localization.md` for the sources.
+ * RTL/bidi hygiene (COMIC-010, ADR 0066): two things a writer cannot see in the section's own text,
+ * never a fix (ADR 0004): (i) an invisible bidi control/format character, one finding per occurrence,
+ * named and located; (ii) in an Arabic paragraph, a number written in parts that a reader sees turned
+ * round, said as they will see it. A word or a number by itself keeps its place and is not named.
+ * "Arabic" is the share and threshold the manuscript-level `documentIsPredominantlyArabic` uses
+ * (`PREDOMINANTLY_ARABIC_SHARE`, ADR 0042 §2).
  */
 export function findBidiHazards(sectionId: string, sectionTitle: string, text: string): CheckFinding[] {
   if (!text.trim()) return []
@@ -684,10 +707,10 @@ export function findBidiHazards(sectionId: string, sectionTitle: string, text: s
       out.push(
         makeFinding(
           'bidi',
-          'Bidi',
+          'Direction',
           sectionId,
           sectionTitle,
-          `A hidden bidi control character (${bidiControlName(ch.codePointAt(0) ?? 0)}) appears in "${sectionTitle}".`,
+          `A hidden character that sets the direction of words is in ${nameInQuotes(sectionTitle)}: ${bidiControlName(ch.codePointAt(0) ?? 0)}.`,
           contextSnippet(text, offset, offset + ch.length),
         ),
       )
@@ -695,24 +718,24 @@ export function findBidiHazards(sectionId: string, sectionTitle: string, text: s
     offset += ch.length
   }
 
-  // (ii) A Latin/digit run un-isolated inside an Arabic-dominant paragraph — one finding
-  // per paragraph. The capturing split keeps the separators, so offsets stay exact
-  // (the same shape `sync.ts`'s `splitBody`/`joinBody` use).
+  // (ii) A number in parts, in an Arabic paragraph. The capturing split keeps the separators, so
+  // offsets stay exact (the same shape `sync.ts`'s `splitBody`/`joinBody` use).
   let paraStart = 0
   const parts = text.split(PARAGRAPH_SPLIT)
   for (let i = 0; i < parts.length; i += 2) {
     const para = parts[i] ?? ''
     if (para.trim() && arabicScriptShare(para) > PREDOMINANTLY_ARABIC_SHARE) {
-      const run = LATIN_OR_DIGIT_RUN.exec(para)
-      if (run) {
+      for (const { 0: numbers, index } of para.matchAll(NUMBERS)) {
+        const shown = turnedRound(para.slice(0, index), numbers)
+        if (shown === null || shown === numbers) continue
         out.push(
           makeFinding(
             'bidi',
-            'Bidi',
+            'Direction',
             sectionId,
             sectionTitle,
-            `A Latin/number run sits un-isolated inside an Arabic paragraph in "${sectionTitle}".`,
-            contextSnippet(text, paraStart + run.index, paraStart + run.index + run[0].length),
+            `In ${nameInQuotes(sectionTitle)}, readers see “${isolateLtr(numbers)}” as “${isolateLtr(shown)}”.`,
+            contextSnippet(text, paraStart + index, paraStart + index + numbers.length),
           ),
         )
       }
@@ -837,7 +860,7 @@ export function findArabicHygiene(
     // (i) Shaped presentation forms — one per run, because a run is one paste.
     for (const span of findPresentationForms(para)) {
       say(
-        `Fixed-shape Arabic characters (U+FE70–U+FEFC), not ordinary letters, in "${sectionTitle}".`,
+        `Fixed-shape Arabic characters (U+FE70–U+FEFC), not ordinary letters, in ${nameInQuotes(sectionTitle)}.`,
         at + span.start,
         at + span.end,
         byOperation('unshape-letters', para.slice(span.start, span.end)),
@@ -848,7 +871,7 @@ export function findArabicHygiene(
     const tatweel = findTatweelRuns(para)[0]
     if (tatweel) {
       say(
-        `A tatweel (ـ U+0640) stretches a word in "${sectionTitle}".`,
+        `A tatweel (ـ U+0640) stretches a word in ${nameInQuotes(sectionTitle)}.`,
         at + tatweel.start,
         at + tatweel.end,
         byOperation('remove-tatweel', para.slice(tatweel.start, tatweel.end)),
@@ -861,7 +884,7 @@ export function findArabicHygiene(
       if (seenPunctuation.has(hit.latin)) continue
       seenPunctuation.add(hit.latin)
       say(
-        `A Latin "${hit.latin}" sits in an Arabic sentence in "${sectionTitle}"; Arabic writes ${hit.arabic} (${hit.name}).`,
+        `A Latin ${nameInQuotes(hit.latin)} sits in an Arabic sentence in ${nameInQuotes(sectionTitle)}; Arabic writes ${hit.arabic} (${hit.name}).`,
         at + hit.start,
         at + hit.end,
         byOperation('arabic-punctuation', para.slice(hit.start, hit.end)),
@@ -877,7 +900,7 @@ export function findArabicHygiene(
       // also a Latin twin, the punctuation class above raises its own finding for that:
       // one finding, one fix, never two changes behind one press.
       say(
-        `A space sits before a closing mark in "${sectionTitle}".`,
+        `A space sits before a closing mark in ${nameInQuotes(sectionTitle)}.`,
         at + spaced.start,
         at + spaced.end,
         para.slice(spaced.end - 1, spaced.end),
@@ -890,7 +913,7 @@ export function findArabicHygiene(
       // The span is the waw and the whitespace that detached it; joining it back to the
       // word it introduces is simply dropping that whitespace.
       say(
-        `A conjunction و stands apart from its word in "${sectionTitle}".`,
+        `A conjunction و stands apart from its word in ${nameInQuotes(sectionTitle)}.`,
         at + waw.start,
         at + waw.end,
         para.slice(waw.start, waw.start + 1),
@@ -905,7 +928,7 @@ export function findArabicHygiene(
       // win is the writer's decision, not a fact about the characters. Both conversions
       // exist as commands (ADR 0174) precisely because a person has to choose.
       say(
-        `Two digit families appear in the same paragraph in "${sectionTitle}": ${families
+        `Two digit families appear in the same paragraph in ${nameInQuotes(sectionTitle)}: ${families
           .map((family) => NUMERAL_FAMILY_LABELS[family])
           .join(' and ')}.`,
         at + Math.max(0, first),
@@ -1041,7 +1064,7 @@ export function findSuperlatives(
       'Superlatives',
       sectionId,
       sectionTitle,
-      `The superlative "${text.slice(span.start, span.end)}" appears in "${sectionTitle}".`,
+      `The superlative ${nameInQuotes(text.slice(span.start, span.end))} appears in ${nameInQuotes(sectionTitle)}.`,
       contextSnippet(text, span.start, span.end),
     ),
   )
@@ -1112,7 +1135,7 @@ export function findMustSay(doc: StudioDocument, terms: readonly string[]): Chec
         'Must say',
         'brief:must-say',
         'Brief',
-        `The must-say line "${term}" does not appear in this document.`,
+        `The must-say line ${nameInQuotes(term)} does not appear in this document.`,
         term,
       ),
     )
@@ -1139,7 +1162,7 @@ export function findUnsaidInRead(section: Section): CheckFinding[] {
   return mustSayLines(section)
     .filter(({ said }) => !said)
     .map(({ line }) =>
-      makeFinding('must-say', 'Must say', section.id, section.title, `The must-say line "${line}" does not appear in this section.`, line),
+      makeFinding('must-say', 'Must say', section.id, section.title, `The must-say line ${nameInQuotes(line)} does not appear in this section.`, line),
     )
 }
 
@@ -1172,7 +1195,7 @@ export function findMustNotSay(
       'Must not say',
       sectionId,
       sectionTitle,
-      `The must-not-say term "${term}" appears in "${sectionTitle}".`,
+      `The must-not-say term ${nameInQuotes(term)} appears in ${nameInQuotes(sectionTitle)}.`,
       contextSnippet(text, span.start, span.end),
     ),
   )
@@ -1197,7 +1220,7 @@ export function findFiller(sectionId: string, sectionTitle: string, text: string
       'Filler word',
       sectionId,
       sectionTitle,
-      `The filler word "${word}" appears in "${sectionTitle}".`,
+      `The filler word ${nameInQuotes(word)} appears in ${nameInQuotes(sectionTitle)}.`,
       contextSnippet(text, s.start, s.end),
       { start: s.start, end: s.end },
     )
@@ -1212,7 +1235,7 @@ export function findFiller(sectionId: string, sectionTitle: string, text: string
         'Filler word',
         sectionId,
         sectionTitle,
-        `The phrase "${text.slice(s.start, s.end)}" repeats itself in "${sectionTitle}" — Arabic style guides list it as حشو.`,
+        `The phrase ${nameInQuotes(text.slice(s.start, s.end))} repeats itself in ${nameInQuotes(sectionTitle)} — Arabic style guides list it as حشو.`,
         contextSnippet(text, s.start, s.end),
         { start: s.start, end: s.end },
       ),
@@ -1257,7 +1280,7 @@ export function findEchoes(sectionId: string, sectionTitle: string, text: string
           'Echo',
           sectionId,
           sectionTitle,
-          `The word "${w}" repeats close together in "${sectionTitle}".`,
+          `The word ${nameInQuotes(w)} repeats close together in ${nameInQuotes(sectionTitle)}.`,
           contextSnippet(text, tok.start, tok.start + w.length),
           { start: tok.start, end: tok.start + w.length },
         ),
@@ -1291,7 +1314,7 @@ export function findWeakOpening(
           'Weak opening',
           sectionId,
           sectionTitle,
-          `"${sectionTitle}" opens with "${opening}", which reads as throat-clearing.`,
+          `${nameInQuotes(sectionTitle)} opens with ${nameInQuotes(opening)}, which reads as throat-clearing.`,
           contextSnippet(text, start, end),
           { start, end },
         ),
@@ -1312,7 +1335,7 @@ export function findWeakOpening(
           'Weak opening',
           sectionId,
           sectionTitle,
-          `"${sectionTitle}" opens with "${text.slice(start, end)}" — ${entry.why}.`,
+          `${nameInQuotes(sectionTitle)} opens with ${nameInQuotes(text.slice(start, end))} — ${entry.why}.`,
           contextSnippet(text, start, end),
           { start, end },
         ),
@@ -1366,8 +1389,8 @@ export function findNumbers(sectionId: string, sectionTitle: string, text: strin
   // 1) List every figure — round ones get a gentler nudge.
   for (const n of matches) {
     const message = isRoundFigure(n.raw)
-      ? `The round figure "${n.raw}" appears in "${sectionTitle}" — worth confirming it's exact.`
-      : `The figure "${n.raw}" appears in "${sectionTitle}" — double-check it against your source.`
+      ? `The round figure ${nameInQuotes(n.raw)} appears in ${nameInQuotes(sectionTitle)} — worth confirming it's exact.`
+      : `The figure ${nameInQuotes(n.raw)} appears in ${nameInQuotes(sectionTitle)} — double-check it against your source.`
     out.push(
       makeFinding('number', 'Number', sectionId, sectionTitle, message, contextSnippet(text, n.start, n.end), {
         start: n.start,
@@ -1389,7 +1412,7 @@ export function findNumbers(sectionId: string, sectionTitle: string, text: strin
         'Number',
         sectionId,
         sectionTitle,
-        `Two nearby figures in "${sectionTitle}" differ: "${prev.raw}" and "${cur.raw}" — make sure they're consistent.`,
+        `Two nearby figures in ${nameInQuotes(sectionTitle)} differ: ${nameInQuotes(prev.raw)} and ${nameInQuotes(cur.raw)} — make sure they're consistent.`,
         contextSnippet(text, prev.start, cur.end),
         { start: prev.start, end: cur.end },
       ),
@@ -1411,7 +1434,7 @@ export function findCliches(sectionId: string, sectionTitle: string, text: strin
       'Cliché',
       sectionId,
       sectionTitle,
-      `The cliché "${phrase}" appears in "${sectionTitle}".`,
+      `The cliché ${nameInQuotes(phrase)} appears in ${nameInQuotes(sectionTitle)}.`,
       contextSnippet(text, s.start, s.end),
       { start: s.start, end: s.end },
     )
@@ -1435,7 +1458,7 @@ export function findFilterWords(
       'Filter word',
       sectionId,
       sectionTitle,
-      `The filter word "${word}" distances the reader in "${sectionTitle}".`,
+      `The filter word ${nameInQuotes(word)} distances the reader in ${nameInQuotes(sectionTitle)}.`,
       contextSnippet(text, s.start, s.end),
       { start: s.start, end: s.end },
     )
@@ -1485,7 +1508,7 @@ export function findCoverage(doc: StudioDocument): CheckFinding[] {
           'Coverage',
           id,
           title,
-          `The section "${title}" has a heading but no body yet.`,
+          `The section ${nameInQuotes(title)} has a heading but no body yet.`,
           title.trim() || '(untitled section)',
         ),
       )
@@ -1498,7 +1521,7 @@ export function findCoverage(doc: StudioDocument): CheckFinding[] {
           'Coverage',
           id,
           title,
-          `The section "${title}" is very short compared with the rest of the piece.`,
+          `The section ${nameInQuotes(title)} is very short compared with the rest of the piece.`,
           contextSnippet(body, 0, 0),
         ),
       )
@@ -1566,7 +1589,7 @@ export function findConstraintBreaks(
     if (constraint.id === 'avoid') {
       for (const span of ownWordSpans(normalize(text), constraint.words ?? [])) {
         say(
-          `"${text.slice(span.start, span.end)}" is on the list you are avoiding.`,
+          `${nameInQuotes(text.slice(span.start, span.end))} is on the list you are avoiding.`,
           contextSnippet(text, span.start, span.end),
         )
       }
@@ -1591,8 +1614,8 @@ export function findConstraintBreaks(
       const norm = normalize(text)
       for (const rule of constraint.rules ?? []) {
         for (const span of ownWordSpans(norm, rule.avoid)) {
-          const parts = [`"${text.slice(span.start, span.end)}" is here.`]
-          if (rule.instead) parts.push(`You say "${rule.instead}".`)
+          const parts = [`${nameInQuotes(text.slice(span.start, span.end))} is here.`]
+          if (rule.instead) parts.push(`You say ${nameInQuotes(rule.instead)}.`)
           if (rule.reason) parts.push(rule.reason)
           say(parts.join(' '), contextSnippet(text, span.start, span.end))
         }
@@ -1619,7 +1642,7 @@ function findWordsToCheck(sectionId: string, sectionTitle: string, text: string,
     .flatMap(({ avoid, reason }) => ownWordSpans(norm, avoid).map((at) => ({ at, reason })))
     .sort((a, b) => a.at.start - b.at.start)
     .map(({ at, reason }) =>
-      makeFinding('review-list', 'Words to check', sectionId, sectionTitle, reason ?? `"${text.slice(at.start, at.end)}" is here.`, contextSnippet(text, at.start, at.end), at),
+      makeFinding('review-list', 'Words to check', sectionId, sectionTitle, reason ?? `${nameInQuotes(text.slice(at.start, at.end))} is here.`, contextSnippet(text, at.start, at.end), at),
     )
 }
 
@@ -1834,10 +1857,10 @@ export function findTranslationPairs(doc: StudioDocument): CheckFinding[] {
       const sourceFigureKeys = new Set(sourceFigures.map(numberKey))
       const targetFigureKeys = new Set(targetFigures.map(numberKey))
       for (const raw of missingItems(sourceFigures, targetFigureKeys, numberKey)) {
-        say(`The figure "${raw}" is in the script of "${label}" but not in its ${language}.`, raw)
+        say(`The figure ${nameInQuotes(raw)} is in the script of ${nameInQuotes(label)} but not in its ${language}.`, raw)
       }
       for (const raw of missingItems(targetFigures, sourceFigureKeys, numberKey)) {
-        say(`The figure "${raw}" is in the ${language} of "${label}" but not in the script.`, raw)
+        say(`The figure ${nameInQuotes(raw)} is in the ${language} of ${nameInQuotes(label)} but not in the script.`, raw)
       }
 
       const sourceLinks = findLinks(source).map((hit) => hit.raw)
@@ -1845,10 +1868,10 @@ export function findTranslationPairs(doc: StudioDocument): CheckFinding[] {
       const sourceLinkKeys = new Set(sourceLinks.map(linkKey))
       const targetLinkKeys = new Set(targetLinks.map(linkKey))
       for (const raw of missingItems(sourceLinks, targetLinkKeys, linkKey)) {
-        say(`The link ${raw} is in the script of "${label}" but not in its ${language}.`, raw)
+        say(`The link ${raw} is in the script of ${nameInQuotes(label)} but not in its ${language}.`, raw)
       }
       for (const raw of missingItems(targetLinks, sourceLinkKeys, linkKey)) {
-        say(`The link ${raw} is in the ${language} of "${label}" but not in the script.`, raw)
+        say(`The link ${raw} is in the ${language} of ${nameInQuotes(label)} but not in the script.`, raw)
       }
 
       // Keep-as-is is compared VERBATIM, with no folding at all. The mark's whole meaning
@@ -1858,7 +1881,7 @@ export function findTranslationPairs(doc: StudioDocument): CheckFinding[] {
       for (const quote of keepAsIs) {
         if (seenKept.has(quote) || target.includes(quote)) continue
         seenKept.add(quote)
-        say(`"${quote}" is marked keep-as-is and does not appear in the ${language} of "${label}".`, quote)
+        say(`${nameInQuotes(quote)} is marked keep-as-is and does not appear in the ${language} of ${nameInQuotes(label)}.`, quote)
       }
     }
   }
@@ -1884,7 +1907,7 @@ export function findArabicSpelling(
       'Arabic',
       sectionId,
       sectionTitle,
-      `"${hit.written}" is not in the Arabic dictionary and "${hit.suggestion}" is — the difference is the last letter.`,
+      `${nameInQuotes(hit.written)} is not in the Arabic dictionary and ${nameInQuotes(hit.suggestion)} is — the difference is the last letter.`,
       contextSnippet(text, hit.start, hit.end),
       { start: hit.start, end: hit.end },
       // The one class here whose correction comes from a WORD LIST rather than from the

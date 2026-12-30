@@ -7,7 +7,7 @@
  * dates, in the select this view's Delivery language already is.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { DEFAULT_PUBLISH_LANGUAGE, inShownNumerals, handedTitle, inItsVariety, outgoingOf, publishFileContent, publishItemHasContent, resolveJobConstraints, withOutgoing, withRowsNamed, type Outgoing, type PublishArchiveOptions, type PublishContext, type PublishedArchive, type PublishLanguage, type PublishMade, type PublishRecipe, type StudioDocument } from '@katib/core'
+import { DEFAULT_PUBLISH_LANGUAGE, inShownNumerals, handedTitle, inItsVariety, outgoingOf, publishFileContent, publishItemHasContent, resolveJobConstraints, withOutgoing, withDeliveryTitles, withRowsNamed, type Outgoing, type PublishArchiveOptions, type PublishContext, type PublishedArchive, type PublishLanguage, type PublishMade, type PublishRecipe, type StudioDocument } from '@katib/core'
 import { dayWordsIn } from '@katib/core/posts'
 import { formatFor, publishLanguageFor, publishRecipeFor, type OutgoingOption } from '@katib/packs'
 import { Bidi } from '@katib/ui'
@@ -35,11 +35,12 @@ export function useOutgoing({ project, onChangeProject, deliverablesProfile, scr
   const written = useMemo(
     () => (doc: StudioDocument, note?: SectionNote) => {
       const { document, sectionNote } = withUntilNotes(doc, project, languageCode, note)
-      const typed = inItsVariety(withRowsNamed(document, formatFor(doc.formatId)), scriptVariety)
+      const format = formatFor(doc.formatId)
+      const typed = inItsVariety(withRowsNamed(withDeliveryTitles(document, format, language), format), scriptVariety)
       // The rules written on the project (VD-17); a type's own rules are not this writer's to send.
       return { document: inShownNumerals(typed, numerals), jobConstraints: resolveJobConstraints(project ?? {}), ...(numerals && { typed }), sectionNote }
     },
-    [scriptVariety, numerals, project, languageCode],
+    [scriptVariety, numerals, project, languageCode, language],
   )
   /** A page as it is kept of a hand-over: as it was typed, and nothing said in its notes but what the writer did. */
   const asTyped = useCallback((doc: StudioDocument) => inItsVariety(withRowsNamed(doc, formatFor(doc.formatId)), scriptVariety), [scriptVariety])

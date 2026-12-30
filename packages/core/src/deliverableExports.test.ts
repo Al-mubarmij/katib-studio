@@ -260,8 +260,8 @@ describe('the shot list HTML view', () => {
       .content
     expect(html).toContain('<th scope="col">Start</th>')
     expect(html).toContain('<th scope="col">End</th>')
-    expect(html).toContain('<td class="num" dir="ltr">~00:09</td>')
-    expect(html).toContain('<td class="num" dir="ltr">~00:14</td>')
+    expect(html).toContain('<td class="num"><bdi dir="ltr">~00:09</bdi></td>')
+    expect(html).toContain('<td class="num"><bdi dir="ltr">~00:14</bdi></td>')
   })
 })
 
@@ -339,10 +339,10 @@ describe('the packet chrome catalog and RTL tables (ADR 0101)', () => {
     // ordinal "1" -> "١" (U+0661); the derived ~00:09/~00:14 timecodes localize too.
     // Still typed dir="ltr" (a digit run's own order, not its glyphs, is what that
     // attribute governs).
-    expect(html).toContain('<td class="num" dir="ltr">١</td>')
-    expect(html).toContain('<td class="num" dir="ltr">~٠٠:٠٩</td>')
-    expect(html).toContain('<td class="num" dir="ltr">~٠٠:١٤</td>')
-    expect(html).not.toMatch(/<td class="num" dir="ltr">1<\/td>/)
+    expect(html).toContain('<td class="num"><bdi dir="ltr">١</bdi></td>')
+    expect(html).toContain('<td class="num"><bdi dir="ltr">~٠٠:٠٩</bdi></td>')
+    expect(html).toContain('<td class="num"><bdi dir="ltr">~٠٠:١٤</bdi></td>')
+    expect(html).not.toMatch(/<td class="num"><bdi dir="ltr">1<\/bdi><\/td>/)
   })
 
   it('on-screen text: chrome supplies the "#"/"Anchored line"/"Anchor" headers and the attached/detached words', () => {
@@ -615,8 +615,8 @@ describe('start and end across the timed hand-off files (ADR 0172)', () => {
     const html = onScreenTextHtml(withNote('lower-third'), LABELS, undefined, undefined, spansOf({ lowerThirds: window }))
       .content
     expect(html).toContain('<th scope="col">Start</th>')
-    expect(html).toContain('<td class="num" dir="ltr">~00:12</td>')
-    expect(html).toContain('<td class="num" dir="ltr">~00:17</td>')
+    expect(html).toContain('<td class="num"><bdi dir="ltr">~00:12</bdi></td>')
+    expect(html).toContain('<td class="num"><bdi dir="ltr">~00:17</bdi></td>')
   })
 
   it('quote cards: the text list states the window as two labelled lines', () => {
@@ -654,10 +654,10 @@ describe('start and end across the timed hand-off files (ADR 0172)', () => {
       quoteCards: new Map([['n2', { start: 20, duration: 5 }]]),
     })
     const page = editorHandoffHtml(document, LABELS, undefined, undefined, undefined, spans).content
-    expect(page).toContain('<th scope="row">Start</th><td dir="ltr">~00:00</td>')
-    expect(page).toContain('<th scope="row">End</th><td dir="ltr">~00:04</td>')
-    expect(page).toContain('<span class="at" dir="ltr">~00:12 → ~00:17</span>')
-    expect(page).toContain('<span class="at" dir="ltr">~00:20 → ~00:25</span>')
+    expect(page).toContain('<th scope="row">Start</th><td><bdi dir="ltr">~00:00</bdi></td>')
+    expect(page).toContain('<th scope="row">End</th><td><bdi dir="ltr">~00:04</bdi></td>')
+    expect(page).toContain('<span class="at" dir="ltr"><bdi>~00:12</bdi> → <bdi>~00:17</bdi></span>')
+    expect(page).toContain('<span class="at" dir="ltr"><bdi>~00:20</bdi> → <bdi>~00:25</bdi></span>')
     // Built with no clock, the page states no stamp at all rather than a zero.
     expect(editorHandoffHtml(document, LABELS).content).not.toContain('class="at"')
   })
@@ -672,7 +672,7 @@ describe('start and end across the timed hand-off files (ADR 0172)', () => {
     const document = edit(marked, (d) => setShortPlanField(d, 's2', 'title', 'The test'))
     const spans = spansOf({ sections: new Map([['s2', { start: 30, duration: 45 }]]) })
     const page = editorHandoffHtml(document, LABELS, undefined, undefined, undefined, spans).content
-    expect(page).toContain('<span class="at" dir="ltr">~00:30 → ~01:15</span>')
+    expect(page).toContain('<span class="at" dir="ltr"><bdi>~00:30</bdi> → <bdi>~01:15</bdi></span>')
   })
 
   it('the caption draft still carries no timecode, and still says why', () => {

@@ -6,7 +6,8 @@
  *
  * Drawn from `reference/social-media-in-the-campaign-2026-12-26/08-an-answer-on-each-post.png`.
  */
-import { deliverySectionTitle, formatLength, isolateAuto, isUnasked, toNumerals, withRowsNamed, writtenSections, type MaterialItem, type Project, type Section, type StudioDocument } from '@katib/core'
+import { listComma } from '@katib/core/listComma'
+import { deliverySectionTitle, formatLength, isolateAuto, isUnasked, toNumerals, withDeliveryTitles, withRowsNamed, writtenSections, type MaterialItem, type Project, type Section, type StudioDocument } from '@katib/core'
 import { coveredNow, picturesFor, type Asked } from '@katib/core/answers'
 import { approvalSheetHtml, marksOfWordings, type ApprovalLook, type ApprovalSheet, type ApprovalText, type ApprovalThing } from '@katib/core/approvalSheet'
 import { stageOf } from '@katib/core/episodes'
@@ -120,14 +121,14 @@ function thingOf(chosen: Chosen, project: Holder, language: SheetLanguage, creat
   const post = postSaid(doc, project, arabic)
   if (!post) {
     const format = formatFor(doc.formatId)
-    const texts = writtenSections(withRowsNamed(doc, format)).map((section) => ({ id: section.id, name: deliverySectionTitle(section, format, language).trim(), text: postText(doc, section) }))
+    const texts = writtenSections(withRowsNamed(withDeliveryTitles(doc, format, language), format)).map((section) => ({ id: section.id, name: section.title.trim(), text: postText(doc, section) }))
     return { when: '', place: '', title: doc.title.trim(), named: true, look: [{ texts: texts.map(({ name, ...text }) => (name && name !== doc.title.trim() ? { ...text, name } : text)) }] }
   }
   const days = dayWordsIn(language.code, project)
   const [day, hour, creator] = [dayOf(doc), hourOf(doc), creatorIn(creators, doc)]
   return {
-    when: day ? [days.day(day), ...(hour ? [days.hour(hour)] : [])].join(arabic ? '، ' : ', ') : '',
-    place: [post.place, ...(creator ? [creator.name] : [])].join(arabic ? '، ' : ', '),
+    when: day ? [days.day(day), ...(hour ? [days.hour(hour)] : [])].join(listComma(language.code)) : '',
+    place: [post.place, ...(creator ? [creator.name] : [])].join(listComma(language.code)),
     title: doc.title.trim() || post.said,
     ...(stageOf(doc, POST_STAGES).out && { out: true as const }),
     look: lookOf(doc, project, arabic, pictureOf),
@@ -163,7 +164,7 @@ const markOf = (said: unknown): string => {
 
 const RANGE = {
   en: { posts: (count: number, shown: string) => (count === 1 ? '1 post' : `${shown} posts`), from: (first: string, last: string) => `${first} to ${last}`, by: (name: string) => `From ${name}`, comma: ', ' },
-  ar: { posts: (count: number, shown: string) => countedInArabic(count, shown, ['منشور واحد', 'منشوران', 'منشورات', 'منشورًا']), from: (first: string, last: string) => `من ${first} إلى ${last}`, by: (name: string) => `من ${name}`, comma: '، ' },
+  ar: { posts: (count: number, shown: string) => countedInArabic(count, shown, ['منشور واحد', 'منشوران', 'منشورات', 'منشورًا']), from: (first: string, last: string) => `من ${first} إلى ${last}`, by: (name: string) => `من ${name}`, comma: /* @__PURE__ */ listComma('ar') },
 }
 
 /** Whose page it is, and the work it is of. On a creator's own page nothing says that a post is theirs. */

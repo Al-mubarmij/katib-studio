@@ -4,7 +4,7 @@
  * it is `core/guestSheet.ts`'s to say.
  */
 import { useCallback, useState } from 'react'
-import { exportPresetFacts, fileNameStem, type StudioDocument } from '@katib/core'
+import { exportPresetFacts, fileNamed, type StudioDocument } from '@katib/core'
 import { guestSheet, guestSheetBlocks, guestSheetHtml, isGuestSheetEmpty, onSheet, setOnSheet, topicsOf } from '@katib/core/guestSheet'
 import { formatFor } from '@katib/packs'
 import { errorNotice } from '@/features/session/notice'
@@ -49,7 +49,7 @@ export function useGuestSheet(episode: StudioDocument) {
     downloadWord: async () => {
       try {
         const { blocksDocxBytes } = await import('@/shared/exportDocx')
-        downloadBytes({ filename: `${fileNameStem(title)}.docx`, mime: exportPresetFacts('export.docx').mime, bytes: await blocksDocxBytes(title, guestSheetBlocks(sheet)) })
+        downloadBytes({ filename: fileNamed(title, '.docx'), mime: exportPresetFacts('export.docx').mime, bytes: await blocksDocxBytes(title, guestSheetBlocks(sheet)) })
       } catch {
         showNotice(errorNotice('Sorry, the Word file could not be made.'))
       }

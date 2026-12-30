@@ -32,7 +32,7 @@ test('an Arabic page’s table starts at the right, an English one at the left',
   expect(await fromTheLeft(page, 'thead tr')).toEqual([...HEADER].reverse())
   expect(await fromTheLeft(page, 'tbody tr')).toEqual(['x', 'مقدمة', '1'])
   // The number's own direction follows its column, not its place on the screen.
-  await expect(page.locator('td[dir="ltr"]')).toHaveText('1')
+  await expect(page.locator('td bdi[dir="ltr"]')).toHaveText('1')
 
   await page.setContent(page_('en', 'ltr'))
   expect(await fromTheLeft(page, 'thead tr')).toEqual(HEADER)

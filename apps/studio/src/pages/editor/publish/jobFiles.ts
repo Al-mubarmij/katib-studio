@@ -12,6 +12,7 @@ import {
   deliverySectionTitle,
   folderOf,
   foldersOf,
+  cutName,
   publishDocumentFolderNames,
   publishFileContent,
   type MaterialFile,
@@ -121,7 +122,7 @@ export function jobFiles({ project, title, who, at, recipe, contexts, typed, cha
         if (!kept) continue
         let path = byFile.get(kept.key)
         if (!path) {
-          const stem = keys[on] ?? pageNames[index]!
+          const stem = cutName(keys[on] ?? pageNames[index]!, 96, 72)
           let name = stem
           for (let more = 2; taken.has(name.toLowerCase()); more += 1) name = `${stem}-${more}`
           taken.add(name.toLowerCase())

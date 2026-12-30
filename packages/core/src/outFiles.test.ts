@@ -70,7 +70,7 @@ describe('the files of the one folder', () => {
     expect(pagesHtml(groups, { ...options, language: EN, keys: () => false })).not.toContain('booking-page.opening-line')
     const right = pagesHtml(groups, { ...options, language: AR })
     expect(right).toContain('dir="rtl"')
-    expect(right).toContain('إلى Sara')
+    expect(right).toContain('إلى \u2068Sara\u2069')
   })
 
   it('says which version a page is, with what the writer wrote of it', () => {

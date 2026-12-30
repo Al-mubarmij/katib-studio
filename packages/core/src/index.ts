@@ -45,6 +45,8 @@ export * from './sequence'
 // catalogue chunks with the drawer that renders it (ADR 0187 §9, ADR 0129).
 export * from './export'
 export * from './exportPresets'
+export * from './fileNames'
+export * from './listWords'
 // NOT re-exported here either: `./textExports` (`@katib/core/textExports`), the string
 // serializers. `./export` above is the registry the File menu reads at the start; the
 // serializers run only when a writer exports, and reached by their own path they load

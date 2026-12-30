@@ -3,11 +3,15 @@
  * says, in the two languages a folder is made in. Everything else in it is the writer's. Fetched with Hand off
  * (ADR 0129).
  */
+import { listComma } from './listWords'
+import { beside } from './deliveredWords'
 import { deliveryDate, inCalendar, localizeDigits, type PublishLanguage } from './publishChrome'
+
+export { languageNameIn } from './listWords'
 
 export const OUT_WORDS = {
   en: {
-    for: (who: string) => `for ${who}`,
+    for: (who: string) => `for ${beside(who, 'ltr')}`,
     since: (when: string) => `What changed since ${when}`,
     nothing: 'Nothing changed.',
     new: 'New',
@@ -38,7 +42,7 @@ export const OUT_WORDS = {
     message: { name: 'Message', body: 'Words' },
   },
   ar: {
-    for: (who: string) => `إلى ${who}`,
+    for: (who: string) => `إلى ${beside(who, 'rtl')}`,
     since: (when: string) => `ما تغيّر منذ ${when}`,
     nothing: 'لم يتغيّر شيء.',
     new: 'جديد',
@@ -58,7 +62,7 @@ export const OUT_WORDS = {
     key: 'المفتاح',
     room: 'المساحة',
     over: 'الزيادة',
-    comma: '، ',
+    comma: /* @__PURE__ */ listComma('ar'),
     notes: 'ملاحظات',
     checks: 'بصمة SHA-256 لكل ملف',
     status: 'الحالة',
@@ -73,22 +77,13 @@ export type OutWords = (typeof OUT_WORDS)['en']
 export const goneOutWords = (stage: string, { out }: OutWords) => (stage === 'sent' ? out.sent : out.published)
 export const outWordsFor = ({ code }: Pick<PublishLanguage, 'code'>): OutWords => (code.startsWith('ar') ? OUT_WORDS.ar : OUT_WORDS.en)
 
-/** A language by its name in another: "Arabic", «العربية». */
-export function languageNameIn(code: string, inside: string): string {
-  try {
-    return new Intl.DisplayNames([inside], { type: 'language' }).of(code) ?? code
-  } catch {
-    return code
-  }
-}
-
 const isArabic = ({ code }: PublishLanguage) => code.startsWith('ar')
 /** "Friday 12 March, 21:40", «الجمعة ١٢ مارس، ٢١:٤٠». */
 export function momentIn(iso: string, language: PublishLanguage): string {
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return iso
   const time = `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`
-  return `${dayIn(iso, language)}${isArabic(language) ? '،' : ','} ${localizeDigits(time, language)}`
+  return `${dayIn(iso, language)}${listComma(language.code)}${localizeDigits(time, language)}`
 }
 /** "Friday 12 March", in the calendar the dates of the folder are in. */
 export function dayIn(iso: string, language: PublishLanguage): string {

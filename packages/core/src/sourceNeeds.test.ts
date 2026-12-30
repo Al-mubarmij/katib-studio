@@ -143,7 +143,7 @@ describe('what is read off the marks and the links', () => {
   it('says what the words rest on, by kind, and by title where there is none', () => {
     expect(restsOn(sourced(), 's', 0, 5, KINDS)).toBe('a report and an interview')
     expect(restsOn(sourced(), 's', 20, 40, KINDS)).toBeNull()
-    expect(restsOn(link(sourced(), 'c', 'u', 'board'), 's', 0, 9, KINDS)).toBe('a report, an interview and “\u2068A letter\u2069”')
+    expect(restsOn(link(sourced(), 'c', 'u', 'board'), 's', 0, 9, KINDS)).toBe('a report, an interview and “A letter”')
     expect(restsOn(link(sourced(), 'c', 'r', 'board'), 's', 0, 9, KINDS)).toBe('a report and an interview')
     const two = sourced()
     expect(restsOn({ ...two, materials: two.materials!.map((each) => ({ ...each, kind: 'report' })) }, 's', 0, 9, KINDS)).toBe('2 reports')

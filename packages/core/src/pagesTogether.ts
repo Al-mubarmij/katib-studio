@@ -18,7 +18,7 @@ import { coveredNow, type Asked } from './answers'
 import { langAttr } from './deliveredWords'
 import { blockDirection, bodyParagraphRuns, escapeHtml, inlineMarkStyle, linesToHtml, runsToHtml } from './export'
 import { paragraphDirectionsOf, paragraphSpanAt } from './paragraphDirection'
-import { deliverySectionTitle } from './publishChrome'
+import { withDeliveryTitles } from './publishChrome'
 import { withRowsNamed } from './numberedRows'
 import { inShownNumerals, type Outgoing } from './shownNumerals'
 import { marksOf } from './textMarks'
@@ -94,10 +94,10 @@ export function pagesTogetherHtml(input: PagesTogether, asks: readonly Asked[] =
   const small = [...(alone && project && project !== title ? [bdi(project)] : []), ...(from?.trim() ? [`${rtl ? 'من' : 'From'} ${bdi(from.trim())}`] : [])]
 
   const words = ({ document, format }: PagesTogether['pages'][number], level: number): string[] => {
-    const shown = inShownNumerals(withRowsNamed(document, format), numerals)
+    const shown = inShownNumerals(withRowsNamed(withDeliveryTitles(document, format, language), format), numerals)
     return writtenSections(shown).map((section) => {
       // A part named as its page is has that name over it already.
-      const named = deliverySectionTitle(section, format, language).trim()
+      const named = section.title.trim()
       const set = paragraphDirectionsOf(section)
       const marks = marksOf(section)
       // One piece of words where the paragraphs run alike, so a comment can hold any of them; one

@@ -51,6 +51,7 @@
  * PURE: no clock, no I/O, no ids minted. The caller loads the job's documents.
  */
 import { makeJobFinding, type CheckFinding } from './checks'
+import { nameInQuotes } from './deliveredWords'
 import { openPromises, type Section, type StudioDocument } from './document'
 
 /** The closed set of job-wide readings. Adding one adds a member here and a pack row. */
@@ -184,7 +185,7 @@ export function findJobObservations(input: JobFindingsInput): CheckFinding[] {
           say(
             'pillar',
             words.lane,
-            `No section in another document names the ${words.lane.toLowerCase()} "${name}" as a keyword.`,
+            `No section in another document names the ${words.lane.toLowerCase()} ${nameInQuotes(name)} as a keyword.`,
             section,
           )
         }
@@ -194,8 +195,8 @@ export function findJobObservations(input: JobFindingsInput): CheckFinding[] {
         'pillar',
         words.lane,
         lanes.length === 1
-          ? `No section in "${active.title}" names the ${words.source}'s ${words.lane.toLowerCase()} as a keyword.`
-          : `No section in "${active.title}" names any of the ${words.source}'s ${lanes.length} ${many(words.lane, lanes.length)} as a keyword.`,
+          ? `No section in ${nameInQuotes(active.title)} names the ${words.source}'s ${words.lane.toLowerCase()} as a keyword.`
+          : `No section in ${nameInQuotes(active.title)} names any of the ${words.source}'s ${lanes.length} ${many(words.lane, lanes.length)} as a keyword.`,
         anchorOf(active.document),
       )
     }
@@ -220,8 +221,8 @@ export function findJobObservations(input: JobFindingsInput): CheckFinding[] {
           'payoff',
           'Payoff',
           setup
-            ? `"${setup}" is set up in "${entry.title}" and no document in this project is marked as its payoff.`
-            : `A setup in "${entry.title}" has no payoff marked in any document of this project.`,
+            ? `${nameInQuotes(setup)} is set up in ${nameInQuotes(entry.title)} and no document in this project is marked as its payoff.`
+            : `A setup in ${nameInQuotes(entry.title)} has no payoff marked in any document of this project.`,
           anchorOf(active.document),
         )
       }
@@ -245,7 +246,7 @@ export function findJobObservations(input: JobFindingsInput): CheckFinding[] {
           say(
             'proof',
             words.proof,
-            `No other document in this project was cut from the ${words.proof.toLowerCase()} "${section.title.trim() || section.body.trim().slice(0, 40)}".`,
+            `No other document in this project was cut from the ${words.proof.toLowerCase()} ${nameInQuotes(section.title.trim() || section.body.trim().slice(0, 40))}.`,
             section,
           )
         }
@@ -255,7 +256,7 @@ export function findJobObservations(input: JobFindingsInput): CheckFinding[] {
           say(
             'proof',
             words.proof,
-            `"${active.title}" names a ${words.lane.toLowerCase()} and was cut from none of the ${words.source}'s ${words.proof.toLowerCase()}.`,
+            `${nameInQuotes(active.title)} names a ${words.lane.toLowerCase()} and was cut from none of the ${words.source}'s ${words.proof.toLowerCase()}.`,
             anchorOf(active.document),
           )
         }

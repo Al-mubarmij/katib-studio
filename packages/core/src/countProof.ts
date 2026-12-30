@@ -20,6 +20,7 @@ import type { MaterialItem, StudioDocument } from './document'
 import { blockDirection, escapeHtml } from './export'
 import { examplesIn, pilesOf, safeAddress, tallyOf, yesOnce, type Answer, type Counted } from './count'
 import { sheetPage, sheetWords, type SheetLanguage } from './sheetPage'
+import { listComma } from './listWords'
 
 /** What each line is: the question, a pile's name, its number, its day, how many without the repeats, the
  *  answer over a list, an example, one that is the same thing as the line before, who it is from, its
@@ -90,7 +91,7 @@ export function proofOf(doc: Pick<StudioDocument, 'title' | 'piles' | 'counted'>
     list(words.out, said('out'))
     return number
   })
-  const comma = words.lang === 'ar' ? '، ' : ', '
+  const comma = listComma(words.lang)
   const [day, ...others] = new Set(piles.map((pile) => pile.day))
   const before = lines.slice(0, lines.findIndex(([kind]) => kind === 'number'))
   const start = before.reduce((length, [, text]) => length + text.length + 1, 0)
@@ -163,7 +164,7 @@ export function proofPage(proofs: readonly MaterialItem[], name: string, languag
       } else if (kind === 'same') item.push(line(text, 'example'))
       else if (kind === 'address') {
         const to = safeAddress(text)
-        item.push(to ? `<p class="about" dir="ltr"><a href="${escapeHtml(to)}">${escapeHtml(to)}</a></p>` : line(text))
+        item.push(to ? `<p class="about"><a dir="ltr" href="${escapeHtml(to)}">${escapeHtml(to)}</a></p>` : line(text))
       } else if (list) item.push(line(text))
       else out.push(line(text, kind === 'number' ? 'number' : 'about'))
     }

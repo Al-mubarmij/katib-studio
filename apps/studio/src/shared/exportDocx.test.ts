@@ -8,12 +8,7 @@ import { scriptDocxBytes, tableDocxBytes } from './exportDocx'
  *
  * These tests unzip a REAL `.docx` produced by the shipped code path and read
  * `word/document.xml` — the part Word itself reads — rather than asserting on the
- * `docx` package's own JavaScript objects. That distinction is the whole point for the
- * Arabic cases: the package's documented `bidirectional: true` is NOT on its own enough
- * (`dolanmiu/docx#3419`, open at the time of writing, reports it leaves the text
- * left-aligned), so the only assertion worth making is that `w:bidi` and
- * `w:jc w:val="right"` both landed in the file. An object-model assertion would have
- * passed against exactly the broken output the bug describes.
+ * `docx` package's own JavaScript objects.
  *
  * The unzipper below is twenty lines of the ZIP central directory plus `node:zlib`,
  * for the same reason `packages/core/src/zip.ts` writes archives by hand: it is small,
@@ -274,23 +269,16 @@ describe('the Word export defines its typography instead of leaving it to the re
   })
 })
 
-describe('the Word export reads right-to-left in Arabic (docx issue 3419)', () => {
+describe('the Word export reads right-to-left in Arabic', () => {
   const AR_TITLE = 'لماذا انفجرت بيروت'
   const AR_BODY = 'هذه هي القصة الكاملة لما حدث في ذلك اليوم.'
 
-  it('sets w:bidi AND an explicit right alignment on the same paragraph', async () => {
+  it('sets w:bidi and no alignment, so each paragraph starts at the right (ADR 0143, 2026-12-30)', async () => {
     const xml = await documentXml(makeDoc(AR_TITLE, [{ id: 's1', title: 'المقدمة', body: AR_BODY }]))
-    expect(xml).toContain('<w:bidi/>')
-    // The pairing IS the fix for the open upstream bug: `bidirectional` alone switches
-    // direction and leaves the text left-aligned. If this line ever starts failing,
-    // check #3419 before deleting it — a fixed upstream would be a reason to simplify
-    // on purpose, not a reason to drop the assertion.
-    expect(xml).toContain('<w:jc w:val="right"/>')
-    // Every RTL paragraph must carry both; a document with one bidi paragraph and no
-    // right alignment is exactly the broken shape the bug describes.
-    expect((xml.match(/<w:bidi\/>/g) ?? []).length).toBe(
-      (xml.match(/<w:jc w:val="right"\/>/g) ?? []).length,
-    )
+    expect((xml.match(/<w:bidi\/>/g) ?? []).length).toBe(3)
+    // Word reads `w:jc` from the paragraph's own start, where "right is the left side of a
+    // right-to-left paragraph" ([MS-OE376] 2.3.1.13), so a right here is the left of the page.
+    expect(xml).not.toContain('<w:jc')
   })
 
   it('marks the runs themselves right-to-left, the way Word writes Arabic words', async () => {
@@ -317,7 +305,7 @@ describe('the Word export reads right-to-left in Arabic (docx issue 3419)', () =
   it('leaves an English script alone — no bidi, no forced alignment', async () => {
     const xml = await documentXml(makeDoc('Beirut', [{ id: 's1', title: 'Hook', body: 'Words.' }]))
     expect(xml).not.toContain('<w:bidi/>')
-    expect(xml).not.toContain('<w:jc w:val="right"/>')
+    expect(xml).not.toContain('<w:jc')
     expect(xml).not.toContain('<w:rtl/>')
   })
 
@@ -364,9 +352,8 @@ describe('the note the writer left for the next person, in the Word file (ADR 02
       NOTES,
     )
     // One right-to-left paragraph — the note — and nothing else in this English
-    // document moved. The `w:bidi`/`w:jc` pairing is docx#3419's fix, as above.
+    // document moved.
     expect((xml.match(/<w:bidi\/>/g) ?? []).length).toBe(1)
-    expect((xml.match(/<w:jc w:val="right"\/>/g) ?? []).length).toBe(1)
     expect(xml).toContain(AR_NOTE)
   })
 })

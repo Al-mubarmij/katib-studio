@@ -134,6 +134,16 @@ export const PUBLISH_CHROME_AR: PublishChrome = {
     caption: 'التسمية التوضيحية',
     premiere: 'موعد العرض الأول',
   },
+  // The dubbing script's own words for it (`dubbingWords.ts`).
+  span: 'من {start} إلى {end}',
+  pace: {
+    rate: { few: 'بسرعة {count} كلمات في الدقيقة', other: 'بسرعة {count} كلمة في الدقيقة' },
+    target: '{rate}، وهي السرعة المحددة لهذا النص.',
+    writer: '{rate}، وهي سرعة الكاتب.',
+    format: '{rate}.',
+    // The band is `ARABIC_SPEAKING_BAND`'s.
+    english: '{rate}، وهي سرعة قراءة الإنجليزية؛ أما العربية فتُقرأ بنحو ١٠٤ إلى ١٤١ كلمة في الدقيقة.',
+  },
   // ADR 0195. "المفتاح" is the ordinary Arabic word for a key/identifier; the key VALUES
   // themselves stay in Latin letters, because they are typed into code.
   sectionHeader: 'القسم',
@@ -157,17 +167,25 @@ export const PUBLISH_CHROME_AR: PublishChrome = {
   },
   index: {
     titleSuffix: ' — ابدأ من هنا',
-    madeFromOneTemplate: 'أُعِدّ من المستند {names} بتاريخ {date}.',
-    madeFromManyTemplate: 'أُعِدّ من {count} مستندات: {names} بتاريخ {date}.',
-    madeFromElevenTemplate: 'أُعِدّ من {count} مستندًا: {names} بتاريخ {date}.',
+    madeFrom: {
+      one: 'أُعِدّ من المستند {names} بتاريخ {date}.',
+      two: 'أُعِدّ من مستندين: {names} بتاريخ {date}.',
+      few: 'أُعِدّ من {count} مستندات: {names} بتاريخ {date}.',
+      many: 'أُعِدّ من {count} مستندًا: {names} بتاريخ {date}.',
+      other: 'أُعِدّ من {count} مستند: {names} بتاريخ {date}.',
+    },
     // The naming rationale was cut with the English one (ADR 0027 addendum, round
     // two): only the folder order remains.
     namingRule:
       'المجلدات المرقّمة مرتّبة بالترتيب الذي ستستخدمها به: النص أولًا، ثم التغليف، ثم ما يحتاجه المونتاج، ثم ملاحظاتك الخاصة بالعمل إن اخترت إرسالها.',
     // First-pass MSA, NOT native-speaker-verified (same flag as the rest of this
     // catalog, ADR 0101). Arabic digits are localized by the caller, as elsewhere.
-    capTemplate: 'حتى {max} {unit}.',
-    capUnitWords: { graphemes: 'حرفًا', utf16: 'وحدة UTF-16', bytes: 'بايت UTF-8' },
+    capTemplate: 'حتى {counted}.',
+    capUnitWords: {
+      graphemes: { few: '{count} أحرف', many: '{count} حرفًا', other: '{count} حرف' },
+      utf16: { few: '{count} وحدات UTF-16', other: '{count} وحدة UTF-16' },
+      bytes: { other: '{count} بايت UTF-8' },
+    },
     notInFolderHeading: 'ما لم يُدرج في هذا المجلد',
     fileHeader: 'الملف',
     whatItIsHeader: 'ما هو',

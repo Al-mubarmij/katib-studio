@@ -48,7 +48,7 @@ export const CHECK_LABELS: Record<CheckId, string> = {
   number: 'Numbers',
   'weak-opening': 'Weak openings',
   coverage: 'Coverage',
-  bidi: 'Bidi',
+  bidi: 'Direction',
   arabic: 'Arabic',
   // The one category the writer themselves declared (ADR 0187). It is empty until they
   // pull a constraint on in Craft ▸ Method ▸ Constraints, so the chip appears only when

@@ -22,11 +22,13 @@
  */
 import { isolateAuto } from './bidiIsolate'
 import { CSV_MIME, toCsv } from './csv'
-import { inQuotes } from './deliveredWords'
+import { beside, inQuotes } from './deliveredWords'
 import { spanWithinSection } from './derivedSpans'
 import { sectionPlayableRuntimeMinutes, type MaterialPassageLink, type Section, type StudioDocument } from './document'
 import { escapeHtml } from './export'
 import { fileNameStem, slugify, type ExportedFile } from './exportPresets'
+import { cutName, fileNamed, LANGUAGE_BYTES } from './fileNames'
+import { counted, listSemicolon, nameOfLanguage, type CountedForms } from './listWords'
 import { formatFrontTime } from './packaging'
 import type { PaceDefaults } from './pace'
 import { bodyParagraphRanges } from './paragraphDirection'
@@ -56,7 +58,8 @@ export interface DubbingWords {
   original: string
   notes: string
   /** What every time is. `{wpm}` is the writer's pace. */
-  estimate: string
+  /** `{count}` is the words a minute. */
+  estimate: CountedForms
   /** Added where the pace is an English one and the writing is Arabic. */
   englishPace: string
   /** Added where a kept read gives a section its length. */
@@ -266,35 +269,37 @@ export function dubbingScript(
 
 /** What every time in it is, a sentence each. */
 export const dubbingEstimate = ({ wpm, caution, read }: DubbingScript, words: DubbingWords, language: PublishLanguage = DEFAULT_PUBLISH_LANGUAGE): string =>
-  [localizeDigits(formatChromeTemplate(words.estimate, { wpm: String(wpm) }), language), ...(caution ? [words.englishPace] : []), ...(read ? [words.read] : [])].join(' ')
+  [counted(wpm, language.code, words.estimate), ...(caution ? [words.englishPace] : []), ...(read ? [words.read] : [])].join(' ')
 
 /** The counts at the top, each once and only where there is something to count. `only` is the one
  *  language shown. */
 export function dubbingCounts({ events, languages }: DubbingScript, { counts }: DubbingWords, language: PublishLanguage = DEFAULT_PUBLISH_LANGUAGE, only?: string): string[] {
   const shown = languages.filter(({ id }) => only === undefined || id === only)
   const count = (template: string, n: number, name = '') => (n > 0 ? [localizeDigits(formatChromeTemplate(template, { n: String(n), language: name }), language)] : [])
+  const named = ({ name, tag }: Pick<DubbingLanguage, 'name' | 'tag'>) => beside(nameOfLanguage({ name, code: tag }, language.code), language.dir)
   return [
     ...count(counts.events, events.length),
     ...count(counts.noSpeaker, events.filter(({ speakers }) => speakers.length === 0).length),
     ...count(counts.several, events.filter(({ speakers }) => speakers.length > 1).length),
     ...count(counts.part, events.filter(({ part }) => part).length),
-    ...shown.flatMap(({ name, without }) => count(counts.without, without, name)),
-    ...shown.flatMap(({ name, quotes }) => count(counts.quotes, quotes, name)),
+    ...shown.flatMap(({ without, ...one }) => count(counts.without, without, named(one))),
+    ...shown.flatMap(({ quotes, ...one }) => count(counts.quotes, quotes, named(one))),
     ...count(counts.sections, events.filter(({ whole }) => whole).length),
   ]
 }
 
 /** What a row has to say of itself; nothing for most. `languages` are those shown. */
-export function dubbingNotes({ speakers, part, lines, whole }: DubbingEvent, { row }: DubbingWords, languages: readonly DubbingLanguage[], sayWhole = false): string[] {
+export function dubbingNotes({ speakers, part, lines, whole }: DubbingEvent, { row }: DubbingWords, languages: readonly DubbingLanguage[], sayWhole = false, language = DEFAULT_PUBLISH_LANGUAGE.code): string[] {
   return [
     ...(whole && sayWhole ? [row.wholeSection] : []),
     ...(speakers.length > 1 ? [formatChromeTemplate(row.several, { names: speakers.map((name) => isolateAuto(name)).join(row.comma) })] : []),
     ...(part ? [formatChromeTemplate(row.part, { name: isolateAuto(speakers[0]!) })] : []),
-    ...languages.flatMap(({ id, name }) => {
+    ...languages.flatMap(({ id, name, tag }) => {
+      const said = isolateAuto(nameOfLanguage({ name, code: tag }, language))
       const line = lines[id]!
       return [
-        ...(line.unattested ? [formatChromeTemplate(row.noTranslation, { language: isolateAuto(name) })] : []),
-        ...line.attested.map((words) => formatChromeTemplate(row.attested, { language: isolateAuto(name), words: inQuotes(words) })),
+        ...(line.unattested ? [formatChromeTemplate(row.noTranslation, { language: said })] : []),
+        ...line.attested.map((words) => formatChromeTemplate(row.attested, { language: said, words: inQuotes(words) })),
       ]
     }),
   ]
@@ -310,10 +315,10 @@ export interface DubbingFileOptions {
 
 /** The table a spreadsheet and a Word file hold, its heads first. Notes is there once a row has one. */
 export function dubbingTable(script: DubbingScript, { words, format, language = DEFAULT_PUBLISH_LANGUAGE }: DubbingFileOptions, sayWhole: boolean): string[][] {
-  const notes = script.events.map((event) => dubbingNotes(event, words, script.languages, sayWhole).join(language.dir === 'rtl' ? '؛ ' : '; '))
+  const notes = script.events.map((event) => dubbingNotes(event, words, script.languages, sayWhole, language.code).join(listSemicolon(language.code)))
   const noted = notes.some(Boolean)
   return [
-    [words.ordinal, words.section, words.start, words.end, words.speaker, words.original, ...script.languages.map(({ name }) => name), ...(noted ? [words.notes] : [])],
+    [words.ordinal, words.section, words.start, words.end, words.speaker, words.original, ...script.languages.map(({ name, tag }) => nameOfLanguage({ name, code: tag }, language.code)), ...(noted ? [words.notes] : [])],
     ...script.events.map((event, index) => [
       localizeDigits(String(event.ordinal), language),
       deliverySectionTitle(event.section, format, language),
@@ -330,7 +335,7 @@ export function dubbingTable(script: DubbingScript, { words, format, language = 
 /* ---- the files ------------------------------------------------------------------------ */
 
 export const dubbingCsv = (doc: StudioDocument, script: DubbingScript, options: DubbingFileOptions): ExportedFile => ({
-  filename: `${fileNameStem(doc.title)}-dubbing-script.csv`,
+  filename: fileNamed(doc.title, '-dubbing-script.csv'),
   mime: CSV_MIME,
   content: script.events.length > 0 ? toCsv(dubbingTable(script, options, true)) : '',
 })
@@ -341,7 +346,7 @@ export const DAPT_MIME = 'application/ttml+xml'
  *  name as it is written, in Arabic letters too, else its code. */
 export function languageStems(languages: readonly { name: string; code?: string }[]): string[] {
   return languages.reduce<string[]>((stems, { name, code }) => {
-    const named = fileNameStem(name)
+    const named = cutName(fileNameStem(name), LANGUAGE_BYTES)
     const stem = named === 'untitled' && code ? slugify(code) : named
     let own = stem
     for (let n = 2; stems.includes(own); n += 1) own = `${stem}-${n}`
@@ -379,7 +384,7 @@ export function dubbingDapt(doc: StudioDocument, script: DubbingScript, into: Du
     return [
       `    <div xml:id="event-${event.ordinal}"${event.speaker ? ` ttm:agent="character-${characters.indexOf(event.speaker) + 1}"` : ''} daptm:represents="audio.dialogue">`,
       `      <ttm:desc${told} daptm:descType="x-estimate">${xml(span)}</ttm:desc>`,
-      ...dubbingNotes(event, words, [into], true).map((note) => `      <ttm:desc${told} daptm:descType="x-note">${xml(note)}</ttm:desc>`),
+      ...dubbingNotes(event, words, [into], true, language.code).map((note) => `      <ttm:desc${told} daptm:descType="x-note">${xml(note)}</ttm:desc>`),
       ...(event.original && !same ? [say(from, from, event.original)] : []),
       ...(line ? [say(into.tag, same ? into.tag : from, line)] : []),
       '    </div>',
@@ -414,5 +419,5 @@ export function dubbingDapt(doc: StudioDocument, script: DubbingScript, into: Du
     '</tt>',
     '',
   ].join('\n')
-  return { filename: `${fileNameStem(doc.title)}-${daptLeaf(script, into)}`, mime: DAPT_MIME, content: script.events.length > 0 ? content : '' }
+  return { filename: fileNamed(doc.title, `-${daptLeaf(script, into)}`), mime: DAPT_MIME, content: script.events.length > 0 ? content : '' }
 }

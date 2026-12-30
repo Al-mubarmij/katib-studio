@@ -50,8 +50,8 @@ describe('findFiller — crutch words (ADR 0004: an observation, not a grade)', 
   it('reports each filler occurrence', () => {
     const out = findFiller(SID, TITLE, 'I just really want this done.')
     expect(out.map((f) => f.check)).toEqual(['filler', 'filler'])
-    expect(out[0]?.message).toContain('"just"')
-    expect(out[1]?.message).toContain('"really"')
+    expect(out[0]?.message).toContain('“just”')
+    expect(out[1]?.message).toContain('“really”')
     expect(out[0]?.snippet).toContain('just')
     assertContext(out)
   })
@@ -60,7 +60,7 @@ describe('findFiller — crutch words (ADR 0004: an observation, not a grade)', 
     const out = findFiller(SID, TITLE, 'That is fine. I know that already.')
     // Leading "That" is a demonstrative subject → skipped; the second "that" → flagged.
     expect(out).toHaveLength(1)
-    expect(out[0]?.message).toContain('"that"')
+    expect(out[0]?.message).toContain('“that”')
   })
 
   it('returns nothing for clean prose', () => {
@@ -75,7 +75,7 @@ describe('findEchoes — a distinctive word repeated close together', () => {
     expect(out).toHaveLength(2)
     for (const f of out) {
       expect(f.check).toBe('echo')
-      expect(f.message).toContain('"garden"')
+      expect(f.message).toContain('“garden”')
       expect(f.snippet).toContain('garden')
     }
     assertContext(out)
@@ -179,9 +179,9 @@ describe('findFilterWords — perception filters that distance the reader', () =
     const out = findFilterWords(SID, TITLE, 'She saw the door and felt afraid. He noticed nothing.')
     expect(out.map((f) => f.check)).toEqual(['filter-word', 'filter-word', 'filter-word'])
     const words = out.map((f) => f.message)
-    expect(words[0]).toContain('"saw"')
-    expect(words[1]).toContain('"felt"')
-    expect(words[2]).toContain('"noticed"')
+    expect(words[0]).toContain('“saw”')
+    expect(words[1]).toContain('“felt”')
+    expect(words[2]).toContain('“noticed”')
     assertContext(out)
   })
 
@@ -270,24 +270,27 @@ describe('findBidiHazards — RTL/bidi hygiene (COMIC-010), read-only, never a f
     assertContext(out)
   })
 
-  it('flags exactly ONE finding for a mixed-direction Arabic paragraph, never one per word', () => {
-    const text =
-      'هذا النص يحتوي على كلمتين English و Second بداخل فقرة عربية طويلة بما يكفي.'
-    const out = findBidiHazards(SID, TITLE, text)
-    expect(out).toHaveLength(1)
-    expect(out[0]?.check).toBe('bidi')
-    expect(out[0]?.message).toContain('un-isolated')
-    assertContext(out)
+  it('says nothing of a word or a number that keeps its place in an Arabic paragraph', () => {
+    for (const text of [
+      'هذا النص يحتوي على كلمتين English و Second بداخل فقرة عربية طويلة بما يكفي.',
+      'والفقرة الثانية تحتوي أيضا على رقم 42 وعلى 3 مدن في 1946 بداخل نص عربي طويل.',
+      'كتبها يوم 30/12/2026 الساعة 10:30 عن iPhone 14-15 وعن السعر 1,250.50 ريالا.',
+    ])
+      expect(findBidiHazards(SID, TITLE, text), text).toEqual([])
   })
 
-  it('judges each paragraph on its own — two mixed paragraphs give two findings', () => {
-    const text = [
-      'الفقرة الأولى تحتوي على كلمة English بداخلها ضمن نص عربي طويل بما فيه الكفاية.',
-      'والفقرة الثانية تحتوي أيضا على رقم 42 بداخل نص عربي طويل آخر هنا أيضا.',
-    ].join('\n\n')
-    const out = findBidiHazards(SID, TITLE, text)
-    expect(out).toHaveLength(2)
-    expect(out.every((f) => f.check === 'bidi')).toBe(true)
+  it('names a number written in parts that a reader sees turned round, as they will see it', () => {
+    const seen = (numbers: string) => {
+      const out = findBidiHazards(SID, TITLE, `اتصل بنا على الرقم ${numbers} في أي وقت من النهار`)
+      assertContext(out)
+      return out.map(({ message }) => message.replace(/[\u2066-\u2069]/g, ''))
+    }
+    expect(seen('+966 50 123 4567')).toEqual([`In “${TITLE}”, readers see “+966 50 123 4567” as “4567 123 50 966+”.`])
+    expect(seen('٢٠٢٠-٢٠٢٤')[0]).toContain('“٢٠٢٠-٢٠٢٤” as “٢٠٢٤-٢٠٢٠”')
+    expect(seen('+966501234567')[0]).toContain('as “966501234567+”')
+    expect(seen('1 250 000')[0]).toContain('as “000 250 1”')
+    // A dash alone holds Western digits together where nothing Arabic comes before them on the line.
+    expect(findBidiHazards(SID, TITLE, '2020-2024 سنوات طويلة من العمل في المدينة')).toEqual([])
   })
 
   it('leaves a Latin/digit run alone when its paragraph is not Arabic-dominant', () => {
@@ -337,15 +340,12 @@ describe('findPackagingBidiHazards — the SAME check, over Packaging text (ROOM
     expect(out[0]?.sectionTitle).toBe('Title 2')
   })
 
-  it('flags an un-isolated Latin run inside Arabic-dominant tags, exactly like the manuscript check', () => {
-    const packaging: Packaging = {
-      ...base,
-      tags: 'هذه الكلمات المفتاحية تحتوي على كلمة English بداخلها ضمن نص عربي طويل بما فيه الكفاية',
-    }
+  it('names a telephone number in an Arabic description, exactly like the manuscript check', () => {
+    const packaging: Packaging = { ...base, description: 'للحجز والاستفسار اتصلوا بنا على 050 123 4567 في أي وقت' }
     const out = findPackagingBidiHazards(packaging)
     expect(out).toHaveLength(1)
-    expect(out[0]?.sectionId).toBe('packaging:tags')
-    expect(out[0]?.message).toContain('un-isolated')
+    expect(out[0]?.sectionId).toBe('packaging:description')
+    expect(out[0]?.message).toContain('4567 123 050')
   })
 })
 
@@ -388,10 +388,10 @@ describe('findArabicHygiene — the character-level Arabic facts (ADR 0163), nev
       'ذهبت إلى السوق, ثم عدت إلى البيت, وبعدها نمت. هل رأيت الكتاب? نعم! ولكن: لم أقرأه.',
     )
     const messages = out.map((f) => f.message)
-    expect(messages.filter((m) => m.includes('"," '))).toHaveLength(1)
-    expect(messages.filter((m) => m.includes('"?"'))).toHaveLength(1)
-    expect(messages.some((m) => m.includes('"!"'))).toBe(false)
-    expect(messages.some((m) => m.includes('":"'))).toBe(false)
+    expect(messages.filter((m) => m.includes('“,” '))).toHaveLength(1)
+    expect(messages.filter((m) => m.includes('“?”'))).toHaveLength(1)
+    expect(messages.some((m) => m.includes('“!”'))).toBe(false)
+    expect(messages.some((m) => m.includes('“:”'))).toBe(false)
   })
 
   it('names a space before a closing mark', () => {
@@ -728,7 +728,7 @@ describe('constraints — the check the WRITER declares (ADR 0187)', () => {
       expect(found).toHaveLength(1)
       expect(found[0]!.check).toBe('constraint')
       expect(found[0]!.label).toBe('Constraints')
-      expect(found[0]!.message).toBe('"cheap" is here. You say "affordable". The price is the proof.')
+      expect(found[0]!.message).toBe('“cheap” is here. You say “affordable”. The price is the proof.')
     })
 
     it('reads Arabic through the article and the attached prefixes', () => {
@@ -741,7 +741,7 @@ describe('constraints — the check the WRITER declares (ADR 0187)', () => {
       const found = findConstraintBreaks(SID, TITLE, 'A guaranteed result.', [
         { id: 'say-instead', rules: [{ avoid: ['guaranteed'], reason: 'It needs a proof.' }] },
       ])
-      expect(found[0]!.message).toBe('"guaranteed" is here. It needs a proof.')
+      expect(found[0]!.message).toBe('“guaranteed” is here. It needs a proof.')
     })
 
     it('fires on a document that declares no constraint of its own', () => {
@@ -776,7 +776,7 @@ describe('the job’s words to check', () => {
   })
 
   it('say the word is here where the writer gave no reason, and are silent with no list', () => {
-    expect(found('The Compensation was paid.', list({ avoid: ['compensation'] })).map((f) => f.message)).toEqual(['"Compensation" is here.'])
+    expect(found('The Compensation was paid.', list({ avoid: ['compensation'] })).map((f) => f.message)).toEqual(['“Compensation” is here.'])
     expect(found('The compensation was paid.', [])).toEqual([])
   })
 
@@ -845,12 +845,12 @@ describe('findTranslationPairs — figures', () => {
 
   it('reports a figure the script has and the other language does not', () => {
     const out = pairMessages(pairDoc('Save 30% before 5 June.', 'وفّر ٣٠٪ اليوم.'))
-    expect(out).toEqual(['The figure "5" is in the script of "Opening" but not in its Arabic.'])
+    expect(out).toEqual(['The figure “5” is in the script of “Opening” but not in its Arabic.'])
   })
 
   it('reports a figure the other language has and the script does not — the same drift, found from the other end', () => {
     const out = pairMessages(pairDoc('Save today.', 'وفّر ٤٠٪ اليوم.'))
-    expect(out).toEqual(['The figure "٤٠٪" is in the Arabic of "Opening" but not in the script.'])
+    expect(out).toEqual(['The figure “\u2068٤٠٪\u2069” is in the Arabic of “Opening” but not in the script.'])
   })
 
   it('reports one figure once, however many times it is written', () => {
@@ -865,7 +865,7 @@ describe('findTranslationPairs — links', () => {
 
   it('reports an address that never made it across', () => {
     const out = pairMessages(pairDoc('Book at https://katib.test/book now.', 'احجز الآن.'))
-    expect(out).toEqual(['The link https://katib.test/book is in the script of "Opening" but not in its Arabic.'])
+    expect(out).toEqual(['The link https://katib.test/book is in the script of “Opening” but not in its Arabic.'])
   })
 })
 
@@ -898,7 +898,7 @@ describe('findTranslationPairs — keep-as-is', () => {
 
   it('reports a marked phrase that did not survive', () => {
     const out = pairMessages(withMark('Katib Studio is here.', 'استوديو كاتب وصل.', 'Katib Studio'))
-    expect(out).toEqual(['"Katib Studio" is marked keep-as-is and does not appear in the Arabic of "Opening".'])
+    expect(out).toEqual(['“Katib Studio” is marked keep-as-is and does not appear in the Arabic of “Opening”.'])
   })
 
   it('ignores a mark whose passage was rewritten (detached)', () => {

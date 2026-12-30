@@ -104,7 +104,9 @@ describe('an episode’s folder', () => {
   it('is the script, the run of show and the guest’s sheet, named by the show and the episode', async () => {
     const { archive } = await folderOf(null)
     expect(archive.filename).toBe('Bread and Salt · The bakery that never closed — 2026-12-25.zip')
-    const root = 'bread-and-salt-the-bakery-that-never-closed'
+    // The whole name on the folder, and its first words on each file.
+    expect(archive.paths.every((path) => path.startsWith('bread-and-salt-the-bakery-that-never-closed-2026-12-25/'))).toBe(true)
+    const root = 'bread-and-salt-the-bakery-that-never'
     expect([...archive.paths].sort()).toEqual(
       [`01-script/${root}-script.md`, `01-script/${root}-teleprompter.txt`, `02-run-of-show/${root}-run-of-show.csv`, `02-run-of-show/${root}-run-of-show.html`, `03-for-the-guest/${root}-guests-sheet.docx`, `03-for-the-guest/${root}-guests-sheet.html`, 'start.html'].map((path): unknown => expect.stringMatching(new RegExp(`(^|/)${path.replaceAll('.', '\\.')}$`))),
     )

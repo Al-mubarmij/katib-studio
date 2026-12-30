@@ -50,8 +50,8 @@ than re-bought:
   Majalla, Traditional Arabic, Simplified Arabic/Yakout), and the moderate-confidence
   claim about Arabic reading smaller than Latin that this pass was asked to re-check.
 - [`script-export-pdf-word.md`](script-export-pdf-word.md) (2026-08-27 second pass)
-  supplied the `docx` package's `bidirectional` and `rightToLeft` API and the still-open
-  `dolanmiu/docx#3419`.
+  supplied the `docx` package's `bidirectional` and `rightToLeft` API (its
+  advice on alignment was wrong: ADR 0143 §4).
 - [`font-license-compliance.md`](font-license-compliance.md) (2026-08-26) supplied the
   OFL 1.1 self-hosting obligations and the shipped families' licence texts.
 - [`copywriting-studio-features.md`](copywriting-studio-features.md) (2026-09-03)

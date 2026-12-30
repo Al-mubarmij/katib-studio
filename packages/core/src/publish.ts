@@ -63,16 +63,22 @@ import {
   shotListHtml,
   translationCaptionsText,
 } from './deliverableExports'
+import { cutName, eachItsOwn, NAME_BYTES } from './fileNames'
 import {
   DEFAULT_PUBLISH_CHROME,
   DEFAULT_PUBLISH_LANGUAGE,
   deliverySectionTitle,
+  withDeliveryTitles,
+  withPublishedTitles,
   formatChromeTemplate,
   inCalendar,
   localizeDigits,
   type PublishChrome,
   type PublishLanguage,
+  paceIn,
 } from './publishChrome'
+import { beside, nameInQuotes } from './deliveredWords'
+import { listComma } from './listWords'
 import {
   preflightProductionInputs,
   validateProductionPacketRegistry,
@@ -80,11 +86,11 @@ import {
   type ProductionArtifactDefinition,
   type ProductionPacketRegistry,
 } from './deliverables'
-import { materialCredit, openPromises, type MaterialFile, type StudioDocument } from './document'
+import { documentIsPredominantlyArabic, materialCredit, openPromises, type MaterialFile, type StudioDocument } from './document'
 import { type DocTakes, type Take } from './takes'
 import { isLabelledTake, sectionOptions } from './takeOptions'
 import { isSpokenSurface, type Format } from './types'
-import { toAutocue, toMarkdown } from './textExports'
+import { sourcesHeading, toAutocue, toMarkdown } from './textExports'
 import { partTitle, runOfShowCsv, runOfShowHtml } from './runOfShowFile'
 import { wordingRulesOf, type ActiveConstraint, type ConstraintId } from './craftInstruments'
 // Read directly, not through `document.ts`'s `documentTranslations` wrapper: this file
@@ -246,6 +252,8 @@ export interface PublishRecipe {
   sectionNote?: {
     /** What the card and the delivered heading are called. */
     label: string
+    /** The same in a language the writing can be in, for a file with no folder round it (Export). */
+    labels?: Readonly<Partial<Record<string, string>>>
     /** One honest sentence under the control. */
     blurb: string
     /** The empty field's placeholder. */
@@ -504,8 +512,8 @@ function candidateLines(
   const rest = written.filter((option) => option.id !== primaryId)
   const test = [...chosen, ...rest].filter((option) => option.test)
   return [
-    ...chosen.map((option) => `${chrome.packaging.chosenPrefix}${option.text.trim()}`),
-    ...rest.map((option) => `${chrome.packaging.alsoConsideredPrefix}${option.text.trim()}`),
+    ...chosen.map((option) => `${chrome.packaging.chosenPrefix}${beside(option.text.trim(), chrome.dir)}`),
+    ...rest.map((option) => `${chrome.packaging.alsoConsideredPrefix}${beside(option.text.trim(), chrome.dir)}`),
     ...(test.length > 0 ? ['', chrome.packaging.testHeading, ...test.map((option) => option.text.trim())] : []),
   ].join('\n')
 }
@@ -555,8 +563,8 @@ export const PUBLISH_SERIALIZERS: Readonly<Record<string, PublishSerializer>> = 
   // because a line of quoted research is not a source credit. The existing export is
   // untouched.
   'publish.script.sources': ({ document }) => {
-    const sources = sourceLines(document.materials ?? [])
-    return sources ? `${toMarkdown(document)}\n## Sources\n\n${sources}\n` : ''
+    const sources = sourceLines(document.materials ?? [], documentIsPredominantlyArabic(document) ? 'ar' : 'en')
+    return sources ? `${toMarkdown(document)}\n${sourcesHeading(document)}\n\n${sources}\n` : ''
   },
   // What each line rests on, for a fact-checker (ADR 0257 VD-15): nothing where the script has
   // neither a linked line nor one marked as needing a source.
@@ -628,13 +636,12 @@ export const PUBLISH_SERIALIZERS: Readonly<Record<string, PublishSerializer>> = 
     const lines = chapterLines(chapters)
     // The file says what the times ARE, because a chapter list handed on without that
     // sentence reads as a measurement of a recording that does not exist yet. The basis
-    // clause is the SAME sentence the status bar and Packaging state (ADR 0042 §1/§3) —
-    // it also carries the Arabic caution when this script gates it (ADR 0042 §2), and
-    // stays English regardless of the packet's OWN delivery language (assessment §1d,
-    // ADR 0101) — it is shared with in-app surfaces this pass does not touch.
-    const basis = paceBasis(document, format, pace).sentence
+    // clause is the studio's own sentence for the pace (ADR 0042 §1/§3), in the packet's language,
+    // with the Arabic caution when this script gates it (ADR 0042 §2).
+    const own = chrome ?? DEFAULT_PUBLISH_CHROME
+    const basis = paceIn(paceBasis(document, format, pace), own)
     return lines
-      ? `${lines}\n\n${formatChromeTemplate((chrome ?? DEFAULT_PUBLISH_CHROME).packaging.chaptersTrailerTemplate, { basis })}`
+      ? `${lines}\n\n${formatChromeTemplate(own.packaging.chaptersTrailerTemplate, { basis })}`
       : ''
   },
 
@@ -762,9 +769,9 @@ export const PUBLISH_SERIALIZERS: Readonly<Record<string, PublishSerializer>> = 
     const listed = (heading: string, id: ConstraintId) => {
       const rules = wordingRulesOf(jobConstraints, id).map(({ avoid, instead, reason }) =>
         [
-          avoid.map((word) => word.trim()).join(chrome.dir === 'rtl' ? '، ' : ', '),
-          instead && `${sayInstead}: ${instead.trim()}`,
-          reason && `${chrome.sourcesTable.reasonHeader}: ${reason.trim()}`,
+          avoid.map((word) => beside(word.trim(), chrome.dir)).join(listComma(chrome.code)),
+          instead && `${sayInstead}: ${beside(instead.trim(), chrome.dir)}`,
+          reason && `${chrome.sourcesTable.reasonHeader}: ${beside(reason.trim(), chrome.dir)}`,
         ].filter(Boolean).join('\n'),
       )
       return rules.length > 0 ? [heading, ...rules] : []
@@ -772,14 +779,14 @@ export const PUBLISH_SERIALIZERS: Readonly<Record<string, PublishSerializer>> = 
     const text = [...listed(avoidHeading, 'say-instead'), ...listed(checkHeading, 'review-list')].join('\n\n')
     return text && `${text}\n`
   },
-  'publish.internal.research': ({ document }) => {
+  'publish.internal.research': ({ document, language }) => {
     const blocks = (document.materials ?? [])
       .map((material) => {
         const lines: string[] = []
         // Every source the material records, not the first (ADR 0170) — this file IS
         // the research hand-off, so it credits the whole list the same way a
         // description's sources block does.
-        const heading = materialCredit(material)
+        const heading = materialCredit(material, language?.code)
         if (heading) lines.push(heading)
         if (material.body.trim()) lines.push(material.body.trim())
         return lines.join('\n\n')
@@ -830,7 +837,7 @@ export const PUBLISH_SERIALIZERS: Readonly<Record<string, PublishSerializer>> = 
     const chrome = chromeIn ?? DEFAULT_PUBLISH_CHROME
     const reason = (take: Take): string => {
       const parts = [take.name, take.note].filter((part) => part.length > 0)
-      return parts.length === 0 ? '' : `    ${parts.join(' — ')}`
+      return parts.length === 0 ? '' : `    ${parts.map((part) => beside(part, chrome.dir)).join(' — ')}`
     }
     const blocks = sectionOptions(takes, document.sections)
       .map((group) => {
@@ -841,12 +848,12 @@ export const PUBLISH_SERIALIZERS: Readonly<Record<string, PublishSerializer>> = 
         const lines: string[] = []
         if (group.slot.length > 0) lines.push(group.slot)
         if (live.length > 0) {
-          lines.push(`${chrome.packaging.chosenPrefix}${live}`)
+          lines.push(`${chrome.packaging.chosenPrefix}${beside(live, chrome.dir)}`)
           const why = group.current ? reason(group.current) : ''
           if (why) lines.push(why)
         }
         for (const take of considered) {
-          lines.push(`${chrome.packaging.alsoConsideredPrefix}${take.text.trim()}`)
+          lines.push(`${chrome.packaging.alsoConsideredPrefix}${beside(take.text.trim(), chrome.dir)}`)
           const why = reason(take)
           if (why) lines.push(why)
         }
@@ -857,10 +864,20 @@ export const PUBLISH_SERIALIZERS: Readonly<Record<string, PublishSerializer>> = 
   },
 }
 
+/** The pages with the studio's own name of a part in the folder's language, for every file at once (ADR 0219). */
+const inItsLanguage = (artifactId: string, context: PublishContext): PublishContext => {
+  const { document, typed, format, language } = context
+  const named = PUT_OUT.has(artifactId) ? withPublishedTitles : withDeliveryTitles
+  const said = named(document, format, language)
+  return said === document ? context : { ...context, document: said, ...(typed && { typed: named(typed, format, language) }) }
+}
+/** What the audience reads as it is written there. */
+const PUT_OUT: ReadonlySet<string> = new Set(['publish.packaging.description', 'publish.packaging.chapters'])
+
 /** One publish file's text, or `''` when its serializer has nothing to write. */
 export function publishFileContent(artifactId: string, context: PublishContext): string {
   const made = context.made?.files[artifactId]
-  return (typeof made === 'string' ? made : PUBLISH_SERIALIZERS[artifactId]?.(context)) ?? ''
+  return (typeof made === 'string' ? made : PUBLISH_SERIALIZERS[artifactId]?.(inItsLanguage(artifactId, context))) ?? ''
 }
 
 const holds = (content: string | Uint8Array): boolean => (typeof content === 'string' ? content.trim() !== '' : content.length > 0)
@@ -1217,7 +1234,9 @@ export function publishItemHasContent(item: PublishItem, context: PublishContext
 // Later that day: a part's sound cue goes out in the prompter's file and the script (ADR 0238).
 // 2026-12-26: the keyed strings carry their translations, a column for each language in the CSV and a
 // JSON file for each (ADR 0212). A document with none is unchanged.
-const PUBLISH_BUILDER_REVISION = '2026-12-29'
+// 2026-12-30: a name stops at 120 bytes and a path at 200 characters (ADR 0243 §5), an Arabic folder has no
+// English of the studio's in it, « » stand round Arabic words, and each time beside a card reads its own way.
+const PUBLISH_BUILDER_REVISION = '2026-12-30'
 
 /**
  * The recipe as a STATIC Deliverable Set — everything it can make, in declared order.
@@ -1372,7 +1391,8 @@ export function publishFiles(options: PublishRegistryOptions): WrittenPublishFil
   return publishItemsForArchive(options).flatMap((item) =>
     item.files.flatMap((file) => {
       const made = options.context.made?.files[file.artifactId]
-      const serialize = made !== undefined ? () => made : (PUBLISH_SERIALIZERS[file.artifactId] ?? perTranslationCaptionSerializer(file.artifactId) ?? daptSerializer(file.artifactId))
+      const own = PUBLISH_SERIALIZERS[file.artifactId] ?? perTranslationCaptionSerializer(file.artifactId) ?? daptSerializer(file.artifactId)
+      const serialize = made !== undefined ? () => made : own && ((context: PublishContext) => own(inItsLanguage(file.artifactId, context)))
       const content = serialize?.(options.context) ?? ''
       return serialize && holds(content) ? [{ item, file, serialize, content }] : []
     }),
@@ -1531,12 +1551,15 @@ function arabicPreservingSlug(projectTitle: string): string {
  * name alone, without every single leaf filename repeating the same date as noise.
  *
  * `rtl` (ADR 0107): a delivery in Arabic keeps every letter of the title.
+ *
+ * The name is whole up to `room` letters, and cut between its words past them (`fileNames.ts`).
  */
 export function publishFolderName(
   projectTitle: string,
   fallback = 'project',
   generatedAt?: string,
   rtl = false,
+  room = 60,
 ): string {
   const slug = rtl || /\p{Script=Arabic}/u.test(projectTitle)
     ? arabicPreservingSlug(projectTitle)
@@ -1547,7 +1570,8 @@ export function publishFolderName(
         .replace(/[^a-z0-9-]/g, '')
         .replace(/-+/g, '-')
         .replace(/^-|-$/g, '')
-  const base = slug || fallback
+  // Room for the date and the hour a root has after it.
+  const base = cutName(slug || fallback, NAME_BYTES - 16, room)
   return generatedAt ? `${base}-${publishDateStamp(generatedAt)}` : base
 }
 
@@ -1587,16 +1611,11 @@ export function publishEntryFilename(projectSlug: string, filename: string): str
  * Two documents whose names slug to the same thing are told apart by their position, one-based, so no two entries
  * in the archive can ever collide.
  */
-export function publishDocumentFolderNames(documentTitles: readonly string[]): string[] {
+export function publishDocumentFolderNames(documentTitles: readonly string[], room?: number): string[] {
   // A title that survives none of the slug becomes `document-2`, its own position in the
   // job — never `project`, which reads inside a project folder as if that document
   // WERE the project.
-  const slugs = documentTitles.map((title, index) =>
-    publishFolderName(title, `document-${index + 1}`),
-  )
-  return slugs.map((base, index) =>
-    slugs.filter((other) => other === base).length === 1 ? base : `${base}-${index + 1}`,
-  )
+  return eachItsOwn(documentTitles.map((title, index) => publishFolderName(title, `document-${index + 1}`, undefined, false, room)))
 }
 
 /**
@@ -1621,8 +1640,8 @@ export function publishArchiveFilename(projectTitle: string, generatedAt?: strin
     .replace(/[<>:"/\\|?* -]/gu, ' ')
     .replace(/\s+/gu, ' ')
     .replace(/^[. ]+|[. ]+$/gu, '')
-  const base = cleaned || 'project'
-  return generatedAt ? `${base} ${DASH} ${publishDateStamp(generatedAt)}${again ? ` ${hourStamp(generatedAt)}` : ''}.zip` : `${base}.zip`
+  const rest = `${generatedAt ? ` ${DASH} ${publishDateStamp(generatedAt)}${again ? ` ${hourStamp(generatedAt)}` : ''}` : ''}.zip`
+  return `${cutName(cleaned || 'project', NAME_BYTES - new TextEncoder().encode(rest).length)}${rest}`
 }
 
 /** The hour of the day, where a second folder of one day would have the first one's name: `2140`. */
@@ -1637,10 +1656,11 @@ export const handedTitle = (recipe: PublishRecipe, projectTitle: string, documen
   recipe.oneDocument && documentTitle.trim() ? `${projectTitle} · ${documentTitle.trim()}` : projectTitle
 
 /** The names every file and the folder itself begin with, from `handedTitle`: what Hand off shows
- *  before it is pressed and what the archive then holds. */
-export function handedNames(recipe: PublishRecipe, title: string, generatedAt: string | undefined, rtl: boolean, again = false): { slug: string; root: string } {
+ *  before it is pressed and what the archive then holds. A long name is whole on the folder, and its first
+ *  words lead the files. `room` is the folder's own, for the few names that need it shorter. */
+export function handedNames(recipe: PublishRecipe, title: string, generatedAt: string | undefined, rtl: boolean, again = false, room?: number): { slug: string; root: string } {
   const named = recipe.oneDocument ? title.replace(' · ', ' ') : title
-  return { slug: publishFolderName(named, 'project', undefined, rtl), root: `${publishFolderName(named, 'project', generatedAt, rtl)}${again && generatedAt ? `-${hourStamp(generatedAt)}` : ''}` }
+  return { slug: publishFolderName(named, 'project', undefined, rtl, 36), root: `${publishFolderName(named, 'project', generatedAt, rtl, room)}${again && generatedAt ? `-${hourStamp(generatedAt)}` : ''}` }
 }
 
 /* ---- the report you read BEFORE you hand off (`FR-U059`, ADR 0036 §5) ------------- */
@@ -1829,7 +1849,7 @@ export function publishPreflight(options: PublishPreflightOptions): PublishPrefl
     findings.push({
       id: `unfinished:source:${need.sectionId}:${need.at?.start ?? 0}`,
       kind: 'unfinished',
-      message: `“${need.snippet}” still needs a source.`,
+      message: `${nameInQuotes(need.snippet)} still needs a source.`,
     })
   }
 
@@ -1867,7 +1887,7 @@ function runHandoffCheck(
         .map((section) => ({
           id: `missing:empty-section:${section.id}`,
           kind: 'missing' as const,
-          message: `“${sectionName(section, format)}” has nothing written in it.`,
+          message: `${nameInQuotes(sectionName(section, format))} has nothing written in it.`,
         }))
     // A part the FORMAT declares that this document has no section for at all — which is
     // how the deck says "this claim rests on nothing you have written down" without
@@ -1907,7 +1927,7 @@ function runHandoffCheck(
       return openPromises(document).map((promise) => ({
         id: `missing:open-promise:${promise.id}`,
         kind: 'missing' as const,
-        message: `“${promise.setupText || 'Untitled setup'}” is set up and not paid off.`,
+        message: `${nameInQuotes(promise.setupText || 'Untitled setup')} is set up and not paid off.`,
       }))
     case 'over-room':
       return roomsOf(document, format).flatMap(([id, room]) => {
@@ -1915,7 +1935,7 @@ function runHandoffCheck(
         const written = [section.body, ...translationsOf(document).map(({ sections }) => sections[id] ?? '')]
         const over = Math.max(...written.map((text) => overRoom(text, room)))
         return over > 0
-          ? [{ id: `unfinished:over-room:${id}`, kind: 'unfinished' as const, message: `“${sectionName(section, format)}” is ${over} ${over === 1 ? 'character' : 'characters'} longer than its room.` }]
+          ? [{ id: `unfinished:over-room:${id}`, kind: 'unfinished' as const, message: `${nameInQuotes(sectionName(section, format))} is ${over} ${over === 1 ? 'character' : 'characters'} longer than its room.` }]
           : []
       })
     case 'in-brackets':
@@ -1923,7 +1943,7 @@ function runHandoffCheck(
         wordsInBrackets([section.title, section.body, ...translationsOf(document).map(({ sections }) => sections[section.id] ?? '')]).map((words) => ({
           id: `unfinished:in-brackets:${section.id}:${words}`,
           kind: 'unfinished' as const,
-          message: `“${sectionName(section, format)}” still has “${words}” in it.`,
+          message: `${nameInQuotes(sectionName(section, format))} still has ${nameInQuotes(words)} in it.`,
         })),
       )
   }

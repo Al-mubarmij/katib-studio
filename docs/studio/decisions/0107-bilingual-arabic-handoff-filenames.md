@@ -1,6 +1,6 @@
 # ADR 0107 — bilingual Arabic hand-off filenames, and two corrected labels
 
-- Status: accepted
+- Status: accepted. Amended 2026-12-30: the working notes' files have an Arabic name too, and a long name is cut (ADR 0243 §5).
 - Date: 2026-08-23
 - Owner directive, overriding the ASCII-only entry-name rule ADR 0030 Part 5 ("R8, GAP
   17") first decided and ADR 0086 restated and extended (dated folders, the `master.md`
@@ -201,10 +201,9 @@ of this catalog** before a real delivery relies on it.
 **Every `artifactId` above was matched against a real entry in `publishRecipes.ts`** — none
 was guessed. The two internal/working-notes artifacts (`publish.internal.research`,
 `publish.internal.comments`) and the JOB-scoped `publish.internal.brief` are
-DELIBERATELY absent from `filenameTerms.files`: the corpus found no settled trade term
-for any of them (a writer's own private working material, not a production-trade
-concept), so they stay English leaf names even inside an Arabic delivery, rather than a
-guessed term standing in.
+absent from the corpus, which found no settled trade term for any of them. They stayed
+in English until 2026-12-30, and have since had the plain Arabic word beside the English
+one, as every other file does. These words wait for a native reading (A12).
 
 **Flags worth carrying forward, not acted on here** (from the corpus's "Found along the
 way" section): YouTube's own captions-vs-translation split is genuinely two different

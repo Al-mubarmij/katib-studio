@@ -28,7 +28,9 @@ import { langAttr } from './deliveredWords'
 import { handoffNoteOf } from './handoffNotes'
 import { materialUsageForDocument } from './lineage'
 import { autocueBlocks, blockDirection, bodyParagraphRuns, escapeHtml, inlineMarkStyle, runsToHtml, sectionHeldBeatCues, type AutocueBlock } from './export'
-import { exportPresetFacts, fileNameStem, type ExportedFile, type TextExportPresetId } from './exportPresets'
+import { exportPresetFacts, type ExportedFile, type TextExportPresetId } from './exportPresets'
+import { fileNamed } from './fileNames'
+import { listSemicolon, nameOfLanguage } from './listWords'
 import { paragraphDirectionsOf, paragraphSpanAt } from './paragraphDirection'
 import { marksOf } from './textMarks'
 import { soundCueLine } from './partNotes'
@@ -110,14 +112,15 @@ export function toMarkdown(
  * two hashes (`backCatalogueImport.ts`), so a third keeps the pair inside its section
  * rather than turning a language into a section of its own.
  */
-function markdownTranslationBlock(section: Section, translation: Translation): string | null {
+function markdownTranslationBlock(section: Section, translation: Translation, arabic: boolean): string | null {
   const text = (translation.sections[section.id] ?? '').trim()
   if (!text) return null
-  const language = translation.language.trim() || 'Another language'
+  const named = { name: translation.language.trim() || (arabic ? 'لغة أخرى' : 'Another language'), code: translation.code }
+  const language = nameOfLanguage(named, arabic ? 'ar' : 'en')
   const note = translationNoteFor(translation, section.id).trim()
   // The note goes out with the words it is about — it exists so the person reading the
   // copy can read WHY this language's version says something different (ADR 0203).
-  return [`### ${language}`, text, note ? `**Note on this language:** ${note}` : ''].filter(Boolean).join('\n\n')
+  return [`### ${language}`, text, note ? `**${arabic ? 'ملاحظة على هذه اللغة' : 'Note on this language'}:** ${note}` : ''].filter(Boolean).join('\n\n')
 }
 
 function markdownSectionBlock(
@@ -130,8 +133,9 @@ function markdownSectionBlock(
   const title = (sectionTitle ? sectionTitle(section) : section.title).trim()
   const body = section.body.trim()
   const cues = sectionHeldBeatCues(doc, section)
+  const arabic = translations.length > 0 && documentIsPredominantlyArabic(doc)
   const pairs = translations
-    .map((translation) => markdownTranslationBlock(section, translation))
+    .map((translation) => markdownTranslationBlock(section, translation, arabic))
     .filter(isNonEmpty)
   const note = handoffNoteOf(section).trim()
   // Named, on its own line, after the copy it belongs to — the deck's notes column read
@@ -279,11 +283,14 @@ export function toScriptWithSources(doc: StudioDocument): string {
   )
   const sources = (doc.materials ?? [])
     .filter((material) => used.has(material.id))
-    .map(sourceLine)
+    .map((material) => sourceLine(material, documentIsPredominantlyArabic(doc) ? 'ar' : 'en'))
     .filter(isNonEmpty)
   if (sources.length === 0) return manuscript
-  return `${manuscript}\n## Sources\n\n${sources.join('\n')}\n`
+  return `${manuscript}\n${sourcesHeading(doc)}\n\n${sources.join('\n')}\n`
 }
+
+/** The heading over them, in the script's own language. */
+export const sourcesHeading = (doc: StudioDocument): string => (documentIsPredominantlyArabic(doc) ? '## المصادر' : '## Sources')
 
 /**
  * One material as a `## Sources` line: `- **Title** — source; source`. EVERY source it
@@ -291,12 +298,12 @@ export function toScriptWithSources(doc: StudioDocument): string {
  * whole list belongs, and a piece that rests on four archives should credit four. They
  * are joined with `; `, the separator a citation list already uses between locators.
  */
-function sourceLine(material: MaterialItem): string | null {
+function sourceLine(material: MaterialItem, language: string): string | null {
   const title = material.title.trim()
   const sources = materialSourceTexts(material).map((text) => text.replace(/\s+/g, ' '))
   const parts: string[] = []
   if (title) parts.push(`**${title}**`)
-  if (sources.length > 0) parts.push(sources.join('; '))
+  if (sources.length > 0) parts.push(sources.join(listSemicolon(language)))
   if (parts.length === 0) return null
   return `- ${parts.join(' — ')}`
 }
@@ -332,7 +339,7 @@ export function exportDocument(doc: StudioDocument, preset: TextExportPresetId):
   if (!serialize) throw new Error(`${preset} does not produce text — check its route first.`)
   const { extension, mime } = exportPresetFacts(preset)
   return {
-    filename: `${fileNameStem(doc.title)}.${extension}`,
+    filename: fileNamed(doc.title, `.${extension}`),
     mime,
     content: serialize(doc),
   }

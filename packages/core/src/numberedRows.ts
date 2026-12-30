@@ -12,6 +12,7 @@
  * A part whose title is only the word for its kind ("Slide", «الشريحة», or none) has no title of its
  * own: the page draws its number in the title's place, and a list calls it "Slide 3" or "Shot 3, Said".
  */
+import { listComma } from './listComma'
 import type { PartApproval, Section, StudioDocument } from './document'
 import { languageOfWords } from './passageLanguage'
 import type { Format, SectionSlot } from './types'
@@ -107,7 +108,7 @@ export function partTitle(section: Section, sections: readonly Section[], format
   if (!slot || !isOnlyItsKind(title, own!)) return title
   const word = rowWord(sections, slot)
   const row = `${slot.rows.across ? word : title || word} ${rowNumber(sections, section, format, slot)}`
-  return slot.rows.across ? `${row}${/\p{Script=Arabic}/u.test(word) ? '،' : ','} ${title || own!.label}` : row
+  return slot.rows.across ? `${row}${listComma(/\p{Script=Arabic}/u.test(word) ? 'ar' : 'en')}${title || own!.label}` : row
 }
 
 /** What a list of the page shows, a row of a table by its number and every other part by itself. */

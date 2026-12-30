@@ -15,6 +15,7 @@
  */
 import type { Brief } from './brief'
 import { isolateAuto } from './bidiIsolate'
+import { beside, inQuotes } from './deliveredWords'
 import { jobKeywords, materialSourceTexts, type MaterialItem, type Section } from './document'
 import { blockDirection, escapeHtml, type ManuscriptBlock, type ManuscriptBlockKind } from './export'
 import { blocksPrintHtml } from './printHtml'
@@ -210,7 +211,7 @@ export function prepBlocks({ title, sheet, parts, words, kindOf, hrefOf, said = 
         facts([kindOf(material) ?? ''], title)
         sources.forEach((source) => facts([source], title, '', hrefOf(source, material)))
         passages.forEach(({ quote, keywords }) => {
-          lines('paragraph', `“${quote.trim()}”`)
+          lines('paragraph', inQuotes(quote.trim(), (words) => words))
           facts(keywords, quote)
         })
       }),
@@ -256,7 +257,7 @@ export function prepSheetHtml(file: PrepFile): string {
     '<head>',
     '<meta charset="utf-8">',
     '<meta name="viewport" content="width=device-width,initial-scale=1">',
-    `<title>${escapeHtml(file.title)} · ${escapeHtml(name)}</title>`,
+    `<title>${escapeHtml(beside(file.title, file.words.language.dir))} · ${escapeHtml(name)}</title>`,
     '<style>',
     'body{font:16px/1.6 system-ui,sans-serif;margin:2rem auto;max-width:44rem;padding:0 1rem;color:#1a1a1a;background:#fff;overflow-wrap:anywhere}',
     'h1{font-size:1.6rem;margin:0 0 .25rem}',

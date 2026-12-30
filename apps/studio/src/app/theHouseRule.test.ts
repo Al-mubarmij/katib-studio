@@ -67,7 +67,7 @@ describe('a wording rule holds over the whole job', () => {
       const found = findingsFor(document, job)
       expect(found).toHaveLength(1)
       expect(found[0]!.message).toBe(
-        '"cheap" is here. You say "affordable". The price is the proof.',
+        '“cheap” is here. You say “affordable”. The price is the proof.',
       )
     }
 

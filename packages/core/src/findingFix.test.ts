@@ -70,7 +70,7 @@ describe('which findings carry a correction', () => {
     const shaped = only(hygiene('هذا ﻛﺘﺎﺏ عربي جميل جدا للقراءة'), 'Fixed-shape')
     expect(shaped.fix?.replacement).toBe('كتاب')
 
-    const comma = only(hygiene('هذا نص عربي, وبعده كلام آخر'), 'Latin ","')
+    const comma = only(hygiene('هذا نص عربي, وبعده كلام آخر'), 'Latin “,”')
     expect(comma.fix?.replacement).toBe('،')
   })
 

@@ -1,10 +1,11 @@
-import { documentIsPredominantlyArabic, outgoingOf, type DeliverableExportLabels, type DubbingWords, type Project, type PublishChrome, type PublishLanguage, type StudioDocument, type Translation } from '@katib/core'
+import { documentIsPredominantlyArabic, outgoingOf, withDeliveryTitles, type DeliverableExportLabels, type DubbingWords, type Project, type PublishChrome, type PublishLanguage, type StudioDocument, type Translation } from '@katib/core'
 import {
   captionRulesOf,
   deliverablesVocabOverlayFor,
   deliveryMarkLabel,
   dubbingWordsFor,
   footageTypeLabel,
+  formatFor,
   projectLanguageChoiceById,
   publishChromeFor,
   publishLanguageFor,
@@ -92,7 +93,8 @@ export function deliveredIn(
   const code = language ?? (documentIsPredominantlyArabic(document) ? 'ar' : 'en')
   const { calendar } = outgoingOf(project)
   const own: PublishLanguage = { ...publishLanguageFor(code), ...(calendar && { calendar }) }
-  return { labels: exportLabelsFor(profile, own), language: own, chrome: publishChromeFor(code) }
+  const named = (page: StudioDocument) => withDeliveryTitles(page, formatFor(page.formatId), own)
+  return { labels: { ...exportLabelsFor(profile, own), named }, language: own, chrome: publishChromeFor(code) }
 }
 
 /** The dubbing script's words (ADR 0257 VD-14): its own, and the shot list's for the columns both have. */

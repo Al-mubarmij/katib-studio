@@ -643,16 +643,16 @@ describe('the Arabic rendering check (ROOM-007, P6, ADR 0082)', () => {
     expect(marks).toEqual(['None found'])
   })
 
-  it('names WHICH field an un-isolated Latin run was found in, over an Arabic-dominant description', async () => {
+  it('names WHICH field a number that readers see turned round is in, over an Arabic-dominant description', async () => {
     await openPackaging()
     setValue(
       q<HTMLTextAreaElement>('.pk-textarea--tall'),
-      'هذا النص يحتوي على كلمتين English و Second بداخل فقرة عربية طويلة بما يكفي.',
+      'للحجز والاستفسار اتصلوا على +966 50 123 4567 في أي وقت من اليوم.',
     )
     const finding = q('[aria-labelledby="pk-bidi-label"] .pk-finding')
     expect(finding.className).not.toContain('is-met')
     expect(q('[aria-labelledby="pk-bidi-label"] .pk-finding__mark').textContent).toBe('Found')
-    expect(finding.textContent).toContain('un-isolated')
+    expect(finding.textContent).toContain('In “Description”, readers see')
   })
 
   it('says nothing about whether the PROJECT is Arabic — clean English text stays clean', async () => {

@@ -22,6 +22,8 @@ import {
   type StudioDocument,
 } from './document'
 import { type BreathMark } from './breathMarks'
+import { beside } from './deliveredWords'
+import { counted, type CountedForms } from './listWords'
 import { handoffNoteOf } from './handoffNotes'
 import { deliverablesOf, type PronunciationTerm } from './documentDeliverables'
 import {
@@ -39,14 +41,21 @@ import { markClassName, markSemanticTag, marksOf, sliceTextMarks, textRuns, type
 
 /* ---- Shared with the string serializers (`textExports.ts`) ---------------- */
 
-function heldBeatCue(beat: HeldBeat): string {
-  const intention = beat.intention?.trim()
-  return `[HELD IN THIS SECTION — ${formatHeldSeconds(beat.durationSeconds)}${intention ? ` — ${intention}` : ''}]`
+const SECONDS: CountedForms = { one: 'ثانية واحدة', two: 'ثانيتان', few: '{count} ثوانٍ', other: '{count} ثانية' }
+
+function heldBeatCue({ intention: written, durationSeconds }: HeldBeat, arabic: boolean): string {
+  const intention = written?.trim()
+  const held = arabic
+    ? `صمت في هذا القسم — ${counted(durationSeconds, 'ar', SECONDS, String(Number(durationSeconds.toFixed(2))))}`
+    : `HELD IN THIS SECTION — ${formatHeldSeconds(durationSeconds)}`
+  return `[${held}${intention ? ` — ${beside(intention, arabic ? 'rtl' : 'ltr')}` : ''}]`
 }
 
-/** A section's held-beat pause cues as lines (ADR 0017): the print sheet's and every text export's. */
+/** A section's held-beat pause cues as lines (ADR 0017), in the script's own language: the print sheet's
+ *  and every text export's. */
 export function sectionHeldBeatCues(doc: StudioDocument, section: Section): string[] {
-  return heldBeatsForSection(doc, section.id).map(heldBeatCue)
+  const arabic = documentIsPredominantlyArabic(doc)
+  return heldBeatsForSection(doc, section.id).map((beat) => heldBeatCue(beat, arabic))
 }
 
 /* ---- Autocue / teleprompter (export.autocue) ----------------------------- */

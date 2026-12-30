@@ -79,7 +79,7 @@ describe('the page a film is shot from', () => {
     expect(page!.documentElement.dir).toBe('rtl')
     expect(tablesOf(page)[0]!.slice(0, 2).map((row) => row[0])).toEqual(['الوقت', '٠:٠٠|٣ ث'])
     expect(page!.body.textContent).toContain('٣ لقطات، ٠:٠٨')
-    expect(page!.body.textContent).toContain('تصوير: Reem')
+    expect(page!.body.textContent).toContain('تصوير: \u2068Reem\u2069')
     expect(xml!.getElementsByTagName('w:bidiVisual')).toHaveLength(1)
   })
 

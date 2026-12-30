@@ -25,6 +25,7 @@ import {
   chromeCount,
   derivedChapters,
   descriptionFoldIndex,
+  documentIsPredominantlyArabic,
   documentPlayableRuntimeMinutes,
   findPackagingArabicHygiene,
   findPackagingBidiHazards,
@@ -154,7 +155,7 @@ export function PhonePackaging(props: PhonePackagingProps) {
   )
   const findings = chapterFindings(chapters, profile.chapters)
   const runtime = formatSeconds(documentPlayableRuntimeMinutes(doc, speakingWpm, format) * 60)
-  const sources = sourceLines(doc.materials ?? [])
+  const sources = sourceLines(doc.materials ?? [], documentIsPredominantlyArabic(doc) ? 'ar' : 'en')
   const sponsorSections = doc.sections.filter((section) => section.role === SPONSOR_ROLE)
   const bidiHazards = [...findPackagingBidiHazards(packaging), ...findPackagingArabicHygiene(packaging)]
   const spine = storySpineTrace(doc, packaging, deliverables, angle)
@@ -315,7 +316,7 @@ export function PhonePackaging(props: PhonePackagingProps) {
       <InstrumentScreen key="bidi" title="Arabic rendering check" back={overviewBack} helpTopic="packaging" pushed>
         <ListGroup>
           {bidiHazards.length === 0 ? (
-            <ListRow title="None found" detail="No hidden bidi marks or un-isolated Latin/number runs in your packaging text." />
+            <ListRow title="None found" detail="No hidden characters and no number that readers see turned round in your packaging text." />
           ) : (
             bidiHazards.map((hazard, index) => (
               <ListRow key={`${hazard.sectionId}-${index}`} title="Found" detail={hazard.message} />

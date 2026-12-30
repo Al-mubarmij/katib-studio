@@ -112,7 +112,7 @@ describe('on paper', () => {
   it('is a page of its own for the folder', () => {
     const html = prepSheetHtml(whole({ title: 'Two <rivers>', words: { ...WORDS, name: 'ورقة التحضير', language: { code: 'ar', dir: 'rtl' } } }))
     expect(html).toContain('<html lang="ar" dir="rtl">')
-    expect(html).toContain('<title>Two &lt;rivers&gt; · ورقة التحضير</title>')
+    expect(html).toContain('<title>\u2068Two &lt;rivers&gt;\u2069 · ورقة التحضير</title>')
     expect(html).toContain('<a href="https://example.com/port">https://example.com/port</a>')
     expect(prepSheetHtml(whole({ sheet: { brief: [], materials: [], names: [], keywords: [] } }))).toBe('')
   })

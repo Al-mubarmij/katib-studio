@@ -215,7 +215,7 @@ for (const size of PHONE_SIZES) {
       await page.locator('.phone-item').filter({ hasText: 'Arabic rendering check' }).first().locator('.phone-item__main').tap()
       await expectBar(page, 'Arabic rendering check', size)
       await expect(page.getByText('None found')).toBeVisible()
-      await expect(page.getByText('No hidden bidi marks or un-isolated Latin/number runs in your packaging text.')).toBeVisible()
+      await expect(page.getByText('No hidden characters and no number that readers see turned round in your packaging text.')).toBeVisible()
       await bar(page).getByRole('button', { name: 'Back to Packaging' }).tap()
 
       await page.locator('.phone-item').filter({ hasText: 'Story spine' }).first().locator('.phone-item__main').tap()

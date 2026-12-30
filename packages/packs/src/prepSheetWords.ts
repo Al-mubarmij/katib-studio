@@ -7,6 +7,7 @@
  *
  * The Arabic is a first pass and waits for a native reader (`open-questions/A-waiting-on-the-owner.md`).
  */
+import { listComma } from '@katib/core/listComma'
 import type { PrepWords } from '@katib/core'
 import { LONG_VIDEO_BRIEF_PROFILE } from './briefProfiles'
 import { arabicFieldNames } from './briefWords'
@@ -29,7 +30,7 @@ const AR: PrepWords = {
   untitled: 'بلا عنوان',
   untitledSection: 'قسم بلا عنوان',
   untitledMaterial: 'مادة بلا عنوان',
-  comma: '، ',
+  comma: /* @__PURE__ */ listComma('ar'),
 }
 
 const WORDS: Readonly<Record<string, { en: PrepWords; [language: string]: PrepWords }>> = {

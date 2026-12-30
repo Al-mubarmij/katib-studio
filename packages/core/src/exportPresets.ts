@@ -6,7 +6,6 @@
  * made in `export.ts` and `textExports.ts`, which are fetched with what makes one (ADR 0129, addenda of
  * 2026-10-16 and 2026-12-28).
  */
-import type { StudioDocument } from './document'
 import { type Format } from './types'
 
 /**
@@ -190,21 +189,6 @@ export function exportPresetFacts(preset: ExportPresetId): ExportPresetFacts {
  */
 export function isTextExportPreset(preset: ExportPresetId): preset is TextExportPresetId {
   return EXPORT_PRESETS[preset].route === 'text'
-}
-
-/**
- * The filename a preset produces. Split out of `exportDocument` because the two new
- * routes need the NAME without a string body: the print route hands it to the browser
- * as the suggested "Save as PDF" stem, and the Word route names a `Uint8Array`.
- *
- * `fileNameStem()`, so `.pdf` and `.docx` are named exactly as `.txt` and `.md`
- * already are — one naming rule for every single-file export. (ADR 0107's bilingual
- * Arabic naming governs entry names INSIDE a Hand-off ZIP, a different container with
- * a different problem; changing what a single-file download is called would be a sweep
- * across all seven presets, not something one new preset decides on its own.)
- */
-export function exportFilename(doc: StudioDocument, preset: ExportPresetId): string {
-  return `${fileNameStem(doc.title)}.${EXPORT_PRESETS[preset].extension}`
 }
 
 /* ---- Format-aware Export menu -------------------------------------------- */

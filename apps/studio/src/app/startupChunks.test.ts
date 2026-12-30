@@ -874,6 +874,11 @@ const CORE_CHUNKS: readonly { row: string; module: string; takes: string; home?:
   // hand-off and the prep sheet share.
   // A table as a file, which the Calendar's and the hand-off's share (C10-2, ADR 0258).
   { row: 'A table as a file chunk (gzip, on demand)', module: 'csv', takes: 'toCsv' },
+  // What is said in the language a file or an email is read in (ADR 0243 §6): a name cut to go anywhere, a
+  // count and a language's name, and a writer's words inside a sentence of ours.
+  { row: 'Names of files chunk (gzip, on demand)', module: 'fileNames', takes: 'fileNamed' },
+  { row: "Counts and languages' names chunk (gzip, on demand)", module: 'listWords', takes: 'counted' },
+  { row: "The writer's words in a sentence chunk (gzip, on demand)", module: 'deliveredWords', takes: 'beside' },
   { row: "A brief's words in the writing's language chunk (gzip, on demand)", module: 'briefWords', takes: 'briefFieldsIn', home: 'packs' },
   // Facts, their places and who owes a line (C9-6); several pages, and things to approve, on one link.
   { row: 'Facts, as a project keeps them chunk (gzip, on demand)', module: 'projectFacts', takes: 'sayFact' },

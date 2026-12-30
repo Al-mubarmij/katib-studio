@@ -31,7 +31,7 @@ const render = (props: Omit<Parameters<typeof FindingsPanel>[0], "documentWord">
 const filler: CheckFinding = {
   check: 'filler',
   label: 'Filler',
-  message: 'The filler word "just" appears in "Hook".',
+  message: 'The filler word “just” appears in “Hook”.',
   sectionId: 's1',
   sectionTitle: 'Hook',
   snippet: 'I just wrote',

@@ -73,7 +73,7 @@ describe('the sheet a designer lays the slides out from', () => {
     expect(rowsOf(page)[2]![1]).toBe('٣ أيام من المحمصة إلى بابك.')
     expect(page!.body.textContent).toContain('٣ شرائح بالعربية و٢ بالإنجليزية')
     // The number after a Latin name is not read as the name's.
-    expect(page!.body.textContent).toContain('Instagram carousel \u200F·\u200F ٣')
+    expect(page!.body.textContent).toContain('Instagram، منشور \u200F·\u200F ٣')
     expect(page!.body.textContent).toContain('الشريحة الأولى بالعربية على اليمين')
     expect(xml!.getElementsByTagName('w:bidiVisual').length).toBe(1)
   })

@@ -11,6 +11,7 @@
  * Elements and words only, as the rest of this script (ADR 0254). The styles are the page's own
  * (`.katib-answers`, `packages/core/src/pagesTogether.ts`).
  */
+import { listComma } from '@katib/core/listComma'
 import type { NewAnswerRequest, ShownAnswer } from '@katib/core/handoffPage'
 import { answersShown, buildAnswerRequest, checkAnswer, whenAnswered } from './answersLogic'
 
@@ -47,7 +48,7 @@ export function layAnswers({ token, arabic, words, name, labelled }: AnswersLaye
     for (const answer of answersShown(answers)) {
       const line = said.get(answer.on)
       if (!line) continue
-      line.textContent = `${answer.said === 'approved' ? own.approved : own.asked}${arabic ? '، ' : ', '}${whenAnswered(answer.createdAt, arabic)}`
+      line.textContent = `${answer.said === 'approved' ? own.approved : own.asked}${listComma(arabic ? 'ar' : 'en')}${whenAnswered(answer.createdAt, arabic)}`
       line.dataset.said = answer.said
       line.hidden = false
     }

@@ -75,9 +75,9 @@ test('the Arabic is written beside the English, checked against it, and handed o
   await expect(shelf).toContainText('Both languages')
   // Both directions, and across two digit families: 30% folds to ٣٠٪, so ٤٠٪ is a real
   // difference and not a script difference.
-  await expect(shelf).toContainText('The figure "30%" is in the script of "Context" but not in its Arabic.')
-  await expect(shelf).toContainText('The figure "٤٠٪" is in the Arabic of "Context" but not in the script.')
-  await expect(shelf).toContainText('The link https://katib.test/offer is in the script of "Context" but not in its Arabic.')
+  await expect(shelf).toContainText('The figure “30%” is in the script of “Context” but not in its Arabic.')
+  await expect(shelf).toContainText('The figure “\u2068٤٠٪\u2069” is in the Arabic of “Context” but not in the script.')
+  await expect(shelf).toContainText('The link https://katib.test/offer is in the script of “Context” but not in its Arabic.')
 
   // ---- both out: the file the writer actually hands over ----
   await page.getByRole('menuitem', { name: 'File' }).click()

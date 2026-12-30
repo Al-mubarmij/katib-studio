@@ -67,9 +67,7 @@ export interface PublishRecipeVocabOverlay {
    * (`shot-list`) — both are folder-like path SEGMENTS `publish.ts`'s
    * `localizedFolderSegment` decorates the same way — and `files` covers a
    * `PublishFile.artifactId`. Absent for a key means that segment stays English in an
-   * Arabic delivery too (e.g. `shorts`, a kept product name, and the writer's own
-   * `04-working-notes` internal files, which the corpus found no settled trade term
-   * for) — never a silently-invented term.
+   * Arabic delivery too (`shorts`, a kept product name).
    */
   filenameTerms: {
     folders: Readonly<Record<string, string>>
@@ -216,9 +214,8 @@ export const LONG_VIDEO_PUBLISH_RECIPE_VOCAB_AR: PublishRecipeVocabOverlay = {
   // over the more formal calque "شاشة التلقين"). ALL OWNER-VERIFY, the same flag as
   // every other Arabic string in this file — read the corpus entry's own per-term
   // confidence column before relying on any one of these for a real delivery. Not
-  // exhaustive on purpose: a key with NO entry here (the internal `04-working-notes`
-  // files — no settled trade term was found for them at all — and `shorts`, a kept
-  // product name) stays English even inside an Arabic packet, rather than guessing.
+  // exhaustive on purpose: a key with NO entry here (`shorts`, a kept product name) stays
+  // English even inside an Arabic packet.
   filenameTerms: {
     folders: {
       '01-script': 'السكريبت',
@@ -263,6 +260,13 @@ export const LONG_VIDEO_PUBLISH_RECIPE_VOCAB_AR: PublishRecipeVocabOverlay = {
       'publish.deliverables.dubbing-script': 'نص-الدبلجة',
       'publish.deliverables.pronunciation-csv': 'النطق',
       'publish.deliverables.pronunciation-html': 'النطق',
+      // The items' own names above, as names of files (ADR 0243 §2): no published term was found for them.
+      'publish.deliverables.teaser': 'منشور-تشويقي',
+      'publish.internal.brief': 'الموجز',
+      'publish.internal.prep-sheet': 'ورقة-التحضير',
+      'publish.internal.wording-rules': 'قواعد-الكلمات',
+      'publish.internal.research': 'البحث',
+      'publish.internal.comments': 'التعليقات',
       // `shorts-csv`/`shorts-html` deliberately absent — same "kept" reasoning as the
       // `shorts` subfolder above.
     },

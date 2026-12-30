@@ -52,8 +52,8 @@ export const countWords: (text: string) => number = remembered(512 * 1024, compu
  */
 export function inferBlockKind(text: string): BlockKind {
   const t = text.trim()
-  // Quotation marks anywhere (straight or curly) read as dialogue.
-  if (/["“”].*["“”]/.test(t) || /^["“”'‘]/.test(t)) return 'dialogue'
+  // Quotation marks anywhere (straight, curly or « ») read as dialogue.
+  if (/["“”].*["“”]|«.*»/.test(t) || /^["“”'‘«]/.test(t)) return 'dialogue'
   if (/\b(felt|knew|thought|remembered|wondered|realized|realised|wanted|hoped)\b/i.test(t)) {
     return 'interiority'
   }

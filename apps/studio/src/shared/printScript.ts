@@ -2,7 +2,7 @@ import {
   PRINT_SHEET_CLASS,
   blocksPrintHtml,
   manuscriptPrintHtml,
-  fileNameStem,
+  fileNamed,
   type ManuscriptBlock,
   type ManuscriptNoteOptions,
   type StudioDocument,
@@ -75,7 +75,7 @@ export function printSheet(html: string, title: string, view: Window): void {
   // print dialog's Save-as-PDF step, so the file lands named after the script rather
   // than after the app. Restored the moment printing is over.
   const previousTitle = page.title
-  page.title = fileNameStem(title)
+  page.title = fileNamed(title, '.pdf').slice(0, -4)
 
   // One record rather than two `let`s: `cleanUp` has to be able to cancel the very
   // timer that would otherwise call it, and the timer cannot exist until `cleanUp`

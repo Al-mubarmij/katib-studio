@@ -34,37 +34,29 @@
  *    A question (C9-7) comes in the mention's form, "[Name] asked you", with the day it is wanted
  *    by, and Remind sends it once more as "[Name] is waiting for your answer".
  *
- * Every name, note and project name is the writer's own text and is escaped; each keeps its
- * own direction (`dirOfText`), so an Arabic name reads right inside an English email and the
- * other way round. The link is the only address in either email.
+ * Every name, note and project name is the writer's own text and is escaped. A name inside one
+ * of our sentences is set apart (`beside`), so it cannot turn the sentence round. What a person
+ * wrote (a note, a passage, a comment) runs its own way from its own edge, in its own lines; a
+ * project's name keeps the email's edge (ADR 0243 point 6). The link is the only address in
+ * either email.
+ *
+ * An Arabic verb would have to know whether the person is a man or a woman, so the Arabic says
+ * what came and from whom: «سؤال لك من مها».
  *
  * The Arabic is a first-pass Modern Standard translation and awaits the owner's native check,
  * as the studio's other Arabic catalogues do (ADR 0101, open-questions A12).
  */
 
-import { dirOfText } from '@katib/core/passageLanguage'
+import { beside, inQuotes } from '@katib/core/deliveredWords'
+import { counted } from '@katib/core/listWords'
+import { directionOfText } from '@katib/core/passageLanguage'
 import { dayWordsIn } from '@katib/core/posts'
 import type { EmailSenderAddress, OutgoingEmail } from './email'
 import type { EmailLang } from './signInCodeEmail'
 
-const ARABIC_PLURAL = new Intl.PluralRules('ar')
-
-/** "[N] new comments" in Arabic, by the number's plural form: تعليق جديد, تعليقان جديدان, 3 to 10
- *  تعليقات جديدة, 11 to 99 تعليقًا جديدًا, and تعليق جديد again from 100. */
-function arabicNewComments(count: number): string {
-  switch (ARABIC_PLURAL.select(count)) {
-    case 'one':
-      return 'تعليق جديد'
-    case 'two':
-      return 'تعليقان جديدان'
-    case 'few':
-      return `${count} تعليقات جديدة`
-    case 'many':
-      return `${count} تعليقًا جديدًا`
-    default:
-      return `${count} تعليق جديد`
-  }
-}
+/** "[N] new comments" in Arabic, by the number's plural form. */
+const arabicNewComments = (count: number): string =>
+  counted(count, 'ar', { one: 'تعليق جديد', two: 'تعليقان جديدان', few: '{count} تعليقات جديدة', many: '{count} تعليقًا جديدًا', other: '{count} تعليق جديد' })
 
 const CATALOGUE = {
   en: {
@@ -87,11 +79,10 @@ const CATALOGUE = {
     newFrom: (count: number, name: string) => `${count} new ${count === 1 ? 'comment' : 'comments'} from ${name}`,
     newIn: (count: number, project: string) => `${count} new ${count === 1 ? 'comment' : 'comments'} in ${project}`,
     isNew: 'New',
-    quoted: (text: string) => `“${text}”`,
     suggested: (name: string, project: string) => `${name} suggested edits in ${project}`,
     // The card's own words (`reference/patterns/suggesting-edits.md` rows 20 to 22).
     suggestion: (removed: string, added: string) =>
-      removed && added ? `Replace: “${removed}” with “${added}”` : added ? `Add: “${added}”` : `Delete: “${removed}”`,
+      removed && added ? `Replace: ${removed} with ${added}` : added ? `Add: ${added}` : `Delete: ${removed}`,
     reply: 'Reply',
     notificationSettings: 'Notification settings',
     open: 'Open',
@@ -100,29 +91,27 @@ const CATALOGUE = {
   },
   ar: {
     senderName: 'استديو الكاتب',
-    shared: (name: string) => `شارك ${name} مشروعًا معك`,
-    asked: (name: string, project: string) => `طلب ${name} الوصول إلى ${project}`,
-    askedLead: (name: string, email: string) => `طلب ${name} (${email}) الوصول إلى هذا المشروع:`,
-    askedToEdit: (name: string, project: string) => `طلب ${name} تعديل ${project}`,
-    askedToEditLead: (name: string, email: string) => `طلب ${name} (${email}) تعديل هذا المشروع:`,
-    answer: 'للرد، افتح المشروع واختر «مشاركة».',
-    owner: (name: string, project: string) => `يريد ${name} أن يجعلك مالك ${project}`,
-    ownerLead: (name: string) => `يريد ${name} أن يجعلك مالك هذا المشروع:`,
-    ownerAnswer: 'للقبول أو الرفض، افتح المشروع.',
-    added: (name: string, project: string) => `أضاف ${name} تعليقًا إلى ${project}`,
-    mentioned: (name: string) => `أشار إليك ${name}`,
-    askedYou: (name: string) => `سألك ${name}`,
-    waiting: (name: string) => `ينتظر ${name} ردّك`,
+    shared: (name: string) => `مشاركة جديدة من ${name}`,
+    asked: (name: string, project: string) => `طلب من ${name} للوصول إلى ${project}`,
+    askedLead: (name: string, email: string) => `طلب من ${name} (${email}) للوصول إلى هذا المشروع:`,
+    askedToEdit: (name: string, project: string) => `طلب من ${name} لتعديل ${project}`,
+    askedToEditLead: (name: string, email: string) => `طلب من ${name} (${email}) لتعديل هذا المشروع:`,
+    answer: 'الرد من داخل المشروع، من «مشاركة».',
+    owner: (name: string, project: string) => `طلب من ${name} لنقل ملكية ${project} إليك`,
+    ownerLead: (name: string) => `طلب من ${name} لنقل ملكية هذا المشروع إليك:`,
+    ownerAnswer: 'القبول أو الرفض من داخل المشروع.',
+    added: (name: string, project: string) => `تعليق جديد من ${name} في ${project}`,
+    mentioned: (name: string) => `إشارة إليك من ${name}`,
+    askedYou: (name: string) => `سؤال لك من ${name}`,
+    waiting: (name: string) => `سؤال من ${name} بانتظار ردّك`,
     by: (day: string) => `آخر موعد: ${day}`,
     until: (day: string) => `حتى ${day}`,
     newFrom: (count: number, name: string) => `${arabicNewComments(count)} من ${name}`,
     newIn: (count: number, project: string) => `${arabicNewComments(count)} في ${project}`,
     isNew: 'جديد',
-    // Arabic quotes with «», as the studio's Arabic does.
-    quoted: (text: string) => `«${text}»`,
-    suggested: (name: string, project: string) => `اقترح ${name} تعديلات في ${project}`,
+    suggested: (name: string, project: string) => `تعديلات مقترحة من ${name} في ${project}`,
     suggestion: (removed: string, added: string) =>
-      removed && added ? `استبدال: «${removed}» بـ «${added}»` : added ? `إضافة: «${added}»` : `حذف: «${removed}»`,
+      removed && added ? `استبدال: ${removed} بـ ${added}` : added ? `إضافة: ${added}` : `حذف: ${removed}`,
     reply: 'رد',
     notificationSettings: 'إعدادات الإشعارات',
     open: 'فتح',
@@ -165,13 +154,32 @@ function page(lang: EmailLang, subject: string, paragraphs: readonly string[], l
   )
 }
 
-/** A paragraph of the writer's own text, keeping its own direction. */
-function ownText(text: string, extraStyle = ''): string {
-  return `<p dir="${dirOfText(text)}" style="margin:0 0 16px 0;unicode-bidi:isolate;${extraStyle}">${escapeHtml(text)}</p>`
+const LINE_BREAK = /\r\n|[\n\r\u2028\u2029]/g
+
+/** The way some words run, said outright: a mail program that does not know `auto` knows these. */
+const wayOf = (text: string, lang: EmailLang) => directionOfText(text) ?? CATALOGUE[lang].dir
+
+/** What a person wrote: its own way, from the edge it starts at, its lines as they were typed. `barred`
+ *  puts the line of a quotation at that edge. */
+function ownText(text: string, lang: EmailLang, barred = false, extraStyle = ''): string {
+  const way = wayOf(text, lang)
+  const side = way === 'rtl' ? 'right' : 'left'
+  // A line in the other language keeps its own order, at the same edge.
+  const lines = text.split(LINE_BREAK).map((line) => (wayOf(line, lang) === way || line.trim() === '' ? escapeHtml(line) : `<span dir="${wayOf(line, lang)}" style="unicode-bidi:isolate;">${escapeHtml(line)}</span>`))
+  const bar = barred ? `border-${side}:3px solid #d0d0d0;padding-${side}:12px;` : ''
+  return `<p dir="${way}" style="margin:0 0 16px 0;direction:${way};text-align:${side};${bar}${extraStyle}">${lines.join('<br>')}</p>`
 }
 
-function plain(text: string): string {
-  return `<p style="margin:0 0 16px 0;">${escapeHtml(text)}</p>`
+/** The project's name, over the rest: it runs its own way and keeps the email's edge. */
+const projectLine = (name: string, lang: EmailLang): string =>
+  `<p dir="${wayOf(name, lang)}" style="margin:0 0 16px 0;text-align:${CATALOGUE[lang].align};unicode-bidi:isolate;font-size:20px;font-weight:bold;">${escapeHtml(name)}</p>`
+
+/** A name in one of our sentences, set apart where it could turn it round (`plain` draws the marks as an element). */
+const said = (name: string, lang: EmailLang): string => beside(oneLine(name), CATALOGUE[lang].dir)
+
+function plain(text: string, lang: EmailLang): string {
+  const apart = escapeHtml(text).replace(/\u2068([^\u2069]*)\u2069/g, (_whole, words: string) => `<span dir="${wayOf(words, lang)}" style="unicode-bidi:isolate;">${words}</span>`)
+  return `<p style="margin:0 0 16px 0;">${apart}</p>`
 }
 
 export interface InvitationEmailInput {
@@ -191,16 +199,16 @@ export interface InvitationEmailInput {
 
 export function buildInvitationEmail(input: InvitationEmailInput): OutgoingEmail {
   const strings = CATALOGUE[input.lang]
-  const subject = strings.shared(input.sharerName)
+  const subject = strings.shared(said(input.sharerName, input.lang))
   const note = input.note.trim()
   const from: EmailSenderAddress = { name: strings.senderName, email: input.fromAddress }
   const until = input.until ? strings.until(dayWordsIn(input.lang, null).day(input.until)) : null
   const text = [subject, input.projectName, ...(until ? [until] : []), ...(note ? [note] : []), `${strings.open}: ${input.link}`].join('\n\n') + '\n'
   const html = page(input.lang, subject, [
-    plain(`${subject}.`),
-    ownText(input.projectName, 'font-size:20px;font-weight:bold;'),
-    ...(until ? [plain(until)] : []),
-    ...(note ? [ownText(note, `border-${input.lang === 'ar' ? 'right' : 'left'}:3px solid #d0d0d0;padding-${input.lang === 'ar' ? 'right' : 'left'}:12px;`)] : []),
+    plain(`${subject}.`, input.lang),
+    projectLine(input.projectName, input.lang),
+    ...(until ? [plain(until, input.lang)] : []),
+    ...(note ? [ownText(note, input.lang, true)] : []),
   ], input.link)
   return { from, to: input.to, subject, text, html }
 }
@@ -222,16 +230,16 @@ export interface AccessRequestEmailInput {
 export function buildAccessRequestEmail(input: AccessRequestEmailInput): OutgoingEmail {
   const strings = CATALOGUE[input.lang]
   const toEdit = input.asking === 'edit'
-  const subject = (toEdit ? strings.askedToEdit : strings.asked)(input.requesterName, input.projectName)
+  const subject = (toEdit ? strings.askedToEdit : strings.asked)(said(input.requesterName, input.lang), said(input.projectName, input.lang))
   const from: EmailSenderAddress = { name: strings.senderName, email: input.fromAddress }
-  const lead = (toEdit ? strings.askedToEditLead : strings.askedLead)(input.requesterName, input.requesterEmail)
+  const lead = (toEdit ? strings.askedToEditLead : strings.askedLead)(said(input.requesterName, input.lang), said(input.requesterEmail, input.lang))
   const note = (input.note ?? '').trim()
   const text = [lead, input.projectName, ...(note ? [note] : []), strings.answer, `${strings.open}: ${input.link}`].join('\n\n') + '\n'
   const html = page(input.lang, subject, [
-    plain(lead),
-    ownText(input.projectName, 'font-size:20px;font-weight:bold;'),
-    ...(note ? [ownText(note, `border-${input.lang === 'ar' ? 'right' : 'left'}:3px solid #d0d0d0;padding-${input.lang === 'ar' ? 'right' : 'left'}:12px;`)] : []),
-    plain(strings.answer),
+    plain(lead, input.lang),
+    projectLine(input.projectName, input.lang),
+    ...(note ? [ownText(note, input.lang, true)] : []),
+    plain(strings.answer, input.lang),
   ], input.link)
   return { from, to: input.to, subject, text, html }
 }
@@ -249,14 +257,14 @@ export interface OwnershipEmailInput {
 /** The request to become a project's owner (S-8), answered in the studio. */
 export function buildOwnershipEmail(input: OwnershipEmailInput): OutgoingEmail {
   const strings = CATALOGUE[input.lang]
-  const subject = strings.owner(input.ownerName, input.projectName)
+  const subject = strings.owner(said(input.ownerName, input.lang), said(input.projectName, input.lang))
   const from: EmailSenderAddress = { name: strings.senderName, email: input.fromAddress }
-  const lead = strings.ownerLead(input.ownerName)
+  const lead = strings.ownerLead(said(input.ownerName, input.lang))
   const text = [lead, input.projectName, strings.ownerAnswer, `${strings.open}: ${input.link}`].join('\n\n') + '\n'
   const html = page(input.lang, subject, [
-    plain(lead),
-    ownText(input.projectName, 'font-size:20px;font-weight:bold;'),
-    plain(strings.ownerAnswer),
+    plain(lead, input.lang),
+    projectLine(input.projectName, input.lang),
+    plain(strings.ownerAnswer, input.lang),
   ], input.link)
   return { from, to: input.to, subject, text, html }
 }
@@ -309,55 +317,57 @@ function clipped(text: string): string {
   if (line.length <= SUBJECT_PART_MAX) return line
   const cut = line.slice(0, SUBJECT_PART_MAX)
   const space = cut.lastIndexOf(' ')
-  return `${(space > SUBJECT_PART_MAX / 2 ? cut.slice(0, space) : cut).trimEnd()}...`
+  const kept = `${(space > SUBJECT_PART_MAX / 2 ? cut.slice(0, space) : cut).trimEnd()}...`
+  // Words set apart in our own sentence, a suggestion's, are closed again where it was cut.
+  return kept + '\u2069'.repeat((kept.match(/\u2068/g)?.length ?? 0) - (kept.match(/\u2069/g)?.length ?? 0))
 }
 
 /** The email about comments and replies in a shared project (S-9, S-15; see the file head). */
 export function buildCommentEmail(input: CommentEmailInput): OutgoingEmail {
   const strings = CATALOGUE[input.lang]
   // A suggestion's item holds what it takes away and what it adds, said as its card says them,
-  // without the spaces at either end (`SuggestionLine`).
-  const quoted = (words: string): string => words.trim() || words
+  // without the spaces at either end (`SuggestionLine`). That line is our sentence.
+  const quoted = (words: string): string => words && inQuotes(words.trim() || words, (own) => beside(own, strings.dir))
+  const inOwnWords = ({ reason, text }: CommentEmailItem) => (reason === 'suggestion' ? plain(text, input.lang) : ownText(text, input.lang))
   const items = input.items.map((item) => (item.reason === 'suggestion' ? { ...item, quote: '', text: strings.suggestion(quoted(item.quote), quoted(item.text)) } : item))
   const first = items[0]!
   const authors = [...new Set(items.map((item) => oneLine(item.authorName)))]
+  const author = said(authors[0]!, input.lang)
   // One new comment: Google's own email. Anything more: Figma's grouped one.
   const alone = items.length === 1 && first.thread === null
   const project = oneLine(input.projectName)
-  const subject = alone ? `${clipped(project)} - ${clipped(first.text)}` : strings.newIn(items.length, project)
+  const subject = alone ? `${said(clipped(project), input.lang)} - ${first.reason === 'suggestion' ? clipped(first.text) : said(clipped(first.text), input.lang)}` : strings.newIn(items.length, said(project, input.lang))
   const heading = alone
     ? input.reminder !== undefined
-      ? strings.waiting(oneLine(input.reminder))
+      ? strings.waiting(said(input.reminder, input.lang))
       : first.reason === 'question'
-        ? strings.askedYou(authors[0]!)
+        ? strings.askedYou(author)
         : first.reason === 'mention'
-          ? strings.mentioned(authors[0]!)
+          ? strings.mentioned(author)
           : first.reason === 'suggestion'
-            ? strings.suggested(authors[0]!, project)
-        : strings.added(authors[0]!, project)
+            ? strings.suggested(author, said(project, input.lang))
+        : strings.added(author, said(project, input.lang))
     : authors.length === 1
-      ? strings.newFrom(items.length, authors[0]!)
-      : strings.newIn(items.length, project)
+      ? strings.newFrom(items.length, author)
+      : strings.newIn(items.length, said(project, input.lang))
   const from: EmailSenderAddress = { name: alone ? `${oneLine(input.reminder ?? authors[0]!)} (${strings.senderName})` : strings.senderName, email: input.fromAddress }
-  const side = input.lang === 'ar' ? 'right' : 'left'
-  const quoteStyle = `border-${side}:3px solid #d0d0d0;padding-${side}:12px;color:#555555;`
   const linkStyle = 'color:#1a1a1a;font-family:Arial,Helvetica,sans-serif;font-size:16px;'
   const nameLine = (name: string, isNew: boolean) =>
-    `<p style="margin:0 0 4px 0;"><span dir="auto" style="unicode-bidi:isolate;font-weight:bold;">${escapeHtml(name)}</span>` +
+    `<p style="margin:0 0 4px 0;"><span dir="${wayOf(name, input.lang)}" style="unicode-bidi:isolate;font-weight:bold;">${escapeHtml(name)}</span>` +
     (isNew ? `&nbsp;&nbsp;<span style="font-size:13px;color:#555555;">${escapeHtml(strings.isNew)}</span>` : '') +
     `</p>`
-  const chip = `<p style="margin:0 0 16px 0;"><a href="${escapeHtml(input.projectLink)}" dir="${dirOfText(project)}" style="unicode-bidi:isolate;color:#1a1a1a;font-size:20px;font-weight:bold;">${escapeHtml(project)}</a></p>`
+  const chip = `<p style="margin:0 0 16px 0;"><a href="${escapeHtml(input.projectLink)}" dir="${wayOf(project, input.lang)}" style="unicode-bidi:isolate;color:#1a1a1a;font-size:20px;font-weight:bold;">${escapeHtml(project)}</a></p>`
   // The day as the calendar writes it in the reader's language (`posts.ts`).
   const dayLine = (item: CommentEmailItem) => (item.by ? strings.by(dayWordsIn(input.lang, null).day(item.by)) : null)
   // Microsoft's mention email opens with the file's name, then "[Name] mentioned you".
-  const top = alone && (first.reason === 'mention' || first.reason === 'question') ? [chip, plain(heading)] : [plain(heading), chip]
+  const top = alone && (first.reason === 'mention' || first.reason === 'question') ? [chip, plain(heading, input.lang)] : [plain(heading, input.lang), chip]
   const blocks = items.map(
     (item) =>
-      (item.quote ? ownText(strings.quoted(item.quote), quoteStyle) : '') +
-      (item.thread ? nameLine(item.thread.authorName, false) + ownText(item.thread.text) : '') +
+      (item.quote ? ownText(inQuotes(item.quote, (own) => own), input.lang, true, 'color:#555555;') : '') +
+      (item.thread ? nameLine(item.thread.authorName, false) + ownText(item.thread.text, input.lang) : '') +
       nameLine(item.authorName, input.reminder === undefined) +
-      ownText(item.text) +
-      (dayLine(item) === null ? '' : plain(dayLine(item)!)) +
+      inOwnWords(item) +
+      (dayLine(item) === null ? '' : plain(dayLine(item)!, input.lang)) +
       `<p style="margin:0 0 24px 0;"><a href="${escapeHtml(item.replyLink)}" style="${BUTTON_STYLE}">${escapeHtml(strings.reply)}</a>` +
       `&nbsp;&nbsp;<a href="${escapeHtml(item.openLink)}" style="${linkStyle}">${escapeHtml(strings.open)}</a></p>`,
   )
@@ -368,12 +378,12 @@ export function buildCommentEmail(input: CommentEmailInput): OutgoingEmail {
   const text =
     [
       heading,
-      `${project}: ${input.projectLink}`,
+      `${said(project, input.lang)}: ${input.projectLink}`,
       ...items.map((item) =>
         [
-          ...(item.quote ? [strings.quoted(item.quote)] : []),
+          ...(item.quote ? [inQuotes(item.quote, (own) => own)] : []),
           ...(item.thread ? [item.thread.authorName, item.thread.text] : []),
-          input.reminder === undefined ? `${item.authorName} · ${strings.isNew}` : item.authorName,
+          input.reminder === undefined ? `${said(item.authorName, input.lang)} · ${strings.isNew}` : item.authorName,
           item.text,
           ...(dayLine(item) === null ? [] : [dayLine(item)!]),
           `${strings.reply}: ${item.replyLink}`,

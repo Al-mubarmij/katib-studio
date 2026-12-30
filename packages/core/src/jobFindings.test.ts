@@ -114,7 +114,7 @@ describe('M1 — a lane the source declares and an asset does not carry', () => 
       activeDocumentId: 'a',
     }).filter((f) => f.check === 'pillar')
     expect(messages(found)).toEqual([
-      'No section in "Launch email" names any of the Message\'s 2 pillars as a keyword.',
+      'No section in “Launch email” names any of the Message\'s 2 pillars as a keyword.',
     ])
     expect(found[0]!.label).toBe('Pillar')
     expect(found[0]!.sectionId).toBe('a1')
@@ -132,7 +132,7 @@ describe('M1 — a lane the source declares and an asset does not carry', () => 
       activeDocumentId: 'a',
     }).filter((f) => f.check === 'pillar')
     expect(messages(found)).toEqual([
-      'No section in "Launch email" names the Message\u2019s pillar as a keyword.'.replace('\u2019', "'"),
+      'No section in “Launch email” names the Message\u2019s pillar as a keyword.'.replace('\u2019', "'"),
     ])
   })
 
@@ -156,7 +156,7 @@ describe('M1 — a lane the source declares and an asset does not carry', () => 
       activeDocumentId: 'msg',
     }).filter((f) => f.check === 'pillar')
     expect(messages(found)).toEqual([
-      'No section in another document names the pillar "Price" as a keyword.',
+      'No section in another document names the pillar “Price” as a keyword.',
     ])
     expect(found[0]!.sectionId).toBe('m-p2')
   })
@@ -180,7 +180,7 @@ describe('M2 — a promise made in one document that no other keeps', () => {
       (f) => f.check === 'payoff',
     )
     expect(messages(found)).toEqual([
-      '"Headline" is set up in "Search ad" and no document in this project is marked as its payoff.',
+      '“Headline” is set up in “Search ad” and no document in this project is marked as its payoff.',
     ])
   })
 
@@ -245,7 +245,7 @@ describe('M3 — claims carried by their proof', () => {
       activeDocumentId: 'msg',
     }).filter((f) => f.check === 'proof')
     expect(messages(found)).toEqual([
-      'No other document in this project was cut from the proof "The trial".',
+      'No other document in this project was cut from the proof “The trial”.',
     ])
     expect(found[0]!.sectionId).toBe('m-proof')
     expect(found[0]!.label).toBe('Proof')
@@ -261,7 +261,7 @@ describe('M3 — claims carried by their proof', () => {
       activeDocumentId: 'a',
     }).filter((f) => f.check === 'proof')
     expect(messages(found)).toEqual([
-      '"Launch email" names a pillar and was cut from none of the Message\'s proof.',
+      '“Launch email” names a pillar and was cut from none of the Message\'s proof.',
     ])
   })
 
@@ -445,7 +445,7 @@ describe('the carriers of one lane, read the other way', () => {
     ]
     expect(carriers('Speed', { documents: alone })).toEqual([])
     expect(messages(run({ documents: alone, activeDocumentId: 'msg' }))).toContain(
-      'No section in another document names the pillar "Speed" as a keyword.',
+      'No section in another document names the pillar “Speed” as a keyword.',
     )
   })
 

@@ -1,4 +1,5 @@
 /** What the answers on a sent page work out without a page to draw on (`answers.ts`). */
+import { listComma } from '@katib/core/listComma'
 import type { NewAnswerRequest, ShownAnswer } from '@katib/core/handoffPage'
 import { checkComposeLimits } from './commentsLogic'
 
@@ -26,5 +27,5 @@ export function whenAnswered(iso: string, arabic: boolean): string {
   const language = arabic ? 'ar-u-nu-latn' : 'en-GB'
   const day = at.toLocaleDateString(language, { day: 'numeric', month: 'long' })
   const hour = at.toLocaleTimeString(language, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
-  return `${day}${arabic ? '، ' : ', '}${hour}`
+  return `${day}${listComma(arabic ? 'ar' : 'en')}${hour}`
 }

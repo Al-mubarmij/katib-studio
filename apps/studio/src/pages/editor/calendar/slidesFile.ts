@@ -5,6 +5,7 @@
  *
  * Drawn from `reference/social-media-in-the-campaign-2026-12-26/10-what-the-designer-gets.png`.
  */
+import { listComma } from '@katib/core/listComma'
 import { documentIsPredominantlyArabic, rowSlotOf, toNumerals, type ManuscriptBlock, type Project, type PublishLanguage, type PublishMade, type StudioDocument } from '@katib/core'
 import { dayOf, dayWordsIn, hourOf } from '@katib/core/posts'
 import { aboutLine } from '@katib/core/sheetPage'
@@ -13,10 +14,13 @@ import { formatFor } from '@katib/packs'
 import { LAID_OUT_ROLES, placeOf } from '@katib/packs/posts'
 import type { WordTable } from '@/shared/exportDocx'
 import { asItGoesOut } from './asPasted'
+import { placeSaid } from './filmsFile'
 import { countedInArabic, sheetNumerals } from './sheetWords'
 
 const SHEET = ['publish.campaign.slides-html', 'publish.campaign.slides-docx'] as const
 
+/** An ad has no platform's word for its kind. */
+const ADS_AR: Readonly<Record<string, string>> = { 'format.meta-ad': 'إعلان Meta' }
 const SLIDES_AR = ['شريحة واحدة', 'شريحتان', 'شرائح', 'شريحة'] as const
 
 /** "In English": the name joins the preposition where it has the article, as a language's own does. */
@@ -39,7 +43,7 @@ const WORDS = {
     counts: ([first, ...others]: Count[]) => [`${countedInArabic(first!.count, first!.shown, SLIDES_AR)} ${inArabic(first!.language)}`, ...others.map(({ shown, language }) => `و${shown} ${inArabic(language)}`)].join(' '),
     fromTheRight: 'الشريحة الأولى بالعربية على اليمين',
     goesOut: 'تُنشر',
-    comma: '، ',
+    comma: /* @__PURE__ */ listComma('ar'),
   },
 }
 interface Count {
@@ -74,7 +78,7 @@ function sheetOf(post: StudioDocument, project: Pick<Project, 'title' | 'metadat
     project: project?.title.trim() ?? '',
     title: post.title.trim(),
     about: [
-      place ? `${place.platform.label} ${place.kind.toLowerCase()}` : (formatFor(post.formatId)?.label ?? ''),
+      place ? placeSaid(place, post.formatId, arabic) : ((arabic && ADS_AR[post.formatId]) || formatFor(post.formatId)?.label) ?? '',
       ...(counted ? [words.counts([{ count: slides.length, shown: shown(slides.length), language: names.of(own)! }, ...into.map(({ name, count }) => ({ count, shown: shown(count), language: name }))])] : []),
       ...(day ? [`${words.goesOut} ${[days.day(day), ...(hour ? [days.hour(hour)] : [])].join(words.comma)}`] : []),
       ...(counted && slides.length > 1 && (own === 'ar' || into.some(({ dir }) => dir === 'rtl')) ? [words.fromTheRight] : []),

@@ -15,6 +15,7 @@
  */
 import { capCount } from './caps'
 import { toCsv } from './csv'
+import { beside } from './deliveredWords'
 import type { Section, StudioDocument } from './document'
 import { AD_NAMES, FIGURES, holdersOf, namesOut, REFUSED, type OutPart } from './handOver'
 import { codesOf, type OutGroup } from './outPages'
@@ -155,8 +156,8 @@ export const adNamesOf = (ads: readonly Ad[]): Record<string, string> => Object.
 /* ---- the sheet that goes out ---------------------------------------------------------------- */
 
 const HEADS = {
-  en: { name: 'Name', idea: 'Idea', version: 'Version', language: 'Language', platform: 'Platform', leadsTo: 'Leads to', status: 'Status', reason: 'Reason', length: (label: string, max: number | null) => `${label} length${max === null ? '' : ` (${max} at most)`}` },
-  ar: { name: 'الاسم', idea: 'الفكرة', version: 'النسخة', language: 'اللغة', platform: 'المنصة', leadsTo: 'الرابط', status: 'الحالة', reason: 'السبب', length: (label: string, max: number | null) => `طول ${label}${max === null ? '' : ` (${max} على الأكثر)`}` },
+  en: { name: 'Name', idea: 'Idea', version: 'Version', language: 'Language', platform: 'Platform', leadsTo: 'Leads to', status: 'Status', reason: 'Reason', length: (label: string, max: number | null) => `${beside(label, 'ltr')} length${max === null ? '' : ` (${max} at most)`}` },
+  ar: { name: 'الاسم', idea: 'الفكرة', version: 'النسخة', language: 'اللغة', platform: 'المنصة', leadsTo: 'الرابط', status: 'الحالة', reason: 'السبب', length: (label: string, max: number | null) => `طول ${beside(label, 'rtl')}${max === null ? '' : ` (${max} على الأكثر)`}` },
 }
 const REFUSED_WORD = { en: 'Refused', ar: 'مرفوض' }
 const RUNS_WORD = { en: OUT_WORDS.en.out.published.word, ar: OUT_WORDS.ar.out.published.word }
@@ -189,7 +190,7 @@ export function adsCsv(project: Holder | null, ads: readonly Ad[], arabic: boole
       ad.idea,
       ad.version,
       languageIn(ad.language),
-      ad.platform,
+      arabic ? ad.platform.replace(/^(Google|Microsoft) search$/, 'بحث $1') : ad.platform,
       ...columns.flatMap(({ label }) => {
         const text = ad.texts.find((one) => one.label === label)
         return text ? [text.words, String(capCount(text.words, text.cap ?? { max: 0, limitSource: '' }).used)] : ['', '']

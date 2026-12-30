@@ -86,8 +86,8 @@ for (const language of LANGUAGES) {
     expect(script).toContain(`## ${pause}\n\n[${r.cues[1]}]`)
     for (const title of r.parts.filter((_, at) => at !== 3)) for (const file of [prompter, script, table, page2]) expect(file).toContain(title)
     // The table is the screen's.
-    expect(table.split(/\r?\n/)[0]).toBe('\uFEFF"Starts","Part","Sound cue","Said","Length","Must start by","Promises","Cut first"')
-    expect(page2).toMatch(/Planned end \d+:\d\d · Target 45:00 · Over by \d+:\d\d/)
+    expect(table.split(/\r?\n/)[0]).toBe(rtl ? '\uFEFF"البداية","الفقرة","الصوت","كيف تقال","المدة","تبدأ قبل","الوعود","تُحذف أولًا"' : '\uFEFF"Starts","Part","Sound cue","Said","Length","Must start by","Promises","Cut first"')
+    expect(page2).toMatch(rtl ? /النهاية المتوقعة .+ · .*المدة المطلوبة .+ · .*تزيد عليها / : /Planned end \d+:\d\d · Target 45:00 · Over by \d+:\d\d/)
     expect(page2).toContain(`<html lang="${language}"${rtl ? ' dir="rtl"' : ''}>`)
     for (const [path, content] of folder.files) expect(content, path).not.toContain('NEVER PRINTED')
 

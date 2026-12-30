@@ -35,12 +35,12 @@ describe('the invitation email', () => {
       link: LINK,
       fromAddress: 'no-reply@katibstudio.com',
     })
-    expect(email.subject).toBe('شارك منى مشروعًا معك')
+    expect(email.subject).toBe('مشاركة جديدة من منى')
     expect(email.from.name).toBe('استديو الكاتب')
     expect(email.html).toContain('<html lang="ar" dir="rtl">')
-    expect(email.html).toContain('dir="auto"')
+    expect(email.html).toContain('<p dir="ltr" style="margin:0 0 16px 0;text-align:right;')
     expect(email.html).toContain('>فتح</a>')
-    expect(email.text).toBe(`شارك منى مشروعًا معك\n\nEpisode 12\n\nفتح: ${LINK}\n`)
+    expect(email.text).toBe(`مشاركة جديدة من منى\n\nEpisode 12\n\nفتح: ${LINK}\n`)
   })
 
   it('leaves the note out when there is none, and escapes what the writer typed', () => {
@@ -69,9 +69,9 @@ describe('the request-for-access email', () => {
     expect(en.text).toContain('To answer, open the project and choose Share.')
     expect(en.html).toContain(`href="${LINK}"`)
     const ar = buildAccessRequestEmail({ ...input, lang: 'ar' })
-    expect(ar.subject).toBe('طلب Sam الوصول إلى Episode 12')
+    expect(ar.subject).toBe('طلب من \u2068Sam\u2069 للوصول إلى \u2068Episode 12\u2069')
     expect(ar.html).toContain('<html lang="ar" dir="rtl">')
-    expect(ar.text).toContain('للرد، افتح المشروع واختر «مشاركة».')
+    expect(ar.text).toContain('الرد من داخل المشروع، من «مشاركة».')
   })
 })
 
@@ -82,8 +82,8 @@ describe('asking to edit (S-8)', () => {
     expect(en.subject).toBe('Sam asked to edit Episode 12')
     expect(en.text).toContain('Sam (sam@example.com) asked to edit this project:')
     const ar = buildAccessRequestEmail({ ...input, lang: 'ar' })
-    expect(ar.subject).toBe('طلب Sam تعديل Episode 12')
-    expect(ar.text).toContain('طلب Sam (sam@example.com) تعديل هذا المشروع:')
+    expect(ar.subject).toBe('طلب من \u2068Sam\u2069 لتعديل \u2068Episode 12\u2069')
+    expect(ar.text).toContain('طلب من \u2068Sam\u2069 (\u2068sam@example.com\u2069) لتعديل هذا المشروع:')
   })
 })
 
@@ -95,8 +95,27 @@ describe('the ownership email (S-8)', () => {
     expect(en.text).toBe(`Mona wants to make you the owner of this project:\n\nEpisode 12\n\nTo accept or decline, open the project.\n\nOpen: ${LINK}\n`)
     expect(en.html).toContain(`href="${LINK}"`)
     const ar = buildOwnershipEmail({ ...input, lang: 'ar' })
-    expect(ar.subject).toBe('يريد Mona أن يجعلك مالك Episode 12')
+    expect(ar.subject).toBe('طلب من \u2068Mona\u2069 لنقل ملكية \u2068Episode 12\u2069 إليك')
     expect(ar.html).toContain('<html lang="ar" dir="rtl">')
-    expect(ar.text).toContain('للقبول أو الرفض، افتح المشروع.')
+    expect(ar.text).toContain('القبول أو الرفض من داخل المشروع.')
+  })
+})
+
+describe('Arabic work in an English email (ADR 0243 point 6)', () => {
+  const invited = (lang: 'ar' | 'en', note: string) =>
+    buildInvitationEmail({ to: 'sam@example.com', lang, sharerName: 'مها الأمين', projectName: 'النيل', note, link: LINK, fromAddress: 'no-reply@katibstudio.com' })
+
+  it('runs what was written its own way from its own edge, its lines as they were typed', () => {
+    const { html } = invited('en', 'السطر الأول\nالسطر الثاني')
+    expect(html).toContain('<p dir="rtl" style="margin:0 0 16px 0;direction:rtl;text-align:right;border-right:3px solid #d0d0d0;padding-right:12px;">السطر الأول<br>السطر الثاني</p>')
+    expect(invited('ar', 'First line').html).toContain('<p dir="ltr" style="margin:0 0 16px 0;direction:ltr;text-align:left;border-left:3px solid #d0d0d0;padding-left:12px;">First line</p>')
+  })
+
+  it('sets a name apart in our sentence, and leaves no mark in the page', () => {
+    const { html, subject } = invited('en', '')
+    expect(subject).toBe('\u2068مها الأمين\u2069 shared a project with you')
+    expect(html).toContain('<p style="margin:0 0 16px 0;"><span dir="rtl" style="unicode-bidi:isolate;">مها الأمين</span> shared a project with you.</p>')
+    expect(html.slice(html.indexOf('<body'))).not.toMatch(/[\u2066-\u2069]/)
+    expect(invited('ar', '').subject).toBe('مشاركة جديدة من مها الأمين')
   })
 })

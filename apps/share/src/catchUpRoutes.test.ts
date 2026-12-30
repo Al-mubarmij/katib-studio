@@ -211,7 +211,7 @@ describe.skipIf(!DatabaseSync)('Remind', () => {
     expect(await call('reem', 'POST', 'p1/remind', { commentId: 'c1' })).toMatchObject({ status: 409, json: { error: 'no-emails' } })
     await chose('yusuf', 'replies', 'ar')
     expect(await call('reem', 'POST', 'p1/remind', { commentId: 'c1' })).toMatchObject({ status: 200 })
-    expect(emails.sent[0]!.text).toMatch(/^ينتظر reem ردّك\n/)
+    expect(emails.sent[0]!.text).toMatch(/^سؤال من \u2068reem\u2069 بانتظار ردّك\n/)
   })
 
   it('counts as one of the invitations its sender may send in a day', async () => {

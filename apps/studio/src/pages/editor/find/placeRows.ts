@@ -11,6 +11,7 @@
  * each time, and is not there where nothing is passed over. Rename in every document and a fact's Replace all
  * have the same rows (`passedRows`).
  */
+import { listComma } from '@katib/core/listComma'
 import { isOnlyItsKind, isolateAuto, partTitle, type Section, type StudioDocument } from '@katib/core'
 import { dayOf, hourOf, inOrder, makesOf, type DayWords } from '@katib/core/posts'
 import { BRIEF, canTick, rowOfPlace, type Place, type TextKind } from '@katib/core/projectPlaces'
@@ -194,7 +195,7 @@ const PLAIN = { facts: [], where: '', made: false, row: null, by: null, can: fal
 function ofPage(place: Place, page: StudioDocument, known: Known): PlaceRow {
   const [day, hour, stage] = [dayOf(page), hourOf(page), stageIn(page)!]
   const { days } = known
-  const when = day && [`${days.weekday(day)} ${days.short(day)}`, ...(stage.out && hour ? [days.hour(hour)] : [])].join(days.rtl ? '، ' : ', ')
+  const when = day && [`${days.weekday(day)} ${days.short(day)}`, ...(stage.out && hour ? [days.hour(hour)] : [])].join(listComma(days.rtl ? 'ar' : 'en'))
   return { place, name: titleOf(page), facts: [formatFor(page.formatId).label, ...(when ? [when] : []), ...(stage.out ? [] : [stage.label])], ...whereIn(place, page, known), can: !stage.out && canTick(place) }
 }
 

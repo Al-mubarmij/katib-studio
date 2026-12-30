@@ -15,6 +15,7 @@
  *
  * Pure. Fetched with the folder, never at the start (ADR 0129).
  */
+import { listComma } from './listWords'
 import { escapeHtml } from './export'
 import { toNumerals, type NumeralSystem } from './numerals'
 import type { Day, DayWords } from './posts'
@@ -104,7 +105,7 @@ export interface SheetNews {
 
 const WORDS = {
   en: { pinned: 'pinned', of: (at: string, all: string) => `${at} of ${all}`, changed: 'Changed', added: 'Added', late: 'Changed since it was published', published: 'Published', lateDone: 'Changed since it was done', done: 'Done', picture: 'Picture', comma: ', ' },
-  ar: { pinned: 'يُثبَّت', of: (at: string, all: string) => `${at} من ${all}`, changed: 'تغيّر', added: 'أُضيف', late: 'تغيّر بعد نشره', published: 'نُشر', lateDone: 'تغيّر بعد إنجازه', done: 'تم', picture: 'الصورة', comma: '، ' },
+  ar: { pinned: 'يُثبَّت', of: (at: string, all: string) => `${at} من ${all}`, changed: 'تغيّر', added: 'أُضيف', late: 'تغيّر بعد نشره', published: 'نُشر', lateDone: 'تغيّر بعد إنجازه', done: 'تم', picture: 'الصورة', comma: /* @__PURE__ */ listComma('ar') },
 }
 const wordsIn = ({ dir }: SheetLanguage) => (dir === 'rtl' ? WORDS.ar : WORDS.en)
 

@@ -11,7 +11,7 @@ import {
   ARABIC_SCRIPT,
   documentIsPredominantlyArabic,
   exportPresetFacts,
-  fileNameStem,
+  fileNamed,
   isPrepSheetEmpty,
   prepBlocks,
   projectIdOf,
@@ -231,7 +231,7 @@ export function usePrepSheet({ profile, brief, seam }: PrepSheetProps) {
       try {
         const { blocksDocxBytes } = await import('@/shared/exportDocx')
         const { blocks, title } = file()
-        downloadBytes({ filename: `${fileNameStem(title)}.docx`, mime: exportPresetFacts('export.docx').mime, bytes: await blocksDocxBytes(title, blocks) })
+        downloadBytes({ filename: fileNamed(title, '.docx'), mime: exportPresetFacts('export.docx').mime, bytes: await blocksDocxBytes(title, blocks) })
       } catch {
         showNotice(errorNotice('Sorry, the Word file could not be made.'))
       }

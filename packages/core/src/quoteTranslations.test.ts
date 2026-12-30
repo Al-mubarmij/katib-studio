@@ -239,14 +239,14 @@ describe('the hand-off', () => {
   })
   it('the text list has them under the quote', () => {
     const list = quoteCardsText(carded(both), LABELS).content.replace(/[\u2066-\u2069]/g, '')
-    expect(list).toContain(`1. “${ARABIC}”\n   “${ENGLISH}”\n   Translation: سارة Adel, 17 October 2026\n   “Le <fleuve>”\n   Translation: Draft`)
+    expect(list).toContain(`1. «${ARABIC}»\n   “${ENGLISH}”\n   Translation: سارة Adel, 17 October 2026\n   “Le <fleuve>”\n   Translation: Draft`)
   })
   it('the hand-off page has them on the card, and in the section where the quote is on none', () => {
     const card = editorHandoffHtml(carded(both), LABELS).content
     expect(card).toContain(`${ARABIC}<div dir="ltr" lang="en">${ENGLISH}</div>`)
     expect(card.split(ENGLISH)).toHaveLength(2)
     const none = editorHandoffHtml(both, LABELS).content
-    expect(none).toContain(`“${ARABIC}”</bdi> <bdi dir="ltr" lang="en">“${ENGLISH}”</bdi> Translation: <bdi`)
+    expect(none).toContain(`«${ARABIC}»</bdi> <bdi dir="ltr" lang="en">“${ENGLISH}”</bdi> Translation: <bdi`)
     expect(editorHandoffHtml(setExactQuote(both, 'link', false), LABELS).content).not.toContain(ENGLISH)
   })
   it('a language’s caption file has the attested words, and not a draft’s', () => {

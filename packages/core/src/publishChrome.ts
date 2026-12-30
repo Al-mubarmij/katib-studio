@@ -40,8 +40,9 @@
  * needing owner verification before relying on it for real delivery.
  */
 import { englishLocale } from './englishLocale'
+import { counted, listComma, type CountedForms } from './listWords'
 import { toNumerals } from './numerals'
-import type { Section } from './document'
+import { documentIsPredominantlyArabic, type PaceBasis, type PaceRung, type Section, type StudioDocument } from './document'
 import type { Format } from './types'
 
 /** The packet's own chrome language — separate from any writer content's direction. */
@@ -123,7 +124,7 @@ export interface PublishChrome {
   }
   shorts: {
     pageTitle: string
-    /** `{basis}` is the shared, still-English `paceBasis` sentence (assessment §1d). */
+    /** `{basis}` is `paceIn`'s sentence. */
     noteTemplate: string
   }
   captionDraft: {
@@ -158,6 +159,13 @@ export interface PublishChrome {
     caption: string
     premiere: string
   }
+  /** From when to when, on the running clock: `{start}`, `{end}`. */
+  span: string
+  /**
+   * What the times were counted at, by who set the pace; `{rate}` is `rate` with its number. English has
+   * none: it says the sentence the studio's own screens say (`paceBasis`, ADR 0042 §1).
+   */
+  pace?: { rate: CountedForms; english: string } & Readonly<Record<PaceRung, string>>
   /** The column that names a part of the page, in a sheet of its lines. */
   sectionHeader: string
   /** Words that have a last day, and what comes after them (ADR 0259 point 8). `{day}`, `{now}`, `{words}`. */
@@ -173,29 +181,25 @@ export interface PublishChrome {
     alsoConsideredPrefix: string
     /** Over the candidates marked for the destination's test, in its own words (ADR 0257 VD-12). */
     testHeading: string
-    /** `{basis}` is the shared, still-English `paceBasis` sentence (assessment §1d). */
+    /** `{basis}` is `paceIn`'s sentence. */
     chaptersTrailerTemplate: string
   }
   index: {
     titleSuffix: string
-    /** `{names}`, `{date}`. */
-    madeFromOneTemplate: string
-    /** `{count}`, `{names}`, `{date}`. */
-    madeFromManyTemplate: string
-    /** The same for eleven documents and more, where the language counts them with another word. */
-    madeFromElevenTemplate?: string
+    /** By how many documents there are: `{count}`, `{names}`, `{date}`. */
+    madeFrom: CountedForms
     namingRule: string
     /**
      * The published cap on the field a packaging file holds, stated beside that file
-     * in the listing (ADR 0208). `{max}` is the number; `{unit}` is the word for what
-     * was counted, from `capUnitWords` below. The SOURCE sentence is deliberately not
+     * in the listing (ADR 0208). `{counted}` is the number and what was counted, from
+     * `capUnitWords` below. The SOURCE sentence is deliberately not
      * printed here: it is English prose owned by the destination profile, and an
      * Arabic packet must not carry an English paragraph. The writer meets the source
      * at the field itself, in the studio.
      */
     capTemplate: string
-    /** The word for what a cap counted, by `CountedIn`. Plural; a cap is never 1. */
-    capUnitWords: { graphemes: string; utf16: string; bytes: string }
+    /** A number of what a cap counted, by `CountedIn`; a cap is never 1. */
+    capUnitWords: { graphemes: CountedForms; utf16: CountedForms; bytes: CountedForms }
     notInFolderHeading: string
     fileHeader: string
     whatItIsHeader: string
@@ -322,6 +326,7 @@ export const DEFAULT_PUBLISH_CHROME: PublishChrome = {
     caption: 'Caption',
     premiere: 'Premiere time',
   },
+  span: '{start} → {end}',
   sectionHeader: 'Section',
   until: { template: 'Until {day}: “{now}”. After: “{words}”.', afterTemplate: 'After {day}: “{words}”.', noteHeader: 'Note' },
   packaging: {
@@ -340,8 +345,7 @@ export const DEFAULT_PUBLISH_CHROME: PublishChrome = {
   },
   index: {
     titleSuffix: ' — start here',
-    madeFromOneTemplate: 'Made from the document {names} on {date}.',
-    madeFromManyTemplate: 'Made from {count} documents: {names} on {date}.',
+    madeFrom: { one: 'Made from the document {names} on {date}.', other: 'Made from {count} documents: {names} on {date}.' },
     // The naming rationale that used to open this paragraph was cut on the owner's
     // second read (ADR 0027 addendum, round two): the packet explaining its own naming
     // scheme is an explanation nobody asked for — the listing shows the names. Only
@@ -350,8 +354,8 @@ export const DEFAULT_PUBLISH_CHROME: PublishChrome = {
       'The numbered folders are ordered the way you would use them: the script first, ' +
       'then the packaging, then what the edit needs, then your own working notes, if ' +
       'you chose to send them.',
-    capTemplate: 'Up to {max} {unit}.',
-    capUnitWords: { graphemes: 'characters', utf16: 'UTF-16 units', bytes: 'UTF-8 bytes' },
+    capTemplate: 'Up to {counted}.',
+    capUnitWords: { graphemes: { other: '{count} characters' }, utf16: { other: '{count} UTF-16 units' }, bytes: { other: '{count} UTF-8 bytes' } },
     notInFolderHeading: 'Not in this folder',
     fileHeader: 'File',
     whatItIsHeader: 'What it is',
@@ -373,6 +377,11 @@ export const DEFAULT_PUBLISH_CHROME: PublishChrome = {
  */
 export function formatChromeTemplate(template: string, vars: Readonly<Record<string, string>>): string {
   return template.replace(/\{(\w+)\}/g, (whole, key: string) => (key in vars ? (vars[key] as string) : whole))
+}
+
+/** What the times of a file were counted at, as one sentence in its language. */
+export function paceIn({ wpm, rung, caution, sentence }: PaceBasis, { pace, code }: PublishChrome): string {
+  return pace ? formatChromeTemplate(caution ? pace.english : pace[rung], { rate: counted(wpm, code, pace.rate) }) : sentence
 }
 
 /**
@@ -420,6 +429,21 @@ export function deliverySectionTitle(
   return slot.labels?.[language.code] ?? title
 }
 
+/** The page with its parts named as the packet names them, for a file that takes a title off the page
+ *  itself (its chapters, its cues, its shorts). The same page where no title changes. */
+export function withDeliveryTitles(doc: StudioDocument, format: Format | null | undefined, language: PublishLanguage | undefined): StudioDocument {
+  const sections = doc.sections.map((section) => {
+    const title = deliverySectionTitle(section, format, language)
+    return title === section.title ? section : { ...section, title }
+  })
+  return sections.every((section, at) => section === doc.sections[at]) ? doc : { ...doc, sections }
+}
+
+/** The same for words that are put out with the work, its chapters in a description or a player: a part is
+ *  named in Arabic only where the work is in Arabic too. */
+export const withPublishedTitles = (doc: StudioDocument, format: Format | null | undefined, language: PublishLanguage | undefined): StudioDocument =>
+  documentIsPredominantlyArabic(doc) ? withDeliveryTitles(doc, format, language) : doc
+
 /** A day as the packet's language writes it: "17 October 2026". The calendar is named because an
  *  Arabic locale can be the Hijri one (ADR 0104). */
 export const deliveryDate = (iso: string, language: PublishLanguage): string =>
@@ -458,5 +482,5 @@ export function inCalendar(written: string, date: Date, language: PublishLanguag
   if (language.calendar === 'both') return arabic ? `${hijri} الموافق ${gregorian}` : `${gregorian} (${hijri})`
   if (!timed) return hijri
   const time = date.toLocaleTimeString(arabic ? 'ar' : englishLocale(), { hour: 'numeric', minute: '2-digit' })
-  return `${hijri}${arabic ? '،' : ','} ${localizeDigits(time, language)}`
+  return `${hijri}${listComma(language.code)}${localizeDigits(time, language)}`
 }

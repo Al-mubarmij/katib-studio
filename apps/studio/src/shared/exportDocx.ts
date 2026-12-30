@@ -1,5 +1,4 @@
 import {
-  AlignmentType,
   Document,
   ExternalHyperlink,
   HeadingLevel,
@@ -48,17 +47,13 @@ import { regionalArabic } from '@katib/packs'
  * audio/narration, one row per synchronized moment), is a deliberate later variant and
  * not a thing this file half-does (ADR 0143, `research/shot-lists-av-scripts-and-paper-edits.md`).
  *
- * ARABIC — the part that needed checking rather than assuming. `docx`'s own documented
- * mechanism for a right-to-left paragraph is `bidirectional: true`, which writes the
- * same `w:bidi` property Word itself writes. On its own it is NOT enough: a live,
- * dated bug on the package (`dolanmiu/docx#3419`, "RTL text alignment not applied
- * correctly in generated documents") reports that `bidirectional` switches direction
- * but leaves the text LEFT-aligned. So every RTL paragraph here also carries an
- * explicit `alignment: RIGHT`, and every run inside it carries `rightToLeft` — the
- * run-level `w:rtl` Word writes for right-to-left words. `exportDocx.test.ts` unzips a
- * real export and asserts `w:bidi` and `w:jc w:val="right"` are both present, so if
- * upstream fixes #3419 and the pairing stops being needed, that is a decision to make
- * on purpose rather than something that quietly rots.
+ * ARABIC: a right-to-left paragraph carries `bidirectional` (`w:bidi`), its runs carry
+ * `rightToLeft` (`w:rtl`), and it says NOTHING of its alignment. Word reads `w:jc` from the
+ * paragraph's own start: "Left is the right side of a right-to-left paragraph, and right is the
+ * left side" ([MS-OE376] 2.3.1.13), and one that says nothing starts at its start, the right. An
+ * `alignment: RIGHT` here put every Arabic line on the left of the page in Word and LibreOffice
+ * (ADR 0143, 2026-12-30). The Mac's Quick Look alone reads the side as the page's own, and
+ * shows a paragraph that says nothing on the left.
  */
 
 /** The heading each block kind takes. `undefined` is a normal body paragraph. */
@@ -201,11 +196,7 @@ export function blockParagraph(block: ManuscriptBlock): Paragraph {
   const heading = BLOCK_HEADING[block.kind]
   if (heading) options.heading = heading
   else options.style = 'Normal'
-  if (block.rtl) {
-    options.bidirectional = true
-    // Paired with `bidirectional` on purpose — see the header note on `docx#3419`.
-    options.alignment = AlignmentType.RIGHT
-  }
+  if (block.rtl) options.bidirectional = true
   return new Paragraph(options)
 }
 

@@ -6,6 +6,7 @@
  */
 import { isolateAuto } from './bidiIsolate'
 import { materialCredit, type MaterialItem, type MaterialPassageLink, type StudioDocument } from './document'
+import { listSemicolon } from './listComma'
 import { deliveryDate, deliverySectionTitle, type PublishChrome, type PublishLanguage } from './publishChrome'
 import { sourceNeedsOf } from './sourceNeeds'
 import { linkedLines } from './sourcesOfLines'
@@ -19,7 +20,7 @@ export function sourcesTable(
   /** A source by its title, or by where it came from or the words taken from it where it has none. */
   const source = ({ link, material }: { link: MaterialPassageLink; material: MaterialItem }) => {
     const title = material.title.trim()
-    const where = materialCredit({ ...material, title: '' })
+    const where = materialCredit({ ...material, title: '' }, language.code)
     const kind = says.kinds[material.kind ?? '']
     const named = isolateAuto(`${title || where || link.material.quote}${kind ? ` (${kind})` : ''}`)
     return title && where ? `${named} — ${isolateAuto(where)}` : named
@@ -35,7 +36,7 @@ export function sourcesTable(
     const title = deliverySectionTitle(section, format, language)
     return [...byWords.values()]
       .sort((a, b) => a.at.start - b.at.start || a.at.end - b.at.end)
-      .map(({ quote, sources }) => [title, quote, [...sources].join('; '), '', ''])
+      .map(({ quote, sources }) => [title, quote, [...sources].join(listSemicolon(language.code)), '', ''])
   })
   const open = doc.sections.flatMap((section) =>
     sourceNeedsOf(section).map((need) => [deliverySectionTitle(section, format, language), need.quote, '', deliveryDate(`${need.on}T12:00`, language), need.reason ?? '']),

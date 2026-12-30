@@ -1,18 +1,19 @@
 /**
- * Katib core: the writer's words on a page or in a file that is handed off, in quotation marks and
- * with their own direction and language. Taken by the exporters (`deliverableExports.ts`) and by the
- * lines a quote's translations have there (`quoteTranslations.ts`).
+ * Katib core: the writer's words in a sentence of the studio's, on a page or in a file that is handed
+ * off: in quotation marks, and with their own direction and language. Taken by the findings
+ * (`checks.ts`, `jobFindings.ts`), by the exporters (`deliverableExports.ts`) and by the lines a quote's
+ * translations have there (`quoteTranslations.ts`).
  */
 import { isolateAuto } from './bidiIsolate'
-import { dirOfText, languageOfText } from './passageLanguage'
+import { dirOfText, directionOfText, languageOfText } from './passageLanguage'
 import type { PublishLanguage } from './publishChrome'
 
 /**
  * The quote characters a writer might already have typed around their own words —
- * straight and curly, both directions. Used only to decide whether a quote card needs
+ * straight, curly and « ». Used only to decide whether a quote card needs
  * to ADD marks, never to alter what the writer wrote.
  */
-const QUOTE_MARK_CHARS = new Set(['"', "'", '“', '”', '‘', '’'])
+const QUOTE_MARK_CHARS = new Set(['"', "'", '“', '”', '‘', '’', '«', '»'])
 
 /**
  * True when the trimmed text already starts AND ends with a quotation mark the writer
@@ -39,8 +40,22 @@ export function isolateIfPresent(text: string): string {
   return text ? isolateAuto(text) : text
 }
 
-/** Words in quotation marks, unless the writer has typed their own around them. */
-export const inQuotes = (text: string, isolate = isolateIfPresent): string => (isAlreadyQuoted(text) ? isolate(text.trim()) : `“${isolate(text)}”`)
+/** Words in quotation marks, unless the writer has typed their own around them: « » round Arabic ones
+ *  (`research/arabic-script-standards-and-typography.md`), “ ” round the rest. */
+export function inQuotes(text: string, isolate = isolateIfPresent): string {
+  if (isAlreadyQuoted(text)) return isolate(text.trim())
+  return directionOfText(text) === 'rtl' ? `«${isolate(text)}»` : `“${isolate(text)}”`
+}
+
+const RUNS_AGAINST = { ltr: /\p{Script=Arabic}/u, rtl: /(?!\p{Script=Arabic})\p{L}/u }
+/**
+ * Words of the writer's in a line of the studio's that runs one way: isolated where a letter in them runs
+ * the other, or they take what stands beside them along; untouched where nothing in them can.
+ */
+export const beside = (words: string, way: 'ltr' | 'rtl'): string => (RUNS_AGAINST[way].test(words) ? isolateAuto(words) : words)
+
+/** A name or some words of the writer's inside an English sentence of the studio's. */
+export const nameInQuotes = (words: string): string => inQuotes(words, (text) => beside(text, 'ltr'))
 
 
 /* ---- the language of a run, not only its direction (WCAG 2.2 SC 3.1.2) -------- */

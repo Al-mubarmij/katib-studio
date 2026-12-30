@@ -200,9 +200,9 @@ describe('the report before hand off says what the deck is missing', () => {
     const message = aMessage()
     message.sections[1]!.body = 'The box is [price]. In Arabic: «[السعر]». Again [price].'
     const said = report(message).findings.map((finding) => finding.message).filter((each) => each.includes('['))
-    expect(said).toEqual(['“Baked the same morning” still has “[price]” in it.', '“Baked the same morning” still has “[السعر]” in it.'])
+    expect(said).toEqual(['“Baked the same morning” still has “[price]” in it.', '“Baked the same morning” still has «\u2068[السعر]\u2069» in it.'])
     message.translations = [{ id: 'ar', language: 'Arabic', code: 'ar', sections: { [message.sections[1]!.id]: 'العلبة بـ[كم؟]' } }]
-    expect(report(message).findings.map((finding) => finding.message)).toContain('“Baked the same morning” still has “[كم؟]” in it.')
+    expect(report(message).findings.map((finding) => finding.message)).toContain('“Baked the same morning” still has «\u2068[كم؟]\u2069» in it.')
   })
 
   it('names a string longer than its room in any of its languages, once, and one only where a Format gives room (ADR 0259)', () => {

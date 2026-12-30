@@ -59,10 +59,12 @@ describe('the run of show’s files (ADR 0238 P-3c)', () => {
     expect(page).toContain('<title>The bakery that never closed — Run of show</title>')
   })
 
-  it('read from the right in Arabic, with a part’s job in Arabic and the columns said to be English', () => {
+  it('read from the right in Arabic, its columns, its digits and a part’s job in Arabic', () => {
     const page = runOfShowHtml({ ...from(), language: { code: 'ar', dir: 'rtl' } })
     expect(page).toMatch(/<html lang="ar" dir="rtl">/)
-    expect(page).toContain('<th scope="col" lang="en">Must start by</th>')
+    expect(page).toContain('<th scope="col">تبدأ قبل</th>')
+    expect(page).toMatch(/النهاية المتوقعة [٠-٩:]+/)
+    expect(page).not.toMatch(/Must start by|Planned end/)
     expect(page).toContain('فاصل')
   })
 

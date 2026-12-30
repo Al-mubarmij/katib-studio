@@ -21,8 +21,8 @@
  * Pure. Fetched with the checks and with the Brief (ADR 0129).
  */
 import { arabicTokenKey } from './arabicText'
-import { isolateAuto } from './bidiIsolate'
 import { briefTerms, saysTerm, type CheckFinding } from './checks'
+import { nameInQuotes } from './deliveredWords'
 import type { StudioDocument } from './document'
 import type { FactPlace } from './factPlaces'
 import { languageOfWords } from './passageLanguage'
@@ -110,7 +110,7 @@ export function conditionsMissing(doc: StudioDocument, places: readonly FactPlac
         {
           check: 'must-say',
           label: 'Must say',
-          message: `The condition of “${isolateAuto(nameOfFact(fact))}” does not appear in this document.`,
+          message: `The condition of ${nameInQuotes(nameOfFact(fact))} does not appear in this document.`,
           sectionId: section.id,
           sectionTitle: section.title,
           snippet: line,

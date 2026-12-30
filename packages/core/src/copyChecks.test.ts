@@ -107,7 +107,7 @@ describe('findMustSay — the line the brief asks for, and this document does no
     expect(found[0]?.check).toBe('must-say')
     expect(found[0]?.sectionId).toBe('brief:must-say')
     expect(found[0]?.sectionTitle).toBe('Brief')
-    expect(found[0]?.message).toBe('The must-say line "Over 18s only" does not appear in this document.')
+    expect(found[0]?.message).toBe('The must-say line “Over 18s only” does not appear in this document.')
     expect(found[0]?.snippet).toBe('Over 18s only')
   })
 
@@ -125,9 +125,9 @@ describe('findMustNotSay — the term the brief rules out, standing in the copy'
     const text = 'A cure for winter. Nothing is guaranteed. A cure again.'
     const findings = findMustNotSay(SID, TITLE, text, ['guaranteed', 'cure'])
     expect(findings.map((f) => f.check)).toEqual(['must-not-say', 'must-not-say', 'must-not-say'])
-    expect(findings[0]?.message).toContain('"cure"')
-    expect(findings[1]?.message).toContain('"guaranteed"')
-    expect(findings[2]?.message).toContain('"cure"')
+    expect(findings[0]?.message).toContain('“cure”')
+    expect(findings[1]?.message).toContain('“guaranteed”')
+    expect(findings[2]?.message).toContain('“cure”')
   })
 
   it('says nothing when the brief rules nothing out', () => {
@@ -147,7 +147,7 @@ describe('findSuperlatives — the five terms one regulator publishes guidance f
 
   it('states what it saw and nothing about what it means (ADR 0004)', () => {
     const found = findSuperlatives(SID, TITLE, 'The best coffee in town.')
-    expect(found[0]?.message).toBe('The superlative "best" appears in "Opening".')
+    expect(found[0]?.message).toBe('The superlative “best” appears in “Opening”.')
   })
 
   it('is silent in Arabic, because no authority publishes the list', () => {

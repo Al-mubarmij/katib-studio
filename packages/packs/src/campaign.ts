@@ -686,6 +686,7 @@ export const CAMPAIGN_PUBLISH_RECIPE: PublishRecipe = {
    */
   sectionNote: {
     label: 'Notes',
+    labels: { ar: 'ملاحظات' },
     blurb: 'What the next person needs to build this. It goes out with the deck.',
     hint: 'Where this sits, what the link points at, what the picture shows',
   },

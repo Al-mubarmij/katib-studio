@@ -9,6 +9,7 @@
 import { materialName } from './materialName'
 import { isolateAuto } from './bidiIsolate'
 import type { CheckFinding } from './checks'
+import { nameInQuotes } from './deliveredWords'
 import type { MaterialItem, MaterialPassageLink, Section, StudioDocument } from './document'
 import { placeSourceNeeds, sourceNeedsOf, type SourceNeed } from './sourceNeeds'
 import { captureDurableTextRange } from './textRange'
@@ -85,7 +86,7 @@ export function restsOn(doc: StudioDocument, sectionId: string, start: number, e
   const materials = new Set(linkedLines(doc, sectionId).flatMap(({ link: { manuscript }, material }) => (manuscript.start < end && manuscript.end > start ? material : [])))
   const said = new Map<string, number>()
   for (const material of materials) {
-    const key = kinds.some(({ id }) => id === material.kind) ? material.kind! : `“${isolateAuto(materialName(material))}”`
+    const key = kinds.some(({ id }) => id === material.kind) ? material.kind! : nameInQuotes(materialName(material))
     said.set(key, (said.get(key) ?? 0) + 1)
   }
   if (said.size === 0) return null

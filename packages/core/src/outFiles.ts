@@ -10,19 +10,20 @@
 import { answerers, writtenUnits } from './answers'
 import { toCsv } from './csv'
 import type { StudioDocument } from './document'
-import { autoDirAttrs } from './deliveredWords'
+import { autoDirAttrs, beside } from './deliveredWords'
 import { escapeHtml } from './export'
 import { handoffNoteOf } from './handoffNotes'
 import { goneOut } from './goneOut'
 import { fieldsIn, fieldWordsOf, senderOf, type SentAs } from './mergeFields'
 import { inLanguageOrder, roomIn, type OutGroup, type OutRow, type OutSource } from './outPages'
-import { dayIn, goneOutWords, languageNameIn, momentIn, outWordsFor, type OutWords } from './folderWords'
+import { dayIn, goneOutWords, momentIn, outWordsFor, type OutWords } from './folderWords'
+import { languageNameIn, listComma } from './listWords'
 import { dayOf, goesToOf, hourOf, leadsToOf } from './posts'
 import type { Project } from './project'
 import type { PublishRecipe } from './publish'
 import type { PublishVersionPanel } from './publishArchive'
 import { deliverySectionTitle, formatChromeTemplate, localizeDigits, type PublishChrome, type PublishLanguage } from './publishChrome'
-import { aboutLine, plainBlocks, sheetPage, sheetTable, sheetWords, wordsOf, type SheetColumn, type Way } from './sheetPage'
+import { aboutLine, MONO, plainBlocks, sheetPage, sheetTable, sheetWords, wordsOf, type SheetColumn, type Way } from './sheetPage'
 import { hasKeyedStrings, type Format } from './types'
 
 export const wayOf = (code: string): Way => (/^(arabic|ar|arz|ary|apc|afb|ajp|acm|acw|aeb|ayl|apd|fa|he|ur|hebrew|persian|urdu)\b/.test(code) ? 'rtl' : 'ltr')
@@ -51,7 +52,7 @@ export function saidOf({ shown: doc, format, changedSince }: OutSource, language
   const out = goneOut(doc, format)
   const gone = out && goneOutWords(out.id, words)
   const [day, hour, to, leads] = [dayOf(doc), hourOf(doc), goesToOf(doc).trim(), leadsToOf(doc).trim()]
-  return [[gone?.word, day ? dayIn(day, language) : '', hour ? localizeDigits(hour, language) : ''].filter(Boolean).join(language.code === 'ar' ? '، ' : ', '), to && `${words.facts['@goesTo']}: ${to}`, leads && `${words.facts['@leadsTo']}: ${leads}`, changedSince && gone?.since].flatMap((one) => (one ? [one] : []))
+  return [[gone?.word, day ? dayIn(day, language) : '', hour ? localizeDigits(hour, language) : ''].filter(Boolean).join(listComma(language.code)), to && `${words.facts['@goesTo']}: ${beside(to, language.dir)}`, leads && `${words.facts['@leadsTo']}: ${beside(leads, language.dir)}`, changedSince && gone?.since].flatMap((one) => (one ? [one] : []))
 }
 
 /** Which of its saved versions a page is, for a reader who is sent one of several rounds (ADR 0198), and the
@@ -138,7 +139,7 @@ export function pagesHtml(groups: readonly OutGroup[], options: OutPagesOptions)
       'a{color:#9a3a22}',
       'thead th:first-child{padding-inline-start:0}',
       'tbody th{font-weight:400;color:#1a1a1a;min-width:8rem;max-width:14rem}',
-      'code{font:.8125rem/1.5 ui-monospace,monospace;color:#555;overflow-wrap:anywhere;unicode-bidi:isolate}',
+      `code{font:.8125rem/1.5 ${MONO};color:#555;overflow-wrap:anywhere;unicode-bidi:isolate}`,
       'td img{display:block;max-width:12rem;max-height:12rem;margin-block-end:.5rem}',
       '.words{font-size:1.125rem}',
     ],

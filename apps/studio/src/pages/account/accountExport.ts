@@ -15,7 +15,7 @@
  * Entry names are ASCII, as `zip.ts` in core asks. A project's own name is in its file and in
  * `account.json`.
  */
-import { serializeKtb, slugify, zipArchive, type DocumentVersion } from '@katib/core'
+import { cutName, fileNameStem, NAME_BYTES, serializeKtb, zipArchive, type DocumentVersion } from '@katib/core'
 import { canvasSchema } from '@katib/core/canvasSchema'
 import { collectionsView, readProjectContent, readVersions, type RecordProperties } from '@katib/core/sharedProject'
 import { manuscriptCodec } from '@/pages/share/sharedManuscript'
@@ -80,7 +80,7 @@ export async function buildAccountExport(data: unknown, materialFiles: MaterialF
   const named: { id: string; name: string; file: string }[] = []
   for (const [index, exported] of projects.entries()) {
     const { id, name, text } = await ktbOfExportedProject(exported, materialFiles)
-    const file = `projects/${String(index + 1).padStart(width, '0')}-${slugify(name)}.ktb`
+    const file = `projects/${cutName(`${String(index + 1).padStart(width, '0')}-${fileNameStem(name)}`, NAME_BYTES - 4)}.ktb`
     files.push({ path: file, content: text })
     named.push({ id, name, file })
   }

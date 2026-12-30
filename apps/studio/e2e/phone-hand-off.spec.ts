@@ -139,7 +139,7 @@ test('words left in square brackets are named before the folder is made, in the 
   await openProjectByTouch(page, project)
   await runPaletteCommand(page, 'Hand off')
   const report = group(page, 'Before you hand off')
-  await expect(report).toContainText(`${message} — “عرض البيع” still has “[السعر]” in it.`)
+  await expect(report).toContainText(`${message} — «\u2068عرض البيع\u2069» still has «\u2068[السعر]\u2069» in it.`)
   // It is named, not refused: the pages of this campaign with nothing written are what stops it.
   await expectNoSidewaysScroll(page, 'the report')
 })

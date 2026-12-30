@@ -75,7 +75,7 @@ describe('a count written out (ADR 0261)', () => {
     const page = proofPage([{ id: 'm', sources: [], ...held }], 'Prices', { code: 'en', dir: 'ltr' })
     expect(page).not.toContain('<script>')
     expect(page).not.toContain('<b>')
-    expect(page).toContain('<a href="https://a.example/?a=1&amp;b=2">')
+    expect(page).toContain('<a dir="ltr" href="https://a.example/?a=1&amp;b=2">')
     expect(page).toMatch(/<p class="number" dir="ltr">1 of 2<\/p>/)
     expect(page).toMatch(/<p class="example" dir="rtl"[^>]*>شقة بالسعر<\/p>/)
     expect(page.match(/<ul>/g)).toHaveLength(2)

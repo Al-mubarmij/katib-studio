@@ -32,7 +32,7 @@ const INTRO: SectionSlot = { role: 'intro', label: 'Intro', labels: { ar: 'ال�
 const TOPIC: SectionSlot = { role: 'topic', label: 'Topic', labels: { ar: 'محور' }, said: 'notes', asks: true, toGuest: true }
 const SECTION: SectionSlot = { role: 'section', label: 'Section', labels: { ar: 'القسم' }, seed: false, said: 'notes' }
 const BREAK: SectionSlot = { role: 'break', label: 'Break', labels: { ar: 'فاصل' }, seed: false, said: 'read', lengthApart: true }
-const SPONSOR: SectionSlot = { role: 'sponsor', label: 'Sponsor read', seed: false, said: 'read', mustSay: true }
+const SPONSOR: SectionSlot = { role: 'sponsor', label: 'Sponsor read', labels: { ar: 'فقرة الرعاية' }, seed: false, said: 'read', mustSay: true }
 const OUTRO: SectionSlot = { role: 'outro', label: 'Outro', labels: { ar: 'الخاتمة' }, max: 1, said: 'read' }
 
 /** One of a Format's own parts, as a new document starts with it. */
@@ -437,16 +437,16 @@ export const PODCAST_PUBLISH_RECIPE: PublishRecipe = {
 
 /**
  * The folder's words in an Arabic delivery, a first pass (A12). «السكريبت», «البرومبتر», the
- * working notes and what is never in the folder are the video's own. A run of show has no
- * attested Arabic name, so its name and its columns stay in English (ADR 0219).
+ * working notes and what is never in the folder are the video's own. A run of show has no Arabic name
+ * of its own; «ترتيب الفقرات» is what Arabic television writes for what is on it (`runOfShowFile.ts`).
  */
 export const PODCAST_PUBLISH_RECIPE_VOCAB_AR: PublishRecipeVocabOverlay = {
   blurb: 'كل ما يلزم لتسجيل هذه الحلقة، وفصولها.',
-  folderOrder: 'السكريبت أولًا، ثم Run of show، ثم ما يُرسل إلى الضيف، ثم فصول الحلقة، ثم مواد الكاتب.',
-  folders: { '01-script': 'السكريبت', '03-for-the-guest': 'للضيف', '04-chapters': 'فصول الحلقة', '05-working-notes': 'مواد الكاتب الخاصة' },
+  folderOrder: 'السكريبت أولًا، ثم ترتيب الفقرات، ثم ما يُرسل إلى الضيف، ثم فصول الحلقة، ثم مواد الكاتب.',
+  folders: { '01-script': 'السكريبت', '02-run-of-show': 'ترتيب الفقرات', '03-for-the-guest': 'للضيف', '04-chapters': 'فصول الحلقة', '05-working-notes': 'مواد الكاتب الخاصة' },
   items: {
     script: { label: 'السكريبت', note: 'سكريبت المقدّم، بفواصله وإشاراته الصوتية في مواضعها.' },
-    'run-of-show': { label: 'Run of show', note: 'كل جزء بترتيبه: متى يبدأ، وكيف يقال، وكم مدته.' },
+    'run-of-show': { label: 'ترتيب الفقرات', note: 'كل فقرة بترتيبها: متى تبدأ، وكيف تقال، وكم مدتها.' },
     'guests-sheet': { label: 'ورقة الضيف', note: 'محاور الحلقة، وما يُقال لكل ضيف.' },
     chapters: { label: 'فصول الحلقة', note: 'وقت كل فصل في الحلقة بعد المونتاج، للصق أو للرفع.' },
     brief: { label: 'الموجز', note: 'ما يعد به البودكاست، ولمن هو، وما لا يدخل فيه.' },
@@ -467,8 +467,8 @@ export const PODCAST_PUBLISH_RECIPE_VOCAB_AR: PublishRecipeVocabOverlay = {
     'publish.chapters-podlove': 'لإضافة Podlove Publisher.',
   },
   filenameTerms: {
-    folders: { '01-script': 'السكريبت', '03-for-the-guest': 'للضيف', '04-chapters': 'فصول-الحلقة', '05-working-notes': 'مواد-الكاتب' },
-    files: { 'publish.script.teleprompter': 'برومبتر', 'publish.script.master': 'السكريبت', 'publish.guests-sheet-html': 'ورقة-الضيف', 'publish.guests-sheet-docx': 'ورقة-الضيف' },
+    folders: { '01-script': 'السكريبت', '02-run-of-show': 'ترتيب-الفقرات', '03-for-the-guest': 'للضيف', '04-chapters': 'فصول-الحلقة', '05-working-notes': 'مواد-الكاتب' },
+    files: { 'publish.script.teleprompter': 'برومبتر', 'publish.script.master': 'السكريبت', 'publish.run-of-show-html': 'ترتيب-الفقرات', 'publish.run-of-show-csv': 'ترتيب-الفقرات', 'publish.guests-sheet-html': 'ورقة-الضيف', 'publish.guests-sheet-docx': 'ورقة-الضيف', 'publish.internal.brief': 'الموجز', 'publish.internal.template': 'قالب-الحلقة', 'publish.internal.guest': 'الضيف', 'publish.internal.research': 'البحث', 'publish.internal.comments': 'التعليقات' },
   },
 }
 

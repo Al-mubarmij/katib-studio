@@ -1,7 +1,8 @@
 # ADR 0209 — The note goes out in the Word file and the PDF too
 
 - **Status:** Accepted. Built, gated, and exported from a real Campaign in Chromium, with
-  the `.docx` and the PDF read back out of their own bytes.
+  the `.docx` and the PDF read back out of their own bytes. Amended by ADR 0243 §7 (2026-12-30):
+  the label is in the language of the writing, «ملاحظات» on an Arabic page.
 - **Date:** 2026-09-05
 - **Numbering:** 0209, claimed on the `adr-numbers` ledger before this ADR was written
   (ADR 0185), so no other branch can hold it. It is the highest plus one at the moment of
@@ -89,8 +90,7 @@ No second idea of which kinds carry a note was created.
 The direction of the note block is read off **the writer's own words**, not off the English
 label in front of them: an Arabic note prints right-to-left in both files even inside an
 otherwise English document, and the label lands where a right-to-left paragraph starts. In
-the `.docx` that is `w:bidi` + an explicit right alignment + `w:rtl` on the runs — the
-pairing ADR 0143 already ships for `dolanmiu/docx#3419` — and on paper it is `dir="rtl"` on
+the `.docx` that is `w:bidi` on the paragraph and `w:rtl` on the runs (ADR 0143 §4), and on paper it is `dir="rtl"` on
 the block, which is the whole RTL story for the print route.
 
 The label itself is the recipe's OWN word, not its Arabic overlay, and that is a decision

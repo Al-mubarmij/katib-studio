@@ -13,8 +13,8 @@ import { CHANGES_STYLE, changesHtml } from './changesPage'
 import type { OutUntil } from './handOver'
 import type { PageChange } from './outChanges'
 import { momentIn, outWordsFor } from './folderWords'
-import { autoDirAttrs } from './deliveredWords'
-import { aboutLine, sheetWords } from './sheetPage'
+import { autoDirAttrs, beside } from './deliveredWords'
+import { aboutLine, MONO, sheetWords } from './sheetPage'
 import { ZIP_MIME, type ZipEntry, zipArchive } from './zip'
 // The studio's own already-shipped Arabic-script detector (COMIC-010's own reasoning
 // in `research/rtl-and-localization.md`: one detector, not two) — reused here to check
@@ -22,7 +22,9 @@ import { ZIP_MIME, type ZipEntry, zipArchive } from './zip'
 // trusting a new regex (ADR 0104).
 import { arabicScriptShare } from './searchNormalization'
 import { englishLocale } from './englishLocale'
-import { type PublishFile, type PublishScope, type PublishItem, type PublishRecipe, localizedFolderSegment, localizedLeaf, publishEntryFilename, publishDocumentFolderNames, publishArchiveFilename, handedNames } from './publish'
+import { cutName, NAME_BYTES, nameFits } from './fileNames'
+import { counted, listComma } from './listWords'
+import { type PublishFile, type PublishItem, type PublishRecipe, localizedFolderSegment, localizedLeaf, publishEntryFilename, publishDocumentFolderNames, publishArchiveFilename, handedNames } from './publish'
 
 /* ---- the index page -------------------------------------------------------------- */
 
@@ -289,8 +291,12 @@ export function publishIndexHtml(options: PublishIndexOptions): string {
                     ? [fileCap, ...(fileCap.alsoCapped ?? [])]
                         .map((cap) =>
                           formatChromeTemplate(chrome.index.capTemplate, {
-                            max: localizeDigits(cap.max.toLocaleString('en-US'), language),
-                            unit: chrome.index.capUnitWords[!cap.countedIn || cap.countedIn === 'x' ? 'graphemes' : cap.countedIn],
+                            counted: counted(
+                              cap.max,
+                              language.code,
+                              chrome.index.capUnitWords[!cap.countedIn || cap.countedIn === 'x' ? 'graphemes' : cap.countedIn],
+                              cap.max.toLocaleString('en-US'),
+                            ),
                           }),
                         )
                         .join(' ')
@@ -366,7 +372,7 @@ export function publishIndexHtml(options: PublishIndexOptions): string {
     '<head>',
     '<meta charset="utf-8">',
     '<meta name="viewport" content="width=device-width,initial-scale=1">',
-    `<title>${escapeHtml(options.projectTitle)}${chrome.index.titleSuffix}</title>`,
+    `<title>${escapeHtml(beside(options.projectTitle, language.dir))}${chrome.index.titleSuffix}</title>`,
     '<style>',
     'body{font:16px/1.6 system-ui,sans-serif;margin:2rem auto;max-width:60rem;padding:0 1rem;color:#1a1a1a;background:#fff}',
     'h1{font-size:1.6rem;margin:0 0 .25rem}',
@@ -375,13 +381,13 @@ export function publishIndexHtml(options: PublishIndexOptions): string {
     'table{border-collapse:collapse;width:100%;margin-bottom:.5rem}',
     'th,td{border:1px solid #d0d0d0;padding:.45rem .6rem;text-align:start;vertical-align:top}',
     'th{background:#f4f4f4;font-size:.85rem}',
-    'td.file{white-space:nowrap}',
-    'code{unicode-bidi:isolate}',
+    'td.file{overflow-wrap:anywhere;min-width:8.5rem}',
+    `code{font-family:${MONO};unicode-bidi:isolate}`,
     'a{color:#9a3a22}',
     'details code{font-size:.75rem;word-break:break-all}',
     'tbody th{background:none;font-weight:400;font-size:1rem}',
     ...CHANGES_STYLE,
-    '@media(max-width:40rem){td.file{white-space:normal;overflow-wrap:anywhere;min-width:8.5rem}.changes table,.changes tbody,.changes tr,.changes th,.changes td{display:block;border:0;padding:.2rem 0}.changes thead{position:absolute;clip-path:inset(50%)}.changes tr{border-top:1px solid #d0d0d0;padding-block:.5rem}.changes td:empty{display:none}.changes td::before{content:attr(data-head);display:block;color:#555;font-size:.8rem}}',
+    '@media(max-width:40rem){.changes table,.changes tbody,.changes tr,.changes th,.changes td{display:block;border:0;padding:.2rem 0}.changes thead{position:absolute;clip-path:inset(50%)}.changes tr{border-top:1px solid #d0d0d0;padding-block:.5rem}.changes td:empty{display:none}.changes td::before{content:attr(data-head);display:block;color:#555;font-size:.8rem}}',
     'ul{margin:0 0 1rem;padding-inline-start:1.2rem}',
     'footer{margin-top:2.5rem;color:#666;font-size:.85rem;border-top:1px solid #e2e2e2;padding-top:1rem}',
     '</style>',
@@ -400,17 +406,12 @@ export function publishIndexHtml(options: PublishIndexOptions): string {
     // every `<bdi>` into visible text).
     options.recipe.oneFolder ? '' : `<p class="note">${escapeHtml(
       formatChromeTemplate(
-        documentParts.length === 1
-          ? chrome.index.madeFromOneTemplate
-          : (documentParts.length > 10 && chrome.index.madeFromElevenTemplate) || chrome.index.madeFromManyTemplate,
-        {
-          count: localizeDigits(String(documentParts.length), language),
-          date: publishGeneratedAtDisplay(options.generatedAt, language),
-        },
+        counted(documentParts.length, language.code, chrome.index.madeFrom),
+        { date: publishGeneratedAtDisplay(options.generatedAt, language) },
       ),
     ).replace(
       '{names}',
-      documentParts.map((part) => sheetWords(part.documentTitle, language)).join(', '),
+      documentParts.map((part) => sheetWords(part.documentTitle, language)).join(listComma(language.code)),
     )}</p>`,
     // The folder-order line. Until the owner's second read (ADR 0027 addendum, round
     // two) this paragraph also explained the file- and folder-naming scheme, on Harvard
@@ -420,7 +421,7 @@ export function publishIndexHtml(options: PublishIndexOptions): string {
     sections,
     held.length > 0 ? `<h2>${escapeHtml(chrome.index.notInFolderHeading)}</h2>` : '',
     held.length > 0
-      ? `<p>${held.join(language.dir === 'rtl' ? '، ' : ', ')}</p>`
+      ? `<p>${held.join(listComma(language.code))}</p>`
       : '',
     // `chrome.index.footer` is trusted markup, exactly like the naming-rule paragraph
     // above was before ADR 0101 — it carries its own `<code>` tags for the shasum/
@@ -507,6 +508,65 @@ export interface PublishedArchive {
   paths: readonly string[]
 }
 
+/** How long the names in a folder may be, tried in this order until every path in it fits: how much of a
+ *  document's name its folder has, whether its files lead with the project's too, and the outer folder's own. */
+const ROOMS = [
+  { page: 60, project: true, root: 60 },
+  { page: 60, project: false, root: 60 },
+  { page: 44, project: false, root: 60 },
+  { page: 28, project: false, root: 60 },
+  { page: 14, project: false, root: 60 },
+  { page: 14, project: false, root: 40 },
+]
+
+/**
+ * Where each file goes, and what it is called there.
+ *
+ * TWO NAMES (ADR 0086). `slug` is the project's own words alone: it leads every leaf name, so a file
+ * forwarded on its own still says which project it came from (ADR 0030). `root` is the outer folder, and it
+ * alone carries the day, so two hand-offs of one project are told apart by name. Both keep an Arabic title
+ * in an Arabic delivery (ADR 0107). A long name is whole on the outer folder only (ADR 0243 §5): the files
+ * lead with its first words, and where several documents have names too long to stand beside it, with the
+ * document's alone.
+ *
+ * WITH SEVERAL DOCUMENTS each takes a folder of its own and its own slug joins the leaf name after the
+ * project's, because a file that gets forwarded has to say which of them it is (ADR 0037).
+ *
+ * The leaf is decorated BEFORE a slug is joined on (ADR 0107), and a subfolder is DATA the recipe declared
+ * for the file, one level inside its item's own folder (ADR 0086). In one folder a file has a plain name:
+ * what stands at its root is read by name, by a person or a program, and a page's own file is called what
+ * the page is.
+ */
+function placesOf({ recipe, parts, projectTitle, generatedAt, again }: PublishArchiveOptions, rtl: boolean) {
+  const arabicNameOf = new Map(recipe.folders.map((folder) => [folder.name, folder.arabicName]))
+  const inRoom = (room: (typeof ROOMS)[number]) => {
+    const { slug, root } = handedNames(recipe, projectTitle, generatedAt, rtl, again, room.root)
+    const names = publishDocumentFolderNames(parts.map(({ documentTitle }) => documentTitle), room.page)
+    const alone = cutName(slug, NAME_BYTES, room.page)
+    const folderOf = (index: number) => (parts.length > 1 ? names[index]! : '')
+    const at = (index: number, artifact: { id: string; filename: string }) => {
+      const item = parts[index]!.items.find(({ files }) => files.some((file) => file.artifactId === artifact.id))
+      if (!item) throw new Error(`Artifact “${artifact.id}” is in the packet but no recipe item claims it.`)
+      const file = item.files.find(({ artifactId }) => artifactId === artifact.id)!
+      const job = item.scope === 'job'
+      const flat = recipe.oneFolder === true || item.folder === ''
+      const lead = job || !folderOf(index) ? alone : room.project ? `${alone}-${names[index]}` : names[index]!
+      const entryName = !flat ? publishEntryFilename(lead, localizedLeaf(artifact.filename, file.arabicName, rtl)) : job || item.folder === '' ? artifact.filename : `${names[index]}${/\.[^.]+$/.exec(artifact.filename)?.[0] ?? ''}`
+      const path = [
+        root,
+        !job && !flat && folderOf(index),
+        item.folder && localizedFolderSegment(item.folder, arabicNameOf.get(item.folder), rtl),
+        file.subfolder && localizedFolderSegment(file.subfolder, file.subfolderArabicName, rtl),
+        entryName,
+      ].filter(Boolean).join('/')
+      return { item, path, entryName }
+    }
+    return { root, folderOf, at }
+  }
+  const all = ROOMS.map(inRoom)
+  return all.find(({ at }) => parts.every((part, index) => part.packet.artifacts.every((artifact) => nameFits(at(index, artifact).path, at(index, artifact).entryName)))) ?? all.at(-1)!
+}
+
 /**
  * Fold the assembled packets into the archive the writer downloads.
  *
@@ -515,12 +575,7 @@ export interface PublishedArchive {
  * is what built the registry, and is refused rather than dropped at the root if it
  * ever does.
  *
- * WITH ONE PART this is `{project}-{date}/01-script/…` with the project's slug leading
- * every leaf name — ADR 0027's shape, dated at the root since ADR 0086. WITH SEVERAL,
- * each document takes a folder of its own and its own slug joins the leaf name after
- * the project's — because two documents in one job produce two files called
- * `{project}-shot-list.csv`, and a file that gets forwarded on its own has to say
- * which of them it is (R8's reason, applied one level down).
+ * Where each stands and what it is called is `placesOf`.
  */
 export async function publishArchive(options: PublishArchiveOptions): Promise<PublishedArchive> {
   // The packet's own delivery language (ADR 0101) decides whether entry names are
@@ -528,29 +583,9 @@ export async function publishArchive(options: PublishArchiveOptions): Promise<Pu
   // before either ADR existed.
   const language = options.language ?? DEFAULT_PUBLISH_LANGUAGE
   const rtl = language.dir === 'rtl'
-  // TWO names, on purpose (ADR 0086). `slug` is the project's own words alone — it
-  // leads every LEAF filename, exactly as it always did, so a file forwarded on its
-  // own still says which project it came from without repeating a date on every single
-  // name. `root` is the ARCHIVE'S OWN top folder, and it alone carries today's date —
-  // Netflix's own IMF naming guidance puts `[Version]_[Date]` in the folder a human
-  // browses, not on every file inside it (`research/handoff-packet-naming-
-  // conventions.md`) — so two hand-offs of the same project produce two folders a
-  // recipient can tell apart by name alone. Both now carry `rtl`: an RTL delivery's
-  // title survives Arabic-preserved (ADR 0107); an LTR delivery keeps the exact ASCII
-  // slug it always produced.
   const { shownTitle = (title: string) => title } = options
-  const { slug, root } = handedNames(options.recipe, options.projectTitle, options.generatedAt, rtl, options.again)
-  const many = options.parts.length > 1
-  const documentFolders = publishDocumentFolderNames(
-    options.parts.map((part) => part.documentTitle),
-  )
   const entries: ZipEntry[] = []
   const indexParts: PublishIndexPart[] = []
-
-  // The top-level folder's own Arabic term (ADR 0107), keyed by the SAME `PublishFolder
-  // .name` machinery key `folderOf` below reads — one lookup shared by every part and
-  // every artifact, built once because `options.recipe.folders` does not vary per part.
-  const folderArabicNameOf = new Map(options.recipe.folders.map((folder) => [folder.name, folder.arabicName]))
 
   // Job-scoped items are the whole job's, so they are written ONCE and only from the
   // first chosen document (ADR 0037). The brief is the only one today.
@@ -560,55 +595,13 @@ export async function publishArchive(options: PublishArchiveOptions): Promise<Pu
   const jobItems: PublishItem[] = []
   const jobManifest: { id: string; filename: string; digest: string }[] = []
 
+  const placed = placesOf(options, rtl)
   for (const [index, part] of options.parts.entries()) {
-    const documentFolder = many ? (documentFolders[index] ?? `document-${index + 1}`) : ''
-    const ownName = documentFolders[index]!
-    const prefix = documentFolder ? `${slug}-${documentFolder}` : slug
-    const folderOf = new Map<string, string>()
-    const subfolderOf = new Map<string, string | undefined>()
-    const scopeOf = new Map<string, PublishScope>()
-    // The FILE's own Arabic term(s) (ADR 0107) — for its leaf name and, separately, for
-    // its subfolder (a plain string on `PublishFile`, not a `PublishFolder` object, so
-    // it cannot carry `arabicName` itself and needs this sibling lookup instead).
-    const fileArabicNameOf = new Map<string, string | undefined>()
-    const subfolderArabicNameOf = new Map<string, string | undefined>()
-    for (const item of part.items) {
-      for (const file of item.files) {
-        folderOf.set(file.artifactId, item.folder)
-        subfolderOf.set(file.artifactId, file.subfolder)
-        scopeOf.set(file.artifactId, item.scope ?? 'document')
-        fileArabicNameOf.set(file.artifactId, file.arabicName)
-        subfolderArabicNameOf.set(file.artifactId, file.subfolderArabicName)
-      }
-    }
     const manifest: { id: string; filename: string; digest: string }[] = []
     for (const artifact of part.packet.artifacts) {
-      const folder = folderOf.get(artifact.id)
-      if (folder === undefined) {
-        throw new Error(`Artifact “${artifact.id}” is in the packet but no recipe item claims it.`)
-      }
-      const job = scopeOf.get(artifact.id) === 'job'
+      const { item, path, entryName } = placed.at(index, artifact)
+      const job = item.scope === 'job'
       if (job && writtenJobArtifacts.has(artifact.id)) continue
-      // The leaf name is decorated BEFORE the project's slug is joined on, exactly as
-      // the English path always joined the slug onto the recipe's own plain leaf name
-      // (ADR 0107) — the project's slug leads every name inside the archive either way,
-      // so a file forwarded on its own still says which project it belongs to (ADR
-      // 0030) — and which document inside it, once there is more than one (ADR 0037). A
-      // job file carries the project's slug alone, because it is not any one document's.
-      const localizedFilename = localizedLeaf(artifact.filename, fileArabicNameOf.get(artifact.id), rtl)
-      // In one folder a file has a plain name: what stands at its root is read by name, by a person or a
-      // program, and a page's own file is called what the page is.
-      const flat = options.recipe.oneFolder === true || folder === ''
-      const entryName = !flat ? publishEntryFilename(job ? slug : prefix, localizedFilename) : job || folder === '' ? artifact.filename : `${ownName}${/\.[^.]+$/.exec(artifact.filename)?.[0] ?? ''}`
-      // A subfolder is DATA the recipe declared for this artifact (ADR 0086), one level
-      // inside its own folder — `03-deliverables/shot-list/`, never a hardcoded list.
-      const subfolder = subfolderOf.get(artifact.id)
-      const localizedFolder = localizedFolderSegment(folder, folderArabicNameOf.get(folder), rtl)
-      const localizedSubfolder = subfolder
-        ? localizedFolderSegment(subfolder, subfolderArabicNameOf.get(artifact.id), rtl)
-        : undefined
-      const folderPath = localizedSubfolder ? `${localizedFolder}/${localizedSubfolder}` : localizedFolder
-      const path = [root, ...(documentFolder && !job && !flat ? [documentFolder] : []), ...(folderPath ? [folderPath] : []), entryName].join('/')
       if (entries.some((entry) => entry.path === path)) throw new Error(`Two files would be “${path}”.`)
       entries.push({ path, content: artifact.content })
       const line = {
@@ -625,7 +618,6 @@ export async function publishArchive(options: PublishArchiveOptions): Promise<Pu
       } else if (options.recipe.oneFolder) {
         const id = `${artifact.id} ${index}`
         jobManifest.push({ ...line, id })
-        const item = part.items.find(({ files }) => files.some((file) => file.artifactId === artifact.id))!
         flatFiles.set(item.id, [...(flatFiles.get(item.id) ?? []), { artifactId: id, filename: entryName, note: shownTitle(part.documentTitle) }])
         if (!jobItems.some((known) => known.id === item.id)) jobItems.push(item)
       } else {
@@ -639,7 +631,7 @@ export async function publishArchive(options: PublishArchiveOptions): Promise<Pu
     if (options.recipe.oneFolder) continue
     indexParts.push({
       documentTitle: shownTitle(part.documentTitle),
-      folder: documentFolder,
+      folder: placed.folderOf(index),
       items: part.items.filter((item) => item.scope !== 'job'),
       manifest,
       runtimeSeconds: part.runtimeSeconds,
@@ -662,7 +654,7 @@ export async function publishArchive(options: PublishArchiveOptions): Promise<Pu
   // stays at the ROOT however many documents there are: it is the one file a recipient
   // is told to open first, and one job has one front door.
   entries.push({
-    path: `${root}/start.html`,
+    path: `${placed.root}/start.html`,
     content: publishIndexHtml({
       recipe: options.recipe,
       projectTitle: shownTitle(options.projectTitle),

@@ -224,7 +224,7 @@ describe('the comment email (S-9, S-15)', () => {
     const asked = email('en', [item('question', 'Is it true?', { by: '2026-12-20' })])
     expect(asked.text).toMatch(/^Ana asked you\n/)
     expect(asked.text).toContain('Is it true?\nBy Sunday, December 20\nReply: ')
-    expect(email('ar', [item('question', 'هل هذا صحيح؟', { by: '2026-12-20' })]).html).toContain('سألك Ana')
+    expect(email('ar', [item('question', 'هل هذا صحيح؟', { by: '2026-12-20' })]).text).toContain('سؤال لك من \u2068Ana\u2069')
   })
 
   it('a subject is one line, each part shortened with "..." when long', () => {
@@ -246,26 +246,26 @@ describe('the comment email (S-9, S-15)', () => {
   it('in Arabic, right to left, with the number\'s own plural', () => {
     const one = email('ar', [item('comment')], 'الحلقة ١٢')
     expect(one.from.name).toBe('Ana (استديو الكاتب)')
-    expect(one.subject).toBe('الحلقة ١٢ - Check this')
-    expect(one.text.startsWith('أضاف Ana تعليقًا إلى الحلقة ١٢\n')).toBe(true)
-    expect(one.text).toContain('«the opening line»\nAna · جديد\n')
+    expect(one.subject).toBe('الحلقة ١٢ - \u2068Check this\u2069')
+    expect(one.text.startsWith('تعليق جديد من \u2068Ana\u2069 في الحلقة ١٢\n')).toBe(true)
+    expect(one.text).toContain('“the opening line”\n\u2068Ana\u2069 · جديد\n')
     expect(one.html).toContain('<html lang="ar" dir="rtl">')
     expect(one.html).toContain('>جديد</span>')
     expect(one.html).toContain('>رد</a>')
     expect(one.html).toContain('>فتح</a>')
     expect(one.html).toContain('>إعدادات الإشعارات</a>')
-    expect(email('ar', [item('mention')], 'P').text.startsWith('أشار إليك Ana\n')).toBe(true)
+    expect(email('ar', [item('mention')], 'P').text.startsWith('إشارة إليك من \u2068Ana\u2069\n')).toBe(true)
     const subjects = [1, 2, 3, 10, 11, 99, 100].map((count) => email('ar', Array.from({ length: count }, () => item('reply', 'Agreed', { thread: { authorName: 'Ben', text: 'Why?' } })), 'P').subject)
     expect(subjects).toEqual([
-      'تعليق جديد في P',
-      'تعليقان جديدان في P',
-      '3 تعليقات جديدة في P',
-      '10 تعليقات جديدة في P',
-      '11 تعليقًا جديدًا في P',
-      '99 تعليقًا جديدًا في P',
-      '100 تعليق جديد في P',
+      'تعليق جديد في \u2068P\u2069',
+      'تعليقان جديدان في \u2068P\u2069',
+      '٣ تعليقات جديدة في \u2068P\u2069',
+      '١٠ تعليقات جديدة في \u2068P\u2069',
+      '١١ تعليقًا جديدًا في \u2068P\u2069',
+      '٩٩ تعليقًا جديدًا في \u2068P\u2069',
+      '١٠٠ تعليق جديد في \u2068P\u2069',
     ])
-    expect(email('ar', [item('comment'), item('comment')], 'P').text.startsWith('تعليقان جديدان من Ana\n')).toBe(true)
+    expect(email('ar', [item('comment'), item('comment')], 'P').text.startsWith('تعليقان جديدان من \u2068Ana\u2069\n')).toBe(true)
   })
 })
 
@@ -311,8 +311,8 @@ describe('a suggestion (S-17)', () => {
     expect(en.text).toContain('Cam suggested edits in Episode 12')
     expect(en.text).not.toContain('“cat”\n')
     const ar = buildCommentEmail({ ...input, lang: 'ar', projectName: 'الحلقة ١٢', items: [{ ...items[0]!, quote: '' }] })
-    expect(ar.text).toContain('اقترح Cam تعديلات في الحلقة ١٢')
-    expect(ar.text).toContain('إضافة: «dog»')
+    expect(ar.text).toContain('تعديلات مقترحة من \u2068Cam\u2069 في الحلقة ١٢')
+    expect(ar.text).toContain('إضافة: “\u2068dog\u2069”')
     // The words quoted without the spaces at their ends, which stay on the page.
     const spaced = [{ ...items[0]!, quote: '', text: ' Farmers sold less. ' }]
     expect(buildCommentEmail({ ...input, lang: 'en', projectName: 'Episode 12', items: spaced }).subject).toBe('Episode 12 - Add: “Farmers sold less.”')
@@ -364,7 +364,7 @@ describe.skipIf(!DatabaseSync)('the mailer, over the real tables (S-9)', () => {
     ], (only) => only === null)
     const sent = sender.sent.map((email) => [email.to, email.subject])
     expect(sent).toEqual([
-      ['own@example.com', 'تعليقان جديدان في Project p1'],
+      ['own@example.com', 'تعليقان جديدان في \u2068Project p1\u2069'],
       ['ed@example.com', '2 new comments in Project p1'],
     ])
     // The two comments in one email, each with its link.

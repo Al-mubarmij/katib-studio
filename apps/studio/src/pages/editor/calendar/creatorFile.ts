@@ -5,9 +5,10 @@
  *
  * Drawn from `reference/social-media-in-the-campaign-2026-12-26.md`, part c.
  */
-import { manuscriptBlocks, writtenSections, type ManuscriptBlock, type Project, type PublishLanguage, type PublishMade, type StudioDocument } from '@katib/core'
+import { manuscriptBlocks, withDeliveryTitles, writtenSections, type ManuscriptBlock, type Project, type PublishLanguage, type PublishMade, type StudioDocument } from '@katib/core'
 import { approvalSheetHtml, type ApprovalText, type ApprovalThing } from '@katib/core/approvalSheet'
 import { directionOfText } from '@katib/core/passageLanguage'
+import { formatFor } from '@katib/packs'
 import { CREATOR_ROLES } from '@katib/packs/posts'
 import type { useStudio } from '@/features/session/StudioProvider'
 import { picturesToSend } from '../pictures/toSend'
@@ -54,7 +55,7 @@ export async function creatorPages(seam: ReturnType<typeof useStudio>['materialS
     const pictures = (await picturesToSend(seam, posts.flatMap(({ document }) => placedOn(document)), 'small', 'file')).of
     const { sheet } = sheetToApprove(posts, project, language, undefined, posts.map((_, index) => String(index + 1)), { job, creator: page, pictures })
     const { blocksDocxBytes } = await import('@/shared/exportDocx')
-    const blocks = [...manuscriptBlocks(withSeen(asItGoesOut(page, project))), ...sheet.things.flatMap((thing) => blocksOf(thing, language.dir))]
+    const blocks = [...manuscriptBlocks(withSeen(withDeliveryTitles(asItGoesOut(page, project), formatFor(page.formatId), language))), ...sheet.things.flatMap((thing) => blocksOf(thing, language.dir))]
     made[page.id] = { files: { [FILES[0]]: approvalSheetHtml(sheet), [FILES[1]]: await blocksDocxBytes(page.title.trim() || project.title, blocks) } }
   }
   return made

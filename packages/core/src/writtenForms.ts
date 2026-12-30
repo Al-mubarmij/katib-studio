@@ -25,6 +25,7 @@
 import { applyTextEdits, type TextEdit } from './textEdits'
 import { isKnownArabicWord, type ArabicStemLexicon } from './arabicSpelling'
 import type { CheckFinding } from './checks'
+import { nameInQuotes } from './deliveredWords'
 import { updateSection, type Section, type StudioDocument } from './document'
 import { editInPlace, exactQuotesIn, isQuoted, writtenAfter } from './editsInPlace'
 import type { Match, MatchField } from './findReplace'
@@ -264,7 +265,7 @@ export function findNamesInTwoForms(doc: StudioDocument, entries: readonly Lexic
 /** What is said of a name or a word in these forms, in PerfectIt's words. */
 export function inForms(forms: ReadonlyArray<{ text: string; places: unknown }>): string {
   const written = forms.filter(({ places }) => (Array.isArray(places) ? places.length : places) !== 0).length
-  return `“${forms[0]?.text}” appears in ${COUNTED[written - 2] ?? written} different forms.`
+  return `${nameInQuotes(forms[0]?.text ?? '')} appears in ${COUNTED[written - 2] ?? written} different forms.`
 }
 
 /** One form a name has across the job. */

@@ -1134,7 +1134,7 @@ describe('the report’s words', () => {
     renderDocument(marked)
     expect(host!.querySelector<HTMLSelectElement>('.pb-head__lang-select')!.value).toBe('ar')
     const said = [...host!.querySelectorAll('.pb-finding')].map((row) => row.textContent ?? '')
-    expect(said.some((line) => line.includes(`“${section.body.slice(0, 14)}” still needs a source.`))).toBe(true)
+    expect(said.some((line) => line.includes(`«\u2068${section.body.slice(0, 14)}\u2069» still needs a source.`))).toBe(true)
     // What the studio itself says holds no Arabic but the writer's own words.
     expect(said.join(' ').replaceAll(section.body.slice(0, 14), '')).not.toMatch(/\p{Script=Arabic}/u)
   })

@@ -284,10 +284,10 @@ stated reason rather than by omission.
 3. **Two human looks nothing automated can replace.** The print DIALOG belongs to the
    operating system — Playwright cannot open or read it, so everything up to the call is
    proven in three engines and the printed page itself is unproven. And no Arabic
-   `.docx` has been opened in real Microsoft Word: the XML is asserted to carry exactly
-   what Word writes for an RTL paragraph (`w:bidi` + `w:jc w:val="right"`, against the
-   open upstream bug `dolanmiu/docx#3419`), which is a strong check but not the same as
-   a person opening the file.
+   `.docx` has been opened in real Microsoft Word: the XML is asserted to carry
+   `w:bidi` and no alignment, by Microsoft's own text (ADR 0143 §4), and LibreOffice, Quick
+   Look and `textutil` show it at the right. For four months it said "right", which Word
+   reads as the left: the look nobody had is what would have found it.
 4. **Neither destination carries the language pair — ADR 0203, 2026-09-05.** The Arabic
    now leaves the studio in the packet's markdown, under its section, with its
    transcreation note. It does NOT leave in the `.docx` or on the printed page, and both

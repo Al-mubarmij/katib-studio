@@ -8,7 +8,7 @@
  *
  * Drawn from `reference/social-media-in-the-campaign-2026-12-26/07-the-sheet-to-post-from.png`.
  */
-import { fileNameStem, type Project, type PublishLanguage, type StudioDocument } from '@katib/core'
+import { fileNamed, type Project, type PublishLanguage, type StudioDocument } from '@katib/core'
 import { stageOf } from '@katib/core/episodes'
 import { toDo, zoneName, type PostingSheet, type SheetPost } from '@katib/core/postingSheet'
 import { dayOf, dayWordsIn, fromOf, hourOf, inOrder, isPinned, makesOf, timeZoneOf, zoneHere } from '@katib/core/posts'
@@ -72,7 +72,7 @@ export function postingSheetOf(posts: readonly StudioDocument[], project: Pick<P
         stage: (arabic && STAGES_AR[stage.id]) || stage.label,
         texts: state === 'held' ? [] : pasted.map(({ section: { id, role }, at, text }) => ({ id, name: post.numbered(at, rankOf(role) === 1) ?? post.labelOf(role), text })),
         ...(pictures.length > 0 && {
-          pictures: pictures.map(({ on, file }, at) => ({ key: file.key, alt: on === '' ? alt : '', file: `${fileNameStem(title)}${pictures.length > 1 ? `-${at + 1}` : ''}.jpg`, picture: pictureOf?.(written, on) })),
+          pictures: pictures.map(({ on, file }, at) => ({ key: file.key, alt: on === '' ? alt : '', file: fileNamed(title, `${pictures.length > 1 ? `-${at + 1}` : ''}.jpg`), picture: pictureOf?.(written, on) })),
         }),
       },
     ]

@@ -131,7 +131,7 @@ _A browser run of a unit after it was built, step by step, with what it actually
 | [ui-depth-and-context-menu-probe-2026-08-16.md](ui-depth-and-context-menu-probe-2026-08-16.md) | 0033 | 2026-08-16 |
 | [web-page-walkthrough-2026-09-05.md](web-page-walkthrough-2026-09-05.md) | 0210 | 2026-09-05 |
 
-## Assessment (47)
+## Assessment (48)
 
 _An audit, a review, or a measured gap between what was claimed and what was there._
 
@@ -184,6 +184,7 @@ _An audit, a review, or a measured gap between what was claimed and what was the
 | [first-hand-arabic-walk-2026-09-25.md](first-hand-arabic-walk-2026-09-25.md) | 0242 0243 | 2026-09-25 |
 | [first-hand-phone-walk-2026-09-25.md](first-hand-phone-walk-2026-09-25.md) | 0110 0150 | 2026-09-25 |
 | [feature-reconciliation-2026-08-12.md](feature-reconciliation-2026-08-12.md) | — | 2026-08-12 |
+| [arabic-check-2026-12-30.md](arabic-check-2026-12-30.md) | 0243 | 2026-12-30 |
 
 ## Research pass (60)
 

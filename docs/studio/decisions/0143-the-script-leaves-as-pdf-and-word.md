@@ -173,21 +173,22 @@ plus the studio's already-verified logical CSS do the rest. Stating the directio
 `dir="auto"` where it is known — W3C's own recommendation — because a paragraph opening
 on a digit or a Latin brand name would otherwise be typed LTR inside an Arabic script.
 
-**For Word**, `docx`'s own documented mechanism is `ParagraphOptions.bidirectional`,
-which writes the same `w:bidi` property Word itself writes. **On its own it is not
-enough.** A live, dated bug on the package — `dolanmiu/docx#3419`, "RTL text alignment
-not applied correctly in generated documents", open at the time of writing — reports
-that `bidirectional: true` switches direction and leaves the text LEFT-aligned. So
-every RTL paragraph here also carries an explicit `alignment: RIGHT`, and every run
-inside one carries `rightToLeft` (`w:rtl`), which is what Word writes for Arabic words.
+**For Word**, a right-to-left paragraph carries `ParagraphOptions.bidirectional`, which writes
+the `w:bidi` Word itself writes, every run in it carries `rightToLeft` (`w:rtl`), and it says
+nothing of its alignment. Word reads the alignment (`w:jc`) from the paragraph's own start, so a
+paragraph that names none stands at its start, which in Arabic is the right. Microsoft's own words
+([[MS-OE376] 2.3.1.13](https://learn.microsoft.com/en-us/openspecs/office_standards/ms-oe376/26ecf09a-0f0b-4574-9907-ebd1ddf3015f),
+read 2026-12-30): "Left is the right side of a right-to-left paragraph, and right is the left side
+of a right-to-left paragraph."
 
-That pairing is pinned by a test that **unzips a real export and reads
-`word/document.xml`** — asserting `w:bidi` and `w:jc w:val="right"` are both there, and
-that their counts match, so a document with bidi paragraphs and no right alignment (the
-exact broken shape the bug describes) fails. An assertion on the package's own
-JavaScript objects would have passed against precisely that output. **If upstream fixes
-#3419, simplifying is a decision to take on purpose — not something to discover by
-deleting a failing line.**
+Until 2026-12-30 every such paragraph also carried `alignment: RIGHT`, the way round a report on
+the package (`dolanmiu/docx#3419`) that nobody had tried against Word. That right is the left of
+the page: every Arabic line of the script, the hand-off's Word file, the prep sheet and the guest's
+sheet stood at the left, in Word, Pages and LibreOffice alike. The tables never had it. The library
+says the same since `dolanmiu/docx#3587`.
+
+A test unzips a real export and reads `word/document.xml`: every Arabic paragraph has `w:bidi`, and
+the file has no `w:jc` at all.
 
 ### 5. Formatting, colours and filenames reuse what already ships
 
@@ -243,7 +244,7 @@ block.
   escaping, and the preset registry's own facts including the compile-time split.
 - **Studio**, `shared/exportDocx.test.ts` (10): a real `.docx`, unzipped by hand from
   the ZIP central directory, read as `word/document.xml` — order, heading styles, every
-  mark, and the four Arabic cases including the `#3419` pairing.
+  mark, and the Arabic cases, a `w:bidi` and no `w:jc` among them.
 - **Studio**, `shared/printScript.test.ts` (10): one sheet as a direct child of
   `<body>`, per-block direction, the title swap and its restore, cleanup, no duplicate
   sheet — plus the stylesheet read as text (jsdom applies no stylesheet, so a rendered

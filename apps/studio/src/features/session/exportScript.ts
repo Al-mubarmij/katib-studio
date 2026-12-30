@@ -3,8 +3,8 @@
  * (ADR 0129). The provider hands it the open document, its project and where a notice is said.
  */
 import type { Dispatch, SetStateAction } from 'react'
-import { exportFilename, exportPresetFacts, isTextExportPreset, projectTypeIdOf, type ExportPresetId, type Project, type StudioDocument } from '@katib/core'
-import { findPublishRecipe, projectLanguageChoiceFor, projectTypeFor, scriptVarietyOf } from '@katib/packs'
+import { documentIsPredominantlyArabic, exportFilename, exportPresetFacts, isTextExportPreset, projectTypeIdOf, type ExportPresetId, withDeliveryTitles, type Project, type StudioDocument } from '@katib/core'
+import { findPublishRecipe, formatFor, projectLanguageChoiceFor, projectTypeFor, publishLanguageFor, scriptVarietyOf } from '@katib/packs'
 import { downloadBytes, downloadFile } from '@/shared/download'
 import { errorNotice, progressNotice, type Notice } from './notice'
 
@@ -30,13 +30,12 @@ const LAZY_EXPORT_SPINNER_DELAY_MS = 300
  * project whose type declares no recipe, or whose recipe declares no note, returns
  * `undefined` here and its Word file and PDF are byte for byte what they always were.
  *
- * The recipe's OWN word is used, not the Arabic overlay: File ▸ Export has no packet
- * language to choose one with — the hand-off's language chooser is the surface that
- * does (`publishRecipeFor`, ADR 0101/0102) — and the studio's chrome is English
- * (FR-U216). The writer's own note is untouched in whichever language they wrote it.
+ * Its word is in the language of the writing it stands in (ADR 0243 §2): an Arabic page's Word
+ * file says «ملاحظات». The writer's own note is untouched in whichever language they wrote it.
  */
-function sectionNoteSpecOf(project: Project | null): { label: string } | undefined {
-  return findPublishRecipe(projectTypeFor(project ? projectTypeIdOf(project) : null).publishRecipeId)?.sectionNote
+function sectionNoteSpecOf(project: Project | null, language: 'ar' | 'en'): { label: string } | undefined {
+  const note = findPublishRecipe(projectTypeFor(project ? projectTypeIdOf(project) : null).publishRecipeId)?.sectionNote
+  return note && { label: (language === 'ar' && note.labels?.ar) || note.label }
 }
 
 /**
@@ -78,8 +77,9 @@ export async function exportScript(
   // And words that have a last day are in the notes, with the ones that come after (ADR 0259 point 8).
   const written = async () => {
     const [{ inItsVariety }, { inShownNumerals, outgoingOf }, { withUntilNotes }] = await Promise.all([import('@katib/core/passageVariety'), import('@katib/core/shownNumerals'), import('@/shared/untilNotes')])
-    const { document, sectionNote } = withUntilNotes(open, project, 'en', sectionNoteSpecOf(project))
-    return { document: inShownNumerals(inItsVariety(document, scriptVarietyOf(projectLanguageChoiceFor(project))), outgoingOf(project).numerals), sectionNote }
+    const language = documentIsPredominantlyArabic(open) ? 'ar' : 'en'
+    const { document, sectionNote } = withUntilNotes(open, project, language, sectionNoteSpecOf(project, language))
+    return { document: inShownNumerals(inItsVariety(withDeliveryTitles(document, formatFor(open.formatId), publishLanguageFor(language)), scriptVarietyOf(projectLanguageChoiceFor(project))), outgoingOf(project).numerals), sectionNote }
   }
   const { route, mime } = exportPresetFacts(preset)
 

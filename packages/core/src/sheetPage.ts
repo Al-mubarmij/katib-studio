@@ -56,6 +56,10 @@ export const aboutLine = (about: readonly string[], dir: Way): string => about.j
 /** Words on the page, in their own direction and language: a `<bdi>` finds the one by itself, but where they hold both scripts. */
 export const sheetWords = (text: string, language: SheetLanguage) => `<bdi${dirOfText(text) === 'auto' ? '' : ` dir="${dirOfText(text)}"`}${langAttr(text, language.code)}>${escapeHtml(text)}</bdi>`
 
+/** One width for each letter, and for Arabic, which no such face has, a face made for Arabic by name: the
+ *  browser takes the first it finds otherwise. */
+export const MONO = 'ui-monospace,SFMono-Regular,Menlo,Consolas,"SF Arabic","Geeza Pro","Segoe UI","Noto Sans Arabic",Tahoma,monospace'
+
 /** One table: what each row is by, already as the page has it, then the columns. */
 export function sheetTable(corner: string, rowHeads: readonly string[], columns: readonly SheetColumn[], language: SheetLanguage): string[] {
   const attrs = ({ rtl, text, lang }: ManuscriptBlock) => ` dir="${rtl ? 'rtl' : 'ltr'}"${langAttr(text, language.code, lang)}`

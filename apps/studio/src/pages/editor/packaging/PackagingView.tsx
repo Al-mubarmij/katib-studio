@@ -7,6 +7,7 @@ import {
   derivedChapters,
   descriptionFoldIndex,
   documentPlayableRuntimeMinutes,
+  documentIsPredominantlyArabic,
   findPackagingArabicHygiene,
   findPackagingBidiHazards,
   formatSeconds,
@@ -212,7 +213,7 @@ function DeskPackagingView(props: PackagingViewProps) {
     [doc, speakingWpm, format],
   )
 
-  const sources = useMemo(() => sourceLines(doc.materials ?? []), [doc.materials])
+  const sources = useMemo(() => sourceLines(doc.materials ?? [], documentIsPredominantlyArabic(doc) ? 'ar' : 'en'), [doc])
 
   // The sections the writer has marked as the sponsor read. Read off the script's own
   // roles — the Format declares which role that is, so nothing about sponsorship is
@@ -596,7 +597,7 @@ function DeskPackagingView(props: PackagingViewProps) {
               Arabic rendering check
             </h2>
             <p className="w-meta pk-field__meta">
-              The same hidden-character and un-isolated-text check the manuscript
+              The same check for hidden characters and turned numbers the manuscript
               already runs, read over your title, thumbnail text, description and tags.{' '}
               <HelpLink topic="packaging" label="Where this comes from" />
             </p>
@@ -605,8 +606,8 @@ function DeskPackagingView(props: PackagingViewProps) {
                 <li className="w-note pk-finding is-met">
                   <span className="pk-finding__mark">None found</span>
                   <span className="pk-finding__text">
-                    No hidden bidi marks or un-isolated Latin/number runs in your
-                    packaging text.
+                    No hidden characters and no number that readers see turned
+                    round in your packaging text.
                   </span>
                 </li>
               ) : (

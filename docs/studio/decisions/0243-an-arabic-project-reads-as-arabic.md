@@ -1,6 +1,6 @@
 # ADR 0243 — An Arabic project reads as Arabic: its language is known, remembered and shown, and its page starts from Arabic's own structure
 
-- **Status:** Accepted (2026-09-25); point 2 rewritten 2026-09-26 to the structure the owner chose; point 1 rewritten the same day, the language chosen when the project is made (the owner: "language should be chosen when the project is created"); point 2 widened 2026-12-28 to every document a Campaign or a video project holds (C9-13). The chrome stays English (ruling D11, CHARTER principle 7). This ADR covers what a writer's project holds and shows, not the interface. The variety chosen in point 1 also says which Arabic the script is in, to the checks, the files and Read Aloud, by ADR 0257 VD-18 (2026-12-24). Point 6 added 2026-12-30.
+- **Status:** Accepted (2026-09-25); point 2 rewritten 2026-09-26 to the structure the owner chose; point 1 rewritten the same day, the language chosen when the project is made (the owner: "language should be chosen when the project is created"); point 2 widened 2026-12-28 to every document a Campaign or a video project holds (C9-13). The chrome stays English (ruling D11, CHARTER principle 7). This ADR covers what a writer's project holds and shows, not the interface. The variety chosen in point 1 also says which Arabic the script is in, to the checks, the files and Read Aloud, by ADR 0257 VD-18 (2026-12-24). Point 6 added 2026-12-30, and points 5, 7 and What holds it the same day.
 - **Date:** 2026-09-25
 - **Numbering:** 0243, claimed on the `adr-numbers` ledger before this ADR was written (ADR 0185), so no other branch can hold it.
 - **Builds on:** ADR 0183 (the two languages are equals), ADR 0125 (logical CSS), ADR 0240 §5 (each passage marked with its language), ADR 0219 (a delivery's section titles in the delivery's language), ADR 0203 (a project in both languages), ADR 0002 (packs are data), ADR 0242 (the section heading's own direction), ADR 0246 (proved on screen).
@@ -64,7 +64,7 @@ The first word pass translated the studio's English role names. The owner turned
    - Every element that truncates or clamps writer text takes `dir` from its text (`autoDir`), so the ellipsis falls at the logical end: the Promise strip's halves, the short frames' titles, the Trash titles, the packaging preview's title and snippet, and the preview's quote.
    - Arabic body text takes 0.1 more leading than Latin (Material's figure; the UAE's guide sets none, and the pass records both).
 4. **One rule for digits in the chrome:** Western digits, `en-US`, wherever the chrome counts: the Inspector, the status bar, the prompter and version history. The writer's own outputs follow the hand-off's Numerals choice, as today. The chrome's dates are in English too, whatever the browser's language, in the reader's own country's form where the browser is in English (`shared/when.ts`).
-5. **An Arabic title stays Arabic in its file names.** The zip already writes the UTF-8 flag (the production-naming entry, Part 2), so `untitled.*` goes. Help says what the file names now are.
+5. **An Arabic title stays Arabic in its file names, and every name opens everywhere.** The zip already writes the UTF-8 flag (the production-naming entry, Part 2), so `untitled.*` goes. Help says what the file names now are. An Arabic letter takes two bytes, most systems stop a name at 255 bytes, and Windows stops a path at 260 characters. So a name stops at 120 bytes and a path in a folder at 200 characters, cut between words, with its number and its ending kept, and no two the same (`fileNames.ts`). The project's long name is once on the outer folder, and each file begins with its first words.
 6. **Words that are shown run the way they are mostly written.** `passageLanguage.ts` in core decides it, for direction and language with one count.
    - It counts words, each by its first letter. The more numerous side wins, and as many on each side is settled by the first word. What stands in quotation marks or is already set apart, and an address, a file's name or a handle, are not counted unless there is nothing else. A text that opens with a direction mark keeps it.
    - A text that holds both scripts has its direction said (`dir="ltr"`, `dir="rtl"`). One that holds one script, or none, keeps `dir="auto"`, which gives the same.
@@ -74,6 +74,22 @@ The first word pass translated the studio's English role names. The owner turned
    - It holds wherever the writer's words are shown: `autoDir` and `<Bidi>`, `<Lines>` for a text of several lines, each read by itself, `isolateAuto` inside a sentence, and `autoDirAttrs`, `sheetWords`, `linesToHtml` and `blockDirection` in the files, the pages on a link, Word and the emails.
    - **A field keeps `dir="auto"`** (`fieldDir`). Its first letter settles it, so the line does not turn over under the writer's hands at the word that makes the other language the longer. A guard fails on a field that takes the other helper (`languageOfParts.test.ts`).
    - **The page is a field.** Its paragraphs and headings go by their first letter still, and Paragraph direction (ADR 0175) is there for the one that reads wrongly. So a paragraph that opens with the other language's word can stand one way on the page and the other in its files.
+7. **What leaves the studio is in one language, in its own marks.** This is for the files, the pages on a link and the emails; `packages/core` says it in one place each.
+   - The writer's words in a sentence of the studio's are set apart where the sentence is made (`beside`), and in quotes where it quotes them: « » round Arabic, “ ” round English (`inQuotes`, `nameInQuotes`).
+   - A list has its language's comma and semicolon (`listComma`, `listSemicolon`). A count asks `Intl.PluralRules` for its noun (`counted`): «من مستندين», «٣ مستندات».
+   - Two times are said «من … إلى …», each apart. A time or a number stands on its column's side.
+   - A fixed-width face names an Arabic one after it (`MONO`).
+   - A page's or an export's few words are in the language of its writing. Chapters and a description, which are published, keep a part's Arabic name only where the work itself is in Arabic.
+   - An Arabic email says what came and from whom («مشاركة جديدة من مها»), since a verb would have to know whether she is a woman. In either language each block of a person's words runs its own way and keeps its lines.
+   - In Word a paragraph has its way and no side (ADR 0143).
+
+## What holds it
+
+The owner, 2026-12-30: "not only fix the arabic but ensure they never happen again". Each of these failed when its old fault was put back once. An exception is written beside its rule with a reason, and the list only gets shorter.
+
+- **Every file:** `everyFileInArabic.test.ts` makes each item of each project type's folder, each list and Export format on its own, the Word files and the pages on a link, from Arabic writing and from Latin, and reads them back: no English but the writer's, no Latin marks, no bare name, the side of each block, the length of each name. A new item, maker or download fails until it is made there.
+- **Every email:** `apps/share/src/everyEmailInArabic.test.ts` does the same for each function that builds one.
+- **The source of what leaves:** `arabicFilesGuard.test.ts` fails on a side given to a Word paragraph, a Word file made elsewhere, a bare quote, a comma or a count by hand, a hand-made file name, times round an arrow, a cell that runs from the left, and a fixed-width face alone, and says what to use.
 
 ## Units
 

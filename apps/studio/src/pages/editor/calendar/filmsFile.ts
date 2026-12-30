@@ -6,11 +6,14 @@
  * Drawn from `reference/social-media-in-the-campaign-2026-12-26.md`, journey 5 and part c.
  */
 import { clockTempos, documentIsPredominantlyArabic, formatLength, toNumerals, type ManuscriptBlock, type PaceDefaults, type Project, type PublishLanguage, type PublishMade, type StudioDocument } from '@katib/core'
+import { listComma } from '@katib/core/listComma'
 import { filmColumns, filmSheetHtml, type FilmToShoot } from '@katib/core/filmSheet'
 import { dayOf, dayWordsIn, hourOf, inOrder, makesOf } from '@katib/core/posts'
+import { beside } from '@katib/core/deliveredWords'
 import { aboutLine } from '@katib/core/sheetPage'
 import { tableLength, tableOf, tableRows } from '@katib/core/tableRows'
 import { formatFor } from '@katib/packs'
+import { KINDS_SAID } from '@katib/packs/postingSheet'
 import { placeOf } from '@katib/packs/posts'
 import type { WordTable } from '@/shared/exportDocx'
 import { asItGoesOut } from './asPasted'
@@ -25,8 +28,12 @@ const COUNTED_AR: Readonly<Record<string, readonly [string, string, string, stri
 }
 const WORDS = {
   en: { notes: 'Notes', goesOut: 'goes out', filmedBy: 'filmed by', seconds: (shown: string) => shown, comma: ', ' },
-  ar: { notes: 'ملاحظات', goesOut: 'تُنشر', filmedBy: 'تصوير', seconds: (shown: string) => shown.replace(' s', ' ث'), comma: '، ' },
+  ar: { notes: 'ملاحظات', goesOut: 'تُنشر', filmedBy: 'تصوير', seconds: (shown: string) => shown.replace(' s', ' ث'), comma: /* @__PURE__ */ listComma('ar') },
 }
+
+/** "Instagram reel", «Instagram، ريلز»: the platform and the kind, as the sheet to post from says them. */
+export const placeSaid = ({ platform, kind }: NonNullable<ReturnType<typeof placeOf>>, formatId: string, arabic: boolean): string =>
+  arabic ? [platform.label, KINDS_SAID[formatId]?.ar ?? kind].join(listComma('ar')) : `${platform.label} ${kind.toLowerCase()}`
 
 function filmOf(written: StudioDocument, project: Pick<Project, 'title' | 'metadata'> | null, language: PublishLanguage, pace: PaceDefaults): FilmToShoot | null {
   const post = asItGoesOut(written, project)
@@ -51,10 +58,10 @@ function filmOf(written: StudioDocument, project: Pick<Project, 'title' | 'metad
   return {
     title: post.title.trim(),
     about: [
-      ...(place ? [`${place.platform.label} ${place.kind.toLowerCase()}`] : []),
+      ...(place ? [placeSaid(place, post.formatId, arabic)] : []),
       [many, ...(across.times && all.seconds > 0 ? [`${all.about ? '≈ ' : ''}${shown(formatLength(all.seconds))}`] : [])].join(words.comma),
       ...(day ? [`${words.goesOut} ${[days.day(day), ...(hour ? [days.hour(hour)] : [])].join(words.comma)}`] : []),
-      ...(makes ? [arabic ? `${words.filmedBy}: ${makes}` : `${words.filmedBy} ${makes}`] : []),
+      ...(makes ? [`${words.filmedBy}${arabic ? ':' : ''} ${beside(makes, language.dir)}`] : []),
     ],
     corner: across.times ? named(across.times.head, across.times.headIn) : named(across.one, across.oneIn),
     rows: rows.map((row, at) =>

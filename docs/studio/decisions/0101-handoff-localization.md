@@ -1,6 +1,7 @@
 # ADR 0101 — Hand-off packet localization: the delivery-language foundation
 
-- Status: accepted (foundation — a coherent subset; remaining work named below)
+- Status: accepted (foundation — a coherent subset; remaining work named below). §2 and §4 amended 2026-12-30: the pace's
+  sentence, the held cue and the sources' heading are said in the packet's language (ADR 0243 §7)
 - Date: 2026-08-23
 - Grounding: `docs/studio/reference/handoff-packet-localization-assessment-2026-08-23.md`
   (discovery + assessment, no code) — this ADR builds to that assessment's §4 design.
@@ -129,10 +130,9 @@ timecodes; the shorts CSV/HTML duration and position columns; the index page's
 document-count and "Made from … on {date}" date. **Not localized, and named as
 remaining:** the chapter times inside `chapters.txt` and the shared `paceBasis`
 sentence — both are explicitly SHARED with in-app surfaces (the status bar, the
-Packaging view) that this pass does not touch (assessment §1d); localizing them for
-the packet alone would let the same measurement read two different ways depending on
-where it is read, which is a real decision the owner should make, not a silent side
-effect of this pass. Also not localized: the month name inside
+Packaging view) that this pass does not touch (assessment §1d). Since 2026-12-30 a file
+says the pace in its own language, from the same measurement; the screens' sentence is
+in English still. Also not localized: the month name inside
 `publishGeneratedAtDisplay`'s `toLocaleString` call (a separate, `Intl`-driven
 mechanism from the digit-only `toNumerals` map — mixing one in without the other risks
 a half-translated date sentence); `comment.state` (`open`/`resolved`, the comment's own

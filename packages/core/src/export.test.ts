@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { autocueBlocks, escapeHtml, manuscriptBlocks, MARK_HIGHLIGHT_HEX, MARK_HIGHLIGHT_INK_HEX, MARK_TEXT_COLOR_HEX } from './export'
-import { exportFilename, exportMenuEntries, exportPresetFacts, fileNameStem, isTextExportPreset, slugify } from './exportPresets'
+import { exportMenuEntries, exportPresetFacts, fileNameStem, isTextExportPreset, slugify } from './exportPresets'
+import { exportFilename } from './fileNames'
 import { manuscriptPrintHtml } from './printHtml'
 import {
   exportDocument,
@@ -51,12 +52,26 @@ describe('toPlainText', () => {
     const doc = makeDoc({
       heldBeats: [{ id: 'b1', sectionId: 's1', durationSeconds: 4, intention: 'دعها تتنفس', createdAt: NOW }],
     })
-    const cue = '[HELD IN THIS SECTION — 4 sec — دعها تتنفس]'
+    const cue = '[HELD IN THIS SECTION — 4 sec — \u2068دعها تتنفس\u2069]'
     expect(toPlainText(doc)).toContain(cue)
     expect(toMarkdown(doc)).toContain(cue)
     expect(toAutocue(doc)).toContain(cue)
     expect(toEmailHtml(doc)).toContain(cue)
     expect(toScriptWithSources(doc)).toContain(cue)
+  })
+
+  it('says a held beat in Arabic in an Arabic script, with the word its number takes', () => {
+    const said = (durationSeconds: number, intention?: string) =>
+      toPlainText(makeDoc({ title: 'حلقة', sections: [{ id: 's1', title: 'الخطاف', body: 'كلام بالعربية.' }], heldBeats: [{ id: 'b1', sectionId: 's1', durationSeconds, intention, createdAt: NOW }] })).match(/\[.*\]/)?.[0]
+    expect([1, 2, 4, 12, 2.5].map((seconds) => said(seconds))).toEqual([
+      '[صمت في هذا القسم — ثانية واحدة]',
+      '[صمت في هذا القسم — ثانيتان]',
+      '[صمت في هذا القسم — ٤ ثوانٍ]',
+      '[صمت في هذا القسم — ١٢ ثانية]',
+      '[صمت في هذا القسم — ٢٫٥ ثانية]',
+    ])
+    expect(said(4, 'دعها تتنفس')).toBe('[صمت في هذا القسم — ٤ ثوانٍ — دعها تتنفس]')
+    expect(said(4, 'Let it land.')).toContain('\u2068Let it land.\u2069')
   })
 
   it('renders the title, then each section as title line + body, blank-line separated, with a trailing newline', () => {

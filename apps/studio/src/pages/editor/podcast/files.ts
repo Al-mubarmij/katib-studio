@@ -6,7 +6,7 @@
  * The sheet is what `core/guestSheet.ts` puts on it, so nothing here can add to it. It is made
  * where the episode has a guest, and the chapters once their times are the finished file's; the working notes are the writer's, and nothing is held off them.
  */
-import type { StudioDocument } from '@katib/core'
+import { withDeliveryTitles, withPublishedTitles, type StudioDocument } from '@katib/core'
 import { chaptersJson, chaptersPodlove, chaptersText } from '@katib/core/chapterFiles'
 import { guestSheet, guestSheetBlocks, guestSheetHtml, isGuestSheetEmpty } from '@katib/core/guestSheet'
 import { toMarkdown } from '@katib/core/textExports'
@@ -22,7 +22,8 @@ const written = ({ sections }: StudioDocument) => sections.some(({ body }) => bo
 export const files: NonNullable<TypeParts['files']> = async ({ document: episode, language, research, studio }) => {
   const read = (id: string) => studio.readDocument(id).then((page) => page ?? null, () => null)
   const format = formatFor(episode.formatId)
-  const chapters = chaptersText(episode, format)
+  const named = withPublishedTitles(episode, format, language)
+  const chapters = chaptersText(named, format)
   const why: Record<string, string> = chapters ? {} : { 'publish.chapters-text': NOT_READY }
   const row = templateOf(studio)
   const template = row ? await read(row.id) : null
@@ -31,13 +32,13 @@ export const files: NonNullable<TypeParts['files']> = async ({ document: episode
   const made: Record<string, string | Uint8Array> = {}
   if (chapters) {
     made['publish.chapters-text'] = chapters
-    made['publish.chapters-json'] = chaptersJson(episode, format, studio.activeProject?.title ?? '')
-    made['publish.chapters-podlove'] = chaptersPodlove(episode, format)
+    made['publish.chapters-json'] = chaptersJson(named, format, studio.activeProject?.title ?? '')
+    made['publish.chapters-podlove'] = chaptersPodlove(named, format)
   }
-  if (template && written(template)) made['publish.internal.template'] = toMarkdown(template)
+  if (template && written(template)) made['publish.internal.template'] = toMarkdown(withDeliveryTitles(template, formatFor(template.formatId), language))
   const about = pages.filter((page) => written(page) || page.materials?.length)
   // Each guest's page, and what was read about them as the folder has an episode's research.
-  if (about.length > 0) made['publish.internal.guest'] = about.map((page) => [toMarkdown(page), research(page)].filter(Boolean).join('\n')).join('\n')
+  if (about.length > 0) made['publish.internal.guest'] = about.map((page) => [toMarkdown(withDeliveryTitles(page, formatFor(page.formatId), language)), research(page)].filter(Boolean).join('\n')).join('\n')
   if (guests.length === 0) return { files: made, why: { ...why, [SHEET[0]]: 'Choose a guest for this episode first.' } }
   if (row && !template) return { files: made, why: { ...why, [SHEET[0]]: 'The episode template could not be read.' } }
   const sheet = guestSheet({ project: studio.activeProject, episode, format, template, language })

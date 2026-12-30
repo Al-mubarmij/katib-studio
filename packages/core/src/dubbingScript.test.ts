@@ -12,7 +12,7 @@ const WPM = 60
 const FORMAT = { id: 'format.long-video', timelineLanes: [] } as unknown as Format
 const WORDS: DubbingWords = {
   name: 'Dubbing script', ordinal: '#', section: 'Section', start: 'Start (estimate)', end: 'End (estimate)', speaker: 'Speaker', original: 'Original', notes: 'Notes',
-  estimate: 'Estimates at {wpm}.', englishPace: 'English pace.', read: 'Timed.', untimed: 'No timecodes.', span: 'Estimate: {start} to {end}',
+  estimate: { other: 'Estimates at {count}.' }, englishPace: 'English pace.', read: 'Timed.', untimed: 'No timecodes.', span: 'Estimate: {start} to {end}',
   counts: { events: 'events {n}', noSpeaker: 'no speaker {n}', several: 'several {n}', part: 'part {n}', without: 'without {language} {n}', quotes: 'quotes {language} {n}', sections: 'sections {n}' },
   row: { several: 'several: {names}', comma: ', ', part: 'part: {name}', noTranslation: 'none: {language}', attested: 'attested {language}: {words}', wholeSection: 'whole' },
 }

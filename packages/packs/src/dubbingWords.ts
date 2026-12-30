@@ -8,6 +8,7 @@
  *
  * The Arabic is a first pass and waits for a native reader (`open-questions/A-waiting-on-the-owner.md`).
  */
+import { listComma } from '@katib/core/listComma'
 import type { DubbingWords } from '@katib/core'
 
 /** The words the shot list does not have. */
@@ -18,7 +19,7 @@ const EN: OwnDubbingWords = {
   start: 'Start (estimate)',
   end: 'End (estimate)',
   original: 'Original',
-  estimate: 'Every time is an estimate, counted from the words at {wpm} words a minute.',
+  estimate: { other: 'Every time is an estimate, counted from the words at {count} words a minute.' },
   englishPace: 'That is an English pace, and the script is mostly Arabic.',
   read: 'A section that was read aloud with a timer keeps the length of that read.',
   untimed: 'Written before the recording, so no event has a timecode.',
@@ -47,7 +48,10 @@ const AR: OwnDubbingWords = {
   start: 'البداية (تقدير)',
   end: 'النهاية (تقدير)',
   original: 'النص الأصلي',
-  estimate: 'كل وقت هنا تقدير، محسوب من عدد الكلمات بسرعة {wpm} كلمة في الدقيقة.',
+  estimate: {
+    few: 'كل وقت هنا تقدير، محسوب من عدد الكلمات بسرعة {count} كلمات في الدقيقة.',
+    other: 'كل وقت هنا تقدير، محسوب من عدد الكلمات بسرعة {count} كلمة في الدقيقة.',
+  },
   englishPace: 'هذه سرعة قراءة الإنجليزية، ومعظم النص عربي.',
   read: 'القسم الذي قُرئ بصوت عالٍ مع قياس الوقت يأخذ طول تلك القراءة.',
   untimed: 'كُتب هذا النص قبل التسجيل، فلا رمز زمنيًا لأي حدث فيه.',
@@ -63,7 +67,7 @@ const AR: OwnDubbingWords = {
   },
   row: {
     several: 'أكثر من متحدث: {names}',
-    comma: '، ',
+    comma: /* @__PURE__ */ listComma('ar'),
     part: '{name} مذكور لجزء من هذا الكلام',
     noTranslation: 'لا ترجمة معتمدة للاقتباس، {language}',
     attested: 'الترجمة المعتمدة للاقتباس، {language}: {words}',

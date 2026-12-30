@@ -2,7 +2,7 @@
 
 **Provenance:** the model that wrote this entry was not recorded — it predates the provenance rule (ADR 0159, 2026-09-03).
 
-**Index summary (moved from INDEX.md on 2026-09-03):** grounds the docx-typography owner ruling (register row 63). Word's real style hierarchy and 2023 Calibri→Aptos default change; Arabic `w:bidi`/`w:rtl` mechanics and Word's own inverted "Arabic"=Western-digits/"Hindi"=Eastern-digits numeral naming; Sakkal Majalla as Microsoft's own named Arabic body-text face; `dolanmiu/docx#3419` re-confirmed still open. **Load-bearing**: a real sample .docx generated with the exact pinned `docx@9.7.1` and unzipped shows the studio's export sets no font, no Normal style, no paragraph/line spacing, and silently defaults to A4 — because `exportDocx.ts` never passes a `styles` option, not because the library can't do it (its own `DocumentDefaults` API covers exactly this gap). Checked 2026-08-28.
+**Index summary (moved from INDEX.md on 2026-09-03):** grounds the docx-typography owner ruling (register row 63). Word's real style hierarchy and 2023 Calibri→Aptos default change; Arabic `w:bidi`/`w:rtl` mechanics and Word's own inverted "Arabic"=Western-digits/"Hindi"=Eastern-digits numeral naming; Sakkal Majalla as Microsoft's own named Arabic body-text face; `dolanmiu/docx#3419`, whose way round it was itself the fault (corrected 2026-12-30, ADR 0143 §4). **Load-bearing**: a real sample .docx generated with the exact pinned `docx@9.7.1` and unzipped shows the studio's export sets no font, no Normal style, no paragraph/line spacing, and silently defaults to A4 — because `exportDocx.ts` never passes a `styles` option, not because the library can't do it (its own `DocumentDefaults` API covers exactly this gap). Checked 2026-08-28.
 
 **Date checked: 2026-08-28. IMPLEMENTATION-GROUNDING pass.** The owner opened the
 studio's exported `.docx` (ADR 0143, `research/script-export-pdf-word.md`) and judged
@@ -128,10 +128,9 @@ doubled or halved size — and depends more on choosing a face with matching x-h
 than on an arithmetic size bump. **Kept as a real, citable convention for a future build
 pass to weigh**, not a specific number this entry prescribes for the studio.
 
-**Alignment**: `w:jc` (justification) resolves logically once `w:bidi` is set — RTL text
-should align to its own trailing edge (right, for RTL) by default. This is the exact gap
-`docx#3419` (below) leaves open in the `docx` package specifically: the property that is
-SUPPOSED to follow direction automatically does not, in this one library, today.
+**Alignment**: `w:jc` is read from the paragraph's own start once `w:bidi` is set, so an RTL
+paragraph that names none stands at the right, and a "right" is the LEFT of the page
+(Microsoft's text is quoted in ADR 0143 §4; corrected 2026-12-30, this line had it the other way).
 
 ## 4. Page size is regionally conventional, not universal — a real, checked fact
 
@@ -147,17 +146,12 @@ own audience** — while a portion of the same broad audience (any US/Canada-bas
 creator) would expect Letter. Recorded as a real, citable regional fact for a build pass
 to weigh, not a decision made here.
 
-## 5. `dolanmiu/docx#3419` — re-verified, still open
+## 5. `dolanmiu/docx#3419`: the report was wrong about Word
 
-**CONFIRMED, re-checked directly against the live GitHub issue, 2026-08-28** (the exact
-issue already cited in ADR 0143 and `research/script-export-pdf-word.md`): **still open**,
-no assignee, no linked pull request. Reported 2026-03-26 ("[Bug] RTL text alignment not
-applied correctly in generated documents" — `bidirectional: true` switches direction
-correctly but leaves text left-aligned), no maintainer reply visible as of this check.
-The mitigation ADR 0143 already ships — pairing `bidirectional: true` with an explicit
-`alignment: AlignmentType.RIGHT` — remains the necessary workaround, not a historical
-footnote; if upstream ever closes the issue, that is a decision to simplify on purpose,
-per the ADR's own stated limit.
+Read 2026-08-28 as open, and its way round it (`alignment: AlignmentType.RIGHT` beside
+`bidirectional: true`) was shipped. **That way round it was the fault** (2026-12-30): in Word it puts
+the Arabic at the left. The library's own text says so since `dolanmiu/docx#3587` (merged
+2026-09-29). ADR 0143 §4 has the rule and its source.
 
 ## 6. What the `docx` package's own output actually contains — verified by generating a real file, not assumed
 
@@ -207,9 +201,8 @@ looking" export report describes, and it is verified here rather than assumed.
   actually emits (only the semi-hidden FootnoteText/EndnoteText styles, which this
   export never uses, carry an explicit `w:spacing w:after="0"`).
 - **No line spacing is set anywhere.**
-- **`w:bidi` and `w:jc w:val="right"` on the paragraph, and `w:rtl` on the run, appear
-  exactly as ADR 0143 and §3 above describe** — the Arabic-direction half of the file is
-  correctly and deliberately authored; everything else is the library's silent default.
+- **`w:bidi` on the paragraph and `w:rtl` on the run** are authored; everything else is the
+  library's silent default. (The `w:jc w:val="right"` found beside them that day was a fault, §5.)
 
 ## 7. The studio's own current baseline, transcribed from the code
 
@@ -231,9 +224,8 @@ precisely:
   (`"Title"`, `"Heading1"`) without ever DEFINING what those styles look like — which is
   exactly why §6 found only bare relative sizes and no font in the generated file: the
   code asks for the STYLE NAME and never says what the style should actually look like.
-- **Bidi/RTL**: `bidirectional: true` + `alignment: AlignmentType.RIGHT` on the
-  paragraph, `rightToLeft: true` on each run — correctly paired against `docx#3419`, as
-  §3 and §5 above confirm.
+- **Bidi/RTL**: `bidirectional: true` on the paragraph, `rightToLeft: true` on each run, and no
+  alignment (§5).
 - **`emphasis` deliberately unstyled** — it means vocal stress, and Word has no
   equivalent (the code's own comment states this, matching the print and email exports).
 

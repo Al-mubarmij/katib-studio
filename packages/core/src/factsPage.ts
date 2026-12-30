@@ -14,7 +14,7 @@
  */
 import { coveredNow, type Asked } from './answers'
 import { formAfter } from './countedNouns'
-import { langAttr } from './deliveredWords'
+import { beside, langAttr } from './deliveredWords'
 import type { StudioDocument } from './document'
 import { blockDirection, escapeHtml, linesToHtml } from './export'
 import type { FactPlace } from './factPlaces'
@@ -90,7 +90,7 @@ export function factsPageHtml({ project, from, language, numerals, facts }: Fact
     '<head>',
     '<meta charset="utf-8">',
     '<meta name="viewport" content="width=device-width,initial-scale=1">',
-    `<title>${escapeHtml(project.trim() ? `${title} · ${project.trim()}` : title)}</title>`,
+    `<title>${escapeHtml(project.trim() ? `${title} · ${beside(project.trim(), language.dir)}` : title)}</title>`,
     `<style>${STYLE}</style>`,
     '</head>',
     '<body>',

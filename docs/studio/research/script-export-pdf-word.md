@@ -2,7 +2,7 @@
 
 **Provenance:** the model that wrote this entry was not recorded — it predates the provenance rule (ADR 0159, 2026-09-03).
 
-**Index summary (moved from INDEX.md on 2026-09-03):** a DISCOVERY + implementation-landscape pass. **CONFIRMED PDF is a universal expectation** across every script tool checked (Final Draft, Scrivener, Docs, Word); Word-compatibility is universal too but the mechanism splits — Final Draft exports RTF (not native `.docx`), Scrivener's Compile targets native `.docx` directly, both real precedents. **The print-stylesheet/`window.print()` route is the only zero-bundle-cost PDF mechanism** (MDN's own `@media print`/`@page`/`print-color-adjust: exact`); every real client-side PDF library found (jsPDF, pdfmake, pdf-lib, html2pdf.js) carries a genuine, named community cost complaint, and jsPDF's own reported min+gzip size (~95–230 kB depending on source, both kept as an honest discrepancy) alone threatens this studio's 195 kB/400 kB bundle budget — resolved by ADR 0130's own already-shipped lazy-load seam (load the library only on the Export ▸ PDF click), not by avoiding the feature. The `docx` npm package is the dominant, actively-maintained DOCX-generation option, but its bundle weight (distinct from its 4.7 MB unpacked INSTALL size, which is not the same number) could not be confirmed and is flagged for direct measurement. **Round-trip DOCX import is confirmed a separately, much bigger problem** with no library found addressing it — correctly left unscheduled by the roadmap. The exact data seam: `packages/core/src/export.ts`'s `ExportPresetId`/`EXPORT_PRESETS` registry and `Format.shipPresets` pack data. Checked 2026-08-27. **Second pass, 2026-08-27 (build-wave grounding):** the `docx` package's own real RTL API, `ParagraphOptions.bidirectional: boolean` (confirmed against its own source), CONFIRMED alongside a real, dated, currently-open bug (`dolanmiu/docx#3419`) that `bidirectional` alone leaves text left-aligned — the evidenced mitigation is pairing it with an explicit `alignment: AlignmentType.RIGHT`, a real testable gate obligation for an Arabic-script export, not an assumption.
+**Index summary (moved from INDEX.md on 2026-09-03):** a DISCOVERY + implementation-landscape pass. **CONFIRMED PDF is a universal expectation** across every script tool checked (Final Draft, Scrivener, Docs, Word); Word-compatibility is universal too but the mechanism splits — Final Draft exports RTF (not native `.docx`), Scrivener's Compile targets native `.docx` directly, both real precedents. **The print-stylesheet/`window.print()` route is the only zero-bundle-cost PDF mechanism** (MDN's own `@media print`/`@page`/`print-color-adjust: exact`); every real client-side PDF library found (jsPDF, pdfmake, pdf-lib, html2pdf.js) carries a genuine, named community cost complaint, and jsPDF's own reported min+gzip size (~95–230 kB depending on source, both kept as an honest discrepancy) alone threatens this studio's 195 kB/400 kB bundle budget — resolved by ADR 0130's own already-shipped lazy-load seam (load the library only on the Export ▸ PDF click), not by avoiding the feature. The `docx` npm package is the dominant, actively-maintained DOCX-generation option, but its bundle weight (distinct from its 4.7 MB unpacked INSTALL size, which is not the same number) could not be confirmed and is flagged for direct measurement. **Round-trip DOCX import is confirmed a separately, much bigger problem** with no library found addressing it — correctly left unscheduled by the roadmap. The exact data seam: `packages/core/src/export.ts`'s `ExportPresetId`/`EXPORT_PRESETS` registry and `Format.shipPresets` pack data. Checked 2026-08-27. **Second pass, 2026-08-27 (build-wave grounding):** the `docx` package's own real RTL API, `ParagraphOptions.bidirectional: boolean` (confirmed against its own source), which is all a right-to-left paragraph needs: the explicit right alignment this pass advised beside it is what put Arabic at the left in Word (corrected 2026-12-30, ADR 0143 §4).
 
 **Date checked: 2026-08-27. DISCOVERY + implementation-landscape pass** — grounds
 `reference/owner-feedback-2026-08-27.md` item 19: "why don't we have export to pdf and
@@ -205,18 +205,11 @@ docs, 2026-08-27): setting `bidirectional: true` on a paragraph is the package's
 documented mechanism for a right-to-left paragraph, matching the same `w:bidi` OOXML
 property Word itself writes for an RTL paragraph.
 
-**CONFIRMED, a real, dated, currently-open gap the build must plan around, not
-discover later**: a live GitHub issue on the same repository, **`dolanmiu/docx#3419`**,
-"[Bug] RTL text alignment not applied correctly in generated documents" (fetched
-2026-08-27), reports that setting `bidirectional: true` alone switches the paragraph's
-DIRECTION correctly but leaves the text LEFT-aligned rather than right-aligned — the
-reporter's own words. **The evidenced mitigation, until upstream fixes it**: pair
-`bidirectional: true` with an explicit `alignment: AlignmentType.RIGHT` on the same
-paragraph, rather than relying on `bidirectional` to imply alignment. This is a real,
-citable, testable obligation for the export feature's own test suite — an Arabic-script
-`.docx` export must be opened (or its XML inspected for `w:bidi` AND `w:jc
-w:val="right"` together) and checked, not assumed correct because `bidirectional` was
-set.
+**CORRECTED 2026-12-30**: this pass took a report on the package (`dolanmiu/docx#3419`) at its word,
+that `bidirectional: true` leaves Arabic at the left, and advised an explicit
+`alignment: AlignmentType.RIGHT` beside it. Word reads that right from the paragraph's own start,
+so it is what put the Arabic at the left. A right-to-left paragraph names no alignment: ADR 0143 §4
+has the rule and Microsoft's text.
 
 **For PDF**, the print-stylesheet route (§b, first pass) inherits whatever `dir`/CSS the
 studio's own screen already gets right for RTL (the RTL corpus's own already-confirmed

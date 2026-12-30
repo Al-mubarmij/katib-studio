@@ -23,6 +23,7 @@ import { blockDirection, bodyParagraphRuns, escapeHtml, inlineMarkStyle, runsToH
 import { langAttr } from './deliveredWords'
 import type { Project } from './project'
 import { paragraphDirectionsOf, paragraphSpanAt } from './paragraphDirection'
+import { deliverySectionTitle, type PublishLanguage } from './publishChrome'
 import { inShownNumerals, outgoingOf } from './shownNumerals'
 import { marksOf } from './textMarks'
 import type { Format } from './types'
@@ -73,7 +74,7 @@ export function guestSheet({ project, episode, format, template, language }: Gue
       sections: [
         ...topicsOf(episode, format)
           .filter((topic) => onSheet(topic) && topic.title.trim() !== '')
-          .map((topic) => ({ id: topic.id, title: topic.title.trim(), body: '' })),
+          .map((topic) => ({ id: topic.id, title: deliverySectionTitle(topic, format, language as PublishLanguage).trim(), body: '' })),
         { id: FOR_GUEST, title: project?.title ?? '', body: told?.body ?? '', ...(told?.marks && { marks: told.marks }), ...(told?.paragraphDirections && { paragraphDirections: told.paragraphDirections }) },
       ],
     },

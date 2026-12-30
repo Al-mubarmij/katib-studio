@@ -63,6 +63,7 @@ import { type Brief } from './brief'
 // Types only, so the cycle disappears at compile time — the same edge as `packaging.ts`.
 import { type ActiveConstraint, type Spark, type Worry } from './craftInstruments'
 import { type SequenceStep } from './sequence'
+import { listSemicolon } from './listComma'
 import { countWords, DEFAULT_WPM, frontTimes, runtimeMinutesForText, formatMinutes } from './runtime'
 // The writer's own studio-wide pace (N6). Pure data plus two constants; no cycle.
 import { ARABIC_SPEAKING_BAND, normalisePaceDefaults, type PaceDefaults } from './pace'
@@ -3070,17 +3071,17 @@ export function materialAttribution(
 
 /**
  * A material as ONE CREDIT-LIST ENTRY — `Title — every source it records`, joined with
- * `; `. This is the other half of `materialAttribution`, and the difference between
+ * `; `, «؛ » in an Arabic file. This is the other half of `materialAttribution`, and the difference between
  * them is the whole point of ADR 0170: a credit list is where the whole list belongs (a
  * description's sources block, the research hand-off file), an attribution line under a
  * quotation is where one of them does. Whitespace inside each part is flattened, so a
  * citation pasted across two lines still credits on one.
  */
-export function materialCredit(material: MaterialItem): string {
+export function materialCredit(material: MaterialItem, language = 'en'): string {
   const title = material.title.trim().replace(/\s+/g, ' ')
   const sources = materialSourceTexts(material).map((text) => text.replace(/\s+/g, ' '))
-  if (title && sources.length > 0) return `${title} — ${sources.join('; ')}`
-  return title || sources.join('; ')
+  if (title && sources.length > 0) return `${title} — ${sources.join(listSemicolon(language))}`
+  return title || sources.join(listSemicolon(language))
 }
 
 /**

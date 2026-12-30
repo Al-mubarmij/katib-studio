@@ -30,8 +30,8 @@ const KEPT: { file: string; call: string; why: string }[] = [
   { file: 'packages/core/src/numerals.ts', call: "count.toLocaleString('en-US')", why: 'chromeCount itself, the one place the rule is written' },
   {
     file: 'packages/core/src/publishArchive.ts',
-    call: "localizeDigits(cap.max.toLocaleString('en-US')",
-    why: 'the hand-off packet: the writer\'s output, whose digits the Numerals choice then maps (localizeDigits)',
+    call: "cap.max.toLocaleString('en-US')",
+    why: 'the hand-off packet: the writer\'s output, whose digits the folder\'s language then has (`counted`)',
   },
 ]
 

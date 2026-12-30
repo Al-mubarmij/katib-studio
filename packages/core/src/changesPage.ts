@@ -12,7 +12,8 @@ import type { OutUntil } from './handOver'
 import type { PageChange, PartChange } from './outChanges'
 import { anchorOf, wayOf } from './outFiles'
 import { inLanguageOrder } from './outPages'
-import { dayIn, goneOutWords, languageNameIn, momentIn, outWordsFor } from './folderWords'
+import { dayIn, goneOutWords, momentIn, outWordsFor } from './folderWords'
+import { languageNameIn, listComma } from './listWords'
 import { localizeDigits, type PublishLanguage } from './publishChrome'
 import { aboutLine, sheetWords } from './sheetPage'
 
@@ -93,7 +94,7 @@ export function changesHtml(changes: readonly PageChange[], { language, since, a
       '</tbody></table>',
     ]
   }
-  const list = (of: readonly PageChange[], said: string) => (of.length === 0 ? [] : [`<p class="note">${escapeHtml(said)}: ${of.map((change) => named(change)).join(language.dir === 'rtl' ? '، ' : ', ')}</p>`])
+  const list = (of: readonly PageChange[], said: string) => (of.length === 0 ? [] : [`<p class="note">${escapeHtml(said)}: ${of.map((change) => named(change)).join(listComma(language.code))}</p>`])
   return [
     `<h2>${escapeHtml(words.since(momentIn(since, language)))}</h2>`,
     ...(changed!.length + others.length + left!.length === 0 ? [`<p class="note">${escapeHtml(words.nothing)}</p>`] : []),

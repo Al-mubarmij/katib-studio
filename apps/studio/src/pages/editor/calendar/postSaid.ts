@@ -1,6 +1,7 @@
 /** How a post is called on a page a campaign sends (ADR 0258 points 3 and 14): where it goes and what kind it
  *  is, "X, thread of 6 posts", and what each of its parts is called there. What a kind is called is the
  *  pack's (`packs/postingSheet.ts`). `doc` is the post as it goes out (`asItGoesOut`). */
+import { listComma } from '@katib/core/listComma'
 import { toNumerals, type Project, type StudioDocument } from '@katib/core'
 import { formatFor } from '@katib/packs'
 import { placeOf } from '@katib/packs/posts'
@@ -9,7 +10,7 @@ import { countedInArabic, sheetNumerals } from './sheetWords'
 
 const WORDS = {
   en: { of: (kind: string, count: string) => `${kind} of ${count}`, each: (one: string, at: string, all: string) => `${one} ${at} of ${all}`, comma: ', ' },
-  ar: { of: (kind: string, count: string) => `${kind} من ${count}`, each: (one: string, at: string, all: string) => `${one} ${at} من ${all}`, comma: '، ' },
+  ar: { of: (kind: string, count: string) => `${kind} من ${count}`, each: (one: string, at: string, all: string) => `${one} ${at} من ${all}`, comma: /* @__PURE__ */ listComma('ar') },
 }
 
 export function postSaid(doc: StudioDocument, project: Pick<Project, 'metadata'> | null, arabic: boolean) {

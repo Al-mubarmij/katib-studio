@@ -1,6 +1,6 @@
 # ADR 0066 — RTL/bidi hygiene: a Findings check over invisible controls and un-isolated runs (COMIC-010)
 
-- Status: accepted
+- Status: accepted. The second class rewritten 2026-12-30: it named every Arabic paragraph with a Latin word or a number in it, which was noise; it names now only what a reader sees turned round (ADR 0243).
 - Date: 2026-08-21
 - Phase: Phase 3 — Arabic & translation, wave 1 (Atlas **COMIC-010**)
 - Supersedes / relates: reuses `packages/core/src/searchNormalization.ts`'s detector primitives
@@ -33,18 +33,16 @@ Add a **bidi hygiene check** to the existing Findings engine — no new surface,
    - **Invisible bidi control/format characters.** Every character matching the shipped
      `BIDI_CONTROL` regex (`\p{Bidi_Control}`, `searchNormalization.ts`) is its own finding,
      named (`U+200F RIGHT-TO-LEFT MARK`, etc.) and located.
-   - **An un-isolated Latin/digit run inside an Arabic-dominant paragraph.** Per paragraph (the
-     same blank-line split the canvas already uses), if `arabicScriptShare` exceeds the
-     document's own `PREDOMINANTLY_ARABIC_SHARE` threshold (0.5 — the identical rule
-     `documentIsPredominantlyArabic` judges the whole manuscript by) and the paragraph contains a
-     run of `[A-Za-z0-9]`, that paragraph gets **one** finding. `Section.body` never contains
-     isolate markup by construction (ADR 0035 — every mark rides beside the string), so any such
-     run found here is un-isolated by definition; nothing further needs checking.
+   - **A number in parts that a reader sees turned round.** Per paragraph (the same blank-line
+     split the canvas already uses), if `arabicScriptShare` exceeds the document's own
+     `PREDOMINANTLY_ARABIC_SHARE` threshold (0.5), each number written in parts, such as a
+     telephone number, is put through the order Unicode's algorithm gives it. Where that is not
+     the order it was typed in, the finding says both: readers see “+966 50 123 4567” as
+     “4567 123 50 966+”. A Latin word or a plain number keeps its place, and is not named.
 
 2. **Low-noise on purpose.** One finding per control-character occurrence, and one per
-   hazardous *paragraph* — never per word or per run. A paragraph with three embedded English
-   words still reads as a single "look here", matching the owner's instruction to keep this
-   quiet.
+   number that turns round. A paragraph with three English words in it has none, matching the
+   owner's instruction to keep this quiet.
 
 3. **No new control.** `'bidi'` joins the closed `CheckId` union (`checks.ts`); a pure
    `findBidiHazards(sectionId, sectionTitle, text)` sits beside `findFiller` and is folded into

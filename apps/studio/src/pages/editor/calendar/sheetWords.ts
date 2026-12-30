@@ -1,9 +1,14 @@
 /** What the sheets a Campaign hands over share in saying a number (ADR 0258). */
 import { outgoingOf, type Project } from '@katib/core'
 
-/** Three to ten of a thing are its plural in Arabic, one and two have words of their own, and any other
- *  number takes the thing itself. */
-export const countedInArabic = (count: number, shown: string, [one, two, few, many]: readonly [string, string, string, string]) => (count === 1 ? one : count === 2 ? two : `${shown} ${count % 100 >= 3 && count % 100 <= 10 ? few : many}`)
+const RULES = new Intl.PluralRules('ar')
+/** A thing after its number, in the form `Intl.PluralRules` says: one and two have words of their own, three to
+ *  ten are its plural, eleven to ninety-nine the thing with its تنوين, and a hundred the thing alone. `shown` is
+ *  the number in the project's digits. */
+export const countedInArabic = (count: number, shown: string, [one, two, few, many]: readonly [string, string, string, string]) => {
+  const form = RULES.select(count)
+  return form === 'one' ? one : form === 'two' ? two : `${shown} ${form === 'few' ? few : form === 'many' ? many : many.replace(/ًا$/, '')}`
+}
 
 /** The digits a sheet's own numbers are in: the project's, or, where those follow the words, the sheet's. */
 export function sheetNumerals(project: Pick<Project, 'metadata'> | null, arabic: boolean) {

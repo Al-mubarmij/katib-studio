@@ -114,7 +114,7 @@ describe('the finding', () => {
 
   it('is one for a name written in two forms, and none for a name written in one', () => {
     expect(findNamesInTwoForms(written, [entry('هدى'), entry('أحمد')], stems)).toHaveLength(1)
-    expect(finding).toMatchObject({ check: 'consistency', message: '“أحمد” appears in two different forms.', name: { entryId: 'أحمد' } })
+    expect(finding).toMatchObject({ check: 'consistency', message: '«\u2068أحمد\u2069» appears in two different forms.', name: { entryId: 'أحمد' } })
     expect(counts(finding!.name!.forms)).toEqual({ أحمد: 1, احمد: 2 })
     expect(findNamesInTwoForms(doc('احمد واحمد'), [entry('أحمد')], stems)).toEqual([])
   })

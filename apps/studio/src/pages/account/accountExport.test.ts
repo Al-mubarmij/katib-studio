@@ -119,7 +119,7 @@ describe('the whole export', () => {
       projects: [exported('srv-1', content()), exported('srv-2', content({ project: { ...PROJECT, title: 'حلقة' } }))],
     }
     const files = storedFiles(await buildAccountExport(data, createMemoryMaterialFiles(), AT))
-    expect([...files.keys()]).toEqual(['account.json', 'projects/01-episode-12.ktb', 'projects/02-untitled.ktb'])
+    expect([...files.keys()]).toEqual(['account.json', 'projects/01-episode-12.ktb', 'projects/02-حلقة.ktb'])
     expect(JSON.parse(files.get('account.json')!)).toEqual({
       account: data.account,
       memberships: data.memberships,
@@ -127,10 +127,10 @@ describe('the whole export', () => {
       accessRequests: [],
       projects: [
         { id: 'srv-1', name: 'Episode 12', file: 'projects/01-episode-12.ktb' },
-        { id: 'srv-2', name: 'حلقة', file: 'projects/02-untitled.ktb' },
+        { id: 'srv-2', name: 'حلقة', file: 'projects/02-حلقة.ktb' },
       ],
     })
-    expect(parseKtb(files.get('projects/02-untitled.ktb')!).project.title).toBe('حلقة')
+    expect(parseKtb(files.get('projects/02-حلقة.ktb')!).project.title).toBe('حلقة')
     expect(ACCOUNT_EXPORT_FILENAME).toBe('katib-account-data.zip')
   })
 

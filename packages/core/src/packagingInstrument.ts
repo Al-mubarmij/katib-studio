@@ -11,6 +11,7 @@
  * whether or not they ever opened Packaging (ADR 0129; the reason `./backCatalogueWordImport`
  * is its own module). The three rules at the head of `./packaging` hold here unchanged.
  */
+import { nameInQuotes } from './deliveredWords'
 import { materialCredit, type MaterialItem, type Section, type StudioDocument } from './document'
 import { screenNotesOfKind, shortPlanFor, type Deliverables } from './documentDeliverables'
 import { englishLocale } from './englishLocale'
@@ -301,7 +302,7 @@ export function chapterFindings(
         short.length === 0
           ? `Every chapter runs at least ${rules.minSeconds} seconds.`
           : `${short.length} ${short.length === 1 ? 'chapter runs' : 'chapters run'} under ${rules.minSeconds} seconds: ${short
-              .map((chapter) => chapter.label)
+              .map((chapter) => nameInQuotes(chapter.label))
               .join(', ')}.`,
       sectionIds: short.map((chapter) => chapter.sectionId),
     },
@@ -322,11 +323,11 @@ export function chapterLines(chapters: readonly DerivedChapter[]): string {
  * source credit, and putting it in a public description would be worse than omitting
  * it.
  */
-export function sourceLines(materials: readonly MaterialItem[]): string {
+export function sourceLines(materials: readonly MaterialItem[], language = 'en'): string {
   return materials
     // EVERY source, not the first (ADR 0170) — a description's sources block is a
     // credit list, the same place the markdown export's `## Sources` puts them all.
-    .map((material) => materialCredit(material) || null)
+    .map((material) => materialCredit(material, language) || null)
     .filter((line): line is string => line !== null)
     .join('\n')
 }

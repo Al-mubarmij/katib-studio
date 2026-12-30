@@ -700,7 +700,7 @@ describe('start.html speaks the chosen delivery language', () => {
       chrome: RTL_CHROME,
     })
     expect(html).toContain('<html lang="ar" dir="rtl">')
-    expect(html).toContain('Why Chernobyl Exploded — ابدأ من هنا')
+    expect(html).toContain('\u2068Why Chernobyl Exploded\u2069 — ابدأ من هنا')
     expect(html).not.toContain('— start here')
   })
 
@@ -789,17 +789,19 @@ describe('start.html speaks the chosen delivery language', () => {
 /* ---- names ------------------------------------------------------------------- */
 
 describe('naming the archive', () => {
-  it('counts the documents of an Arabic folder with the word their number takes', () => {
+  it('counts the documents of a folder with the word their number takes, their names with its own comma', () => {
     const page = (count: number) =>
       publishIndexHtml({
         recipe: RECIPE,
         projectTitle: 'روا',
         generatedAt: NOW,
-        parts: Array.from({ length: count }, (_, n) => ({ documentTitle: `${n}`, folder: `${n}`, items: [], manifest: [] })),
-        chrome: { ...DEFAULT_PUBLISH_CHROME, index: { ...DEFAULT_PUBLISH_CHROME.index, madeFromManyTemplate: '{count} مستندات', madeFromElevenTemplate: '{count} مستندًا' } },
-      })
-    expect(page(10)).toContain('10 مستندات')
-    expect(page(32)).toContain('32 مستندًا')
+        parts: Array.from({ length: count }, (_, n) => ({ documentTitle: `ص${n}`, folder: `${n}`, items: [], manifest: [] })),
+        language: { code: 'ar', dir: 'rtl' },
+        chrome: { ...DEFAULT_PUBLISH_CHROME, code: 'ar', index: { ...DEFAULT_PUBLISH_CHROME.index, madeFrom: { two: 'من مستندين: {names}', few: '{count} مستندات', many: '{count} مستندًا', other: '' } } },
+      }).replace(/<\/?bdi[^>]*>/g, '')
+    expect(page(2)).toContain('من مستندين: ص0، ص1')
+    expect(page(10)).toContain('١٠ مستندات')
+    expect(page(32)).toContain('٣٢ مستندًا')
   })
 
   // ADR 0030 / R8: folders get discarded and files get forwarded on their own, so the
@@ -1383,7 +1385,7 @@ describe('format-true deliverable sets: a text Format gets no shoot paperwork', 
     expect(csv).not.toContain('"the reactor","",""')
     const html = PUBLISH_SERIALIZERS['publish.deliverables.shot-list-html']?.(CONTEXT()) ?? ''
     expect(html).toContain('<th scope="col">Start</th>')
-    expect(html).toMatch(/<td class="num" dir="ltr">~\d{2}:\d{2}<\/td>/)
+    expect(html).toMatch(/<td class="num"><bdi dir="ltr">~\d{2}:\d{2}<\/bdi><\/td>/)
   })
 
   it('on-screen text and quote cards state their own display window in the packet', () => {
@@ -1423,7 +1425,7 @@ describe('format-true deliverable sets: a text Format gets no shoot paperwork', 
     expect(quotes).toMatch(/ {3}End: ~\d{2}:\d{2}/)
     // The hand-off page an editor actually opens carries the same stamps.
     const page = PUBLISH_SERIALIZERS['publish.deliverables.handoff']?.(context) ?? ''
-    expect(page).toMatch(/<span class="at" dir="ltr">~\d{2}:\d{2} → ~\d{2}:\d{2}<\/span>/)
+    expect(page).toMatch(/<span class="at" dir="ltr"><bdi>~\d{2}:\d{2}<\/bdi> → <bdi>~\d{2}:\d{2}<\/bdi><\/span>/)
     expect(page).toContain('<th scope="row">Start</th>')
   })
 

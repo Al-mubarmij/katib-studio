@@ -15,18 +15,34 @@ import type { Format } from './types'
 
 /** The line over the parts: the end, the target, by how much it is over or under, and how many
  *  parts nothing gives a length. */
-export function runFacts({ end, target }: Pick<RunOfShow, 'end' | 'target'>, open: number): { end: string; rest: { words: string; over?: true }[] } {
+export interface RunFactWords {
+  end: (time: string) => string
+  target: (time: string) => string
+  over: (time: string) => string
+  under: (time: string) => string
+  onTime: string
+  open: (count: number) => string
+}
+export const RUN_FACTS: RunFactWords = {
+  end: (time) => `Planned end ${time}`,
+  target: (time) => `Target ${time}`,
+  over: (time) => `Over by ${time}`,
+  under: (time) => `Under by ${time}`,
+  onTime: 'On time',
+  open: (count) => `${count} with no length`,
+}
+export function runFacts({ end, target }: Pick<RunOfShow, 'end' | 'target'>, open: number, say: RunFactWords = RUN_FACTS): { end: string; rest: { words: string; over?: true }[] } {
   const by = target === null ? 0 : end - target
   return {
-    end: `Planned end ${formatLength(end)}`,
+    end: say.end(formatLength(end)),
     rest: [
       ...(target === null
         ? []
         : [
-            { words: `Target ${formatLength(target)}` },
-            by > 0 ? { words: `Over by ${formatLength(by)}`, over: true as const } : { words: by < 0 ? `Under by ${formatLength(-by)}` : 'On time' },
+            { words: say.target(formatLength(target)) },
+            by > 0 ? { words: say.over(formatLength(by)), over: true as const } : { words: by < 0 ? say.under(formatLength(-by)) : say.onTime },
           ]),
-      ...(open > 0 ? [{ words: `${open} with no length` }] : []),
+      ...(open > 0 ? [{ words: say.open(open) }] : []),
     ],
   }
 }

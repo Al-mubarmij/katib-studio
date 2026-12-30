@@ -21,6 +21,7 @@ import { dirOfText } from './passageLanguage'
 import type { MaterialPassageLink, StudioDocument } from './document'
 import { deliverablesOf, doNotTranslateForSection, linkTouchingNote, type ScreenNote } from './documentDeliverables'
 import { escapeHtml } from './export'
+import { listSemicolon } from './listComma'
 import { deliveryDate, formatChromeTemplate, type PublishChrome, type PublishLanguage } from './publishChrome'
 import { quotePlace } from './quotePlace'
 import { arabicScriptShare } from './searchNormalization'
@@ -260,5 +261,5 @@ export const quotesOffCardsHtml = (links: readonly MaterialPassageLink[], direct
     const own = writtenTranslations(link).map(
       (translation) => `<bdi${inLanguage(translation, directions)}>${escapeHtml(inQuotes(translation.text, (text) => text))}</bdi> ${byLineHtml(translation, language, chrome)}`,
     )
-    return `<p class="note"><bdi${autoDirAttrs(original, language)}>“${escapeHtml(original)}”</bdi> ${own.join('; ')}</p>`
+    return `<p class="note"><bdi${autoDirAttrs(original, language)}>${escapeHtml(inQuotes(original, (words) => words))}</bdi> ${own.join(listSemicolon(language.code))}</p>`
   })

@@ -166,11 +166,11 @@ describe('structural search — role + condition (ADR 0079, IDE-007)', () => {
 })
 
 describe('a bidi-hygiene finding (COMIC-010) renders through the shared checks list', () => {
-  it('shows the "Bidi" chip and label, and jumps to the section like any other check', () => {
+  it('shows the "Direction" chip and label, and jumps to the section like any other check', () => {
     const finding: CheckFinding = {
       check: 'bidi',
-      label: 'Bidi',
-      message: 'A hidden bidi control character (U+200F RIGHT-TO-LEFT MARK) appears in "Hook".',
+      label: 'Direction',
+      message: 'A hidden character that sets the direction of words is in “Hook”: U+200F RIGHT-TO-LEFT MARK.',
       sectionId: 's1',
       sectionTitle: 'Hook',
       snippet: 'مرحبا',
@@ -180,7 +180,7 @@ describe('a bidi-hygiene finding (COMIC-010) renders through the shared checks l
     const root = createRoot(host)
     const jump = vi.fn()
     act(() => root.render(<FindingsPanel documentWord="script" findings={[finding]} onRun={() => undefined} onJump={jump} />))
-    expect(host.textContent).toContain('Bidi')
+    expect(host.textContent).toContain('Direction')
     expect(host.textContent).toContain('U+200F RIGHT-TO-LEFT MARK')
     act(() => host.querySelector<HTMLButtonElement>('.ed-findings-row')!.click())
     expect(jump).toHaveBeenCalledWith('s1')

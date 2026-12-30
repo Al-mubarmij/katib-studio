@@ -1276,7 +1276,7 @@ function handoffPage(): HelpPage {
         // research/view-headers-and-standing-explainers.md: no surveyed tool prints a
         // standing explanation permanently under a title.
         kind: 'para',
-        text: 'In a video’s or a podcast’s folder each file starts with the project’s name, so it still says where it came from once somebody forwards it on its own. The names keep your title as you wrote it, Arabic included, and the zip marks them as UTF-8, so an unzipping tool shows them as written.',
+        text: 'In a video’s or a podcast’s folder each file starts with the first words of the project’s name, so it still says where it came from once somebody forwards it on its own. The names keep your title as you wrote it, Arabic included; a long one is cut between two words, so that Windows can open the folder. The zip marks them as UTF-8, so an unzipping tool shows them as written.',
       },
       {
         kind: 'facts',

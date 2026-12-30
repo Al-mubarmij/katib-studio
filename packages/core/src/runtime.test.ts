@@ -5,6 +5,7 @@ import {
   formatLengthFigure,
   formatTickerReadout,
   frontTimes,
+  inferBlockKind,
   runtimeMinutesForText,
   spanContains,
   spanEndSeconds,
@@ -158,5 +159,12 @@ describe('countWords / runtimeMinutesForText — bounded content-keyed caches (A
     const expected = runtimeMinutesForText(text, 240)
     for (let i = 0; i < 400; i += 1) runtimeMinutesForText(`filler paragraph number ${i} with several words`, 240)
     expect(runtimeMinutesForText(text, 240)).toBe(expected)
+  })
+})
+
+describe('speech by its marks', () => {
+  it('reads « » as it reads “ ”', () => {
+    expect(['«تعال إلى هنا», قال.', 'قال: «تعال إلى هنا».', '“Come here,” he said.'].map(inferBlockKind)).toEqual(['dialogue', 'dialogue', 'dialogue'])
+    expect(inferBlockKind('تعال إلى هنا.')).toBe('action')
   })
 })

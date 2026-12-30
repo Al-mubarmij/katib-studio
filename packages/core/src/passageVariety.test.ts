@@ -230,7 +230,7 @@ const LABELS: DeliverableExportLabels = {
 }
 const WORDS = {
   name: 'Dubbing', ordinal: '#', section: 'Section', start: 'Start', end: 'End', speaker: 'Speaker', original: 'Original', notes: 'Notes',
-  estimate: '{wpm}', englishPace: '', read: '', untimed: '', span: '{start} {end}',
+  estimate: { other: '{count}' }, englishPace: '', read: '', untimed: '', span: '{start} {end}',
   counts: { events: '', noSpeaker: '', several: '', part: '', without: '', quotes: '', sections: '' },
   row: { several: '', comma: ', ', part: '', noTranslation: '', attested: '', wholeSection: '' },
 } as DubbingWords
