@@ -11,7 +11,7 @@
  * Precedent: `reference/patterns/a-set-of-candidates-to-test.md` (YouTube's intro and its A/B
  * test), in the form of the title candidates above it (ADR 0024).
  */
-import { hookSection, hookTakes, paceBasis, type HookTake } from '@katib/core'
+import { directionOfText, hookSection, hookTakes, paceBasis, type HookTake } from '@katib/core'
 import { Bidi, Lines, Words } from '@katib/ui'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import { useStudio } from '@/features/session/StudioProvider'
@@ -77,7 +77,7 @@ export function HookField(props: PackagingViewProps) {
               <input type="radio" name="pk-hook" checked={take.live} {...edits.tick(() => choose(take.id))} aria-describedby={edits.described(`pk-hook-${index}`)} />
               <span className="pk-option__primary-label">{take.live ? 'Chosen' : `Choose ${index + 1}`}</span>
             </label>
-            <div className="pk-option__field">
+            <div className="pk-option__field" dir={directionOfText(take.text) ?? undefined}>
               {take.name ? (
                 <Words as="p" className="w-label pk-spine__label">
                   {take.name}
@@ -87,7 +87,7 @@ export function HookField(props: PackagingViewProps) {
                 <>
                   <Lines className="pk-fold__text" text={take.text} />
                   <span className="w-meta pk-count" id={`pk-hook-${index}`}>
-                    <HookTime take={take} window={opening.seconds} destination={props.profile.label} />
+                    <bdi dir="ltr"><HookTime take={take} window={opening.seconds} destination={props.profile.label} /></bdi>
                   </span>
                 </>
               ) : (

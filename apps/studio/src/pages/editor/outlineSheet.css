@@ -36,6 +36,7 @@
   overflow-x: clip;
   white-space: nowrap;
   text-overflow: ellipsis;
+  --w-run: inline-block;
 }
 
 .phone-outline__length {
@@ -48,6 +49,7 @@
   min-inline-size: 0;
   overflow-x: clip;
   text-overflow: ellipsis;
+  --w-run: inline-block;
   padding-inline: 3px;
   margin-inline: -3px;
 }
@@ -101,6 +103,10 @@
   display: block;
   padding-inline: 3px;
   margin-inline: -3px;
+}
+/* Each fact is whole or gone where the line is cut, the English ones of an Arabic line too. */
+.phone-outline__small-line [dir] {
+  display: inline-block;
 }
 .phone-outline__title {
   font-size: var(--w-text-body);

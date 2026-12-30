@@ -12,7 +12,7 @@
  * `reference/patterns/the-instruments-on-a-phone.md`.
  */
 import { Suspense, lazy, useId, useRef, useState } from 'react'
-import { autoDir, passageLang, sideOf, Words } from '@katib/ui'
+import { autoDir, passageLang, sideOf, Words, whole } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { FactsDot } from '@/shared/FactsDot'
 import { FailedLine } from '@/shared/NoticeToast'
@@ -204,7 +204,7 @@ function Row({ of, chapter, current, side, props }: { of: Chapters; chapter: Cha
               {job}
             </Words>
           ) : null}
-          <span className={chapter.chapter ? 'w-row-title' : 'w-value ch-off'}>{title}</span>
+          <span className={chapter.chapter ? 'w-row-title' : 'w-value ch-off'}>{whole(title)}</span>
         </span>
         {titled ? null : (
           <span id={why} className="w-meta ch-why">

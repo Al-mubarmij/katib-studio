@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
+import { searchDocuments } from '@katib/core'
 import { SearchResults } from './SearchResults'
 
 describe('SearchResults direction isolation', () => {
@@ -14,6 +15,7 @@ describe('SearchResults direction isolation', () => {
             sectionId: 'section',
             sectionTitle: 'مقدمة 2026',
             snippet: '…⁧إِنْسَان ۲٠۲٦⁩…',
+            way: 'rtl',
           },
         ]}
         isSearching={false}
@@ -29,7 +31,20 @@ describe('SearchResults direction isolation', () => {
     const section = container.querySelector('.search-result__section')
     expect(section?.getAttribute('dir')).toBe('rtl')
     expect(section?.textContent).toBe('مقدمة 2026')
-    expect(markup).toContain('⁧إِنْسَان ۲٠۲٦⁩')
+    expect(container.querySelector('.search-result__snippet')?.textContent).toBe('…⁧إِنْسَان ۲٠۲٦⁩…')
+  })
+})
+
+describe('a line of an English page that quotes the Arabic looked for', () => {
+  const [hit] = searchDocuments([{ id: 'en', formatId: 'format.long-video', status: 'draft', createdAt: '2026-12-30T00:00:00.000Z', updatedAt: '2026-12-30T00:00:00.000Z', title: 'Script', sections: [{ id: 's', title: 'Hook', body: 'The town lost 3,200 homes: “ارتفع النهر مقدار الثلث ونصف الثلث.” Then he left it to the river and went home for good.\nفيضان' }] }], 'إرتفع')
+  it('runs as its page does, with the word that was found set apart', () => {
+    const container = document.createElement('div')
+    container.innerHTML = renderToStaticMarkup(<SearchResults query="إرتفع" hits={[hit!]} isSearching={false} onOpen={() => undefined} />)
+    expect(container.querySelector('.search-result__btn')?.getAttribute('dir')).toBe('ltr')
+    const line = container.querySelector('.search-result__snippet')!
+    expect(line.getAttribute('dir')).toBe('ltr')
+    expect(line.textContent).toBe(hit!.snippet)
+    expect([...line.querySelectorAll('bdi')].map((one) => [one.textContent, one.dir])).toEqual([['ارتفع', 'rtl']])
   })
 })
 
@@ -64,6 +79,7 @@ describe('SearchResults announces what changed', () => {
           sectionId: 'section',
           sectionTitle: 'Opening',
           snippet: 'a draft snippet',
+          way: 'ltr',
         },
       ],
     })

@@ -83,7 +83,7 @@ export const answersOnPage = ({ document: doc, format, acts, canChange, change }
           }
         }
         // Under a row of a table: after its last cell, and before what is drawn for the next row.
-        drawn.push(Decoration.widget(ends.get(mark.under) ?? end, () => build(mark, open, acts, canChange ? change : null), { key: `answers:${keyOf(mark)}`, side: mark.inTable ? -4 : -1, stopEvent: () => true, ignoreSelection: true }))
+        drawn.push(Decoration.widget(ends.get(mark.under) ?? end, () => build(mark, side, open, acts, canChange ? change : null), { key: `answers:${keyOf(mark)}:${side}`, side: mark.inTable ? -4 : -1, stopEvent: () => true, ignoreSelection: true }))
       })
       return drawn
     },
@@ -104,10 +104,10 @@ const written = (tag: 'p' | 'pre', className: string, stretches: readonly Stretc
   return line
 }
 
-function build(mark: Mark, open: boolean, acts: Read['acts'], change: Read['change'] | null): HTMLElement {
+function build(mark: Mark, side: 'ltr' | 'rtl', open: boolean, acts: Read['acts'], change: Read['change'] | null): HTMLElement {
   const card = make('div', open ? 'an-note an-note--open' : 'an-note')
-  // The line over the words is the interface's; the words run their own way.
-  card.dir = 'ltr'
+  // On the side the words over it begin on: what it says there, and Compare at the end of its line.
+  card.dir = side
   const line = make('p', 'w-meta an-note__line')
   speaksTheInterface(line)
   if (mark.of) line.append(Object.assign(make('bdi', 'an-note__of', mark.of), autoDir(mark.of)))
@@ -115,7 +115,8 @@ function build(mark: Mark, open: boolean, acts: Read['acts'], change: Read['chan
   card.append(line)
   const { who } = mark
   if (!who) return card
-  const by = make('span', '')
+  const by = make('bdi', '')
+  by.dir = 'ltr'
   const name = who.comment.author?.name ?? ''
   by.append(Object.assign(make('bdi', '', name), autoDir(name)), `, ${answeredWhen(who.comment)}`)
   line.append(by)

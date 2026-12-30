@@ -22,7 +22,7 @@ export function Writings({ find }: { find: Find }) {
           <li key={key}>
             <Words className="fp-writing__was">{text}</Words>
             <span className="w-meta">{places}</span>
-            <input type="text" className="ed-input ed-input--well fp-field" aria-label={`“${text}” becomes`} autoComplete="off" {...fieldDir(value || text)} value={value} {...edits.type((event) => find.see({ said: { ...find.said, [key]: event.target.value } }))} />
+            <input type="text" className="ed-input ed-input--well fp-field" aria-label={`“${text}” becomes`} autoComplete="off" {...fieldDir(value, text)} value={value} {...edits.type((event) => find.see({ said: { ...find.said, [key]: event.target.value } }))} />
           </li>
         )
       })}

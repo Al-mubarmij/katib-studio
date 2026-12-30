@@ -21,7 +21,7 @@ import {
   removeLink,
   unlinkFromDocument,
   type Lineage,
-} from './lineage'
+} from './index'
 import { remapLineage } from './newIds'
 import { coverageForDocument } from './sectionCoverage'
 

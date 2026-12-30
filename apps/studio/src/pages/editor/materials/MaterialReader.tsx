@@ -70,7 +70,7 @@ import {
   type MaterialSource,
 } from '@katib/core'
 import { MATERIAL_KINDS } from '@katib/packs'
-import { autoDir, Bidi, cn, fieldDir, quotesApart, sideOf, Words } from '@katib/ui'
+import { autoDir, Bidi, cn, fieldDir, quotesApart, sideOf, whole, Words } from '@katib/ui'
 import type { PageNaming } from '@/features/session/materialsHere'
 import { ChoiceRow } from '../InspectorTab'
 import {
@@ -1300,7 +1300,7 @@ function DeskMaterialView(given: MaterialViewProps) {
                       <Bidi>{link.title}</Bidi>
                     </>
                   ) : (
-                    link.title
+                    whole(link.title)
                   )}
                 </button>
                 <button

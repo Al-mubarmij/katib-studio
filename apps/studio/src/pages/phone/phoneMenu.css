@@ -176,6 +176,7 @@
   overflow-x: clip;
   white-space: nowrap;
   text-overflow: ellipsis;
+  --w-run: inline-block;
   color: var(--w-ink-secondary);
   padding-inline: 3px;
   margin-inline: -3px;

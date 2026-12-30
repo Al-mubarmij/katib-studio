@@ -252,6 +252,7 @@
   max-inline-size: 100%;
   overflow-x: clip;
   text-overflow: ellipsis;
+  --w-run: inline-block;
   white-space: nowrap;
   font-size: var(--w-text-meta);
   color: var(--w-ink-secondary);

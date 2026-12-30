@@ -156,7 +156,23 @@ describe('words in both scripts (ADR 0243 point 6)', () => {
         <Words className="one">{ARABIC}</Words>
       </>,
     )
-    expect([...page.querySelectorAll('[class]')].map((line) => line.getAttribute('dir'))).toEqual(['ltr', 'rtl', 'rtl'])
+    expect([...page.querySelectorAll('.e, .a, .one')].map((line) => line.getAttribute('dir'))).toEqual(['ltr', 'rtl', 'rtl'])
+  })
+
+  it.each<[string, string[]]>([
+    ['إطلاق الربيع 2027 في Riyadh Season والمدينة', ['2027', 'Riyadh Season']],
+    ['المدينة (Wad Madani) والنيل (الأزرق)', ['Wad Madani']],
+    ['موسم الربيع Riyadh Season (KSA) 2027، بنسبة 45.5%', ['Riyadh Season (KSA) 2027', '45.5']],
+    ['وInstagram في ٣٫٥ دقيقة', ['Instagram', '٣٫٥']],
+    ['The flood in الفيضان الكبير أولًا سنة 1946 and after', ['الفيضان الكبير أولًا سنة 1946']],
+    ['The flood of 1946', []],
+    ['فيضان النيل', []],
+  ])('in a line, each stretch that runs the other way is one piece, and the words stay the same: %s', (line, pieces) => {
+    const page = render(<Words>{line}</Words>)
+    expect([...page.querySelectorAll('span > .w-run')].filter((one) => !one.parentElement!.matches('.w-run')).map((one) => one.textContent)).toEqual(pieces)
+    expect(page.textContent).toBe(line)
+    const way = page.querySelector('[dir]')!.getAttribute('dir')
+    for (const one of page.querySelectorAll<HTMLElement>('.w-run')) if (!one.parentElement!.matches('.w-run')) expect(one.style.direction).toBe(way === 'rtl' ? 'ltr' : 'rtl')
   })
 
   it('being typed, they keep the first letter’s way, so no word turns the line over', () => {

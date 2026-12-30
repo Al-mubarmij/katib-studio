@@ -48,8 +48,8 @@
  * Code's `editor.autoSurround` (`research/inline-syntax-and-ghosted-markers.md`).
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { createPortal } from 'react-dom'
 import { Words } from '@katib/ui'
+import { createPortal } from 'react-dom'
 import { fuzzyMatchScore } from '@/shared/fuzzyMatch'
 import { ABOVE_CARET, AT_CARET, floatingMenuStyle, useFloating } from '@/shared/floatingMenu'
 import { type MenuBarAction, type MenuBarItem } from '../MenuBar'

@@ -69,7 +69,7 @@ for (const language of LANGUAGES) {
     expect(violations.map(({ id, nodes }) => `${id}: ${nodes[0]?.html}`)).toEqual([])
 
     const make = view(page).getByRole('button', { name: 'Make the folder' })
-    const named = await view(page).locator('.pb-run__facts > span').innerText()
+    const named = await view(page).locator('.pb-run__name').innerText()
     const [sent] = await Promise.all([page.waitForEvent('download'), make.click()])
     const folder = await readFolder(sent)
     expect(folder.name).toContain(`${w.show} · ${r.episode} — `)

@@ -7,7 +7,7 @@
  * Precedent: `reference/patterns/a-set-against-its-minutes.md`.
  */
 import { useRef, useState, type DragEvent, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
-import { autoDir, cn, fieldDir, sideOf, Words } from '@katib/ui'
+import { autoDir, cn, fieldDir, sideOf, Words, whole } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { ReorderIcon } from '@/shared/phone/icons'
 import { factsLine } from '@/shared/FactsDot'
@@ -156,7 +156,7 @@ function DeskSet({ set }: { set: OpenSet }) {
                           <div className="st-words">
                             <span className="ep-title-line" {...autoDir(row.title)}>
                               {row.gone ? (
-                                <span className="w-row-title st-gone">{row.title}</span>
+                                <span className="w-row-title st-gone">{whole(row.title)}</span>
                               ) : (
                                 <button
                                   type="button"
@@ -167,7 +167,7 @@ function DeskSet({ set }: { set: OpenSet }) {
                                     if (!grid.wasDragged()) set.open(row.of)
                                   }}
                                 >
-                                  {row.title}
+                                  {whole(row.title)}
                                 </button>
                               )}
                             </span>

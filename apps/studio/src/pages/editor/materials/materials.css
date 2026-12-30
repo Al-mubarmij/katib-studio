@@ -442,6 +442,7 @@
   min-inline-size: 0;
   white-space: nowrap;
   text-overflow: ellipsis;
+  --w-run: inline-block;
 }
 /* One on another page is named with it, and is not cut before its own name. */
 .mr-section-link__open--elsewhere {
@@ -555,6 +556,7 @@
   min-inline-size: 0;
   overflow-x: clip;
   text-overflow: ellipsis;
+  --w-run: inline-block;
   white-space: nowrap;
 }
 .mr-pane__title {

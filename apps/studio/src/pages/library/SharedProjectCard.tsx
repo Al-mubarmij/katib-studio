@@ -26,6 +26,7 @@
  * `docs/studio/reference/patterns/deleting-a-shared-item.md` for the two confirmations (ADR 0237).
  */
 import { useRef, type RefObject } from 'react'
+import { directionOfText } from '@katib/core'
 import { fieldDir, autoDir } from '@katib/ui'
 import { type MenuBarItem } from '@/pages/editor/MenuBar'
 import { useInlineConfirm } from '@/shared/useInlineConfirm'
@@ -99,6 +100,7 @@ export function SharedProjectCard(props: SharedProjectCardProps) {
   return (
     <li
       className="project-card"
+      dir={directionOfText(listing.name) ?? undefined}
       onContextMenu={(event) => {
         if (rename.isEditing) return
         event.preventDefault()

@@ -63,6 +63,7 @@
   min-inline-size: 0;
   font-weight: var(--w-weight-semibold);
   text-overflow: ellipsis;
+  --w-run: inline-block;
   white-space: nowrap;
 }
 .sent-bar {
@@ -85,6 +86,7 @@
   min-inline-size: 0;
   text-align: start;
   text-overflow: ellipsis;
+  --w-run: inline-block;
   white-space: nowrap;
 }
 .sent-after {

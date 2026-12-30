@@ -31,7 +31,8 @@
  * (`reference/phone-design-2026-09-26/phone-design.md` Part 0 and §3.4).
  */
 import { type ReactNode } from 'react'
-import { Bidi, autoDir, cn, quotesApart, sideOf } from '@katib/ui'
+import { directionOfText } from '@katib/core'
+import { Bidi, autoDir, cn, quotesApart, sideOf, Words } from '@katib/ui'
 import { FactsDot, factsLine, outsideQuotes } from '@/shared/FactsDot'
 import { CheckIcon, ChevronRightIcon } from '@/shared/icons'
 import { useWrites } from '@/shared/projectLimit'
@@ -55,9 +56,16 @@ export function Facts({ facts }: { facts: readonly string[] }) {
   return facts.map((fact, index) => (
     <span key={`${index}-${fact}`}>
       {index > 0 ? <FactsDot /> : null}
-      <Bidi text={outsideQuotes(fact)}>{quotesApart(fact)}</Bidi>
+      <Bidi text={outsideQuotes(fact)}>{withItsQuote(fact)}</Bidi>
     </span>
   ))
+}
+
+/** "Still “…”": words that run the other way at the end of a fact are one piece with their marks
+ *  (`fact-quote`), which a line that breaks gives a line of their own. */
+function withItsQuote(fact: string) {
+  const [, own, quote] = /^([^“]+)(“[^“”]+”)$/u.exec(fact) ?? []
+  return own && quote && directionOfText(quote) !== directionOfText(own) ? <>{own}<Words className="fact-quote">{quote}</Words></> : quotesApart(fact)
 }
 
 /** A row's facts on its line 2. */
@@ -121,6 +129,8 @@ export interface ListRowProps {
   detail?: ReactNode
   /** Line 2's words, where it is drawn from more than a string, as `titleText` is line 1's. */
   detailText?: string
+  /** The way line 2 runs, where a few words cut out of a page do not say it. */
+  detailWay?: 'ltr' | 'rtl' | null
   /** Line 3. */
   extra?: ReactNode
   /** Line 2 may wrap onto a second line (a kind's one-line description): the row is 88. */
@@ -180,6 +190,7 @@ export function ListRow(props: ListRowProps) {
     titleText,
     detail,
     detailText,
+    detailWay,
     extra,
     detailWraps = false,
     titleWraps = false,
@@ -225,7 +236,7 @@ export function ListRow(props: ListRowProps) {
           {factsLine(title)}
         </span>
         {second !== undefined ? (
-          <span className={cn('phone-item__line2', detailWraps && 'w-cut')} {...ownDirection(detailText ?? second)}>
+          <span className={cn('phone-item__line2', detailWraps && 'w-cut')} {...ownDirection(detailText ?? second)} {...(detailWay && { dir: detailWay })}>
             {factsLine(second)}
           </span>
         ) : null}
@@ -235,7 +246,7 @@ export function ListRow(props: ListRowProps) {
           </span>
         ) : null}
       </span>
-      {value !== undefined ? <span className="phone-item__value" {...ownDirection(value)}>{value}</span> : null}
+      {value !== undefined ? <span className="phone-item__value" {...ownDirection(value)}>{quotesApart(value)}</span> : null}
       {count !== undefined ? <span className="phone-item__count">{count}</span> : null}
       {checkAt === 'trailing' ? tick : null}
       {chevron ? (

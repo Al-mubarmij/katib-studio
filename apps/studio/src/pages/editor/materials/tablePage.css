@@ -111,6 +111,7 @@
   overflow-x: clip;
   min-inline-size: 0;
   text-overflow: ellipsis;
+  --w-run: inline-block;
   white-space: nowrap;
 }
 .mr-table__count {
@@ -249,6 +250,7 @@
   min-inline-size: 0;
   overflow-x: clip;
   text-overflow: ellipsis;
+  --w-run: inline-block;
   white-space: nowrap;
 }
 .mr-values__clear {

@@ -11,12 +11,28 @@
  * them (ADR 0129).
  */
 import { Fragment, type ReactNode } from 'react'
-import { Bidi, QUOTED, quotesApart } from '@katib/ui'
+import { findSearchSpans } from '@katib/core'
+import { Bidi, QUOTED, quotesApart, whole } from '@katib/ui'
 
 /** What of a sentence is the studio's own, which says the way it runs; all of it where only the quotes have letters. */
 export function outsideQuotes(sentence: string): string {
   const own = sentence.split(QUOTED).filter((_, at) => !(at % 2)).join('')
   return /\p{L}/u.test(own) ? own : sentence
+}
+
+/** The words round a found one, and the found one set apart from them (ADR 0243 point 6). A phone's row
+ *  gives it the weight (`className`). */
+export function Found({ text, query, way, className }: { text: string; query: string; way: 'ltr' | 'rtl' | null; className?: string }) {
+  const [found] = findSearchSpans(text, query, { limit: 1 })
+  if (!found) return whole(text, way)
+  const word = <Bidi>{text.slice(found.start, found.end)}</Bidi>
+  return (
+    <>
+      {whole(text.slice(0, found.start), way)}
+      {className ? <strong className={className}>{word}</strong> : word}
+      {whole(text.slice(found.end), way)}
+    </>
+  )
 }
 
 export function FactsDot() {

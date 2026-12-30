@@ -280,7 +280,8 @@ export function useTooltip(text: string, whenCut = false) {
       // Pencil held over the glass hovers as a mouse does (ADR 0252 point 4).
       if (!hovers(event)) return
       if (suppressed.current) return
-      if (whenCut && !overflowsItsBox(el)) return
+      // A long name of the other language is cut inside a line that is not (`.w-run`).
+      if (whenCut && ![el, ...el.querySelectorAll<HTMLElement>('.w-run')].some(overflowsItsBox)) return
       clearTimer()
       setAnchor(el)
       if (Date.now() < warmUntil) show()
@@ -311,7 +312,8 @@ export function useTooltip(text: string, whenCut = false) {
       // Asked of what took the focus: a check box inside the label the tooltip is on has the
       // ring, and the label never does.
       if (!isKeyboardFocus(target)) return
-      if (whenCut && !overflowsItsBox(el)) return
+      // A long name of the other language is cut inside a line that is not (`.w-run`).
+      if (whenCut && ![el, ...el.querySelectorAll<HTMLElement>('.w-run')].some(overflowsItsBox)) return
       clearTimer()
       setAnchor(el)
       show()

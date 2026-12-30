@@ -43,7 +43,7 @@
  */
 import { apart } from '@/shared/words'
 import { useState, type ComponentType, type ReactNode } from 'react'
-import { findSearchSpans, type SearchHit } from '@katib/core'
+import { type SearchHit } from '@katib/core'
 import { Bidi, Words } from '@katib/ui'
 import { TUTORIALS } from '@katib/packs'
 import { AccountCorner } from '@/features/account/react/AccountCorner'
@@ -54,7 +54,8 @@ import { Tooltip } from '@/shared/Tooltip'
 import { dropKeyboard, holdKeyboard } from '@/shared/phone/heldKeyboard'
 import { Alert } from '@/shared/phone/Alert'
 import { FailedLine } from '@/shared/NoticeToast'
-import { FactsDot, ListRow, PlainList } from '@/shared/phone/rows'
+import { FactsDot, Found } from '@/shared/FactsDot'
+import { ListRow, PlainList } from '@/shared/phone/rows'
 import { SearchBand } from '@/shared/phone/SearchBand'
 import { SwipeRow } from '@/shared/phone/SwipeRow'
 import { TopBar } from '@/shared/phone/TopBar'
@@ -268,19 +269,6 @@ export default function PhoneLibrary({
   )
 }
 
-/** A match's words, the searched words in the ink's semibold where they are found. */
-function Matched({ text, query }: { text: string; query: string }) {
-  const [found] = findSearchSpans(text, query, { limit: 1 })
-  if (!found) return <>{text}</>
-  return (
-    <>
-      {text.slice(0, found.start)}
-      <strong className="phone-library__match">{text.slice(found.start, found.end)}</strong>
-      {text.slice(found.end)}
-    </>
-  )
-}
-
 /** The search's results in the list's place (mock 03). */
 function PhoneSearchResults({ query, hits, failure, searching, onOpen, projectOf }: PhoneSearch) {
   if (searching) {
@@ -317,6 +305,7 @@ function PhoneSearchResults({ query, hits, failure, searching, onOpen, projectOf
               title={hit.docTitle}
               // The project, then the words: the chrome's order, each part in its own direction.
               detailText={hit.snippet}
+              detailWay={hit.way}
               detail={
                 <>
                   {project !== null ? (
@@ -325,9 +314,9 @@ function PhoneSearchResults({ query, hits, failure, searching, onOpen, projectOf
                       <FactsDot />
                     </>
                   ) : null}
-                  <Bidi>
-                    <Matched text={hit.snippet} query={query} />
-                  </Bidi>
+                  <Words as="bdi" text={hit.snippet} {...(hit.way && { dir: hit.way })}>
+                    <Found text={hit.snippet} query={query} way={hit.way} className="phone-library__match" />
+                  </Words>
                 </>
               }
               onPress={() => {

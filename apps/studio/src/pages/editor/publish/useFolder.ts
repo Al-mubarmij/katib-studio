@@ -14,13 +14,13 @@ import {
   buildPublishRegistry,
   documentIsPredominantlyArabic,
   documentPlayableRuntimeMinutes,
-  handedNames,
   handedTitle,
   isJobScoped,
   isolateAuto,
   isSpokenSurface,
   lastVersionPanel,
   madeFor,
+  placesOf,
   publishArchiveFilename,
   publishBytes,
   publishFiles,
@@ -31,7 +31,9 @@ import {
   type LengthCap,
   type Project,
   type PublishContext,
+  type PublishFile,
   type PublishFinding,
+  type PublishItem,
   type PublishMade,
   type PublishPart,
   type StudioDocument,
@@ -316,16 +318,20 @@ export function useFolder(props: PublishViewProps) {
   /* ---- how much it is, and what it is called --------------------------------------------------- */
   /** What a document puts in the folder of its own: nothing where every item is the whole job's. */
   const about = (target: StudioDocument) => aboutPage(target, recipe.oneFolder ? null : humanBytes(publishBytes(publishFiles({ recipe: deliveryRecipe, context: contextFor(target), selection }))))
-  const { fileCount, bytes } = useMemo(() => {
-    const files = chosenDocuments.flatMap((target, index) => publishFiles({ recipe: index === 0 ? deliveryRecipe : ownDelivery, context: contextFor(target), selection }).filter(({ item }) => index === 0 || !isJobScoped(item)))
+  const { fileCount, bytes, parts } = useMemo(() => {
+    const parts = chosenDocuments.map((target, index) => ({ documentTitle: target.title, files: publishFiles({ recipe: index === 0 ? deliveryRecipe : ownDelivery, context: contextFor(target), selection }) }))
+    const files = parts.flatMap(({ files }, index) => files.filter(({ item }) => index === 0 || !isJobScoped(item)))
     const pictures = selection.has('pictures') ? (drafted?.pictures ?? []).reduce((sum, { kept }) => sum + kept.size, 0) : 0
     // With the page that opens it.
-    return { fileCount: files.length && files.length + 1, bytes: publishBytes(files) + pictures }
+    return { fileCount: files.length && files.length + 1, bytes: publishBytes(files) + pictures, parts }
   }, [chosenDocuments, contextFor, deliveryRecipe, ownDelivery, selection, drafted])
   const previewAt = now()
   /** It went out on this day already, so its name has the hour. */
   const again = (project?.handOvers ?? []).some(({ at }) => sameDay(at, previewAt))
-  const { slug } = handedNames(recipe, projectTitle, previewAt, language.dir === 'rtl', again)
+  const mine = Math.max(0, chosenDocuments.indexOf(doc))
+  /** The file as it will be called in the folder: where several documents go, the open one's. */
+  const { at } = placesOf({ recipe: deliveryRecipe, parts: parts.length ? parts : [{ documentTitle: doc.title, files: [] }], projectTitle, generatedAt: previewAt, again }, language.dir === 'rtl')
+  const nameOnDisk = (item: PublishItem, file: PublishFile) => at(mine, { item, file }).entryName
   const making = outcome.kind === 'working' || outcome.kind === 'waiting'
   const blocked = fileCount === 0 || making
   const blockedWhy = making ? 'The folder is being written.' : chosenDocuments.length === 0 ? 'Tick at least one document first.' : fileCount === 0 ? 'Tick at least one thing to put in the folder first.' : undefined
@@ -413,7 +419,7 @@ export function useFolder(props: PublishViewProps) {
     projectTitle, language, languageCode, setLanguageCode, languageOptions, settings,
     who, setWho, names: useMemo(() => (jobs ? jobs.handedTo(project) : []), [jobs, project]), earlier, since: since ?? earlier[0]?.id, setSince, changes,
     recipe, deliveryRecipe, resolveDocument, leftOut, toggleDocument, chosenDocuments, context, availability, selection, toggle, applyPreset,
-    preflight, about, fileCount, bytes, slug, archiveName: publishArchiveFilename(projectTitle, previewAt, again),
+    preflight, about, fileCount, bytes, nameOnDisk, archiveName: publishArchiveFilename(projectTitle, previewAt, again),
     outcome, making, blocked, blockedWhy, undo,
     make: () => {
       if (!blocked) void (ready ? run() : setOutcome({ kind: 'waiting' }))

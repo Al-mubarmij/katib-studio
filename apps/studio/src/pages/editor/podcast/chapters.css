@@ -181,6 +181,7 @@
   font-weight: var(--w-weight-regular);
   overflow-x: clip;
   text-overflow: ellipsis;
+  --w-run: inline-block;
 }
 .ch-cell--pick select {
   inline-size: 100%;

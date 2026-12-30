@@ -281,7 +281,6 @@
 /* One line, cut at the end of its words (ADR 0243 point 3). */
 .ed-rhythm-title,
 .ed-findings-kind,
-.ed-findings-msg,
 .ed-findings-snippet,
 .ed-findings-where,
 .ed-findings-fix,
@@ -290,6 +289,7 @@
   overflow-x: clip;
   white-space: nowrap;
   text-overflow: ellipsis;
+  --w-run: inline-block;
 }
 
 .ed-rhythm-title {
@@ -428,27 +428,19 @@
   outline: 2px solid var(--w-focus-ring);
   outline-offset: -2px;
 }
+/* A sentence of the studio's, with the writer's words in it: it wraps, and none of them is cut off. */
 .ed-findings-msg {
   display: block;
-}
-/* A sentence of the studio's with an Arabic name in it goes to a second line: a cut would take the
-   name's first words (ADR 0243 point 3). */
-.ed-findings-msg:dir(ltr):has(bdi:dir(rtl)) {
-  white-space: normal;
+  overflow-wrap: anywhere;
 }
 /* A LIST OF PLACES (ADR 0225, ADR 0229): the same row, with only its stamp and its
    message — no location column and no action column, because the row IS the jump. On a
    narrow stage the four-column grid above squeezed the message into its 1.2fr share and
    clipped it to "Mes…", which the 2026-09-11 walk of the Keywords board met on every row
    (the board's rows are sentences: a document, a source and a quoted passage). Two
-   columns, and the message wraps rather than clipping, since a quoted passage has no
-   short form. Names and terms' where-list is the other reader. */
+   columns. Names and terms' where-list is the other reader. */
 .ed-findings-list--places .ed-findings-row {
   grid-template-columns: 8rem minmax(0, 1fr);
-}
-.ed-findings-list--places .ed-findings-msg {
-  white-space: normal;
-  overflow-wrap: anywhere;
 }
 /* A name stands beside its stamp, as one stands beside its icon in the tree (ADR 0243 point 8). */
 .w-stamp + .ed-findings-msg[dir] {

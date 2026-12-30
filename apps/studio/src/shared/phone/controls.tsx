@@ -37,7 +37,7 @@ import {
   type Ref,
   type RefObject,
 } from 'react'
-import { cn, fieldDir, Words } from '@katib/ui'
+import { cn, fieldDir, Words, quotesApart } from '@katib/ui'
 import { CheckIcon, ChevronRightIcon } from '@/shared/icons'
 import { LIMIT_REASON_ID, useWrites } from '../projectLimit'
 import { ownDirection } from './rows'
@@ -373,13 +373,13 @@ export function ChoiceRow({ label, answer, onPress }: ChoiceRowProps) {
           <Words className="phone-item__line1 phone-choice__label">{label}</Words>
           {below ? (
             <span className="phone-item__line2 phone-choice__answer" {...ownDirection(answer)}>
-              {answer}
+              {quotesApart(answer)}
             </span>
           ) : null}
         </span>
         {below ? null : (
           <span className="phone-item__value phone-choice__answer" {...ownDirection(answer)}>
-            {answer}
+            {quotesApart(answer)}
           </span>
         )}
         <span className="phone-item__chevron" aria-hidden="true">
@@ -412,13 +412,13 @@ export function FactRow({ label, value, className }: FactRowProps) {
           <Words className="phone-item__line1 phone-choice__label">{label}</Words>
           {below ? (
             <span className="phone-item__line2 phone-choice__answer" {...ownDirection(value)}>
-              {value}
+              {quotesApart(value)}
             </span>
           ) : null}
         </span>
         {below ? null : (
           <span className="phone-item__value phone-choice__answer" {...ownDirection(value)}>
-            {value}
+            {quotesApart(value)}
           </span>
         )}
       </div>
@@ -510,7 +510,7 @@ export function OptionList({ legend, headed = false, options, value, onChoose, c
                 />
                 <span className="phone-item__text">
                   <span className="phone-item__line1" {...ownDirection(option.label)}>
-                    {option.label}
+                    {quotesApart(option.label)}
                   </span>
                   {option.help ? (
                     <span className="phone-item__line2 w-cut phone-option__help" data-option={option.id}>

@@ -72,6 +72,7 @@ import { translationRows, withTranslationRow } from './translationRows'
 import { type AnchoredRecordRef } from '../canvas/chrome'
 // The shot list's Start/End columns (ADR 0089) read these two pure, React-free
 import {
+  directionOfText,
   addPronunciationTerm,
   captionsFromSections,
   captionsText,
@@ -569,7 +570,7 @@ function ShotList({
                 {head(columns.passage, ({ passage }) => passage)}
                 <th scope="col" className="w-label dl-table__time" lang={passageLang(columns.start)}>{columns.start}</th>
                 <th scope="col" className="w-label dl-table__time" lang={passageLang(columns.end)}>{columns.end}</th>
-                {columns.speaker !== undefined && head(columns.speaker)}
+                {columns.speaker !== undefined && head(columns.speaker, ({ row }) => row.speaker ?? '')}
                 {hasDelivery && head(columns.delivery)}
                 {head(columns.visual, ({ row }) => row.visual)}
                 {head(columns.footageType)}
@@ -584,7 +585,7 @@ function ShotList({
                     else, since delivery moved onto the rows below it (ADR 0058) and no
                     surveyed tool edits anything in a scene header. */}
                 <tr className="dl-shot-group">
-                  <th scope="colgroup" colSpan={rowColumns} className="dl-shot-group__head">
+                  <th scope="colgroup" colSpan={rowColumns} className="dl-shot-group__head" dir={directionOfText(group.sectionTitle) ?? undefined}>
                     <button
                       type="button"
                       className="dl-locator dl-shot-group__section"

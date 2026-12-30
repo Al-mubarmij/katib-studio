@@ -5,8 +5,6 @@ import './sendPage.css'
 import {
   isJobScoped,
   localizedFolderSegment,
-  localizedLeaf,
-  publishEntryFilename,
   publishFileContent,
   publishItemWhyNot,
   type Brief,
@@ -294,8 +292,7 @@ function DeskPublishView(props: PublishViewProps) {
   const namesOnDisk = (files: readonly PublishFile[], item: PublishItem) => {
     if (files.length > 6) return [`${files.length} files`]
     if (recipe.oneFolder && !isJobScoped(item)) return []
-    const named = (file: PublishFile) => (recipe.oneFolder || item.folder === '' ? file.filename : publishEntryFilename(folder.slug, localizedLeaf(file.filename, file.arabicName, rtl)))
-    return files.map(named).filter(Boolean)
+    return files.map((file) => folder.nameOnDisk(item, file)).filter(Boolean)
   }
   // A page left open keeps its words that wait for Save, and the folder takes them as they stand.
   const othersUnsaved = projectDocuments.some(({ id }) => id !== doc.id && unsaved?.has(id))
@@ -635,9 +632,14 @@ function DeskPublishView(props: PublishViewProps) {
       <section ref={toastFoot} className="pb-run" aria-label="Make the folder">
         <div className="pb-run__bar">
           <p className="w-value pb-run__facts">
-            {chosenDocuments.length}{' '}
-            {chosenDocuments.length === 1 ? 'document' : 'documents'} · {folder.fileCount}{' '}
-            {folder.fileCount === 1 ? 'file' : 'files'} · about {humanBytes(folder.bytes)} · <ArchiveName name={folder.archiveName} />
+            <span className="pb-run__line">
+              <span>
+                {chosenDocuments.length} {chosenDocuments.length === 1 ? 'document' : 'documents'} · {folder.fileCount} {folder.fileCount === 1 ? 'file' : 'files'} · about {humanBytes(folder.bytes)}
+              </span>
+              <span className="pb-run__name">
+                <ArchiveName name={folder.archiveName} />
+              </span>
+            </span>
           </p>
           {sendPage.offered ? (
             <Tooltip label={sendPage.whyNot}>

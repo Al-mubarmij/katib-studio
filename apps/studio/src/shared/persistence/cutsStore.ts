@@ -1,4 +1,5 @@
 import {
+  cutAtWord,
   isDeliverablesEmpty,
   type BreathMark,
   type Deliverables,
@@ -73,10 +74,7 @@ export interface Cut {
 }
 
 /** A one-line, whitespace-collapsed preview of a section body, capped for the list. */
-export function previewOf(body: string): string {
-  const collapsed = body.replace(/\s+/g, ' ').trim()
-  return collapsed.length > PREVIEW_MAX ? `${collapsed.slice(0, PREVIEW_MAX)}…` : collapsed
-}
+export const previewOf = (body: string): string => cutAtWord(body, PREVIEW_MAX)
 
 /**
  * Build a Cut from a section about to be removed. The section is deep-cloned so later

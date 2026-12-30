@@ -5,6 +5,7 @@
 import type { StudioDocument } from './document'
 import { isOnlyItsKind } from './numberedRows'
 import { isHomeProject, type Project } from './project'
+import { cutAtWord } from './searchNormalization'
 import type { Format } from './types'
 
 /** The Format of a note. Its record is in the packs. */
@@ -16,12 +17,7 @@ const LONGEST = 100
 /** The first of these lines with anything in it, cut at a word. */
 export function firstLineAsName(lines: Iterable<string>): string {
   for (const line of lines) {
-    const words = line.replace(/\s+/g, ' ').trim()
-    if (!words) continue
-    if (words.length <= LONGEST) return words
-    const cut = words.slice(0, LONGEST + 1)
-    const at = cut.lastIndexOf(' ')
-    return `${(at > 0 ? cut.slice(0, at) : words.slice(0, LONGEST)).trim()}…`
+    if (line.trim()) return cutAtWord(line, LONGEST)
   }
   return ''
 }

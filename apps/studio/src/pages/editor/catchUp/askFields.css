@@ -33,6 +33,7 @@
   min-inline-size: 0;
   overflow-x: clip;
   text-overflow: ellipsis;
+  --w-run: inline-block;
 }
 .ask-said {
   margin: 0;

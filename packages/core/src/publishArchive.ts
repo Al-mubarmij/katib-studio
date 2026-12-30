@@ -22,9 +22,9 @@ import { ZIP_MIME, type ZipEntry, zipArchive } from './zip'
 // trusting a new regex (ADR 0104).
 import { arabicScriptShare } from './searchNormalization'
 import { englishLocale } from './englishLocale'
-import { cutName, NAME_BYTES, nameFits } from './fileNames'
+import { placesOf } from './folderPlaces'
 import { counted, listComma } from './listWords'
-import { type PublishFile, type PublishItem, type PublishRecipe, localizedFolderSegment, localizedLeaf, publishEntryFilename, publishDocumentFolderNames, publishArchiveFilename, handedNames } from './publish'
+import { type PublishFile, type PublishItem, type PublishRecipe, localizedFolderSegment, publishArchiveFilename } from './publish'
 
 /* ---- the index page -------------------------------------------------------------- */
 
@@ -508,65 +508,6 @@ export interface PublishedArchive {
   paths: readonly string[]
 }
 
-/** How long the names in a folder may be, tried in this order until every path in it fits: how much of a
- *  document's name its folder has, whether its files lead with the project's too, and the outer folder's own. */
-const ROOMS = [
-  { page: 60, project: true, root: 60 },
-  { page: 60, project: false, root: 60 },
-  { page: 44, project: false, root: 60 },
-  { page: 28, project: false, root: 60 },
-  { page: 14, project: false, root: 60 },
-  { page: 14, project: false, root: 40 },
-]
-
-/**
- * Where each file goes, and what it is called there.
- *
- * TWO NAMES (ADR 0086). `slug` is the project's own words alone: it leads every leaf name, so a file
- * forwarded on its own still says which project it came from (ADR 0030). `root` is the outer folder, and it
- * alone carries the day, so two hand-offs of one project are told apart by name. Both keep an Arabic title
- * in an Arabic delivery (ADR 0107). A long name is whole on the outer folder only (ADR 0243 §5): the files
- * lead with its first words, and where several documents have names too long to stand beside it, with the
- * document's alone.
- *
- * WITH SEVERAL DOCUMENTS each takes a folder of its own and its own slug joins the leaf name after the
- * project's, because a file that gets forwarded has to say which of them it is (ADR 0037).
- *
- * The leaf is decorated BEFORE a slug is joined on (ADR 0107), and a subfolder is DATA the recipe declared
- * for the file, one level inside its item's own folder (ADR 0086). In one folder a file has a plain name:
- * what stands at its root is read by name, by a person or a program, and a page's own file is called what
- * the page is.
- */
-function placesOf({ recipe, parts, projectTitle, generatedAt, again }: PublishArchiveOptions, rtl: boolean) {
-  const arabicNameOf = new Map(recipe.folders.map((folder) => [folder.name, folder.arabicName]))
-  const inRoom = (room: (typeof ROOMS)[number]) => {
-    const { slug, root } = handedNames(recipe, projectTitle, generatedAt, rtl, again, room.root)
-    const names = publishDocumentFolderNames(parts.map(({ documentTitle }) => documentTitle), room.page)
-    const alone = cutName(slug, NAME_BYTES, room.page)
-    const folderOf = (index: number) => (parts.length > 1 ? names[index]! : '')
-    const at = (index: number, artifact: { id: string; filename: string }) => {
-      const item = parts[index]!.items.find(({ files }) => files.some((file) => file.artifactId === artifact.id))
-      if (!item) throw new Error(`Artifact “${artifact.id}” is in the packet but no recipe item claims it.`)
-      const file = item.files.find(({ artifactId }) => artifactId === artifact.id)!
-      const job = item.scope === 'job'
-      const flat = recipe.oneFolder === true || item.folder === ''
-      const lead = job || !folderOf(index) ? alone : room.project ? `${alone}-${names[index]}` : names[index]!
-      const entryName = !flat ? publishEntryFilename(lead, localizedLeaf(artifact.filename, file.arabicName, rtl)) : job || item.folder === '' ? artifact.filename : `${names[index]}${/\.[^.]+$/.exec(artifact.filename)?.[0] ?? ''}`
-      const path = [
-        root,
-        !job && !flat && folderOf(index),
-        item.folder && localizedFolderSegment(item.folder, arabicNameOf.get(item.folder), rtl),
-        file.subfolder && localizedFolderSegment(file.subfolder, file.subfolderArabicName, rtl),
-        entryName,
-      ].filter(Boolean).join('/')
-      return { item, path, entryName }
-    }
-    return { root, folderOf, at }
-  }
-  const all = ROOMS.map(inRoom)
-  return all.find(({ at }) => parts.every((part, index) => part.packet.artifacts.every((artifact) => nameFits(at(index, artifact).path, at(index, artifact).entryName)))) ?? all.at(-1)!
-}
-
 /**
  * Fold the assembled packets into the archive the writer downloads.
  *
@@ -595,11 +536,18 @@ export async function publishArchive(options: PublishArchiveOptions): Promise<Pu
   const jobItems: PublishItem[] = []
   const jobManifest: { id: string; filename: string; digest: string }[] = []
 
-  const placed = placesOf(options, rtl)
+  const claimed = options.parts.map(({ packet, items }) =>
+    packet.artifacts.map((artifact) => {
+      for (const item of items) for (const file of item.files) if (file.artifactId === artifact.id) return { item, file: { ...file, filename: artifact.filename } }
+      throw new Error(`Artifact “${artifact.id}” is in the packet but no recipe item claims it.`)
+    }),
+  )
+  const placed = placesOf({ ...options, parts: options.parts.map(({ documentTitle }, index) => ({ documentTitle, files: claimed[index]! })) }, rtl)
   for (const [index, part] of options.parts.entries()) {
     const manifest: { id: string; filename: string; digest: string }[] = []
-    for (const artifact of part.packet.artifacts) {
-      const { item, path, entryName } = placed.at(index, artifact)
+    for (const [place, artifact] of part.packet.artifacts.entries()) {
+      const { item } = claimed[index]![place]!
+      const { path, entryName } = placed.at(index, claimed[index]![place]!)
       const job = item.scope === 'job'
       if (job && writtenJobArtifacts.has(artifact.id)) continue
       if (entries.some((entry) => entry.path === path)) throw new Error(`Two files would be “${path}”.`)

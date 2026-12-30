@@ -139,6 +139,7 @@
   overflow-x: clip;
   white-space: nowrap;
   text-overflow: ellipsis;
+  --w-run: inline-block;
 }
 
 /* The name stands on the side its words are read from; and what is under it with it (base.css). */

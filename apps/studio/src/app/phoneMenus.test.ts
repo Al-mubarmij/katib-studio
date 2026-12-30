@@ -329,7 +329,7 @@ describe("the project screen's Add menu and a document row's menu (Part 5, mock 
     expect(groupOf(add, 'Add document from "Coffee, the Short"')).toMatchObject({ disabled: true, disabledReason: 'Nothing is made from a Short.' })
     // A title too long for a menu row trails off, as the desk's rows that name one do.
     const long = buildPhoneProjectMenu('add', context({ documentTitle: 'Where the word coffee comes from, and why' }))
-    expect(long.map((item) => item.kind === 'separator' ? '' : item.label)).toContain('Add document from "Where the word coffee c…"')
+    expect(long.map((item) => item.kind === 'separator' ? '' : item.label)).toContain('Add document from "Where the word coffee…"')
   })
 
   it('gives the open document\'s row Rename…, then its Delete, in red and last', () => {

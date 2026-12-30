@@ -132,6 +132,7 @@
   overflow-x: clip;
   white-space: nowrap;
   text-overflow: ellipsis;
+  --w-run: inline-block;
 }
 
 /* The destination's own name (F6, C-045) — "Library" from the writing, the open
@@ -1588,6 +1589,7 @@ button.ed-chip--outline:hover:not(:disabled):where(:not([aria-disabled='true']))
   min-inline-size: 0;
   overflow-x: clip;
   text-overflow: ellipsis;
+  --w-run: inline-block;
 }
 /* The panel toggles — ONE slot at the trailing end (ADR 0013 caps this bar at six).
    `margin-inline-start: auto` pushes the cluster to the far edge, which is where VS
@@ -1672,6 +1674,7 @@ button.ed-chip--outline:hover:not(:disabled):where(:not([aria-disabled='true']))
   min-inline-size: 0;
   overflow-x: clip;
   text-overflow: ellipsis;
+  --w-run: inline-block;
 }
 /* the save-state reads a touch stronger than the surrounding facts (neutral
    emphasis, not a status colour — ADR 0004) */

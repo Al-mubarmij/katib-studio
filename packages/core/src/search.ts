@@ -5,6 +5,8 @@
  * (the state layer loads them from the repository).
  */
 import { type StudioDocument } from './document'
+import { type ParagraphDirection } from './paragraphDirection'
+import { directionOfText } from './passageLanguage'
 import { findSearchSpans, foldedText, normalizeSearchText, searchSnippetBounds } from './searchNormalization'
 
 export interface SearchHit {
@@ -14,6 +16,9 @@ export interface SearchHit {
   sectionTitle: string
   /** A short excerpt of the body around the match. */
   snippet: string
+  /** The way the line it is from runs: a few words cut out of it, one of them the word looked for, may be
+   *  mostly the other language's (ADR 0243 point 6). */
+  way: ParagraphDirection | null
 }
 
 const SNIPPET_PAD = 32
@@ -34,17 +39,19 @@ export function searchDocuments(docs: StudioDocument[], query: string): SearchHi
 
   for (const doc of ordered) {
     for (const section of doc.sections) {
-      if (!foldedText(section.body).includes(q)) continue
-      for (const match of findSearchSpans(section.body, q, { limit: 5 })) {
-        const { start, end } = searchSnippetBounds(section.body, match, SNIPPET_PAD)
+      const { body } = section
+      if (!foldedText(body).includes(q)) continue
+      for (const match of findSearchSpans(body, q, { limit: 5 })) {
+        const { start, end } = searchSnippetBounds(body, match, SNIPPET_PAD)
         const prefix = start > 0 ? '…' : ''
-        const suffix = end < section.body.length ? '…' : ''
+        const suffix = end < body.length ? '…' : ''
         hits.push({
           docId: doc.id,
           docTitle: doc.title,
           sectionId: section.id,
           sectionTitle: section.title,
-          snippet: `${prefix}${section.body.slice(start, end).trim()}${suffix}`,
+          snippet: `${prefix}${body.slice(start, end).trim()}${suffix}`,
+          way: directionOfText(body.slice(body.lastIndexOf('\n', match.start) + 1).split('\n', 1)[0]!),
         })
       }
     }

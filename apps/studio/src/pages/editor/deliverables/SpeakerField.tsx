@@ -15,7 +15,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 import { createPortal, flushSync } from 'react-dom'
 import { normalizeSearchText, renameSpeaker, setSpeaker, speakerName, speakerStands, type Deliverables, type ShotRow } from '@katib/core'
-import { Bidi, fieldDir } from '@katib/ui'
+import { Bidi, fieldDir, Words } from '@katib/ui'
 import { useWrites } from '@/shared/projectLimit'
 import { AT_CARET, floatingMenuStyle, measureFloating } from '@/shared/floatingMenu'
 
@@ -101,7 +101,7 @@ export function NameField({ kept, offers, stands, onKeep, onRename, label, field
   const query = fold(name)
   const options: Option[] = offers
     .filter((offer) => fold(offer).includes(query))
-    .map((offer) => ({ id: `name:${offer}`, content: <Bidi>{offer}</Bidi>, run: () => putOn(offer) }))
+    .map((offer) => ({ id: `name:${offer}`, content: offer, run: () => putOn(offer) }))
   if (name && !offers.includes(name))
     options.push({ id: 'new', content: <>New speaker “<Bidi>{name}</Bidi>”</>, run: () => putOn(name) })
   if (name && kept && name !== kept && stands)
@@ -227,7 +227,7 @@ export function NameField({ kept, offers, stands, onKeep, onRename, label, field
                     onMouseMove={() => setActive(index)}
                     onClick={option.run}
                   >
-                    <span className="w-value at-menu__label">{option.content}</span>
+                    <Words className="w-value at-menu__label">{option.content}</Words>
                   </div>
                 ))}
               </div>

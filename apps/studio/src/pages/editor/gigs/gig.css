@@ -235,6 +235,7 @@ button.gg-went:hover {
   flex: 1;
   min-inline-size: 0;
   text-overflow: ellipsis;
+  --w-run: inline-block;
 }
 
 /* ---- With a finger -------------------------------------------------------------------------- */

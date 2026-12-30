@@ -14,7 +14,7 @@
  */
 import { Suspense, lazy, useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import { directionOfText, formatLength, lengthIsApart, SAID, setPlannedSeconds, soundCueOf, timeOf } from '@katib/core'
-import { autoDir, Bidi, cn, passageLang, sideOf, Words } from '@katib/ui'
+import { autoDir, Bidi, cn, passageLang, sideOf, Words, whole } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { LockIcon, VolumeIcon } from '@/shared/icons'
 import { FactsDot } from '@/shared/FactsDot'
@@ -236,7 +236,7 @@ function Name({ part, open }: { part: RunPart; open: () => void }) {
         <Words className="ed-section-marker" lang={passageLang(job) ?? 'en'}>{job}</Words>
       ) : null}
       <button type="button" tabIndex={-1} className="w-row-title ep-open" onClick={open}>
-        {title}
+        {whole(title)}
       </button>
       {tease.setup ? <span className="ed-section-marker rs-mark" lang="en">Setup</span> : null}
       {tease.payoff ? <span className="ed-section-marker rs-mark" lang="en">Payoff</span> : null}

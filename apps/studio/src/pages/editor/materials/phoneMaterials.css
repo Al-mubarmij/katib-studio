@@ -92,6 +92,7 @@
   overflow-x: clip;
   white-space: nowrap;
   text-overflow: ellipsis;
+  --w-run: inline-block;
   text-align: center;
   font-size: var(--w-text-body-sm);
   font-weight: var(--w-weight-semibold);
@@ -107,6 +108,7 @@
   overflow-x: clip;
   white-space: nowrap;
   text-overflow: ellipsis;
+  --w-run: inline-block;
   font-family: var(--w-font-reading);
   font-size: var(--w-text-body-sm);
   line-height: 20px;

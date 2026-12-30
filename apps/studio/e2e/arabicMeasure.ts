@@ -1,7 +1,7 @@
 /**
  * EVERY SCREEN MEASURED AS IT IS DRAWN (ADR 0243, "What holds it"): what a guard over the source cannot
  * see. For each run of Arabic letters on the screen: which side of its box it stands on, which way it
- * runs, whether a cut took its first words or the tops and feet of its letters, whether a word was broken
+ * runs, whether a cut took its first words, or those of a name or a number that runs the other way in it, or the tops and feet of its letters, whether a word was broken
  * on two lines, whether anything spaced the letters out, whether a name in a sentence is set apart, and
  * which face drew it.
  *
@@ -13,7 +13,7 @@ import { expect, type Page, type Request, type TestInfo } from '@playwright/test
 import { notSeen, type Part } from './arabicScreens'
 
 export type FaultKind =
-  | 'side' | 'direction' | 'start lost' | 'ink cut' | 'broken word' | 'spaced' | 'capitals' | 'not set apart' | 'language' | 'face' | 'field' | 'overlap' | 'page wider'
+  | 'side' | 'direction' | 'start lost' | 'name cut' | 'ink cut' | 'broken word' | 'spaced' | 'capitals' | 'not set apart' | 'language' | 'face' | 'field' | 'overlap' | 'page wider'
 
 export interface Fault {
   kind: FaultKind
@@ -44,7 +44,6 @@ export const STANDS: readonly Stands[] = [
   // A heading over what it names.
   { fault: 'side', at: '.fp-head h2', why: 'A page’s name over the places found in it, beside the box that chooses them all.', met: 'desk, its views' },
   { fault: 'side', at: '.pb-head__meta', why: 'The project’s name under the page’s own heading, on the heading’s side.', met: 'desk, a folder' },
-  { fault: 'side', at: '.dl-shot-group__section', why: 'A section’s name over the rows of its shots, at the column of their numbers.', met: 'desk, a video' },
   { fault: 'side', at: '.dl-table__time', why: 'The head of a column of times stands over the times.', met: 'desk, a video' },
   { fault: 'side', at: '[aria-label="Motifs"] .phone-item__line2', why: 'The part a phrase is used in, under the time it is used at.', met: 'phone, a video' },
   { fault: 'side', at: '.ed-timeline-lane--motifs', why: 'A phrase over the line of time it is used along, which begins at the left in both languages.', met: 'desk, its views' },
@@ -59,7 +58,6 @@ export const STANDS: readonly Stands[] = [
   // Letters and nothing else, which one direction draws as the other does.
   { fault: 'direction', at: '.pc-marker', why: 'A Format’s word for a part, letters alone.', met: 'desk, a folder' },
   { fault: 'direction', at: '.ed-section-line__words', why: 'The same word under a part’s title on a phone.', met: 'phone, a podcast and stand-up' },
-  { fault: 'direction', at: '.ed-section-marker', why: 'The same word in the list of Shorts.', met: 'desk, its views' },
   { fault: 'direction', at: '.dl-table__time', why: 'A Format’s word at the head of a column, letters alone.', met: 'desk, a video' },
   ...(['direction', 'language'] as const).map((fault) => ({ fault, at: '.acct-avatar', why: 'The first letter of a name, which is said whole beside it or in its label.', met: 'desk, a video' as const })),
   // A sheet made for somebody has the sheet's side throughout, and its reader's own faces.
@@ -117,9 +115,12 @@ function inThePage(stands: readonly { fault: string; at: string }[]): { faults: 
     return typed || arabic === latin ? first : arabic > latin ? 'rtl' : 'ltr'
   }
   const isolates = (element: Element) => /isolate|plaintext/.test(getComputedStyle(element).unicodeBidi) || element.tagName === 'BDI'
+  /** A name or a number in a line that may be cut has a box of its own there, and is shown whole or not at all. */
+  const PIECE = '.w-run, bdi'
+  const inOnePiece = (element: Element) => element.matches(PIECE) && getComputedStyle(element).display === 'inline-block'
   const blockOf = (node: Node) => {
     let at = node.parentElement
-    while (at && /^(inline|contents)$/.test(getComputedStyle(at).display)) at = at.parentElement
+    while (at && (/^(inline|contents)$/.test(getComputedStyle(at).display) || inOnePiece(at))) at = at.parentElement
     return at
   }
   const inMarks = /[\u2066-\u2068][^\u2069]*\u2069/g
@@ -188,6 +189,8 @@ function inThePage(stands: readonly { fault: string; at: string }[]): { faults: 
         const left = Math.min(...lines.map((line) => line.left)) < box.left - 2
         const right = Math.max(...lines.map((line) => line.right)) > box.right + 2
         sideCut = left || right
+        const piece = inside.closest(PIECE)
+        if (piece && piece !== at && at.contains(piece) && inOnePiece(piece) && cuts.textOverflow === 'ellipsis') continue
         if (way === 'rtl' ? right : left) say('start lost', inside, words, `cut at the ${way === 'rtl' ? 'right, where Arabic' : 'left, where English'} begins, by ${nameOf(at)}`)
       }
     }
@@ -256,6 +259,30 @@ function inThePage(stands: readonly { fault: string; at: string }[]): { faults: 
     const left = Math.min(...line.map((each) => each.left)) - within.left
     const right = within.right - Math.max(...line.map((each) => each.right))
     if (left > -3 && right > left + 8 && getComputedStyle(block).textAlign !== 'center') say('side', block, whole, `at the left, ${Math.round(right)} px of room at its right`)
+  }
+
+  // A line cut at its end, where a name or a number that runs the other way begins (point 3): it is shown whole or not at all.
+  const everyWord = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+  for (let node = everyWord.nextNode() as Text | null; node; node = everyWord.nextNode() as Text | null) {
+    const inside = node.parentElement
+    if (!inside || !node.data.trim() || /^(SCRIPT|STYLE|OPTION|TEXTAREA|TITLE)$/.test(inside.tagName)) continue
+    let box: Element | null = inside
+    let inAPiece = false
+    while (box && (getComputedStyle(box).textOverflow !== 'ellipsis' || getComputedStyle(box).display === 'inline')) {
+      inAPiece ||= getComputedStyle(box).display.startsWith('inline-')
+      box = box.parentElement
+    }
+    if (!box || inAPiece || box.scrollWidth <= box.clientWidth || !visible(box) || unseen(box)) continue
+    const fromRight = getComputedStyle(box).direction === 'rtl'
+    const edge = box.getBoundingClientRect()
+    const others = fromRight ? /[A-Za-z\u00C0-\u024F\d](?:[^\u0600-\u06FF]*[A-Za-z\u00C0-\u024F\d%])?/g : /[\u0620-\u06FF](?:[^A-Za-z]*[\u0620-\u06FF])?/g
+    for (const run of node.data.matchAll(others)) {
+      const all = document.createRange()
+      all.setStart(node, run.index)
+      all.setEnd(node, run.index + run[0].length)
+      const it = all.getBoundingClientRect()
+      if (fromRight ? it.left < edge.left - 1 && it.right > edge.left + 1 : it.right > edge.right + 1 && it.left < edge.right - 1) say('name cut', inside, box.textContent ?? '', `“${run[0].slice(0, 60)}” has lost its beginning in ${nameOf(box)}`)
+    }
   }
 
   // Two neighbours on one line, drawn one over the other.

@@ -45,7 +45,7 @@
  */
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import type { CommentAuthor, RangeComment } from '@katib/core'
-import { autoDir, Bidi, cn, fieldDir, sideOf, Words } from '@katib/ui'
+import { autoDir, Bidi, cn, fieldDir, sideOf, Words, whole } from '@katib/ui'
 import { initialOf } from '@/features/account/initialOf'
 import { useStudio } from '@/features/session/StudioProvider'
 import { commentChangeLimit } from '@/features/sharing/commentLimits'
@@ -304,7 +304,7 @@ function List({
               {comment.body}
             </Words>
             <q className="phone-comments-row__quote" {...autoDir(comment.anchor.quote)}>
-              {comment.anchor.quote}
+              {whole(comment.anchor.quote)}
             </q>
           </button>
         </li>

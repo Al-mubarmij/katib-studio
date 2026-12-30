@@ -58,7 +58,7 @@
  */
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type RefObject } from 'react'
 import type { Project } from '@katib/core'
-import { autoDir, fieldDir, Words } from '@katib/ui'
+import { fieldDir, Words } from '@katib/ui'
 import { FailedLine, ServiceProblem } from '@/shared/NoticeToast'
 import { StudioWindow } from '@/shared/StudioWindow'
 import { useStudio } from '@/features/session/StudioProvider'
@@ -702,9 +702,9 @@ export function ShareWindow({ open, onClose, project, invite = null }: ShareWind
                   {view.people.map((row) => (
                     <li key={row.userId} className="share-person" data-email={row.email}>
                       <span className="share-who">
-                        <span className="w-value" {...autoDir(row.name)}>
+                        <Words className="w-value" text={row.name}>
                           {row.userId === person?.id ? `${row.name} (you)` : row.name}
-                        </span>
+                        </Words>
                         {row.name !== row.email && <span className="w-meta">{row.email}</span>}
                         {view.transfer?.userId === row.userId && <span className="w-meta">Pending owner</span>}
                       </span>

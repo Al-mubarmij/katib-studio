@@ -58,7 +58,7 @@ const onPage: NonNullable<TypeParts['page']> = ({ document: page, project, langu
         line.dir = days.rtl ? 'rtl' : 'ltr'
         line.contentEditable = 'false'
         speaksTheInterface(line)
-        line.append(Object.assign(document.createElement('bdi'), { dir: 'ltr', textContent: said }))
+        line.append(Object.assign(document.createElement('bdi'), { dir: line.dir, textContent: said }))
         if (changed) {
           line.append(Object.assign(document.createElement('span'), { className: 'wt-changed', textContent: sinceItWas(goneOut(page, formatFor(page.formatId))!.label) }))
           const compare = Object.assign(document.createElement('button'), { type: 'button', className: 'ed-control', textContent: 'Compare' })

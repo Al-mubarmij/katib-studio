@@ -49,9 +49,10 @@ export function startPulse(el: HTMLElement): Animation | null {
   const reduced = prefersReducedMotion()
   const tint = readToken('--w-accent-nile-tint')
   const accent = readToken('--w-accent-nile')
-  // At the start of its words: the right, beside an Arabic one.
+  // At the start of its words, the right beside an Arabic one, and off their first letter.
   const words = el.closest<HTMLElement>('[dir]') === el ? el : (el.querySelector<HTMLElement>('[dir]') ?? el)
-  const bar = `inset ${getComputedStyle(words).direction === 'rtl' ? '-2px' : '2px'} 0 0 ${accent}`
+  const out = getComputedStyle(words).direction === 'rtl' ? '' : '-'
+  const bar = `${out}4px 0 0 ${tint}, ${out}6px 0 0 ${accent}`
   // Chrome DevTools' own shape: hold the colour to 80%, release it in the last fifth,
   // once. Under reduced motion the colour is simply held (see the head comment).
   const frames = reduced

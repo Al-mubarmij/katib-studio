@@ -65,6 +65,7 @@
   overflow-x: clip;
   white-space: nowrap;
   text-overflow: ellipsis;
+  --w-run: inline-block;
   padding-inline: 3px;
   margin-inline: -3px;
 }
@@ -80,6 +81,7 @@
   overflow-x: clip;
   white-space: nowrap;
   text-overflow: ellipsis;
+  --w-run: inline-block;
   font-size: var(--w-text-body-sm);
   line-height: 20px;
   color: var(--w-ink-secondary);
@@ -109,6 +111,7 @@
   overflow-x: clip;
   white-space: nowrap;
   text-overflow: ellipsis;
+  --w-run: inline-block;
   font-size: var(--w-text-body-sm);
   font-weight: var(--w-weight-semibold);
   padding-inline: 3px;

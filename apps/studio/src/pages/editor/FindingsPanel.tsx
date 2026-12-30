@@ -12,7 +12,7 @@ import {
   type WordsPlace,
   type LexiconEntry,
 } from '@katib/core'
-import { cn, Words, autoDir, Bidi, quotesApart } from '@katib/ui'
+import { cn, Words, autoDir, Bidi, quotesApart, whole } from '@katib/ui'
 import { ADD_TO_TERMS_LABEL, findingFixLabel } from '@/shared/commandFacts'
 import {
   CHECK_LABELS,
@@ -146,7 +146,7 @@ function FixButton({
       {...edits.press(() => onFix(finding))}
       {...autoDir(text)}
     >
-      {text}
+      {whole(text)}
     </button>
   )
 }

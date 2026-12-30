@@ -33,6 +33,7 @@
 }
 .nb-side__field:placeholder-shown {
   text-overflow: ellipsis;
+  --w-run: inline-block;
 }
 .nb-side__field::placeholder {
   color: var(--w-ink-secondary);

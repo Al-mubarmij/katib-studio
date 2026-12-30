@@ -18,7 +18,8 @@
 import { alphabetical, apart } from '@/shared/words'
 import { Suspense, lazy, useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import { EPISODE_STAGES } from '@katib/packs/podcast'
-import { autoDir, Bidi, cn, sideOf } from '@katib/ui'
+import { directionOfText } from '@katib/core'
+import { autoDir, Bidi, cn, sideOf, whole } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { ChevronDownIcon, ChevronUpIcon, PlusIcon } from '@/shared/icons'
 import { ReorderIcon } from '@/shared/phone/icons'
@@ -254,7 +255,7 @@ function Season({ show, name, rows: given, sort, current, side, scroller, onMenu
     <tbody ref={grid.body} className={cn(grid.dragging && 'is-dragging')} aria-label={name ?? undefined}>
       {name && given.length > 0 ? (
         <tr className="ep-season">
-          <th scope="rowgroup" colSpan={KEPT} className="w-label">
+          <th scope="rowgroup" colSpan={KEPT} className="w-label" dir={directionOfText(name) ?? undefined}>
             {name}
           </th>
           <td colSpan={COLUMNS.length - KEPT} className="ep-cell--reason" aria-hidden="true" />
@@ -289,7 +290,7 @@ function Season({ show, name, rows: given, sort, current, side, scroller, onMenu
                     if (!grid.wasDragged()) show.open(episode.id)
                   }}
                 >
-                  {episode.title}
+                  {whole(episode.title)}
                 </button>
               </span>
             </th>

@@ -5,7 +5,7 @@ import {
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
 } from 'react'
-import { autoDir, Words } from '@katib/ui'
+import { autoDir, Words, whole } from '@katib/ui'
 import { cn } from '@katib/ui'
 import { ChevronDownIcon, ChevronRightIcon, ChevronUpIcon, PlusIcon } from '@/shared/icons'
 import { withPathSeparators } from '@/shared/PathSeparator'
@@ -500,7 +500,7 @@ export function ProjectTree({
                       the text it holds, and skips a `<bdi>` inside it, so a nested one would leave
                       the box, and its ellipsis, left to right under an Arabic title. */}
                   <span className={cn('pt-label', empty && 'w-empty')} id={labelId} {...autoDir(row.label)}>
-                    {empty ? withPathSeparators(row.label) : row.label}
+                    {empty ? withPathSeparators(row.label) : whole(row.label)}
                   </span>
                 </Tooltip>
               )}

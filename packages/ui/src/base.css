@@ -413,10 +413,25 @@ li {
   overflow: clip;
   text-align: start;
   overflow-wrap: anywhere;
+  --w-run: inline;
 }
 .w-cut:lang(ar):lang(ar),
 .w-cut.w-cut:has(:lang(ar)) {
   line-height: var(--w-leading-cut);
+}
+/*
+ * ONE LINE CUT AT ITS END (ADR 0243 point 3). Where a rule says `text-overflow: ellipsis` it says
+ * `--w-run: inline-block` (`arabicStyles.test.ts`), and what runs the other way in the line, a name or
+ * a number, is shown whole or not at all: the browser cuts at the edge where it begins. One with no
+ * room in a line too full for it takes what the words before it leave, or half the line, and is cut at
+ * its own end. A line is too full where it is wider than its letters are on average: `--line` for all
+ * of it and `--before` for what stands before this one, measured in the studio's face (`whole`).
+ */
+:where(.w-run, :dir(ltr) > bdi:dir(rtl), :dir(rtl) > bdi:dir(ltr)) {
+  display: var(--w-run, inline);
+  overflow-x: clip;
+  text-overflow: ellipsis;
+  max-inline-size: max(50%, 100% - var(--before, 0px), (100% - var(--line, 0px)) * 99);
 }
 /* Words found or looked for, lit in a line. The colour goes over the letters by a tanween, whose ink
    is not seen outside it. */

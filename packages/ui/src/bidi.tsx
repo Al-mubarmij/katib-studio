@@ -1,4 +1,4 @@
-import { type ComponentPropsWithRef, type ElementType, type JSX, type ReactNode } from 'react'
+import { type ComponentPropsWithRef, type CSSProperties, type ElementType, type JSX, type ReactNode } from 'react'
 import { directionOfText, languageOfText, primaryLanguage } from '@katib/core/passageLanguage'
 
 /**
@@ -90,6 +90,34 @@ function plainText(children: ReactNode): string | undefined {
   return parts.every((part) => typeof part === 'string' || typeof part === 'number') ? parts.join('') : undefined
 }
 
+/** A stretch of the other script in a line: the whole of it, for «Riyadh Season» in two pieces would
+ *  stand the wrong way round. In an Arabic line a number is one too. */
+const stretch = (own: string, other: string, or = '') =>
+  new RegExp(`(\\p{sc=${own}}(?:[^\\p{sc=${other}}()]*\\([^\\p{sc=${other}}()]*\\))*(?:[^\\p{sc=${other}}()]*[\\p{sc=${own}}\\p{M}\\d٠-٩%])?${or})`, 'u')
+const STRETCH = { ltr: stretch('Arab', 'Latn'), rtl: stretch('Latn', 'Arab', '|[\\d٠-٩]+(?:[.,:/٫٬][\\d٠-٩]+)*') }
+
+/** How wide these words are at the least, for `base.css` to say whether a line has room for them. */
+const wide = (words: string) => ({ '--line': `${words.length * 0.38 + words.replace(/\W/g, '').length * 0.11}em` })
+
+/**
+ * THE WORDS OF A LINE THAT MAY BE CUT (ADR 0243 point 3): the browser cuts an Arabic line at its left
+ * edge, and there an English name or a number begins, so «Riyadh» was left as "adh…". Each is a piece
+ * of its own, which a box cut in one line shows whole or not at all (`.w-run` in `base.css`); in any
+ * other box it is as if it were not there. `<Words>`, `<Bidi>` and `quotesApart` do it; a button or a
+ * cell that draws the words itself draws `{whole(words)}`, and a piece of a line says the line's way.
+ */
+export function whole(words: string, way = directionOfText(words)): ReactNode {
+  const parts = way ? words.split(STRETCH[way]) : []
+  let before = 0
+  return parts.length > 1
+    ? parts.map((part, at) => {
+        const style = { direction: way === 'rtl' ? 'ltr' : 'rtl', '--before': `${before / 2}em`, ...wide(words) } as CSSProperties
+        before += part.length
+        return at % 2 ? <span key={at} className="w-run" lang={passageLang(part)} style={style}>{way === 'ltr' ? whole(part) : part}</span> : part
+      })
+    : words
+}
+
 /**
  * A LINE, A PARAGRAPH OR A NAME OF THE WRITER'S WORDS that has a box of its own: a heading, a
  * cell, a row's title, a wording in a list (ADR 0243 point 8). Direction and language are on the
@@ -103,7 +131,8 @@ function plainText(children: ReactNode): string | undefined {
  */
 export function Words<T extends keyof JSX.IntrinsicElements = 'span'>({ as, text, ...rest }: { as?: T; text?: string } & ComponentPropsWithRef<T>) {
   const As = (as ?? 'span') as ElementType
-  return <As {...autoDir(text ?? plainText(rest.children) ?? '')} {...rest} />
+  const plain = plainText(rest.children) ?? ''
+  return <As {...autoDir(text ?? plain)} {...rest}>{plain ? whole(plain) : rest.children}</As>
 }
 
 /**
@@ -114,7 +143,7 @@ export function Words<T extends keyof JSX.IntrinsicElements = 'span'>({ as, text
  * not.
  */
 export function Bidi(run: { children: ReactNode; text?: string }) {
-  return Words({ as: 'bdi', ...run })
+  return Words({ as: 'bdi', style: wide(run.text ?? plainText(run.children) ?? '') as CSSProperties, ...run })
 }
 
 /** In quotation marks, or in the two marks a string sets a name apart with, whichever way it says the name runs (`isolateAuto`). */
@@ -128,7 +157,7 @@ export const QUOTED = /(“[^”]*”|"[^"]*"|«[^»]*»|[\u2066-\u2068][^\u2069
  */
 export function quotesApart(sentence: ReactNode): ReactNode {
   return typeof sentence === 'string'
-    ? sentence.split(QUOTED).map((part, at) => (at % 2 ? [part[0], <Bidi key={at}>{part.slice(1, -1)}</Bidi>, part.at(-1)] : part))
+    ? sentence.split(QUOTED).map((part, at) => (at % 2 ? [part[0], <Bidi key={at}>{part.slice(1, -1)}</Bidi>, part.at(-1)] : whole(part)))
     : sentence
 }
 

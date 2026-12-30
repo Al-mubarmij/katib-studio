@@ -139,6 +139,7 @@
   overflow-x: clip;
   white-space: nowrap;
   text-overflow: ellipsis;
+  --w-run: inline-block;
 }
 .pc-keyboard-place__body {
   flex: 1;

@@ -1,4 +1,5 @@
 import {
+  directionOfText,
   formatChapterStamp,
   formatFrontTime,
   formatLengthFigure,
@@ -144,7 +145,7 @@ export function ReelsLens({ onPick }: ReelsLensProps) {
         const positionStamp = formatChapterStamp(positionSeconds)
         return (
           <article key={section.id} className="ed-reels-clip">
-            <div className="ed-reels-heading">
+            <div className="ed-reels-heading" dir={directionOfText(section.title || section.body) ?? undefined}>
               {/* The Format's own human label for the slot, never the raw internal id
                   — the same answer the manuscript's heading gives. */}
               {roleWord ? (

@@ -1,6 +1,6 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { StudioDocument } from '@katib/core'
 import { findFormat, previewFrameFor } from '@katib/packs'
 import { CAMPAIGN_FRAMES, POST_FORMATS } from '@katib/packs/posts'
@@ -51,6 +51,22 @@ describe('a post in its feed', () => {
     draw('format.x-thread', [['hook', 'One 🎉'], ['point', ''], ['cta', 'Two rawa.sa/open']])
     expect([...host.querySelectorAll('.feed-room')].map((room) => room.textContent)).toEqual(['274 characters left of 280.', '253 characters left of 280.'])
     await expectAxeClean(host)
+  })
+
+  it('is cut after words, and not at the empty line below them', () => {
+    // Each line 20px high, in a box as tall as the lines it keeps.
+    const kept = (element: Element) => 20 * Number((element as HTMLElement).style.getPropertyValue('--lines'))
+    const spies = [
+      vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockImplementation(function (this: Element) { return 20 * this.children.length }),
+      vi.spyOn(Element.prototype, 'clientHeight', 'get').mockImplementation(function (this: Element) { return kept(this) }),
+      vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) { return { bottom: this.tagName === 'P' ? 20 * ([...this.parentElement!.children].indexOf(this) + 1) : kept(this) } as DOMRect }),
+    ]
+    const lines = (words: string) => { draw('format.instagram-post', [['caption', words]]); return host.querySelector<HTMLElement>('.feed-words')!.style.getPropertyValue('--lines') }
+    const fold = Number(lines(Array(9).fill('كلمة').join('\n')))
+    const words = Array(fold - 1).fill('كلمة').join('\n')
+    expect(lines(`${words}\n\nالمزيد من الكلام\nوالمزيد`)).toBe(String(fold - 1))
+    expect(host.querySelector('.feed-more')!.textContent).toBe('more')
+    for (const spy of spies) spy.mockRestore()
   })
 
   it('says nothing is written where nothing is', () => {

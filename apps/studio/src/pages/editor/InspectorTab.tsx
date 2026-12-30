@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from 'react'
 import {
+  cutAtWord,
   anchorForSection,
   countWords,
   cutTakesFor,
@@ -366,10 +367,7 @@ export function ThreadsGroup({
   )
 }
 
-export function shortCommentText(value: string, max = 48): string {
-  const compact = value.replace(/\s+/g, ' ').trim()
-  return compact.length > max ? `${compact.slice(0, max)}…` : compact
-}
+export const shortCommentText = (value: string, max = 48): string => cutAtWord(value, max)
 
 /**
  * How far a bounded list has to open so the row being REVEALED is actually rendered

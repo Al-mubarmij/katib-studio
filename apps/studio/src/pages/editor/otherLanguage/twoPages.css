@@ -63,6 +63,7 @@
   padding: var(--w-space-1) 0;
   overflow-x: clip;
   text-overflow: ellipsis;
+  --w-run: inline-block;
   white-space: nowrap;
   color: var(--w-ink-secondary);
 }
@@ -121,4 +122,5 @@ button.tl-head__name:hover {
   min-inline-size: 0;
   overflow-x: clip;
   text-overflow: ellipsis;
+  --w-run: inline-block;
 }

@@ -51,6 +51,7 @@
   flex: 1;
   min-inline-size: 0;
   text-overflow: ellipsis;
+  --w-run: inline-block;
 }
 .bk-cue-field:dir(rtl) {
   text-align: start;

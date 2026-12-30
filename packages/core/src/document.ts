@@ -68,7 +68,7 @@ import { countWords, DEFAULT_WPM, frontTimes, runtimeMinutesForText, formatMinut
 // The writer's own studio-wide pace (N6). Pure data plus two constants; no cycle.
 import { ARABIC_SPEAKING_BAND, normalisePaceDefaults, type PaceDefaults } from './pace'
 // The Arabic-script mechanical fact (ADR 0042 §2). Pure text function, no cycle.
-import { arabicLetterCounts } from './searchNormalization'
+import { arabicLetterCounts, cutAtWord } from './searchNormalization'
 import {
   captureDurableTextRange,
   countGraphemes,
@@ -1354,29 +1354,6 @@ export function addCommentReply(doc: StudioDocument, commentId: string, body: st
 }
 
 /** Change one reply's text. A blank text or an unchanged one changes nothing. */
-/**
- * Every comment and reply with no author is given this one, the sharer's, once, when their own
- * project is first shared (`moveProjectToServer.ts`): in a shared project each comment says who
- * wrote it, and what was written signed out was the writer's. The same document when nothing
- * lacked an author.
- */
-export function fillCommentAuthors(doc: StudioDocument, author: CommentAuthor): StudioDocument {
-  const named = { id: author.id, name: author.name }
-  let changed = false
-  const comments = (doc.comments ?? []).map((comment) => {
-    let repliesChanged = false
-    const replies = comment.replies?.map((reply) => {
-      if (reply.author) return reply
-      repliesChanged = true
-      return { ...reply, author: named }
-    })
-    if (comment.author && !repliesChanged) return comment
-    changed = true
-    return { ...comment, ...(comment.author ? {} : { author: named }), ...(replies ? { replies } : {}) }
-  })
-  return changed ? { ...doc, comments } : doc
-}
-
 export function updateCommentReply(doc: StudioDocument, commentId: string, replyId: string, body: string, now: string): StudioDocument {
   if (!body.trim() || !isValidIsoTimestamp(now)) return doc
   return changeComment(doc, commentId, (comment) => {
@@ -2391,16 +2368,7 @@ const PROMISE_TEXT_MAX = 90
  * (The same "recognise it by its head" rule the Takes list uses.)
  */
 export function promiseSetupText(section: Pick<Section, 'title' | 'body'>): string {
-  const fromTitle = section.title.replace(/\s+/g, ' ').trim()
-  const line =
-    fromTitle ||
-    (section.body
-      .replace(/\r\n?/g, '\n')
-      .split('\n')
-      .map((l) => l.replace(/\s+/g, ' ').trim())
-      .find((l) => l.length > 0) ??
-      '')
-  return line.length > PROMISE_TEXT_MAX ? `${line.slice(0, PROMISE_TEXT_MAX)}…` : line
+  return cutAtWord(section.title.trim() || (/\S.*/.exec(section.body)?.[0] ?? ''), PROMISE_TEXT_MAX)
 }
 
 /** Injected id + clock for marking a setup (this file mints neither itself). */

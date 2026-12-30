@@ -6,7 +6,7 @@ import {
   versionBefore,
   versionPosition,
   type DocumentVersion,
-} from './version'
+} from './index'
 import { createDocument, updateSection } from './document'
 import { type Format } from './types'
 

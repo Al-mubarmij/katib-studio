@@ -52,7 +52,15 @@ function FeedText({ text, fold }: { text: string; fold?: number }) {
     const element = words.current
     if (!element || !fold) return
     // What is cut is what the browser cut, at the width the feed is drawn: no count foretells it.
-    const measure = () => setCut((was) => (element.classList.contains('w-cut') ? element.scrollHeight > element.clientHeight + 1 : was))
+    const measure = () => {
+      if (!element.classList.contains('w-cut')) return
+      const keep = (lines: number) => element.style.setProperty('--lines', String(lines))
+      keep(fold)
+      setCut(element.scrollHeight > element.clientHeight + 1)
+      // Where the cut meets an empty line it moves up to the words before it, so “…” ends them.
+      const ends = (line: Element) => Math.abs(line.getBoundingClientRect().bottom - element.getBoundingClientRect().bottom) < 2
+      for (let lines = fold - 1; lines > 0 && element.scrollHeight > element.clientHeight + 1 && [...element.children].some((line) => !line.textContent && ends(line)); lines -= 1) keep(lines)
+    }
     measure()
     const observer = new ResizeObserver(measure)
     observer.observe(element)

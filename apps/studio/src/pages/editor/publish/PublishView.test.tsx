@@ -106,13 +106,16 @@ vi.mock('@/shared/download', async (importOriginal) => {
  * is the whole of ADR 0027's behaviour; this renders a job of two so the choice exists.
  */
 function renderJob(
-  options: { shortEditsNotSaved?: boolean; dirty?: boolean; unsaved?: ReadonlySet<string> } = {},
+  options: { shortEditsNotSaved?: boolean; dirty?: boolean; unsaved?: ReadonlySet<string>; named?: { project: string; script: string; short: string; body?: string } } = {},
 ): { script: StudioDocument; short: StudioDocument } {
-  const script = makeDocument()
+  const { named } = options
+  const made = makeDocument()
+  const written = named?.body ? { ...made, sections: made.sections.map((section) => ({ ...section, body: named.body! })) } : made
+  const script = named ? { ...written, title: named.script } : written
   const short: StudioDocument = {
-    ...makeDocument(),
+    ...written,
     id: 'd2',
-    title: 'The test that failed',
+    title: named?.short ?? 'The test that failed',
     formatId: 'format.short-video',
   }
   const profile = deliverablesProfileFor('deliverables.long-video')
@@ -127,7 +130,7 @@ function renderJob(
           <PublishView
             document={script}
             format={LONG_VIDEO_FORMAT}
-            project={{ id: 'p1', title: 'Why Chernobyl Exploded' }}
+            project={{ id: 'p1', title: named?.project ?? 'Why Chernobyl Exploded' }}
             takes={{ anchors: [], takes: [] }}
             brief={briefOf(script)}
             ownWords={[]}
@@ -380,6 +383,24 @@ describe('the Hand off view', () => {
     // Every inner name carries the project's slug (ADR 0030 / R8).
     expect(outcome).toContain('01-script/why-chernobyl-exploded-teleprompter.txt')
     expect(outcome).not.toContain('04-working-notes')
+  })
+
+  /** The list and the folder ask one function (`placesOf`), so what is promised is what is made (ADR 0243 §5). */
+  it.each([
+    ['short names', { project: 'The Nile', script: 'Script', short: 'Short' }],
+    ['long names', { project: 'The whole story of the flood that took one town in one night', script: 'The full script of the first episode of the flood and after', short: 'A short about the door that nobody in the town would open' }],
+    ['long Arabic names', { project: 'مقياس النهر: كيف أغرق الفيضان مدينةً كاملةً في ليلة واحدة من صيف 1946', script: 'النص الكامل للحلقة الأولى عن فيضان النيل وما تركه وراءه في المدينة', short: 'مقطع قصير عن الباب الأزرق الذي لم يفتحه أحد', body: 'لم يخبر أحد أهل البلدة، ولم يسألهم أحد عن السبب.' }],
+  ])('names each file in its list as the folder does: %s', async (_name, named) => {
+    renderJob({ named })
+    await settle()
+    act(() => checkbox('brief').click())
+    const listed = [...host!.querySelectorAll('.pb-item')].filter((row) => row.querySelector<HTMLInputElement>('input')!.checked && !row.textContent.includes('Nothing in this yet')).flatMap((row) => [...row.querySelectorAll('.pb-item__files bdi')].map((name) => name.textContent))
+    expect(listed.length).toBeGreaterThan(6)
+    expect(listed.some((name) => name.endsWith('brief.txt'))).toBe(true)
+    await makeTheFolder()
+    const made = new Set([...host!.querySelectorAll('.pb-outcome__paths li')].map((path) => path.textContent.split('/').at(-1)!))
+    // The pinned comment is empty here, so it is no file.
+    expect(listed.filter((name) => !made.has(name) && !name.endsWith('pinned-comment.txt'))).toEqual([])
   })
 
   /**

@@ -13,6 +13,7 @@
   background: none;
   color: inherit;
   text-overflow: ellipsis;
+  --w-run: inline-block;
 }
 .fc-name:focus-visible {
   outline: 2px solid var(--w-focus-ring);
@@ -127,6 +128,10 @@
 }
 .fc-old {
   color: var(--w-status-warn);
+}
+/* What it was is not broken in two beside "Still": it starts a line of its own where it has no room. */
+.fc-still .fact-quote {
+  display: inline-block;
 }
 
 /* Said in both languages, the two stand level: one reads across from English to Arabic, and never down the page

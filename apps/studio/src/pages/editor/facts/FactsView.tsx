@@ -78,7 +78,7 @@ function FactList({ facts }: { facts: Facts }) {
                     <span>
                       <Joined facts={[stateOf(fact, studio.activeProject), ...[fact.settledBy || fact.source || []].flat(), ...(facts.ready ? [rows.length === 1 ? '1 place' : `${rows.length} places`] : [])]} />
                     </span>
-                    {left.length > 0 ? <span className="fc-old"><Joined facts={left} /></span> : null}
+                    {left.length > 0 ? <span className="fc-old fc-still"><Joined facts={left} /></span> : null}
                   </span>
                 </button>
               </li>
@@ -220,7 +220,7 @@ function Places({ id, title, rows, facts, children }: { id: string; title: strin
   return (
     <section aria-labelledby={`fc-${id}`}>
       <div className="fc-head">
-        <h2 id={`fc-${id}`} className="w-card-title">
+        <h2 id={`fc-${id}`} className="w-card-title fc-still">
           <Joined facts={[title, String(rows.length)]} />
         </h2>
         {children}

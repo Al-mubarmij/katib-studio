@@ -106,6 +106,7 @@ button.ed-timeline-card:focus-visible {
   min-inline-size: 0;
   white-space: nowrap;
   text-overflow: ellipsis;
+  --w-run: inline-block;
 }
 .ed-timeline-card-title {
   font-family: var(--w-font-reading);
@@ -242,6 +243,7 @@ button.ed-timeline-card:focus-visible {
   min-inline-size: 0;
   white-space: nowrap;
   text-overflow: ellipsis;
+  --w-run: inline-block;
   font-family: var(--w-font-reading);
 }
 

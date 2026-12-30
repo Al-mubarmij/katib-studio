@@ -38,6 +38,7 @@
 import { type AnchorBlock } from './anchor'
 import { type Section } from './document'
 import { reanchorTexts } from './matcher'
+import { cutAtWord } from './searchNormalization'
 
 /**
  * `kept` — an alternate the writer can switch to. `cut` — removed from the list but
@@ -120,13 +121,7 @@ export function emptyTakes(): DocTakes {
  * folder shows the take's head, not its middle.)
  */
 export function takePreview(text: string): string {
-  const line =
-    text
-      .replace(/\r\n?/g, '\n')
-      .split('\n')
-      .map((l) => l.replace(/\s+/g, ' ').trim())
-      .find((l) => l.length > 0) ?? ''
-  return line.length > PREVIEW_MAX ? `${line.slice(0, PREVIEW_MAX)}…` : line
+  return cutAtWord(/\S.*/.exec(text)?.[0] ?? '', PREVIEW_MAX)
 }
 
 /**

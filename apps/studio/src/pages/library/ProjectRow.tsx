@@ -1,4 +1,5 @@
 import { useCallback, useImperativeHandle, useRef, useState, type Ref } from 'react'
+import { directionOfText } from '@katib/core'
 import { cn, fieldDir, Words, autoDir } from '@katib/ui'
 import { DownloadIcon, MoreIcon } from '@/shared/icons'
 import { Tooltip } from '@/shared/Tooltip'
@@ -66,13 +67,13 @@ export function ProjectFacts({ facts }: { facts: readonly CardFact[] }) {
             case 'count':
               return (
                 <span key="count" className="project-fact project-count">
-                  {fact.text}
+                  <Words>{fact.text}</Words>
                 </span>
               )
             case 'time':
               return (
                 <span key="time" className="project-fact project-updated">
-                  {relativeTime(fact.at)}
+                  <Words>{relativeTime(fact.at)}</Words>
                 </span>
               )
           }
@@ -258,7 +259,8 @@ export function ProjectRow({
   ]
 
   return (
-    <li className={cn('project-card', rename.isEditing && 'project-card--editing')}>
+    // The card stands on its name's side, whole: the name, the ⋯ and the facts under it (ADR 0243 point 8).
+    <li className={cn('project-card', rename.isEditing && 'project-card--editing')} dir={directionOfText(project.title) ?? undefined}>
       <div className="project-card__head">
         {rename.isEditing ? (
           <input

@@ -68,7 +68,7 @@ export function PhoneFacts({ back }: { back: TopBarBack }) {
                 extra={
                   <>
                     <Joined facts={[stateOf(fact, studio.activeProject), ...[fact.settledBy || fact.source || []].flat(), ...(facts.ready ? [rows.length === 1 ? '1 place' : `${rows.length} places`] : [])]} />
-                    {left.length > 0 ? <span className="fc-old fc-phone-old"><Joined facts={left} /></span> : null}
+                    {left.length > 0 ? <span className="fc-old fc-still fc-phone-old"><Joined facts={left} /></span> : null}
                   </>
                 }
                 chevron
@@ -264,7 +264,7 @@ function Places({ title, rows, facts, children }: { title: string; rows: readonl
   return (
     <section aria-label={title}>
       <PlainHeading text={title}>
-        <span>
+        <span className="fc-still">
           <Joined facts={[title, String(rows.length)]} />
         </span>
       </PlainHeading>

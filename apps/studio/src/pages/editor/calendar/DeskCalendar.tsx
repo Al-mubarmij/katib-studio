@@ -23,7 +23,7 @@
 import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
 import { addDays, addMonths, monthOf, weekdayOf, weeksOf, type Day } from '@katib/core/posts'
 import { POST_PLATFORMS, POST_STAGES } from '@katib/packs/posts'
-import { autoDir, Bidi, cn, fieldDir, sideOf, Words } from '@katib/ui'
+import { autoDir, Bidi, cn, fieldDir, sideOf, Words, whole } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { CheckIcon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, PlusIcon } from '@/shared/icons'
 import { useWrites } from '@/shared/projectLimit'
@@ -325,7 +325,7 @@ export function DeskCalendar({ month }: { month: Month }) {
                             />
                           ) : note ? (
                             <button type="button" tabIndex={-1} className="w-meta cal-note" {...autoDir(note)} {...edits.press(() => setNoting(day))}>
-                              {note}
+                              {whole(note)}
                             </button>
                           ) : null}
                           <button type="button" tabIndex={-1} className="cal-add" aria-label={plain ? `New note on ${words.day(day)}` : `New post on ${words.day(day)}`} aria-haspopup="menu" {...edits.press((event) => openDayMenu(day, event.currentTarget.getBoundingClientRect()))}>

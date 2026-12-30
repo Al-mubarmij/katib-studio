@@ -40,15 +40,14 @@
   min-inline-size: 0;
   white-space: nowrap;
   text-overflow: ellipsis;
+  --w-run: inline-block;
 }
 .ed-promise-text.is-muted {
   color: var(--w-ink-secondary);
 }
+/* "Set up in “…”, paid off in “…”": it wraps, and no name in it is cut off. */
 .ed-promise-where {
-  overflow-x: clip;
-  min-inline-size: 0;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 .ed-promise-actions {
   display: flex;

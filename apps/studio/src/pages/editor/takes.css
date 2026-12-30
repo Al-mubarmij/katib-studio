@@ -67,6 +67,7 @@
   min-inline-size: 0;
   overflow-x: clip;
   text-overflow: ellipsis;
+  --w-run: inline-block;
   white-space: nowrap;
 }
 .ed-takes-preview.is-muted {

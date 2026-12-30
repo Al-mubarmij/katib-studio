@@ -169,15 +169,10 @@ export function normalizeSearchText(
     isGraphemeEnd: boolean
   }> = []
 
-  for (const part of graphemeSegmenter().segment(raw)) {
-    const rawStart = part.index
-    const rawEnd = rawStart + part.segment.length
-    const characters = [...fold(part.segment)]
-    for (let index = 0; index < characters.length; index += 1) {
-      const character = characters[index]
-      if (character === undefined) continue
-      units.push({ character, rawStart, rawEnd, isGraphemeEnd: index === characters.length - 1 })
-    }
+  for (const { index: rawStart, segment } of graphemeSegmenter().segment(raw)) {
+    const rawEnd = rawStart + segment.length
+    const characters = [...fold(segment)]
+    characters.forEach((character, index) => units.push({ character, rawStart, rawEnd, isGraphemeEnd: index === characters.length - 1 }))
   }
 
   const prepared = units.map((unit) => unit.character).join('')
@@ -194,12 +189,9 @@ export function normalizeSearchText(
     // Locale-neutral SpecialCasing changes content contextually but its contextual rule
     // (final sigma) does not change width. Unconditional expansions such as İ are
     // reflected by the isolated lowercase width, letting us partition `text` in order.
-    const width = caseSensitive ? unit.character.length : unit.character.toLowerCase().length
-    const output = text.slice(textOffset, textOffset + width)
-    const outputCharacters = [...output]
-    for (let index = 0; index < outputCharacters.length; index += 1) {
-      const character = outputCharacters[index]
-      if (character === undefined) continue
+    const { length } = caseSensitive ? unit.character : unit.character.toLowerCase()
+    const output = [...text.slice(textOffset, textOffset + length)]
+    output.forEach((character, index) => {
       for (let unitOffset = 0; unitOffset < character.length; unitOffset += 1) {
         rawStarts.push(unit.rawStart)
         rawEnds.push(unit.rawEnd)
@@ -208,12 +200,22 @@ export function normalizeSearchText(
       // Matching may end inside a lowercase EXPANSION, but never inside a UTF-16
       // surrogate pair. Mapping that partial normalized match expands it back to the
       // complete source grapheme via rawStarts/rawEnds.
-      const isExpansionBoundary = index < outputCharacters.length - 1
+      const isExpansionBoundary = index < output.length - 1
       if (isExpansionBoundary || unit.isGraphemeEnd) boundaries.add(textOffset)
-    }
+    })
   }
 
   return { text, rawStarts, rawEnds, boundaries }
+}
+
+/** The first of a line, by whole letters and to the end of a word: a vowel mark is no letter of its own, and
+ *  an Arabic word cut in two reads as another (ADR 0243 point 3). */
+export function cutAtWord(text: string, most: number): string {
+  const words = text.replace(/\s+/g, ' ').trim()
+  const past = [...graphemeSegmenter().segment(words)][most]
+  if (!past) return words
+  const at = words.lastIndexOf(' ', past.index)
+  return `${words.slice(0, at > 0 ? at : past.index)}…`
 }
 
 /** Map one normalized half-open range to the complete source graphemes it covers. */
@@ -222,18 +224,8 @@ export function rawSpanForNormalizedRange(
   start: number,
   end: number,
 ): RawSearchSpan | null {
-  if (
-    start < 0 ||
-    end <= start ||
-    end > mapped.text.length ||
-    !mapped.boundaries.has(start) ||
-    !mapped.boundaries.has(end)
-  ) {
-    return null
-  }
-  const rawStart = mapped.rawStarts[start]
-  const rawEnd = mapped.rawEnds[end - 1]
-  return rawStart === undefined || rawEnd === undefined ? null : { start: rawStart, end: rawEnd }
+  // The boundaries run from 0 to the length of the text, so a range outside it has none.
+  return end > start && mapped.boundaries.has(start) && mapped.boundaries.has(end) ? { start: mapped.rawStarts[start]!, end: mapped.rawEnds[end - 1]! } : null
 }
 
 /**

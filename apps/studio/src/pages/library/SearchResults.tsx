@@ -1,5 +1,6 @@
 import { type SearchHit } from '@katib/core'
 import { Bidi, sideOf, Words } from '@katib/ui'
+import { Found } from '@/shared/FactsDot'
 import { FailedLine } from '@/shared/NoticeToast'
 
 interface SearchResultsProps {
@@ -64,7 +65,7 @@ export function SearchResults({
       <ul className="search-results" aria-label={`Search results for ${query}`}>
         {hits.map((hit, index) => (
           <li key={`${hit.docId}-${hit.sectionId}-${index}`} className="search-result">
-            <button type="button" className="search-result__btn" dir={sideOf([hit.docTitle, hit.snippet])} onClick={() => onOpen(hit.docId)}>
+            <button type="button" className="search-result__btn" dir={hit.way === 'ltr' ? 'ltr' : sideOf([hit.docTitle, hit.snippet])} onClick={() => onOpen(hit.docId)}>
               <span className="w-subject search-result__doc">
                 <Bidi>{hit.docTitle}</Bidi>
                 {projectNameOf?.(hit.docId) && (
@@ -72,7 +73,9 @@ export function SearchResults({
                 )}
               </span>
               <Words className="w-stamp w-stamp--accent search-result__section">{hit.sectionTitle}</Words>
-              <Words className="w-prose search-result__snippet">{hit.snippet}</Words>
+              <Words className="w-prose search-result__snippet" text={hit.snippet} {...(hit.way && { dir: hit.way })}>
+                <Found text={hit.snippet} query={query} way={hit.way} />
+              </Words>
             </button>
           </li>
         ))}

@@ -91,35 +91,6 @@ export function describeVersion(
   return versions.map((v) => (v.id === id ? { ...v, note: next } : v))
 }
 
-/**
- * WHERE A VERSION SITS IN THE SAVED RUN — "V2 of 3" (ADR 0198). Counted in creation
- * order over the versions given, oldest first, so V1 is the first save this document
- * ever had. That number is a plain fact about what is stored (ADR 0004): the copy
- * deck's own convention writes a total of versions PLANNED, which the studio cannot
- * know and therefore does not claim.
- *
- * Null when the id is not among them.
- */
-export function versionPosition(
-  versions: readonly DocumentVersion[],
-  id: string,
-): { number: number; total: number } | null {
-  const oldestFirst = [...versions].sort((a, b) => (a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : 0))
-  const index = oldestFirst.findIndex((v) => v.id === id)
-  if (index === -1) return null
-  return { number: index + 1, total: oldestFirst.length }
-}
-
-/** The version saved immediately before `id`, or null when it is the first. */
-export function versionBefore(
-  versions: readonly DocumentVersion[],
-  id: string,
-): DocumentVersion | null {
-  const oldestFirst = [...versions].sort((a, b) => (a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : 0))
-  const index = oldestFirst.findIndex((v) => v.id === id)
-  return index > 0 ? (oldestFirst[index - 1] ?? null) : null
-}
-
 /** One node in the version graph — a version plus the versions saved on top of it. */
 export interface VersionNode {
   version: DocumentVersion

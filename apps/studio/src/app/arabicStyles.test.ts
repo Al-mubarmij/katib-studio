@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import ts from 'typescript'
 
 /**
  * WHAT A STYLESHEET MAY NOT SAY TO ARABIC (ADR 0243, "What holds it"). `arabicLaws.test.ts` reads the
@@ -65,6 +66,47 @@ const FIXED_WIDTH: Record<string, string> = {
 describe('letters whole and joined (point 3)', () => {
   it('one line is cut at its end, and not above and under its letters', () => {
     expect(say(all.filter(({ body }) => /text-overflow:\s*ellipsis/.test(body) && /overflow(-y|-block)?:\s*(hidden|clip)/.test(body)), 'Write overflow-x: clip; min-inline-size: 0: `overflow: hidden` takes the dots of «ي» and the hamza of «أ».')).toEqual([])
+  })
+
+  it('one line is cut with each name and number of the other language whole', () => {
+    expect(say(all.filter(({ body }) => /text-overflow:\s*ellipsis/.test(body) && !/--w-run:\s*inline-block/.test(body) && !/display:\s*var\(--w-run/.test(body)), 'Write --w-run: inline-block; beside it: the browser cuts an Arabic line at its left edge, where an English word begins, and «Riyadh» is left as "adh…".')).toEqual([])
+    expect(say(all.filter(({ body }) => /--w-run:\s*inline-block/.test(body) && !/text-overflow:\s*ellipsis/.test(body)), 'It is for a line that is cut.')).toEqual([])
+    // The box that is cut to several lines breaks between words, and Safari ends one that holds such a piece in "…" when nothing was cut.
+    expect(all.find(({ selector }) => selector === '.w-cut.w-cut')!.body).toMatch(/--w-run:\s*inline;/)
+    // One rule draws the pieces: whole, or cut at its own end where the line has no room for it.
+    const [piece, ...more] = all.filter(({ body }) => /display:\s*var\(--w-run/.test(body))
+    expect(more).toEqual([])
+    expect(piece!.selector).toMatch(/^:where\(\.w-run, .*bdi:dir\(rtl\).*bdi:dir\(ltr\)\)$/)
+    expect(piece!.body).toMatch(/max-inline-size:\s*max\(50%/)
+  })
+
+  it('and the element that is cut draws its words so', () => {
+    const cut = new Set(all.filter(({ body }) => /--w-run:\s*inline-block/.test(body)).flatMap(({ selector }) => selector.split(',').flatMap((one) => one.trim().match(/\.([\w-]+)[^\s>+~.]*$/)?.[1] ?? [])))
+    expect(cut.size).toBeGreaterThan(80)
+    const src = resolve(root, 'apps/studio/src')
+    const bare = readdirSync(src, { recursive: true, encoding: 'utf8' }).filter((path) => path.endsWith('.tsx') && !path.includes('.test.')).flatMap((path) => {
+      const source = ts.createSourceFile(path, readFileSync(resolve(src, path), 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
+      const found: string[] = []
+      const walk = (node: ts.Node, ways: string[], cutHere: boolean): void => {
+        if (ts.isJsxElement(node)) {
+          const opening = node.openingElement
+          const said = opening.attributes.properties.flatMap((one) => (ts.isJsxSpreadAttribute(one) ? [...one.expression.getText().matchAll(/\b(?:autoDir|ownDirection)\(([^()]*(?:\([^()]*\))*[^()]*)\)/g)].map((call) => call[1]!) : []))
+          const named = opening.attributes.properties.find((one) => ts.isJsxAttribute(one) && one.name.getText() === 'className')?.getText() ?? ''
+          const here = !/\bw-cut\b/.test(named) && (cutHere || (named.match(/[\w-]+/g) ?? []).some((one) => cut.has(one)))
+          // <Words> and <Bidi> draw theirs so themselves.
+          if (!/^(Words|Bidi)$/.test(opening.tagName.getText())) for (const child of node.children) walk(child, [...ways, ...said], here)
+          return
+        }
+        if (ts.isJsxExpression(node) && node.expression) {
+          const text = node.expression.getText()
+          if (cutHere && ways.some((way) => way === text || way.split(/ \?\? | \|\| /).includes(text))) found.push(`${path}:${source.getLineAndCharacterOfPosition(node.getStart()).line + 1}: {${text}}. Draw it with whole(…), or make its element a <Words>.`)
+        }
+        ts.forEachChild(node, (child) => walk(child, ways, cutHere))
+      }
+      walk(source, [], false)
+      return found
+    })
+    expect(bare).toEqual([])
   })
 
   it('two lines or more are cut by the one rule, whose Arabic line is as tall as its letters', () => {

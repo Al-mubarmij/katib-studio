@@ -1,5 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react'
-import { autoDir, fieldDir, Words } from '@katib/ui'
+import { autoDir, fieldDir, Words, whole } from '@katib/ui'
 import { type VideoPromise } from '@katib/core'
 import { BackControl } from '@/shared/BackControl'
 import { useProjectWrites, useWrites } from '@/shared/projectLimit'
@@ -286,7 +286,7 @@ export function ProjectBar({
               {...autoDir(openDocument.name)}
               {...edits.press(openDocument.onRename)}
             >
-              {openDocument.name}
+              {whole(openDocument.name)}
             </button>
           )}
         </>

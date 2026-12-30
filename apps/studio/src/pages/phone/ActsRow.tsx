@@ -29,7 +29,7 @@ export function ActsRow({ title, detail, acts, rowClass }: ActsRowProps) {
       <div className="phone-item__main">
         <span className="phone-item__text">
           <span className="phone-item__line1" {...ownDirection(title)}>
-            {title}
+            {quotesApart(title)}
           </span>
           {detail !== undefined ? (
             <span className="phone-item__line2" {...ownDirection(detail)}>

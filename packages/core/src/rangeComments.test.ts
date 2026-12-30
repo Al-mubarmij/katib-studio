@@ -15,7 +15,7 @@ import {
   updateRangeComment,
   updateSection,
   type StudioDocument,
-} from './document'
+} from './index'
 import { toMarkdown, toPlainText } from './textExports'
 
 const NOW = '2026-08-13T00:00:00.000Z'

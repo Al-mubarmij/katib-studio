@@ -11,7 +11,7 @@
  * Fetched when it is first opened (ADR 0129).
  */
 import { useState } from 'react'
-import { dubbingNotes, formatFrontTime, toNumerals } from '@katib/core'
+import { directionOfText, dubbingNotes, formatFrontTime, toNumerals } from '@katib/core'
 import { Bidi, passageLang, sideOf, translationDir, Words } from '@katib/ui'
 import { factsLine } from '@/shared/FactsDot'
 import { HelpLink } from '@/shared/helpLink'
@@ -27,7 +27,7 @@ export function DubbingScriptView(props: DeliverablesViewProps & { node: { label
   const into = shown ? [shown] : []
   const noted = script.events.some((event) => dubbingNotes(event, words, into).length > 0)
   const side = (of: 'speaker' | 'original') => sideOf(script.events.map((event) => event[of] ?? ''))
-  const sides = [side('speaker'), side('original'), translation && translationDir(translation, '').dir]
+  const sides = [side('speaker'), side('original'), ...into.map(() => translation && translationDir(translation, '').dir), sideOf(script.events.flatMap((event) => dubbingNotes(event, words, into)))]
   const heads = [words.speaker, words.original, ...into.map(({ name }) => name), ...(noted ? [words.notes] : [])]
 
   return (
@@ -89,7 +89,7 @@ export function DubbingScriptView(props: DeliverablesViewProps & { node: { label
               {sections.map(([section, events]) => (
                 <tbody key={section.id}>
                   <tr className="dl-shot-group">
-                    <th scope="colgroup" colSpan={3 + heads.length} className="dl-shot-group__head">
+                    <th scope="colgroup" colSpan={3 + heads.length} className="dl-shot-group__head" dir={directionOfText(section.title) ?? undefined}>
                       <Words as="button" type="button" className="dl-locator dl-shot-group__section" onClick={() => onLocateSection(section.id)}>
                         {section.title || 'Untitled section'}
                       </Words>

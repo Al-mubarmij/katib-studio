@@ -303,6 +303,7 @@
   max-inline-size: 100%;
   overflow-x: clip;
   text-overflow: ellipsis;
+  --w-run: inline-block;
 }
 /* The open document's name, being typed in its row (File ▸ Rename…, the row's Rename…):
    the label's own type, so nothing shifts as the field opens, and flat with the control

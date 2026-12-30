@@ -37,7 +37,7 @@ import { type CheckId, type Format } from './types'
 import { foldDigitsToWestern, numeralFamiliesIn, type NumeralSystem } from './numerals'
 import { packagingTextFields } from './findingPlace'
 import type { Packaging } from './packaging'
-import { arabicScriptShare, ARABIC_SCRIPT, BIDI_CONTROL } from './searchNormalization'
+import { arabicScriptShare, ARABIC_SCRIPT, BIDI_CONTROL, cutAtWord } from './searchNormalization'
 import { findArabicSpellingHits, lexiconWithOwnWords, type ArabicStemLexicon } from './arabicSpelling'
 import type { ArabicOperationId } from './arabicOperationIds'
 import { arabicOperationEdits } from './arabicOperations'
@@ -1674,10 +1674,7 @@ function withArabicArticle(words: readonly string[]): string[] {
 }
 
 /** A sentence, shortened for a finding row the same way `contextSnippet` shortens a span. */
-function takeSnippet(sentence: string): string {
-  const one = sentence.replace(/\s+/g, ' ').trim()
-  return one.length <= 72 ? one : `${one.slice(0, 71)}…`
-}
+const takeSnippet = (sentence: string): string => cutAtWord(sentence, 72)
 
 /* ------------------------------------------------------------------------- *
  * The whole engine.

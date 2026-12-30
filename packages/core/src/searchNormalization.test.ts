@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   arabicLetterCounts,
   arabicScriptShare,
+  cutAtWord,
   findSearchSpans,
   foldedText,
   normalizeSearchText,
@@ -219,5 +220,21 @@ describe('arabicLetterCounts (ADR 0131)', () => {
     for (let i = 0; i < 320; i += 1) arabicLetterCounts(`filler ${i} نص`)
     expect(arabicLetterCounts(arabic)).toEqual(expectedArabic)
     expect(arabicLetterCounts(english)).toEqual(expectedEnglish)
+  })
+})
+
+describe('words cut to a room (ADR 0243 point 3)', () => {
+  it('end at the end of a word', () => {
+    expect(cutAtWord('النص الكامل للحلقة الأولى عن فيضان النيل', 24)).toBe('النص الكامل للحلقة…')
+    expect(cutAtWord('The full script of the first episode', 24)).toBe('The full script of the…')
+    expect(cutAtWord('  one\n two ', 24)).toBe('one two')
+  })
+  it('count letters, and not the marks on them', () => {
+    const marked = 'ذَهَبَ الوَلَدُ إلى البَيْتِ'
+    expect(marked.length).toBeGreaterThan(24)
+    expect(cutAtWord(marked, 24)).toBe(marked)
+  })
+  it('cut one word that is longer than the room between two letters', () => {
+    expect(cutAtWord('مُ'.repeat(30), 5)).toBe(`${'مُ'.repeat(5)}…`)
   })
 })

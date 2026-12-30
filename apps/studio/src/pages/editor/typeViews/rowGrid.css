@@ -45,6 +45,7 @@
   overflow-x: clip;
   min-inline-size: 0;
   text-overflow: ellipsis;
+  --w-run: inline-block;
   white-space: nowrap;
   border-block-end: 1px solid var(--w-line-hairline);
 }
@@ -56,6 +57,7 @@
   overflow-x: clip;
   min-inline-size: 0;
   text-overflow: ellipsis;
+  --w-run: inline-block;
   white-space: nowrap;
   vertical-align: bottom;
   font-family: inherit;

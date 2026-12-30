@@ -12,13 +12,13 @@
  * `reference/patterns/folders-in-the-project-tree.md` for its folders.
  */
 import { Fragment, memo, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
-import { Bidi, autoDir, cn, fieldDir, Words } from '@katib/ui'
+import { Bidi, cn, fieldDir, Words } from '@katib/ui'
 import { chromeCount, isHomeProject, projectIdOf } from '@katib/core'
 import { useAccountContext } from '@/features/account/react/AccountContext'
 import { useStudio } from '@/features/session/StudioProvider'
 import { useOpenSharedProject } from '@/features/sharing/react/useOpenSharedProject'
 import { useWritingSearch } from '@/pages/library/useWritingSearch'
-import { FactsDot } from '@/shared/FactsDot'
+import { FactsDot, Found } from '@/shared/FactsDot'
 import { ChevronLeftIcon, CloseIcon, FolderIcon, MoreIcon, PlusIcon, SearchIcon } from '@/shared/icons'
 import { FailedLine } from '@/shared/NoticeToast'
 import { useKebabMenu } from '@/shared/overflowCollapse'
@@ -175,9 +175,9 @@ export function NotebookSidebar() {
                     <li key={`${hit.docId}-${hit.sectionId}-${index}`} className="nb-row">
                       <button type="button" className="nb-row__open" onClick={() => openHit(hit.docId)}>
                         <Words className="nb-row__name">{hit.docTitle || NEW_NOTE}</Words>
-                        <span className="nb-row__fact" {...(place ? {} : autoDir(hit.snippet))}>
+                        <span className="nb-row__fact" {...(place ? {} : { dir: hit.way ?? undefined })}>
                           {place ? <><Bidi>{place}</Bidi><FactsDot /></> : null}
-                          <Bidi>{hit.snippet}</Bidi>
+                          <bdi dir={hit.way ?? undefined}><Found text={hit.snippet} query={search.query} way={hit.way} /></bdi>
                         </span>
                       </button>
                     </li>

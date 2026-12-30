@@ -93,6 +93,7 @@
   overflow-x: clip;
   min-inline-size: 0;
   text-overflow: ellipsis;
+  --w-run: inline-block;
   white-space: nowrap;
 }
 .acct-menu-email {
@@ -100,6 +101,7 @@
   overflow-x: clip;
   min-inline-size: 0;
   text-overflow: ellipsis;
+  --w-run: inline-block;
   white-space: nowrap;
 }
 

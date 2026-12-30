@@ -43,7 +43,7 @@ import {
 } from '@katib/core'
 import { BEAT_SHEET, craftInstrument } from '@katib/core/craftCatalogue'
 import { craftProfileFor, projectTypeFor } from '@katib/packs'
-import { autoDir, Bidi, cn, Words } from '@katib/ui'
+import { autoDir, Bidi, cn, Words, whole } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { CheckIcon } from '@/shared/icons'
 import { useStudioStorage } from '@/shared/persistence/studioStorage'
@@ -412,7 +412,7 @@ function Memory({ section, worryToken }: { section: Section | null; worryToken: 
               <div className="phone-item__main">
                 <span className="phone-item__text">
                   <span className="phone-item__line1" {...autoDir(line.text)}>
-                    {takePreview(line.text)}
+                    {whole(takePreview(line.text))}
                   </span>
                   <span className="phone-item__line2">
                     <Bidi>{line.docTitle || 'Untitled'}</Bidi>

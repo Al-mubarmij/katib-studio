@@ -110,7 +110,7 @@ for (const language of ['en', 'ar'] as const) {
       await expect(options(page)).toHaveText(offered(language))
       await expect(one).toHaveAttribute('aria-expanded', 'true')
       // Each name in its own direction; the field in its name's.
-      const drawn = (index: number) => options(page).nth(index).locator('bdi').evaluate((element) => getComputedStyle(element).direction)
+      const drawn = (index: number) => options(page).nth(index).locator('[dir]').first().evaluate((element) => getComputedStyle(element).direction)
       expect([await drawn(0), await drawn(1)]).toEqual(language === 'en' ? ['rtl', 'ltr'] : ['ltr', 'rtl'])
       expect(await field(page, 2).evaluate((element) => getComputedStyle(element).direction)).toBe(language === 'en' ? 'rtl' : 'ltr')
       await shot(page, `${language}-offers`)

@@ -175,6 +175,34 @@ const LAWS: readonly Law[] = [
     ],
   },
   {
+    name: 'words are cut at the end of a word, by whole letters (point 3)',
+    instead: 'cutAtWord(text, most) of @katib/core: a vowel mark is no letter, and an Arabic word cut in two reads as another',
+    broken: (node) => {
+      if (!ts.isTemplateSpan(node) || !node.literal.text.startsWith('…')) return null
+      const end = ts.isCallExpression(node.expression) && /^trim(End)?$/.test(node.expression.expression.getText().split('.').at(-1)!) ? (node.expression.expression as ts.PropertyAccessExpression).expression : node.expression
+      return calls(end, /^(slice|substring|substr)$/) ? node.expression.getText() : null
+    },
+    kept: [
+      { path: 'editor/exactQuotes.tsx', has: 'lastIndexOf', why: 'It is cut at the space before.' },
+      { path: 'core/src/searchNormalization.ts', has: 'past.index', why: 'The one way itself.' },
+    ],
+  },
+  {
+    name: 'a field goes the way of the words typed in it (point 8)',
+    instead: '{...fieldDir(value)}: without it the browser’s own ✖ stands on the first letter, and a long line is cut at the wrong end',
+    broken: (node) => {
+      if ((!ts.isJsxOpeningElement(node) && !ts.isJsxSelfClosingElement(node)) || !/^(input|textarea)$/.test(node.tagName.getText())) return null
+      const said = node.attributes.getText()
+      return /\bfieldDir\(|\bdir=|\{\.\.\.|\btype="(?!text|search)/.test(said) || (node.tagName.getText() === 'input' && /\btype=\{/.test(said)) ? null : said
+    },
+    kept: [
+      { path: 'account/AccountWindow.tsx', has: 'Delete account', why: 'The studio’s own two words, typed to delete the account.' },
+      { path: 'account/EmailCodeStep.tsx', has: 'one-time-code', why: 'The six figures of a code.' },
+      { path: 'share/ShareWindow.tsx', has: 'inputMode="email"', why: 'Email addresses, which hold no Arabic.' },
+      { path: 'phone/commentsSheet.tsx', has: 'aria-disabled', why: 'A box nothing can be typed in.' },
+    ],
+  },
+  {
     name: 'an empty box goes the way of the words in it (point 6)',
     instead: '{...fieldDir(value, placeholder)}: an Arabic example in an empty box starts at the right',
     broken: (node) => {
@@ -184,6 +212,12 @@ const LAWS: readonly Law[] = [
       const side = node.attributes.properties.find((one) => ts.isJsxSpreadAttribute(one) && calls(one.expression, /^fieldDir$/))
       return example && ts.isJsxExpression(example) && side && ((side as ts.JsxSpreadAttribute).expression as ts.CallExpression).arguments.length === 1 ? `placeholder=${example.getText()} with ${side.getText()}` : null
     },
+    kept: [],
+  },
+  {
+    name: 'an example is given to fieldDir as one, and not as words typed (point 6)',
+    instead: 'fieldDir(value, example): given as typed, the field never asks which way it runs',
+    broken: (node) => (calls(node, /^fieldDir$/) && /\|\|/.test((node as ts.CallExpression).arguments[0]!.getText()) ? node.getText() : null),
     kept: [],
   },
   {
@@ -272,7 +306,9 @@ describe('a sentence made in one place and drawn in another (point 6)', () => {
   })
 })
 
-const everywhere = ['apps/studio/src', 'packages/ui/src', 'packages/packs/src'].flatMap(files).flatMap((path) => read(relative(root, resolve(root, path))))
+const readAll = (dirs: string[]) => dirs.flatMap(files).flatMap((path) => read(relative(root, resolve(root, path))))
+/** What core says is put in its order there, and drawn here: of core, only how it cuts words. */
+const everywhere = [...readAll(['apps/studio/src', 'packages/ui/src', 'packages/packs/src']), ...readAll(['packages/core/src']).filter(({ law }) => law.name.startsWith('words are cut'))]
 
 describe.each(LAWS)('$name', (law) => {
   const here = everywhere.filter((one) => one.law === law)

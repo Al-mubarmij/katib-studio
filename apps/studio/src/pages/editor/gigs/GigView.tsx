@@ -5,7 +5,7 @@
  * Precedent: `reference/patterns/a-gig-and-what-came-of-it.md`.
  */
 import { useId, useRef, useState, type MouseEvent, type ReactNode } from 'react'
-import { autoDir, cn, fieldDir, sideOf } from '@katib/ui'
+import { autoDir, cn, fieldDir, sideOf, whole } from '@katib/ui'
 import type { TopBarBack } from '@/shared/phone/TopBar'
 import { useWrites } from '@/shared/projectLimit'
 import { useCompactShell } from '@/shared/useCompactShell'
@@ -102,7 +102,7 @@ function DeskGig({ gig }: { gig: OpenGig }) {
                     <h2 className="w-subject gg-name" {...autoDir(name)}>
                       {joke ? (
                         <button type="button" className="ep-open" onClick={() => gig.open(row.of)}>
-                          {name}
+                          {whole(name)}
                         </button>
                       ) : (
                         name

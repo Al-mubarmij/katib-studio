@@ -69,53 +69,25 @@ export function PromiseStrip({
   placeholder,
 }: PromiseStripProps) {
   if (!pinsPromise) return null
-  // An idea said in two languages is a line to each, and each is cut at its own end.
-  const idea = (promise?.idea ?? '').split('\n').filter((line) => line.trim())
-  const hasIdea = idea.length > 0
-  const title = promise?.title ?? ''
-  const hook = promise?.hook ?? ''
-  const filled = hasIdea || Boolean(strategy || title || hook)
-  if (!filled && !placeholder) return null
+  // The brief's one idea leads: it is what is being promised, where the title is how that promise is
+  // sold and the hook is how it opens (ADR 0026). Read live from the Brief, like the other two from
+  // Packaging and the script. An idea said in two languages is a line to each, and each is cut at its
+  // own end. The aim the job was cut to stands beside the idea that has to serve it (ADR 0226), quieter
+  // than the idea on purpose: the idea is what the copy promises, and this is what the promise is FOR.
+  const said = [...(promise?.idea ?? '').split('\n').map((line) => ['promise-strip__idea', line]), ['promise-strip__aim', strategy], ['promise-strip__title', promise?.title], ['promise-strip__hook', promise?.hook]].filter(([, words]) => words?.trim())
+  if (!said[0] && !placeholder) return null
 
   return (
     <div className="promise-strip" aria-label={label}>
       <span className="promise-strip__label">{label}</span>
-      {filled ? (
+      {said[0] ? (
         <span className="promise-strip__promise">
-          {/* The brief's one idea leads: it is what is being promised, where the title
-              is how that promise is sold and the hook is how it opens (ADR 0026). Read
-              live from the Brief, like the other two from Packaging and the script. */}
-          {idea.map((line, at) => (
+          {said.map(([part, words], at) => (
             <Fragment key={at}>
               {at > 0 && <span className="promise-strip__sep" aria-hidden="true" />}
-              <Words className="promise-strip__idea">
-                {line}
-              </Words>
+              <Words className={part}>{words}</Words>
             </Fragment>
           ))}
-          {/* The aim the job was cut to, beside the idea that has to serve it (ADR 0226).
-              Quieter than the idea on purpose: the idea is what the copy promises, and
-              this is what the promise is FOR. */}
-          {hasIdea && strategy && <span className="promise-strip__sep" aria-hidden="true" />}
-          {strategy && (
-            <Words className="promise-strip__aim">
-              {strategy}
-            </Words>
-          )}
-          {(hasIdea || strategy) && (title || hook) && (
-            <span className="promise-strip__sep" aria-hidden="true" />
-          )}
-          {title && (
-            <Words className="promise-strip__title">
-              {title}
-            </Words>
-          )}
-          {title && hook && <span className="promise-strip__sep" aria-hidden="true" />}
-          {hook && (
-            <Words className="promise-strip__hook">
-              {hook}
-            </Words>
-          )}
         </span>
       ) : (
         <span className="promise-strip__placeholder">

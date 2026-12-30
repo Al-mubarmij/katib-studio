@@ -32,6 +32,7 @@ import {
 import type { PageAnswer } from './handoffPage'
 import { isOnlyItsKind, isUnasked, rowSlotOf, unitsOf, withRoles } from './numberedRows'
 import { pageAuthorId, pageCommentId, type SentPageOrigin } from './pageComments'
+import { cutAtWord } from './searchNormalization'
 import { captureDurableTextRange } from './textRange'
 import { picturesSeen, samePictures } from './pictures'
 import type { Format } from './types'
@@ -68,17 +69,8 @@ export const picturesFor = (doc: StudioDocument, on: AnswerOn): SeenPicture[] =>
   'materialId' in on ? [] : picturesSeen(doc).filter((one) => 'page' in on || on.sectionIds.includes(one.on))
 
 const QUOTED = 60
-/** The start of these words, never cut through a character. */
-function startOf(text: string): string {
-  const [line = ''] = text.trim().split('\n')
-  if (line.length <= QUOTED) return line
-  let out = ''
-  for (const { segment } of new Intl.Segmenter(undefined, { granularity: 'word' }).segment(line)) {
-    if (out.length + segment.length > QUOTED) break
-    out += segment
-  }
-  return `${(out || line.slice(0, QUOTED)).trimEnd()}…`
-}
+/** The start of these words. */
+const startOf = (text: string): string => cutAtWord(text.trim().split('\n')[0]!, QUOTED)
 
 /** A part where its name is kept or the part is gone: its own title, or the words it opens with. A
  *  slide's number, or a shot's, is only its place now (`numberedRows.ts`), and says which it was no longer. */

@@ -186,7 +186,7 @@ export function GroupRow({
       {reason ? <ReasonedLabel label={group.label} reason={reason} id={reasonId} /> : <span className="ed-menu-label">{quotesApart(group.label)}</span>}
       {chosen ? (
         <span className="phone-menu__value" aria-hidden="true">
-          {chosen}
+          {quotesApart(chosen)}
         </span>
       ) : null}
       <span className="ed-menu-arrow" aria-hidden="true">
