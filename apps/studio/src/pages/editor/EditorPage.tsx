@@ -3298,9 +3298,14 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   const [partNotes, setPartNotes] = useState<Readonly<Record<string, string>>>({})
   const [waiting, setWaiting] = useState<CatchUpInTree | null>(null)
   const sectionMenuRef = useRef<(sectionId: string, button: HTMLElement) => void>(() => undefined)
+  // A deliverable the type draws itself, where this document's Format carries it.
+  const ownDeliverable = projectView === 'deliverables' ? documentDeliverableNodes.find(({ id }) => id === activeDeliverableId) : undefined
+  const OwnDeliverable = ownDeliverable && typeParts?.deliverables?.[ownDeliverable.id]?.View
+  const ownDeliverableId = OwnDeliverable ? ownDeliverable.id : null
   const typeActs = useMemo<TypeActs>(() => ({
     view: projectView,
     showView: setProjectView,
+    deliverable: ownDeliverableId,
     lens: projectView === null ? ownLens : null,
     showLens: showOwnLens,
     pane: ownPane,
@@ -3349,7 +3354,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     studio: () => studioRef.current,
     parts: closedParts,
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `pickComment`, made further down, is the same for good
-  }), [moveSectionAndShow, projectView, ownLens, showOwnLens, ownPane, over, standing, standingWaits, locateSectionInDocument, revealInProperties, isCompact, revealSection, closedParts, showViewOf, showBeside, openFact, showFact])
+  }), [moveSectionAndShow, projectView, ownDeliverableId, ownLens, showOwnLens, ownPane, over, standing, standingWaits, locateSectionInDocument, revealInProperties, isCompact, revealSection, closedParts, showViewOf, showBeside, openFact, showFact])
   const type = useMemo(() => (typeParts ? { parts: typeParts, acts: typeActs } : null), [typeParts, typeActs])
   const inTwoLanguages = typeParts?.pane?.has(LANGUAGE_PANE, activeFormat, studio) === true
   const languagesShowing = inTwoLanguages && ownPane === LANGUAGE_PANE && projectView === null && !inLens
@@ -3378,9 +3383,6 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   const typeRows = useMemo(() => typeParts?.commands?.(typeActs, () => studioRef.current), [typeParts, typeActs, factNames])
   const OwnLens = projectView === null && ownLens !== null ? typeParts?.lenses?.[ownLens]?.Lens : undefined
   const showsTypeView = projectView !== null && isTypeView(projectView)
-  // A deliverable the type draws itself, where this document's Format carries it.
-  const ownDeliverable = documentDeliverableNodes.find(({ id }) => id === activeDeliverableId)
-  const OwnDeliverable = ownDeliverable && typeParts?.deliverables?.[ownDeliverable.id]
   const OwnView = showsTypeView ? typeParts?.views?.[projectView]?.View : undefined
   // The type's parts could not be fetched: said as any part that was not is, with the writing
   // (on a phone the project's screen) in the place of a view of theirs.
@@ -8025,7 +8027,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
             // The phone's own screen (ADR 0247 P3C), Deliverables' own `phone` seam.
             phone={phoneBackToProject}
           />
-        ) : projectView === 'deliverables' && OwnDeliverable ? (
+        ) : OwnDeliverable ? (
           <OwnDeliverable title={ownDeliverable.label} phone={phoneBackToProject} />
         ) : projectView === 'deliverables' && deliverablesProfile && deliverables ? (
           <DeliverablesView

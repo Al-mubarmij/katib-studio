@@ -7,7 +7,7 @@ import { formatLength, readLength } from '@katib/core'
 import { FailedLine } from '@/shared/NoticeToast'
 import { useWrites } from '@/shared/projectLimit'
 
-interface LengthFieldProps {
+export interface LengthFieldProps {
   id: string
   label: string
   planned: number | undefined
@@ -20,12 +20,19 @@ interface LengthFieldProps {
   read?: (typed: string) => number | null
   show?: (seconds: number) => string
   why?: string
+  /** Why one that can be read is still not kept, or null. */
+  refuse?: (seconds: number) => string | null
+  /** A cell's: what was typed on it before it was a field. */
+  begins?: string
   /** A cell's: the length is kept or put back, by a key or by leaving it. */
   onDone?: (byKey: boolean) => void
 }
 
+/** What makes it a time, say, in the place of a length. */
+export type TypedAs = Pick<LengthFieldProps, 'read' | 'show' | 'why' | 'refuse'>
+
 /** The length typed. Return or leaving the field keeps it, Escape puts it back (Rundown Studio). */
-export function LengthField({ id, label, planned, placeholder, place, onKeep, onDone, read = readLength, show = formatLength, why = 'Type a length like 8 or 8:30.' }: LengthFieldProps) {
+export function LengthField({ id, label, planned, placeholder, place, onKeep, begins, onDone, read = readLength, show = formatLength, why = 'Type a length like 8 or 8:30.', refuse }: LengthFieldProps) {
   const edits = useWrites()
   const phone = place === 'phone'
   const cell = place === 'cell'
@@ -34,14 +41,15 @@ export function LengthField({ id, label, planned, placeholder, place, onKeep, on
     if (cell) field.current?.focus()
   }, [cell])
   const shown = planned === undefined ? '' : show(planned)
-  const [typed, setTyped] = useState<string | null>(null)
-  const [refused, setRefused] = useState(false)
+  const [typed, setTyped] = useState<string | null>(begins ?? null)
+  const [refused, setRefused] = useState<string | null>(null)
   const keep = (byKey: boolean) => {
     if (typed === null) return onDone?.(byKey)
     const seconds = typed.trim() === '' ? null : read(typed)
-    if (seconds === null && typed.trim() !== '') return setRefused(true)
+    const wrong = typed.trim() === '' || typed.trim() === shown ? null : seconds === null ? why : (refuse?.(seconds) ?? null)
+    if (wrong !== null) return setRefused(wrong)
     setTyped(null)
-    setRefused(false)
+    setRefused(null)
     if (typed.trim() !== shown) onKeep(seconds)
     onDone?.(byKey)
   }
@@ -56,7 +64,7 @@ export function LengthField({ id, label, planned, placeholder, place, onKeep, on
       event.preventDefault()
       event.stopPropagation()
       setTyped(null)
-      setRefused(false)
+      setRefused(null)
       onDone?.(true)
     }
   }
@@ -72,18 +80,18 @@ export function LengthField({ id, label, planned, placeholder, place, onKeep, on
       dir="ltr"
       placeholder={placeholder}
       value={typed ?? shown}
-      aria-invalid={refused || undefined}
+      aria-invalid={refused !== null || undefined}
       aria-describedby={refused ? `${id}-refused` : undefined}
-      onFocus={(event) => event.target.select()}
+      onFocus={({ target }) => (begins === undefined ? target.select() : target.setSelectionRange(begins.length, begins.length))}
       onBlur={() => keep(false)}
       onKeyDown={onKeyDown}
       {...edits.type((event) => {
         setTyped(event.target.value)
-        setRefused(false)
+        setRefused(null)
       })}
     />
   )
-  const said = <FailedLine id={`${id}-refused`} className="ed-insp-note" why={refused && why} />
+  const said = <FailedLine id={`${id}-refused`} className="ed-insp-note" why={refused} />
   if (cell)
     return (
       <>

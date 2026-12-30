@@ -175,6 +175,14 @@ const SCROLLPORTS: Scrollport[] = [
       'The guest\'s sheet is one page of paper with its ticks beside it: nothing stands between ' +
       'two things down the port, so there is no gap to beat.',
   },
+  {
+    listed: '.ch-view',
+    own: '.ch-view',
+    sheet: 'src/pages/editor/podcast/chapters.css',
+    note:
+      'Chapters is one table whose rows are contiguous, as Episodes is, so there is no ' +
+      'gap to beat: the trailing space exceeds a whole row.',
+  },
 ]
 
 /**

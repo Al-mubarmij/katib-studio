@@ -1,5 +1,5 @@
 import { lazy } from 'react'
-import { GUESTS_SHEET } from '@katib/packs/podcast'
+import { CHAPTERS, GUESTS_SHEET } from '@katib/packs/podcast'
 import type { TypeParts } from '../typeParts'
 import { commands, RUN_OF_SHOW, whyNoRun } from './commands'
 import { CutPlaceRow } from './CutPlaceRow'
@@ -34,7 +34,11 @@ export const PARTS: TypeParts = {
   },
   pane,
   deliverables: {
-    [GUESTS_SHEET]: lazy(() => import('./GuestSheet').then((m) => ({ default: m.GuestSheet }))),
+    [GUESTS_SHEET]: { View: lazy(() => import('./GuestSheet').then((m) => ({ default: m.GuestSheet }))) },
+    [CHAPTERS]: {
+      View: lazy(() => import('./ChaptersView').then((m) => ({ default: m.ChaptersView }))),
+      Facts: lazy(() => import('./ChapterFacts').then((m) => ({ default: m.ChapterFacts }))),
+    },
   },
   TreeNotes: IdeaNotes,
   born: (made, others) => import('./startEpisode').then(({ bornWith }) => bornWith(made, others)),

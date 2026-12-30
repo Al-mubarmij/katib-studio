@@ -36,6 +36,8 @@ export interface TypeActs {
   /** The view in the middle, or null while the writing is. */
   view: ProjectViewId | null
   showView: (view: ProjectViewId | null) => void
+  /** The type's own deliverable in the middle, by its id, or null. */
+  deliverable: string | null
   /** The type's lens or pane showing, by its id, or null. */
   lens: string | null
   showLens: (id: string | null) => void
@@ -187,9 +189,13 @@ export interface TypeParts {
      *  the view, each drawn by the screen with the facts given. */
     Rows?: ComponentType<{ draw: (documentId: string, facts: readonly string[]) => ReactNode }>
   }>>
-  /** What fills the middle for a deliverable of the type's own, by its id in the type's data. The
-   *  episode, the show and the template are read through `useStudio()`. */
-  deliverables?: Readonly<Record<string, ComponentType<{ title: string; phone: { back: { accessibleName: string; onBack: () => void } } }>>>
+  /** What fills the middle for a deliverable of the type's own, by its id in the type's data, and
+   *  what the Inspector shows while it does. The episode, the show and the template are read
+   *  through `useStudio()`. */
+  deliverables?: Readonly<Record<string, {
+    View: ComponentType<{ title: string; phone: { back: { accessibleName: string; onBack: () => void } } }>
+    Facts?: ComponentType
+  }>>
   /** The files of the hand-off folder the type makes itself (`PublishFile.made`), for the open
    *  document and in the folder's language. `research` is a document's, as the folder has it. */
   files?: (read: { document: StudioDocument; language: PublishLanguage; research: (of: StudioDocument) => string; studio: ReturnType<typeof useStudio>; pace: PaceDefaults }) => Promise<PublishMade>
@@ -335,9 +341,11 @@ export const TypeContext = createContext<{ parts: TypeParts; acts: TypeActs } | 
 /** The open project's type's parts and what the page lends them, or null for a type with none. */
 export const useType = () => useContext(TypeContext)
 
-/** What the Inspector shows in place of its own rows while a view of the type's is up. */
+/** What the Inspector shows in place of its own rows while a view of the type's, or a deliverable
+ *  of its own, is up. */
 export function useTypeFacts() {
   const type = useType()
   const view = type?.acts.view
+  if (type?.acts.deliverable) return type.parts.deliverables?.[type.acts.deliverable]?.Facts
   return view && isTypeView(view) ? type.parts.views?.[view]?.Facts : undefined
 }

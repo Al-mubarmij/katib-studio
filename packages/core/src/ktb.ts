@@ -895,6 +895,9 @@ function parseSection(value: unknown, path: string): Section {
   if (value.offSheet === true) section.offSheet = true
   // The room there is for it, the same way (`roomOf`).
   if (value.room !== undefined) section.room = value.room as number
+  // When it starts in the finished file and whether it is a chapter, the same way (`chapters.ts`).
+  if (value.cutAt !== undefined) section.cutAt = value.cutAt as number
+  if (value.chapter !== undefined) section.chapter = value.chapter as boolean
   // What it keeps on its words (`pins.ts`): the ones that still need a source (VD-15) and the show's
   // questions (ADR 0238), the same way (`sourceNeedsOf`, `usesIn`), and its lines with their takes
   // (ADR 0262, `linesIn`); the parts it calls back to, the one that is it in another language
@@ -1313,7 +1316,7 @@ function parseVersionSnapshot(value: unknown, path: string, expectedDocumentId: 
   if (sequenceStep) snapshot.sequenceStep = sequenceStep
   // An episode's place in its show and a post's in its month, as written: `episodes.ts` and
   // `posts.ts` read past a damaged value.
-  for (const field of ['episodeStage', 'season', 'episodeNumber', 'episodeType', 'day', 'hour', 'makes', 'pinned', 'creator', 'picture', 'place', 'goesTo', 'leadsTo'] as const) {
+  for (const field of ['episodeStage', 'season', 'episodeNumber', 'episodeType', 'cutSeconds', 'day', 'hour', 'makes', 'pinned', 'creator', 'picture', 'place', 'goesTo', 'leadsTo'] as const) {
     if (['string', 'number', 'boolean'].includes(typeof value[field])) Object.assign(snapshot, { [field]: value[field] })
   }
   if (typeof value.fromIdea === 'string') snapshot.fromIdea = value.fromIdea

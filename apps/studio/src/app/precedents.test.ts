@@ -554,6 +554,14 @@ const FROM_PATTERN: readonly string[] = [
   'pages/editor/calendar/CreatorChoices.tsx',
   // What goes on a sheet to post from (C10-7, ADR 0258), from `a-sheet-to-post-from.md`.
   'pages/editor/calendar/SheetChoices.tsx',
+  // An episode's chapters (P-4a), from `chapters.md`: the desk's table, a time typed in it, its
+  // facts, its two windows, the phone's screens and the words they share.
+  'pages/editor/podcast/ChaptersView.tsx',
+  'pages/editor/podcast/TypedTime.tsx',
+  'pages/editor/podcast/ChapterFacts.tsx',
+  'pages/editor/podcast/ChapterWindows.tsx',
+  'pages/editor/podcast/PhoneChapters.tsx',
+  'pages/editor/podcast/useChapters.ts',
   // The studio's windows on a phone (ADR 0247 P1E; the phone design's Part 8), each its own
   // form fetched only there, from the same records: Preferences' categories, Studio help's
   // pages and the account's rows, each pushing its pages inside the window sheet.
@@ -1128,6 +1136,13 @@ const MESSAGE_MAKERS: readonly MessageMaker[] = [
   { file: 'pages/editor/publish/SendPageWindow.tsx', name: 'NOT_CREATED', form: 'inline' },
   { file: 'pages/editor/publish/SendPageWindow.tsx', name: 'NOT_DELETED', form: 'inline' },
   { file: 'pages/editor/publish/SendPageWindow.tsx', name: 'NOT_UPDATED', form: 'inline' },
+  { file: 'pages/editor/podcast/show.ts', name: 'NOT_READY', form: 'inline' },
+  { file: 'pages/editor/podcast/useChapters.ts', name: 'NEEDS_TITLE', form: 'inline' },
+  { file: 'pages/editor/podcast/useChapters.ts', name: 'TYPE_A_TIME', form: 'inline' },
+  { file: 'pages/editor/podcast/useChapters.ts', name: 'NOT_COPIED', form: 'inline' },
+  { file: 'pages/editor/podcast/useChapters.ts', name: 'startsLate', form: 'inline' },
+  { file: 'pages/editor/podcast/useChapters.ts', name: 'BEFORE_LAST', form: 'inline' },
+  { file: 'pages/editor/podcast/ChapterWindows.tsx', name: 'NO_TIMES', form: 'inline' },
   { file: 'features/session/detachedRecords.ts', name: 'newlyDetachedMessage' },
   { file: 'shared/persistence/takesStore.ts', name: 'lostTakesMessage' },
   { file: 'shared/commandFacts.ts', name: 'arabicOperationDone' },

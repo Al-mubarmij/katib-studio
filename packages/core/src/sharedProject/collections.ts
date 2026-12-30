@@ -85,6 +85,7 @@ export const DOCUMENT_FIELD_HOMES = {
   publishedAt: 'record',
   fromIdea: 'record',
   guestIds: 'record',
+  cutSeconds: 'record',
   spark: 'record',
   worries: 'collection',
   obviousTakes: 'record',

@@ -88,6 +88,7 @@ const THE_READERS_FIELDS: Record<string, string> = {
   'pages/editor/oldLines/Lines.tsx': 'the words to search for',
   'pages/editor/facts/FactFacts.tsx': 'a change asked for, which is a comment’s, opened by its greyed button',
   'pages/editor/facts/FactsChoices.tsx': 'the facts this person sends',
+  'pages/editor/podcast/ChapterWindows.tsx': 'the list and the times of two windows their greyed buttons open',
   'pages/editor/podcast/EpisodesView.tsx': 'which season and stage to see',
   'pages/editor/publish/Handing.tsx': 'whom the folder this person downloads is for, and since which one to compare',
   'pages/editor/publish/PublishView.tsx': 'what goes in the folder this person downloads',

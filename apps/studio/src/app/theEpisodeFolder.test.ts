@@ -119,7 +119,7 @@ describe('an episode’s folder', () => {
 
   it('holds back what is the writer’s, and sends each where it belongs once ticked', async () => {
     const sent = await folderOf(null)
-    expect(sent.archive.paths.some((path) => path.includes('04-working-notes'))).toBe(false)
+    expect(sent.archive.paths.some((path) => path.includes('05-working-notes'))).toBe(false)
     for (const content of sent.text.values()) {
       expect(content).not.toContain('QUIET NOTE')
       expect(content).not.toContain('the code BREAD')
@@ -130,22 +130,36 @@ describe('an episode’s folder', () => {
     expect(sheet).toContain('We record for an hour.')
     for (const kept of ['Who keeps it lit?', 'Good evening', 'Rihla', 'Theme, ten', 'Break']) expect(sheet).not.toContain(kept)
     const { archive, text } = await folderOf(null, true)
-    expect(archive.paths.filter((path) => path.includes('04-working-notes'))).toHaveLength(3)
+    expect(archive.paths.filter((path) => path.includes('05-working-notes'))).toHaveLength(3)
     expect(text.get('publish.internal.guest')).toContain('LEFT WITH THE WRITER')
     expect(text.get('publish.internal.guest')).toContain('Read chapter two.')
     expect(text.get('publish.internal.template')).toContain('This is Bread and Salt.')
     expect(text.get('publish.internal.brief')).toContain('The people who cook for a living.')
   })
 
+  it('has the chapters as text and in the two files a host takes, once their times are the finished file’s', async () => {
+    const item = RECIPE.items.find(({ id }) => id === 'chapters')!
+    const whyNot = (document: StudioDocument, made: PublishMade) => publishItemWhyNot(item, contextFor(document, null, made))
+    const planned = await madeFor(episode, null)
+    expect(Object.keys(planned.files).filter((id) => /chapters/.test(id))).toEqual([])
+    expect(whyNot(episode, planned)).toBe('Chapters need their times from the cut.')
+    const timed = { ...episode, sections: episode.sections.map((section, at) => (at < 2 ? { ...section, cutAt: at * 72 } : section)) }
+    const { files: made } = await madeFor(timed, null)
+    expect(made['publish.chapters-text']).toBe('00:00:00 Intro\n00:01:12 The oven at night\n')
+    expect(JSON.parse(made['publish.chapters-json'] as string)).toMatchObject({ version: '1.2.0', podcastName: SHOW, chapters: [{ startTime: 0, title: 'Intro' }, { startTime: 72, title: 'The oven at night' }] })
+    expect(made['publish.chapters-podlove']).toContain('start="00:01:12"')
+    expect(whyNot(timed, await madeFor(timed, null))).toBeUndefined()
+  })
+
   it('says the order of its own folders, not a video’s', async () => {
     const { index } = await folderOf(null)
-    expect(index).toContain('The script first, then the run of show, then what the guest is sent, then the working notes.')
+    expect(index).toContain('The script first, then the run of show, then what the guest is sent, then the chapters, then the working notes.')
     expect(index).not.toMatch(/packaging|edit needs/i)
   })
 
   it('goes out in Arabic with the parts, the names and the page in Arabic, the run of show’s columns in English', async () => {
     const { archive, text, index } = await folderOf('ar')
-    expect(index).toContain('كل ما يلزم لتسجيل هذه الحلقة.')
+    expect(index).toContain('كل ما يلزم لتسجيل هذه الحلقة، وفصولها.')
     expect(archive.paths.some((path) => path.includes('السكريبت'))).toBe(true)
     expect(archive.paths.every((path) => !path.includes('·'))).toBe(true)
     expect(text.get('publish.script.teleprompter')).toContain('[فاصل]')

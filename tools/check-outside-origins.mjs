@@ -62,6 +62,7 @@ const NOT_FETCHED = [
   { host: 'stuartk.com', why: 'JSZip’s licence banner' },
   { host: 'feross.org', why: 'licence banners of libraries inside docx' },
   { host: 'mths.be', why: 'a licence banner of a library inside docx' },
+  { host: 'podlove.org', why: 'the XML namespace of Podlove’s chapters, inside a file of an episode’s folder', only: /\.js$/ },
   { host: 'www.sitemaps.org', why: 'the XML namespace of the site’s sitemap', only: /sitemap-[a-z0-9]+\.xml$/ },
   { host: 'www.google.com', why: 'XML namespaces the sitemap generator writes', only: /sitemap-[a-z0-9]+\.xml$/ },
   { host: 'x.com', why: 'the studio’s own account: a footer link a visitor follows, and structured data; in the app, the box Open in X opens in a tab of its own', only: /\.(html|js)$/ },

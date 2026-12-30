@@ -275,6 +275,8 @@ export function splitSectionAt(
   if (section.spoken !== undefined) second.spoken = section.spoken
   // What the guest is not told of stays so in both parts (ADR 0238).
   if (section.offSheet) second.offSheet = true
+  // And what is a chapter, or is not; the time it starts at is the first's.
+  if (section.chapter !== undefined) second.chapter = section.chapter
   const secondMarks = normaliseTextMarks(shifted, secondBody)
   if (secondMarks.length > 0) second.marks = secondMarks
 

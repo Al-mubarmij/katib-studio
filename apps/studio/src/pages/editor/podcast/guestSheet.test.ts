@@ -21,7 +21,7 @@ const OF_A_PART = {
   id: DECIDES, role: DECIDES, offSheet: DECIDES,
   title: SEEN,
   body: NEVER, marks: NEVER, paragraphDirections: NEVER, threads: NEVER, reel: NEVER, intention: NEVER, obstacle: NEVER, handoffNote: NEVER, stage: NEVER,
-  read: NEVER, spoken: NEVER, plannedSeconds: NEVER, mustSay: NEVER, soundCue: NEVER, meaning: NEVER, cutRank: NEVER,
+  read: NEVER, spoken: NEVER, plannedSeconds: NEVER, mustSay: NEVER, soundCue: NEVER, meaning: NEVER, cutRank: NEVER, cutAt: NEVER, chapter: NEVER,
   speaker: NEVER, from: NEVER, picture: NEVER, standsFor: NEVER, room: NEVER, outcome: NEVER, publishedOn: NEVER, 'need:1': NEVER, 'asked:1': NEVER,
 } satisfies Partial<Record<keyof Section, Told>>
 
@@ -31,7 +31,7 @@ const OF_AN_EPISODE = {
   id: DECIDES, formatId: DECIDES, status: DECIDES, finalFor: DECIDES, createdAt: DECIDES, updatedAt: DECIDES,
   promises: NEVER, motifs: NEVER, keptPromises: NEVER, heldBeats: NEVER, comments: NEVER, breathMarks: NEVER, passageLinks: NEVER, markedPassages: NEVER, notes: NEVER,
   materials: NEVER, links: NEVER, projectId: NEVER, sectionLinks: NEVER, ancestry: NEVER, importRecord: NEVER, dismissedFindings: NEVER, beatSheet: NEVER, scaffoldSheets: NEVER,
-  sequenceStep: NEVER, goesTo: NEVER, episodeStage: NEVER, season: NEVER, episodeNumber: NEVER, episodeType: NEVER, fromIdea: NEVER, guestIds: NEVER,
+  sequenceStep: NEVER, goesTo: NEVER, episodeStage: NEVER, season: NEVER, episodeNumber: NEVER, episodeType: NEVER, fromIdea: NEVER, guestIds: NEVER, cutSeconds: NEVER,
   day: NEVER, hour: NEVER, leadsTo: NEVER, makes: NEVER, pinned: NEVER, creator: NEVER, place: NEVER, toldFrom: NEVER, publishedAt: NEVER, piles: NEVER, counted: NEVER, usual: NEVER,
   spark: NEVER, worries: NEVER, obviousTakes: NEVER, constraints: NEVER, packaging: NEVER, deliverables: NEVER, target: NEVER, brief: NEVER, translations: NEVER, translatorNotes: NEVER, picture: NEVER,
 } satisfies Record<keyof StudioDocument, Told>

@@ -1,0 +1,277 @@
+/*
+ * Chapters (ADR 0238 P-4a), fetched with them: the desk's table in the season's own form
+ * (`podcast.css`), the two windows and the phone's screens. Warraq tokens and logical properties.
+ */
+.ch-view {
+  grid-area: stage;
+  min-inline-size: 0;
+  min-block-size: 0;
+  overflow: auto;
+  padding-block-start: var(--w-space-6);
+  padding-inline: var(--w-space-6);
+  background-color: var(--w-surface-page);
+  container-type: inline-size;
+}
+.ch-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--w-space-3);
+}
+.ch-title {
+  flex: 1;
+  margin: 0;
+  font-family: var(--w-font-reading);
+}
+.ch-failed,
+.ch-wrong {
+  margin: 0;
+}
+.ch-wrong {
+  color: var(--w-status-warn);
+}
+.ch-counts {
+  margin-block-end: var(--w-space-3);
+}
+
+/* Pressed, a time is a field in its place, and the row stays as tall as it was. */
+.ch-typed {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  text-align: start;
+  font-variant-numeric: tabular-nums;
+  cursor: text;
+}
+.ch-cell--time .ch-typed {
+  inline-size: 100%;
+}
+.ch-length {
+  font-weight: var(--w-weight-semibold);
+}
+.ch-typed:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.ch-typed:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--w-radius-control);
+}
+.ch-counts .ed-insp-number,
+.ch-cell--time .ed-insp-number {
+  margin-block: calc(-1 * var(--w-space-1));
+  text-align: start;
+}
+.ch-cell--time .ed-insp-number {
+  inline-size: 100%;
+}
+.ch-view .ed-insp-note {
+  white-space: normal;
+}
+
+.ch-col--tick {
+  inline-size: 3rem;
+}
+.ch-col--time {
+  inline-size: 7.5rem;
+}
+.ch-col--runs {
+  inline-size: 9rem;
+}
+.ch-colhead {
+  padding-block: var(--w-space-2);
+  padding-inline: var(--w-space-2);
+}
+.ch-cell--time {
+  font-variant-numeric: tabular-nums;
+}
+.ep-cell.ch-cell--tick {
+  padding: 0;
+}
+.ch-tick {
+  display: flex;
+  padding-block: var(--w-space-3);
+  padding-inline: var(--w-space-2);
+}
+.ep-cell.ch-cell--title {
+  white-space: normal;
+}
+.ch-name {
+  display: flex;
+  align-items: baseline;
+  gap: var(--w-space-2);
+  text-align: start;
+}
+.ch-name > .ed-section-marker {
+  flex: none;
+}
+.ch-off {
+  color: var(--w-ink-secondary);
+}
+.ch-why {
+  display: block;
+  text-align: start;
+}
+
+/* Under the last row, in line with the titles. */
+.ch-new {
+  margin-block-start: var(--w-space-3);
+}
+
+/* ---- The Inspector ---------------------------------------------------------------------- */
+.ch-acts {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--w-space-2);
+  margin-block-start: var(--w-space-3);
+}
+.ch-says {
+  margin: 0;
+  margin-block-start: var(--w-space-2);
+}
+
+/* ---- The windows ------------------------------------------------------------------------ */
+.sw-panel--times-from-the-cut {
+  inline-size: min(47.5rem, 100%);
+}
+.sw-panel--shift-chapters,
+.sw-panel--new-chapter {
+  inline-size: min(24rem, 100%);
+}
+.ch-window__list,
+.ch-window__length {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--w-space-3);
+}
+.ch-window__list {
+  inline-size: 100%;
+}
+.ch-window__list > p {
+  flex: 1;
+  margin: 0;
+}
+.ch-window__list > p:focus {
+  outline: none;
+}
+.ch-window__paste {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--w-space-3);
+  inline-size: 100%;
+}
+.ch-window__paste textarea {
+  resize: vertical;
+}
+.ch-window__time {
+  inline-size: 6rem;
+}
+.ch-markers {
+  inline-size: 100%;
+}
+.ch-col--named {
+  inline-size: 40%;
+}
+.ch-cell--named {
+  font-weight: var(--w-weight-regular);
+  overflow: clip;
+  text-overflow: ellipsis;
+}
+.ch-cell--pick select {
+  inline-size: 100%;
+  text-align: start;
+  text-align-last: start;
+}
+
+@media (pointer: coarse) {
+  .ch-head .ed-control,
+  .ch-window .ed-control {
+    min-block-size: var(--w-touch-target);
+    min-inline-size: var(--w-touch-target);
+  }
+  .ch-typed {
+    min-block-size: var(--w-touch-target);
+    margin-block: calc(-1 * var(--w-space-3));
+  }
+  .ch-tick {
+    min-block-size: var(--w-touch-target);
+    align-items: center;
+  }
+}
+/* Narrow, how long each runs is read from the next one's time. */
+@container (inline-size < 34rem) {
+  .ch-col--runs,
+  .ch-table tr > :last-child {
+    display: none;
+  }
+  .ch-col--time {
+    inline-size: 6.5rem;
+  }
+}
+
+/* ---- On a phone ------------------------------------------------------------------------ */
+.ch-phone__head {
+  padding-inline: var(--w-gutter-phone);
+}
+.ch-phone__head p {
+  margin: 0;
+}
+.ch-phone__head .ch-typed {
+  font-size: inherit;
+}
+.ch-phone__head .ed-insp-number {
+  inline-size: 7rem;
+  min-block-size: var(--w-touch-target);
+  border-color: var(--w-line-control);
+  font-size: var(--w-text-body);
+  text-align: start;
+}
+.ch-phone__acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--w-space-2);
+  margin-block-start: var(--w-space-3);
+}
+.ch-phone__acts .ed-control {
+  min-block-size: var(--w-touch-target);
+  font-size: var(--w-text-body);
+}
+.ch-phone__rows .phone-item__value {
+  font-variant-numeric: tabular-nums;
+}
+.ch-phone__rows .ch-off .phone-item__line1 {
+  color: var(--w-ink-secondary);
+}
+.ch-known {
+  color: var(--w-ink-primary);
+}
+.ch-phone__says .phone-item__main {
+  display: block;
+  padding-block: var(--w-space-3);
+}
+.ch-phone .phone-properties__number-field {
+  inline-size: 7rem;
+}
+.phone-window__form.ch-window .phone-group {
+  margin-inline: calc(-1 * var(--w-gutter-phone));
+}
+.phone-window__form .ch-window__list > p {
+  flex-basis: 100%;
+}
+.ch-window__ways {
+  display: flex;
+  gap: var(--w-space-2);
+}
+.ch-window__ways .ed-control {
+  flex: 1;
+}
+
+/* ---- press states (ADR 0146; census: app/pressStates.test.ts) ----------- */
+.ch-typed:active {
+  background-color: var(--w-press-surface);
+}

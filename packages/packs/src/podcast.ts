@@ -325,20 +325,22 @@ export const PODCAST_PROJECT_TYPE: ProjectType = {
 
 /**
  * ONE EPISODE'S FOLDER (`reference/podcast-first-release-2026-12-25.md` §b): the script the host
- * reads, the run of show, and what stays with the writer unless they send it. It lists only what
- * the studio makes, so an episode page, feed files and sponsor packs are not in it (P-4, P-5).
+ * reads, the run of show, the finished episode's chapters, and what stays with the writer unless
+ * they send it. It lists only what the studio makes, so an episode page, the feed's tags and sponsor
+ * packs are not in it (P-4b on, P-5).
  */
 export const PODCAST_PUBLISH_RECIPE: PublishRecipe = {
   id: 'publish.podcast',
   label: 'Episode folder',
-  blurb: 'Everything needed to record this episode.',
+  blurb: 'Everything needed to record this episode, and its chapters.',
   oneDocument: { whyNot: 'Open an episode to hand it off.' },
-  folderOrder: 'The script first, then the run of show, then what the guest is sent, then the working notes.',
+  folderOrder: 'The script first, then the run of show, then what the guest is sent, then the chapters, then the working notes.',
   folders: [
     { name: '01-script', label: 'The script' },
     { name: '02-run-of-show', label: 'The run of show' },
     { name: '03-for-the-guest', label: 'For the guest' },
-    { name: '04-working-notes', label: 'The writer’s own material' },
+    { name: '04-chapters', label: 'Chapters' },
+    { name: '05-working-notes', label: 'The writer’s own material' },
   ],
   items: [
     {
@@ -375,10 +377,22 @@ export const PODCAST_PUBLISH_RECIPE: PublishRecipe = {
       ],
     },
     {
+      id: 'chapters',
+      label: 'Chapters',
+      note: 'Each chapter’s time in the finished episode, to paste or to upload.',
+      folder: '04-chapters',
+      nature: 'out',
+      files: [
+        { artifactId: 'publish.chapters-text', filename: 'chapters.txt', note: 'A time and a title to a line, for the episode’s description.', made: true },
+        { artifactId: 'publish.chapters-json', filename: 'chapters.json', note: 'For a host that takes a chapters file.', made: true },
+        { artifactId: 'publish.chapters-podlove', filename: 'chapters.psc', note: 'For Podlove Publisher.', made: true },
+      ],
+    },
+    {
       id: 'brief',
       label: 'Brief',
       note: 'What the show promises, who it is for and what stays out of it.',
-      folder: '04-working-notes',
+      folder: '05-working-notes',
       nature: 'internal',
       files: [{ artifactId: 'publish.internal.brief', filename: 'brief.txt' }],
     },
@@ -386,7 +400,7 @@ export const PODCAST_PUBLISH_RECIPE: PublishRecipe = {
       id: 'template',
       label: 'Episode template',
       note: 'What every episode has: its parts and the words in them.',
-      folder: '04-working-notes',
+      folder: '05-working-notes',
       nature: 'internal',
       files: [{ artifactId: 'publish.internal.template', filename: 'episode-template.md', made: true }],
     },
@@ -394,7 +408,7 @@ export const PODCAST_PUBLISH_RECIPE: PublishRecipe = {
       id: 'guest',
       label: 'Guest',
       note: 'The guest’s page: who they are, why them, what to talk about and what to leave out, with its sources.',
-      folder: '04-working-notes',
+      folder: '05-working-notes',
       nature: 'internal',
       files: [{ artifactId: 'publish.internal.guest', filename: 'guest.md', made: true }],
     },
@@ -402,7 +416,7 @@ export const PODCAST_PUBLISH_RECIPE: PublishRecipe = {
       id: 'research',
       label: 'Research',
       note: 'The sources, and the notes kept about them.',
-      folder: '04-working-notes',
+      folder: '05-working-notes',
       nature: 'internal',
       files: [{ artifactId: 'publish.internal.research', filename: 'research.txt' }],
     },
@@ -410,7 +424,7 @@ export const PODCAST_PUBLISH_RECIPE: PublishRecipe = {
       id: 'comments',
       label: 'Comments',
       note: 'The comments on the script, open and resolved.',
-      folder: '04-working-notes',
+      folder: '05-working-notes',
       nature: 'internal',
       files: [{ artifactId: 'publish.internal.comments', filename: 'comments.csv' }],
     },
@@ -427,13 +441,14 @@ export const PODCAST_PUBLISH_RECIPE: PublishRecipe = {
  * attested Arabic name, so its name and its columns stay in English (ADR 0219).
  */
 export const PODCAST_PUBLISH_RECIPE_VOCAB_AR: PublishRecipeVocabOverlay = {
-  blurb: 'كل ما يلزم لتسجيل هذه الحلقة.',
-  folderOrder: 'السكريبت أولًا، ثم Run of show، ثم ما يُرسل إلى الضيف، ثم مواد الكاتب.',
-  folders: { '01-script': 'السكريبت', '03-for-the-guest': 'للضيف', '04-working-notes': 'مواد الكاتب الخاصة' },
+  blurb: 'كل ما يلزم لتسجيل هذه الحلقة، وفصولها.',
+  folderOrder: 'السكريبت أولًا، ثم Run of show، ثم ما يُرسل إلى الضيف، ثم فصول الحلقة، ثم مواد الكاتب.',
+  folders: { '01-script': 'السكريبت', '03-for-the-guest': 'للضيف', '04-chapters': 'فصول الحلقة', '05-working-notes': 'مواد الكاتب الخاصة' },
   items: {
     script: { label: 'السكريبت', note: 'سكريبت المقدّم، بفواصله وإشاراته الصوتية في مواضعها.' },
     'run-of-show': { label: 'Run of show', note: 'كل جزء بترتيبه: متى يبدأ، وكيف يقال، وكم مدته.' },
     'guests-sheet': { label: 'ورقة الضيف', note: 'محاور الحلقة، وما يُقال لكل ضيف.' },
+    chapters: { label: 'فصول الحلقة', note: 'وقت كل فصل في الحلقة بعد المونتاج، للصق أو للرفع.' },
     brief: { label: 'الموجز', note: 'ما يعد به البودكاست، ولمن هو، وما لا يدخل فيه.' },
     template: { label: 'قالب الحلقة', note: 'ما تشترك فيه كل الحلقات: الأجزاء وما فيها من كلام.' },
     guest: { label: 'الضيف', note: 'صفحة الضيف: التعريف به، وسبب استضافته، وما سنتحدث عنه، وما لن نتطرق إليه، ومصادرها.' },
@@ -447,19 +462,26 @@ export const PODCAST_PUBLISH_RECIPE_VOCAB_AR: PublishRecipeVocabOverlay = {
     'publish.run-of-show-csv': 'جدول بيانات.',
     'publish.guests-sheet-html': 'صفحة للطباعة.',
     'publish.guests-sheet-docx': 'ملف Word.',
+    'publish.chapters-text': 'وقت وعنوان في كل سطر، لوصف الحلقة.',
+    'publish.chapters-json': 'للمنصات التي تقبل ملف فصول.',
+    'publish.chapters-podlove': 'لإضافة Podlove Publisher.',
   },
   filenameTerms: {
-    folders: { '01-script': 'السكريبت', '03-for-the-guest': 'للضيف', '04-working-notes': 'مواد-الكاتب' },
+    folders: { '01-script': 'السكريبت', '03-for-the-guest': 'للضيف', '04-chapters': 'فصول-الحلقة', '05-working-notes': 'مواد-الكاتب' },
     files: { 'publish.script.teleprompter': 'برومبتر', 'publish.script.master': 'السكريبت', 'publish.guests-sheet-html': 'ورقة-الضيف', 'publish.guests-sheet-docx': 'ورقة-الضيف' },
   },
 }
 
 /** What an episode hands over that is made from it each time. */
 export const GUESTS_SHEET = 'deliverable.guests-sheet'
+export const CHAPTERS = 'deliverable.chapters'
 export const PODCAST_DELIVERABLES_PROFILE: DeliverablesProfile = {
   id: 'deliverables.podcast',
   label: 'Podcast',
-  nodes: [{ id: GUESTS_SHEET, label: 'Guest’s sheet', blurb: 'What the guest is sent before the recording.', requires: ['told-to-a-guest'] }],
+  nodes: [
+    { id: GUESTS_SHEET, label: 'Guest’s sheet', blurb: 'What the guest is sent before the recording.', requires: ['told-to-a-guest'] },
+    { id: CHAPTERS, label: 'Chapters', blurb: 'Each chapter’s time in the finished episode.', requires: ['an-episode'] },
+  ],
   languages: [],
   arabicRegisters: [],
   numeralSystems: NUMERAL_SYSTEMS,

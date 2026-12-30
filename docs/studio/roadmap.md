@@ -109,7 +109,7 @@ _Shipped sequence stays verbatim in [`reference/roadmap-archive-2026-08.md`](ref
 | 99 | L5 | later | A delta saying what changed since the editor's zip | planned | — | — | — |
 | 100 | L6 | later | The invisible-character inspector, FR-U272 | planned | — | — | — |
 | 101 | L7 | later | The idea inbox, FR-U011, now the Notebook, row 112 | absorbed | The other ideas of December are kept in the Atlas, DEC-001 to DEC-024 | 0262 | 2026-12-28 |
-| 102 | L8 | later | The podcast project type: a show with its episodes and its own instruments, seven units P-1 to P-7 | planned | The first release, P-1 to P-3, is live and offered in New project since 2026-12-26. P-4, the episode page and the feed files, is designed and its first commit, Chapters, half built; then P-5 to P-7 | 0238 | 2026-12-26 |
+| 102 | L8 | later | The podcast project type: a show with its episodes and its own instruments, seven units P-1 to P-7 | planned | The first release, P-1 to P-3, is live and offered in New project since 2026-12-26. Of P-4, the episode page and the feed files, the chapters (P-4a) are built; P-4b to P-4e are designed; then P-5 to P-7 | 0238 | 2026-12-30 |
 | 103 | L9 | later | Multi-destination packaging | planned | — | — | — |
 | 104 | L10 | later | Bilingual chrome, FR-U216 | planned | — | — | — |
 | 105 | L11 | later | Replacing the fiction-ported runtime multipliers | planned | — | — | — |

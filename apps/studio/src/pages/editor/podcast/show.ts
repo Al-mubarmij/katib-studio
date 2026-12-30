@@ -9,7 +9,7 @@
  */
 import { useMemo } from 'react'
 import { documentPlayableRuntimeMinutes, formatSeconds, runtimeTargetOf, sequenceStepOf, targetWpm, type Format, type StudioDocument } from '@katib/core'
-import { episodeNumbers, episodeTypeOf, inSeasonOrder, seasonOf, seasonsOf, stageOf, type EpisodeType } from '@katib/core/episodes'
+import { cutLengthOf, episodeNumbers, episodeTypeOf, inSeasonOrder, seasonOf, seasonsOf, stageOf, type EpisodeType } from '@katib/core/episodes'
 import { formatFor } from '@katib/packs'
 import { EPISODE_STAGES } from '@katib/packs/podcast'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
@@ -44,6 +44,9 @@ export const TYPE_CHOICES = [{ id: 'full', label: 'Full' }, ...(['trailer', 'bon
 
 /** Where there is no number to show. */
 export const NONE = '—'
+
+/** Why an episode's chapters cannot be copied or put in the folder. */
+export const NOT_READY = 'Chapters need their times from the cut.'
 
 /** What stands where the number does: its number, or what it is. */
 export const numberWord = ({ number, type }: Episode): string => (number === null ? EPISODE_TYPES[type!] : String(number))
@@ -94,7 +97,8 @@ export function useShow() {
     return inSeasonOrder(own).map((doc) => {
       const format = formatFor(doc.formatId)
       const target = runtimeTargetOf(doc)
-      const seconds = Math.round(documentPlayableRuntimeMinutes(doc, targetWpm(target, format, pace), format) * 60)
+      // As long as the finished file is, once that is said.
+      const seconds = Math.round(cutLengthOf(doc) ?? documentPlayableRuntimeMinutes(doc, targetWpm(target, format, pace), format) * 60)
       const past = target ? seconds - target.minutes * 60 : 0
       return {
         id: doc.id,

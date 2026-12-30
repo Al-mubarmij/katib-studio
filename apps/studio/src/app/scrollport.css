@@ -138,7 +138,8 @@
     .mr-view,
     .sq-view,
     .tv-view,
-    .gs-view
+    .gs-view,
+    .ch-view
   ) {
   /* Half one: nothing but real content ever meets the bottom edge. Each of these
      sheets states its own `padding-block-start` and `padding-inline` and deliberately
@@ -164,7 +165,8 @@
     .mr-view,
     .sq-view,
     .tv-view,
-    .gs-view
+    .gs-view,
+    .ch-view
   )
   > :last-child {
   margin-block-end: var(--w-space-12);

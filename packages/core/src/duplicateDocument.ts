@@ -62,7 +62,8 @@ export interface DuplicateDocumentOptions {
 export function duplicateDocument(doc: StudioDocument, opts: DuplicateDocumentOptions): StudioDocument {
   const mintOwnedId = opts.ownedId ?? newId
   const idMap = new Map<string, string>()
-  const sections: Section[] = doc.sections.map((s) => {
+  // When a part starts is in one episode's audio file, which the copy is not of.
+  const sections: Section[] = doc.sections.map(({ cutAt: _cutAt, ...s }) => {
     const id = opts.sectionId()
     idMap.set(s.id, id)
     return { ...s, id }

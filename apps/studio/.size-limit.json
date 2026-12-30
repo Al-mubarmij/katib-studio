@@ -438,7 +438,13 @@
       "!dist/assets/csvRead-*.js",
       "!dist/assets/folderItems-*.js",
       "!dist/assets/campaignTutorial-*.js",
-      "!dist/assets/owed-*.js"
+      "!dist/assets/owed-*.js",
+      "!dist/assets/ChaptersView-*.js",
+      "!dist/assets/ChapterFacts-*.js",
+      "!dist/assets/ChapterWindows-*.js",
+      "!dist/assets/PhoneChapters-*.js",
+      "!dist/assets/useChapters-*.js",
+      "!dist/assets/chapterFiles-*.js"
     ],
     "limit": "500.8 kB",
     "gzip": true
@@ -536,7 +542,7 @@
   {
     "name": "Help window chunk (gzip, on demand)",
     "path": "dist/assets/HelpWindow-*.js",
-    "limit": "34.82 kB",
+    "limit": "35.1 kB",
     "gzip": true
   },
   {
@@ -1114,7 +1120,7 @@
   {
     "name": "Properties on a phone chunk (gzip, on demand)",
     "path": "dist/assets/propertiesSheet-*.js",
-    "limit": "10.32 kB",
+    "limit": "10.35 kB",
     "gzip": true
   },
   {
@@ -1684,7 +1690,7 @@
   {
     "name": "The podcast's records chunk (gzip, on demand)",
     "path": "dist/assets/podcast-*.js",
-    "limit": "4.4 kB",
+    "limit": "4.5 kB",
     "gzip": true
   },
   {
@@ -1696,7 +1702,7 @@
   {
     "name": "The files a podcast makes for the folder chunk (gzip, on demand)",
     "path": "dist/assets/files-*.js",
-    "limit": "1.48 kB",
+    "limit": "1.62 kB",
     "gzip": true
   },
   {
@@ -1871,7 +1877,8 @@
       "!dist/assets/findPage-*.css",
       "!dist/assets/wentParts-*.css",
       "!dist/assets/until-*.css",
-      "!dist/assets/PlaceRowView-*.css"
+      "!dist/assets/PlaceRowView-*.css",
+      "!dist/assets/chapters-*.css"
     ],
     "limit": "41.7 kB",
     "gzip": true
@@ -2689,7 +2696,7 @@
   {
     "name": "What a stage is, and what rests on a yes chunk (gzip, on demand)",
     "path": "dist/assets/episodes-*.js",
-    "limit": "1.15 kB",
+    "limit": "1.2 kB",
     "gzip": true
   },
   {
@@ -3476,6 +3483,48 @@
     "name": "Which kinds of piece owe a line, as they were ticked chunk (gzip, on demand)",
     "path": "dist/assets/owed-*.js",
     "limit": "430 B",
+    "gzip": true
+  },
+  {
+    "name": "An episode's chapters chunk (gzip, on demand)",
+    "path": "dist/assets/ChaptersView-*.js",
+    "limit": "3.6 kB",
+    "gzip": true
+  },
+  {
+    "name": "A chapter's facts chunk (gzip, on demand)",
+    "path": "dist/assets/ChapterFacts-*.js",
+    "limit": "2.65 kB",
+    "gzip": true
+  },
+  {
+    "name": "The windows of an episode's chapters chunk (gzip, on demand)",
+    "path": "dist/assets/ChapterWindows-*.js",
+    "limit": "5.4 kB",
+    "gzip": true
+  },
+  {
+    "name": "An episode's chapters on a phone chunk (gzip, on demand)",
+    "path": "dist/assets/PhoneChapters-*.js",
+    "limit": "2.75 kB",
+    "gzip": true
+  },
+  {
+    "name": "What is done to an episode's chapters chunk (gzip, on demand)",
+    "path": "dist/assets/useChapters-*.js",
+    "limit": "1.7 kB",
+    "gzip": true
+  },
+  {
+    "name": "An episode's chapters, their times and their files chunk (gzip, on demand)",
+    "path": "dist/assets/chapterFiles-*.js",
+    "limit": "2.75 kB",
+    "gzip": true
+  },
+  {
+    "name": "An episode's chapters, styles (gzip, on demand)",
+    "path": "dist/assets/chapters-*.css",
+    "limit": "1.3 kB",
     "gzip": true
   }
 ]

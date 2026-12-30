@@ -198,8 +198,10 @@ export interface ScreenNoteSpec {
  *    ADR 0149 phase 2b). Only Shorts to cut needs it.
  *  - `'told-to-a-guest'` — the Format has parts its guest is told of (`SectionSlot.toGuest`,
  *    ADR 0238). Only a guest's sheet needs it.
+ *  - `'an-episode'` — the document is an episode of a show, which has a stage of its own
+ *    (`Format.stages`, ADR 0238). Only an episode's chapters need it.
  */
-export type FormatRequirement = 'spoken-surface' | 'reels' | 'told-to-a-guest'
+export type FormatRequirement = 'spoken-surface' | 'reels' | 'told-to-a-guest' | 'an-episode'
 
 /**
  * One child node under Deliverables. The tree renders these in order, so which
@@ -922,6 +924,8 @@ export function formatMeets(
         return format?.reelCapable === true
       case 'told-to-a-guest':
         return format?.structureTemplate.some((slot) => slot.toGuest) === true
+      case 'an-episode':
+        return format?.stages !== undefined
     }
   })
 }

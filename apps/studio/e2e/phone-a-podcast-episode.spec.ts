@@ -7,7 +7,7 @@
 import { mkdirSync } from 'node:fs'
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { documentBar, openDocumentMore, writing } from './phoneDocument'
-import { bar, chooseAnswer, expectNoSidewaysScroll, makeProjectByTouch, openInstrument, runMore, topBarOf } from './phoneHelpers'
+import { bar, chooseAnswer, expectNoSidewaysScroll, makeProjectByTouch, openDeliverable, openInstrument, runMore, topBarOf } from './phoneHelpers'
 import { readFolder } from './podcastFolder'
 import { LANGUAGES, SHOW } from './podcastSeed'
 import { step, WALK, wrongIn } from './podcastWalk'
@@ -259,7 +259,7 @@ for (const language of LANGUAGES) {
 
     await step(10, async () => {
       await toShow(page)
-      await openInstrument(page, 'Guest’s sheet')
+      await openDeliverable(page, 'Guest’s sheet')
       const paper = page.locator('.phone-instrument .gs-paper')
       await expect(paper.getByRole('listitem')).toHaveText([w.topics[0], w.line])
       await expect(paper).toContainText(w.told)

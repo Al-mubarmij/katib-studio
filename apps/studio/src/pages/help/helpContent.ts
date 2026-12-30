@@ -1251,7 +1251,7 @@ function handoffPage(): HelpPage {
     blocks: [
       {
         kind: 'para',
-        text: 'File > Hand off writes one .zip holding the project’s finished material. start.html opens it: it says what each file is. pages.html has every page, two languages beside each other. A campaign’s folder also has a sheet for its strings, its emails and its ads, and its pictures; a video’s has the script, the packaging text and what the edit needs. A podcast’s is of the episode that is open: its script, its run of show and its guest’s sheet. It opens with a double click and needs nothing installed.',
+        text: 'File > Hand off writes one .zip holding the project’s finished material. start.html opens it: it says what each file is. pages.html has every page, two languages beside each other. A campaign’s folder also has a sheet for its strings, its emails and its ads, and its pictures; a video’s has the script, the packaging text and what the edit needs. A podcast’s is of the episode that is open: its script, its run of show, its guest’s sheet and its chapters. It opens with a double click and needs nothing installed.',
       },
       {
         // ADR 0259 point 9 (C9-11): what changed since.
@@ -1987,9 +1987,9 @@ const PODCAST: HelpPage = {
 const PODCAST_PARTS: HelpPage = {
   id: 'podcast-parts',
   title: 'The parts of an episode',
-  summary: 'How each part is said and how long it is, the breaks, what a sponsor asked for, the run of show, and the folder.',
+  summary: 'How each part is said and how long it is, the breaks, what a sponsor asked for, the run of show, the chapters, and the folder.',
   section: 'The pipeline',
-  keywords: ['podcast', 'said', 'notes', 'unscripted', 'length', 'break', 'ads', 'sponsor', 'must say', 'sound cue', 'music', 'tease', 'run of show', 'rundown', 'over', 'target', 'cut'],
+  keywords: ['podcast', 'said', 'notes', 'unscripted', 'length', 'break', 'ads', 'sponsor', 'must say', 'sound cue', 'music', 'tease', 'run of show', 'rundown', 'over', 'target', 'cut', 'chapters', 'timestamps', 'youtube', 'apple podcasts', 'spotify'],
   blocks: [
     {
       kind: 'facts',
@@ -2035,9 +2035,14 @@ const PODCAST_PARTS: HelpPage = {
           phone: { note: 'Choose which parts go first in Properties. The run of show lists them under Cut first, each with when the show would end. A part you cut goes to Cuts. A break and a sponsor read stay.' },
         },
         {
+          term: 'Chapters',
+          note: 'Under the episode’s Deliverables. Every part with a title is one, with ≈ and the time its length gives until you know the real one. After the edit, press Times from the cut… and paste the editor’s list or choose its file, or press a time and type it; the down arrow goes to the next. Untick a part to leave it out. New chapter… adds one that starts inside a part. Copy gives the lines for YouTube, Apple Podcasts and Spotify. Ads your host puts in later move the times.',
+          phone: { note: 'In the episode’s Deliverables. Every part with a title is one, with ≈ and the time its length gives until you know the real one. After the edit, tap Times from the cut… and paste the editor’s list or choose its file, or tap a part and type its time. Turn Chapter off to leave a part out. New chapter… adds one that starts inside a part. Copy, in More, gives the lines for YouTube, Apple Podcasts and Spotify. Ads your host puts in later move the times.' },
+        },
+        {
           term: 'Hand off',
-          note: 'Open the episode and press Hand off. Its folder has the script, for the prompter and as a document, and the run of show, to print and as a spreadsheet, and the guest’s sheet once the episode has a guest. The brief, the episode template, the guest’s page, the research and the comments go in if you tick them.',
-          phone: { note: 'Open the episode, go back to the podcast and tap Hand off. Its folder has the script, for the prompter and as a document, and the run of show, to print and as a spreadsheet, and the guest’s sheet once the episode has a guest. The brief, the episode template, the guest’s page, the research and the comments go in if you tick them.' },
+          note: 'Open the episode and press Hand off. Its folder has the script, for the prompter and as a document, the run of show, to print and as a spreadsheet, the guest’s sheet once the episode has a guest, and the chapters once their times are the finished file’s. The brief, the episode template, the guest’s page, the research and the comments go in if you tick them.',
+          phone: { note: 'Open the episode, go back to the podcast and tap Hand off. Its folder has the script, for the prompter and as a document, the run of show, to print and as a spreadsheet, the guest’s sheet once the episode has a guest, and the chapters once their times are the finished file’s. The brief, the episode template, the guest’s page, the research and the comments go in if you tick them.' },
         },
       ],
     },

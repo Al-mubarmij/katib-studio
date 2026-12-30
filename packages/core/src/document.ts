@@ -300,6 +300,12 @@ export interface Section {
   /** This topic is not named on the sheet the guest is sent (ADR 0238). Read it through `onSheet`
    *  (`guestSheet.ts`). */
   offSheet?: true
+  /** When this part starts in the finished audio file, in seconds (ADR 0238). Read it through
+   *  `cutAtOf` (`chapters.ts`). */
+  cutAt?: number
+  /** Whether it is one of the episode's chapters, kept only where that is other than its job says
+   *  (ADR 0238). Read it through `isChapter` (`chapters.ts`). */
+  chapter?: boolean
   /** Words of it that still need a source (ADR 0257 VD-15), a property a mark, by the mark's id. */
   [need: `need:${string}`]: SourceNeed
   /** Its questions that came from the show's (ADR 0238), the same way (`askedQuestions.ts`). */
@@ -992,6 +998,9 @@ export interface StudioDocument {
    * brings the guest back to the episode.
    */
   guestIds?: string[]
+  /** How long the finished audio file is, in seconds (ADR 0238). Read it through `cutLengthOf`
+   *  (`episodes.ts`). */
+  cutSeconds?: number
   spark?: Spark
   worries?: Worry[]
   obviousTakes?: string[]

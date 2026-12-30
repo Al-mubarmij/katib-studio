@@ -1592,7 +1592,7 @@ describe('a project file carries every field there is', () => {
     id: 's1', role: 'section', title: 'Hero', body,
     threads: ['price'], reel: true, intention: 'Sell the box', obstacle: 'The price', handoffNote: 'Over the picture. WAITS for the lawyer.', stage: 'aware',
     marks: [{ kind: 'bold', start: 0, end: 7 }], paragraphDirections: [{ start: 0, end: body.length, dir: 'rtl' }],
-    read: { seconds: 4, words: 4, on: '2026-12-26', mark: 1 }, spoken: 'free', plannedSeconds: 30, mustSay: 'ships across Jordan', soundCue: 'Theme', cutRank: 2, offSheet: true, room: 18,
+    read: { seconds: 4, words: 4, on: '2026-12-26', mark: 1 }, spoken: 'free', plannedSeconds: 30, mustSay: 'ships across Jordan', soundCue: 'Theme', cutRank: 2, offSheet: true, room: 18, cutAt: 72.5, chapter: false,
     meaning: 'We roast after you order.', speaker: 'هالة', from: '2027-03-14', picture: 'm1', standsFor: 's9', 'calls:s8': true, 'also:s7': true,
     outcome: 'laugh', publishedOn: '2026-11-02', 'tells:l1': { take: 't2', words: 'Good.' }, 'went:w1': { id: 'w1', start: 0, end: 2, quote: body.slice(0, 2), prefix: '', suffix: body.slice(2, 34), state: 'attached', to: 'take', part: 's8' },
   }

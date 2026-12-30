@@ -110,6 +110,9 @@ export interface StudioWindowProps {
     | 'rehearsal'
     | 'copy-rules'
     | 'picture'
+    | 'times-from-the-cut'
+    | 'shift-chapters'
+    | 'new-chapter'
   /** What stands before the title (the head comment's window that ends in an act). */
   headerStart?: ReactNode
   /** What stands in Close's place; `null` for nothing. Left out, Close. */

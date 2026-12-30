@@ -278,6 +278,8 @@ const PAGE_FIELDS: Readonly<Record<string, FieldRule>> = {
   // A part's id on the page of ideas, with nothing beside it that says whose.
   fromIdea: 'held',
   guestIds: 'own',
+  // The finished file's length and, on its parts, their times in it: whoever has the episode has its chapters.
+  cutSeconds: 'own',
   spark: 'own',
   obviousTakes: 'own',
   packaging: 'own',

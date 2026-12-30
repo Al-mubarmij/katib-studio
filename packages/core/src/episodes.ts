@@ -23,6 +23,7 @@
  */
 import { isYes, pageMark, sameWords, writtenSections, type StudioDocument } from './document'
 import { picturesSeen, samePictures } from './pictures'
+import { MAX_PLANNED_SECONDS } from './plannedLength'
 import type { Format } from './types'
 
 export type EpisodeType = NonNullable<StudioDocument['episodeType']>
@@ -43,6 +44,10 @@ export const episodeTypeOf = ({ episodeType }: Pick<StudioDocument, 'episodeType
 
 /** The number an episode holds, typed or kept; undefined where it is counted. */
 export const heldNumberOf = (episode: Placed): number | undefined => (episodeTypeOf(episode) ? undefined : whole(episode.episodeNumber))
+
+/** How long the finished audio file is, in seconds, or none. */
+export const cutLengthOf = ({ cutSeconds }: Pick<StudioDocument, 'cutSeconds'>): number | undefined =>
+  Number.isFinite(cutSeconds) && cutSeconds! > 0 && cutSeconds! <= MAX_PLANNED_SECONDS ? cutSeconds : undefined
 
 /** The show's seasons, first to last. */
 export const seasonsOf = (episodes: readonly Placed[]): number[] => [...new Set(episodes.map(seasonOf))].sort((a, b) => a - b)

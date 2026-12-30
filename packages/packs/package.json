@@ -12,6 +12,7 @@
     "./notebook": "./src/notebook.ts",
     "./podcast": "./src/podcast.ts",
     "./standUp": "./src/standUp.ts",
+    "./podcastPlatforms": "./src/podcastPlatforms.ts",
     "./posts": "./src/posts.ts",
     "./postingSheet": "./src/postingSheet.ts",
     "./pagesToSend": "./src/pagesToSend.ts",
