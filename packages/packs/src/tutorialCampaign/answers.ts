@@ -85,7 +85,7 @@ export const ANSWERS: readonly TutorialAnswer[] = [
   { id: 'yes-thread-ar', page: 'x-thread-ar', said: 'approved', by: 'Lina', at: { day: -9, hour: '09:10' } },
   { id: 'tareq-price-ar', page: 'landing-ar', parts: ['price'], said: 'approved', by: 'Tareq', at: { day: -8, hour: '21:15' } },
   { id: 'tareq-price-en', page: 'landing-en', parts: ['price'], said: 'approved', by: 'Tareq', at: { day: -8, hour: '21:15' } },
-  { id: 'hala-dana', page: 'dana-morning', parts: ['s3-said'], said: 'change', by: 'Hala', at: { day: -8, hour: '13:30' }, note: '«طازة كل يوم» is wrong twice. We never say طازة, and we roast once a week. «تجنن» I like.' },
+  { id: 'hala-dana', page: 'dana-morning', parts: ['s3-said'], said: 'change', by: 'Hala', at: { day: -8, hour: '13:30' }, note: 'This is wrong twice. We never say طازة, and we roast once a week. «تجنن» I like.' },
 ]
 
 /** The folder that went to Sara before the price changed: what is in it now is not what Sara has. */

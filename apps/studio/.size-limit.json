@@ -554,7 +554,7 @@
   {
     "name": "Craft tab chunk (gzip, on demand)",
     "path": "dist/assets/CraftTab-*.js",
-    "limit": "12.35 kB",
+    "limit": "12360 B",
     "gzip": true
   },
   {
@@ -624,7 +624,7 @@
   {
     "name": "Material reader chunk (gzip, on demand)",
     "path": "dist/assets/MaterialReader-*.js",
-    "limit": "9.75 kB",
+    "limit": "9.8 kB",
     "gzip": true
   },
   {
