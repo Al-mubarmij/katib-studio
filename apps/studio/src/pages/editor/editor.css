@@ -267,7 +267,7 @@
 /* The brief's one idea — the promise proper, so it reads with the same weight as the
    title and takes less room, because there are now three things on one line. */
 .promise-strip__idea {
-  flex: none;
+  flex: 0 1 auto;
   max-inline-size: 24rem;
   overflow: hidden;
   white-space: nowrap;
@@ -290,7 +290,7 @@
   color: var(--w-ink-secondary);
 }
 .promise-strip__title {
-  flex: none;
+  flex: 0 1 auto;
   max-inline-size: 32rem;
   overflow: hidden;
   white-space: nowrap;

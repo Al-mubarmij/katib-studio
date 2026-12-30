@@ -83,7 +83,8 @@ _A pattern record (ADR 0237), written from `TEMPLATE.md` for ADR 0236's unit S-1
 | 13 | What changed in this version | The note field's accessible name | ADR 0198; ADR 0046 |
 | 13 | Save | Under the note field, beside Cancel, as row 5's box has Save | ADR 0198 |
 | 13 | Cancel | Beside Save under the note field | ADR 0198 |
-| 7 | No saved versions yet. | A writer's own project before its first save: the list is empty, and the line says so; a shared project shows none, its history never empty once shared | ADR 0236 S-14 ("no … empty-state words in a shared project") |
+| 7 | No saved versions yet. | A writer's own project before its first save: the list is empty, and the line says so. Beside it is the page as it is now | ADR 0236 S-14 |
+| 7 | No versions yet. | The same in a shared project, on a page nobody has written in yet. S-14 had no words here, and the list and the page were both blank | ADR 0236 S-14 |
 | 7 | No named versions yet. | The same with row 7 on | ADR 0236 S-14 |
 | 10 | Show older versions | The server sends the list fifty versions at a time; the next fifty come on this (Figma "Show older") | ADR 0236 S-7 |
 | 6 | The version history could not be loaded. | Where the list would be, when the server could not be reached | `notices-that-pass.md` (a failure said where the act was, with Try again) |

@@ -12,7 +12,7 @@ import { changesAt, finderFor, placesIn, putAt, searchedBrief, searchedCuts, sea
 import { formatFor } from '@katib/packs'
 import { priceRecords } from '../../../../e2e/priceNight'
 import type { Cut } from '@/shared/persistence/cutsStore'
-import { EVERY, isTicked, madeAgain, NONE, withTick } from './looking'
+import { EVERY, isTicked, madeAgain, NONE, placesOn, withTick } from './looking'
 import { notRenamed, renameWith } from '../terms/passedByRename'
 import { againRows, groupsOf, NOT_CHANGED, type Known } from './placeRows'
 
@@ -79,6 +79,15 @@ describe('what a change passes over (ADR 0259 point 8)', () => {
     expect(told(groupsOf(all, known(after), { passing: true }))).toContainEqual(['Email 3', 'Ignored', true])
     const at = all.find(({ pageId }) => pageId === 'three')!
     expect([isTicked(EVERY, at), isTicked(withTick(EVERY, [at], true), at)]).toEqual([false, true])
+  })
+  it('a page marked Final is not ticked, says so, and may still be; one with a stage goes by its stage', () => {
+    const final = pages.map((one) => ({ ...one, status: 'final' as const }))
+    const waits = page('four', 'format.instagram-post', 'Post', '89 riyals a month, all in.', { status: 'final', episodeStage: 'approved' })
+    const all = [...final, waits].flatMap((one) => placesOn(one, words))
+    expect(told(groupsOf(all, known([...final, waits]), { passing: true }))).toEqual([['Search ads', 'Final', true], ['Email 3', 'Final', true], ['Email 2', 'Sent, Sunday, March 7', false]])
+    const [ad, two, three, four] = all as [Place, Place, Place, Place]
+    expect([ad, two, three, four].map((place) => isTicked(EVERY, place))).toEqual([false, true, false, true])
+    expect(isTicked(withTick(EVERY, [three], true), three)).toBe(true)
   })
   it('stands in the order of the tree inside each reason, whatever order they were found in', () => {
     const sent = pages.map((one) => ({ ...one, episodeStage: 'sent' }))

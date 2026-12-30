@@ -18,7 +18,7 @@ import { useStudioStorage } from '@/shared/persistence/studioStorage'
 /** The pages that are not open, by id, each as it was when `at` was its last save. */
 const kept = new Map<string, { at: string; doc: StudioDocument | null }>()
 /** What is being read, and how many changes are on their way to each. */
-const reading = new Map<string, string>()
+const reading = new Map<string, { at: string }>()
 const saving = new Map<string, number>()
 
 let turn = 0
@@ -53,15 +53,18 @@ export function useHeldPages(wanted: (formatId: string, row: DocumentSummary) =>
   const stale = rows.filter((row) => row.id !== openId && !saving.has(row.id) && kept.get(row.id)?.at !== row.updatedAt)
   const staleKey = stale.map((row) => `${row.id} ${row.updatedAt}`).join()
   useEffect(() => {
-    const fresh = stale.filter((row) => reading.get(row.id) !== row.updatedAt)
+    const fresh = stale.filter((row) => reading.get(row.id)?.at !== row.updatedAt)
     if (fresh.length === 0) return
-    for (const row of fresh) reading.set(row.id, row.updatedAt)
     void Promise.all(
       fresh.map(async (row) => {
+        const mine = { at: row.updatedAt }
+        reading.set(row.id, mine)
         const doc = await readDocument(row.id).catch(() => undefined)
         // One that would not load keeps its row, with what the list of documents knows of it.
-        if (!saving.has(row.id)) kept.set(row.id, { at: row.updatedAt, doc: doc ?? null })
-        if (reading.get(row.id) === row.updatedAt) reading.delete(row.id)
+        // One somebody else changed as it was read is read again.
+        const whole = reading.get(row.id) === mine
+        if (!saving.has(row.id)) kept.set(row.id, { at: whole ? row.updatedAt : '', doc: doc ?? null })
+        if (whole) reading.delete(row.id)
       }),
     ).then(changed)
     // The rows, as they were last saved.
@@ -74,7 +77,9 @@ export function useHeldPages(wanted: (formatId: string, row: DocumentSummary) =>
   useEffect(
     () =>
       live.subscribe((change) => {
-        const held = change.kind === 'document' && kept.get(change.documentId)
+        if (change.kind !== 'document') return
+        reading.delete(change.documentId)
+        const held = kept.get(change.documentId)
         if (!held) return
         kept.set(change.documentId, { ...held, at: '' })
         changed()

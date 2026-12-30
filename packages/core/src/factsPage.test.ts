@@ -37,6 +37,13 @@ describe('facts sent as a page', () => {
     expect(html).toMatch(/<pre class="script said" dir="ltr" lang="en">Cancel any time/)
   })
 
+  it('gives each line of a condition in two languages the way it runs', () => {
+    const html = factsPageHtml(input([{ ...cancel, condition: '214 عميلًا في الأردن\n214 customers in Jordan' }]))
+    expect(html).toContain('<span dir="auto" style="display:block">214 عميلًا في الأردن\n</span><span dir="auto" style="display:block">214 customers in Jordan</span>')
+    // One language, or a line with no letters beside it, is one text.
+    expect(factsPageHtml(input([{ ...cancel, condition: 'قبل ظهر الثلاثاء\n12:00' }]))).toContain('>قبل ظهر الثلاثاء\n12:00</pre>')
+  })
+
   it('carries nothing of a fact but what is sent', () => {
     const full = { ...settleFact(cancel, 'settled', { by: 'SECRET-BY', on: '2026-03-02', now: NOW }), name: 'SECRET-NAME', source: 'SECRET-SOURCE', why: 'SECRET-WHY', 'wording:old': { language: 'ar' as const, words: 'SECRET-OLD', at: '2025-01-01' }, comments: [{ id: 'c', body: 'SECRET-COMMENT', state: 'open' as const, createdAt: NOW, updatedAt: NOW, anchor: { id: 'x', sectionId: '', start: 0, end: 1, quote: 'SECRET-QUOTE', prefix: '', suffix: '', state: 'detached' as const } }] }
     expect(factsPageHtml(input([full]))).not.toContain('SECRET')

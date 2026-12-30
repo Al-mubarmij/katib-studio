@@ -73,6 +73,7 @@ On a phone the row opens the fact's own screen, and Back returns to the list.
 | 5 | Settled | Somebody ruled for it. | ADR 0259 point 5 |
 | 5 | Overruled | Somebody ruled against it. | ADR 0259 point 5 |
 | 5 | By | Who ruled; beside a question, by when. | ADR 0259 point 5 |
+| 5 | Changed since settled | Said in other words since somebody ruled for it, as an approved line says it; *Changed since overruled* for the other. | `an-approval.md` |
 | 5 | Settled by | The same, as a phone's field says it. | ADR 0259 point 5 |
 | 5 | Still said | The places of an overruled fact, all of them to change, as “Still 89” heads the places of an old price. | ADR 0259 point 5 |
 | 5 | Overruled by | The same, as a phone's field says it. | ADR 0259 point 5 |

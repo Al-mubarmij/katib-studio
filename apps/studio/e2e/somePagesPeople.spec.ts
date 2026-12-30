@@ -58,6 +58,9 @@ for (const language of LANGUAGES) {
       await ready(page)
       const mine = w.said[seen[0]!]
       await expect(written(page)).toContainText(mine)
+      // Nor is there a row that opens nothing, or the Brief's own line over his page.
+      if (role !== 'editor') await expect(page.locator('[data-materials-branch]')).toHaveCount(0)
+      await expect(page.locator('.promise-strip')).toHaveCount(0)
       if (role === 'commenter') {
         await selectWordsIn(page, '.ProseMirror', mine)
         await page.getByRole('button', { name: 'Add comment' }).first().click()

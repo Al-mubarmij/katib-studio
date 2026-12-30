@@ -11,7 +11,7 @@ import type { MenuBarItem } from './MenuBar'
 import type { VersionView } from './VersionLens'
 import { RestoreConfirm } from './RestoreConfirm'
 import { useShowChanges, useVersionHistory } from './versionHistoryActs'
-import { colorIndex, historyList, lengthOf, personName, savedBefore, whenLabel, type HistoryEntry } from './versionHistoryModel'
+import { colorIndex, historyList, lengthOf, noVersions, personName, savedBefore, whenLabel, type HistoryEntry } from './versionHistoryModel'
 import './versionHistory.css'
 
 /**
@@ -228,7 +228,7 @@ export function VersionHistoryPanel({ picked, beside, onPick, onRestored }: Vers
             ))}
           </ul>
           {loading && <p className="app-shell__view-loading">Opening…</p>}
-          {!loading && !shared && list.length === 0 && <p className="w-empty ed-versions-empty">{namedOnly ? 'No named versions yet.' : 'No saved versions yet.'}</p>}
+          {!loading && !failed && list.length === 0 && <p className="w-empty ed-versions-empty">{noVersions(namedOnly, shared)}</p>}
           {older && !namedOnly && (
             <button type="button" className="ed-control vh-more" onClick={older}>
               Show older versions

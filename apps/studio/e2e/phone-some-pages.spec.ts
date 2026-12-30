@@ -53,7 +53,7 @@ for (const language of LANGUAGES) {
     await toProjectScreen(two)
     const list = two.locator('.phone-project-screen')
     await expect(list).toContainText(w.ideas)
-    for (const name of [w.fee, w.scraps, w.message, 'Brief', 'Sequence', 'Calendar']) await expect(list.getByText(name, { exact: true })).toHaveCount(0)
+    for (const name of [w.fee, w.scraps, w.message, 'Brief', 'Sequence', 'Calendar', 'Materials']) await expect(list.getByText(name, { exact: true })).toHaveCount(0)
     await expectNoSidewaysScroll(two, 'her project')
     await look(two, '4-her-project')
     await openProjectRow(two, w.ideas)

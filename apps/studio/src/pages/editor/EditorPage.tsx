@@ -1727,7 +1727,8 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   // row on a phone. The brief's one idea joins the two it already showed; which FIELD that
   // is comes from the pack (ADR 0026), so it is resolved here and passed in.
   // A page that is its Format's own opens with something else, and has no promise over it (ADR 0261).
-  const pinsPromise = briefProfile?.promiseFieldId !== undefined && !activeFormat?.ownPage
+  // Nor has a page of somebody who is not shown the Brief (ADR 0259 point 10).
+  const pinsPromise = briefProfile?.promiseFieldId !== undefined && !activeFormat?.ownPage && pagesLimit === null
   const promiseIdea = briefProfile?.promiseFieldId ? briefField(brief, briefProfile.promiseFieldId) : ''
   const pinnedPromise = briefProfile?.promiseLabel
     ? { idea: promiseIdea.trim(), title: '', hook: '' }
@@ -2453,6 +2454,8 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     setSideBySideLens(target === 'sideBySide')
     setOwnLens(null)
     setVersionView(target === 'comparison' ? comparison : null)
+    // A version is shown in the page's place, whatever view stood over it: Catch up, or Facts.
+    if (target === 'comparison') setProjectView(null)
     // On the desk the page in the centre IS Version history's (S-14): any other lens closes
     // it, and the dock comes back. A phone's list is a screen of its own, left by its Back.
     if (target !== 'comparison' && !isCompact) setPropertiesTab((tab) => (tab === 'history' ? 'inspector' : tab))
@@ -4320,7 +4323,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
             // A shared document's versions are mostly the server's, which the panel reads
             // when it opens: the row shows no count it could not stand behind (S-7).
             versionCount: liveRole === null ? historyVersions.length : 0,
-            materials: projectMaterials,
+            materials: pagesLimit && editLimit !== null && projectMaterials.length === 0 ? null : projectMaterials,
             activeMaterialId,
             materialUsage,
             activeView: chosenView,
@@ -4354,6 +4357,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
       waiting,
       factNames,
       pagesLimit,
+      editLimit,
       openFact,
       sectionRoleLabels,
       documentCuts,
@@ -8236,7 +8240,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
               promise={
                 !pinsPromise
                   ? ''
-                  : [pinnedPromise?.idea, strategy, pinnedPromise?.title, pinnedPromise?.hook].filter(Boolean).join(' · ')
+                  : [pinnedPromise?.idea, strategy, pinnedPromise?.title, pinnedPromise?.hook].filter(Boolean).join('\n').replace(/\n+/g, '\n')
               }
               {...(sectionNote ? { sectionNote } : {})}
               heldBeatComposerOpen={heldBeatComposerOpen}

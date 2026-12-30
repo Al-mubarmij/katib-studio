@@ -79,7 +79,7 @@ import {
   languageOfPage,
 } from '@katib/core'
 import { ladderFor } from '@katib/packs'
-import { autoDir, Bidi, cn } from '@katib/ui'
+import { autoDir, Bidi, cn, Lines } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import { KeywordField } from '@/pages/editor/KeywordField'
@@ -174,7 +174,7 @@ export interface PhonePropertiesProps {
   readout: string
   /** The speaking clock the section's Runtime is counted at. */
   tempo: number
-  /** The promise the project pins (the desk's promise strip), joined; empty for a type with none. */
+  /** The promise the project pins (the desk's promise strip), a line each; empty for a type with none. */
   promise: string
   /** What that line is called, where it is not Promise. */
   promiseLabel?: string
@@ -885,7 +885,7 @@ function DocumentGroup({ readout, promise, promiseLabel = 'Promise', push, secti
   const record = activeDocument.importRecord
   return (
     <ListGroup heading="Document">
-      {promise ? <ListRow title={promiseLabel} detail={promise} className="phone-properties__promise" /> : null}
+      {promise ? <ListRow title={promiseLabel} detail={<Lines as="span" text={promise} />} className="phone-properties__promise" /> : null}
       <FactRow label="Format" value={activeFormat?.label ?? 'Document'} />
       {activeFormat?.stages || activeFormat?.part ? null : <ChoiceRow label="Status" answer={capitalize(activeFormat?.goesOut && activeDocument.episodeStage === activeFormat.goesOut.id ? activeFormat.goesOut.label : statusOf(activeDocument))} onPress={() => push({ kind: 'status' })} />}
       <TypeRows at="document" section={section} tempo={tempo} push={(page) => push({ kind: 'type', page })} />

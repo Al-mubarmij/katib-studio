@@ -23,7 +23,7 @@ import { Bidi, fieldDir } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { commentChangeLimit } from '@/features/sharing/commentLimits'
 import { roleLimit } from '@/features/sharing/roleLimits'
-import { useWrites } from '@/shared/projectLimit'
+import { useSomePages, useWrites } from '@/shared/projectLimit'
 import { DAY_AND_YEAR, when } from '@/shared/when'
 import { AnswerActs } from '../answers/AnswerActs'
 import { answerLimit } from '../answers/answering'
@@ -37,7 +37,7 @@ import { Row } from '../typeViews/facts'
 import { MenuButton } from '../typeViews/MenuButton'
 import { answerFact, editFact } from './factActs'
 import { useHeldText } from './heldText'
-import { STATES } from './useFacts'
+import { STATES, stateOf } from './useFacts'
 import { waitForProof } from './waitingProof'
 import '../answers/answers.css'
 import './facts.css'
@@ -108,6 +108,9 @@ function OneFact({ fact }: { fact: Fact }) {
   const { days } = useDays()
   const earlier = earlierOf(fact)
   const isOpen = fact.state === undefined
+  const stands = stateOf(fact, useStudio().activeProject)
+  // Who settled it and why, who said it, its proof and what was answered are the project's (ADR 0259 point 10).
+  const somePages = useSomePages()
   return (
     <>
       <section className="ed-insp-card fc-card" aria-label="Fact">
@@ -121,18 +124,27 @@ function OneFact({ fact }: { fact: Fact }) {
             ))}
           </select>
         </Row>
+        {stands === STATES[fact.state ?? 'open'] ? null : (
+          <div className="ed-insp-row">
+            <span className="w-label ed-insp-key">{stands}</span>
+          </div>
+        )}
         {isOpen ? null : (
           <>
-            <TextRow label="By" value={fact.settledBy ?? ''} onKeep={(text) => edit((now) => setFactField(now, 'settledBy', text))} />
+            {somePages ? null : <TextRow label="By" value={fact.settledBy ?? ''} onKeep={(text) => edit((now) => setFactField(now, 'settledBy', text))} />}
             <Row label="On" htmlFor={`${id}-on`}>
               <DayField id={`${id}-on`} value={isDay(fact.on ?? '') ? fact.on! : null} words={days} onChange={(day) => edit((now) => setFactField(now, 'on', day ?? ''))} />
             </Row>
-            <NoteField label="Why" value={fact.why ?? ''} onKeep={(text) => edit((now) => setFactField(now, 'why', text))} />
+            {somePages ? null : <NoteField label="Why" value={fact.why ?? ''} onKeep={(text) => edit((now) => setFactField(now, 'why', text))} />}
           </>
         )}
         <NoteField label="Only if" value={fact.condition ?? ''} onKeep={(text) => edit((now) => setFactField(now, 'condition', text))} />
-        <TextRow label="Said by" value={fact.source ?? ''} onKeep={(text) => edit((now) => setFactField(now, 'source', text))} />
-        <Proof fact={fact} edit={edit} />
+        {somePages ? null : (
+          <>
+            <TextRow label="Said by" value={fact.source ?? ''} onKeep={(text) => edit((now) => setFactField(now, 'source', text))} />
+            <Proof fact={fact} edit={edit} />
+          </>
+        )}
       </section>
       {isOpen ? (
         <section className="ed-insp-card fc-card" aria-label="Question">
@@ -151,7 +163,7 @@ function OneFact({ fact }: { fact: Fact }) {
           {earlier.map((one) => (
             <div key={one.id} className="fc-before">
               <div className="fc-before__words">
-                <Bidi className="w-value fc-was">{one.words}</Bidi>
+                <Bidi className="w-value fc-was fc-says">{one.words}</Bidi>
                 <button type="button" className="ed-control" aria-label={`Remove “${one.words}”`} {...edits.press(() => edit((now) => forgetWording(now, one.id)))}>
                   Remove
                 </button>
@@ -166,7 +178,7 @@ function OneFact({ fact }: { fact: Fact }) {
           ))}
         </section>
       ) : null}
-      <Answers fact={fact} />
+      {somePages ? null : <Answers fact={fact} />}
     </>
   )
 }
@@ -183,7 +195,7 @@ function Proof({ fact, edit }: { fact: Fact; edit: (run: (fact: Fact) => Fact) =
       <span className="w-label">Proof</span>
       {proof ? (
         <>
-          <Bidi className="w-body-sm fc-quote">{proof.quote}</Bidi>
+          <Bidi className="w-body-sm fc-quote fc-says">{proof.quote}</Bidi>
           {material ? <Bidi className="w-meta">{materialName(material)}</Bidi> : null}
         </>
       ) : null}

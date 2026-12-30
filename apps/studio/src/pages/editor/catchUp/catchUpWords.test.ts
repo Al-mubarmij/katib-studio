@@ -5,7 +5,7 @@ import type { Waiting } from '@katib/core/catchUp'
 import type { Until } from '@katib/core/lastDay'
 import { dayWordsIn } from '@katib/core/posts'
 import { dueLines, type HeldUntil } from './caught'
-import { changedLine, dueWords, heldLine, heldUp, lineOf, momentWords, suggestsWords, type Told } from './catchUpWords'
+import { changedLine, dueOf, dueWords, heldLine, heldUp, lineOf, momentWords, suggestsWords, type Told } from './catchUpWords'
 
 const AT = '2027-03-01T09:00:00.000Z'
 const page = (id: string, title: string, sections: readonly string[] = ['One', 'Two']) =>
@@ -31,6 +31,16 @@ describe('the words of a line', () => {
     expect(due('2027-02-26')).toBe('3 days late')
     expect(dueWords('2027-02-26', told()).late).toBe(true)
     expect(dueWords('2027-03-01', told()).late).toBe(false)
+  })
+
+  it('a question that was answered or resolved is late no more', () => {
+    const due = (over: Partial<RangeComment> = {}) => { const at = dueOf(pages.get('page')!, comment({ by: '2027-02-26', ...over }), told()); return at && [plain(at.text), at.late] }
+    expect(due()).toEqual(['3 days late', true])
+    expect(due({ replies: [{ id: 'r', body: 'Yes', createdAt: '2027-03-01T10:00:00.000Z', author: { id: 'lina', name: 'Lina' } }] as never })).toEqual(['by Feb 26', false])
+    // What whoever asked adds is no answer.
+    expect(due({ replies: [{ id: 'r', body: 'Well?', createdAt: '2027-03-01T10:00:00.000Z', author: { id: 'reem', name: 'Reem' } }] as never })).toEqual(['3 days late', true])
+    expect(due({ state: 'resolved' })).toEqual(['by Feb 26', false])
+    expect(due({ by: undefined })).toBeNull()
   })
 
   it('says when something happened by this device’s clock', () => {

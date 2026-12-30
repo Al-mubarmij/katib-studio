@@ -223,6 +223,8 @@ export interface Place {
   inLonger?: true
   /** The same words in other capitals than they were typed in, where some place has those (`capitals.ts`). */
   otherCapitals?: true
+  /** Its page is marked Final. */
+  final?: true
   /** These are another's words, letter for letter (ADR 0257 VD-5). */
   quoted?: true
   /** The writer said of these words that they stand as they are (`ignoredPlaces.ts`). */

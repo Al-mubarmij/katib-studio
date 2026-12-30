@@ -47,6 +47,7 @@ import {
   colorIndex,
   historyList,
   lengthOf,
+  noVersions,
   personName,
   savedBefore,
   whenLabel,
@@ -167,8 +168,8 @@ export function PhoneHistory({ documentTitle, view, show, onClose }: PhoneHistor
             </ListGroup>
           ) : null}
           {history.loading ? <p className="phone-history__note">Opening…</p> : null}
-          {!history.loading && !history.failed && !history.shared && list.length === 0 ? (
-            <p className="w-empty phone-history__empty">{namedOnly ? 'No named versions yet.' : 'No saved versions yet.'}</p>
+          {!history.loading && !history.failed && list.length === 0 ? (
+            <p className="w-empty phone-history__empty">{noVersions(namedOnly, history.shared)}</p>
           ) : null}
           {history.older && !namedOnly ? (
             <PlainList>

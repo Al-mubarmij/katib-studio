@@ -817,6 +817,13 @@ describe("a show's own rows (ADR 0238)", () => {
     expect(labels(rows)).not.toContain('Questions')
   })
 
+  it('has no Materials for somebody who is shown none and may add none', () => {
+    expect(labels(buildProjectTree(input({ materials: [] })))).toContain('Materials')
+    expect(labels(buildProjectTree(input({ materials: null })))).not.toContain('Materials')
+    expect(labels(buildPhoneProjectScreen(input({ materials: [] })).projectRows)).toContain('Materials')
+    expect(labels(buildPhoneProjectScreen(input({ materials: null })).projectRows)).not.toContain('Materials')
+  })
+
   it('opens a list on its own view where the type gives it one', () => {
     const [brief, episodes, ...rest] = PODCAST_PROJECT_TYPE.rootNodes
     const projectType = { ...PODCAST_PROJECT_TYPE, rootNodes: [brief!, { ...(episodes as ProjectDocumentsNode), view: { id: 'type.episodes', all: 'All episodes' } } as ProjectDocumentsNode, ...rest] }
@@ -866,10 +873,15 @@ describe("a campaign's posts, under its Calendar (ADR 0258)", () => {
   it('28 posts add one row to the tree, after Documents, and none of them stands under Documents', () => {
     const rows = buildProjectTree(campaign())
     expect(rows.filter(({ depth }) => depth === 0).map(({ label, count }) => [label, count])).toEqual([
-      ['Brief', undefined], ['Documents', 2], ['Calendar', 29], ['Sequence', undefined], ['Materials', campaign().materials.length || undefined], ['Facts', undefined], ['Names and terms', undefined], ['Keywords', undefined],
+      ['Brief', undefined], ['Documents', 2], ['Calendar', 29], ['Sequence', undefined], ['Materials', campaign().materials!.length || undefined], ['Facts', undefined], ['Names and terms', undefined], ['Keywords', undefined],
     ])
     expect(rows.filter(({ action }) => action.kind === 'open-document').map(({ label }) => label)).toEqual(['Message', 'Lines'])
     expect(find(rows, 'Calendar')).toMatchObject({ action: { kind: 'open-view', view: 'type.calendar' }, expandable: true })
+    // One post in two languages is one row, and two posts of the Calendar.
+    const other = campaign({ project: { documentIds: ['p1', 'p3'], metadata: { otherLanguage: { p1: { page: 'p3', in: 'ar' }, p3: { page: 'p1', in: 'en' } } } } })
+    expect(buildProjectTree({ ...other, expanded: new Set([find(rows, 'Calendar')!.id]) }).filter(({ action }) => action.kind === 'open-document')).toHaveLength(28)
+    expect(buildProjectTree(other).filter(({ action }) => action.kind === 'open-view' && action.view === 'type.calendar').map(({ count }) => count)).toEqual([29])
+    expect(buildPhoneProjectScreen(other).typeRows?.find(({ label }) => label === 'Calendar')?.count).toBe(29)
   })
 
   it('opened, it lists the posts, and one with words that wait for Save says so', () => {

@@ -235,7 +235,7 @@ test('one part of the project alone, words that are nowhere, and Arabic by its l
   await expect(count(page)).toHaveText('19 places in 10 pages')
 })
 
-test('a page set to Final is Revised once its words are replaced, and Final again when they are back', async ({ page }) => {
+test('a page set to Final is not changed with the rest; ticked, it is Revised once its words are replaced, and Final again when they are back', async ({ page }) => {
   await open(page, 'en', { final: 'email' })
   await findInProject(page)
   await page.keyboard.type('89')
@@ -243,7 +243,14 @@ test('a page set to Final is Revised once its words are replaced, and Final agai
   const status = async () => statusOf((await storedPost(page, 'email')) as unknown as StudioDocument)
   expect(await status()).toBe('final')
   await to(page).fill('109')
+  const passed = rows(page, 'Not changed').filter({ hasText: PRICE.en.email }).filter({ hasText: 'Final' })
+  await expect(passed.first()).toBeVisible()
+  for (const box of await passed.getByRole('checkbox').all()) await expect(box).not.toBeChecked()
   await button(page, /^Replace \d+$/).click()
+  await expect(count(page)).not.toHaveText('19 places in 10 pages')
+  expect(await status()).toBe('final')
+  await passed.first().getByRole('checkbox').check()
+  await button(page, 'Replace 1').click()
   await expect.poll(status).toBe('revised')
   await page.getByRole('button', { name: 'Undo', exact: true }).last().click()
   await expect.poll(status).toBe('final')

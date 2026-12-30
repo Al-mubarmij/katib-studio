@@ -15,10 +15,11 @@ import { xCount } from '@katib/core/xCount'
 import type { Format } from '@katib/core'
 import { describe, expect, it } from 'vitest'
 import * as campaign from '../campaignFormats'
-import { CAMPAIGN_BRIEF_PROFILE } from '../campaign'
+import { CAMPAIGN_BRIEF_PROFILE, CAMPAIGN_PROJECT_TYPE } from '../campaign'
 import * as formats from '../formats'
 import { MATERIAL_KINDS } from '../materialKinds'
 import * as posts from '../posts'
+import { standsByHand } from '../projectTypes'
 import {
   ALWAYS_PAST,
   ANSWERS,
@@ -141,6 +142,8 @@ describe('the pages', () => {
   it('stand in a folder there is, and one title is one page in a language', () => {
     expect(wrong(PAGES, ({ folder }) => folder !== null && !FOLDERS.some(({ id }) => id === folder), ({ id }) => id)).toEqual([])
     expect(wrong(FOLDERS, ({ id }) => !PAGES.some(({ folder }) => folder === id), ({ id }) => id)).toEqual([])
+    // One that stands by its day is in no folder, as a writer can put it in none.
+    expect(wrong(PAGES, ({ folder, format }) => folder !== null && !standsByHand(CAMPAIGN_PROJECT_TYPE, format), ({ id }) => id)).toEqual([])
     const titles = PAGES.flatMap(({ title, language }) => (language === 'both' ? [`ar ${title}`, `en ${title}`] : [`${language} ${title}`]))
     expect(titles.filter((title, at) => titles.indexOf(title) !== at)).toEqual([])
     expect(byId.size).toBe(PAGES.length)

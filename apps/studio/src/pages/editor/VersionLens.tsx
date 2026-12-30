@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { languageOfText, type StudioDocument } from '@katib/core'
 import type { HistoryPerson, HistoryVersionContent } from '@katib/core/sharedProject'
 import { formatFor } from '@katib/packs'
@@ -63,7 +63,7 @@ export interface VersionView {
 }
 
 interface VersionLensProps {
-  /** The picked version, or none yet (the list is on its way). */
+  /** The picked version, or none: the list is on its way, or has none. */
   view: VersionView | null
   documentId: string
   /** The shared project's id on the server, for a server version. */
@@ -274,9 +274,22 @@ export function VersionLens({ view, documentId, sharedId, page, onReturn, onRest
       ) : view ? (
         <PickedVersion key={view.entry.key} view={view} documentId={documentId} sharedId={sharedId} page={page} back={back} onRestored={onRestored} />
       ) : (
-        <header className="ed-version-compare-header">{back}</header>
+        <>
+          <header className="ed-version-compare-header">{back}</header>
+          <PageAsItIs page={page} />
+        </>
       )}
     </section>
+  )
+}
+
+/** With no version to show, as before a page has any, the page as it is now. */
+function PageAsItIs({ page }: { page: StudioDocument }) {
+  const loaded = useMemo((): Loaded => ({ doc: manuscriptOf(page), changes: NO_CHANGES, people: new Map(), since: null, own: hasOwnPage(page) ? page : null }), [page])
+  return (
+    <div className="vh-lens-page">
+      <PageView {...loaded} />
+    </div>
   )
 }
 

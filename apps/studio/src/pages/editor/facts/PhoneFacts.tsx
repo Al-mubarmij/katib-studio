@@ -17,7 +17,7 @@ import { ChoiceRow, OptionList, PhoneField } from '@/shared/phone/controls'
 import { Facts as Joined, ListGroup, ListRow, PlainList } from '@/shared/phone/rows'
 import { Sheet } from '@/shared/phone/Sheet'
 import type { TopBarBack } from '@/shared/phone/TopBar'
-import { ProjectLimit, useWrites } from '@/shared/projectLimit'
+import { ProjectLimit, useSomePages, useWrites } from '@/shared/projectLimit'
 import { DAY_AND_YEAR, when } from '@/shared/when'
 import { AnsweredBy } from '../answers/AnsweredBy'
 import { answerLimit } from '../answers/answering'
@@ -63,11 +63,11 @@ export function PhoneFacts({ back }: { back: TopBarBack }) {
                 className={fact.state === 'overruled' ? 'fc-phone-row fc-phone-row--overruled' : 'fc-phone-row'}
                 title={name || 'Untitled'}
                 titleWraps
-                detail={said.length > 0 ? said.map((words) => <Bidi key={words} className="fc-phone-words">{words}</Bidi>) : undefined}
+                detail={said.length > 0 ? said.map((words) => <Bidi key={words} className="fc-says">{words}</Bidi>) : undefined}
                 detailWraps
                 extra={
                   <>
-                    <Joined facts={[stateOf(fact), ...[fact.settledBy || fact.source || []].flat(), ...(facts.ready ? [rows.length === 1 ? '1 place' : `${rows.length} places`] : [])]} />
+                    <Joined facts={[stateOf(fact, studio.activeProject), ...[fact.settledBy || fact.source || []].flat(), ...(facts.ready ? [rows.length === 1 ? '1 place' : `${rows.length} places`] : [])]} />
                     {left.length > 0 ? <span className="fc-old fc-phone-old"><Joined facts={left} /></span> : null}
                   </>
                 }
@@ -122,6 +122,8 @@ function FactScreen({ fact, facts }: { fact: Fact; facts: Facts }) {
   const holders = useHolders(fact, facts)
   const material = studio.projectMaterials.find((one) => one.id === fact.proof?.materialId)
   const read = (materialId: string, words?: { start: number; end: number }) => studio.activeDocument && acts.goToView(studio.activeDocument.id, 'material', materialId, words)
+  // Who settled it and why, who said it, its proof and what was answered are the project's (ADR 0259 point 10).
+  const somePages = useSomePages()
   const page = pageOfFact(fact)
   const shared = studio.liveRole !== null
   const mine = studio.liveMe !== null && alreadyApproved(page, { page: true }, studio.liveMe.id)
@@ -156,7 +158,7 @@ function FactScreen({ fact, facts }: { fact: Fact; facts: Facts }) {
       ) : null}
       {now.length > 0 ? <Places title={nowCalled(fact)} rows={now} facts={facts} /> : null}
       <ListGroup>
-        <ChoiceRow label="State" answer={stateOf(fact)} onPress={() => setChoosing('state')} />
+        <ChoiceRow label="State" answer={stateOf(fact, studio.activeProject)} onPress={() => setChoosing('state')} />
         {fact.state ? (
           <PickerRow label="On" htmlFor={`${id}-on`}>
             <DayField id={`${id}-on`} value={isDay(fact.on ?? '') ? fact.on! : null} words={days} onChange={(day) => keep('on')(day ?? '')} />
@@ -173,16 +175,16 @@ function FactScreen({ fact, facts }: { fact: Fact; facts: Facts }) {
         )}
       </ListGroup>
       <div className="phone-fields">
-        {fact.state ? (
+        {fact.state && !somePages ? (
           <>
             <Field label={fact.state === 'settled' ? 'Settled by' : 'Overruled by'} value={fact.settledBy ?? ''} onKeep={keep('settledBy')} />
             <Field label="Why" multiline value={fact.why ?? ''} onKeep={keep('why')} />
           </>
         ) : null}
         <Field label="Only if" multiline value={fact.condition ?? ''} onKeep={keep('condition')} />
-        <Field label="Said by" value={fact.source ?? ''} onKeep={keep('source')} />
+        {somePages ? null : <Field label="Said by" value={fact.source ?? ''} onKeep={keep('source')} />}
       </div>
-      {fact.proof || studio.projectMaterials.length > 0 ? (
+      {!somePages && (fact.proof || studio.projectMaterials.length > 0) ? (
         <ListGroup heading="Proof">
           {fact.proof ? <ListRow title={fact.proof.quote} titleWraps detail={material && materialName(material)} chevron={!!material} onPress={material && (() => read(material.id, fact.proof))} /> : null}
           <ListRow title={fact.proof ? 'Change' : 'Choose…'} tone="act" writes haspopup="dialog" onPress={() => setChoosing('proof')} />
@@ -195,7 +197,7 @@ function FactScreen({ fact, facts }: { fact: Fact; facts: Facts }) {
           ))}
         </ListGroup>
       ) : null}
-      {page.sections.length > 0 && (shared || fact.comments?.some(({ verdict }) => verdict)) ? (
+      {!somePages && page.sections.length > 0 && (shared || fact.comments?.some(({ verdict }) => verdict)) ? (
         <ListGroup heading="Answers">
           <AnsweredBy document={page} phone words whole />
           {shared && !studio.liveWithoutAccount ? (

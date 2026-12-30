@@ -16,7 +16,7 @@ import { coveredNow, type Asked } from './answers'
 import { formAfter } from './countedNouns'
 import { langAttr } from './deliveredWords'
 import type { StudioDocument } from './document'
-import { blockDirection, escapeHtml } from './export'
+import { blockDirection, escapeHtml, linesToHtml } from './export'
 import type { FactPlace } from './factPlaces'
 import { pageOfFact, type Fact } from './projectFacts'
 import { ANSWERS_STYLE } from './pagesTogether'
@@ -113,7 +113,7 @@ export function factsPageHtml({ project, from, language, numerals, facts }: Fact
         `<article${mark === undefined ? '' : ` data-answer="${escapeHtml(mark)}"`} aria-label="${escapeHtml(words[0]?.body ?? '')}">`,
         ...(facts.length > 1 ? [small(`${index + 1} ${say.of} ${facts.length}`)] : []),
         ...words.map(({ id, body }) => `<section data-section-id="${escapeHtml(id)}"><pre class="script said"${attrs(body)}>${escapeHtml(shown(body))}</pre></section>`),
-        ...(condition ? [`<section data-section-id="${escapeHtml(condition.id)}">${small(say.only)}<pre class="script"${attrs(condition.body)}>${escapeHtml(shown(condition.body))}</pre></section>`] : []),
+        ...(condition ? [`<section data-section-id="${escapeHtml(condition.id)}">${small(say.only)}<pre class="script"${attrs(condition.body)}>${linesToHtml(shown(condition.body))}</pre></section>`] : []),
         ...(fact.proof?.quote.trim() ? [`<div class="proof">${small(say.proof)}${lines(fact.proof.quote).map((line) => `<p${attrs(line)}>${escapeHtml(line)}</p>`).join('')}</div>`] : []),
         ...(said.length > 0 ? [`<ul class="places">${said.join('')}</ul>`] : []),
         '</article>',

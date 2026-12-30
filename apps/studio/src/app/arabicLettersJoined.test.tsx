@@ -148,6 +148,12 @@ describe('each element says its own language and direction (ADR 0243 §3)', () =
     expect(host.querySelector('.promise-strip__hook')?.getAttribute('lang')).toBe('ar')
   })
 
+  it('an idea in two languages is a line to each, each cut at its own end', () => {
+    const host = render(renderToStaticMarkup(<PromiseStrip pinsPromise placeholder={false} promise={{ idea: 'The freshest cup in Riyadh\n\nلا نحمّص قهوتك إلا إذا طلبتها', title: '', hook: '' }} />))
+    expect([...host.querySelectorAll('.promise-strip__idea')].map((one) => [one.textContent, one.getAttribute('lang')])).toEqual([['The freshest cup in Riyadh', null], ['لا نحمّص قهوتك إلا إذا طلبتها', 'ar']])
+    expect(host.querySelectorAll('.promise-strip__sep')).toHaveLength(1)
+  })
+
   it('a short frame\'s clamped title and caption take their direction from their words (B1.4)', () => {
     const host = render(
       renderToStaticMarkup(

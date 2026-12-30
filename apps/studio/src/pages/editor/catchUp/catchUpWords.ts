@@ -4,7 +4,7 @@
  * when something happened is in the studio's (`shared/when.ts`).
  */
 import { chromeCount, isolateAuto, isolateLtr, partTitle, type RangeComment, type StudioDocument } from '@katib/core'
-import { daysBetween, type PageChanged, type Waiting } from '@katib/core/catchUp'
+import { daysBetween, saidBack, type PageChanged, type Waiting } from '@katib/core/catchUp'
 import type { Day, DayWords } from '@katib/core/posts'
 import { hourOfEnds } from '@katib/core/lastDay'
 import type { PageSuggestion } from '@katib/core/sharedProject/suggestions'
@@ -53,6 +53,10 @@ export function dueWords(by: Day, { days, today }: Pick<Told, 'days' | 'today'>)
   const day = left === 0 ? 'today' : left === 1 ? 'tomorrow' : isolateAuto(left < 7 ? days.named(by) : days.short(by))
   return { text: `by ${day}`, late: false }
 }
+
+/** The same of a question: one that was answered or resolved is late no more, and says the day it was wanted by. */
+export const dueOf = (page: StudioDocument, comment: RangeComment, told: Pick<Told, 'days' | 'today'>) =>
+  !comment.by ? null : comment.state === 'open' && !saidBack(page, comment) ? dueWords(comment.by, told) : { text: `by ${isolateAuto(told.days.short(comment.by))}`, late: false }
 
 /** "10:20 AM", "yesterday, 9:10 PM", "Friday, 10:20 AM" or "Dec 3, 10:20 AM", and the day alone. */
 export function momentWords(at: string | number, now = new Date()): { at: string; short: string } {

@@ -341,9 +341,10 @@ export interface ProjectTreeInput {
   /**
    * The open document's materials, in their own order. The tree lists them because a
    * Material is now a place you can GO (ADR 0031) — its reading surface — rather than
-   * only a count on a row that opens a panel.
+   * only a count on a row that opens a panel. Null where the project's are not shown to this
+   * person and they may add none (ADR 0259 point 10): there is no row to press for nothing.
    */
-  materials: readonly TreeMaterial[]
+  materials: readonly TreeMaterial[] | null
   /** Which Material's reading view is showing, when `activeView` is `material`. */
   activeMaterialId: string | null
   /**
@@ -494,6 +495,9 @@ export const ROOT_LABELS: Record<ProjectRootNodeId, string> = {
   keywords: 'Keywords',
 }
 
+/** How many a list with a view of its own holds: its pages as the view shows them, where each language of a pair has
+ *  its own day and stage. In a list of rows a pair is one. */
+export const countIn = (node: Pick<ProjectDocumentsNode, 'view'> | undefined, rows: readonly Row[]): number | undefined => countOf(node?.view ? rows.reduce((sum, { pair }) => sum + (pair?.length ?? 1), 0) : rows.length)
 /** A count worth showing: absent at zero, so an empty group reads as empty. */
 export function countOf(n: number): number | undefined {
   return n > 0 ? n : undefined
@@ -566,7 +570,7 @@ export function buildProjectTree(input: ProjectTreeInput): TreeRow[] {
       continue
     }
     if (node === 'materials') {
-      pushMaterials(input, push, isOpen)
+      if (input.materials) pushMaterials(input, input.materials, push, isOpen)
       continue
     }
     if (node === 'facts') {
@@ -698,11 +702,11 @@ function pushDocumentNodes(
  */
 function pushMaterials(
   input: ProjectTreeInput,
+  materials: readonly TreeMaterial[],
   push: (row: TreeRow) => void,
   isOpen: (id: string) => boolean,
 ): void {
   const id = rootNodeId('materials')
-  const materials = input.materials
   const usedIds = new Set(
     input.materialUsage.materials.filter((entry) => entry.used).map((entry) => entry.materialId),
   )
@@ -816,7 +820,7 @@ function pushDocuments(
     depth: 0,
     action: view ? { kind: 'open-view', view } : { kind: 'branch' },
     expandable: true,
-    count: countOf(all.length),
+    count: countIn({ view: view && { id: view, all: label } }, all),
     ...(folders.length > 0 && { takesPages: true }),
     waits: !isOpen(listId) && anyWaits(all),
     // A list that is shut stands for the document open in it (`ProjectDocumentsNode.shut`).

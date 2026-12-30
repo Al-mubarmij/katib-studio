@@ -381,6 +381,28 @@ for (const language of ['en', 'ar'] as const) {
   }
 }
 
+for (const language of ['en', 'ar'] as const)
+  test(`${language}: a page of a shared project nobody has written in yet has no version, and says so beside the page as it is`, async ({ browser, baseURL }) => {
+    const words = WORDS[language]
+    const size = SIZES[0]
+    const server = new ShareStandIn(baseURL)
+    const ana = server.person('ana')
+    const id = await server.createProject(ana, projectSeed(words.shared))
+    const { context, page } = await openProject(browser, server, ana, id, language, size)
+    await page.getByRole('menuitem', { name: 'File', exact: true }).click()
+    await page.getByRole('menuitem', { name: /^Add document/ }).first().click()
+    await page.getByRole('menuitem', { name: 'Add a Short' }).click()
+    await expect(page.locator('.pc-mount .ProseMirror')).not.toContainText(words.shared.body)
+    await versionMenu(page, 'See version history')
+    await expect(history(page).locator('.ed-versions-empty')).toHaveText('No versions yet.')
+    await expect(lens(page).locator('.vh-page h2').first()).toBeVisible()
+    await shot(page, `shared-none-${language}`)
+    await page.locator('.vh-back').click()
+    await expect(history(page)).toHaveCount(0)
+    await context.close()
+    server.close()
+  })
+
 /** A desk on the stand-in, signed in as `person`, with the project open from its link. */
 async function openProject(browser: Browser, server: ShareStandIn, person: StandInPerson, id: string, language: Language, size: Size): Promise<{ context: BrowserContext; page: Page }> {
   const context = await browser.newContext({ ...STAND_IN_BROWSER, viewport: { width: size.width, height: size.height }, locale: language === 'ar' ? 'ar-SA' : 'en-GB' })

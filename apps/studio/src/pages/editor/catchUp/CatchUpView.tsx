@@ -11,6 +11,7 @@
 import { Fragment, useEffect, useRef, type KeyboardEvent } from 'react'
 import { autoDir, cn } from '@katib/ui'
 import { ListRow, PlainList, RowFacts } from '@/shared/phone/rows'
+import { useStudioStorage } from '@/shared/persistence/studioStorage'
 import type { TopBarBack } from '@/shared/phone/TopBar'
 import { useCompactShell } from '@/shared/useCompactShell'
 import { EmptyLine, InstrumentScreen, PlainHeading } from '../deliverables/phoneInstrument'
@@ -26,11 +27,26 @@ const NOTHING = 'Nothing waits for you.'
 export function CatchUpView({ phone }: { phone: { back: TopBarBack } }) {
   const compact = useCompactShell()
   const { sharedId, ready } = useCaught()
+  const { live } = useStudioStorage()
   const groups = useGroups()
   // Read again as it is opened: who wrote where comes from the server.
   useEffect(() => {
-    if (sharedId !== null) void refresh(sharedId)
-  }, [sharedId])
+    if (sharedId === null) return
+    void refresh(sharedId)
+    // And while it stands open, a few seconds after somebody writes.
+    let waits: ReturnType<typeof setTimeout> | undefined
+    const stop = live.subscribe((change) => {
+      if (change.kind !== 'document') return
+      waits ??= setTimeout(() => {
+        waits = undefined
+        void refresh(sharedId)
+      }, 3000)
+    })
+    return () => {
+      stop()
+      clearTimeout(waits)
+    }
+  }, [sharedId, live])
   if (compact)
     return (
       <InstrumentScreen title="Catch up" back={phone.back} helpTopic="ask-and-catch-up">

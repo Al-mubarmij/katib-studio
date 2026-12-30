@@ -4,7 +4,7 @@ import { catchUp, withQuestion } from './catchUp'
 import { goneMaterials, withoutMaterials } from './deleteForGood'
 import { updateSection, type StudioDocument } from './document'
 import { findFacts, factsOnPage } from './factPlaces'
-import { addFact, askAboutFact, askedOfFact, changeFact, earlierOf, factLinksOf, forgetWording, linkIsRight, linkToFact, nameOfFact, newFact, pageOfFact, readFact, removeFact, sayFact, setFactField, settleFact, unlinkFact, withCommentsOf, wordingOf, type Fact } from './projectFacts'
+import { addFact, askAboutFact, askedOfFact, changedSinceRuled, changeFact, earlierOf, factLinksOf, forgetWording, linkIsRight, linkToFact, nameOfFact, newFact, pageOfFact, readFact, removeFact, sayFact, setFactField, settleFact, unlinkFact, withCommentsOf, wordingOf, type Fact } from './projectFacts'
 import { languageOfWords } from './passageLanguage'
 import { parseKtb, serializeKtb, validateKtbAggregate } from './ktb'
 import type { KtbBundle } from './ktbFormat'
@@ -45,9 +45,29 @@ describe('a fact', () => {
   it('says who settled it, when and why, and for another ruling says it anew', () => {
     const settled = setFactField(settleFact(price(), 'settled', { by: 'لينا', on: '2026-02-10', now: AT }), 'why', 'Hala chose it')
     expect(settled).toMatchObject({ state: 'settled', settledBy: 'لينا', on: '2026-02-10', why: 'Hala chose it' })
-    expect(settleFact(settled, 'overruled', { by: 'Tareq', on: '2026-03-11', now: LATER })).toEqual({ ...price(), state: 'overruled', settledBy: 'Tareq', on: '2026-03-11' })
+    expect(settleFact(settled, 'overruled', { by: 'Tareq', on: '2026-03-11', now: LATER })).toEqual({ ...price(), state: 'overruled', settledBy: 'Tareq', on: '2026-03-11', ruledAt: LATER })
     expect(settleFact(settled, undefined, { on: '2026-03-11', now: LATER })).toEqual(price())
     expect('why' in setFactField(settled, 'why', ' ')).toBe(false)
+  })
+
+  it('is not as it was settled once it is said in other words, until it is again or is settled anew', () => {
+    const day = (at: string) => at.slice(0, 10)
+    const settled = settleFact(price(), 'settled', { by: 'Tareq', on: '2026-02-10', now: '2026-02-10T10:00:00.000Z' })
+    expect(changedSinceRuled(settled, day)).toBe(false)
+    // The same day is late enough.
+    const changed = sayFact(settled, 'en', '109 riyals', { id: 'w3', now: '2026-02-10T11:00:00.000Z' })
+    expect(changedSinceRuled(changed, day)).toBe(true)
+    expect(changedSinceRuled(sayFact(changed, 'en', '89 riyals', { id: 'w4', now: LATER }), day)).toBe(false)
+    expect(changedSinceRuled(settleFact(changed, 'overruled', { on: '2026-03-11', now: LATER }), day)).toBe(false)
+    expect(changedSinceRuled(sayFact(price(), 'en', '109 riyals', { id: 'w3', now: LATER }), day)).toBe(false)
+    // A ruling from before its moment was kept, and one whose day is given by hand, go by the day.
+    const { ruledAt: _moment, ...before } = settled
+    expect(changedSinceRuled(before, day)).toBe(false)
+    expect(changedSinceRuled(sayFact(before, 'ar', '109 ريالات', { id: 'w3', now: LATER }), day)).toBe(true)
+    expect(setFactField(changed, 'on', '2026-02-09')).not.toHaveProperty('ruledAt')
+    // A language it is said in for the first time changes nothing that was settled.
+    const one = settleFact(newFact('89 riyals', 'en', { id: 'p', now: AT, wordingId: 'w1' }), 'settled', { on: '2026-02-10', now: AT })
+    expect(changedSinceRuled(sayFact(one, 'ar', '89 ريالًا', { id: 'w2', now: LATER }), day)).toBe(false)
   })
 
   it('is asked about, waits in Catch up, and is answered by being settled or by a yes', () => {

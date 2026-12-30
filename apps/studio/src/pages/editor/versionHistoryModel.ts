@@ -71,6 +71,9 @@ function newestFirst(a: HistoryEntry, b: HistoryEntry): number {
   return b.at - a.at || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0)
 }
 
+/** What a list with none in it says. A shared project's versions keep themselves. */
+export const noVersions = (namedOnly: boolean, shared: boolean): string => (namedOnly ? 'No named versions yet.' : shared ? 'No versions yet.' : 'No saved versions yet.')
+
 /** A version's date and time. */
 export function whenLabel(at: number): string {
   return when(at, DAY_AND_TIME)

@@ -99,6 +99,13 @@
 .fc-fact__where {
   justify-items: end;
 }
+/* Words stand at their own edge of the column, Arabic at its right, under a name that keeps the list's. */
+.fc-says {
+  display: block;
+  flex: 1;
+  justify-self: stretch;
+  text-align: start;
+}
 .fc-fact__where > span:empty {
   display: none;
 }
@@ -123,6 +130,16 @@
 }
 
 /* The lines of all the rows end at one edge, whatever is done at the end of each. */
+.fc-list--facts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.fc-list--facts > li,
+.fc-list--facts .fc-fact {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+}
 .fc-list--places {
   display: grid;
   grid-template-columns: var(--fc-columns) auto;
@@ -263,11 +280,12 @@
 }
 
 /* ---- On a phone ------------------------------------------------------------------------ */
-.fc-phone-words {
-  display: block;
-}
 .fc-phone-row .phone-item__line3 {
   white-space: normal;
+}
+/* Each language is a line of its own, and all of them show. */
+.fc-phone-row .phone-item__line2 {
+  display: block;
 }
 .fc-phone-row--overruled :is(.phone-item__line1, .phone-item__line2) {
   text-decoration: line-through;

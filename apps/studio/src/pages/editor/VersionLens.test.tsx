@@ -64,7 +64,7 @@ function ShowChanges() {
   return null
 }
 
-function render(view: VersionView, options: { page?: StudioDocument; sharedId?: string | null } = {}) {
+function render(view: VersionView | null, options: { page?: StudioDocument; sharedId?: string | null } = {}) {
   act(() => {
     root!.render(
       <StudioProvider storage={createMemoryStorage()}>
@@ -88,6 +88,14 @@ async function settle() {
 
 const added = () => [...host.querySelectorAll<HTMLElement>('.vh-added')]
 const removed = () => [...host.querySelectorAll<HTMLElement>('del.vh-removed')]
+
+it('shows the page as it is now where it has no version yet', async () => {
+  render(null)
+  await settle()
+  expect(host.querySelector('.pc-editor')!.textContent).toContain('The page as it is now.')
+  expect(host.querySelector('.pc-editor')!.getAttribute('contenteditable')).toBe('false')
+  expect([...host.querySelectorAll('button')].map((button) => button.textContent)).toEqual(['←Back'])
+})
 
 describe('a saved version, compared with the one before it', () => {
   const before = makeVersion(document_('مشهد ١٢', 'قبل 42 and the rest'), '2026-09-24T09:00:00.000Z')

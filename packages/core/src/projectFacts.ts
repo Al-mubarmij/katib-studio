@@ -48,6 +48,8 @@ export interface Fact {
   /** Who settled or overruled it, the day (`YYYY-MM-DD`) and why. */
   settledBy?: string
   on?: string
+  /** The moment it was, by which its words are the ones that were ruled on or later ones. */
+  ruledAt?: string
   why?: string
   /** A passage of a material that proves it. */
   proof?: MaterialRangeAnchor
@@ -112,6 +114,18 @@ export const earlierOf = (fact: Fact): HeldWording[] => {
 /** When it last came to be said as it is. */
 export const saidSince = (fact: Fact): string => wordingsOf(fact).reduce((last, { now, at }) => (now && at > last ? at : last), '')
 
+/** Is it said now in other words than those that were settled or overruled? `dayOf` is a moment's day in the project,
+ *  for a ruling whose moment nobody kept. A language it was not said in then is another matter. */
+export function changedSinceRuled(fact: Fact, dayOf: (at: string) => string): boolean {
+  const { state, ruledAt, on } = fact
+  if (!state || !(ruledAt ?? on)) return false
+  return FACT_LANGUAGES.some((language) => {
+    const said = wordingsOf(fact).filter((one) => one.language === language)
+    const then = said.find(({ at }) => (ruledAt ? at <= ruledAt : dayOf(at) <= on!))
+    return !!then?.words && then.words !== said[0]!.words
+  })
+}
+
 /** This moment, for somebody who has read it as it is: never before its words, whatever this device's clock says. */
 export const readNow = (fact: Fact, now = new Date().toISOString()): string => (saidSince(fact) > now ? saidSince(fact) : now)
 
@@ -170,6 +184,8 @@ type FactField = 'name' | 'condition' | 'source' | 'settledBy' | 'on' | 'why'
 export function setFactField(fact: Fact, field: FactField, text: string): Fact {
   if ((fact[field] ?? '') === text) return fact
   const { [field]: _before, ...rest } = fact
+  // A day given by hand is that day's ruling, on what is said by its end.
+  if (field === 'on') delete rest.ruledAt
   return text.trim() === '' ? (rest as Fact) : { ...(rest as Fact), [field]: text }
 }
 
@@ -177,12 +193,13 @@ export function setFactField(fact: Fact, field: FactField, text: string): Fact {
  *  asked about it is answered then. */
 export function settleFact(fact: Fact, state: Fact['state'] | undefined, stamp: { by?: string; on: string; now: string }): Fact {
   if (fact.state === state) return fact
-  const { state: _state, settledBy, on, why, ...rest } = fact
+  const { state: _state, settledBy, on, why, ruledAt: _ruledAt, ...rest } = fact
   if (!state) return rest as Fact
   return {
     ...(rest as Fact),
     state,
     on: stamp.on,
+    ruledAt: stamp.now,
     ...(stamp.by?.trim() ? { settledBy: stamp.by.trim() } : settledBy && !fact.state ? { settledBy } : {}),
     // What was said for one ruling is not said for the other.
     ...(why && !fact.state && { why }),

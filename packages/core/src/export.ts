@@ -535,12 +535,13 @@ export function runsToHtml(
 }
 
 /**
- * Words of several lines in one `<pre>`. Where a line holds both scripts, each stands in an element that says
- * its own direction (`dirOfText`); the page's text is the same to the character, since a comment is held by it.
+ * Words of several lines in one `<pre>`. Where a line holds both scripts, or two lines run two ways, each stands in
+ * an element that says its own direction (`dirOfText`); the page's text is the same to the character, since a comment
+ * is held by it.
  */
 export function linesToHtml(text: string, marks: readonly TextMark[] = [], markStyle?: Parameters<typeof runsToHtml>[1]): string {
   const lines = text.split(/(?<=\n)/)
-  if (lines.every((line) => dirOfText(line) === 'auto')) return runsToHtml(textRuns(text, marks), markStyle)
+  if (lines.every((line) => dirOfText(line) === 'auto') && new Set(lines.map(directionOfText).filter(Boolean)).size < 2) return runsToHtml(textRuns(text, marks), markStyle)
   let end = 0
   return lines.map((line) => `<span dir="${dirOfText(line)}" style="display:block">${runsToHtml(textRuns(line, sliceTextMarks(marks, end, (end += line.length))), markStyle)}</span>`).join('')
 }

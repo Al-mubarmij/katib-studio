@@ -4,12 +4,13 @@
  * by `heldPages.ts`, and what one page says of the facts is found once for as long as both stay the same.
  */
 import { useCallback, useMemo } from 'react'
-import { projectBriefOf, statusOf } from '@katib/core'
+import { projectBriefOf, statusOf, type Project } from '@katib/core'
 import { holdersOfFact } from '@katib/core/factHolders'
 import { untilsOf } from '@katib/core/lastDay'
 import { canSayNow, factChanges, factsOnPage, findFacts, numberOf, shownAt, type FactPlace } from '@katib/core/factPlaces'
 import { ignorePlace, restorePlace } from '@katib/core/ignoredPlaces'
-import { changeFact, earlierOf, FACT_LANGUAGES, factsOf, linkIsRight, readNow, wordingOf, type Fact } from '@katib/core/projectFacts'
+import { changedSinceRuled, changeFact, earlierOf, FACT_LANGUAGES, factsOf, linkIsRight, readNow, wordingOf, type Fact } from '@katib/core/projectFacts'
+import { timeZoneOf, todayIn } from '@katib/core/posts'
 import { BRIEF, searchedBrief, type PageChange } from '@katib/core/projectPlaces'
 import { formatFor } from '@katib/packs'
 import { useStudio } from '@/features/session/StudioProvider'
@@ -38,7 +39,11 @@ export interface FactRow {
 }
 
 export const STATES = { open: 'Not decided', settled: 'Settled', overruled: 'Overruled' } as const
-export const stateOf = (fact: Fact) => STATES[fact.state ?? 'open']
+/** Whether it is settled, as an approved line has it: "Changed since settled" once it is said in other words. */
+export function stateOf(fact: Fact, project?: Project | null): string {
+  const word = STATES[fact.state ?? 'open']
+  return changedSinceRuled(fact, (at) => todayIn(timeZoneOf(project) ?? undefined, new Date(at))) ? `Changed since ${word.toLowerCase()}` : word
+}
 const NONE: readonly FactRow[] = []
 
 /** What a heading calls places that say the same: the number they have, or `other`. */

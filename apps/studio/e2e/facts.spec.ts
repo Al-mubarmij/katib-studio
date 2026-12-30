@@ -7,7 +7,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import type { StudioDocument } from '@katib/core'
 import { BOX, comeIn, team, writing } from './approveHelpers'
-import { card, factButton, inspector, keepPassage, look, main, menu, noViolations, notice, openFacts, places, root, select, storedDocuments, tree } from './factsHelpers'
+import { card, edgesIn, factButton, inspector, keepPassage, look, main, menu, noViolations, notice, openFacts, places, root, select, storedDocuments, tree } from './factsHelpers'
 import { fact, factsCampaign, LANGUAGES, linkedTo, PAGES, priceWas, SAID, TOLD } from './factsSeed'
 
 import { SERVER } from './pagesStandIn'
@@ -136,6 +136,12 @@ for (const language of LANGUAGES) {
       await expect(notice(page, / is a fact already\./)).toBeVisible()
       await root(page, 'Facts').click()
       await expect(main(page).locator('.fc-fact')).toHaveCount(2)
+      // Under the name, which keeps the list's edge, each wording and its condition stands at its own.
+      const said = factButton(page, roasted).locator('.fc-fact__said')
+      await expect(said.locator('.fc-says')).toHaveText([TOLD.roasted[other], new RegExp(w.condition)])
+      const at = { ar: 'right', en: 'left' }
+      expect(await edgesIn(said, '.fc-says')).toEqual([at[other], at[language]])
+      await look(page, `${language}-facts-list`)
     })
 
     test('job 29: Tareq asks why it is not cheaper than a café, and is answered from the fact', async ({ page }) => {

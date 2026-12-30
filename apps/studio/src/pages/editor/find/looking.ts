@@ -7,10 +7,11 @@
  * overtaken stops. What is on screen stays until the new answer is whole.
  */
 import { useEffect } from 'react'
-import type { StudioDocument } from '@katib/core'
+import { statusOf, type StudioDocument } from '@katib/core'
 import { placesIn, searchedPage, withCapitals, type Finder, type PageChange, type Place, type Searched } from '@katib/core/projectPlaces'
 import { formatFor } from '@katib/packs'
 import type { PagesActed } from '@/features/session/pagesAct'
+import { stageIn } from '@/shared/outWords'
 import { changed } from '../typeViews/heldPages'
 
 /** As many places as are listed; more are a sign that the words say too little. */
@@ -56,11 +57,18 @@ export function look(projectId: string | null, next: Partial<Looking>) {
   changed()
 }
 
-export const isTicked = ({ on, except }: Ticks, place: Place) => (on && !place.inLonger && !place.otherCapitals && !place.ignored) !== except.has(place.id)
+export const isTicked = ({ on, except }: Ticks, place: Place) => (on && !place.inLonger && !place.otherCapitals && !place.ignored && !place.final) !== except.has(place.id)
 export const withTick = (ticks: Ticks, places: readonly Place[], ticked: boolean): Ticks => {
   const except = new Set(ticks.except)
   for (const place of places) if (isTicked({ on: ticks.on, except }, place) !== ticked) if (!except.delete(place.id)) except.add(place.id)
   return { ...ticks, except }
+}
+
+/** The places of a page. One marked Final is not changed with the rest, as a fact's Replace all does not; a page with
+ *  a stage goes by that. */
+export function placesOn(page: StudioDocument, finder: Finder, most?: number): Place[] {
+  const places = placesIn(searchedPage(page), finder, formatFor(page.formatId), most)
+  return statusOf(page) === 'final' && !stageIn(page) ? places.map((place) => (place.restsOn === undefined ? { ...place, final: true } : place)) : places
 }
 
 /** Looks in every page, with what is listed before and after them, and again when one of them changes.
@@ -80,7 +88,7 @@ export function useSearch(projectId: string | null, finder: Finder | null, pages
       while (next < all.length && places.length < MOST && performance.now() < until) {
         const at = all[next++]!
         const one = typeof at === 'function' ? at() : at
-        places.push(...('texts' in one ? placesIn(one, finder, null, MOST - places.length) : placesIn(searchedPage(one), finder, formatFor(one.formatId), MOST - places.length)))
+        places.push(...('texts' in one ? placesIn(one, finder, null, MOST - places.length) : placesOn(one, finder, MOST - places.length)))
       }
       if (next < all.length && places.length < MOST) waits = setTimeout(slice)
       else look(projectId, { found: { finder, places: withCapitals(places, finder) } })

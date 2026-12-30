@@ -1,3 +1,4 @@
+import { Fragment } from 'react'
 import { autoDir } from '@katib/ui'
 import { type VideoPromise } from '@katib/core'
 
@@ -68,10 +69,12 @@ export function PromiseStrip({
   placeholder,
 }: PromiseStripProps) {
   if (!pinsPromise) return null
-  const idea = promise?.idea ?? ''
+  // An idea said in two languages is a line to each, and each is cut at its own end.
+  const idea = (promise?.idea ?? '').split('\n').filter((line) => line.trim())
+  const hasIdea = idea.length > 0
   const title = promise?.title ?? ''
   const hook = promise?.hook ?? ''
-  const filled = Boolean(idea || strategy || title || hook)
+  const filled = hasIdea || Boolean(strategy || title || hook)
   if (!filled && !placeholder) return null
 
   return (
@@ -82,21 +85,24 @@ export function PromiseStrip({
           {/* The brief's one idea leads: it is what is being promised, where the title
               is how that promise is sold and the hook is how it opens (ADR 0026). Read
               live from the Brief, like the other two from Packaging and the script. */}
-          {idea && (
-            <span className="promise-strip__idea" {...autoDir(idea)}>
-              {idea}
-            </span>
-          )}
+          {idea.map((line, at) => (
+            <Fragment key={at}>
+              {at > 0 && <span className="promise-strip__sep" aria-hidden="true" />}
+              <span className="promise-strip__idea" {...autoDir(line)}>
+                {line}
+              </span>
+            </Fragment>
+          ))}
           {/* The aim the job was cut to, beside the idea that has to serve it (ADR 0226).
               Quieter than the idea on purpose: the idea is what the copy promises, and
               this is what the promise is FOR. */}
-          {idea && strategy && <span className="promise-strip__sep" aria-hidden="true" />}
+          {hasIdea && strategy && <span className="promise-strip__sep" aria-hidden="true" />}
           {strategy && (
             <span className="promise-strip__aim" {...autoDir(strategy)}>
               {strategy}
             </span>
           )}
-          {(idea || strategy) && (title || hook) && (
+          {(hasIdea || strategy) && (title || hook) && (
             <span className="promise-strip__sep" aria-hidden="true" />
           )}
           {title && (

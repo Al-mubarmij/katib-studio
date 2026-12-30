@@ -7,7 +7,7 @@
  *
  * NOT CHANGED (ADR 0259 point 8), once there are other words to put there: the last group, of every place
  * they are not put at, each with why. The same words in other capitals can be ticked there, and so can those the
- * writer said stand as they are. It is worked out
+ * writer said stand as they are and those on a page marked Final. It is worked out
  * each time, and is not there where nothing is passed over. Rename in every document and a fact's Replace all
  * have the same rows (`passedRows`).
  */
@@ -130,7 +130,7 @@ export function groupsOf(places: readonly Place[], known: Known, { passing = fal
     ...group,
     rows: group.rows.filter(({ place }) => {
       const why = whyNot(place, pages.get(place.pageId), timed)
-      if (why) passed.push({ place, why, can: why === 'capitals' || why === 'ignored' })
+      if (why) passed.push({ place, why, can: why === 'capitals' || why === 'ignored' || why === 'final' })
       return why === null
     }),
   }))
@@ -139,10 +139,10 @@ export function groupsOf(places: readonly Place[], known: Known, { passing = fal
 
 /* ---- Not changed ------------------------------------------------------------------------------ */
 
-/** Why a place is passed over: other capitals, words the writer said stand as they are, a page that has gone out, words that are somebody else's, or a
- *  text the act does not go to. Null for one that is not. */
-export type Why = 'capitals' | 'ignored' | 'out' | 'quote' | 'place'
-const ORDER: readonly Why[] = ['capitals', 'ignored', 'out', 'quote', 'place']
+/** Why a place is passed over: other capitals, words the writer said stand as they are, a page marked Final, one that has
+ *  gone out, words that are somebody else's, or a text the act does not go to. Null for one that is not. */
+export type Why = 'capitals' | 'ignored' | 'final' | 'out' | 'quote' | 'place'
+const ORDER: readonly Why[] = ['capitals', 'ignored', 'final', 'out', 'quote', 'place']
 /** A place passed over, `said` in place of what its reason is called, and whether it can still be ticked. */
 export interface Passed {
   place: Place
@@ -158,6 +158,7 @@ function whyNot(place: Place, page: StudioDocument | undefined, timed: boolean):
   if (passed) return passed
   if (place.text.fixed || (timed && place.pageId === BRIEF)) return 'place'
   if (place.ignored) return 'ignored'
+  if (place.final) return 'final'
   // A line that rests on the words has none of them to change, and stays with its page to be put on hold.
   return place.restsOn === undefined && place.otherCapitals ? 'capitals' : null
 }
@@ -185,7 +186,7 @@ export function passedRow({ place, why, can = false, said }: Passed, known: Know
   // One that has gone out in a picture or a film says when beside its name, and what it is in at the end.
   if (why === 'out' && made) return { ...base, facts: [stageIn(page)!.label, ...(day ? [known.days.short(day)] : [])], where, made, row: null }
   const part = [formatFor(page.formatId).structureTemplate.length < 2 && place.text.kind === 'words' ? '' : where, row].filter(Boolean).join(', ')
-  return { ...base, facts: part ? [part] : [], where: said ?? (why === 'capitals' ? 'Other capitals' : why === 'ignored' ? 'Ignored' : why === 'quote' ? 'Exact quote' : outWords(page, known.days)), made: false, row: null }
+  return { ...base, facts: part ? [part] : [], where: said ?? (why === 'capitals' ? 'Other capitals' : why === 'ignored' ? 'Ignored' : why === 'final' ? 'Final' : why === 'quote' ? 'Exact quote' : outWords(page, known.days)), made: false, row: null }
 }
 const PLAIN = { facts: [], where: '', made: false, row: null, by: null, can: false }
 

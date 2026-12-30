@@ -22,7 +22,7 @@ import { OpenToAll, ProjectLimit, writesUnder } from '@/shared/projectLimit'
 import { DayField } from '../calendar/DayField'
 import type { MenuBarItem } from '../MenuBar'
 import { MenuButton } from '../typeViews/MenuButton'
-import { dueWords } from './catchUpWords'
+import { dueOf } from './catchUpWords'
 import { useDays } from './useDays'
 import { useMembers } from './useMembers'
 import './askFields.css'
@@ -140,7 +140,7 @@ export function AskedLine({ comment, edits, focus }: { comment: RangeComment; ed
   const told = useDays()
   const id = useId()
   if (!edits) {
-    const due = comment.by && dueWords(comment.by, told)
+    const due = dueOf(activeDocument!, comment, told)
     const holds = (comment.holds ?? []).flatMap((held) => pages.find((page) => page.id === held)?.title ?? [])
     const facts = [
       comment.for && (
@@ -148,7 +148,7 @@ export function AskedLine({ comment, edits, focus }: { comment: RangeComment; ed
           For <Bidi>{comment.for.name}</Bidi>
         </>
       ),
-      due && <span className={cn(due.late && comment.state === 'open' && 'cu-late')}>{comment.state === 'open' ? due.text : `by ${told.days.short(comment.by!)}`}</span>,
+      due && <span className={cn(due.late && 'cu-late')}>{due.text}</span>,
       holds.length > 0 && (
         <>
           holds up <Bidi>{holds.join(', ')}</Bidi>

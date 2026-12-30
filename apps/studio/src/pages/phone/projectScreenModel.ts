@@ -1,5 +1,5 @@
 import { SHORTS_DELIVERABLE_ID, deliverableListNodes, firstListOf, type ProjectDocumentsNode } from '@katib/packs'
-import { type TreeRow, type TreeDocument, type ProjectTreeInput, DOCUMENTS_ID, rootNodeId, pageOf, heldBy, documentsNodes, unheld, folderNodeId, type Row, standing, documentNodeId, groupId, deliverablesNodeId, GROUP_LABELS, ROOT_LABELS, countOf, EMPTY_NOTES, partsOf, reelsNodeId, MATERIALS_ID } from '@/pages/editor/projectTreeModel'
+import { type TreeRow, type ProjectTreeInput, DOCUMENTS_ID, rootNodeId, pageOf, heldBy, documentsNodes, unheld, folderNodeId, type Row, standing, documentNodeId, groupId, deliverablesNodeId, GROUP_LABELS, ROOT_LABELS, countIn, countOf, EMPTY_NOTES, partsOf, reelsNodeId, MATERIALS_ID } from '@/pages/editor/projectTreeModel'
 
 /**
  * THE SAME PROJECT, AS A PHONE'S SCREEN OF GROUPED ROWS (Part 5, mocks 08 and 68): Notes'
@@ -88,8 +88,8 @@ export function buildPhoneProjectScreen(input: Omit<ProjectTreeInput, 'expanded'
     typeRows.push({ id, label, depth: 0, action: { kind: 'branch' }, count: countOf(held.length) })
     lists[id] = { title: label, rows: held.map(rowOf), ...(empty ? { empty } : {}) }
   }
-  const allOf = (node: ProjectDocumentsNode, held: readonly TreeDocument[]): TreeRow | undefined =>
-    node.view && { id: `${rootNodeId(node.id)}/all`, label: node.view.all, depth: 0, action: { kind: 'open-view', view: node.view.id }, count: countOf(held.length) }
+  const allOf = (node: ProjectDocumentsNode, held: readonly Row[]): TreeRow | undefined =>
+    node.view && { id: `${rootNodeId(node.id)}/all`, label: node.view.all, depth: 0, action: { kind: 'open-view', view: node.view.id }, count: countIn(node, held) }
   for (const node of others) {
     const held = heldBy(node, loose)
     const page = pageOf(node, held)
@@ -182,6 +182,7 @@ export function buildPhoneProjectScreen(input: Omit<ProjectTreeInput, 'expanded'
   for (const node of input.projectType.rootNodes) {
     if (node === 'documents' || typeof node !== 'string') continue
     if (node === 'materials') {
+      if (!input.materials) continue
       // The row pushes the Materials list of mock 61, the one list (P2G's `PhoneMaterials`,
       // which the screen draws in the list's place, `ProjectScreen`'s `drawn`): its rows, its
       // menus and its create button are that screen's, so none are listed here (ADR 0046).

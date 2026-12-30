@@ -106,3 +106,14 @@ export async function look(page: Page, name: string, themes: readonly string[] =
   expect(await fromTheLeft(page)).toEqual([])
   if (!process.env.NO_PICTURES) await shot(page, name, themes, 'C9-6')
 }
+/** Which edge of `box` each of these texts stands at, in the order they are in: Arabic at its right, English at its left. */
+export const edgesIn = (box: Locator, texts: string): Promise<(string | null)[]> =>
+  box.evaluate((element, selector) => {
+    const of = element.getBoundingClientRect()
+    return [...element.querySelectorAll(selector)].map((one) => {
+      const range = document.createRange()
+      range.selectNodeContents(one)
+      const { left, right } = range.getBoundingClientRect()
+      return Math.abs(left - of.left) < 2 ? 'left' : Math.abs(right - of.right) < 2 ? 'right' : null
+    })
+  }, texts)

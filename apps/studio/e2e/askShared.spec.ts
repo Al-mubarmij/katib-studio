@@ -5,7 +5,7 @@
  */
 import { expect, test, type Page } from '@playwright/test'
 import { writing } from './approveHelpers'
-import { CASE, catchUpRow, comeIn, day, group, openCard, question, row, said, sharedCase, type Case } from './askHelpers'
+import { CASE, catchUpRow, comeIn, day, group, openCard, openedBefore, question, row, said, sharedCase, type Case } from './askHelpers'
 
 test.use({ serviceWorkers: 'block' })
 const w = CASE.en
@@ -106,4 +106,43 @@ test('somebody who has left the project is still named, and is sent nothing', as
   await lines(reem, 'From others').getByRole('button').first().focus()
   await expect(facts(reem).getByLabel('For', { exact: true })).toHaveValue(w.lina)
   expect((await facts(reem).locator('datalist option').evaluateAll((all) => all.map((one) => (one as HTMLOptionElement).value))).sort()).toEqual([w.reem, w.sami].sort())
+})
+
+test('what the others do comes into a list that stands open, and Compare shows the page that was open before it', async ({ browser, baseURL }) => {
+  test.setTimeout(180_000)
+  const all = await sharedCase(baseURL, 'en', {
+    change: ({ email }, { reem, lina }) => {
+      email.comments = [question(email, 0, w.words.email, { body: w.ask, author: { id: reem.id, name: w.reem }, for: { id: lina.id, name: w.lina }, by: day(-3) })]
+    },
+  })
+  openedBefore(all, all.reem, ['page', 'strings', 'email', 'brief'], 4)
+  const reem = await comeIn(browser, all, all.reem, 'en')
+  await expect(writing(reem)).toContainText(w.sections[2][1], { timeout: 30_000 })
+  await catchUpRow(reem).click()
+  await expect(lines(reem, 'From others')).toContainText('3 days late')
+
+  // Lina answers, and what she answered is late no more, here or on its card.
+  const lina = await comeIn(browser, all, all.lina, 'en')
+  await expect(writing(lina)).toBeVisible({ timeout: 30_000 })
+  await row(lina, w.email).click()
+  await expect(writing(lina)).toContainText(w.words.email)
+  const card = await openCard(lina, w.ask)
+  await expect(card.locator('.ask-said')).toContainText('3 days late')
+  await card.getByRole('textbox', { name: 'Reply' }).fill(w.answer)
+  await card.getByRole('button', { name: 'Reply', exact: true }).last().click()
+  await expect(lines(reem, 'For you')).toContainText(w.answer)
+  await expect(card.locator('.ask-said')).toContainText(`For ${w.lina}`)
+  await expect(card.locator('.ask-said')).not.toContainText('late')
+
+  // Sami writes on the page she had open before the list.
+  const sami = await comeIn(browser, all, all.sami, 'en')
+  await expect(writing(sami)).toContainText(w.sections[2][1], { timeout: 30_000 })
+  await writing(sami).locator('p').filter({ hasText: w.sections[2][1] }).click()
+  await sami.keyboard.press('End')
+  await sami.keyboard.type(` ${w.better}`)
+  const moved = lines(reem, /^Changed since /).filter({ hasText: w.page })
+  await expect(moved).toContainText(w.sami, { timeout: 20_000 })
+  await moved.getByRole('button', { name: 'Compare' }).click()
+  await expect(reem.locator('.vh-added')).toHaveText(` ${w.better}`)
+  await expect(reem.getByRole('main')).not.toContainText('From others')
 })

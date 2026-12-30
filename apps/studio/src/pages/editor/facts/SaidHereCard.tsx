@@ -17,6 +17,7 @@ import { beforeItWent } from '@/shared/outWords'
 import { ListGroup, ListRow } from '@/shared/phone/rows'
 import { useWrites } from '@/shared/projectLimit'
 import { useType, type TypeRowProps } from '../typeParts'
+import { OnlyIf } from './FactLine'
 import { stateOf } from './useFacts'
 import './facts.css'
 
@@ -55,16 +56,32 @@ export function SaidHereCard({ document: page, section, push }: TypeRowProps & {
       name,
       link: places.find(({ link }) => link)?.link,
       // What it says is its name where it has no other.
-      lines: [...(said && said !== name ? [said] : []), ...(fact.condition ? [`Only if ${fact.condition.trim().split('\n').join(' · ')}`] : [])],
+      says: said !== name && said,
       // What is to change here is said before anything else: a ruling against it, and words it had before.
-      old: [fact.state === 'overruled' && places.some((place) => !place.ignored) && stateOf(fact), old && 'Said as it was'].filter(Boolean).join(' · '),
+      old: [fact.state === 'overruled' && places.some((place) => !place.ignored) && stateOf(fact, activeProject), old && 'Said as it was'].filter(Boolean).join(' · '),
     }
   })
   if (push)
     return (
       <ListGroup heading="Facts">
-        {rows.map(({ fact, name, lines, old }) => (
-          <ListRow key={fact.id} title={name} detail={[old, ...lines].filter(Boolean).join(' · ') || undefined} detailWraps chevron onPress={() => showFact?.(fact.id)} />
+        {rows.map(({ fact, name, says, old }) => (
+          <ListRow
+            key={fact.id}
+            className="fc-phone-row"
+            title={name}
+            detail={
+              old || says || fact.condition ? (
+                <>
+                  {old ? <span className="fc-old fc-phone-old">{old}</span> : null}
+                  {says ? <Bidi className="fc-says">{says}</Bidi> : null}
+                  <OnlyIf condition={fact.condition} />
+                </>
+              ) : undefined
+            }
+            detailWraps
+            chevron
+            onPress={() => showFact?.(fact.id)}
+          />
         ))}
       </ListGroup>
     )
@@ -72,16 +89,13 @@ export function SaidHereCard({ document: page, section, push }: TypeRowProps & {
     <section className="ed-insp-card" aria-label="Facts">
       <h3 className="w-card-title ed-insp-card-title">Facts</h3>
       <ul className="fc-here">
-        {rows.map(({ fact, name, link, lines, old }) => (
+        {rows.map(({ fact, name, link, says, old }) => (
           <li key={fact.id} className="ed-insp-row">
             <button type="button" className="fc-here__go" onClick={() => showFact?.(fact.id)}>
               <Bidi className="w-value">{name}</Bidi>
               {old ? <span className="w-meta fc-old">{old}</span> : null}
-              {lines.map((line) => (
-                <Bidi key={line} className="w-meta">
-                  {line}
-                </Bidi>
-              ))}
+              {says ? <Bidi className="w-meta fc-says">{says}</Bidi> : null}
+              <OnlyIf condition={fact.condition} />
             </button>
             {link ? (
               <button type="button" className="ed-control" {...edits.press(() => applyDocumentOperation((doc) => unlinkFact(doc, link)))}>

@@ -57,6 +57,12 @@ for (const language of LANGUAGES) {
     await two.getByRole('treeitem', { name: /^Facts/ }).click()
     await expect(two.getByRole('button', { name: 'Add a fact' })).toHaveAttribute('aria-disabled', 'true')
     await look(two, '5-facts')
+    // What a fact keeps for the project alone has no place on it, and neither has a yes he may not give.
+    await two.locator('.fc-fact').first().click()
+    const facts = two.getByRole('complementary', { name: 'Properties' })
+    await expect(facts.getByLabel('Only if')).toBeVisible()
+    for (const name of ['By', 'Why', 'Said by']) await expect(facts.getByLabel(name, { exact: true })).toHaveCount(0)
+    await expect(facts.getByRole('button', { name: /^Approve/ })).toHaveCount(0)
 
     // He writes in an email and asks about it; Noura reads both.
     if ((await treeRow(two, w.emails).getAttribute('aria-expanded')) === 'false') await treeRow(two, w.emails).locator('.pt-twisty-hit').click()

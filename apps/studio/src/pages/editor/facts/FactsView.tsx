@@ -18,7 +18,7 @@ import { useCompactShell } from '@/shared/useCompactShell'
 import { goToPlace } from '../find/goToPlace'
 import { useType } from '../typeParts'
 import { deleteFact, writeFact } from './factActs'
-import { FactLine } from './FactLine'
+import { FactLine, OnlyIf } from './FactLine'
 import { useHeldText } from './heldText'
 import { NotChanged, PlaceActs } from '../find/NotChanged'
 import { actsAt, actsPassed, HANDED_OVER, leftOf, nowCalled, partsOf, stateOf, stillCalled, useFacts, useHolders, type FactRow, type Facts } from './useFacts'
@@ -66,7 +66,7 @@ function FactList({ facts }: { facts: Facts }) {
       {facts.facts.length === 0 ? (
         <p className="w-empty">No facts yet.</p>
       ) : (
-        <ul className="fc-list" aria-label="Facts">
+        <ul className="fc-list fc-list--facts" aria-label="Facts">
           {facts.facts.map((fact) => {
             const rows = facts.rowsOf(fact.id)
             const left = leftOf(fact, rows)
@@ -76,7 +76,7 @@ function FactList({ facts }: { facts: Facts }) {
                   <FactSaid fact={fact} />
                   <span className="fc-fact__where w-meta">
                     <span>
-                      <Joined facts={[stateOf(fact), ...[fact.settledBy || fact.source || []].flat(), ...(facts.ready ? [rows.length === 1 ? '1 place' : `${rows.length} places`] : [])]} />
+                      <Joined facts={[stateOf(fact, studio.activeProject), ...[fact.settledBy || fact.source || []].flat(), ...(facts.ready ? [rows.length === 1 ? '1 place' : `${rows.length} places`] : [])]} />
                     </span>
                     {left.length > 0 ? <span className="fc-old"><Joined facts={left} /></span> : null}
                   </span>
@@ -98,15 +98,11 @@ function FactSaid({ fact }: { fact: Fact }) {
     <span className={cn('fc-fact__said', fact.state === 'overruled' && 'fc-fact__said--overruled')}>
       <Bidi className="fc-fact__name">{name || 'Untitled'}</Bidi>
       {said.map((words) => (
-        <Bidi key={words} className="fc-fact__words">
+        <Bidi key={words} className="fc-fact__words fc-says">
           {words}
         </Bidi>
       ))}
-      {fact.condition?.split('\n').filter((line) => line.trim()).map((line) => (
-        <span key={line} className="w-meta">
-          Only if <Bidi>{line}</Bidi>
-        </span>
-      ))}
+      <OnlyIf condition={fact.condition} />
     </span>
   )
 }
