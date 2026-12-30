@@ -122,7 +122,7 @@ export function CatchUp({ onPhone }: { onPhone: boolean }) {
   }, [projectId, sharedId, me, edits, pages, facts, ready, live, server, turn, board, untils, overNow])
 
   // The tree is drawn again only when what it shows changes, not with each letter typed.
-  const told = useRef('')
+  const told = useRef<string | null>(null)
   useEffect(() => {
     set(now)
     if (!now.ready) return
@@ -137,9 +137,9 @@ export function CatchUp({ onPhone }: { onPhone: boolean }) {
   }, [now, sharedId, current, tellTree])
   useEffect(
     () => () => {
-      told.current = ''
+      told.current = null
       set(NOTHING)
-      tellTree(null)
+      tellTree(undefined)
     },
     [projectId, tellTree],
   )

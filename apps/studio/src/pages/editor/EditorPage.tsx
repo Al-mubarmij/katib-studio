@@ -3297,7 +3297,8 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     [activeDocId, openDocument],
   )
   const [partNotes, setPartNotes] = useState<Readonly<Record<string, string>>>({})
-  const [waiting, setWaiting] = useState<CatchUpInTree | null>(null)
+  /** What Catch up has told the tree: null for no row, undefined until it is here to say. */
+  const [waiting, setWaiting] = useState<CatchUpInTree | null | undefined>(undefined)
   const sectionMenuRef = useRef<(sectionId: string, button: HTMLElement) => void>(() => undefined)
   // A deliverable the type draws itself, where this document's Format carries it.
   const ownDeliverable = projectView === 'deliverables' ? documentDeliverableNodes.find(({ id }) => id === activeDeliverableId) : undefined
@@ -4226,6 +4227,8 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   const namedParts = useMemo(() => activeDocument && partsListed(activeDocument.sections, activeFormat), [activeDocument, activeFormat])
   const listedAt = (id: string | null) => (activeDocument && unitAt(activeDocument.sections, activeFormat, id)?.unit[0]!.id) ?? null
   const visibleListed = listedAt(visibleSectionId)
+  // Somebody who writes alone has Catch up's row once something waits, which the list of pages says already.
+  const waitsAlone = (!inHome && documents.some((doc) => (doc.asks || doc.until) && projectIdOf(doc) === activeProject?.id)) || Boolean(activeProject?.facts?.some(({ comments }) => comments?.length))
   // What the tree reads, less what is expanded: the desk's tree and a phone's project screen
   // are built from the one input, so the two never name different things.
   const treeInput = useMemo<Omit<ProjectTreeInput, 'expanded'> | null>(
@@ -4234,7 +4237,8 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
         ? {
             // Every member of a shared project has the row, so it stands from the first and moves none of
             // the others down under a press as Catch up arrives. A visitor with no account never has it.
-            catchUp: waiting ?? (liveRole === null || liveWithoutAccount ? null : NOTHING_WAITS),
+            // In a project of one's own it stands from the first where something waits.
+            catchUp: waiting ?? ((liveRole === null ? waiting === undefined && waitsAlone : !liveWithoutAccount) ? NOTHING_WAITS : null),
             facts: factNames,
             fixed: pagesLimit !== null,
             activeFactId: openFact,
@@ -4283,6 +4287,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
       closedParts,
       partNotes,
       waiting,
+      waitsAlone,
       factNames,
       pagesLimit,
       noMaterials,

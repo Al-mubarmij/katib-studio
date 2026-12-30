@@ -74,8 +74,8 @@ export interface TypeActs {
   /** The fact that shows while the view is theirs, or null for their list; and to go to one (ADR 0259 point 5). */
   fact: string | null
   showFact: (id: string | null) => void
-  /** The row Catch up has in the tree, and the pages it marks there. */
-  tellTree: (waiting: CatchUpInTree | null) => void
+  /** The row Catch up has in the tree, and the pages it marks there; undefined as it goes. */
+  tellTree: (waiting: CatchUpInTree | null | undefined) => void
   /** The card of a comment or a suggestion on the open page, as a press on its words opens it. */
   pickComment: (id: string) => void
   /** To the Inspector, on a part, with the caret in the control of this id; on a phone, to the

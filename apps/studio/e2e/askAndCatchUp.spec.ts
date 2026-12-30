@@ -11,6 +11,8 @@ import { CASE, catchUpRow, comeIn, day, expectClean, group, LANGUAGES, openCard,
 import { openLibrary, reloadInLibrary } from './library'
 import { putRecord } from './libraryLoadHelpers'
 import { selectWordsIn } from './phoneHelpers'
+import { PRICE } from './priceSaidTwiceSeed'
+import { writeRound } from './secondRoundSeed'
 
 const plain = (words: string) => words.replace(/[\u2066-\u2069]/g, '')
 
@@ -60,6 +62,26 @@ test('the list of a shared project stands still as Catch up arrives', async ({ b
   arrive()
   await expect(reem.getByText('Opening…')).toHaveCount(0)
   await expect(catchUpRow(reem)).toHaveAttribute('aria-current', 'page')
+  expect(await last.boundingBox()).toEqual(stood)
+})
+
+test('so does the list of a project of one’s own where a question waits', async ({ page }) => {
+  await writeRound(page, 'en')
+  let arrive = () => {}
+  const held = new Promise<void>((done) => (arrive = done))
+  await page.route(/\/assets\/answerParts-[^/]*\.js/, async (route) => {
+    await held
+    await route.continue()
+  })
+  await page.getByRole('button', { name: `Open ${PRICE.project.en}`, exact: true }).first().click()
+  const last = tree(page).getByRole('treeitem').last()
+  await expect(last).toBeVisible({ timeout: 30_000 })
+  await expect(tree(page).getByRole('treeitem').first()).toHaveText(/^Catch up/)
+  const stood = await last.boundingBox()
+  arrive()
+  // Its own count is on it once it is here.
+  await catchUpRow(page).click()
+  await expect(page.getByRole('heading', { name: 'Catch up' })).toBeVisible()
   expect(await last.boundingBox()).toEqual(stood)
 })
 

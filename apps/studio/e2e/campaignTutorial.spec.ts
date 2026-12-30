@@ -27,11 +27,8 @@ async function openPage(page: Page, folder: string, title: string): Promise<void
     await row(page, new RegExp(`^${folder}`)).focus()
     await page.keyboard.press('ArrowRight')
   }
-  // The tree may still be taking in the project's own rows: a press that came too early is made again.
-  await expect(async () => {
-    await wanted.click()
-    await expect(wanted).toHaveAttribute('aria-selected', 'true', { timeout: 1000 })
-  }).toPass()
+  await wanted.click()
+  await expect(wanted).toHaveAttribute('aria-selected', 'true')
 }
 
 test('opened from Help, by name: a Campaign of the writer’s own, on The message, with nothing to undo', async ({ page }) => {

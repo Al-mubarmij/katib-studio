@@ -22,12 +22,11 @@ const duplicate = async (page: Page, title: string) => {
   await page.getByRole('menuitem', { name: 'Duplicate', exact: true }).click()
 }
 const open = (page: Page, title: string) => page.getByRole('button', { name: `Open ${title}`, exact: true }).first().click()
-/** The landing page, once it is the one that is open: a press as the project opens may meet a row drawn again. */
-const toLanding = (page: Page, language: (typeof LANGUAGES)[number]) =>
-  expect(async () => {
-    await tree(page, landingOf(language).title).click()
-    await expect(page.locator('.ProseMirror').first()).toContainText(landingOf(language).parts[0]![2], { timeout: 1500 })
-  }).toPass()
+/** The landing page, opened by one press. */
+const toLanding = async (page: Page, language: (typeof LANGUAGES)[number]) => {
+  await tree(page, landingOf(language).title).click()
+  await expect(page.locator('.ProseMirror').first()).toContainText(landingOf(language).parts[0]![2])
+}
 /** The rows of Findings about a fact, after a run. */
 const numbers = async (page: Page) => {
   const shelf = page.getByRole('region', { name: 'Shelf' })

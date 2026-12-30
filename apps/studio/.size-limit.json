@@ -1353,7 +1353,7 @@
   {
     "name": "Copy rules on a phone chunk (gzip, on demand)",
     "path": "dist/assets/PhoneCopyRules-*.js",
-    "limit": "1.36 kB",
+    "limit": "1.38 kB",
     "gzip": true
   },
   {
@@ -2099,7 +2099,7 @@
   {
     "name": "The Campaign's Calendar chunk (gzip, on demand)",
     "path": "dist/assets/campaignParts-*.js",
-    "limit": "8.4 kB",
+    "limit": "8.43 kB",
     "gzip": true
   },
   {
@@ -2285,7 +2285,7 @@
   {
     "name": "The Calendar on a phone chunk (gzip, on demand)",
     "path": "dist/assets/PhoneCalendar-*.js",
-    "limit": "4.3 kB",
+    "limit": "4.33 kB",
     "gzip": true
   },
   {
@@ -2495,7 +2495,7 @@
   {
     "name": "Facts chunk (gzip, on demand)",
     "path": "dist/assets/FactsView-*.js",
-    "limit": "4.02 kB",
+    "limit": "4.05 kB",
     "gzip": true
   },
   {
@@ -3554,7 +3554,7 @@
   {
     "name": "An episode's chapters chunk (gzip, on demand)",
     "path": "dist/assets/ChaptersView-*.js",
-    "limit": "3.64 kB",
+    "limit": "3.67 kB",
     "gzip": true
   },
   {
