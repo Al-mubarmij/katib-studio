@@ -114,7 +114,9 @@ function inThePage(stands: readonly { fault: string; at: string }[]): { faults: 
     }
     return typed || arabic === latin ? first : arabic > latin ? 'rtl' : 'ltr'
   }
-  const isolates = (element: Element) => /isolate|plaintext/.test(getComputedStyle(element).unicodeBidi) || element.tagName === 'BDI'
+  // These are apart by the standard's own style sheet, which WebKit's computed style does not tell.
+  const APART = 'address, article, aside, bdi, blockquote, dd, dialog, div, dl, dt, figcaption, figure, footer, form, h1, h2, h3, h4, h5, h6, header, hr, li, main, nav, ol, output, p, pre, section, summary, table, tbody, td, tfoot, th, thead, tr, ul, [dir]'
+  const isolates = (element: Element) => /isolate|plaintext/.test(getComputedStyle(element).unicodeBidi) || (element.matches(APART) && getComputedStyle(element).unicodeBidi !== 'bidi-override')
   /** A name or a number in a line that may be cut has a box of its own there, and is shown whole or not at all. */
   const PIECE = '.w-run, bdi'
   const inOnePiece = (element: Element) => element.matches(PIECE) && getComputedStyle(element).display === 'inline-block'
@@ -423,6 +425,8 @@ export class ArabicWalk {
   private readonly lost: string[] = []
   private readonly met = new Set<number>()
   private readonly missing: Map<string, string>
+  /** Only Chromium says which face drew a word, so only there can a row about faces be out of date. */
+  private facesRead = false
   screens = 0
 
   constructor(
@@ -443,6 +447,7 @@ export class ArabicWalk {
     for (const [file, selector] of this.missing) if (await page.locator(selector).first().isVisible()) this.missing.delete(file)
     const { faults, met } = await page.evaluate(inThePage, STANDS.map(({ fault, at }) => ({ fault, at })))
     if (page.context().browser()?.browserType().name() === 'chromium') {
+      this.facesRead = true
       const drawn = await faces(page)
       faults.push(...drawn.faults)
       met.push(...drawn.met)
@@ -471,7 +476,7 @@ export class ArabicWalk {
   }
 
   end(): void {
-    const old = STANDS.filter(({ met }, at) => met === this.part && !this.met.has(at)).map(({ fault, at }) => `${fault}, ${at}`)
+    const old = STANDS.filter(({ fault, met }, at) => met === this.part && !this.met.has(at) && (fault !== 'face' || this.facesRead)).map(({ fault, at }) => `${fault}, ${at}`)
     const said = [
       ['Arabic that is not right', [...this.faults.values()]],
       ['Screens this walk could not come to', this.lost],

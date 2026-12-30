@@ -264,7 +264,8 @@
   align-items: baseline;
   gap: var(--w-space-2);
   min-inline-size: 0;
-  overflow: hidden;
+  /* At its sides alone: the dots under a ي stand lower than the line. */
+  overflow-x: clip;
 }
 /* The brief's one idea — the promise proper, so it reads with the same weight as the
    title and takes less room, because there are now three things on one line. */
