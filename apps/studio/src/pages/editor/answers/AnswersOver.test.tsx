@@ -8,6 +8,9 @@ import { StudioProvider, useStudio, type StudioValue } from '@/features/session/
 import type { CatchUpInTree } from '../projectTreeModel'
 import { TypeContext, type TypeActs } from '../typeParts'
 import { AnswersOver } from './AnswersOver'
+import { bringProjectHome } from './bringHome'
+
+vi.mock('./bringHome', () => ({ bringProjectHome: vi.fn(() => Promise.resolve(null)) }))
 
 const NOW = '2026-01-01T00:00:00.000Z'
 /** Three pages, each with a question that waits. */
@@ -61,4 +64,35 @@ it('reads every page that asks something in a project, and gives Catch up its ro
 })
 it('reads no other note in the Notebook, which has no Catch up', async () => {
   expect(await openedIn(HOME_TYPE_ID)).toEqual({ read: [], row: false })
+})
+
+it('tells what came although the type arrived meanwhile, and asks one at a time', async () => {
+  let arrive!: (said: string | null) => void
+  vi.mocked(bringProjectHome).mockClear()
+  vi.mocked(bringProjectHome).mockImplementationOnce(() => new Promise((done) => (arrive = done)))
+  const storage = createBrowserStorage({
+    documents: { list: () => Promise.resolve([]), get: () => Promise.resolve(PAGES[0]), save: () => Promise.resolve(), delete: () => Promise.resolve() },
+    projects: { list: () => Promise.resolve([{ ...createProject({ id: 'p1', now: NOW, title: 'Rawa' }), documentIds: ['one'] }]), save: () => Promise.resolve(), delete: () => Promise.resolve() },
+  })
+  const acts = { view: null, over: null, showOver: () => {}, tellTree: () => {} } as unknown as TypeActs
+  let studio!: StudioValue
+  function Shown({ sends }: { sends?: [] }) {
+    studio = useStudio()
+    return studio.activeDocument ? <TypeContext value={{ parts: { sends }, acts }}><AnswersOver page={false} /></TypeContext> : null
+  }
+  const settle = () => act(async () => {
+    await vi.dynamicImportSettled()
+    await new Promise((done) => setTimeout(done, 20))
+  })
+  root = createRoot(document.createElement('div'))
+  act(() => root.render(<StudioProvider storage={storage}><Shown /></StudioProvider>))
+  await act(() => studio.openDocument('one').then(() => {}))
+  await settle()
+  act(() => root.render(<StudioProvider storage={storage}><Shown sends={[]} /></StudioProvider>))
+  await settle()
+  expect(bringProjectHome).toHaveBeenCalledTimes(1)
+  arrive('3 posts are approved.')
+  await settle()
+  expect(studio.notice?.text).toBe('3 posts are approved.')
+  expect(bringProjectHome).toHaveBeenCalledTimes(2)
 })

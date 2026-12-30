@@ -7548,7 +7548,8 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
             resizes={!isCompact && !navigatorOverPage}
             treeHold={tablet ? treeHold : undefined}
             head={
-              touchShell && !isCompact ? (
+              // The Notebook has a sidebar of its own on its way, and is no project to rename.
+              touchShell && !isCompact ? asNote && typeParts === undefined ? barRoom('49px') : (
                 <Suspense fallback={barRoom('49px')}>
                   <SidebarHead {...projectHead} />
                 </Suspense>

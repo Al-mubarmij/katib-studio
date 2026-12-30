@@ -83,6 +83,12 @@ function Foot({ onAsk }: { onAsk: () => void }) {
   )
 }
 
+/** What came is told while its project is the open one, and not only while the effect that asked still is: that one
+ *  runs again as the type's parts and the page list arrive, and what it had brought was then never told. */
+function tell(studio: Studio, projectId: string, said: string | null) {
+  if (said && studio.activeProject?.id === projectId) studio.showNotice(infoNotice(said))
+}
+
 /** The stage of a page a commenter answered, moved by a studio that may (`givenHere.ts`). */
 function useAnswersGivenHere(withOthers: boolean): void {
   const studio = useStudio()
@@ -103,7 +109,7 @@ function useAnswersGivenHere(withOthers: boolean): void {
     const run = async (ids?: ReadonlySet<string>) => {
       const { takeAnswersGivenHere } = await import('./givenHere')
       const said = on ? await takeAnswersGivenHere(() => latest.current, ids) : null
-      if (said && on) latest.current.showNotice(infoNotice(said))
+      tell(latest.current, projectId, said)
     }
     void run().catch(() => {})
     const stop = live.subscribe((change) => {
@@ -130,6 +136,7 @@ function useAnswersComeHome(): void {
   const { viewState } = useStudioStorage()
   const sends = useType()?.parts.sends
   const latest = useRef<Studio>(studio)
+  const turn = useRef<Promise<void>>(Promise.resolve())
   useEffect(() => {
     latest.current = studio
   })
@@ -140,13 +147,13 @@ function useAnswersComeHome(): void {
     let live = true
     let asked = 0
     const ask = async () => {
-      if (document.visibilityState !== 'visible' || Date.now() - asked < AGAIN_AFTER) return
+      if (!live || document.visibilityState !== 'visible' || Date.now() - asked < AGAIN_AFTER) return
       asked = Date.now()
       const { bringProjectHome } = await import('./bringHome')
-      const said = live ? await bringProjectHome(viewState, () => latest.current, sends) : null
-      if (said && live) latest.current.showNotice(infoNotice(said))
+      tell(latest.current, projectId, await bringProjectHome(viewState, () => latest.current, sends))
     }
-    const run = () => void ask().catch(() => {})
+    // One at a time: two that ask together share the answers between them, and neither has them all to tell.
+    const run = () => void (turn.current = turn.current.then(ask).catch(() => {}))
     run()
     window.addEventListener('focus', run)
     return () => {
