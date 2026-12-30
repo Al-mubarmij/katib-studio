@@ -22,7 +22,7 @@ for (const size of PHONE_SIZES) {
   test.describe(`the studio at ${size.width}×${size.height}`, () => {
     test.use({ viewport: size })
 
-    test('the Library: a bar of 48; its More a pull-down 250 wide, rows of 48 at 17, ending with Studio help (§3.1, §3.3, §1.6)', async ({ page }) => {
+    test('the Library: a bar of 48; its More a menu sheet, rows of 48 at 17, ending with Studio help (§3.1, §3.3, §1.6)', async ({ page }) => {
       await openStudio(page)
       const bar = topBarOf(page)
       near((await boxOf(bar)).height, 48, 'the Library bar')
@@ -34,13 +34,11 @@ for (const size of PHONE_SIZES) {
       const menu = page.getByRole('menu', { name: 'More' })
       await expect(menu).toBeVisible()
       const drop = await boxOf(menu)
-      near(drop.width, 250, 'the pull-down is 250 wide')
-      // Under its button, its trailing edge under the button's, kept 8 inside the window.
-      expect(drop.y).toBeGreaterThanOrEqual(moreBox.y + moreBox.height - 0.5)
-      near(drop.x + drop.width, size.width - 8, 'the pull-down ends 8 from the edge')
+      // More than eight rows since the second tutorial, so it comes from the foot of the screen.
+      near(drop.width, size.width, 'the sheet is as wide as the screen')
       const rows = menu.locator('[role^="menuitem"]')
       const count = await rows.count()
-      expect(count, 'a pull-down holds eight rows at most').toBeLessThanOrEqual(8)
+      expect(count, 'a pull-down holds eight rows at most').toBeGreaterThan(8)
       for (let i = 0; i < count; i++) {
         expect((await boxOf(rows.nth(i))).height, `row ${i} is at least 48`).toBeGreaterThanOrEqual(47.5)
         near(Number.parseFloat(await styleOf(rows.nth(i), 'font-size')), 17, `row ${i} at 17`)

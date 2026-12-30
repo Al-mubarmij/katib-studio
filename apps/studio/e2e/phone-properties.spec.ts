@@ -275,7 +275,7 @@ for (const size of PHONE_SIZES) {
       await expect(paidLine).toBeVisible()
       expect(await paidLine.evaluate((el) => getComputedStyle(el).fontSize)).toBe('13px')
       const paid = row(promises, 'A word you already know')
-      await expect(paid.locator('.phone-item__line2')).toHaveText(`Paid off in ${SECTION}`)
+      await expect(paid.locator('.phone-item__line2')).toHaveText(`Paid off in \u2068${SECTION}\u2069`)
       // The swipe shows the row's one act.
       await swipeRow(page, paid, 0.35)
       await expect(paid.getByRole('button', { name: 'Reopen' })).toBeVisible()
@@ -286,7 +286,7 @@ for (const size of PHONE_SIZES) {
       await expect(openLine).toBeVisible()
       const opened = promises.getByRole('list', { name: 'Open', exact: true }).locator('.phone-item').first()
       const openedTitle = (await opened.locator('.phone-item__line1').innerText()).trim()
-      await expect(opened.locator('.phone-item__line2')).toHaveText(`Set up in ${SECTION}`)
+      await expect(opened.locator('.phone-item__line2')).toHaveText(`Set up in \u2068${SECTION}\u2069`)
       await rowAct(page, promises, openedTitle, 'Remove')
       await expect(openLine).toHaveCount(0)
       await expect(paid).toHaveCount(1)
