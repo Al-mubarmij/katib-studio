@@ -174,6 +174,10 @@ describe.skipIf(!DatabaseSync)('somebody with some pages', () => {
     type(hala, 'page-cost', 's1', 'x')
     type(noura, 'page-film', 's1', 'x')
     await room.settle()
+    // A day moved on each: his is told, with who moved it, and the other is nobody's to say.
+    say(noura, 'document', 'page-film', { day: '2027-03-04' })
+    say(hala, 'document', 'page-cost', { day: '2027-03-05' })
+    await room.settle()
     const people = (await call('sami', 'GET', `/${PROJECT}/people`)).json
     expect((people.people as { userId: string }[]).map((one) => one.userId)).toEqual(['noura', 'sami'])
     expect(people.pending).toEqual([])
@@ -181,9 +185,24 @@ describe.skipIf(!DatabaseSync)('somebody with some pages', () => {
     expect(listed!.members).toBe(2)
     const caught = (await call('sami', 'GET', `/${PROJECT}/catch-up`)).json
     expect(caught.wrote).toEqual([expect.objectContaining({ documentId: 'page-film', userId: 'noura' })])
+    expect(caught.moved).toEqual([expect.objectContaining({ pageId: 'page-film', userId: 'noura', to: { day: '2027-03-04', hour: null } })])
     expect((caught.people as { userId: string }[]).map((one) => one.userId).sort()).toEqual(['noura', 'sami'])
     expect(held()).not.toContain('hala')
     expect(held()).not.toContain('page-cost')
+  })
+
+  it('is reminded of the questions on his pages alone, and no page of the others is named in it', async () => {
+    const { connect, room, call, emails } = await build()
+    const noura = (await connect('noura'))!
+    say(noura, 'comments', 'page-film:c1', { holds: ['page-mail', 'page-cost'] })
+    say(noura, 'comments', 'page-cost:c9', { ...comment('c9', 'page-cost', PLANT) }, 'create')
+    await room.settle()
+    expect((await call('noura', 'POST', `/${PROJECT}/remind`, { personId: 'sami' })).json.questions).toEqual(['c1'])
+    expect(emails.sent).toHaveLength(1)
+    expect(emails.sent[0]!.text).toContain(`Holds up ${HIS}`)
+    expect(JSON.stringify(emails.sent[0])).not.toContain(PLANT)
+    // He may remind nobody of what he does not see.
+    expect(await call('sami', 'POST', `/${PROJECT}/remind`, { personId: 'hala' })).toMatchObject({ status: 404 })
   })
 
   it('may change his pages, and nothing past them', async () => {

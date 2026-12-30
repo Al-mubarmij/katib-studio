@@ -282,6 +282,7 @@
       "!dist/assets/sheetPictures-*.js",
       "!dist/assets/pagesClient-*.js",
       "!dist/assets/catchUpList-*.js",
+      "!dist/assets/catchUpActs-*.js",
       "!dist/assets/catchUpWords-*.js",
       "!dist/assets/StillOpen-*.js",
       "!dist/assets/goToPlace-*.js",
@@ -2461,6 +2462,12 @@
     "name": "Catch up's list chunk (gzip, on demand)",
     "path": "dist/assets/catchUpList-*.js",
     "limit": "5.55 kB",
+    "gzip": true
+  },
+  {
+    "name": "Remind and Compare chunk (gzip, on demand)",
+    "path": "dist/assets/catchUpActs-*.js",
+    "limit": "1.1 kB",
     "gzip": true
   },
   {

@@ -1,6 +1,6 @@
 /**
  * WHAT CATCH UP ASKS OF THE SERVER (ADR 0259 point 7): when this person last opened each page of a
- * shared project, and who wrote in each since.
+ * shared project, who wrote in each since, and whose day was moved.
  *
  * WHEN A PAGE WAS OPENED is read once for as long as the studio stands open, before the server is
  * told of any page opened now, so a list read in the morning does not empty as it is read. A page
@@ -26,7 +26,7 @@ interface Held {
 const projects = new Map<string, Held>()
 const listeners = new Set<() => void>()
 let turn = 0
-const tell = () => {
+export const tell = () => {
   turn += 1
   for (const listener of listeners) listener()
 }
@@ -36,11 +36,14 @@ const listen = (listener: () => void) => {
 }
 const client = () => import('@/features/sharing/sharingClient')
 
-const heldOf = (sharedId: string): Held => {
+export const heldOf = (sharedId: string): Held => {
   let held = projects.get(sharedId)
   if (!held) projects.set(sharedId, (held = { answer: null, ahead: 0, goneTo: new Map(), standing: undefined }))
   return held
 }
+
+/** What was told before and what is told now, each once: a move by its number, and somebody's writing on a page. */
+const both = <T extends { id?: number; documentId?: string; userId: string }>(...told: T[]): T[] => [...new Map(told.map((one) => [`${one.id ?? one.documentId} ${one.userId}`, one])).values()]
 
 const asking = new Map<string, Promise<void>>()
 /** Ask the server again. */
@@ -55,8 +58,12 @@ export function refresh(sharedId: string): Promise<void> {
       const before = held.answer
       // The times as they stood at first, and what was written since the earliest of them: the server
       // counts from the times it has now.
-      const wrote = new Map([...(before?.wrote ?? []), ...answer.wrote].map((one) => [`${one.documentId} ${one.userId}`, one]))
-      held.answer = { ...answer, opened: before?.opened ?? answer.opened, wrote: [...wrote.values()] }
+      if (before) {
+        answer.wrote = both(...before.wrote, ...answer.wrote)
+        answer.moved = both(...before.moved, ...answer.moved)
+        answer.opened = before.opened
+      }
+      held.answer = answer
       held.ahead = answer.now - Date.now()
       tell()
     })
@@ -121,12 +128,4 @@ export function look(sharedId: string, pageId: string | null): () => void {
     held.standing = null
     open(sharedId, pageId)
   }
-}
-
-/** A question whose person was reminded a moment ago. */
-export function wasReminded(sharedId: string, commentId: string, personId: string, at: number): void {
-  const held = heldOf(sharedId)
-  if (!held.answer) return
-  held.answer = { ...held.answer, reminded: { ...held.answer.reminded, [`${commentId} ${personId}`]: at } }
-  tell()
 }

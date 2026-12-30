@@ -4,17 +4,13 @@ import { TextSelection } from 'prosemirror-state'
 import { useMemo } from 'react'
 import type { PageChanged, Question, Waiting } from '@katib/core/catchUp'
 import { factsOf } from '@katib/core/projectFacts'
-import type { HistoryPerson, HistoryVersion } from '@katib/core/sharedProject'
-import { errorNotice, infoNotice } from '@/features/session/notice'
 import { useStudio } from '@/features/session/StudioProvider'
 import { suggestionBoard } from '@/features/sharing/suggestionBoard'
 import { useStudioStorage } from '@/shared/persistence/studioStorage'
 import { useType } from '../typeParts'
-import type { VersionView } from '../VersionLens'
-import { serverEntry } from '../versionHistoryModel'
 import { dueLines, overIn, suggestionsOn, useCaught, type HeldUntil } from './caught'
-import { useServerAnswer, wasReminded } from './catchUpServer'
-import { changedLine, heldLine, lineOf, momentWords, type Line, type Told } from './catchUpWords'
+import { useServerAnswer } from './catchUpServer'
+import { byPerson, changedLine, heldLine, lineOf, momentWords, type Asked, type Line, type Told } from './catchUpWords'
 import { useDays } from './useDays'
 
 /** Words with a last day, and whether it is over. */
@@ -27,9 +23,11 @@ export type Entry = Line & { of: Waiting | PageChanged | Held; group: Group['id'
 export interface Group {
   id: 'you' | 'others' | 'until' | 'changed'
   name: string
+  /** The earliest day first. */
   lines: readonly Entry[]
+  /** The same lines by whom they wait for, once somebody who can be reminded has several. */
+  people?: readonly Asked<Entry>[]
 }
-
 /** The project's words for its days, and the day it is there. */
 export function useTold(): Told {
   const { pages } = useCaught()
@@ -43,7 +41,8 @@ export function useGroups(): Group[] {
   const { liveMe } = useStudio()
   const me = caught.sharedId === null ? undefined : liveMe?.id
   return useMemo(() => {
-    const { forYou, fromOthers, changed, since } = caught
+    const { forYou, fromOthers, changed, since, members } = caught
+    const asked = fromOthers.map((of): Entry => ({ ...lineOf(of, told, false), of, group: 'others' }))
     const waiting = (group: Group['id'], lines: readonly Waiting[]) =>
       lines.map((of): Entry => ({ ...lineOf(of, told, of.kind === 'question' && group === 'you' && of.comment.author?.id !== me), of, group }))
     const held = (group: Group['id'], lines: readonly (readonly HeldUntil[])[]) => lines.map((one): Entry => ({ ...heldLine(one, group === 'you', told), of: { kind: 'until', held: one, over: group === 'you' }, group }))
@@ -52,13 +51,16 @@ export function useGroups(): Group[] {
     for (const one of caught.untils) if (!due.includes(one)) later.set(one.until.ends, [...(later.get(one.until.ends) ?? []), one])
     const groups: Group[] = [
       { id: 'you', name: 'For you', lines: [...held('you', dueLines(due)), ...waiting('you', forYou)] },
-      { id: 'others', name: 'From others', lines: waiting('others', fromOthers) },
+      { id: 'others', name: 'From others', lines: asked, people: byPerson(asked, members) },
       { id: 'until', name: 'Until a day', lines: held('until', [...later].sort(([a], [b]) => (a < b ? -1 : 1)).map(([, one]) => one)) },
       { id: 'changed', name: since === null ? '' : `Changed since ${momentWords(since).at}`, lines: changed.map((of) => ({ ...changedLine(of, told), of, group: 'changed' })) },
     ]
     return groups.filter(({ lines }) => lines.length > 0)
   }, [caught, told, me])
 }
+
+/** What Remind and Compare do, fetched at the first press of either. */
+const pressed = () => import('./catchUpActs')
 
 /** Frames enough for a page to be fetched and drawn. */
 const FRAMES = 300
@@ -95,7 +97,7 @@ export function useLineActs() {
     if (!acts) return
     if ('kind' in of && of.kind === 'until') return goToHeld(of.held[0]!)
     if (factsOf(studio.activeProject).some(({ id }) => id === pageId)) return acts.showFact(pageId)
-    if (!('kind' in of)) {
+    if (!('kind' in of) || of.kind === 'moved') {
       const first = pages.get(pageId)?.sections[0]
       return first && acts.goToSection(pageId, first.id)
     }
@@ -104,58 +106,20 @@ export function useLineActs() {
     stand(pageId, of.suggestion.id)
   }
 
-  /** Null for a question nobody in the project can be reminded of. */
-  const reminding = (question: Question): { done: boolean; send: () => Promise<void> } | null => {
-    const { id, name } = question.comment.for ?? {}
+  /** One email about one question, or, of several for one person, one with everything that person still owes.
+   *  Null where nobody in the project can be reminded. */
+  const reminding = (questions: readonly Question[]): { done: boolean; send: () => Promise<void> } | null => {
+    const { id, name = '' } = questions[0]?.comment.for ?? {}
     if (sharedId === null || id === undefined || !members?.has(id)) return null
+    const ids = questions.map(({ comment }) => comment.id)
     return {
-      done: server?.answer?.reminded[`${question.comment.id} ${id}`] !== undefined,
-      send: async () => {
-        const { remind } = await import('@/features/sharing/sharingClient')
-        const sent = await remind(sharedId, question.comment.id)
-        if ('at' in sent) {
-          wasReminded(sharedId, question.comment.id, id, sent.at)
-          return studio.showNotice(infoNotice(`“${name}” was sent an email.`))
-        }
-        if (sent.error === 'reminded') return wasReminded(sharedId, question.comment.id, id, Date.now())
-        const why =
-          sent.error === 'no-emails'
-            ? `“${name}” gets no emails about comments.`
-            : sent.error === 'answered' || sent.error === 'gone'
-              ? 'This question has been answered.'
-              : (sent.message ?? 'The email could not be sent. Try again.')
-        studio.showNotice(errorNotice(why))
-      },
+      done: ids.every((one) => server?.answer?.reminded[`${one} ${id}`] !== undefined),
+      send: async () => (await pressed()).sendReminder(studio, sharedId, { id, name }, ids),
     }
   }
 
   /** What the others wrote on a page since this person last opened it, in Version history. */
-  const compare = async ({ pageId, at }: PageChanged, since: number) => {
-    const now = live.manuscript(pageId)?.now().doc
-    if (sharedId === null || !now) return
-    const { fetchVersions } = await import('@/features/sharing/sharingClient')
-    let before: number | null = null
-    const versions: HistoryVersion[] = []
-    const people = new Map<string, HistoryPerson>()
-    // Back to the version they had, a page of the history at a time.
-    do {
-      const answer: Awaited<ReturnType<typeof fetchVersions>> = await fetchVersions(sharedId, pageId, before)
-      if (!answer) return studio.showNotice(errorNotice('The version history could not be loaded. Try again.'))
-      for (const person of answer.people) people.set(person.userId, person)
-      versions.push(...answer.versions)
-      before = answer.next
-    } while (before !== null && !versions.some((one) => one.at <= since))
-    const newest = versions[0]
-    // The page they had, or the oldest kept: a version nobody named goes after 30 days.
-    const had = versions.find((one) => one.at <= since) ?? versions.at(-1)
-    if (!newest || !had) return studio.showNotice(infoNotice('This page has no earlier version.'))
-    // A version is kept once a page has been still for a while, so the last words may be in none yet.
-    const view: VersionView =
-      newest.at >= at
-        ? { entry: serverEntry(newest, people), base: had === newest ? null : serverEntry(had, people) }
-        : { entry: serverEntry({ id: 0, at, name: null, editors: [] }, people), base: serverEntry(had, people), now }
-    await studio.showComparison({ documentId: pageId, beforeVersionId: null, afterVersionId: null, view })
-  }
+  const compare = async (change: PageChanged, since: number) => (await pressed()).showSince(studio, live, sharedId!, change, since)
 
   return { go, goToHeld, reminding, compare }
 }

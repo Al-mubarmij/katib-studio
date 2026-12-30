@@ -25,6 +25,7 @@ import { launchRecords } from './launchSeed'
 import { seedDays, seedFour, seedTalk } from './notebookSeed'
 import { folderRecords, makeFolder, openHandOff, SARA } from './oneFolderSeed'
 import { ASKING, guestDocuments, seasonProject, standingDocuments } from './podcastSeed'
+import { movedAndOwed } from './movedDaySeed'
 import { campaignSeed, manuscript, videoSeed } from './rolesSeed'
 import { RUN, runDocuments } from './runOfShowSeed'
 import { ACT, actDocuments, actProject } from './setSeed'
@@ -402,5 +403,9 @@ test('two people', async ({ browser, baseURL }, info) => {
   await walk.to(page, 'Comments, For you', async () => (await page.getByRole('tab', { name: 'Comments', exact: true }).click(), await page.getByRole('tab', { name: /^For you/ }).click()))
   await walk.to(page, 'A change asked for', () => menu(page, 'File', 'Approvals', 'Request a change…'))
   all.server.close()
+  const { reem, noura, close } = await movedAndOwed(browser, baseURL, DESK)
+  await walk.to(reem, 'Catch up, a post that moved', async () => (await reem.getByRole('treeitem', { name: /^Catch up/ }).click(), await reem.getByText('Moved from').first().waitFor()))
+  await walk.to(noura, 'Catch up, all one person owes', async () => (await noura.getByRole('treeitem', { name: /^Catch up/ }).click(), await noura.getByRole('button', { name: 'Remind of all' }).waitFor()))
+  close()
   walk.end()
 })

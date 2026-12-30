@@ -30,6 +30,7 @@ import { SHARED_PROJECT_PROTOCOL } from '@katib/core/sharedProject/frames'
 import { LIMITS_ON_USE, type StorageOnTheAccount } from '@katib/core/sharedProject/limits'
 import type { Chosen } from '@katib/core/sharedProject/reach'
 import { checkForAppUpdate } from '@/shared/pwa/registerStudioSw'
+import type { DayMove } from '@katib/core/movedDay'
 
 /** The studio's server, from the same configuration the account corner reads. */
 export const SERVER_URL = (import.meta.env.VITE_SHARE_SERVER_URL as string | undefined) ?? 'https://share.katibstudio.com'
@@ -605,6 +606,8 @@ export interface CatchUpAnswer {
   now: number
   opened: Record<string, number>
   wrote: { documentId: string; userId: string; name: string; at: number }[]
+  /** Whose day was moved, this person's own moves among them (`@katib/core/movedDay`). */
+  moved: DayMove[]
   /** By `<comment id> <account id>`. */
   reminded: Record<string, number>
   /** `email` only of two members of one name. */
@@ -616,7 +619,7 @@ export async function fetchCatchUp(projectId: string): Promise<CatchUpAnswer | n
   try {
     const response = await send('GET', projectPath(projectId, '/catch-up'))
     const body = response.ok ? await readJson(response) : null
-    return isRecord(body) && isRecord(body.opened) && isRecord(body.reminded) && Array.isArray(body.wrote) && Array.isArray(body.people) ? (body as unknown as CatchUpAnswer) : null
+    return isRecord(body) && isRecord(body.opened) && isRecord(body.reminded) && Array.isArray(body.wrote) && Array.isArray(body.people) ? ({ moved: [], ...body } as unknown as CatchUpAnswer) : null
   } catch {
     return null
   }
@@ -635,12 +638,13 @@ export function tellOpened(projectId: string, pages: readonly string[]): void {
   }).catch(() => undefined)
 }
 
-/** `POST …/remind`: one email to whom a question is for. When it was sent, or why it was not. */
-export async function remind(projectId: string, commentId: string): Promise<{ at: number } | { error: string; message: string | null }> {
+/** `POST …/remind`: one email to whom a question is for, or one to a person with every question they still
+ *  owe. When it was sent and which questions it had, or why it was not. */
+export async function remind(projectId: string, about: { commentId: string } | { personId: string }): Promise<{ at: number; questions: string[] } | { error: string; message: string | null }> {
   try {
-    const response = await send('POST', projectPath(projectId, '/remind'), { commentId })
+    const response = await send('POST', projectPath(projectId, '/remind'), about)
     const body = await readJson(response)
-    if (response.ok && isRecord(body) && typeof body.at === 'number') return { at: body.at }
+    if (response.ok && isRecord(body) && typeof body.at === 'number') return { at: body.at, questions: Array.isArray(body.questions) ? body.questions.filter(isString) : [] }
     return { error: isRecord(body) && isString(body.error) ? body.error : '', message: limitMessage(body) }
   } catch {
     return { error: '', message: null }

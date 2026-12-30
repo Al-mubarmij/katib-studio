@@ -100,7 +100,8 @@ for (const language of LANGUAGES) {
     await expect(lines(reem, 'From others')).toHaveCount(2)
     await top(reem).getByRole('button', { name: 'Show all' }).tap()
     await expect(reem.getByRole('heading', { level: 1, name: 'Catch up' })).toBeVisible()
-    const late = lines(reem, 'From others').first()
+    // Both are Lina's, so they stand under her name.
+    const late = reem.getByRole('region', { name: 'From others' }).getByRole('list', { name: w.lina }).getByRole('listitem').first()
     await expect(late).toContainText('1 day late')
     await expectTargets(reem.locator('.phone-instrument'))
     await expectNoSidewaysScroll(reem, 'the whole list')

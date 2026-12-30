@@ -5,7 +5,7 @@ import type { Waiting } from '@katib/core/catchUp'
 import type { Until } from '@katib/core/lastDay'
 import { dayWordsIn } from '@katib/core/posts'
 import { dueLines, type HeldUntil } from './caught'
-import { changedLine, dueOf, dueWords, heldLine, heldUp, lineOf, momentWords, suggestsWords, type Told } from './catchUpWords'
+import { changedLine, dueOf, dueWords, heldLine, heldUp, lineOf, momentWords, movedWords, suggestsWords, type Told } from './catchUpWords'
 
 const AT = '2027-03-01T09:00:00.000Z'
 const page = (id: string, title: string, sections: readonly string[] = ['One', 'Two']) =>
@@ -85,6 +85,18 @@ describe('the words of a line', () => {
     expect(words('delivery included', 'with delivery')).toBe('Lina suggests “delivery included” for “with delivery”')
     expect(words('today', '')).toBe('Lina suggests adding “today”')
     expect(words('', 'today')).toBe('Lina suggests taking out “today”')
+  })
+
+  it('a day that moved: from when to when and by whom, in the project’s days', () => {
+    const moved = (from: [string | null, string | null], to: [string | null, string | null], by = ['Noura'], language: 'en' | 'ar' = 'en') =>
+      movedWords({ pageId: 'page', at: 0, from: { day: from[0], hour: from[1] }, to: { day: to[0], hour: to[1] }, by }, dayWordsIn(language, null))
+    expect(plain(moved(['2027-03-01', '13:00'], ['2027-03-04', '13:00']))).toBe('Moved from Mon Mar 1 to Thu Mar 4 by Noura')
+    expect(plain(moved(['2027-03-01', '13:00'], ['2027-03-04', '18:00'], ['Lina', 'Noura']))).toBe('Moved from Mon Mar 1, 13:00 to Thu Mar 4, 18:00 by Lina and Noura')
+    expect(plain(moved(['2027-03-04', '13:00'], ['2027-03-04', '18:00']))).toBe('Moved from 13:00 to 18:00 on Thu Mar 4 by Noura')
+    expect(plain(moved(['2027-03-04', null], ['2027-03-04', '18:00']))).toBe('Moved from no hour to 18:00 on Thu Mar 4 by Noura')
+    expect(plain(moved(['2027-03-04', '18:00'], [null, '18:00'], ['']))).toBe('Moved from Thu Mar 4 to no day by A deleted account')
+    // One sentence of the studio’s, with each Arabic day and name a piece of its own in it.
+    expect(moved(['2027-03-01', null], ['2027-03-04', null], ['نورة'], 'ar')).toBe('\u2066Moved from \u2068الاثنين 1 مارس\u2069 to \u2068الخميس 4 مارس\u2069 by \u2068نورة\u2069\u2069')
   })
 
   it('a page others changed: one line, with everybody and what they did', () => {

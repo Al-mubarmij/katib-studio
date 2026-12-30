@@ -17,10 +17,11 @@ import { ByField, ForField, HoldsField } from './AskFields'
 import { useCaught, useSelected } from './caught'
 import { useGroups, useLineActs, type Entry } from './catchUpLines'
 import { HeldFacts } from './HeldLines'
-import { heldUp, momentWords, titleOf } from './catchUpWords'
+import { heldUp, momentWords, titleOf, whenWords } from './catchUpWords'
+import { useDays } from './useDays'
 import './catchUp.css'
 
-const KIND = { question: 'Question', mention: 'Mention', change: 'Change asked for', suggestion: 'Suggestion', until: 'Until a day' } as const
+const KIND = { question: 'Question', mention: 'Mention', change: 'Change asked for', suggestion: 'Suggestion', moved: 'Moved', until: 'Until a day' } as const
 
 export function CatchUpFacts() {
   const selected = useSelected()
@@ -33,11 +34,13 @@ function Facts({ line }: { line: Entry }) {
   const { go } = useLineActs()
   const { pages } = useCaught()
   const studio = useStudio()
+  const { days } = useDays()
   const { mayChangeComment, showNotice } = studio
   const isFact = factsOf(studio.activeProject).some(({ id }) => id === line.pageId)
   const id = useId()
   const { of } = line
   const kind = 'kind' in of ? KIND[of.kind] : 'Changed'
+  const moved = 'moved' in of ? of.moved : undefined
   const question = 'kind' in of && of.kind === 'question' ? of.comment : null
   const edits = question !== null && mayChangeComment(question)
   const write = async (run: Parameters<typeof changePageOrFact>[2]) => {
@@ -78,6 +81,13 @@ function Facts({ line }: { line: Entry }) {
         </Row>
       ) : null}
       {question && !edits && holds ? <p className="w-meta">{holds}</p> : null}
+      {moved
+        ? (['from', 'to'] as const).map((end) => (
+            <Row key={end} label={end === 'from' ? 'From' : 'To'}>
+              <Words className="w-value ed-insp-val">{whenWords(moved[end], days)}</Words>
+            </Row>
+          ))
+        : null}
       <Row label={isFact ? 'Fact' : 'Page'}>
         <Words className="w-value ed-insp-val">{titleOf(pages.get(line.pageId))}</Words>
       </Row>

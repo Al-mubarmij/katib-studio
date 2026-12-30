@@ -9,6 +9,7 @@
     "./joinHomes": "./src/joinHomes.ts",
     "./answers": "./src/answers.ts",
     "./catchUp": "./src/catchUp.ts",
+    "./movedDay": "./src/movedDay.ts",
     "./pagesTogether": "./src/pagesTogether.ts",
     "./deleteForGood": "./src/deleteForGood.ts",
     "./materialWordsOnPages": "./src/materialWordsOnPages.ts",

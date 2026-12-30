@@ -7,11 +7,27 @@
   padding-block: var(--w-space-4) var(--w-space-2);
   padding-inline: var(--w-space-2);
 }
+/* Whom several questions wait for, over them, with the one reminder at the end the lines' own have. */
+.cu-person {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--w-space-3);
+  padding: var(--w-space-2);
+}
+.cu-person__name {
+  flex: 1;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.phone-instrument .cu-person {
+  padding-inline: var(--w-gutter-phone);
+}
 .cu-list {
   margin: 0;
   padding: 0;
-  border-block-start: 1px solid var(--w-line-hairline);
   list-style: none;
+  border-block-start: 1px solid var(--w-line-hairline);
 }
 .cu-line {
   display: grid;
@@ -26,6 +42,9 @@
 }
 .cu-line:hover {
   content-visibility: visible;
+}
+.cu-line:hover,
+.cu-place-go:hover {
   background-color: var(--w-surface-sunken);
 }
 .cu-line.is-selected {
@@ -48,7 +67,8 @@
   text-align: start;
   cursor: pointer;
 }
-.cu-line__go:focus-visible {
+.cu-line__go:focus-visible,
+.cu-place-go:focus-visible {
   outline: 2px solid var(--w-focus-ring);
   outline-offset: -2px;
 }
@@ -89,10 +109,10 @@
   gap: var(--w-space-2);
 }
 .cu-places {
-  margin-block: var(--w-space-2) 0;
-  margin-inline: 0;
+  margin: 0;
   padding: 0;
   list-style: none;
+  margin-block-start: var(--w-space-2);
 }
 .cu-place-go {
   display: block;
@@ -106,14 +126,8 @@
   text-align: start;
   cursor: pointer;
 }
-.cu-place-go:hover {
-  background-color: var(--w-surface-sunken);
-}
-.cu-place-go:focus-visible {
-  outline: 2px solid var(--w-focus-ring);
-  outline-offset: -2px;
-}
-.cu-place-words {
+.cu-place-words,
+.phone-instrument .cu-person__name {
   font-size: var(--w-text-body-sm);
 }
 /* Over plain rows on the project's screen, a heading stands where they do. */
@@ -123,6 +137,13 @@
 /* The shared row's end is for an icon, which has room of its own; a button with an edge has none. */
 .cu-phone-row .phone-item__trailing {
   padding-inline-end: var(--w-gutter-phone);
+}
+/* An Arabic name ends where the questions under it do, before the day's 11rem, the button's 7rem and the
+   two gaps. */
+@container (min-width: 34rem) {
+  .cu-person__name {
+    max-inline-size: calc(100% - 19.5rem);
+  }
 }
 @container (max-width: 34rem) {
   .cu-line__go {
@@ -135,6 +156,7 @@
 
 @media (pointer: coarse) {
   .cu-line .ed-control,
+  .cu-person .ed-control,
   .cu-acts .ed-control,
   .cu-phone-row .ed-control {
     min-block-size: var(--w-touch-target);

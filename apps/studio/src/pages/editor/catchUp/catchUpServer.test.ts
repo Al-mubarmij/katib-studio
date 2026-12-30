@@ -3,14 +3,15 @@ import { createElement } from 'react'
 import { flushSync } from 'react-dom'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { look, openedAt, refresh, useServerAnswer, wasReminded } from './catchUpServer'
+import { wasReminded } from './catchUpActs'
+import { look, openedAt, refresh, useServerAnswer } from './catchUpServer'
 
-const server = { opened: {} as Record<string, number>, told: [] as string[][], up: true }
+const server = { opened: {} as Record<string, number>, told: [] as string[][], up: true, moved: [] as { id: number }[] }
 /** The server's two answers. */
 const answer = (url: string, init?: RequestInit) => {
   if (!server.up) return Promise.reject(new TypeError('offline'))
   const json = (body: unknown) => Promise.resolve(new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } }))
-  if (url.endsWith('/catch-up')) return json({ now: Date.now(), opened: server.opened, wrote: [], reminded: {}, people: [] })
+  if (url.endsWith('/catch-up')) return json({ now: Date.now(), opened: server.opened, wrote: [], reminded: {}, people: [], moved: server.moved })
   server.told.push((JSON.parse(init?.body as string) as { pages: string[] }).pages)
   return json({ ok: true })
 }
@@ -30,7 +31,7 @@ function read(id: string): Held {
 }
 const settled = () => new Promise((resolve) => setTimeout(resolve, 50))
 beforeEach(() => {
-  Object.assign(server, { opened: { page: 1000, strings: 2000 }, told: [], up: true })
+  Object.assign(server, { opened: { page: 1000, strings: 2000 }, told: [], up: true, moved: [] })
   vi.stubGlobal('fetch', vi.fn((url: RequestInfo | URL, init?: RequestInit) => answer(url as string, init)))
 })
 afterEach(() => vi.unstubAllGlobals())
@@ -62,8 +63,17 @@ describe('when a page was last opened, as the list reads it', () => {
     await refresh(id)
     held = read(id)
     expect(openedAt(held, 'page')).toBe(1000)
-    wasReminded(id, 'c1', 'lina', 5)
+    wasReminded(id, ['c1'], 'lina', 5)
     expect(held.answer?.reminded).toEqual({ 'c1 lina': 5 })
+  })
+
+  it('keeps the moves of a day it was told of, though the server counts from a later time now', async () => {
+    const id = 'moves'
+    server.moved = [{ id: 1 }, { id: 2 }]
+    await refresh(id)
+    server.moved = [{ id: 2 }, { id: 3 }]
+    await refresh(id)
+    expect(read(id).answer?.moved.map((one) => one.id)).toEqual([1, 2, 3])
   })
 
   it('offline, tells the server nothing', async () => {

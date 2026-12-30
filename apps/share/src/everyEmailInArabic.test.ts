@@ -38,10 +38,10 @@ const MADE: Readonly<Record<string, (lang: EmailLang, written: Written) => Outgo
   buildOwnershipEmail: (lang, written) => [buildOwnershipEmail({ ...SENT, lang, link: LINK, ownerName: WORDS[written].person, projectName: WORDS[written].project })],
   buildCommentEmail: (lang, written) => {
     const w = WORDS[written]
-    const item = (reason: CommentEmailReason, authorName: string = w.person) => ({ reason, authorName, quote: w.quote, text: w.lines.join('\n'), thread: reason === 'reply' ? { authorName: w.other, text: w.lines[0] } : null, openLink: LINK, replyLink: LINK, by: '2027-03-14' })
+    const item = (reason: CommentEmailReason, authorName: string = w.person) => ({ reason, authorName, quote: w.quote, text: w.lines.join('\n'), thread: reason === 'reply' ? { authorName: w.other, text: w.lines[0] } : null, openLink: LINK, replyLink: LINK, by: '2027-03-14', page: w.project, holds: [w.quote, w.project] })
     const email = (items: ReturnType<typeof item>[], reminder?: string) => buildCommentEmail({ ...SENT, lang, projectName: w.project, projectLink: LINK, notificationsLink: LINK, items, ...(reminder && { reminder }) })
     const reasons = Object.keys(REASONS) as CommentEmailReason[]
-    return [...reasons.map((reason) => email([item(reason)])), email([item('question')], w.person), email(reasons.map((reason) => item(reason))), email([item('comment'), item('reply', w.other)])]
+    return [...reasons.map((reason) => email([item(reason)])), email([item('question')], w.person), email([item('question'), item('question', w.other), item('question')], w.person), email(reasons.map((reason) => item(reason))), email([item('comment'), item('reply', w.other)])]
   },
 }
 

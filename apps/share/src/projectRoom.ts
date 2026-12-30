@@ -74,6 +74,7 @@ import { CANVAS_VERSIONING, canvasSchema, type CanvasVersioning } from '@katib/c
 import {
   ACCESS_ENDED_CLOSE_CODE,
   DELETED_MATERIALS_COLLECTION,
+  DOCUMENT_COLLECTION,
   HISTORY_EVERY_MS,
   HISTORY_QUIET_MS,
   decodeClientFrame,
@@ -90,6 +91,7 @@ import {
   mayWriteRecord,
   nextRecordState,
   parseCollections,
+  PROJECT_DOCUMENTS_COLLECTION,
   PieceJoiner,
   PiecesTooLargeError,
   readWireText,
@@ -155,10 +157,11 @@ import {
   type Towards,
 } from '@katib/core/sharedProject/reach'
 import { saidBack } from '@katib/core/catchUp'
+import { sameWhen, whenOf, type DayMove } from '@katib/core/movedDay'
 import { collectionsWithout, goneMaterials, type DeletedMaterial } from '@katib/core/deleteForGood'
 import type { RangeComment, StudioDocument } from '@katib/core'
 import { isDay } from '@katib/core/posts'
-import { onlySuggestionsBy } from '@katib/core/sharedProject/suggestions'
+import { documentWithoutSuggestions, onlySuggestionsBy } from '@katib/core/sharedProject/suggestions'
 import { wordsLost } from '@katib/core/sharedProject/wordsLost'
 import { CHECKPOINT_EVERY, fitsInARow, MAX_ROW_BYTES, MAX_STEPS_BEHIND, storedBytes, type ChangeRow, type HistoryRow, type ProjectRoomStore } from './projectRoomStore'
 import { LIMITS_ON_USE } from './limits'
@@ -536,9 +539,10 @@ export const REMINDED_FOR_MS = 86_400_000
 /** A question, as the email that reminds somebody of it needs it. */
 export interface AskedQuestion {
   commentId: string
-  /** The page, or the fact, it was asked about. */
-  page: string | null
-  forUserId: string
+  /** The page it was asked on, by its title; empty for a fact, whose name is what is quoted. */
+  page: string
+  /** The titles of the pages that cannot be finished without the answer. */
+  holds: string[]
   askedBy: string
   quote: string
   text: string
@@ -1515,7 +1519,7 @@ export class ProjectRoomCore {
         }
         for (const file of newFiles) this.store.dropOwnFile(file, connection.userId)
       }
-      for (const row of rows) this.store.putRecord(row.collection, row.id, row.properties)
+      this.keepRows(rows, connection.userId, at)
       settle()
       for (const notice of notices) this.keepNotice(notice)
       // A change time alone names its document, so the history keeps the records snapshot it
@@ -1533,6 +1537,20 @@ export class ProjectRoomCore {
       if (due !== null) await this.alarmNoLaterThan(due)
     }
     await this.armHistory()
+  }
+
+  /** The rows one person's change makes, and, before each, whose page's day it moves (ADR 0259 point 7). */
+  private keepRows(rows: readonly { collection: string; id: string; properties: string | null }[], userId: string, at: number): void {
+    for (const { collection, id, properties } of rows) {
+      if (collection === DOCUMENT_COLLECTION) {
+        const was = live(this.store.record(collection, id))
+        const [from, to] = [was && whenOf(was), properties === null ? null : whenOf(JSON.parse(properties) as Record<string, unknown>)]
+        if (to === null) this.store.forgetMoves(id)
+        // A page made with a day has not moved.
+        else if (from && !sameWhen(from, to)) this.store.keepMove(id, userId, at, from, to)
+      }
+      this.store.putRecord(collection, id, properties)
+    }
   }
 
   /** A change that set the project's own title (S-12): the list of projects is told, so the
@@ -2227,15 +2245,17 @@ export class ProjectRoomCore {
 
   // ---- ask, and catch up (C9-7) ------------------------------------------------------------
 
-  /** What Catch up asks of the project: who wrote where since, and who was reminded today. */
-  catchUp(since: number | null, userId: string, only: Chosen | null): { wrote: { documentId: string; userId: string; at: number }[]; reminded: Record<string, number>; pages: string[] | null } {
+  /** What Catch up asks of the project: who wrote where since, whose day moved, and who was reminded today. */
+  catchUp(since: number | null, userId: string, only: Chosen | null): { wrote: { documentId: string; userId: string; at: number }[]; moved: Omit<DayMove, 'name'>[]; reminded: Record<string, number>; pages: string[] | null } {
     const wrote = since === null ? [] : this.store.writtenSince(since, userId)
+    const moved = since === null ? [] : this.store.movesSince(since)
     const reminded = this.store.remindedSince(this.deps.nowMs() - REMINDED_FOR_MS)
-    if (only === null) return { wrote, reminded, pages: null }
+    if (only === null) return { wrote, moved, reminded, pages: null }
     const pages = this.sightOf(only).pages
     const mine = new Set(this.commentsSeen(only).map(({ comment }) => comment.id))
     return {
       wrote: wrote.filter(({ documentId }) => pages.has(documentId)),
+      moved: moved.filter(({ pageId }) => pages.has(pageId)),
       reminded: Object.fromEntries(Object.entries(reminded).filter(([key]) => mine.has(key) || mine.has(key.split(' ')[0]!))),
       pages: [...pages],
     }
@@ -2249,40 +2269,71 @@ export class ProjectRoomCore {
   }
 
   /**
-   * A question whose person is about to be reminded of it, marked as reminded: one email about one
-   * thing, and the next a day later. Only whoever asked, or somebody who may edit, reminds; and only
-   * of a question still open, for a member who has not answered since.
+   * The questions one person is about to be reminded of, marked as reminded: `commentId`'s alone, or,
+   * with `forUserId`, every one that person still owes, the earliest day first. One email about one
+   * question, and the next a day later: all of them go again while one of them has not gone today.
+   * Only whoever asked, or somebody who may edit, reminds, and only of what is open, not answered
+   * since, and on a page both of them see. `readers`: who is in the project now, and the pages of
+   * whoever has some. `was` is what `notReminded` puts back.
    */
-  remind(commentId: string, by: { userId: string } & Access): { ok: true; question: AskedQuestion } | { ok: false; reason: 'gone' | 'not-allowed' | 'answered' | 'reminded' } {
-    const comments = this.commentsSeen(by.only)
-    const found = comments.find(({ comment }) => comment.id === commentId)
-    const comment = found?.comment
-    if (!found || !comment || typeof comment.for?.id !== 'string') return { ok: false, reason: 'gone' }
-    if (comment.author?.id !== by.userId && !may(by.role, 'edit')) return { ok: false, reason: 'not-allowed' }
-    const page = { comments: comments.filter(({ about }) => about === found.about).map((one) => one.comment) } as StudioDocument
-    if (comment.state !== 'open' || saidBack(page, comment)) return { ok: false, reason: 'answered' }
+  remind(
+    about: { commentId: string } | { forUserId: string },
+    by: { userId: string } & Access,
+    readers: Readonly<Record<string, Chosen | null>>,
+  ): { ok: true; forUserId: string; questions: AskedQuestion[]; was: Record<string, string | null> } | { ok: false; reason: 'gone' | 'not-allowed' | 'answered' | 'reminded' | 'not-a-member' } {
+    // A page in the Trash keeps its comments, and nobody is reminded of one.
+    const inTrash = (on: unknown) => typeof on === 'string' && live(this.store.record(DOCUMENT_COLLECTION, on)) !== undefined && !live(this.store.record(PROJECT_DOCUMENTS_COLLECTION, on))
+    const comments = this.commentsSeen(by.only).filter(({ about: on }) => !inTrash(on))
+    const one = 'commentId' in about
+    const theirs = comments.filter(({ comment }) => (one ? comment.id === about.commentId && typeof comment.for?.id === 'string' : comment.for?.id === about.forUserId))
+    if (theirs.length === 0) return { ok: false, reason: 'gone' }
+    const mine = theirs.filter(({ comment }) => comment.author?.id === by.userId || may(by.role, 'edit'))
+    if (mine.length === 0) return { ok: false, reason: 'not-allowed' }
+    const waiting = mine.filter(({ about: on, comment }) => comment.state === 'open' && !saidBack({ comments: comments.filter((other) => other.about === on).map((other) => other.comment) } as StudioDocument, comment))
+    if (waiting.length === 0) return { ok: false, reason: 'answered' }
+    const forUserId = waiting[0]!.comment.for!.id!
+    // Somebody whose day has passed, or who was not given the page, has nothing to answer there.
+    const only = readers[forUserId]
+    const seen = only === undefined ? [] : waiting.filter(({ about: on, comment }) => this.sees(only, { kind: 'comment', commentId: comment.id, page: typeof on === 'string' ? on : null }))
+    if (seen.length === 0) return { ok: false, reason: 'not-a-member' }
     const now = this.deps.nowMs()
     this.store.forgetReminded(now - REMINDED_FOR_MS)
-    const key = remindedKey(commentId, comment.for.id)
-    if (this.store.meta(key) !== null) return { ok: false, reason: 'reminded' }
-    this.store.setMeta(key, String(now))
+    const was = Object.fromEntries(seen.map(({ comment }) => [remindedKey(comment.id, forUserId), this.store.meta(remindedKey(comment.id, forUserId))]))
+    if (Object.values(was).every((at) => at !== null)) return { ok: false, reason: 'reminded' }
+    this.store.transaction(() => {
+      for (const key of Object.keys(was)) this.store.setMeta(key, String(now))
+    })
+    const sight = only ? this.sightOf(only).pages : null
+    const titled = (id: unknown): string => {
+      const page = typeof id === 'string' && (sight === null || sight.has(id)) && !inTrash(id) ? this.load(id) : null
+      return page ? (documentWithoutSuggestions(page.doc).firstChild?.textContent.trim() ?? '') : ''
+    }
     return {
       ok: true,
-      question: {
-        commentId,
-        page: typeof found.about === 'string' ? found.about : null,
-        forUserId: comment.for.id,
-        askedBy: comment.author?.name ?? '',
-        quote: typeof comment.anchor?.quote === 'string' ? comment.anchor.quote : '',
-        text: comment.body,
-        by: isDay(comment.by) ? comment.by : null,
-      },
+      forUserId,
+      was,
+      questions: seen
+        .map(({ comment }) => comment)
+        .sort((a, b) => (isDay(a.by) ? a.by : '9').localeCompare(isDay(b.by) ? b.by : '9') || a.createdAt.localeCompare(b.createdAt))
+        .map((comment) => ({
+          commentId: comment.id,
+          page: titled(seen.find((other) => other.comment === comment)!.about),
+          holds: (comment.holds ?? []).map(titled).filter((title) => title !== ''),
+          askedBy: comment.author?.name ?? '',
+          quote: typeof comment.anchor?.quote === 'string' ? comment.anchor.quote : '',
+          text: comment.body,
+          by: isDay(comment.by) ? comment.by : null,
+        })),
     }
   }
 
   /** The email could not be sent, so it may be asked for again. */
-  notReminded({ commentId, forUserId }: Pick<AskedQuestion, 'commentId' | 'forUserId'>): void {
-    this.store.deleteMeta(remindedKey(commentId, forUserId))
+  notReminded(was: Readonly<Record<string, string | null>>): void {
+    this.store.transaction(() => {
+      for (const [key, at] of Object.entries(was))
+        if (at === null) this.store.deleteMeta(key)
+        else this.store.setMeta(key, at)
+    })
   }
 
   // ---- the history, read and restored (S-7) ------------------------------------------------
@@ -2419,7 +2470,7 @@ export class ProjectRoomCore {
     const some = this.someHere()
     const change = { userId: person.userId, clientId: SERVER_CLIENT_ID, kind: 'restore' as const, body: { from: id, version, steps: json.length, ops: effective } }
     const keep = (seq: number) => {
-      for (const record of rows) this.store.putRecord(record.collection, record.id, record.properties)
+      this.keepRows(rows, person.userId, at)
       this.store.setMeta(pendingNameKey(documentId), JSON.stringify({ seq, name }))
     }
     const seq =

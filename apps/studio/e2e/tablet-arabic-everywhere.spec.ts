@@ -7,6 +7,7 @@ import { test, type BrowserContextOptions, type Page } from '@playwright/test'
 import { ArabicWalk } from './arabicMeasure'
 import { ARABIC } from './arabicSeed'
 import { openProject, OWNER, pageOf, treeRow } from './arabicWalk'
+import { movedAndOwed } from './movedDaySeed'
 import { campaignSeed, videoSeed } from './rolesSeed'
 import { ShareStandIn } from './shareStandIn'
 import { TABLET } from './tabletHelpers'
@@ -35,5 +36,9 @@ for (const [size, called] of [['portrait11', 'tablet, upright'], ['landscape11',
       for (const label of rows) await walk.to(page, `${kind} › ${label}`, () => row(page, label))
     }
     server.close()
+    const two = await movedAndOwed(browser, baseURL, { ...device, viewport: TABLET[size], deviceScaleFactor: 1 })
+    await walk.to(two.reem, 'Catch up, a post that moved', async () => (await row(two.reem, 'Catch up'), await two.reem.getByText('Moved from').first().waitFor()))
+    await walk.to(two.noura, 'Catch up, all one person owes', async () => (await row(two.noura, 'Catch up'), await two.noura.getByRole('button', { name: 'Remind of all' }).waitFor()))
+    two.close()
     walk.end()
   })

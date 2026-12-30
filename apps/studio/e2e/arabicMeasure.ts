@@ -50,6 +50,7 @@ export const STANDS: readonly Stands[] = [
   { fault: 'side', at: '.fc-fact__name', why: 'A fact’s name over what is said of it in each language, at the edge of the list.', met: 'desk, a folder' },
   { fault: 'side', at: '.acct-section', why: 'A person’s name under its heading, over the button that changes it.', met: 'desk, its windows' },
   { fault: 'side', at: '.phone-choice__label', why: 'A row’s label and its answer, one at each end of it, down a list whose other labels are the studio’s.', met: 'phone, its instruments' },
+  { fault: 'side', at: '.cu-person__name', why: 'Whom questions wait for, over them and level with them: their days and their buttons have the rest of the line.', met: 'tablet, upright' },
   // One of several facts on a line.
   { fault: 'side', at: '.pb-finding', why: 'One row of the list of what a folder still needs: the rows are the studio’s, and stand at one edge.', met: 'desk, a campaign' },
   { fault: 'side', at: '.pb-run__facts, .pb-outcome__line', why: 'The folder’s name, the last of the facts on one line.', met: 'desk, a folder' },

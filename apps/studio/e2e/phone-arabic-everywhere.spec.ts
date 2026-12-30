@@ -10,6 +10,7 @@ import { ARABIC } from './arabicSeed'
 import { byTouch, firstRow, OTHER, OWNER, pageOf, type PhoneStep } from './arabicWalk'
 import { putKeptBefore, SENT } from './clientSent'
 import { cafeRecords } from './calendarSeed'
+import { movedAndOwed } from './movedDaySeed'
 import { countedShort, writeFromIt } from './countSeed'
 import { gigDocument, NIGHT } from './gigSeed'
 import { openLibrary, reloadInLibrary } from './library'
@@ -117,6 +118,10 @@ test('a campaign', async ({ browser, baseURL }, info) => {
   await byTouch(walk, page, month, 'A month', [starts('Calendar'), post])
   await byTouch(walk, page, month, 'A month', [starts('Calendar'), post, 'More', 'Properties'])
   server.close()
+  const two = await movedAndOwed(browser, baseURL, PHONE)
+  await walk.to(two.reem, 'A post that moved', async () => (await toProjectScreen(two.reem), await two.reem.getByText('Moved from').first().waitFor()))
+  await walk.to(two.noura, 'All one person owes', async () => (await toProjectScreen(two.noura), await two.noura.getByRole('button', { name: 'Show all' }).tap(), await two.noura.getByRole('button', { name: 'Remind of all' }).waitFor()))
+  two.close()
   walk.end()
 })
 

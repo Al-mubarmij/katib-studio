@@ -64,12 +64,16 @@
  *    deleted record keeps its key and not what it held, and that key says the page and not the material. So
  *    Undo can put one back on a page somebody sees, and nobody else opens the words quoted from it by its id.
  *
+ *  - `moved_day`: each time a page's day or hour was changed, by whom, from when and to when, for Catch up
+ *    to tell the others (ADR 0259 point 7): the last `MOVES_KEPT` of a page, none once it is gone.
+ *
  * Durable Objects hold a row, string or BLOB of at most 2 MB ("Maximum string, BLOB or table
  * row size | 2 MB", developers.cloudflare.com/durable-objects/platform/limits/, read
  * 2026-09-23); `MAX_ROW_BYTES` keeps every write under it with room to spare.
  */
 
 import { createHash } from 'node:crypto'
+import type { DayMove, When } from '@katib/core/movedDay'
 import { answerText, SHARED_PROJECT_LIMITS, type RecordProperties, type RecordState } from '@katib/core/sharedProject'
 
 /** Under the 2 MB row ceiling, with room for the row's other columns. */
@@ -147,14 +151,31 @@ export const PROJECT_ROOM_SCHEMA: readonly string[] = [
   `CREATE TABLE IF NOT EXISTS own_file (user_id TEXT NOT NULL, key TEXT NOT NULL, PRIMARY KEY (user_id, key))`,
   // C9-12: the materials taken out, the project's own (`shared`) and a page's.
   `CREATE TABLE IF NOT EXISTS gone_material (id TEXT NOT NULL, shared INTEGER NOT NULL, page TEXT NOT NULL, PRIMARY KEY (id, shared, page))`,
+  `CREATE TABLE IF NOT EXISTS moved_day (
+    seq INTEGER PRIMARY KEY AUTOINCREMENT,
+    document_id TEXT NOT NULL,
+    at INTEGER NOT NULL,
+    user_id TEXT NOT NULL,
+    from_day TEXT,
+    from_hour TEXT,
+    to_day TEXT,
+    to_hour TEXT
+  )`,
+  `CREATE INDEX IF NOT EXISTS moved_day_page ON moved_day (document_id, seq)`,
 ]
+
+/** The moves of a page's day that are kept, and those one answer carries. A move is about 100 bytes and
+ *  two rows written: a project that moves a thousand pages a month pays under a hundredth of a dollar
+ *  (ADR 0259 point 7). */
+export const MOVES_KEPT = 50
+export const MOVES_AN_ANSWER = 2_000
 
 /** The files one person with some pages has waiting for a record to name them, the last ones: the owner's
  *  1 GB in files of one megabyte. */
 export const MOST_OWN_FILES = 1_000
 
 /** Every table the schema makes, for `clear`. */
-export const PROJECT_ROOM_TABLES = ['meta', 'document', 'step_batch', 'record', 'change', 'client', 'first_change', 'person_color', 'history', 'notice', 'answer', 'own_file', 'gone_material'] as const
+export const PROJECT_ROOM_TABLES = ['meta', 'document', 'step_batch', 'record', 'change', 'client', 'first_change', 'person_color', 'history', 'notice', 'answer', 'own_file', 'gone_material', 'moved_day'] as const
 
 export const PROJECT_ROOM_SQL = {
   getMeta: `SELECT value FROM meta WHERE key = ?`,
@@ -170,6 +191,10 @@ export const PROJECT_ROOM_SQL = {
     GROUP BY document_id, user_id`,
   firstChangeAt: `SELECT MIN(at) AS at FROM change`,
   versionsBetween: `SELECT document_id, at, editors FROM history WHERE at > ? AND at < ? ORDER BY at`,
+  insertMove: `INSERT INTO moved_day (document_id, at, user_id, from_day, from_hour, to_day, to_hour) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+  trimMoves: `DELETE FROM moved_day WHERE document_id = ? AND seq <= COALESCE((SELECT seq FROM moved_day WHERE document_id = ? ORDER BY seq DESC LIMIT 1 OFFSET ?), 0)`,
+  deleteMoves: `DELETE FROM moved_day WHERE document_id = ?`,
+  listMoves: `SELECT seq, document_id, at, user_id, from_day, from_hour, to_day, to_hour FROM moved_day WHERE at > ? ORDER BY seq DESC LIMIT ?`,
   listDocumentIds: `SELECT id FROM document ORDER BY id`,
   getDocument: `SELECT id, version, checkpoint, checkpoint_version, snapshot_version FROM document WHERE id = ?`,
   insertDocument: `INSERT INTO document (id, version, checkpoint, checkpoint_version, snapshot_version) VALUES (?, ?, ?, ?, -1)`,
@@ -393,6 +418,24 @@ export class ProjectRoomStore {
         for (const userId of JSON.parse(row.editors) as string[]) note(row.document_id, userId, row.at)
     for (const row of this.sql.exec<{ document_id: string; user_id: string; at: number }>(PROJECT_ROOM_SQL.lastWritten, since, exceptUserId)) note(row.document_id, row.user_id, row.at)
     return [...last.values()]
+  }
+
+  /** A page's day or hour changed, and by whom (ADR 0259 point 7). */
+  keepMove(documentId: string, userId: string, at: number, from: When, to: When): void {
+    this.sql.exec(PROJECT_ROOM_SQL.insertMove, documentId, at, userId, from.day, from.hour, to.day, to.hour)
+    this.sql.exec(PROJECT_ROOM_SQL.trimMoves, documentId, documentId, MOVES_KEPT)
+  }
+
+  forgetMoves(documentId: string): void {
+    this.sql.exec(PROJECT_ROOM_SQL.deleteMoves, documentId)
+  }
+
+  /** Every move after a time, the reader's own among them: theirs say what day they knew last. */
+  movesSince(since: number): Omit<DayMove, 'name'>[] {
+    return this.sql
+      .exec<{ seq: number; document_id: string; at: number; user_id: string; from_day: string | null; from_hour: string | null; to_day: string | null; to_hour: string | null }>(PROJECT_ROOM_SQL.listMoves, since, MOVES_AN_ANSWER)
+      .map((row) => ({ id: row.seq, pageId: row.document_id, userId: row.user_id, at: row.at, from: { day: row.from_day, hour: row.from_hour }, to: { day: row.to_day, hour: row.to_hour } }))
+      .reverse()
   }
 
   /** The questions somebody was reminded of after a time (C9-7), by the comment and the person. */

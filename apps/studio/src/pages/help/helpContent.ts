@@ -818,11 +818,11 @@ const ASK_AND_CATCH_UP: HelpPage = {
     {
       kind: 'facts',
       items: [
-        { term: 'For you', note: 'Questions somebody asked you, answers to yours, comments that mention you, changes asked for, and suggestions on pages you can edit. The earliest day is first.' },
-        { term: 'From others', note: 'Questions you asked that nobody has answered. Remind sends the person one email about that question, once a day at most. Somebody who is not in the project gets no email.' },
-        { term: 'Changed since', note: 'The pages others changed since you last opened them, with who and when. Compare shows the page as you had it beside what stands now. Only you see when you opened a page.' },
+        { term: 'For you', note: 'Questions for you, answers to yours, comments that mention you, changes asked for, suggestions on pages you can edit, and a post of yours that moved, the earliest day first.' },
+        { term: 'From others', note: 'Questions you asked that nobody has answered. Remind sends the person one email, once a day at most, and Remind of all sends one about all they owe. Nobody outside the project gets one.' },
+        { term: 'Changed since', note: 'The pages others changed or moved since you last opened them, with who and when. Compare shows the page as you had it beside what stands now. Only you see when you opened a page.' },
         { term: 'Holds up', note: 'The pages that cannot be finished without the answer. Set it on the question’s card, or in Properties with the line selected.', phone: { note: 'The pages that cannot be finished without the answer. Set it on the question.' } },
-        { term: 'When it is over', note: 'A reply passes the question back to whoever asked. Resolve takes it off the list. When somebody never answers, write on the question what was decided, and resolve it.' },
+        { term: 'When it is over', note: 'A reply passes the question back to whoever asked. Resolve takes it off the list. If nobody answers, write what was decided, and resolve it.' },
         { term: 'Before you hand off', note: 'Hand off names what is open on the pages you chose: questions, suggestions, a sentence that still says a fact as it was, and the parts of two languages that were matched by their order. Press one of the last two to go to its words. None of them stops the folder.' },
       ],
     },

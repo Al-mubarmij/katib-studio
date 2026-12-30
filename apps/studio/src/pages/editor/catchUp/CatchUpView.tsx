@@ -8,8 +8,8 @@
  * Precedent: `reference/patterns/ask-and-catch-up.md` (Word's Catch up, Procore's questions and answers,
  * and the assigned comments of Google Docs).
  */
-import { Fragment, useEffect, useRef, type KeyboardEvent } from 'react'
-import { autoDir, cn } from '@katib/ui'
+import { Fragment, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { autoDir, cn, Words } from '@katib/ui'
 import { ListRow, PlainList, RowFacts } from '@/shared/phone/rows'
 import { useStudioStorage } from '@/shared/persistence/studioStorage'
 import type { TopBarBack } from '@/shared/phone/TopBar'
@@ -17,7 +17,8 @@ import { useCompactShell } from '@/shared/useCompactShell'
 import { EmptyLine, InstrumentScreen, PlainHeading } from '../deliverables/phoneInstrument'
 import { select, useCaught, useSelected } from './caught'
 import { refresh } from './catchUpServer'
-import { useGroups, useLineActs, type Entry } from './catchUpLines'
+import { useGroups, useLineActs, type Entry, type Group } from './catchUpLines'
+import type { Asked } from './catchUpWords'
 import { HeldActs, PhoneHeld } from './HeldLines'
 import '../typeViews/typeViews.css'
 import './catchUp.css'
@@ -51,22 +52,66 @@ export function CatchUpView({ phone }: { phone: { back: TopBarBack } }) {
     return (
       <InstrumentScreen title="Catch up" back={phone.back} helpTopic="ask-and-catch-up">
         {ready && groups.length === 0 ? <EmptyLine>{NOTHING}</EmptyLine> : null}
-        {groups.map(({ id, name, lines }) => (
+        {groups.map(({ id, name, lines, people }) => (
           <section key={id} aria-label={name}>
             <PlainHeading>{name}</PlainHeading>
-            <PlainList label={name}>
-              {lines.map((line) => (
-                <Fragment key={line.key}>
-                  <PhoneLine line={line} acting />
-                  {'kind' in line.of && line.of.kind === 'until' && line.of.held.length > 1 ? <PhoneHeld held={line.of.held} /> : null}
-                </Fragment>
-              ))}
-            </PlainList>
+            <ByPerson group={{ name, lines, people }}>
+              {(label, shown) => (
+                <PlainList label={label}>
+                  {shown.map((line) => (
+                    <Fragment key={line.key}>
+                      <PhoneLine line={line} acting />
+                      {'kind' in line.of && line.of.kind === 'until' && line.of.held.length > 1 ? <PhoneHeld held={line.of.held} /> : null}
+                    </Fragment>
+                  ))}
+                </PlainList>
+              )}
+            </ByPerson>
           </section>
         ))}
       </InstrumentScreen>
     )
   return <DeskCatchUp />
+}
+
+/** A group's lines in one list, or a list to each person they wait for, under that person's name and with
+ *  one reminder for all of it. */
+function ByPerson({ group: { name, lines, people }, children }: { group: Omit<Group, 'id'>; children: (label: string, lines: readonly Entry[]) => ReactNode }) {
+  if (!people) return children(name, lines)
+  return people.map((person) => (
+    <Fragment key={person.key}>
+      <PersonHead person={person} />
+      {children(person.name, person.lines)}
+    </Fragment>
+  ))
+}
+function PersonHead({ person }: { person: Asked<Entry> }) {
+  const { reminding } = useLineActs()
+  const all = person.lines.length > 1 ? reminding(person.lines.flatMap(({ of }) => ('kind' in of && of.kind === 'question' ? [of] : []))) : null
+  return (
+    <div className="cu-person">
+      <Words as="h3" className="w-sub cu-person__name">
+        {person.name}
+      </Words>
+      {all ? <Remind {...all}>Remind of all</Remind> : null}
+    </div>
+  )
+}
+function Remind({ done, send, children }: { done: boolean; send: () => Promise<void>; children: string }) {
+  const [sending, setSending] = useState(false)
+  return (
+    <button
+      type="button"
+      className="ed-control"
+      disabled={done || sending}
+      onClick={() => {
+        setSending(true)
+        void send().finally(() => setSending(false))
+      }}
+    >
+      {done ? 'Reminded' : children}
+    </button>
+  )
 }
 
 /** A line on a phone. With what can be done to it at its end, its day goes under it. `onAll` opens the whole
@@ -81,6 +126,7 @@ export function PhoneLine({ line, acting = false, onAll }: { line: Entry; acting
       title={line.title}
       {...(line.typed ? {} : { titleText: 'a' })}
       detail={line.facts.join(' · ')}
+      detailWraps
       {...(acting && act ? { extra: day ?? undefined, trailing: act } : { value: day ?? undefined })}
       onPress={() => (onAll && 'kind' in line.of && line.of.kind === 'until' ? onAll() : go(line))}
     />
@@ -99,12 +145,8 @@ function useAct(line: Entry) {
       </button>
     ) : null
   if (of.kind === 'until') return of.over ? <HeldActs of={of} /> : null
-  const remind = of.kind === 'question' && line.group === 'others' ? reminding(of) : null
-  return remind ? (
-    <button type="button" className="ed-control" disabled={remind.done} onClick={() => void remind.send()}>
-      {remind.done ? 'Reminded' : 'Remind'}
-    </button>
-  ) : null
+  const remind = of.kind === 'question' && line.group === 'others' ? reminding([of]) : null
+  return remind ? <Remind {...remind}>Remind</Remind> : null
 }
 
 function DeskCatchUp() {
@@ -126,14 +168,18 @@ function DeskCatchUp() {
         <h1 className="w-view-title tv-title">Catch up</h1>
       </div>
       {ready && lines.length === 0 ? <p className="w-empty">{NOTHING}</p> : null}
-      {groups.map(({ id, name, lines: rows }) => (
+      {groups.map(({ id, name, lines, people }) => (
         <section key={id} aria-label={name}>
           <h2 className="w-card-title cu-head">{name}</h2>
-          <ul className="cu-list">
-            {rows.map((line) => (
-              <DeskLine key={line.key} line={line} stop={line.key === current} selected={line.key === selected} onKeyDown={onKeyDown} />
-            ))}
-          </ul>
+          <ByPerson group={{ name, lines, people }}>
+            {(label, rows) => (
+              <ul className="cu-list" aria-label={label}>
+                {rows.map((line) => (
+                  <DeskLine key={line.key} line={line} stop={line.key === current} selected={line.key === selected} onKeyDown={onKeyDown} />
+                ))}
+              </ul>
+            )}
+          </ByPerson>
         </section>
       ))}
     </div>

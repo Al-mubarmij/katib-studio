@@ -15,6 +15,7 @@
  * Fetched on demand (ADR 0129). Pure.
  */
 import type { AskedPerson, RangeComment, StudioDocument } from './document'
+import type { Moved } from './movedDay'
 import { isDay, type Day } from './posts'
 import type { PageSuggestion } from './sharedProject/suggestions'
 
@@ -92,6 +93,8 @@ export type Waiting =
   | (Place & { kind: 'mention'; comment: RangeComment; name: string; text: string })
   | (Place & { kind: 'change'; comment: RangeComment })
   | (Place & { kind: 'suggestion'; suggestion: PageSuggestion })
+  /** The page goes out on another day (`movedDay.ts`). */
+  | (Place & { kind: 'moved'; moved: Moved })
 
 export type Question = Extract<Waiting, { kind: 'question' }>
 
@@ -160,7 +163,7 @@ export function catchUp(pages: readonly PageRead[], reader: Reader, members: Rea
 }
 
 /** What has a day first, the earliest of them on top; then the newest. */
-function byDay(a: Waiting, b: Waiting): number {
+export function byDay(a: Waiting, b: Waiting): number {
   const [one, other] = [a, b].map((line) => (line.kind === 'question' ? line.comment.by : undefined))
   if (one !== other) return one === undefined ? 1 : other === undefined ? -1 : one.localeCompare(other)
   return b.at.localeCompare(a.at) || a.key.localeCompare(b.key)
@@ -184,6 +187,8 @@ export interface PageChanged {
   wrote: string[]
   comments: { name: string; count: number }[]
   answers: { name: string; said: 'approved' | 'change' }[]
+  /** It goes out on another day, for somebody it does not concern (`movedDay.ts`). */
+  moved?: Moved
 }
 
 /**
