@@ -18,6 +18,7 @@ import {
   mergeLexiconEntries,
   projectLexiconOf,
   setBriefField,
+  withStatus,
   splitLexiconSpelling,
   type DocumentRepository,
   type DocumentSummary,
@@ -212,7 +213,7 @@ async function withNames(): Promise<void> {
 }
 
 /** The rename, merging as the page asks it to (`termActs.tsx`). */
-async function renameAndMerge(): Promise<{ changed: readonly { id: string }[]; failure: string | null }> {
+async function renameAndMerge(): Promise<{ changed: readonly { id: string }[]; left?: boolean; failure: string | null }> {
   let outcome: Awaited<ReturnType<StudioValue['renameTermEverywhere']>> | null = null
   await act(async () => {
     outcome = await harness!
@@ -283,6 +284,22 @@ describe('a rename that merges two names (ADR 0257 VD-3)', () => {
     })
     expect(names()).toEqual(NAMES)
     expect(body()).toBe('The old Khartoum station, in Khartoum.')
+  })
+})
+
+describe('a page marked Final (ADR 0259 point 8)', () => {
+  it('keeps its words, and a rename that only such pages have changes nothing and says they are left', async () => {
+    await withNames()
+    harness!.repository.docs.set('email', withStatus(EMAIL, 'final'))
+    const email = () => harness!.repository.docs.get('email')?.sections[0]?.body
+    expect((await renameAndMerge()).changed.map((place) => place.id)).toEqual(['message'])
+    expect(email()).toBe('From Khartum.')
+    expect(await renameAndMerge()).toEqual({ changed: [], left: true, failure: null })
+    expect(email()).toBe('From Khartum.')
+    // Its words written over since, it is Final no more, and changes with the rest.
+    harness!.repository.docs.set('email', { ...harness!.repository.docs.get('email')!, sections: [{ id: 's1', title: 'Subject', body: 'To Khartum.' }] })
+    expect((await renameAndMerge()).changed.map((place) => place.id)).toEqual(['email'])
+    expect(email()).toBe('To Khartoum.')
   })
 })
 

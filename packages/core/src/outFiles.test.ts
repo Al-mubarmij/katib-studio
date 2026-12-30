@@ -36,6 +36,23 @@ describe('the files of the one folder', () => {
     expect(JSON.parse(stringsJson(groups))).toEqual({ 'booking-page.opening-line': { en: 'Two days left', ar: 'بقي يومان' }, 'booking-page.the-button': { en: '=Book now', ar: 'احجز الآن' } })
   })
 
+  it('has one row for a pair that stands at other places of its two pages, at its place in the first', () => {
+    const moved = { ...arabic, sections: [arabic.sections[1]!, arabic.sections[0]!] }
+    const of = outGroups(pair, [source(booking), source(moved)], 'en')
+    expect(csvRows(stringsCsv(of, EN)).slice(1).map((row) => row.slice(0, 5))).toEqual([
+      ['booking-page.opening-line', 'Booking page / صفحة الحجز', 'Opening line', 'Two days left', 'بقي يومان'],
+      ['booking-page.the-button', 'Booking page / صفحة الحجز', 'The button', '\t=Book now', 'احجز الآن'],
+    ])
+    expect(pagesHtml(of, { ...options, language: EN }).match(/بقي يومان/g)).toHaveLength(1)
+    expect(Object.keys(JSON.parse(stringsJson(of)) as object)).toHaveLength(2)
+  })
+
+  it('matches them as Side by side does, where one of a kind has no words yet', () => {
+    const faq = (id: string, ...words: string[]) => page(id, id, words.map((body, at) => [`${id}${at}`, 'cta', body]))
+    const of = outGroups(pair, [source(faq('b', 'Can I cancel?', 'Is it fresh?', 'Where to?')), source(faq('a', 'هل ألغي؟', '', 'إلى أين؟'))], 'en')
+    expect(csvRows(stringsCsv(of, EN)).slice(1).map((row) => row.slice(3, 5))).toEqual([['Can I cancel?', 'هل ألغي؟'], ['Is it fresh?', ''], ['Where to?', 'إلى أين؟']])
+  })
+
   it('leaves out no words where a page is mostly names, or two translations are one language', () => {
     const checkout = { ...page('t', 'Checkout', [['a', 'button', 'تخطَّ هذا الأسبوع'], ['b', 'heading', 'Start again {date}']]), translations: [{ id: '1', language: 'English', code: 'en', sections: { a: 'Skip this week' } }, { id: '2', language: 'Arabic', code: 'ar', register: 'arz', sections: { a: 'فوّت الأسبوع ده' } }, { id: '3', language: 'English', code: 'en', sections: { a: 'Skip a week' } }] } as never as StudioDocument
     const [of] = outGroups(null, [source(checkout)], 'ar')

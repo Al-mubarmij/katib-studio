@@ -22,7 +22,7 @@
  */
 import { mkdirSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
-import { NAMES, selectedWords, writeNamesProject, type NamesLanguage } from './namesPageSeed'
+import { NAMES, selectedWords, storedJob, writeNamesProject, type NamesLanguage } from './namesPageSeed'
 import { reloadInLibrary } from './library'
 
 const SHOTS = process.env.VD2_SHOTS
@@ -39,16 +39,16 @@ const places = (page: Page) => page.locator('.tm-place')
 const count = (page: Page) => page.locator('.tm-places__count')
 const goBack = (page: Page) => page.getByRole('button', { name: 'Back to Names and terms' })
 
-async function openList(page: Page, language: NamesLanguage): Promise<void> {
-  await writeNamesProject(page, language)
+async function openList(page: Page, language: NamesLanguage, secondIs?: string): Promise<void> {
+  await writeNamesProject(page, language, undefined, secondIs)
   await page.locator('.project-card', { hasText: NAMES[language].project }).locator('.project-open').click()
   await expect(page.locator('.ProseMirror').first()).toContainText(NAMES[language].first.other)
   await treeRow(page, 'Names and terms').click()
   await expect(page.getByRole('heading', { level: 1, name: 'Names and terms' })).toBeVisible()
 }
 
-async function openName(page: Page, language: NamesLanguage, word: string = NAMES[language].word): Promise<void> {
-  await openList(page, language)
+async function openName(page: Page, language: NamesLanguage, word: string = NAMES[language].word, secondIs?: string): Promise<void> {
+  await openList(page, language, secondIs)
   await page.getByRole('button', { name: `Open ${word}`, exact: true }).click()
   await expect(page.getByRole('textbox', { name: 'Word or name' })).toHaveValue(word)
 }
@@ -176,6 +176,27 @@ for (const language of ['en', 'ar'] as const) {
       await expect(count(page)).toHaveText('one place in one document')
     })
 
+    test('a rename leaves a page marked Final, says so before and after, and changes what is ticked there', async ({ page }) => {
+      await openName(page, language, words.word, 'final')
+      const field = page.getByRole('textbox', { name: 'Word or name' })
+      const rename = page.getByRole('button', { name: `Rename in every document: ${words.renamed}` })
+      const left = page.getByRole('region', { name: 'Not changed' }).locator('.fp-row').filter({ hasText: words.titles[1] })
+      const second = async () => (await storedJob(page)).text[1]!
+      await field.fill(words.renamed)
+      await field.blur()
+      await expect(left).toHaveCount(1)
+      await expect(left).toContainText('Final')
+      await expect(left.getByRole('checkbox')).not.toBeChecked()
+      await shot(page, `${language}-final`)
+      await rename.click()
+      await expect(page.locator('.tm-result .ed-findings-kind')).toHaveText(['3 places'])
+      expect(await second()).toContain(words.word)
+      await left.getByRole('checkbox').check()
+      await rename.click()
+      await expect.poll(second).toContain(words.renamed)
+      await expect(left).toHaveCount(0)
+    })
+
     test('a name in no document says so, with nothing to toggle; Remove goes back to the list', async ({ page }) => {
       await openName(page, language, words.absent)
       await expect(page.getByText(`“${words.absent}” is not in any document.`)).toBeVisible()
@@ -215,7 +236,7 @@ for (const language of ['en', 'ar'] as const) {
       await treeRow(page, 'Editor handoff').click()
       const list = page.locator('.dl-handoff__part').filter({ has: page.getByRole('heading', { name: 'Names and terms' }) })
       await expect(list.locator('li').first()).toContainText(words.word)
-      await expect(list.locator('li').first()).toContainText(`Also written: ${words.alias}`)
+      await expect(list.locator('li').first()).toContainText(new RegExp(`Also written: .?${words.alias}`))
       // The one with no other spelling says nothing of it.
       await expect(list.locator('li').nth(1)).toHaveText(words.absent)
     })

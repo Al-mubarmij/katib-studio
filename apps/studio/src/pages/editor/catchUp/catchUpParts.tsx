@@ -11,7 +11,6 @@ import { useStudio } from '@/features/session/StudioProvider'
 import type { TypeParts } from '../typeParts'
 import type { CatchUpTop, CatchUpView } from './catchUpList'
 import { CATCH_UP } from './catchUpRow'
-import { StillOpen } from './StillOpen'
 
 const fetchList = () => import('./catchUpList')
 let list: Awaited<ReturnType<typeof fetchList>> | null = null
@@ -53,6 +52,5 @@ function Top(props: ComponentProps<typeof CatchUpTop>) {
 export const withCatchUp = (parts: TypeParts): TypeParts => ({
   ...parts,
   Top,
-  StillOpen,
   views: { ...parts.views, [CATCH_UP]: { title: 'Catch up', View, Facts } },
 })

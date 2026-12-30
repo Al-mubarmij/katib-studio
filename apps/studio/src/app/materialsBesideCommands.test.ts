@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { EditorCommandBridge } from '@/pages/editor/EditorPage'
-import { buildMenus, commandEnabled, commandLabel, resolveCommands, type CommandContext } from './commands'
+import { buildMenus, commandEnabled, commandLabel, commandUnavailableReason, resolveCommands, type CommandContext } from './commands'
 
 /**
  * THE REGISTRY'S TWO ADR 0040 ROWS, against the REAL registry: `view.materialsBeside`
@@ -160,6 +160,14 @@ describe('View ▸ Materials beside the script (ADR 0040 §4)', () => {
     const library = libraryCtx()
     expect(byId(library, 'view.materialsBeside')).toBeDefined()
     expect(commandEnabled(byId(library, 'view.materialsBeside')!, library)).toBe(false)
+  })
+
+  it('is greyed for somebody with some pages who has no material and may add none, with why', () => {
+    const context = { ...editorCtx({ toggleBesidePane: undefined }), projectRole: 'commenter' as const }
+    for (const id of ['view.materialsBeside', 'view.readBeside.none']) {
+      expect(commandEnabled(byId(context, id)!, context)).toBe(false)
+      expect(commandUnavailableReason(byId(context, id)!, context)).toBe('You can comment on this project but not change it.')
+    }
   })
 
   it('sits in the menu bar\'s View menu', () => {

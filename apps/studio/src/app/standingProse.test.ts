@@ -192,7 +192,7 @@ const TABLE: StandingNoteRow[] = [
   },
   {
     file: 'apps/studio/src/pages/editor/deliverables/DeliverablesView.tsx',
-    line: 1567,
+    line: 1578,
     classes: 'w-note dl-facts__src',
     reason:
       'Shorts to cut’s "Each duration is counted…" line — the census’s own named load-bearing method line, already the ONE shared pace-basis sentence (ADR 0042 §1), not a hand-written duplicate.',
@@ -326,19 +326,19 @@ const TABLE: StandingNoteRow[] = [
   },
   {
     file: 'apps/studio/src/pages/editor/ads/SheetBack.tsx',
-    line: 116,
+    line: 117,
     classes: 'w-note',
     reason: 'The names in a sheet that are not in the project, and the ads that are not in the sheet: what was found, and no explanation.',
   },
   {
     file: 'apps/studio/src/pages/editor/publish/PublishView.tsx',
-    line: 481,
+    line: 494,
     classes: 'w-note pb-item__note',
     reason: 'A chosen document’s own live format/size, the manifest-row shape.',
   },
   {
     file: 'apps/studio/src/pages/editor/publish/PublishView.tsx',
-    line: 563,
+    line: 576,
     classes: 'w-note pb-item__note',
     reason: 'A checklist item’s own one-line description, the manifest-row shape (11 of these in publishRecipes.ts).',
   },
@@ -468,7 +468,7 @@ const TABLE: StandingNoteRow[] = [
   },
   {
     file: 'apps/studio/src/pages/library/TrashCard.tsx',
-    line: 178,
+    line: 179,
     classes: 'w-note trash-retention',
     reason:
       'How long a shared project stays in the Trash, in Drive\'s words (`deleting-a-shared-item.md` row 13, S-12b) — the policy the server keeps, stated where the items it applies to are listed, and shown only while the Trash holds a shared project (`TrashPage.tsx`), the guard one level up this file names.',

@@ -17,9 +17,10 @@ export interface RenameOutcome {
   entryId: string
   /** The word as the documents spelled it, for the sentence when nothing was found. */
   from: string
-  /** What a rename changed it to; none where one of its forms was changed. */
-  to?: string
+  to: string
   changed: readonly TermRenamePlace[]
+  /** Nothing changed, and the places it leaves are listed under it (`NotRenamed.tsx`). */
+  left?: boolean
   /** What could not be done, said first under the row; null when it all went through. */
   failure: string | null
 }
@@ -29,7 +30,7 @@ export function TermRenameResult({
   onOpenDocument,
   openDocumentId,
 }: { outcome: RenameOutcome | null } & Pick<TermsViewProps, 'onOpenDocument' | 'openDocumentId'>) {
-  if (!outcome) return null
+  if (!outcome || outcome.left) return null
   return (
     <>
       {/* What could not be done, beside the row it was run from (ADR 0237 C-4;

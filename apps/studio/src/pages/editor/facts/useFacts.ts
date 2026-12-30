@@ -4,7 +4,7 @@
  * by `heldPages.ts`, and what one page says of the facts is found once for as long as both stay the same.
  */
 import { useCallback, useMemo } from 'react'
-import { projectBriefOf, statusOf, type Project } from '@katib/core'
+import { projectBriefOf, type Project } from '@katib/core'
 import { holdersOfFact } from '@katib/core/factHolders'
 import { untilsOf } from '@katib/core/lastDay'
 import { canSayNow, factChanges, factsOnPage, findFacts, numberOf, shownAt, type FactPlace } from '@katib/core/factPlaces'
@@ -15,7 +15,7 @@ import { BRIEF, searchedBrief, type PageChange } from '@katib/core/projectPlaces
 import { formatFor } from '@katib/packs'
 import { useStudio } from '@/features/session/StudioProvider'
 import { momentIn } from '@katib/core/folderWords'
-import { beforeItWent, endsWords, stageIn } from '@/shared/outWords'
+import { beforeItWent, endsWords, isFinal, stageIn } from '@/shared/outWords'
 import { isPassed, passedRow, titleOf, whereIn, type PlaceRow, type Why } from '../find/placeRows'
 import type { PlaceAct } from '../find/NotChanged'
 import { noticeOf, some, useKnown } from '../find/useKnown'
@@ -62,12 +62,15 @@ export function stillCalled(fact: Fact, rows: readonly FactRow[]): string {
   return `Still ${calledBy(words, words.length === 1 ? `“${words[0]}”` : 'as it was')}`
 }
 
-/** What its row says of the places to change, each kind as its page's heading calls it. One that nothing can be
- *  put at, in an email that was sent, is not waited for, and neither is one that stands as it is on purpose. */
+/** Whether a place waits to be changed. One that nothing can be put at, in an email that was sent, is not waited
+ *  for, and neither is one that stands as it is on purpose. */
+export const waitsAt = (fact: Fact) => ({ place, passed, can }: FactRow): boolean => !place.ignored && (place.old ? !passed || can : fact.state === 'overruled')
+
+/** What its row says of the places to change, each kind as its page's heading calls it. */
 export function leftOf(fact: Fact, rows: readonly FactRow[]): string[] {
-  const stale = rows.filter(({ place }) => place.old)
-  const old = stale.filter(({ place, passed, can }) => !place.ignored && (!passed || can))
-  return [...(old.length > 0 ? [stillCalled(fact, old)] : []), ...(fact.state === 'overruled' && rows.some(({ place }) => !place.old && !place.ignored) ? [nowCalled(fact)] : [])]
+  const waiting = rows.filter(waitsAt(fact))
+  const old = waiting.filter(({ place }) => place.old)
+  return [...(old.length > 0 ? [stillCalled(fact, old)] : []), ...(waiting.length > old.length ? [nowCalled(fact)] : [])]
 }
 
 export function useFacts() {
@@ -89,10 +92,12 @@ export function useFacts() {
         list.push(other ? { ...row, can: false } : row)
       }
     }
-    add(findFacts(searchedBrief(fields ?? {}), facts), (place) => ({ name: known.brief, under: [known.field(place.text.of!) ?? ''], made: null, can: canSayNow(place) }))
+    // What the Brief lists under Must not say is said by nobody there.
+    const { [profile?.mustNotSayFieldId ?? '']: _never, ...said } = fields ?? {}
+    add(findFacts(searchedBrief(said), facts), (place) => ({ name: known.brief, under: [known.field(place.text.of!) ?? ''], made: null, can: canSayNow(place) }))
     for (const page of pages) {
       const stage = stageIn(page)
-      const final = statusOf(page) === 'final'
+      const final = isFinal(page)
       const one = formatFor(page.formatId).structureTemplate.length < 2
       const untils = untilsOf(page)
       /** Why Replace all leaves a place that says it as it was. */
@@ -100,7 +105,7 @@ export function useFacts() {
         if (!place.old && !(place.ignored && place.fact.state === 'overruled')) return undefined
         const why = isPassed(place, page) ?? (place.text.fixed ? 'place' : place.ignored ? 'ignored' : null)
         const until = place.text.kind === 'words' && untils.find(({ gone, sectionId, path, start, end }) => !gone && sectionId === place.text.sectionId && path.at(-1) === 'body' && start < place.end && place.start < end)
-        const said = why ? undefined : until ? `Until ${endsWords(until.ends, known.days)}` : final && !stage && !place.link ? 'Final' : undefined
+        const said = why ? undefined : until ? `Until ${endsWords(until.ends, known.days)}` : final && !place.link ? 'Final' : undefined
         return why || said ? passedRow({ place: { ...place, restsOn: undefined, start: place.start + place.shown.at - place.at, at: place.shown.at, found: place.line.slice(place.shown.at, place.shown.end) }, why: (why ?? 'place') satisfies Why, said }, known) : undefined
       }
       const said = factsOnPage(page, facts, beforeItWent(page, activeProject))
@@ -109,7 +114,7 @@ export function useFacts() {
         const part = place.text.kind === 'title' ? 'Title' : one ? '' : [where, row].filter(Boolean).join(', ')
         return {
           name: titleOf(page),
-          under: [made ? '' : part, stage?.label ?? '', final && !stage ? 'Final' : '', place.link ? 'linked to this fact' : ''].filter(Boolean),
+          under: [made ? '' : part, stage?.label ?? '', final ? 'Final' : '', place.link ? 'linked to this fact' : ''].filter(Boolean),
           made: made ? [part, maker].filter(Boolean).join(', ') : null,
           can: !stage?.out && canSayNow(place),
           passed: passedBy(place),
@@ -117,7 +122,7 @@ export function useFacts() {
       })
     }
     return by
-  }, [facts, pages, fields, known, activeProject])
+  }, [facts, pages, fields, profile, known, activeProject])
 
   const pageOf = useCallback((id: string) => known.pages.get(id), [known])
   const replace = async (places: readonly FactPlace[]) => {

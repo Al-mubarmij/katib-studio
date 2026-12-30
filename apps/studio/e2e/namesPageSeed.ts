@@ -80,19 +80,19 @@ export const twoEntries = (language: NamesLanguage): StoredName[] => [
   { id: 'the-absent', word: NAMES[language].absent },
 ]
 
-/** Write the project, its list holding `word` and `absent` or the list given, and read the
- *  library again. */
-export async function writeNamesProject(page: Page, language: NamesLanguage, lexicon?: StoredName[]): Promise<void> {
+/** Write the project, its list holding `word` and `absent` or the list given, and the second
+ *  document at `secondIs`, and read the library again. */
+export async function writeNamesProject(page: Page, language: NamesLanguage, lexicon?: StoredName[], secondIs = 'draft'): Promise<void> {
   const words = NAMES[language]
   await openLibrary(page)
   await expect(page.locator('body')).not.toBeEmpty()
   const now = new Date().toISOString()
-  const document = (id: string, title: string, sections: { title: string; body: string }[], deliverables?: object) => ({
+  const document = (id: string, title: string, sections: { title: string; body: string }[], deliverables?: object, status = 'draft') => ({
     id,
     projectId: 'names-project',
     title,
     formatId: 'format.long-video',
-    status: 'draft',
+    status,
     sections: sections.map((section, index) => ({ id: `${id}-s${index + 1}`, ...section })),
     notes: '',
     materials: [],
@@ -117,6 +117,7 @@ export async function writeNamesProject(page: Page, language: NamesLanguage, lex
       words.titles[1],
       [{ title: words.second.title, body: `${words.second.body}\n\n${words.second.other}` }],
       { terms: [{ id: 'said', term: words.word, respelling: 'khar-TOOM' }] },
+      secondIs,
     ),
   )
   await putRecord(page, 'projects', {

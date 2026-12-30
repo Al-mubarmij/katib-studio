@@ -26,7 +26,7 @@ import { applyTextEdits, type TextEdit } from './textEdits'
 import { formAfter, inTheDigitsOf, isSameNoun, nounAfter, nounFor, nounOf, numberIn, spelledOut, type NounAfter, type Spelled } from './countedNouns'
 import type { MaterialItem, Section, StudioDocument } from './document'
 import { updateSection } from './document'
-import { editInPlace, exactQuotesIn, isQuoted } from './editsInPlace'
+import { editInPlace, exactQuotesIn, isQuoted, writtenAfter } from './editsInPlace'
 import { westernDigits } from './numerals'
 import { isOnlyItsKind, rowSlotOf, unitsOf } from './numberedRows'
 import { linesIn } from './lineTakes'
@@ -384,7 +384,7 @@ export function putAt(place: Place, finder: Finder, typed: string, said: Readonl
   if (!canReplace(place)) return null
   const own = finder.number === null || place.inLonger ? undefined : said[keyOf(place)]
   const words = own === undefined ? becomes(place, finder, typed) : beginningAs(place.found, inTheDigitsOf(place.found, own.trim()))
-  return words === '' && (place.spelled || own !== undefined) ? null : words
+  return words === '' && (place.spelled || own !== undefined) ? null : writtenAfter(place.line.slice(0, place.at), words)
 }
 
 /** What is said of a place's new words: they stand until this day, over the words that were there or over

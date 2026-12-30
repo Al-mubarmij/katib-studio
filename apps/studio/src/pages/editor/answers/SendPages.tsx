@@ -22,6 +22,7 @@ import { useDays } from '../catchUp/useDays'
 import { outFact } from '@/shared/outWords'
 import { useType, type AskedParts, type OwnPage, type OwnStanding } from '../typeParts'
 import { pictureAddress } from './pictureAddress'
+import { saidInBrackets } from './inBrackets'
 import { NOTHING_LEFT, TOO_LONG } from './sendingWords'
 import './answers.css'
 
@@ -181,6 +182,7 @@ export default function SendPages({ own: ownFirst, onClose }: { own: boolean; on
       </select>
     </>
   ) : null
+  const still = (said?: string) => (said ? <p className="w-value an-about">{said}</p> : null)
   const own = offered.find(({ id }) => id === kind)
   if (own) {
     const { home } = own
@@ -199,6 +201,7 @@ export default function SendPages({ own: ownFirst, onClose }: { own: boolean; on
         <Suspense fallback={null}>
           <own.Choices ref={ownPage} onStanding={setStanding} />
         </Suspense>
+        {still(standing.inBrackets)}
       </SendPageWindow>
     )
   }
@@ -254,6 +257,7 @@ export default function SendPages({ own: ownFirst, onClose }: { own: boolean; on
           ))}
         </fieldset>
       ) : null}
+      {still(saidInBrackets(job.filter(({ id }) => chosen.has(id)), project))}
     </SendPageWindow>
   )
 }

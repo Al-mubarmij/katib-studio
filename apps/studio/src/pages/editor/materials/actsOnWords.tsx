@@ -107,7 +107,7 @@ function actsPlace(scroller: HTMLElement, words: Range, acts: HTMLElement): CSSP
 /**
  * The acts on the words in hand, at the words (the linking record's row 59): the keyword
  * (the studio's mark, ADR 0228) and "Insert into the writing" (Zotero's "Add to Note",
- * ADR 0230). Shown while words are in hand in the read page; gone when the selection in
+ * ADR 0230). Shown while words are in hand in the text, read or edited; gone when the selection in
  * the page collapses, on Escape, and once the words are in the writing.
  */
 export function SelectionActs({

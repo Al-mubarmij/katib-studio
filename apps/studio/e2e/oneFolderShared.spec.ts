@@ -90,7 +90,7 @@ for (const language of LANGUAGES) {
     expect(names).toEqual(['A-2-EN', 'A-2-AR', 'B-1-EN', 'B-1-AR'])
     await one.getByRole('menuitem', { name: 'File', exact: true }).click()
     await one.getByRole('menuitem', { name: 'Show deleted documents' }).click()
-    await expect(one.getByText(new RegExp(`Given to ${YUSUF[language]}`)).first()).toBeVisible()
+    await expect(one.getByText(new RegExp(`Given to .?${YUSUF[language]}`)).first()).toBeVisible()
   })
 
   test(`${language}: a commenter makes a folder, and changes nothing`, async ({ browser, baseURL }) => {

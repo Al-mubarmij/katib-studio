@@ -108,6 +108,12 @@ describe('what a change passes over (ADR 0259 point 8)', () => {
     expect(rows.map(({ name, where: why, can }) => [name, why, can])).toEqual([['Starter Box', 'Other capitals', true], ['Starter Box', 'Other capitals', true], ['Email', 'Sent', false], ['Must say', 'Brief', false], ['Starter Box', 'Title', true]])
     const [after] = renameWith([{ document: named[0]!, title: '' }], 'Starter Box', 'First Box', rows.filter(({ can }) => can).map(({ place }) => place))
     expect([after!.document.title, after!.document.sections[0]!.body, after!.count]).toEqual(['First Box', 'the First Box. THE FIRST BOX. A First Box.', 4])
+    // On a page marked Final it changes nothing but what is ticked there.
+    const final = page('f', 'format.newsletter', 'Last', 'Starter Box and Starter Box', { status: 'final' })
+    const kept = notRenamed([final], searchedBrief({}), 'Starter Box', 'First Box', known([final]))
+    expect(kept.map(({ where: why, can }) => [why, can])).toEqual([['Final', true], ['Final', true]])
+    const all = [{ document: final, title: 'Last' }, { document: page('g', 'format.newsletter', '', 'Starter Box'), title: '' }]
+    expect(renameWith(all, 'Starter Box', 'First Box', [kept[1]!.place]).map(({ document }) => document.sections[0]!.body)).toEqual(['Starter Box and First Box', 'First Box'])
     // Where the new name holds the old one, a place that says the new one is not one it left.
     expect(notRenamed([page('c', 'format.newsletter', '', 'the Big Starter Box')], searchedBrief({}), 'Starter Box', 'Big Starter Box', known(named))).toEqual([])
   })

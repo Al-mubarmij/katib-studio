@@ -57,7 +57,7 @@ function DeskAds() {
       {ads.rows.length === 0 ? (
         ads.ready ? <p className="w-empty">No ads yet.</p> : null
       ) : (
-        <ul className="fc-list" aria-label="Ads">
+        <ul className="fc-list fc-list--facts" aria-label="Ads">
           {ads.rows.map((row) => (
             <li key={row.ad.id}>
               <button type="button" className="fc-fact" aria-pressed={row.ad.id === open} onClick={() => pickAd(row.ad.id)}>
@@ -66,8 +66,8 @@ function DeskAds() {
                   <span className="w-meta">
                     <Joined facts={factsOfAd(row)} />
                   </span>
-                  {textsByKind(row.ad).map(({ label, words }) => (
-                    <span key={label} className="fc-fact__words">
+                  {textsByKind(row.ad).map(({ label, words, dir }) => (
+                    <span key={label} className="fc-fact__words fc-says" dir={dir}>
                       <Joined facts={words} />
                     </span>
                   ))}

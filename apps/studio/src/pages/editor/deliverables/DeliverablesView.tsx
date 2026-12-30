@@ -1376,6 +1376,8 @@ function Translations({
 function Pronunciation({ document: doc, language, project, profile, deliverables, node, onEdit, documentWord }: NodeProps) {
   const edits = useWrites()
   const terms = deliverables.terms ?? []
+  /** The term just added, as a word just added in Names and terms. */
+  const added = useRef<string | null>(null)
   return (
     <div className="dl-view">
       <Head title={node.label} helpTopic="deliverable.pronunciation" />
@@ -1384,7 +1386,11 @@ function Pronunciation({ document: doc, language, project, profile, deliverables
         <button
           type="button"
           className="ed-control dl-btn"
-          {...edits.press(() => onEdit((current) => addPronunciationTerm(current, crypto.randomUUID())))}
+          {...edits.press(() => {
+            const id = crypto.randomUUID()
+            added.current = id
+            onEdit((current) => addPronunciationTerm(current, id))
+          })}
         >
           Add a term
         </button>
@@ -1398,6 +1404,11 @@ function Pronunciation({ document: doc, language, project, profile, deliverables
           {terms.map((term) => (
             <li className="dl-term" key={term.id}>
               <input
+                ref={(field) => {
+                  if (!field || added.current !== term.id) return
+                  added.current = null
+                  field.focus()
+                }}
                 className="ed-input ed-input--well dl-input"
                 {...fieldDir(term.term)}
                 value={term.term}

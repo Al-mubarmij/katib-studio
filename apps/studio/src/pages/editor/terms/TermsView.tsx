@@ -1,4 +1,4 @@
-import { Suspense, lazy } from 'react'
+import { Suspense, lazy, useRef } from 'react'
 import {
   addLexiconEntry,
   removeLexiconEntry,
@@ -139,6 +139,9 @@ function DeskTermsView(props: TermsViewProps) {
   const { entries, onEdit, mintId, onRenameEverywhere, onOpenDocument, openDocumentId, open, onOpen } = props
   const acts = useTermActs(props)
 
+  /** The word just added, whose row may be out of sight: the caret goes there, and it comes into view. */
+  const added = useRef<string | null>(null)
+
   const opened = entries.find((entry) => entry.id === open?.id)
   if (opened) return <TermPage {...props} key={opened.id} entry={opened} acts={acts} />
 
@@ -155,7 +158,11 @@ function DeskTermsView(props: TermsViewProps) {
         <button
           type="button"
           className="ed-control tm-btn"
-          {...edits.press(() => onEdit((current) => addLexiconEntry(current, mintId())))}
+          {...edits.press(() => {
+            const id = mintId()
+            added.current = id
+            onEdit((current) => addLexiconEntry(current, id))
+          })}
         >
           Add a word
         </button>
@@ -177,6 +184,11 @@ function DeskTermsView(props: TermsViewProps) {
                     already say which way the word runs, and a writer working in both
                     languages types both into the same list. */}
                 <input
+                  ref={(field) => {
+                    if (!field || added.current !== entry.id) return
+                    added.current = null
+                    field.focus()
+                  }}
                   className="ed-input ed-input--well tm-input tm-input--word"
                   {...fieldDir(entry.word)}
                   value={entry.word}

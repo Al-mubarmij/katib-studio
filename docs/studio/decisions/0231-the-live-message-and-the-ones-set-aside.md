@@ -68,6 +68,8 @@ refuses a type that reads the whole job (`jobObservations`) without naming its s
 the name and the brief. `resolveLiveDocument` answers read-time, the way `resolveProjectBrief`
 migrates: the stored id when that document still exists and still carries the Format,
 otherwise the first document of the Format in the project's own order that is not set aside.
+Where nothing is recorded and another document of the Format is made, the one in the hand-off is
+recorded in the same act, so the new one never takes its place by where it stands (ADR 0259).
 A project written before the key existed behaves exactly as it did, and deleting the key
 undoes everything. The record is residue-free — bringing the last one back leaves no key —
 so ⌘Z leaves nothing behind to prove the act happened.

@@ -5,11 +5,11 @@
  * Precedent: `reference/patterns/an-ad-sheet-out-and-back.md`, in the forms of
  * `reference/patterns/the-instruments-on-a-phone.md`.
  */
-import { Fragment, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { Bidi } from '@katib/ui'
 import { CreateButton } from '@/pages/phone/CreateButton'
 import { ChoiceRow, FactRow, OptionList, PhoneField, SwitchRow } from '@/shared/phone/controls'
-import { Facts as Joined, FactsDot, ListGroup, ListRow, ownDirection, PlainList } from '@/shared/phone/rows'
+import { Facts as Joined, ListGroup, ListRow, PlainList } from '@/shared/phone/rows'
 import { Sheet } from '@/shared/phone/Sheet'
 import type { TopBarBack } from '@/shared/phone/TopBar'
 import { useSomePages, useWrites } from '@/shared/projectLimit'
@@ -45,16 +45,11 @@ export function PhoneAds({ back }: { back: TopBarBack }) {
               titleWraps
               detail={
                 <>
-                  {row.refused ? <Bidi className="fc-phone-words">{refusedAs(row.refused.why)}</Bidi> : null}
+                  {row.refused ? <Bidi className="fc-says">{refusedAs(row.refused.why)}</Bidi> : null}
                   {/* The row has two lines for them; the rest is in the ad. */}
-                  {textsByKind(row.ad).slice(0, row.refused ? 1 : 2).map(({ label, words }) => (
-                    <span key={label} className="fc-phone-words" {...ownDirection(words.join(' '))}>
-                      {words.map((one, at) => (
-                        <Fragment key={at}>
-                          {at > 0 ? <FactsDot /> : null}
-                          {one}
-                        </Fragment>
-                      ))}
+                  {textsByKind(row.ad).slice(0, row.refused ? 1 : 2).map(({ label, words, dir }) => (
+                    <span key={label} className="fc-says" dir={dir}>
+                      <Joined facts={words} />
                     </span>
                   ))}
                 </>

@@ -104,7 +104,7 @@ load dropped rather than drawn as an empty column). The OPEN document's column c
 
 ### 6. Availability is the project type's, in the sentence that already has a home
 
-A page with another language has it whatever its type. The alternatives are gated on `liveDocumentDeclared` — ADR 0231's `liveDocumentFormatId`, resolved through
+A page with another language has it whatever its type; any other page than a Message has it greyed. The alternatives are gated on `liveDocumentDeclared` — ADR 0231's `liveDocumentFormatId`, resolved through
 `liveDocumentFormatFor`. A campaign names the Message as the document it hands off, so its
 Messages are a set of alternatives; a video job names none and hands off every document it
 holds, so there is no such set. Greyed with its reason, never hidden (ADR 0013), in the

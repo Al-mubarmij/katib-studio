@@ -14,7 +14,7 @@
  * Built on the deliverables' own local foundation (`InstrumentScreen`, `menuAct`), the same
  * idiom `PhonePackaging.tsx` set for a project-level instrument (ADR 0247 P3C).
  */
-import { useMemo, useState } from 'react'
+import { Suspense, useMemo, useState } from 'react'
 import { publishItemWhyNot, type Outgoing } from '@katib/core'
 import { handoffMessage, humanBytes } from '@/shared/download'
 import { ChoiceRow, OptionList, PhoneField } from '@/shared/phone/controls'
@@ -23,11 +23,12 @@ import { backTo } from '@/shared/phone/phoneWords'
 import type { TopBarBack } from '@/shared/phone/TopBar'
 import { ProjectLimit } from '@/shared/projectLimit'
 import { factsLine } from '@/shared/FactsDot'
+import type { OpenLine } from '../catchUp/StillOpen'
 import { useType } from '../typeParts'
 import { InstrumentScreen } from '../deliverables/phoneInstrument'
 import { changedPages, ChangesList, countsOf, keptAs, momentOfOne, Names } from './Handing'
 import { ArchiveName } from './outgoing'
-import { useSendPage, type PublishViewProps } from './PublishView'
+import { StillOpen, useSendPage, type PublishViewProps } from './PublishView'
 import { useFolder, type Folder } from './useFolder'
 import './phonePublish.css'
 
@@ -48,7 +49,7 @@ export function PhonePublish(props: PhonePublishProps) {
   const { recipe, languageOptions, languageCode, settings, availability, selection, context, chosenDocuments, outcome, making, who, changes, earlier } = folder
   const [screen, setScreen] = useState<Screen>({ kind: 'overview' })
   const sendPage = useSendPage(recipe, context, availability)
-  const StillOpen = useType()?.parts.StillOpen
+  const type = useType()
   // Only what would stop the folder, and what the writer left unfinished; the rest is the desk's.
   const preflight = folder.preflight.findings.filter(({ kind }) => kind === 'refusal' || kind === 'unfinished')
   const currentPresetId = useMemo(() => {
@@ -123,15 +124,15 @@ export function PhonePublish(props: PhonePublishProps) {
     )
   const packageForAnswer = currentPresetId ? (recipe.turnoverPresets ?? []).find((preset) => preset.id === currentPresetId)?.label : '—'
 
-  const beforeYouHandOff = (stillOpen: readonly string[]) =>
+  const beforeYouHandOff = (stillOpen: readonly OpenLine[]) =>
     preflight.length + stillOpen.length > 0 ? (
       <ListGroup heading="Before you hand off">
         {preflight.some(({ kind }) => kind === 'refusal') ? <p className="w-note pb-phone__lead">Something here would stop the folder being written.</p> : null}
         {preflight.map((finding) => (
           <ListRow key={finding.id} title={finding.message} />
         ))}
-        {stillOpen.map((text, index) => (
-          <ListRow key={index} title={factsLine(text)} titleText={text} titleWraps />
+        {stillOpen.map(({ text, go }, index) => (
+          <ListRow key={index} title={factsLine(text)} titleText={text} titleWraps {...(go && { onPress: go, chevron: true })} />
         ))}
       </ListGroup>
     ) : null
@@ -186,7 +187,13 @@ export function PhonePublish(props: PhonePublishProps) {
         </ListGroup>
       ) : null}
 
-      {StillOpen ? <StillOpen pages={chosenDocuments.length > 0 ? chosenDocuments : [doc]} draw={beforeYouHandOff} /> : beforeYouHandOff([])}
+      {type ? (
+        <Suspense fallback={beforeYouHandOff([])}>
+          <StillOpen pages={chosenDocuments.length > 0 ? chosenDocuments : [doc]} draw={beforeYouHandOff} />
+        </Suspense>
+      ) : (
+        beforeYouHandOff([])
+      )}
 
       {recipe.folders.map((place) => {
         const items = recipe.items.filter((item) => item.folder === place.name)

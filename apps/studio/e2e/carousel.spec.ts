@@ -43,6 +43,12 @@ async function caretIn(page: Page, at: number, where: 'start' | 'end' = 'end') {
   }, where === 'end')
   await settle(page)
 }
+/** A slide's buttons stand at the end its number does not, so a press to drag the number never cuts the slide. */
+async function buttonsAtTheEnd(page: Page, at: number, arabic: boolean) {
+  await rows(page).nth(at).hover()
+  const [number, tools] = await Promise.all([rows(page).nth(at).locator('.sl-number').boundingBox(), rows(page).nth(at).locator('.ed-section-tools').boundingBox()])
+  expect(arabic ? tools!.x + tools!.width < number!.x : tools!.x > number!.x + number!.width).toBe(true)
+}
 async function drag(page: Page, from: Locator, to: { x: number; y: number }, letGo = true) {
   const box = (await from.boundingBox())!
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
@@ -88,6 +94,7 @@ for (const language of LANGUAGES) {
       else expect(Math.abs(number.x - page_.x)).toBeLessThan(2)
       expect(arabic ? line.x + line.width <= number.x + 1 : line.x >= number.x + number.width - 1).toBe(true)
     }
+    await buttonsAtTheEnd(page, 1, arabic)
 
     // The caret in a slide opens it.
     await caretIn(page, 4)

@@ -731,6 +731,24 @@ describe('adding a material: one "+" and a drop, each opening in the pane (ADR 0
     expect(document.querySelector('.ed-root')?.hasAttribute('data-file-over')).toBe(false)
   })
 
+  it('every file of a drop and of the dialog is added, and the last shows', async () => {
+    await openAScript()
+    const two = () => ['one.txt', 'two.txt'].map((name) => new File([name], name, { type: 'text/plain' }))
+    dropFiles(treeRow('Materials'), two(), 'drop')
+    await paneShows('two.txt')
+    expect(materials().map(({ title, body }) => [title, body])).toEqual([['one.txt', 'one.txt'], ['two.txt', 'two.txt']])
+
+    vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(function (this: HTMLInputElement) {
+      expect(this.multiple).toBe(true)
+      Object.defineProperty(this, 'files', { configurable: true, value: [notes(), new File(['b'], 'b.txt', { type: 'text/plain' })] })
+      this.dispatchEvent(new Event('change'))
+    })
+    browserClick(addMenuRow('From a file…'))
+    await paneShows('b.txt')
+    expect(materials().map(({ title }) => title)).toEqual(['one.txt', 'two.txt', 'notes.txt', 'b.txt'])
+    vi.restoreAllMocks()
+  })
+
   it('a file dropped on the pane is added and takes the pane', async () => {
     await openAScript()
     const first = addNamedMaterial('INSAG-7 report')

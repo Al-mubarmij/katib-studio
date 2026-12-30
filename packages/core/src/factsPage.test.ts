@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { answerers, pageAnswersOntoDocument } from './answers'
 import type { StudioDocument } from './document'
-import { factsOnPage } from './factPlaces'
+import { factsOnPage, shownAt } from './factPlaces'
 import { newFact, pageOfFact, sayFact, settleFact, withCommentsOf, type Fact } from './projectFacts'
-import { asksOfFacts, claimsToReview, factsPageHtml, sentenceRound, type FactsPage } from './factsPage'
+import { ignorePlace } from './ignoredPlaces'
+import { asksOfFacts, claimsToReview, factsPageHtml, placesShown, sentenceRound, type FactsPage } from './factsPage'
 import { pageCommentsOntoDocument } from './pageComments'
 
 const NOW = '2026-03-01T00:00:00.000Z'
@@ -42,6 +43,14 @@ describe('facts sent as a page', () => {
     expect(html).toContain('<span dir="auto" style="display:block">214 عميلًا في الأردن\n</span><span dir="auto" style="display:block">214 customers in Jordan</span>')
     // One language, or a line with no letters beside it, is one text.
     expect(factsPageHtml(input([{ ...cancel, condition: 'قبل ظهر الثلاثاء\n12:00' }]))).toContain('>قبل ظهر الثلاثاء\n12:00</pre>')
+  })
+
+  it('shows the places that still say it as it was, and not one that does on purpose', () => {
+    const price = sayFact(newFact('89 riyals', 'en', { id: 'price', now: NOW, wordingId: 'a' }), 'en', '109 riyals', { id: 'b', now: '2026-03-02T00:00:00.000Z' })
+    const said = { ...doc, sections: [{ id: 's', title: '', body: 'Now 109 riyals.\nOnly 89 riyals.\nIt was 89 riyals.' }] }
+    const [, , last] = factsOnPage(said, [price])
+    const shown = placesShown(factsOnPage(ignorePlace(said, price.id, shownAt(last!)), [price]), price)
+    expect(shown.map(({ line }) => line)).toEqual(['Now 109 riyals.', 'Only 89 riyals.'])
   })
 
   it('carries nothing of a fact but what is sent', () => {

@@ -10,12 +10,16 @@ import { renameKeywordInDocuments, renameTermInDocuments, type Section, type Stu
 import { goneOut } from '@katib/core/goneOut'
 import { untilsOf, usualAfter } from '@katib/core/lastDay'
 import { formatFor } from '@katib/packs'
+import { isFinal } from '@/shared/outWords'
 import type { ChangeEveryDocument, JobWideOutcome, NamesEdit } from './StudioProvider'
 
 export { applyArabicOperation, jobKeywordPlaces } from '@katib/core'
 
 const nowIso = () => new Date().toISOString()
-const TRANSFORMS = { renameKeywordInDocuments, renameTermInDocuments }
+const TRANSFORMS = {
+  renameKeywordInDocuments,
+  renameTermInDocuments: (documents: readonly TermRenameInput[], from: string, to: string) => renameTermInDocuments(documents.filter(({ document }) => !isFinal(document)), from, to),
+}
 
 /** What one job-wide act has to say for itself: its change, and the word for what it changes. */
 export interface JobWideChange {
@@ -44,14 +48,15 @@ interface Door {
 }
 
 /** A change of words across the job: a page that has gone out keeps the words people read (ADR 0259 point 8), and
- *  the usual words under ones that stand until a day are changed with the rest. */
+ *  the usual words under ones that stand until a day are changed with the rest. A page marked Final is changed
+ *  where the writer ticked it and nowhere else (`passedByRename.ts`). */
 const changeWords = (change: ChangeEveryDocument): ChangeEveryDocument => (documents) => {
   const rows = documents.filter(({ document }) => !goneOut(document, formatFor(document.formatId)))
   const done = new Map(change(rows).map((one) => [one.id, one]))
   return rows.flatMap(({ document, title }) => {
     const one = done.get(document.id)
     const held = untilsOf(document).flatMap(({ all }) => all)
-    if (held.length === 0) return one ?? []
+    if (held.length === 0 || isFinal(document)) return one ?? []
     const under = { ...document, title: '', sections: held.map(({ id, words }): Section => ({ id, title: '', body: words })) }
     const [usual] = change([{ document: under, title }])
     if (!one && !usual) return []
@@ -67,11 +72,13 @@ export async function changeEveryDocument({ change: changeWith, names, what }: J
   const active = door.open()
   if (!active) return { changed: [], failure: null }
   let places: TermRenameResult[] = []
+  let left = false
   const was = new Map<string, StudioDocument>()
   try {
     const job = await door.load()
     for (const { document } of job) was.set(document.id, document)
     places = change(job)
+    left = what === 'word' && places.length === 0 && change(job.map((row) => ({ ...row, document: { ...row.document, status: 'draft', episodeStage: undefined } }))).length > 0
   } catch {
     return { changed: [], failure: `Sorry, that ${what} could not be changed.` }
   }
@@ -104,5 +111,5 @@ export async function changeEveryDocument({ change: changeWith, names, what }: J
   }
   door.send() // at once, as any act on several pages (`pagesAct.ts`)
   await door.refresh()
-  return { changed: done, failure: failed > 0 ? `${failed === 1 ? 'One document' : `${failed} documents`} could not be saved with the new ${what}.` : null }
+  return { changed: done, ...(left && { left }), failure: failed > 0 ? `${failed === 1 ? 'One document' : `${failed} documents`} could not be saved with the new ${what}.` : null }
 }

@@ -1,6 +1,6 @@
 /** What is said of a page that has gone out, and of words that have a last day, wherever either is (ADR 0259
  *  point 8): the page's stage, and a day in the project's own words. */
-import type { Project, StudioDocument } from '@katib/core'
+import { statusOf, type Project, type StudioDocument } from '@katib/core'
 import { stageOf } from '@katib/core/episodes'
 import { goneOut } from '@katib/core/goneOut'
 import { dayOfEnds, hourOfEnds, minuteIn } from '@katib/core/lastDay'
@@ -14,6 +14,9 @@ export const stageIn = (page: StudioDocument): { id: string; label: string; out?
   const out = goneOut(page, format)
   return out && { ...out, out: true }
 }
+/** Marked Final, as its words stand now. Nothing across a project changes it with the rest (ADR 0259 point 8); a page
+ *  with a stage goes by that. */
+export const isFinal = (page: StudioDocument): boolean => statusOf(page) === 'final' && !stageIn(page)
 /** "Sunday 21 March", or "Tuesday 16 March, 12:00". */
 export const endsWords = (ends: string, days: DayWords): string => {
   const hour = hourOfEnds(ends)

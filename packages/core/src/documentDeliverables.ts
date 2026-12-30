@@ -30,6 +30,7 @@
  * returns the SAME reference on a no-op so a caller can skip a write — the convention
  * `document.ts`, `project.ts` and `packaging.ts` already use.
  */
+import { materialName } from './materialName'
 import {
   type MaterialItem,
   type MaterialPassageLink,
@@ -1437,7 +1438,7 @@ export function quoteSourceLookup(
     if (!material) return null
     return {
       materialId: material.id,
-      title: material.title.trim() || 'Untitled material',
+      title: materialName(material),
     }
   }
 }

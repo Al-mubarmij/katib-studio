@@ -157,6 +157,11 @@ export function SendPageWindow({ open, onClose, documentId, projectId, page, chi
   const days = chosenDays ?? expiry
   const [busy, setBusy] = useState(false)
   const [made, setMade] = useState<string | null>(null)
+  /** The new link stands under the form, which many pages to choose from make longer than the window. */
+  const madeRow = useRef<HTMLElement>(null)
+  useEffect(() => {
+    if (made) madeRow.current?.scrollIntoView?.({ block: 'nearest' })
+  }, [made])
   /** The last call that failed: its sentence, said under the control it was made with. */
   const [failed, setFailed] = useState<{ at: FailedAt; why: string } | null>(null)
   const failedAt = (at: FailedAt) => <FailedLine why={failed?.at === at && failed.why} className="is-error share-failed" />
@@ -392,7 +397,7 @@ export function SendPageWindow({ open, onClose, documentId, projectId, page, chi
         </form>
 
         {made && (
-          <section className="share-section">
+          <section ref={madeRow} className="share-section">
             <div className="share-row send-page-link">
               <p className="w-value acct-value share-grow" dir="ltr">
                 {made}

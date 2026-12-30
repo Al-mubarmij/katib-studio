@@ -95,6 +95,9 @@ for (const language of LANGUAGES) {
     const across = boxes.map((box) => box!.x)
     expect(across).toEqual([...across].sort((a, b) => (arabic ? b - a : a - b)))
     expect(new Set(boxes.map((box) => Math.round(box!.y))).size).toBe(1)
+    // The row's buttons stand past its end, and never on a cell.
+    const [last, tools] = await Promise.all([cells(page, 3).first().boundingBox(), cells(page, 3).first().locator('.ed-section-tools').boundingBox()])
+    expect(arabic ? tools!.x + tools!.width <= last!.x + 1 : tools!.x >= last!.x + last!.width - 1).toBe(true)
     const side = (id: string) => cell(page, id).locator('p').first().evaluate((line) => getComputedStyle(line).direction)
     expect([await side('a5'), await side('b5')]).toEqual(arabic ? ['rtl', 'ltr'] : ['ltr', 'rtl'])
 

@@ -14,6 +14,7 @@ import { dayOf, fromOf } from '@katib/core/posts'
 import { publishLanguageFor } from '@katib/packs'
 import { bioOf, placeOf, POST_PLATFORMS } from '@katib/packs/posts'
 import { useStudio } from '@/features/session/StudioProvider'
+import { saidInBrackets } from '../answers/inBrackets'
 import { updatePage } from '../publish/pagesClient'
 import { NOT_UPDATED } from '../publish/SendPageWindow'
 import type { SentPage } from '../publish/sentPages'
@@ -67,6 +68,16 @@ export function SheetChoices({ ref, onStanding }: { ref: Ref<OwnPage>; onStandin
   }, [job])
   const chosen = new Set(accounts.flatMap(({ id }) => (left.has(id) ? [] : [id])))
   const ready = chosen.size > 0
+  const creators = creatorsIn(job)
+  const isOn = (id: string | undefined) => id !== undefined && chosen.has(id)
+  const inBrackets = saidInBrackets(
+    job.flatMap((doc) => {
+      if (placeOf(doc.formatId)) return dayOf(doc) && isOn(placeOf(doc.formatId)?.platform.id) && !creatorIn(creators, doc) ? [doc] : []
+      const bios = doc.sections.filter((section) => fromOf(section) && isOn(bioOf(section.role)?.id))
+      return bios.length > 0 ? [{ ...doc, sections: bios }] : []
+    }),
+    activeProject,
+  )
 
   /** The sheet as the work is now, with its pictures made to be sent; a sentence where one cannot be. */
   const made = async (platforms: ReadonlySet<string>) => {
@@ -106,7 +117,7 @@ export function SheetChoices({ ref, onStanding }: { ref: Ref<OwnPage>; onStandin
     },
     [job, sheetFor],
   )
-  useEffect(() => onStanding({ ready, changed }), [ready, changed, onStanding])
+  useEffect(() => onStanding({ ready, changed, inBrackets }), [ready, changed, inBrackets, onStanding])
 
   return (
     <fieldset className="an-choices">

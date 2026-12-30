@@ -167,7 +167,7 @@ function RefusedBefore({ refusals }: { refusals: readonly Refusal[] }) {
       {refusals.map(({ at, why, words, over }) => (
         <div key={at} className="fc-before fc-fact__said">
           {words.map(({ label, words: said }) => (
-            <Bidi key={label} className="w-value">
+            <Bidi key={label} className="w-value fc-says">
               {said}
             </Bidi>
           ))}

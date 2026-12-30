@@ -50,7 +50,8 @@ export function carouselRecords(language: CalendarLanguage, { translated = true,
   const document = (id: string, title: string, formatId: string, sections: unknown[], rest: object = {}) =>
     ({ id, projectId: 'cafe', title, formatId, status: 'draft', notes: '', createdAt: NOW, updatedAt: NOW, sections, ...rest }) as unknown as StudioDocument
   const slides = w.slides.map((body, at) => ({
-    id: `s${at + 1}`, role: 'slide', title: w.word, body,
+    // One is called in the other language, as every slide of an Arabic post is in a project that is in English.
+    id: `s${at + 1}`, role: 'slide', title: at === 1 ? CAROUSEL[language === 'ar' ? 'en' : 'ar'].word : w.word, body,
     ...(at === 4 && { marks: [{ kind: 'bold', start: body.indexOf(w.big), end: body.indexOf(w.big) + w.big.length }], meaning: w.meaning, handoffNote: w.note }),
   }))
   const documents = [

@@ -15,6 +15,7 @@ import {
   writtenTranslations,
   type ShotListRow,
   type StudioDocument,
+  isolateAuto,
 } from '@katib/core'
 import {
   captionRulesOf,
@@ -281,7 +282,7 @@ export function HandoffView(typed: HandoffViewProps) {
                 {entry.note ? ` — ${entry.note}` : ''}
                 {entry.aliases ? (
                   <div dir="ltr">
-                    Also written: <Bidi>{entry.aliases.join(' · ')}</Bidi>
+                    Also written: {entry.aliases.map(isolateAuto).join(' · ')}
                   </div>
                 ) : null}
               </li>

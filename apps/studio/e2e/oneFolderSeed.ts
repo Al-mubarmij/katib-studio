@@ -41,6 +41,18 @@ const AD = [
   ['B-1', 1, ['Out of coffee again?', 'A bag every month. 89 riyals, delivery on us.', 'Coffee before you run out'], ['صداع الصباح؟ قهوتك عند الباب.', 'كيس كل شهر بـ89 ريالًا، والتوصيل علينا.', 'قهوة قبل أن تنفد']],
 ] as const
 
+/** The words of an ad stand at the edge they start from: Arabic at the right of their column, English at its left. */
+export async function expectAtTheirOwnEdge(ad: Locator, rtl: boolean) {
+  const [width, before, after] = await ad.locator('.fc-says').last().evaluate((line) => {
+    const words = document.createRange()
+    words.selectNodeContents(line)
+    const [column, drawn] = [line.getBoundingClientRect(), words.getBoundingClientRect()]
+    return [column.width - drawn.width, drawn.left - column.left, column.right - drawn.right]
+  })
+  expect(width).toBeGreaterThan(20)
+  expect(Math.abs(rtl ? after : before)).toBeLessThan(1)
+}
+
 /** The pages of this unit's walks, beside the launch's Message. */
 export function folderRecords(language: Language, metadata: Record<string, unknown> = {}, until = false): { project: Project; documents: StudioDocument[] } {
   const { project, documents: launch } = launchRecords(language, [ARABIC, ENGLISH] satisfies Page_[], { ...TIED, language: [language], ...metadata })

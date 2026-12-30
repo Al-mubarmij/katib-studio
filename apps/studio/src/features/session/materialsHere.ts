@@ -45,6 +45,7 @@ import {
   type Project,
   type StudioDocument,
 } from '@katib/core'
+import { materialName } from '@katib/core/materialName'
 import { withoutPagesWords } from '@katib/core/handOver'
 import { pageStored, projectMaterials, readAgainst, withMaterialsOf, withMoved, type MaterialMoved, type ProjectMaterials } from '@katib/core/projectMaterials'
 import type { Cut } from '@/shared/persistence/cutsStore'
@@ -322,7 +323,7 @@ export function materialsHere(door: () => MaterialsDoor) {
     door().commit({ doc: cur, takes }, { doc: { ...next, updatedAt: now() }, takes })
   }
   const id = () => crypto.randomUUID()
-  const named = (all: readonly MaterialItem[] | undefined, materialId: string) => isolateAuto(all?.find((one) => one.id === materialId)?.title.trim() || 'Untitled material')
+  const named = (all: readonly MaterialItem[] | undefined, materialId: string) => isolateAuto(materialName(all?.find((one) => one.id === materialId) ?? { title: '' }))
 
   /** Commits `next` with every Cut of the page rewritten, both as one step; false, with nothing committed, where
    *  the Cuts could not be written. The path of a change to a material a Cut has a link into. */

@@ -12,6 +12,7 @@ import { HANDOFF_PAGE_LIMITS } from '@katib/core/handoffPage'
 import { publishLanguageFor } from '@katib/packs'
 import { useStudio } from '@/features/session/StudioProvider'
 import { NOTHING_LEFT, TOO_LONG } from '../answers/sendingWords'
+import { saidInBrackets } from '../answers/inBrackets'
 import { updatePage } from '../publish/pagesClient'
 import { NOT_UPDATED, type PageToSend } from '../publish/SendPageWindow'
 import type { SentPage } from '../publish/sentPages'
@@ -68,7 +69,8 @@ export function CreatorChoices({ ref, onStanding }: { ref: Ref<OwnPage>; onStand
     },
     [job, activeProject, languageFor],
   )
-  useEffect(() => onStanding({ ready, changed }), [ready, changed, onStanding])
+  const inBrackets = saidInBrackets(page ? [page, ...postsOf(page.id, job).map(({ document }) => document)] : [], activeProject)
+  useEffect(() => onStanding({ ready, changed, inBrackets }), [ready, changed, inBrackets, onStanding])
 
   if (creators.length < 2) return null
   return (

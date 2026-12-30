@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useMemo, useState, type CSSProperties } from 'react'
-import { otherLanguageOf, pageOrder, projectIdOf, type StudioDocument } from '@katib/core'
+import { isolateAuto, otherLanguageOf, pageOrder, projectIdOf, type StudioDocument } from '@katib/core'
 import { formatFor } from '@katib/packs'
-import { Bidi, autoDir, fieldDir } from '@katib/ui'
+import { autoDir, fieldDir } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { splitBody } from './canvas/sync'
 import './sideBySide.css'
@@ -324,7 +324,7 @@ export function SideBySideLens() {
           already lives. */}
       {asideTitles.length > 0 && (
         <p className="w-meta ed-sbs-aside">
-          Set aside: <Bidi>{asideTitles.join(', ')}</Bidi>.
+          Set aside: {asideTitles.map(isolateAuto).join(', ')}.
         </p>
       )}
 

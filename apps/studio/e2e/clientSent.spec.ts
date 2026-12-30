@@ -202,6 +202,11 @@ for (const language of SENT_LANGUAGES) {
       if (at > 0) await page.keyboard.press('Enter')
       await page.keyboard.insertText(line)
     }
+    // What she can do with words is there while she types, as when she reads.
+    await dragAcross(page, '#mr-pane .mr-page', w.said)
+    await expect(page.locator('.mr-selection-acts').getByRole('button', { name: /into the writing/ })).toBeVisible()
+    await page.keyboard.press('ArrowRight')
+    await expect(page.locator('.mr-selection-acts')).toHaveCount(0)
     await page.keyboard.press('Escape')
     const times = pane(page).locator('.mr-time')
     await expect(times).toHaveText(['13:52', '14:20', '14:31'])

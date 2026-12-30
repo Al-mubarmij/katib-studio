@@ -1,6 +1,6 @@
 # ADR 0225 — Rename a term across the job
 
-- **Status:** Accepted. Any words, not only a listed name, are found and changed across a project by Find in project, which lists them first, lets each be left out and has one Undo over every page (ADR 0258 point 13, 2026-12-27). What a rename passes over is listed, before it and after, with the reason; places in other capitals may be ticked and change with the rest (ADR 0259 point 8, 2026-12-29).
+- **Status:** Accepted. Any words, not only a listed name, are found and changed across a project by Find in project, which lists them first, lets each be left out and has one Undo over every page (ADR 0258 point 13, 2026-12-27). What a rename passes over is listed, before it and after, with the reason; places in other capitals, and those on a page marked Final, may be ticked and change with the rest (ADR 0259 point 8, 2026-12-29).
 - **Date:** 2026-09-11
 - **Numbering:** 0225, claimed on the `adr-numbers` ledger before this ADR was
   written (ADR 0185), so no other branch can hold it.

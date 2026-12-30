@@ -9,7 +9,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { existsSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { APPROVED, CARD, dropFile, IDEAS, LANGUAGES, look, lookAt, makeFolder, MESSAGE, openFile, openFolder, openHandOff, PRICE, REFUSED, SARA, sheet, sheetBack, treeRow, UNTIL, words, YUSUF } from './oneFolderSeed'
+import { APPROVED, CARD, dropFile, expectAtTheirOwnEdge, IDEAS, LANGUAGES, look, lookAt, makeFolder, MESSAGE, openFile, openFolder, openHandOff, PRICE, REFUSED, SARA, sheet, sheetBack, treeRow, UNTIL, words, YUSUF } from './oneFolderSeed'
 
 test.use({ serviceWorkers: 'block', viewport: { width: 1440, height: 900 } })
 
@@ -186,6 +186,8 @@ for (const language of LANGUAGES) {
       await treeRow(page, 'Ads').click()
       const list = page.getByRole('list', { name: 'Ads' }).getByRole('listitem')
       await expect(list).toHaveCount(6)
+      await expectAtTheirOwnEdge(list.filter({ hasText: 'A-1-AR' }), true)
+      await expectAtTheirOwnEdge(list.filter({ hasText: 'A-1-EN' }), false)
       await treeRow(page, MESSAGE[language]).click()
       await dropFile(page, page.locator('.ProseMirror').first(), 'results.csv', 'text/csv', said)
       await expect(page.getByRole('heading', { name: 'results.csv' })).toBeVisible()

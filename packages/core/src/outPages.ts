@@ -118,15 +118,14 @@ export function outGroups(project: Holder, sources: readonly OutSource[], projec
 function rowsOf(pages: OutGroup['pages'], held: Readonly<Record<string, string>>, taken: Set<string>): OutRow[] {
   const [first, second] = pages.map(({ source, language }) => ({ ...source, language, codes: codesOf(source.typed, ...pages.map((page) => page.language)), parts: partsOut(source) }))
   const typed = new Map(pages.flatMap(({ source }) => source.typed.sections.map((part) => [part.id, part] as const)))
-  const level = second ? levelRows(first!.parts, second.parts) : first!.parts.map(({ id }) => ({ left: id, right: undefined, elsewhere: undefined }))
   const [left, right] = [first, second].map((page) => new Map(page?.parts.map((part) => [part.id, part])))
-  /** The names given in this hand-over, for a pair that stands in two places. */
-  const names = new Map<string, string>()
-  return level.map((row) => {
+  // Which is which is read off the whole pages, as Side by side reads it, and then the empty ones stay. Where the
+  // two have a pair in two places the screen says where the other one is; a file has it once, where the first has it.
+  const level = second ? levelRows(first!.shown.sections, second.shown.sections).flatMap((row) => (row.elsewhere === undefined ? [row] : row.left ? [{ left: row.left, right: row.elsewhere }] : [])) : first!.parts.map(({ id }) => ({ left: id, right: undefined }))
+  return level.flatMap((row) => {
     const parts = [left!.get(row.left ?? ''), right!.get(row.right ?? '')].filter((part) => part !== undefined)
-    const ids = [row.left, row.right, row.elsewhere].filter((id) => id !== undefined)
-    const key = ids.map((id) => names.get(id)).find(Boolean) ?? nameOf(ids, pages, typed, held, taken)
-    for (const id of ids) names.set(id, key)
+    if (parts.length === 0) return []
+    const key = nameOf(parts.map(({ id }) => id), pages, typed, held, taken)
     const cells: Record<string, OutCell> = {}
     for (const page of [first!, second]) {
       const part = page && parts.find((one) => page.parts.includes(one))
@@ -138,7 +137,7 @@ function rowsOf(pages: OutGroup['pages'], held: Readonly<Record<string, string>>
         if (words && !cells[code]) cells[code] = { part, words }
       }
     }
-    return { parts, key, cells }
+    return [{ parts, key, cells }]
   })
 }
 

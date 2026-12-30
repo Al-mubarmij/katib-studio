@@ -279,6 +279,10 @@
       "!dist/assets/sheetPictures-*.js",
       "!dist/assets/pagesClient-*.js",
       "!dist/assets/catchUpList-*.js",
+      "!dist/assets/catchUpWords-*.js",
+      "!dist/assets/StillOpen-*.js",
+      "!dist/assets/goToPlace-*.js",
+      "!dist/assets/inBrackets-*.js",
       "!dist/assets/catchUp-*.js",
       "!dist/assets/suggestions-*.js",
       "!dist/assets/DayField-*.js",
@@ -446,7 +450,7 @@
       "!dist/assets/useChapters-*.js",
       "!dist/assets/chapterFiles-*.js"
     ],
-    "limit": "501.6 kB",
+    "limit": "502.2 kB",
     "gzip": true
   },
   {
@@ -542,7 +546,7 @@
   {
     "name": "Help window chunk (gzip, on demand)",
     "path": "dist/assets/HelpWindow-*.js",
-    "limit": "35.1 kB",
+    "limit": "35.15 kB",
     "gzip": true
   },
   {
@@ -560,7 +564,7 @@
   {
     "name": "Craft tab chunk (gzip, on demand)",
     "path": "dist/assets/CraftTab-*.js",
-    "limit": "12.38 kB",
+    "limit": "12.4 kB",
     "gzip": true
   },
   {
@@ -594,7 +598,7 @@
       "dist/assets/CommentCard-*.js",
       "dist/assets/SuggestionCard-*.js"
     ],
-    "limit": "8.04 kB",
+    "limit": "8.1 kB",
     "gzip": true
   },
   {
@@ -1276,13 +1280,13 @@
   {
     "name": "Names and terms on a phone chunk (gzip, on demand)",
     "path": "dist/assets/PhoneTerms-*.js",
-    "limit": "2.25 kB",
+    "limit": "2.35 kB",
     "gzip": true
   },
   {
     "name": "Names and terms chunk (gzip, on demand)",
     "path": "dist/assets/TermsView-*.js",
-    "limit": "6.65 kB",
+    "limit": "6.75 kB",
     "gzip": true
   },
   {
@@ -1462,7 +1466,7 @@
   {
     "name": "Words changed in place chunk (gzip, on demand)",
     "path": "dist/assets/editsInPlace-*.js",
-    "limit": "1.25 kB",
+    "limit": "1.4 kB",
     "gzip": true
   },
   {
@@ -1546,13 +1550,13 @@
   {
     "name": "A name's places on a phone chunk (gzip, on demand)",
     "path": "dist/assets/PhoneTermPlaces-*.js",
-    "limit": "1.65 kB",
+    "limit": "1.75 kB",
     "gzip": true
   },
   {
     "name": "Job-wide acts chunk (gzip, on demand)",
     "path": "dist/assets/jobWideActs-*.js",
-    "limit": "1.6 kB",
+    "limit": "1.75 kB",
     "gzip": true
   },
   {
@@ -2081,7 +2085,7 @@
   {
     "name": "The Campaign's Calendar chunk (gzip, on demand)",
     "path": "dist/assets/campaignParts-*.js",
-    "limit": "8.22 kB",
+    "limit": "8.4 kB",
     "gzip": true
   },
   {
@@ -2141,7 +2145,7 @@
   {
     "name": "Replies chosen for one link chunk (gzip, on demand)",
     "path": "dist/assets/RepliesChoices-*.js",
-    "limit": "1.65 kB",
+    "limit": "1.9 kB",
     "gzip": true
   },
   {
@@ -2153,7 +2157,7 @@
   {
     "name": "A creator's page chosen for one link chunk (gzip, on demand)",
     "path": "dist/assets/CreatorChoices-*.js",
-    "limit": "2 kB",
+    "limit": "2.2 kB",
     "gzip": true
   },
   {
@@ -2409,6 +2413,30 @@
     "gzip": true
   },
   {
+    "name": "What waits, in words chunk (gzip, on demand)",
+    "path": "dist/assets/catchUpWords-*.js",
+    "limit": "3.7 kB",
+    "gzip": true
+  },
+  {
+    "name": "What is still open, in the hand-off chunk (gzip, on demand)",
+    "path": "dist/assets/StillOpen-*.js",
+    "limit": "1.5 kB",
+    "gzip": true
+  },
+  {
+    "name": "The way to the words of a place chunk (gzip, on demand)",
+    "path": "dist/assets/goToPlace-*.js",
+    "limit": "900 B",
+    "gzip": true
+  },
+  {
+    "name": "Words in square brackets, on a page that is sent chunk (gzip, on demand)",
+    "path": "dist/assets/inBrackets-*.js",
+    "limit": "450 B",
+    "gzip": true
+  },
+  {
     "name": "Catch up's list chunk (gzip, on demand)",
     "path": "dist/assets/catchUpList-*.js",
     "limit": "5.55 kB",
@@ -2447,7 +2475,7 @@
   {
     "name": "Facts chosen for one link chunk (gzip, on demand)",
     "path": "dist/assets/FactsChoices-*.js",
-    "limit": "3.9 kB",
+    "limit": "3.95 kB",
     "gzip": true
   },
   {
@@ -2465,7 +2493,7 @@
   {
     "name": "Where the parts of facts are chunk (gzip, on demand)",
     "path": "dist/assets/factParts-*.js",
-    "limit": "2.7 kB",
+    "limit": "2.75 kB",
     "gzip": true
   },
   {
@@ -2477,7 +2505,7 @@
   {
     "name": "Facts with their places on the screen chunk (gzip, on demand)",
     "path": "dist/assets/useFacts-*.js",
-    "limit": "2.99 kB",
+    "limit": "3.05 kB",
     "gzip": true
   },
   {
@@ -2567,7 +2595,7 @@
   {
     "name": "Facts, styles (gzip, on demand)",
     "path": "dist/assets/facts-*.css",
-    "limit": "1.38 kB",
+    "limit": "1.4 kB",
     "gzip": true
   },
   {
@@ -2609,7 +2637,7 @@
   {
     "name": "Send a page chunk (gzip, on demand)",
     "path": "dist/assets/SendPageWindow-*.js",
-    "limit": "3.85 kB",
+    "limit": "3.95 kB",
     "gzip": true
   },
   {
@@ -2660,7 +2688,7 @@
   {
     "name": "What goes on a sheet to post from chunk (gzip, on demand)",
     "path": "dist/assets/SheetChoices-*.js",
-    "limit": "2.6 kB",
+    "limit": "2.9 kB",
     "gzip": true
   },
   {
@@ -3182,7 +3210,7 @@
   {
     "name": "A page's other language chunk (gzip, on demand)",
     "path": "dist/assets/languageParts-*.js",
-    "limit": "2.5 kB",
+    "limit": "2.55 kB",
     "gzip": true
   },
   {
@@ -3248,7 +3276,7 @@
   {
     "name": "The stage and the day, in words chunk (gzip, on demand)",
     "path": "dist/assets/outWords-*.js",
-    "limit": "510 B",
+    "limit": "530 B",
     "gzip": true
   },
   {
@@ -3368,7 +3396,7 @@
   {
     "name": "Ads chunk (gzip, on demand)",
     "path": "dist/assets/AdsView-*.js",
-    "limit": "2.6 kB",
+    "limit": "2.65 kB",
     "gzip": true
   },
   {
@@ -3434,7 +3462,7 @@
   {
     "name": "Which part is which in two languages chunk (gzip, on demand)",
     "path": "dist/assets/levelRows-*.js",
-    "limit": "600 B",
+    "limit": "720 B",
     "gzip": true
   },
   {

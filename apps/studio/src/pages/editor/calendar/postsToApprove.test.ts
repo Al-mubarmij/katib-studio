@@ -96,6 +96,8 @@ describe('sending it again', () => {
   it('starts from the ones a client could be asked about', () => {
     const at = (id: string, episodeStage: string | undefined, more = {}) => ({ ...OTHER, id, episodeStage, ...more }) as StudioDocument
     expect(firstToAsk([at('draft', undefined), at('review', 'review'), at('yes', 'approved'), at('queued', 'queued'), at('out', 'published'), at('held', 'hold'), at('no-day', 'review', { day: undefined }), at('empty', 'review', { sections: [] })])).toEqual(['draft', 'review'])
+    // An email has a day too, and once it is sent nobody is asked about it.
+    expect(firstToAsk([at('email', 'sent', { formatId: 'format.newsletter' }), at('review', 'review')])).toEqual(['review'])
   })
 })
 

@@ -7,6 +7,7 @@
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { removeSourceNeed, setSourceNeedReason, sourceNeedsOf, type MaterialPassageLink, type Section, type SourceNeed } from '@katib/core'
+import { materialName } from '@katib/core/materialName'
 import { Bidi, fieldDir } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { useWrites } from '@/shared/projectLimit'
@@ -206,7 +207,7 @@ export function SourcesGroup({
           showAtLeast={revealFloor}
           render={(link: MaterialPassageLink, index) => {
           const material = activeDocument?.materials?.find((item) => item.id === link.material.materialId)
-          const materialLabel = material?.title.trim() || 'Untitled material'
+          const materialLabel = material ? materialName(material) : 'Untitled material'
           const subject = `source “${shortCommentText(link.material.quote)}” in ${materialLabel} and manuscript “${shortCommentText(link.manuscript.quote)}”, link ${index + 1}`
           return (
             <article key={link.id} className="ed-comment" data-passage-link-id={link.id}>
@@ -221,7 +222,7 @@ export function SourcesGroup({
               <p>
                 {material ? (
                   <button type="button" className="ed-link ed-insp-source-title" onClick={() => onJumpSource?.(link)}>
-                    <Bidi>{material.title.trim() || 'Untitled material'}</Bidi>
+                    <Bidi>{materialName(material)}</Bidi>
                   </button>
                 ) : (
                   <span className="ed-insp-source-title">Untitled material</span>

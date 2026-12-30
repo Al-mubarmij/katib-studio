@@ -7,11 +7,11 @@
  * overtaken stops. What is on screen stays until the new answer is whole.
  */
 import { useEffect } from 'react'
-import { statusOf, type StudioDocument } from '@katib/core'
+import type { StudioDocument } from '@katib/core'
 import { placesIn, searchedPage, withCapitals, type Finder, type PageChange, type Place, type Searched } from '@katib/core/projectPlaces'
 import { formatFor } from '@katib/packs'
 import type { PagesActed } from '@/features/session/pagesAct'
-import { stageIn } from '@/shared/outWords'
+import { isFinal } from '@/shared/outWords'
 import { changed } from '../typeViews/heldPages'
 
 /** As many places as are listed; more are a sign that the words say too little. */
@@ -68,7 +68,7 @@ export const withTick = (ticks: Ticks, places: readonly Place[], ticked: boolean
  *  a stage goes by that. */
 export function placesOn(page: StudioDocument, finder: Finder, most?: number): Place[] {
   const places = placesIn(searchedPage(page), finder, formatFor(page.formatId), most)
-  return statusOf(page) === 'final' && !stageIn(page) ? places.map((place) => (place.restsOn === undefined ? { ...place, final: true } : place)) : places
+  return isFinal(page) ? places.map((place) => (place.restsOn === undefined ? { ...place, final: true } : place)) : places
 }
 
 /** Looks in every page, with what is listed before and after them, and again when one of them changes.

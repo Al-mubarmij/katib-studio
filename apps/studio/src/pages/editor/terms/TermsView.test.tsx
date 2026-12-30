@@ -107,6 +107,8 @@ describe('the Names and terms page', () => {
       view.button('Add a word')?.click()
     })
     expect(view.entries()).toEqual([{ id: 'minted', word: '' }])
+    // Under a long list it would be out of sight: the caret goes there, which brings it in.
+    expect(document.activeElement).toBe(view.host.querySelector('.tm-input--word'))
   })
 
   it('shows one row per word, with a Remove that names the word it removes', () => {

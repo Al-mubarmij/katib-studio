@@ -31,6 +31,7 @@ import {
   type ExportPresetId,
   type ForeignPromise,
 } from '@katib/core'
+import { materialName } from '@katib/core/materialName'
 import { ARABIC_REGISTERS, TUTORIALS } from '@katib/packs'
 import type { ProjectRole } from '@katib/core/sharedProject/roles'
 import { roleLimit } from '@/features/sharing/roleLimits'
@@ -266,7 +267,7 @@ export interface CommandContext {
    * The open document's research materials — DATA, so Edit ▸ Link to source is one row
    * per source the writer actually has, with no code change when they add another.
    */
-  materials: readonly { id: string; title: string }[]
+  materials: readonly { id: string; title: string; address?: string }[]
   /** Say that a section rests on a material. Linking the same pair twice does nothing. */
   linkMaterial: (materialId: string, sectionId: string) => void
   /**
@@ -397,6 +398,13 @@ export type Command = CommandAvailability & {
 const NEEDS_PROJECT = {
   enabled: (c: CommandContext) => inEditor(c),
   whyDisabled: () => 'Open a project first.',
+} as const
+
+/** A place for materials: somebody with some of the pages who may add none, and has none, has no pane for them
+ *  (ADR 0259 point 10; the bridge gives no act for it). */
+const NEEDS_MATERIALS = {
+  enabled: (c: CommandContext) => inEditor(c) && c.editor?.toggleBesidePane !== undefined,
+  whyDisabled: (c: CommandContext) => (inEditor(c) && roleLimit(c.projectRole ?? null, 'edit')) || 'Open a project first.',
 } as const
 
 const NEEDS_DOCUMENT = {
@@ -1687,7 +1695,7 @@ const REGISTRY: CommandEntry[] = [
     const rows: Command[] = ctx.materials.map((material) => ({
       id: `edit.link.${material.id}`,
       needs: 'edit',
-      label: material.title.trim() || 'Untitled material',
+      label: materialName(material),
       menu: ['Edit', 'Link to source'],
       group: 'links',
       ...NEEDS_SECTION,
@@ -2616,19 +2624,16 @@ const REGISTRY: CommandEntry[] = [
     label: 'Side by side',
     menu: ['View'],
     group: 'lenses',
-    // The condition is the PROJECT TYPE's, not the Format's — which is what makes it
-    // different from the three above. A campaign names the Message as the one document
-    // it hands off (ADR 0231's `liveDocumentFormatId`), so its Messages are a set of
-    // alternatives to read against each other; a video job names none and hands off
-    // every document it holds, so there is no such set. Greyed with that fact, never
-    // hidden (ADR 0013), in the SAME sentence the three File-menu cull rows already grey
-    // with — one fact, one home (`commandFacts.ts`).
+    // A campaign names the Message as the one document it hands off (ADR 0231's
+    // `liveDocumentFormatId`), so its Messages are alternatives to read against each other,
+    // on a Message. Any other page is read beside its other language, and on one that has
+    // none the row is greyed with that sentence (`commandFacts.ts`), never the Messages'.
     ...NEEDS_DECLARED_VIEW(
-      (c) => c.editor?.liveDocumentDeclared === true || c.editor?.languages != null,
+      (c) => ofLiveFormat(c) || c.editor?.languages != null,
       NO_OTHER_LANGUAGE_WHY,
     ),
-    // A page that has another language stands beside it, to write in both (ADR 0259 point 12), and the job's
-    // alternatives have a row of their own then (`otherLanguage/languageParts.tsx`).
+    // A page that has another language stands beside it, to write in both (ADR 0259 point 12). The job's
+    // alternatives have a row of their own then, and on every page but theirs (`otherLanguage/languageParts.tsx`).
     checked: (c) => (c.editor?.languages ? c.editor.languages.showing : c.editor?.manuscriptOnScreen !== false && (c.editor?.sideBySideLens ?? false)),
     run: (c) => (c.editor?.languages ? c.editor.languages.toggle() : c.editor?.toggleSideBySideLens()),
   },
@@ -2942,6 +2947,7 @@ const REGISTRY: CommandEntry[] = [
     label: (c) => `Materials beside the ${documentWordOf(c)}`,
     menu: ['View'],
     ...NEEDS_PROJECT,
+    ...NEEDS_MATERIALS,
     checked: (c) => c.editor?.besidePaneOpen ?? false,
     run: (c) => c.editor?.toggleBesidePane?.(),
   },
@@ -2962,7 +2968,7 @@ const REGISTRY: CommandEntry[] = [
   (ctx): Command[] => {
     const rows: Command[] = ctx.materials.map((material) => ({
       id: `view.readBeside.${material.id}`,
-      label: material.title.trim() || 'Untitled material',
+      label: materialName(material),
       menu: ['View', 'Read beside'],
       ...NEEDS_PROJECT,
       checked: (c: CommandContext) =>
@@ -2976,6 +2982,7 @@ const REGISTRY: CommandEntry[] = [
         id: 'view.readBeside.none',
         label: 'No materials yet',
         ...NOT_BUILT_YET('Add a material in the Navigator first.'),
+        whyDisabled: (c: CommandContext) => roleLimit(c.projectRole ?? null, 'edit') ?? 'Add a material in the Navigator first.',
         menu: ['View', 'Read beside'],
         run: () => {},
       },

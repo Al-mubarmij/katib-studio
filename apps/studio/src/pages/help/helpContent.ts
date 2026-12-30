@@ -354,7 +354,7 @@ const RESEARCH: HelpPage = {
   blocks: [
     {
       kind: 'para',
-      text: 'A source lives under Materials: a title, its text and, below it, every place it came from. Every document of the project has all of them. Add one with the + on the Materials row, from a file, from a web address or by pasting its text, or drop a file on that row or on the pane. A file is kept as it is, and opens or downloads from the ⋮ beside its title. A web address is kept as a link, and opens in a new tab from the same ⋮. A browser page cannot read another site’s text, so the text is pasted if it is wanted. A source you add opens in the pane beside the manuscript; click its row in the tree to read it at full size.',
+      text: 'A source lives under Materials: a title, its text and, below it, every place it came from. Every document of the project has all of them. Add one with the + on the Materials row, from a file, from a web address or by pasting its text, or drop files on that row or on the pane. A file is kept as it is, and opens or downloads from the ⋮ beside its title. A web address is kept as a link, and opens in a new tab from the same ⋮. A browser page cannot read another site’s text, so the text is pasted if it is wanted. A source you add opens in the pane beside the manuscript; click its row in the tree to read it at full size.',
     },
     {
       kind: 'para',
@@ -823,7 +823,7 @@ const ASK_AND_CATCH_UP: HelpPage = {
         { term: 'Changed since', note: 'The pages others changed since you last opened them, with who and when. Compare shows the page as you had it beside what stands now. Only you see when you opened a page.' },
         { term: 'Holds up', note: 'The pages that cannot be finished without the answer. Set it on the question’s card, or in Properties with the line selected.', phone: { note: 'The pages that cannot be finished without the answer. Set it on the question.' } },
         { term: 'When it is over', note: 'A reply passes the question back to whoever asked. Resolve takes it off the list. When somebody never answers, write on the question what was decided, and resolve it.' },
-        { term: 'Before you hand off', note: 'Hand off names the open questions and the suggestions on the pages you chose. They do not stop the folder.' },
+        { term: 'Before you hand off', note: 'Hand off names what is open on the pages you chose: questions, suggestions, a sentence that still says a fact as it was, and the parts of two languages that were matched by their order. Press one of the last two to go to its words. None of them stops the folder.' },
       ],
     },
   ],

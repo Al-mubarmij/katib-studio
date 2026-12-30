@@ -6,7 +6,7 @@
 import type { PublishRecipe } from '@katib/core'
 import { arrivedTypes } from './lateTypes'
 
-export type PublishRecipeHead = Pick<PublishRecipe, 'id' | 'sectionNote' | 'oneDocument'>
+export type PublishRecipeHead = Pick<PublishRecipe, 'id' | 'sectionNote' | 'oneDocument' | 'handoffChecks'>
 const LONG_VIDEO: PublishRecipeHead = { id: 'publish.long-video' }
 
 /** Strict lookup. An unknown or absent id means this project has nothing to publish. */

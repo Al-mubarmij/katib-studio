@@ -15,7 +15,9 @@ import { AdsView } from './AdsView'
 const NOW = '2027-03-01T00:00:00.000Z'
 const ad = (id: string, title: string, words: string) =>
   ({ id, title, formatId: 'format.meta-ad', status: 'draft', projectId: 'p1', createdAt: NOW, updatedAt: NOW, sections: [{ id: `${id}-w`, role: 'primary-text', title: 'Primary text', body: words }] }) as unknown as StudioDocument
-const PAGES = [ad('one', 'A-1', 'Order it, then we roast it.'), ad('two', 'B-1', 'Out of coffee again?')]
+const ARABIC = ['العلبة بـ 89 ريالًا', 'Rawa تحمّصها ثم تصلك']
+const first = ad('one', 'A-1', 'Order it, then we roast it.')
+const PAGES = [{ ...first, sections: [...first.sections, ...ARABIC.map((body, at) => ({ id: `one-${at}`, role: 'headline', title: 'Headline', body })), { id: 'one-d', role: 'description', title: 'Description', body: 'نحمّصها بعد طلبك.' }] }, ad('two', 'B-1', 'Out of coffee again?')]
 
 let host: HTMLElement
 let studio!: StudioValue
@@ -63,12 +65,18 @@ const project = () => studio.activeProject!
 
 it('takes nothing of a sheet before Keep, and puts the refused ad first with why', async () => {
   await act(() => takeSheet(sheet('Name,Status,Policy details,Orders sold\r\nB-1-EN,Disapproved,Health claim,\r\nA-1-EN,Approved,,46\r\nC-9-EN,Approved,,3'), acts))
-  await settle(() => expect(host.textContent).toContain('Not in this project: C-9-EN'))
+  await settle(() => expect(host.textContent.replace(/[\u2066-\u2069]/g, '')).toContain('Not in this project: C-9-EN'))
   expect(refusalNow(project(), 'two')).toBeNull()
   act(() => button('Keep changes').click())
   await settle(() => expect(listed()[0]).toContain('Refused: Health claim'))
   expect(listed()[0]).toContain('Out of coffee again?')
   expect(figuresOf(project(), 'one')).toMatchObject([{ label: 'Orders sold', said: '46' }])
+})
+
+it('runs Arabic words from the right, and each of them by itself', () => {
+  const words = [...host.querySelectorAll('.fc-fact__words')]
+  expect(words.map((line) => line.getAttribute('dir'))).toEqual(['ltr', 'rtl', 'rtl', 'ltr'])
+  expect([...words[1]!.querySelectorAll('bdi')].map((one) => one.textContent)).toEqual(ARABIC)
 })
 
 it('leaves the project as it was when the sheet is left', async () => {

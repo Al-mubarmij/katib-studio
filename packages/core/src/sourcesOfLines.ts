@@ -6,6 +6,7 @@
  *
  * Loaded when it is used, never at the start (ADR 0129). Pure.
  */
+import { materialName } from './materialName'
 import { isolateAuto } from './bidiIsolate'
 import type { CheckFinding } from './checks'
 import type { MaterialItem, MaterialPassageLink, Section, StudioDocument } from './document'
@@ -84,7 +85,7 @@ export function restsOn(doc: StudioDocument, sectionId: string, start: number, e
   const materials = new Set(linkedLines(doc, sectionId).flatMap(({ link: { manuscript }, material }) => (manuscript.start < end && manuscript.end > start ? material : [])))
   const said = new Map<string, number>()
   for (const material of materials) {
-    const key = kinds.some(({ id }) => id === material.kind) ? material.kind! : `“${isolateAuto(material.title.trim() || 'Untitled material')}”`
+    const key = kinds.some(({ id }) => id === material.kind) ? material.kind! : `“${isolateAuto(materialName(material))}”`
     said.set(key, (said.get(key) ?? 0) + 1)
   }
   if (said.size === 0) return null

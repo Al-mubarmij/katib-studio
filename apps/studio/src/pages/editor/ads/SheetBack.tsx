@@ -7,6 +7,7 @@
  */
 import { useId } from 'react'
 import { type AdNews, type Refusal } from '@katib/core/adSheet'
+import { isolateAuto } from '@katib/core'
 import { Bidi } from '@katib/ui'
 import { useWrites } from '@/shared/projectLimit'
 import { useType } from '../typeParts'
@@ -40,7 +41,7 @@ export function News({ one: { refused, accepted, figures, otherWords } }: { one:
 }
 export const RefusedWords = ({ words }: { words: Refusal['words'] }) =>
   words.map(({ label, words: said }) => (
-    <Bidi key={label} className="fc-fact__words">
+    <Bidi key={label} className="fc-fact__words fc-says">
       {said}
     </Bidi>
   ))
@@ -93,7 +94,7 @@ export function SheetBack({ sheet, ads }: { sheet: SheetHere; ads: Ads }) {
             ) : null}
           </section>
           {back.news.length > 0 ? (
-            <ul className="fc-list" aria-label="Changes">
+            <ul className="fc-list fc-list--facts" aria-label="Changes">
               {back.news.map((one) => (
                 <li key={one.ad.id} className="fc-fact">
                   <span className="fc-fact__said">
@@ -114,7 +115,7 @@ export function SheetBack({ sheet, ads }: { sheet: SheetHere; ads: Ads }) {
           )}
           {back.rest.map(({ label, names }) => (
             <p key={label} className="w-note">
-              {label}: <Bidi>{names.join(', ')}</Bidi>
+              {label}: {names.map(isolateAuto).join(', ')}
             </p>
           ))}
         </>

@@ -266,6 +266,17 @@ describe('Edit, and its end: changing the text is an act, from the ⋮ (ADR 0244
     expect(page().getAttribute('aria-readonly')).toBe('true')
   })
 
+  it('shows the acts at words selected while the text is typed, as in the page being read, and once the drag ends', async () => {
+    renderView()
+    browserClick(menuRow('Edit'))
+    act(() => void page().dispatchEvent(new MouseEvent('pointerdown', { bubbles: true })))
+    select(4, 14)
+    expect(host.querySelector('.mr-selection-acts')).toBeNull()
+    act(() => void document.dispatchEvent(new MouseEvent('pointerup', { bubbles: true })))
+    await shown('.mr-selection-acts')
+    expect(page().classList.contains('mr-page--editing')).toBe(true)
+  })
+
   it('ends the edit when the writer clicks away, as a text field does', () => {
     renderView()
     browserClick(menuRow('Edit'))

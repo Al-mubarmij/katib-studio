@@ -30,9 +30,9 @@
  * that opens a record (Numbers' form).
  */
 import { Suspense, createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { formatFrontTime, type StudioDocument } from '@katib/core'
+import { formatFrontTime, isolateAuto, type StudioDocument } from '@katib/core'
 import type { DeliverablesProfile, PreviewFrame } from '@katib/packs'
-import { Bidi, autoDir, cn } from '@katib/ui'
+import { autoDir, cn } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { splitBody } from '@/pages/editor/canvas/sync'
 import type { MenuBarItem } from '@/pages/editor/MenuBar'
@@ -792,7 +792,7 @@ function SideBySideScreen({ documentTitle, onLeave }: { documentTitle: string; o
                 />
                 {asideTitles.length > 0 ? (
                   <p className="phone-group__footer">
-                    Set aside: <Bidi>{asideTitles.join(', ')}</Bidi>.
+                    Set aside: {asideTitles.map(isolateAuto).join(', ')}.
                   </p>
                 ) : null}
               </section>

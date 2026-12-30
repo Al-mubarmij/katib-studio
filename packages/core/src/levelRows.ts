@@ -24,7 +24,14 @@ type Part = Pick<Section, 'id' | 'role'>
 const says = (part: Part, id: string) => (part as Record<string, unknown>)[`also:${id}`] === true
 
 /** Each part of the first page that is one of the second, by its id. */
-export function sameParts(left: readonly Part[], right: readonly Part[]): Map<string, string> {
+export const sameParts = (left: readonly Part[], right: readonly Part[]): Map<string, string> => matched(left, right).same
+
+/** The parts of the first page that are one of the second by their order alone, where the two have a different
+ *  number of their kind: the third question of five may be any of the other page's three. None once the writer
+ *  has said which is which. */
+export const guessedParts = (left: readonly Part[], right: readonly Part[]): string[] => matched(left, right).guessed
+
+function matched(left: readonly Part[], right: readonly Part[]): { same: Map<string, string>; guessed: string[] } {
   const same = new Map<string, string>()
   const taken = new Set<string>()
   const pair = (one: Part, other: Part) => {
@@ -37,11 +44,16 @@ export function sameParts(left: readonly Part[], right: readonly Part[]): Map<st
   }
   const free = new Map<string, Part[]>()
   for (const part of right) if (!taken.has(part.id)) free.set(part.role ?? '', [...(free.get(part.role ?? '') ?? []), part])
-  for (const one of left) {
-    const other = same.has(one.id) ? undefined : free.get(one.role ?? '')?.shift()
-    if (other) pair(one, other)
+  const waiting = left.filter(({ id }) => !same.has(id))
+  const uneven = new Set([...free].flatMap(([role, parts]) => (waiting.filter((one) => (one.role ?? '') === role).length === parts.length ? [] : [role])))
+  const guessed: string[] = []
+  for (const one of waiting) {
+    const other = free.get(one.role ?? '')?.shift()
+    if (!other) continue
+    pair(one, other)
+    if (uneven.has(one.role ?? '')) guessed.push(one.id)
   }
-  return same
+  return { same, guessed }
 }
 
 /** The longest run that goes only down, of places in the other page. */

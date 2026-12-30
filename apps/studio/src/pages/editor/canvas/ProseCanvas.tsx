@@ -51,6 +51,7 @@ import {
   type TextMarkKind,
   languageOfPage,
 } from '@katib/core'
+import { materialName } from '@katib/core/materialName'
 import { scriptVarietyOf, type DeliverablesProfile, type PreviewFrame } from '@katib/packs'
 import { cn } from '@katib/ui'
 import { PlusIcon } from '@/shared/icons'
@@ -631,7 +632,7 @@ export function ProseCanvas({
       // small line; every beat of a script has none.
       const cap = phone ? activeFormat?.structureTemplate.find((slot) => slot.role === section.role)?.cap : undefined
       const sources = activeDocument
-        ? linkedMaterialsFor(activeDocument, section.id).map((material) => material.title.trim() || 'Untitled material')
+        ? linkedMaterialsFor(activeDocument, section.id).map(materialName)
         : []
       map.set(section.id, {
         label: unitTitle(section, sections, activeFormat) || 'Untitled section',

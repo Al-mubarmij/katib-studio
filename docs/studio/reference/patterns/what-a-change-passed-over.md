@@ -28,7 +28,7 @@ _A pattern record (ADR 0237), written from `TEMPLATE.md` for what a campaign lac
 - One list for Rename, for Find in project's Replace, and for a fact's Replace all, drawn by one component.
 - With nothing passed over the group is not there. Nothing of it is stored: it is worked out from the pages as they are.
 - The order: other capitals, places Ignored, pages marked Final, pages that went out, exact quotes, then the other places of the list.
-- Only a place in other capitals has a tick, and in Find in project one that is Ignored or on a page marked Final; each starts without one.
+- Only a place in other capitals has a tick, or on a page marked Final, and in Find in project one that is Ignored; each starts without one.
 - On a phone each place is a row of its screen, with the reason under the words.
 - Rename shows the pages' own places. Materials and cuts are in Find in project's list, whose scope they are.
 

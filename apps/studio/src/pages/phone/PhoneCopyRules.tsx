@@ -8,7 +8,7 @@
  */
 import { Fragment, useState } from 'react'
 import { constraintKind } from '@katib/core/craftCatalogue'
-import type { WordingRule } from '@katib/core'
+import { isolateAuto, type WordingRule } from '@katib/core'
 import { RULE_KINDS, type RulesToCopyJob, type RuleToCopy } from '@/pages/editor/rulesToCopy'
 import { ChoiceRow, OptionList } from '@/shared/phone/controls'
 import { backTo } from '@/shared/phone/phoneWords'
@@ -82,5 +82,5 @@ function RuleRow({ one: { rule, here, same }, taken, onPress }: { one: RuleToCop
       {namesIsolated(words)}
     </Fragment>
   ))
-  return <ListRow className="phone-terms__place" title={rule.avoid.join(', ')} titleWraps {...(lines.length > 0 && { detail, detailText: lines[0], detailWraps: true })} checked={taken} checkAt="leading" disabled={same} onPress={onPress} />
+  return <ListRow className="phone-terms__place" title={rule.avoid.map(isolateAuto).join(', ')} titleWraps {...(lines.length > 0 && { detail, detailText: lines[0], detailWraps: true })} checked={taken} checkAt="leading" disabled={same} onPress={onPress} />
 }

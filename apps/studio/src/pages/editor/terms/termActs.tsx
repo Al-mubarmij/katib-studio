@@ -95,8 +95,7 @@ export function useTermActs({ entries, onEdit, mintId, onRenameEverywhere, open,
   const [ticks, setTicks] = useState<{ of: string; places: readonly Place[] } | null>(null)
   const renames = (entry: LexiconEntry) => {
     if (waits(entry)) return { from: was(entry), to: entry.word.trim() }
-    // A form changed to the name's word is no rename of it: its other places are listed as forms.
-    return outcome?.entryId === entry.id && outcome.to === entry.word.trim() && outcome.changed.length > 0 ? { from: outcome.from, to: outcome.to } : null
+    return outcome?.entryId === entry.id && outcome.to === entry.word.trim() && (outcome.changed.length > 0 || outcome.left) ? { from: outcome.from, to: outcome.to } : null
   }
   const tickedOf = (entry: LexiconEntry): readonly Place[] => {
     const now = renames(entry)
@@ -117,14 +116,14 @@ export function useTermActs({ entries, onEdit, mintId, onRenameEverywhere, open,
     setOutcome(null)
     const change = places.length > 0 ? import('./passedByRename').then(({ renameWith }): ChangeEveryDocument => (rows) => renameWith(rows, from, to, places)) : Promise.resolve(undefined)
     void change.then((exact) => onRenameEverywhere(from, to, merging ? merged(id) : undefined, exact)).then(
-      ({ changed, failure }) => {
+      ({ changed, left, failure }) => {
         // A run that could not read the job changed nothing: the documents still spell the old word.
         if (changed.length > 0 || failure === null) {
           spelled.current.set(id, to)
           if (merging) mergedFrom.current.set(id, from)
         }
         setTicks(null)
-        setOutcome({ entryId: id, from, to, changed, failure })
+        setOutcome({ entryId: id, from, to, changed, left, failure })
         setRunning(null)
       },
       () => setRunning(null),
@@ -135,8 +134,9 @@ export function useTermActs({ entries, onEdit, mintId, onRenameEverywhere, open,
     if (!onRenameEverywhere) return
     setRunning(id)
     setOutcome(null)
-    void onRenameEverywhere(from, word.trim(), undefined, change)
-      .then(({ changed, failure }) => setOutcome({ entryId: id, from, changed, failure }))
+    const to = word.trim()
+    void onRenameEverywhere(from, to, undefined, change)
+      .then((done) => setOutcome({ entryId: id, from, to, ...done }))
       .finally(() => setRunning(null))
   }
 

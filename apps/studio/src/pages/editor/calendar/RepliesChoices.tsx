@@ -14,6 +14,7 @@ import { publishLanguageFor } from '@katib/packs'
 import { REPLIES_PAGE } from '@katib/packs/posts'
 import { Bidi } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
+import { saidInBrackets } from '../answers/inBrackets'
 import { updatePage } from '../publish/pagesClient'
 import { NOT_UPDATED } from '../publish/SendPageWindow'
 import type { SentPage } from '../publish/sentPages'
@@ -79,7 +80,8 @@ export function RepliesChoices({ ref, onStanding }: { ref: Ref<OwnPage>; onStand
     },
     [pages, madeOf],
   )
-  useEffect(() => onStanding({ ready, changed }), [ready, changed, onStanding])
+  const inBrackets = saidInBrackets(pages.filter(({ id }) => chosen.includes(id)), activeProject)
+  useEffect(() => onStanding({ ready, changed, inBrackets }), [ready, changed, inBrackets, onStanding])
 
   if (pages.length < 2) return null
   return (

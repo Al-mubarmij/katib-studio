@@ -1,5 +1,5 @@
 import { useEffect, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type RefObject } from 'react'
-import { replaceAll, type StudioDocument } from '@katib/core'
+import { replaceAll, writtenAfter, type StudioDocument } from '@katib/core'
 import { cn, fieldDir } from '@katib/ui'
 import { answerKey, keyAnswered } from '@/shared/answeredKeys'
 import { ChevronDownIcon, ChevronRightIcon, ChevronUpIcon, CloseSmallIcon, MoreIcon, SearchIcon } from '@/shared/icons'
@@ -51,7 +51,8 @@ interface FindReplaceBarProps {
   currentIndex: number
   onNext: () => void
   onPrev: () => void
-  onReplace: () => void
+  /** `written` is how the new words are written after what stands before the place. */
+  onReplace: (written: typeof writtenAfter) => void
   /** What Replace all reads, and the door its one change goes through: one press, one undo. */
   document: StudioDocument | null
   onChangeDocument: (change: (document: StudioDocument) => StudioDocument) => void
@@ -301,7 +302,7 @@ export function FindReplaceBar({
                 type="button"
                 className="ed-find-text-btn"
                 onMouseDown={phone ? keepFieldFocus : undefined}
-                {...edits.press(onReplace, !hasMatches)}
+                {...edits.press(() => onReplace(writtenAfter), !hasMatches)}
               >
                 Replace
               </button>

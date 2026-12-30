@@ -11,7 +11,7 @@
  */
 import { lazy, Suspense, useState, type FormEvent } from 'react'
 import { constraintKind } from '@katib/core/craftCatalogue'
-import type { WordingRule } from '@katib/core'
+import { isolateAuto, type WordingRule } from '@katib/core'
 import { Bidi } from '@katib/ui'
 import { useProjectWrites } from '@/shared/projectLimit'
 import { StudioWindow } from '@/shared/StudioWindow'
@@ -99,7 +99,7 @@ function RuleLines({ one: { rule, here, same } }: { one: RuleToCopy }) {
   return (
     <span className="pw-choice-text">
       <span className="w-value">
-        <Bidi>{rule.avoid.join(', ')}</Bidi>
+        {rule.avoid.map(isolateAuto).join(', ')}
       </span>
       <RuleSays rule={rule} />
       {same ? <span className="w-meta">Already here</span> : null}

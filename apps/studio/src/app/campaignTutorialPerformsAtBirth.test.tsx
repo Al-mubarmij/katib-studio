@@ -141,7 +141,7 @@ describe.each(BIRTHS)('the Campaign’s tutorial made on %s', (birth) => {
     // The two prices are one string, though they stand at different places of their pages; and a folder goes by its name.
     const html = now.made.files['publish.pages'] as string
     const price = (JSON.parse(now.made.files['publish.strings-json'] as string) as Record<string, Record<string, string>>)['opening-page.what-it-costs']!
-    expect(price).toEqual({ en: expect.stringContaining('109 riyals a month'), ar: expect.stringContaining('109 ريالات في الشهر') })
+    expect(price).toEqual({ en: expect.stringContaining('109 riyals a month') as string, ar: expect.stringContaining('109 ريالات في الشهر') as string })
     expect(html).toMatch(new RegExp(`<h2><bdi[^>]*>${job.FOLDERS.find(({ id }) => id === 'page')!.name}</bdi></h2>`))
     // The line for the waiting list was written the evening after.
     expect(Object.entries(now.names[KEYS]).filter(([part, name]) => names[part] !== name).map(([, name]) => name)).toEqual(['price_list'])

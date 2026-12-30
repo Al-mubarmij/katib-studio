@@ -33,6 +33,7 @@
  * `docs/studio/reference/patterns/deleting-a-shared-item.md` (ADR 0237).
  */
 import { useId, useState, type ComponentType, type ReactNode, type RefObject } from 'react'
+import { isolateAuto } from '@katib/core'
 import { Bidi } from '@katib/ui'
 import { Tooltip } from '@/shared/Tooltip'
 import { useInlineConfirm } from '@/shared/useInlineConfirm'
@@ -96,7 +97,7 @@ export function TrashCard({ entry, onRestore, onDeleteForever, restoreLimit = nu
         )}
         {entry.givenTo?.length ? (
           <span className="w-meta doc-meta">
-            Given to <Bidi>{entry.givenTo.join(', ')}</Bidi>
+            Given to {entry.givenTo.map(isolateAuto).join(', ')}
           </span>
         ) : null}
       </div>

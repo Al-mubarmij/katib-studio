@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { levelRows } from './levelRows'
+import { guessedParts, levelRows } from './levelRows'
 
 const page = (prefix: string, ...roles: (string | undefined)[]) => roles.map((role, at) => ({ id: `${prefix}${at + 1}`, ...(role && { role }) }))
 const said = (rows: ReturnType<typeof levelRows>) => rows.map(({ left = '-', right = '-', elsewhere }) => `${left} ${right}${elsewhere ? ` (${elsewhere})` : ''}`)
@@ -20,6 +20,15 @@ describe('two pages, level', () => {
   })
   it('puts parts of no role in their order', () => {
     expect(said(levelRows(page('e', undefined, 'hero', undefined), page('a', undefined, undefined)))).toEqual(['e1 a1', 'e2 -', 'e3 a2'])
+  })
+  it('knows which are matched by a guess: by their order, of a kind the two have a different number of', () => {
+    const five = page('e', 'hero', 'faq', 'faq', 'faq', 'faq', 'faq')
+    expect(guessedParts(five, page('a', 'hero', 'faq', 'faq', 'faq'))).toEqual(['e2', 'e3', 'e4'])
+    expect(guessedParts(five, page('a', 'hero', 'faq', 'faq', 'faq', 'faq', 'faq'))).toEqual([])
+    // A kind only one of them has is matched with nothing.
+    expect(guessedParts(five, page('a', 'hero'))).toEqual([])
+    const said = page('a', 'faq', 'faq').map((part, at) => ({ ...part, [`also:e${at + 4}`]: true }))
+    expect(guessedParts(five, said as never)).toEqual([])
   })
   it('is quick on ninety', () => {
     const roles = Array.from({ length: 90 }, (_, at) => `role${at % 7}`)

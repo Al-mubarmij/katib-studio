@@ -172,6 +172,9 @@ function editorCtx(bridge: Partial<EditorCommandBridge> = {}): CommandContext {
 const byId = (context: CommandContext, id: string) =>
   resolveCommands(context).find((command) => command.id === id)
 
+/** The open page is one of the alternatives the job hands one of over (ADR 0231). */
+const ON_A_MESSAGE = { word: 'Message', ofLiveFormat: true, live: true, aside: false, use: () => {}, setAside: () => {} }
+
 const LENS_IDS = [
   'view.lens.focus',
   // The Outline (ADR 0250), Skim and Coverage in one row.
@@ -186,14 +189,14 @@ const LENS_IDS = [
 
 describe('the six lens rows go there from anywhere (ADR 0137)', () => {
   it('every lens row is live while a project view hides the manuscript', () => {
-    // `liveDocumentDeclared` is switched on here and nowhere else in this fixture: the
+    // A Message is open here and nowhere else in this fixture: the
     // Video script this context describes is a project type that declares NO live
     // document (ADR 0231), and this test is about the go-there contract rather than
     // about any row's own gate.
     const overBrief = editorCtx({
       manuscriptOnScreen: false,
       projectViewOnScreen: 'brief',
-      liveDocumentDeclared: true,
+      handoff: ON_A_MESSAGE,
     })
     for (const id of LENS_IDS) {
       const row = byId(overBrief, id)
@@ -285,13 +288,13 @@ describe('the six lens rows go there from anywhere (ADR 0137)', () => {
 })
 
 /**
- * SIDE BY SIDE'S OWN GATE (ADR 0232) — the one lens row whose condition is the PROJECT's
- * rather than the Format's, which is why it needs its own claims rather than a line in
+ * SIDE BY SIDE'S OWN GATE (ADR 0232) — the one lens row whose condition is what the page is to
+ * the project, and not the Format's alone, which is why it needs its own claims rather than a line in
  * the table above.
  */
-describe('the Side by side row is gated on the project type (ADR 0232)', () => {
+describe('the Side by side row is gated on the open page (ADR 0232)', () => {
   it('sits with the lenses, after Preview, with no shortcut', () => {
-    const ctx = editorCtx({ liveDocumentDeclared: true })
+    const ctx = editorCtx({ handoff: ON_A_MESSAGE })
     const row = byId(ctx, 'view.lens.sideBySide')!
     expect(row.label).toBe('Side by side')
     expect(row.menu).toEqual(['View'])
@@ -303,10 +306,16 @@ describe('the Side by side row is gated on the project type (ADR 0232)', () => {
     expect(lenses[lenses.length - 1]).toBe('view.lens.sideBySide')
   })
 
-  it('is live when the project type names a document it hands off', () => {
-    const campaign = editorCtx({ liveDocumentDeclared: true })
+  it('is live on one of the documents the job hands one of over', () => {
+    const campaign = editorCtx({ handoff: ON_A_MESSAGE })
     expect(commandEnabled(byId(campaign, 'view.lens.sideBySide')!, campaign)).toBe(true)
     expect(commandUnavailableReason(byId(campaign, 'view.lens.sideBySide')!, campaign)).toBeNull()
+  })
+
+  it('is not the alternatives on any other page of the job: it is greyed until that one has another language', () => {
+    const strings = editorCtx({ liveDocumentDeclared: true, handoff: { ...ON_A_MESSAGE, ofLiveFormat: false } })
+    expect(commandEnabled(byId(strings, 'view.lens.sideBySide')!, strings)).toBe(false)
+    expect(commandUnavailableReason(byId(strings, 'view.lens.sideBySide')!, strings)).toBe(NO_OTHER_LANGUAGE_WHY)
   })
 
   it('greys with the sentence the File menu’s cull rows already use, never a second wording', () => {
@@ -321,17 +330,17 @@ describe('the Side by side row is gated on the project type (ADR 0232)', () => {
 
   it('ticks only while it is actually showing, and runs the bridge toggle', () => {
     const behindBrief = editorCtx({
-      liveDocumentDeclared: true,
+      handoff: ON_A_MESSAGE,
       manuscriptOnScreen: false,
       projectViewOnScreen: 'brief',
       sideBySideLens: true,
     })
     expect(byId(behindBrief, 'view.lens.sideBySide')!.checked?.(behindBrief)).toBe(false)
-    const showing = editorCtx({ liveDocumentDeclared: true, sideBySideLens: true })
+    const showing = editorCtx({ handoff: ON_A_MESSAGE, sideBySideLens: true })
     expect(byId(showing, 'view.lens.sideBySide')!.checked?.(showing)).toBe(true)
 
     const toggleSideBySideLens = vi.fn()
-    const ctx = editorCtx({ liveDocumentDeclared: true, toggleSideBySideLens })
+    const ctx = editorCtx({ handoff: ON_A_MESSAGE, toggleSideBySideLens })
     byId(ctx, 'view.lens.sideBySide')!.run(ctx)
     expect(toggleSideBySideLens).toHaveBeenCalledTimes(1)
   })

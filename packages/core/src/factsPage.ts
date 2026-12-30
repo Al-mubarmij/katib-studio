@@ -32,6 +32,10 @@ export interface FactsPage {
   facts: readonly { fact: Fact; places: readonly { page: string; place: FactPlace }[] }[]
 }
 
+/** The places of a page that somebody who answers for a fact sees: all that say it, those that still say it as it
+ *  was among them, but not one the writer said is so on purpose. */
+export const placesShown = (places: readonly FactPlace[], fact: Fact): FactPlace[] => places.filter((place) => place.fact === fact && !(place.old && place.ignored))
+
 /** What each mark on the page stands for. Two facts are two marks, whatever they say. */
 export const asksOfFacts = (facts: readonly Fact[]): Asked[] =>
   facts.map((fact, index) => ({ on: String(index + 1), documentId: fact.id, covers: coveredNow(pageOfFact(fact), { page: true }) }))

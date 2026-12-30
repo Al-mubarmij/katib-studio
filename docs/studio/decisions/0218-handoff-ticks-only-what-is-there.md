@@ -75,7 +75,8 @@ The boxes, the report and the bytes now read that one value. `checked=` is
 `selection.has(item.id)` — `availability` is already folded in.
 
 **A preset is a set of answers.** `applyPreset` (ADR 0103) writes `true` for the items its
-package names and `false` for the rest, and the derivation applies the same availability
+package names and `false` for the rest, less any `internal` one with
+nothing in it at that moment (ADR 0259 point 9), and the derivation applies the same availability
 filter every other answer gets. Its shipped behaviour is unchanged, including "never ticks
 an item the preset names but that has nothing written into it yet".
 

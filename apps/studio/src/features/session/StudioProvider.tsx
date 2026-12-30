@@ -331,6 +331,8 @@ export type ChangeEveryDocument = (documents: readonly TermRenameInput[]) => Ter
  *  the line under the row it was run from when part or all of it could not be done, or null. */
 export interface JobWideOutcome {
   changed: TermRenamePlace[]
+  /** Nothing was changed, and the words stand on pages it leaves as they are. */
+  left?: boolean
   failure: string | null
 }
 
@@ -3056,7 +3058,12 @@ export function StudioProvider({
       const from = activeDocRef.current
       const id = projectIdOf(made)
       if (from && projectIdOf(from) === id)
-        setProject(id, (project) => (joinsFolder(projectTypeFor(projectTypeIdOf(project)), made.formatId) ? withPageIn(project, made.id, folderOf(project, from.id)) : project))
+        setProject(id, (project) => {
+          const type = projectTypeFor(projectTypeIdOf(project))
+          const joined = joinsFolder(type, made.formatId) ? withPageIn(project, made.id, folderOf(project, from.id)) : project
+          // The one in the hand-off is said, or one made in a folder would stand before it and be it (ADR 0231).
+          return type.liveDocumentFormatId === made.formatId && liveDocumentRef.current ? withLiveDocument(joined, liveDocumentRef.current) : joined
+        })
     },
     [setProject],
   )

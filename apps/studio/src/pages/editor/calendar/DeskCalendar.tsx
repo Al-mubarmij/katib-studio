@@ -22,7 +22,7 @@
  */
 import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
 import { addDays, addMonths, monthOf, weekdayOf, weeksOf, type Day } from '@katib/core/posts'
-import { POST_PLATFORMS } from '@katib/packs/posts'
+import { POST_PLATFORMS, POST_STAGES } from '@katib/packs/posts'
 import { Bidi, autoDir, cn, fieldDir } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { CheckIcon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, PlusIcon } from '@/shared/icons'
@@ -410,7 +410,7 @@ function Turn({ label, onPress, children }: { label: string; onPress: () => void
   )
 }
 
-function CardWords({ post }: { post: Post | NewBio }) {
+export function CardWords({ post }: { post: Post | NewBio }) {
   if (!('stage' in post))
     return (
       <>
@@ -421,6 +421,8 @@ function CardWords({ post }: { post: Post | NewBio }) {
       </>
     )
   const approved = post.stage.id === 'approved'
+  // Every stage but the first, which is the rest, as they are counted over the month.
+  const said = post.stage !== POST_STAGES[0]
   return (
     <>
       <span className="cal-card__title" {...autoDir(post.title)}>
@@ -429,7 +431,7 @@ function CardWords({ post }: { post: Post | NewBio }) {
       <span className="w-meta cal-card__line" dir="ltr">
         {post.place}
       </span>
-      {post.idea !== null || approved || post.stage.out || post.unsaved ? (
+      {post.idea !== null || said || post.unsaved ? (
         <span className="w-meta cal-card__line cal-card__last">
           {post.idea !== null ? (
             <span className="cal-card__idea" {...autoDir(post.idea)}>
@@ -437,7 +439,7 @@ function CardWords({ post }: { post: Post | NewBio }) {
             </span>
           ) : null}
           {post.unsaved ? <span className="cal-card__fact">Unsaved</span> : null}
-          {post.stage.out ? <span className="cal-card__fact">{post.stage.label}</span> : null}
+          {said && !approved ? <span className="cal-card__fact">{post.stage.label}</span> : null}
           {approved ? (
             <span className="cal-card__fact" role="img" aria-label={post.stage.label}>
               <CheckIcon size={12} />

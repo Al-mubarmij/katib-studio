@@ -42,7 +42,7 @@
  * the Notebook, `reference/patterns/a-notebook-and-its-notes.md`.
  */
 import { useState, type ComponentType, type ReactNode } from 'react'
-import type { SearchHit } from '@katib/core'
+import { isolateAuto, type SearchHit } from '@katib/core'
 import { Bidi } from '@katib/ui'
 import { TUTORIALS } from '@katib/packs'
 import { AccountCorner } from '@/features/account/react/AccountCorner'
@@ -457,7 +457,7 @@ function PhoneTrashRow({ entry, onRestore, onDeleteForever }: { entry: TrashEntr
             {/* No date at all rather than a wrong one, for a record written before the field
                 was carried through (ADR 0004). */}
             {entry.deletedAt !== '' ? ` · trashed ${relativeTime(entry.deletedAt)}` : null}
-            {entry.givenTo?.length ? <> · given to <Bidi>{entry.givenTo.join(', ')}</Bidi></> : null}
+            {entry.givenTo?.length ? <> · given to {entry.givenTo.map(isolateAuto).join(', ')}</> : null}
           </span>
         </span>
       </div>

@@ -2,7 +2,7 @@
  * THE FACTS SOMEBODY IS TO ANSWER, in Send a page… (ADR 0259 points 3 and 5): each ticked, those that were
  * overruled not offered. The form under it, the list of links and Delete are the window's own
  * (`publish/SendPageWindow.tsx`). What leaves is `factsPage.ts`'s: each fact as it reads now, with every place
- * that says it so; what still says it as it was is the writer's to put right and stays here.
+ * that says it, and those that still say it as it was, but for one the writer said is so on purpose.
  *
  * Precedent: `reference/patterns/an-approval.md`: choosing what goes in one link is Frame.io's Share. The word
  * Facts is from `reference/patterns/a-fact-and-its-places.md`.
@@ -14,7 +14,7 @@ import { marksOfWordings } from '@katib/core/approvalSheet'
 import { factsOnPage } from '@katib/core/factPlaces'
 import { languageOfWords } from '@katib/core/passageLanguage'
 import { FACT_LANGUAGES, factsOf, nameOfFact, pageOfFact, wordingOf, type Fact } from '@katib/core/projectFacts'
-import { factsPageHtml } from '@katib/core/factsPage'
+import { factsPageHtml, placesShown } from '@katib/core/factsPage'
 import { HANDOFF_PAGE_LIMITS } from '@katib/core/handoffPage'
 import { outgoingOf } from '@katib/core/shownNumerals'
 import { Bidi } from '@katib/ui'
@@ -22,6 +22,7 @@ import { useStudio } from '@/features/session/StudioProvider'
 import { beforeItWent } from '@/shared/outWords'
 import { NOTHING_LEFT, TOO_LONG } from '../answers/sendingWords'
 import { titleOf } from '../find/placeRows'
+import { saidInBrackets } from '../answers/inBrackets'
 import { updatePage } from '../publish/pagesClient'
 import { NOT_UPDATED } from '../publish/SendPageWindow'
 import type { SentPage } from '../publish/sentPages'
@@ -30,9 +31,9 @@ import { stateOf } from './useFacts'
 
 const offered = (fact: Fact) => fact.state !== 'overruled' && pageOfFact(fact).sections.length > 0
 
-/** What the page says of each fact, with every place that says it as it is now. */
+/** What the page says of each fact, with every place that says it. */
 const saidOf = (facts: readonly Fact[], pages: readonly StudioDocument[], project: Project | null) =>
-  facts.map((fact) => ({ fact, places: pages.flatMap((page) => factsOnPage(page, facts, beforeItWent(page, project)).flatMap((place) => (place.fact === fact && !place.old ? [{ page: titleOf(page), place }] : []))) }))
+  facts.map((fact) => ({ fact, places: pages.flatMap((page) => placesShown(factsOnPage(page, facts, beforeItWent(page, project)), fact).map((place) => ({ page: titleOf(page), place }))) }))
 /** A short mark of it, to tell a page that says something else by now. */
 const markOf = ({ fact, places }: ReturnType<typeof saidOf>[number]): string => {
   const said = JSON.stringify([pageOfFact(fact).sections, fact.proof?.quote, places.map(({ page, place }) => [page, place.line])])
@@ -97,7 +98,8 @@ export function FactsChoices({ ref, onStanding }: { ref: Ref<OwnPage>; onStandin
     },
     [pages, all, activeProject],
   )
-  useEffect(() => onStanding({ ready, changed }), [ready, changed, onStanding])
+  const inBrackets = saidInBrackets(chosen.map(pageOfFact), activeProject)
+  useEffect(() => onStanding({ ready, changed, inBrackets }), [ready, changed, inBrackets, onStanding])
 
   return (
     <fieldset className="an-choices">

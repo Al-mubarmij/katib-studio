@@ -133,6 +133,18 @@ export function editsLeavingQuotes(
 export const arabicOperationCount = (doc: StudioDocument, op: ArabicOperationId, scope?: ArabicOperationScope): number =>
   applyArabicOperation(doc, op, scope).count
 
+/**
+ * A name as it is written after what stands before it. Arabic joins و ف ب ك ل and ال to a name, and a name that
+ * brings an article of its own meets them: ل and «التحميصة» are «للتحميصة», ل and «الليل» are «لليل», and after an
+ * article that is there already the name's own is not said again.
+ */
+export function writtenAfter(before: string, words: string): string {
+  if (!words.startsWith('ال')) return words
+  const joined = /[\p{L}\p{M}]*$/u.exec(before)![0].replace(/\p{M}/gu, '')
+  if (/^[وف]?(?:[بك]?ال|لل)$/u.test(joined)) return words.slice(2)
+  return /^[وف]?ل$/u.test(joined) ? words.slice(words.startsWith('الل') ? 2 : 1) : words
+}
+
 export interface ReplaceAllOptions extends FindReplaceOptions {
   /** Change the words of exact quotes too, which are otherwise left as they are (ADR 0257 VD-5). */
   quotes?: boolean
@@ -159,7 +171,7 @@ export function replaceAll(
   // the section stays where it was. Written as one new body, a word changed on both sides of a
   // quote read as one change through it, and a job-wide rename left every record behind.
   for (const section of doc.sections) {
-    const editsIn = (text: string) => findSearchSpans(text, query, { caseSensitive }).map((span) => ({ ...span, replacement }))
+    const editsIn = (text: string) => findSearchSpans(text, query, { caseSensitive }).map((span) => ({ ...span, replacement: writtenAfter(text.slice(0, span.start), replacement) }))
     const title = editsIn(section.title)
     const all = editsIn(section.body)
     const body = opts.quotes ? all : editsLeavingQuotes(doc, section.id, all)

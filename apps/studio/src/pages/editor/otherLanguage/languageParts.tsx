@@ -45,14 +45,15 @@ interface Context {
   editor?: { liveDocumentDeclared?: boolean; manuscriptOnScreen?: boolean; sideBySideLens?: boolean; toggleSideBySideLens: () => void }
 }
 
-/** The job's alternatives (ADR 0232) keep a row of their own on a page that Side by side shows in two languages. */
+/** The job's alternatives (ADR 0232) keep a row of their own on a page that Side by side shows in two languages,
+ *  and on every page that is none of them. */
 const commands: NonNullable<TypeParts['commands']> = (_acts, studio) => [
   {
     id: 'type.lens.alternatives',
     label: 'Alternatives side by side',
     menu: ['View'],
     group: 'lenses',
-    visible: ({ editor }: Context) => editor?.liveDocumentDeclared === true && hasOther(studio()),
+    visible: ({ editor }: Context) => editor?.liveDocumentDeclared === true && (hasOther(studio()) || studio().liveDocument.formatId !== studio().activeDocument?.formatId),
     enabled: () => true,
     checked: ({ editor }: Context) => editor?.manuscriptOnScreen !== false && editor?.sideBySideLens === true,
     run: ({ editor }: Context) => editor?.toggleSideBySideLens(),

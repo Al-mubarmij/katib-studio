@@ -54,9 +54,12 @@
   background-color: var(--w-surface-sunken);
 }
 
-/* A row with no title of its own has its number for one. */
+/* A row with no title of its own has its number for one. The title that is not drawn, "Slide 4", is in the
+   page's language, and what stands at the row's end is at the end of its words: the buttons lay on the
+   number of an Arabic row. */
 .sl-row.is-untitled .pc-heading-line {
   display: contents;
+  direction: inherit;
 }
 .sl-row.is-untitled .pc-heading {
   display: none;

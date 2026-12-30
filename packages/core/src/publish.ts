@@ -91,6 +91,7 @@ import { wordingRulesOf, type ActiveConstraint, type ConstraintId } from './craf
 // already reads every other document field it needs straight off `StudioDocument`, and
 // `translationsOf` accepts the same shape (B10, ADR 0106).
 import { translationsOf } from './translations'
+import { wordsInBrackets } from './inBrackets'
 import { sourcesTable } from './sourcesTable'
 import { findSourceNeeds } from './sourcesOfLines'
 
@@ -1919,7 +1920,7 @@ function runHandoffCheck(
       })
     case 'in-brackets':
       return document.sections.flatMap((section) =>
-        [...new Set([section.title, section.body].flatMap((text) => text.match(/\[[^\][\n]+\]/g) ?? []))].map((words) => ({
+        wordsInBrackets([section.title, section.body, ...translationsOf(document).map(({ sections }) => sections[section.id] ?? '')]).map((words) => ({
           id: `unfinished:in-brackets:${section.id}:${words}`,
           kind: 'unfinished' as const,
           message: `“${sectionName(section, format)}” still has “${words}” in it.`,

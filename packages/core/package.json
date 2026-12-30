@@ -13,6 +13,8 @@
     "./deleteForGood": "./src/deleteForGood.ts",
     "./materialWordsOnPages": "./src/materialWordsOnPages.ts",
     "./count": "./src/count.ts",
+    "./materialName": "./src/materialName.ts",
+    "./inBrackets": "./src/inBrackets.ts",
     "./broughtList": "./src/broughtList.ts",
     "./repeats": "./src/repeats.ts",
     "./countProof": "./src/countProof.ts",

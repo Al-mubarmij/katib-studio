@@ -56,6 +56,7 @@ import {
   useRef,
   useState,
   type DragEvent as ReactDragEvent,
+  type PointerEvent as ReactPointerEvent,
   type ReactNode,
   type RefObject,
 } from 'react'
@@ -273,7 +274,7 @@ export interface MaterialPageProps {
   focusToken: number
   /** Escape in the read page: let go of the words in hand, and the acts with them. */
   onDismissWords: () => void
-  /** A press in the read page starts a selection, and its release ends it. */
+  /** A press in the text starts a selection, and its release ends it. */
   onSelecting: (held: boolean) => void
   /** The edit ends: a click away, Escape, or text pasted into an empty material. */
   onEndEditing: () => void
@@ -397,6 +398,21 @@ function WordsPage({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reveal, Drawn])
 
+  // The acts appear when the selection is made, not while it is being dragged out:
+  // Zotero's popup comes with the finished selection, and one that appeared mid-drag
+  // would stand in the pointer's path.
+  const onPointerDown = (event: ReactPointerEvent) => {
+    if (event.button !== 0) return
+    onSelecting(true)
+    const release = () => {
+      document.removeEventListener('pointerup', release, true)
+      document.removeEventListener('pointercancel', release, true)
+      onSelecting(false)
+    }
+    document.addEventListener('pointerup', release, true)
+    document.addEventListener('pointercancel', release, true)
+  }
+
   if (editing)
     return (
       <div
@@ -412,6 +428,7 @@ function WordsPage({
         className="w-prose mr-page mr-page--editing"
         {...fieldDir(body)}
         onDragStart={onDragStart}
+        onPointerDown={onPointerDown}
         onInput={(event) => {
           const text = plainTextOf(event.currentTarget)
           const firstPaste = typedRef.current === '' && event.nativeEvent.inputType === 'insertFromPaste'
@@ -478,20 +495,7 @@ function WordsPage({
       {...autoDir(body)}
       onInput={() => setRestored((count) => count + 1)}
       onDragStart={onDragStart}
-      // The acts appear when the selection is made, not while it is being dragged out:
-      // Zotero's popup comes with the finished selection, and one that appeared mid-drag
-      // would stand in the pointer's path.
-      onPointerDown={(event) => {
-        if (event.button !== 0) return
-        onSelecting(true)
-        const release = () => {
-          document.removeEventListener('pointerup', release, true)
-          document.removeEventListener('pointercancel', release, true)
-          onSelecting(false)
-        }
-        document.addEventListener('pointerup', release, true)
-        document.addEventListener('pointercancel', release, true)
-      }}
+      onPointerDown={onPointerDown}
       onKeyDown={(event) => {
         if (event.key !== 'Escape' || !window.getSelection()?.toString()) return
         event.stopPropagation()
@@ -992,7 +996,7 @@ export function useReaderState(material: MaterialItem, reveal: PageReveal | null
   const [asked, setEditing] = useState(() => editable && !material.file && material.body === '')
   const editing = useProjectWrites().limit === null && asked
   const [selection, setSelection] = useState<PageSelection | null>(null)
-  /** A selection being dragged out in the read page: its acts wait for the release. */
+  /** A selection being dragged out in the text: its acts wait for the release. */
   const [selecting, setSelecting] = useState(false)
   const [shown, setShown] = useState<PageReveal | null>(reveal ?? null)
   // Words shown from outside (the way back) end any editing, so the page can show them.
@@ -1011,8 +1015,8 @@ export function useReaderState(material: MaterialItem, reveal: PageReveal | null
     if (selected && selected.rangeCount > 0 && !selected.isCollapsed) selected.collapseToEnd()
     setSelection(null)
   }, [])
-  /** The words the acts stand at: none while editing, or while a selection is still being dragged. */
-  const wordsInHand = editing || selecting ? null : selection
+  /** The words the acts stand at, read or edited: none while a selection is still being dragged. */
+  const wordsInHand = selecting ? null : selection
   return {
     editable,
     editing,

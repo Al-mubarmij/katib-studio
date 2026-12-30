@@ -35,6 +35,7 @@ import { Tooltip } from '@/shared/Tooltip'
 import { useCompactShell } from '@/shared/useCompactShell'
 import { OpenToAll } from '@/shared/projectLimit'
 import { factsLine } from '@/shared/FactsDot'
+import type { OpenLine } from '../catchUp/StillOpen'
 import { useType } from '../typeParts'
 import { ForWhom, Kept, WhatChanged } from './Handing'
 import { ArchiveName, OutgoingSelect } from './outgoing'
@@ -286,7 +287,7 @@ function DeskPublishView(props: PublishViewProps) {
   const { recipe, deliveryRecipe, language, languageCode, languageOptions, availability, selection, context, chosenDocuments, preflight, outcome, making, blocked, blockedWhy } = folder
   // The package's words are the folder's language, and this view's are the studio's (ADR 0101): what is drawn
   // here reads `recipe`, and `deliveryRecipe` only for the names as they will be on disk.
-  const StillOpen = useType()?.parts.StillOpen
+  const type = useType()
   const sendPage = useSendPage(recipe, context, availability)
   const rtl = language.dir === 'rtl'
   /** The files as they will be called; of many, how many. In one folder a page's own is called what the page is. */
@@ -299,7 +300,7 @@ function DeskPublishView(props: PublishViewProps) {
   // A page left open keeps its words that wait for Save, and the folder takes them as they stand.
   const othersUnsaved = projectDocuments.some(({ id }) => id !== doc.id && unsaved?.has(id))
 
-  const beforeYouHandOff = (stillOpen: readonly string[]) =>
+  const beforeYouHandOff = (stillOpen: readonly OpenLine[]) =>
     preflight.findings.length + stillOpen.length === 0 ? (
       <p className="w-note pb-preflight__clear">
         Nothing here would stop the folder being written.
@@ -317,9 +318,15 @@ function DeskPublishView(props: PublishViewProps) {
               <span className="w-value pb-finding__text">{finding.message}</span>
             </li>
           ))}
-          {stillOpen.map((text, index) => (
+          {stillOpen.map(({ text, go }, index) => (
             <li className="pb-finding" key={index}>
-              <span className="w-value pb-finding__text">{factsLine(text)}</span>
+              {go ? (
+                <button type="button" className="ed-link w-value pb-finding__text" onClick={go}>
+                  {factsLine(text)}
+                </button>
+              ) : (
+                <span className="w-value pb-finding__text">{factsLine(text)}</span>
+              )}
             </li>
           ))}
           {preflight.findings.filter(({ kind }) => kind !== 'refusal').map((finding) => (
@@ -407,7 +414,13 @@ function DeskPublishView(props: PublishViewProps) {
         <h2 className="w-view-title pb-preflight__title" id="pb-preflight-title">
           Before you hand off
         </h2>
-        {StillOpen ? <StillOpen pages={chosenDocuments.length > 0 ? chosenDocuments : [doc]} draw={beforeYouHandOff} /> : beforeYouHandOff([])}
+        {type ? (
+          <Suspense fallback={beforeYouHandOff([])}>
+            <StillOpen pages={chosenDocuments.length > 0 ? chosenDocuments : [doc]} draw={beforeYouHandOff} />
+          </Suspense>
+        ) : (
+          beforeYouHandOff([])
+        )}
       </section>
 
       {/* THE CHECKLIST YOU CHECK BEFORE YOU HAND OFF (P8 item 1, ADR 0088). InDesign's
@@ -695,3 +708,6 @@ function DeskPublishView(props: PublishViewProps) {
     </div>
   )
 }
+
+/** What nobody has settled on the pages chosen, on the desk and on a phone. */
+export const StillOpen = lazy(() => import('../catchUp/StillOpen').then((m) => ({ default: m.StillOpen })))

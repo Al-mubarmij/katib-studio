@@ -4,7 +4,7 @@
  * they are what needs somebody, before the ones that need nobody.
  */
 import { useMemo } from 'react'
-import type { Project, StudioDocument } from '@katib/core'
+import { directionOfText, type Project, type StudioDocument } from '@katib/core'
 import { adsOf, figuresOf, refusalNow, refusalsOf, refusedWords, withFigure, withNews, withoutRefusal, withRefusal, type Ad, type AdNews, type Figure, type Refusal } from '@katib/core/adSheet'
 import { AD_NAMES, namesOut } from '@katib/core/handOver'
 import { outGroups } from '@katib/core/outPages'
@@ -96,12 +96,13 @@ export type Ads = ReturnType<typeof useAds>
 export const factsOfAd = ({ ad, name, out }: AdRow): string[] => [name ?? '', ...out, ad.idea, ad.platform, languageNameIn(ad.language, 'en')].filter(Boolean)
 export const refusedAs = (why: string) => (why ? `Refused: ${why}` : 'Refused')
 
-/** An ad's texts, those of one kind together: its headlines, its descriptions. */
-export function textsByKind({ texts }: Pick<Ad, 'texts'>): { label: string; words: string[] }[] {
+/** An ad's texts, those of one kind together: its headlines, its descriptions. Each stands isolated in their line,
+ *  so the line cannot find its own direction from them and is told it. */
+export function textsByKind({ texts }: Pick<Ad, 'texts'>): { label: string; words: string[]; dir: 'rtl' | 'ltr' }[] {
   const by = new Map<string, string[]>()
   for (const { label, words } of texts) {
     const kind = label.replace(/ \d+$/, '')
     by.set(kind, [...(by.get(kind) ?? []), words])
   }
-  return [...by].map(([label, words]) => ({ label, words }))
+  return [...by].map(([label, words]) => ({ label, words, dir: directionOfText(words.join(' ')) ?? 'ltr' }))
 }

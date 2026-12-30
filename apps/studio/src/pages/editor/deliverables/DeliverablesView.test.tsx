@@ -1569,6 +1569,17 @@ describe('the Pronunciation row carries a stress hint and a Variant field (ADR 0
     expect(variant?.getAttribute('placeholder')).toBe('Variant (optional)')
   })
 
+  it('puts the caret in the term just added', () => {
+    let terms = withTerm()
+    const onEdit = (change: (current: NonNullable<StudioDocument['deliverables']>) => NonNullable<StudioDocument['deliverables']>) => {
+      terms = { ...terms, deliverables: change(terms.deliverables!) }
+    }
+    render(terms, 'deliverable.pronunciation', { onEdit })
+    act(() => [...host.querySelectorAll('button')].find((button) => button.textContent === 'Add a term')!.click())
+    render(terms, 'deliverable.pronunciation', { onEdit })
+    expect(document.activeElement).toBe(host.querySelectorAll('input[aria-label="Term"]')[1])
+  })
+
   it('writes the Variant field through onEdit under the term’s own field key', () => {
     const edits: string[] = []
     render(withTerm(), 'deliverable.pronunciation', {

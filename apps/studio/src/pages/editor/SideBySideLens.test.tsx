@@ -285,7 +285,7 @@ describe('the choice, and the one line of why', () => {
     act(() => studio().setDocumentAside('m3', true))
     await settle()
     expect(heads(host)).toEqual(['Straight', 'Playful'])
-    expect(host.querySelector('.ed-sbs-aside')?.textContent).toBe('Set aside: Plain.')
+    expect(host.querySelector('.ed-sbs-aside')?.textContent).toBe('Set aside: \u2068Plain\u2069.')
     // No control here: Bring back is the File menu's row and the tree's right-click.
     expect(host.querySelector('.ed-sbs-aside button')).toBeNull()
     // One column left with the others only set aside: the "only one here" line stays

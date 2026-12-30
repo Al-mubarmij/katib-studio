@@ -31,6 +31,7 @@
  */
 import { soundLength } from '@/shared/soundLength'
 import { foldersOf, folderOf, otherLanguageOf, type DocumentMaterialUsage, type PageOrderCarrier, type Section } from '@katib/core'
+import { materialName } from '@katib/core/materialName'
 import { SHORTS_DELIVERABLE_ID, deliverableListNodes, documentsNodeOf, firstListOf, standsByHand, type ProjectDocumentsNode, type ProjectRootNodeId, type ProjectType } from '@katib/packs'
 import { type Cut } from '@/shared/persistence/cutsStore'
 import { dayShort } from '@/shared/when'
@@ -255,6 +256,8 @@ export interface PairedPage {
 export interface TreeMaterial {
   id: string
   title: string
+  /** A web page goes by it until it has a name. */
+  address?: string
   /** A recording says how long it is. */
   file?: { seconds?: number }
 }
@@ -726,7 +729,7 @@ function pushMaterials(
   for (const material of materials) {
     push({
       id: `${id}/${material.id}`,
-      label: material.title.trim() || 'Untitled material',
+      label: materialName(material),
       depth: 1,
       action: { kind: 'open-material', materialId: material.id },
       current: input.activeView === 'material' && input.activeMaterialId === material.id,

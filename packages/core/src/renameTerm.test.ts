@@ -57,6 +57,15 @@ describe('renameTermInDocuments', () => {
     expect(termRenameTotal(places)).toBe(3)
   })
 
+  it('writes an Arabic name as it is written after the letters joined to it', () => {
+    const says = (body: string, from: string, to: string) => renameTermInDocuments([{ document: makeDoc({ id: 'ar', sections: [{ id: 's1', title: '', body }] }), title: '' }], from, to)[0]!.document.sections[0]!.body
+    // As the tester had it: «ولالتحميصة».
+    expect(says('افتح نسخة البداية. ولنسخة البداية بطاقة، وفي نسخة البداية.', 'نسخة البداية', 'التحميصة الأولى')).toBe('افتح التحميصة الأولى. وللتحميصة الأولى بطاقة، وفي التحميصة الأولى.')
+    expect(says('لِنسخة وبنسخة قبل نسخة', 'نسخة', 'الليل')).toBe('لِليل وبالليل قبل الليل')
+    expect(says('العلبة والعلبة للعلبة وبالعلبة', 'علبة', 'الكيس')).toBe('الكيس والكيس للكيس وبالكيس')
+    expect(says('قال لعلبة', 'علبة', 'بيت')).toBe('قال لبيت')
+  })
+
   it('changes the words in every section title and body it carries', () => {
     const places = renameTermInDocuments(job, 'Acme Cloud', 'Acme Nimbus')
     expect(places[0]?.document.sections[0]).toMatchObject({

@@ -5,17 +5,19 @@
  */
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { DocumentRepository, DocumentSummary, Project, ProjectRepository, StudioDocument } from '@katib/core'
 import { setFrom } from '@katib/core/posts'
 import { listFormats, listProjectTypes } from '@katib/packs'
 import { CAMPAIGN_PROJECT_TYPE, MESSAGE_FORMAT } from '@katib/packs/campaign'
-import { bioOf, POST_FORMATS, POST_PLATFORMS, placeOf, PROFILE_PAGE } from '@katib/packs/posts'
+import { bioOf, POST_FORMATS, POST_PLATFORMS, POST_STAGES, placeOf, PROFILE_PAGE } from '@katib/packs/posts'
 import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
 import { createBrowserStorage } from '@/shared/persistence/studioStorage'
 import { rolesToChoose } from '../InspectorTab'
 import type { TypeActs } from '../typeParts'
 import { commands, NAME_FIRST } from './commands'
+import { CardWords } from './DeskCalendar'
 import { calendarCsv, files, CALENDAR_FILE } from './monthFile'
 import { useMonth } from './month'
 import { toSameIdea, type Month } from './monthActs'
@@ -224,6 +226,18 @@ describe('a post moved', () => {
     expect(documents.docs.get(id)!.day).toBe('2027-03-08')
     await does(() => void (took = month.undoMove()))
     expect(took).toBe(false)
+  })
+
+  it('says its stage on its card, unless it is a draft', async () => {
+    await closed('2027-03-08')
+    const post = month.posts[0]!
+    const stages = POST_STAGES.map((stage) => {
+      const card = document.createElement('div')
+      card.innerHTML = renderToStaticMarkup(<CardWords post={{ ...post, stage }} />)
+      const said = card.querySelector('.cal-card__fact')
+      return said && (said.getAttribute('aria-label') ?? said.textContent)
+    })
+    expect(stages).toEqual([null, ...POST_STAGES.slice(1).map(({ label }) => label)])
   })
 
   it('to the foot has no day, and no key for one is left in its file', async () => {

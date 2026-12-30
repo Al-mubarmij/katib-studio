@@ -94,6 +94,10 @@ describe('a fact that changed', () => {
     // It is said in Arabic as it was.
     expect(factsOnPage(page('محمصة هذا الأسبوع'), [roast]).map(({ old }) => old)).toEqual([false])
   })
+  it('writes the new words after ل as Arabic does', () => {
+    const name = sayFact(fact('n', 'نسخة البداية'), 'ar', 'التحميصة الأولى', { id: 'x', now: T(3) })
+    expect(now(name, 'ولنسخة البداية بطاقة')).toEqual(['وللتحميصة الأولى بطاقة'])
+  })
   it('puts another coin with its number', () => {
     const coin = sayFact(fact('p', '89 riyals'), 'en', '25 dollars', { id: 'x', now: T(3) })
     expect(now(coin, 'Only 89 riyals a month')).toEqual(['Only 25 dollars a month'])

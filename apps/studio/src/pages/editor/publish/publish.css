@@ -287,6 +287,12 @@
   display: block;
   overflow-wrap: break-word;
 }
+/* One that opens its place is a link at the size of the others. */
+button.pb-finding__text {
+  font-size: var(--w-text-body-sm);
+  color: var(--w-ink-primary);
+  text-align: start;
+}
 
 /* ---- the checklist you check before you hand off (P8 item 1, ADR 0088) -----------
  *

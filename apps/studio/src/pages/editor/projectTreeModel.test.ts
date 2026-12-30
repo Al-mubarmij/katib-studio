@@ -526,6 +526,12 @@ describe('the Materials node lists the sources you can go and read', () => {
       }),
     )
 
+  it('calls a web page by its address until it has a name', () => {
+    const materials = [{ id: 'm3', title: '', address: 'https://example.org/prices' }, { id: 'm4', title: 'Prices', address: 'https://example.org/prices' }]
+    const rows = withSources({ materials })
+    expect(rows.filter((row) => row.id.startsWith('material:') || materials.some(({ id }) => row.id.endsWith(id))).map((row) => row.label)).toEqual(['example.org/prices', 'Prices'])
+  })
+
   it('counts its sources, and opens with none onto the line saying so (ADR 0244 §3)', () => {
     // A branch, so it always expands (C-031c); with no materials it opens onto one line,
     // and the "+" on its own row is the way to add one.

@@ -42,6 +42,10 @@ const words = (doc: StudioDocument) => doc.sections.map(({ body }) => body)
 
 const ON_IT = { id: 'x', sectionId: 's1', start: 3, end: 9, quote: 'ريالًا', prefix: '٨٩ ', suffix: '', state: 'attached' as const }
 
+it('puts a name with an article after ل as Arabic writes it', () => {
+  expect(words(replaced(said('ولنسخة البداية بطاقة'), 'نسخة البداية', 'التحميصة الأولى').held)).toEqual(['وللتحميصة الأولى بطاقة'])
+})
+
 describe('every text a page holds is searched', () => {
   const full = page(
     [

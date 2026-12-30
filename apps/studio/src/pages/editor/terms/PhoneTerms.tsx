@@ -252,7 +252,7 @@ function TermRecord({
 
           {/* What could not be done, under the act it was run from (ADR 0237 C-4), above what did change. */}
           <FailedLine why={outcome?.failure} className="phone-failed" />
-          {outcome && (outcome.failure === null || outcome.changed.length > 0) ? (
+          {outcome && !outcome.left && (outcome.failure === null || outcome.changed.length > 0) ? (
             <div role="status" className="phone-fields">
               <p className="w-note phone-terms__result">
                 {outcome.changed.length === 0

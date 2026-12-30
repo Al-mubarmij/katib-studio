@@ -216,6 +216,10 @@ describe('Send a page', () => {
   it('asks who it is for and when it expires, 14 days unless changed, and makes the link', async () => {
     const storage = createMemoryStorage()
     const server = pagesServer()
+    const seen: Element[] = []
+    HTMLElement.prototype.scrollIntoView = function (this: HTMLElement) {
+      seen.push(this)
+    }
     mount(storage, server)
     await until(() => dialog() !== null, 'the window')
     expect(dialog()!.getAttribute('aria-label')).toBe('Send a page')
@@ -239,6 +243,9 @@ describe('Send a page', () => {
     expect(post.url).toBe(`${SERVER}/api/pages`)
     expect(JSON.parse(post.body!)).toEqual({ ...PAGE, forWhom: 'Sam, my editor', expiresInDays: 30 })
     expect(document.querySelector('.share-section .acct-value')!.textContent).toBe(`${SERVER}/p/tokenpage1`)
+    // Under a form longer than the window it would be out of sight.
+    expect(seen).toEqual([document.querySelector('.acct-value')!.closest('.share-section')])
+    delete (HTMLElement.prototype as { scrollIntoView?: unknown }).scrollIntoView
     expect(labelled<HTMLInputElement>('For').value).toBe('')
     expect(rows()).toHaveLength(1)
     expect(rows()[0]!.textContent).toContain('Sam, my editor')

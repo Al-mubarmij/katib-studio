@@ -586,12 +586,12 @@ export const CAMPAIGN_PUBLISH_RECIPE: PublishRecipe = {
       label: 'Options considered',
       note: 'The other lines written for a place, beside the one that is in the pages, with the reason for each.',
       folder: '',
-      nature: 'out',
+      // A copy deck that presents more than one option says why each was written
+      // (research/copywriting-studio-features.md, addendum §3), and the client's pack ticks it for that. The
+      // reasons are the writer's own remarks, kept for themselves as often, so it goes only when it is ticked.
+      // It writes nothing until a version carries a name or a reason (ADR 0194).
+      nature: 'internal',
       scope: 'job',
-      // On by default, because a copy deck presenting more than one option states each one WITH its
-      // rationale, in the delivered document — named trade practice, not a preference
-      // (research/copywriting-studio-features.md, addendum §3). It writes nothing at all
-      // until a version carries a name or a reason (ADR 0194).
       files: [{ artifactId: 'publish.campaign.options', filename: 'options-considered.txt', joined: 'text' }],
     },
     {

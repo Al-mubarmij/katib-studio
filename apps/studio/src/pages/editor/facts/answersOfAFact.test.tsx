@@ -8,11 +8,12 @@ import { askAboutFact, newFact, pageOfFact, sayFact, setFactField, settleFact, w
 import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
 import { createBrowserStorage } from '@/shared/persistence/studioStorage'
 import { AnsweredBy } from '../answers/AnsweredBy'
-import { StillOpen } from '../catchUp/StillOpen'
+import { StillOpen, type OpenLine } from '../catchUp/StillOpen'
 import { TypeContext, type TypeActs } from '../typeParts'
 import { PagesOnly } from '@/shared/projectLimit'
 import { FactFacts } from './FactFacts'
 import { PhoneFacts } from './PhoneFacts'
+import { useFacts } from './useFacts'
 
 const NOW = '2026-01-01T00:00:00.000Z'
 const lina = { id: 'lina', name: 'Lina' }
@@ -33,8 +34,8 @@ async function drawFact(Shown: typeof FactFacts, fact: Fact, some = false) {
   const pagesOnly = some ? () => null : null
   await draw(<PagesOnly value={pagesOnly}><TypeContext value={{ parts: {}, acts: { fact: fact.id, showFact: () => {} } as unknown as TypeActs }}><Shown /></TypeContext></PagesOnly>, [fact])
 }
-async function draw(shown: ReactNode, facts: Fact[] = []) {
-  const project: Project = { ...createProject({ id: 'p1', now: NOW, title: 'Rawa' }), documentIds: ['one'], metadata: { projectTypeId: 'project.campaign' }, facts }
+async function draw(shown: ReactNode, facts: Fact[] = [], brief?: object) {
+  const project: Project = { ...createProject({ id: 'p1', now: NOW, title: 'Rawa' }), documentIds: ['one'], metadata: { projectTypeId: 'project.campaign', brief }, facts }
   const page = { id: 'one', title: 'one', formatId: 'format.message', status: 'draft', projectId: 'p1', createdAt: NOW, updatedAt: NOW, sections: [{ id: 's1', title: '', body: '' }] } as unknown as StudioDocument
   const none = { save: () => Promise.resolve(), delete: () => Promise.resolve() }
   const storage = createBrowserStorage({ documents: { ...none, get: () => Promise.resolve(page), list: () => Promise.resolve([{ ...page, wordCount: 0 }]) }, projects: { ...none, list: () => Promise.resolve([project]) } })
@@ -60,7 +61,7 @@ it('is a change asked for while nothing has changed, and changed since at the fi
 })
 
 it('names a question about a fact before a hand-off, with whom it is for', async () => {
-  let lines: readonly string[] = []
+  let lines: readonly OpenLine[] = []
   const open = askAboutFact(setFactField(price(), 'name', 'The price'), { for: { name: 'Tareq' } }, { id: 'q1', now: NOW })
   await draw(
     <StillOpen
@@ -72,7 +73,18 @@ it('names a question about a fact before a hand-off, with whom it is for', async
     />,
     [open],
   )
-  expect(lines).toEqual(['The price \u00b7 Tareq'])
+  expect(lines).toEqual([{ text: 'The price \u00b7 Tareq' }])
+})
+
+it('is said by nobody in the Brief’s list of what must not be said', async () => {
+  let places = 0
+  function Places() {
+    places = useFacts().rowsOf('f1').length
+    return null
+  }
+  const brief = { fields: { offer: '89 riyals a month', 'must-not-say': '89 riyals' } }
+  await draw(<Places />, [price()], brief)
+  expect(places).toBe(1)
 })
 
 const OnAPhone = () => <PhoneFacts back={{ accessibleName: 'Back', onBack: () => {} }} />

@@ -3,13 +3,16 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   documentIsSetAside,
+  folderOf,
   liveDocumentRecordOf,
+  withPageIn,
   type DocumentRepository,
   type DocumentSummary,
   type Project,
   type ProjectRepository,
   type StudioDocument,
 } from '@katib/core'
+import { withFolder } from '@katib/core/pageFolders'
 import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
 import { createBrowserStorage } from '@/shared/persistence/studioStorage'
 import { lazyViewReady } from '@/testLazyReady'
@@ -211,6 +214,24 @@ describe('a second Message, and the one that goes in the hand-off', () => {
     expect(secondId).not.toBe(firstId)
   })
 
+  it('leaves the one that was in the hand-off there, wherever the new one stands', async () => {
+    const { firstId } = await openCampaign()
+    // A page in a folder: what is made from it joins the folder, and folders stand before the pages in none.
+    await act(async () => {
+      await studio().createDocument('format.landing-page', project().id)
+    })
+    const pageId = studio().documents.find(({ formatId }) => formatId === 'format.landing-page')!.id
+    act(() => studio().changeProject((held) => withPageIn(withFolder(held, 'site', 'The site'), pageId, 'site')))
+    await act(async () => {
+      await studio().openDocument(pageId)
+    })
+    const secondId = await addSecondMessage()
+    expect(folderOf(project(), secondId)).toBe('site')
+    expect(studio().liveDocument.id).toBe(firstId)
+    act(() => studio().useDocumentInHandoff(secondId))
+    expect(studio().liveDocument.id).toBe(secondId)
+  })
+
   it('moves the word, the record and the findings’ source when the writer picks the other', async () => {
     const { firstId } = await openCampaign()
     const secondId = await addSecondMessage()
@@ -225,7 +246,7 @@ describe('a second Message, and the one that goes in the hand-off', () => {
     // ⌘Z takes the choice back, the way it takes back a typed line.
     act(() => studio().undo())
     expect(studio().liveDocument.id).toBe(firstId)
-    expect(liveDocumentRecordOf(project())).toBeNull()
+    expect(liveDocumentRecordOf(project())).toEqual({ liveId: firstId })
   })
 
   it('sets one aside in words, and brings it back', async () => {

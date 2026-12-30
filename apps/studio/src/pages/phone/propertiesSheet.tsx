@@ -78,6 +78,7 @@ import {
   type Take,
   languageOfPage,
 } from '@katib/core'
+import { materialName } from '@katib/core/materialName'
 import { ladderFor } from '@katib/packs'
 import { autoDir, Bidi, cn, Lines } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
@@ -217,7 +218,7 @@ export function PhoneProperties(props: PhonePropertiesProps) {
   const materialTitle = (linkId: string): string => {
     const link = activeDocument?.passageLinks?.find((candidate) => candidate.id === linkId)
     const material = link ? activeDocument?.materials?.find((item) => item.id === link.material.materialId) : undefined
-    return material?.title.trim() || 'Untitled material'
+    return material ? materialName(material) : 'Untitled material'
   }
   const titleOf = (at: Page): string => {
     switch (at.kind) {
@@ -560,7 +561,7 @@ function SourcesGroup({ section, selection, push }: { section: Section; selectio
             rowRef={(element) => {
               if (element) element.dataset.passageLinkId = link.id
             }}
-            title={material?.title.trim() || 'Untitled material'}
+            title={material ? materialName(material) : 'Untitled material'}
             detail={`“${link.material.quote}”`}
             extra={`${link.material.state === 'attached' ? 'Source attached' : 'Source detached'} · ${link.manuscript.state === 'attached' ? 'Manuscript attached' : 'Manuscript detached'}`}
             chevron

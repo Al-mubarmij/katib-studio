@@ -76,7 +76,8 @@ export function filmRecords(language: CalendarLanguage, { empty = false, metadat
   const shots = (empty ? [[undefined, '', '', '']] as const : w.shots).flatMap(([seconds, a, b, c], at) => [
     { id: `a${at + 1}`, role: 'seen', title: seen, body: a },
     { id: `b${at + 1}`, role: 'on-screen', title: screen, body: b },
-    { id: `c${at + 1}`, role: 'said', title: said, body: c, ...(seconds !== undefined && { plannedSeconds: seconds }), ...(at === 2 && { speaker: w.speaker }) },
+    // The first is called in the other language, as in a project in English whose film is in Arabic.
+    { id: `c${at + 1}`, role: 'said', title: at === 0 ? FILM[language === 'ar' ? 'en' : 'ar'].heads[3] : said, body: c, ...(seconds !== undefined && { plannedSeconds: seconds }), ...(at === 2 && { speaker: w.speaker }) },
   ])
   const stories = w.stories.flatMap(([a, b, c, d], at) => [
     { id: `sa${at + 1}`, role: 'seen', title: seen, body: a },

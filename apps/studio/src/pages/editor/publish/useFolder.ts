@@ -230,13 +230,14 @@ export function useFolder(props: PublishViewProps) {
     },
     [selection, setAnswers],
   )
-  /** A named set of answers for one kind of recipient (ADR 0103): it ticks, and locks nothing. */
+  /** A named set of answers for one kind of recipient (ADR 0103): it ticks, and locks nothing. What is the
+   *  writer's own it ticks only while there is some: pages ticked later do not bring their remarks along. */
   const applyPreset = useCallback(
     (itemIds: readonly string[]) => {
-      setAnswers(new Map(recipe.items.map(({ id }) => [id, itemIds.includes(id)] as const)))
+      setAnswers(new Map(recipe.items.map(({ id, nature }) => [id, itemIds.includes(id) && (nature === 'out' || availability.get(id) === true)] as const)))
       setOutcome({ kind: 'idle' })
     },
-    [recipe, setAnswers],
+    [recipe, availability, setAnswers],
   )
   const setWho = useCallback(
     (name: string) => {

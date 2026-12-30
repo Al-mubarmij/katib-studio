@@ -387,7 +387,7 @@ import { ask as askFolders } from './folders/asked'
 import { LANGUAGE_PANE, TypeContext, useTypeParts, type TypeActs, type TypePage, type TypeParts } from './typeParts'
 import { type MenuBarAction, type MenuBarItem } from './MenuBar'
 import { materialName } from './materials/materialName'
-import { chooseFile } from '@/shared/chooseFile'
+import { chooseFiles } from '@/shared/chooseFile'
 import { sectionIdAt, useClipboardReadable, type CanvasBodySelection, type ParagraphChange, type ParagraphState } from './canvas/useProseCanvas'
 import type { PhoneSectionLine } from './canvas/sectionTools'
 import type { PhoneCommentsAt } from '@/pages/phone/commentsSheet'
@@ -1939,6 +1939,8 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   const [forGood, setForGood] = useState<AskedForGood | null>(null)
   const ask = useCallback((materialId: string) => setForGood({ materialId }), [])
   const askForGood = liveRole === null || may(liveRole, 'delete-for-good') ? ask : undefined
+  /** Somebody with some of the pages who may add no material, and has none, has no place for them (ADR 0259 point 10). */
+  const noMaterials = pagesLimit !== null && editLimit !== null && projectMaterials.length === 0
   const phoneReadingView = isCompact && (readingViewChosen || editLimit !== null)
   /** "Request edit access" (§6.9, group 0; S-16): the desk's own window, the note and Send
    *  request; with no account, sign-in first (S-13), as the request is made by name. */
@@ -2232,7 +2234,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   /** The material the pane shows, resolved live: one removed takes the pane with it. */
   const besideMaterial = besideOpen ? materialById(besideMaterialId) : null
   /** Opened with nothing to read: the pane shows its way to add one (the owner, 2026-09-26). */
-  const besideEmpty = besideOpen && besideMaterialId === null && projectMaterials.length === 0
+  const besideEmpty = besideOpen && besideMaterialId === null && projectMaterials.length === 0 && !noMaterials
   // Something of the type's own in the same pane (a guest's answers), by its id: there while the
   // open document has it, so it stays from episode to episode.
   const [chosenPane, setOwnPane] = useState<string | null>(null)
@@ -4323,7 +4325,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
             // A shared document's versions are mostly the server's, which the panel reads
             // when it opens: the row shows no count it could not stand behind (S-7).
             versionCount: liveRole === null ? historyVersions.length : 0,
-            materials: pagesLimit && editLimit !== null && projectMaterials.length === 0 ? null : projectMaterials,
+            materials: noMaterials ? null : projectMaterials,
             activeMaterialId,
             materialUsage,
             activeView: chosenView,
@@ -4357,7 +4359,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
       waiting,
       factNames,
       pagesLimit,
-      editLimit,
+      noMaterials,
       openFact,
       sectionRoleLabels,
       documentCuts,
@@ -4927,14 +4929,15 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     if (len > 0) setFindIndex((i) => (Math.min(i, len - 1) - 1 + len) % len)
   }
 
-  const replaceCurrent = () => {
+  const replaceCurrent = (written: (before: string, words: string) => string) => {
     if (clampedFindIndex < 0 || !activeDocument) return
     const m = matches[clampedFindIndex]
     if (!m) return
     const section = activeDocument.sections.find((s) => s.id === m.sectionId)
     if (!section) return
     const field = m.field === 'title' ? section.title : section.body
-    const next = field.slice(0, m.start) + findReplacement + field.slice(m.end)
+    const before = field.slice(0, m.start)
+    const next = before + written(before, findReplacement) + field.slice(m.end)
     editSection(m.sectionId, m.field === 'title' ? { title: next } : { body: next })
     // Leave findIndex put: once this match is gone the following one shifts into
     // its place, so "Replace" naturally advances to the next hit.
@@ -5813,12 +5816,13 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     [isCompact, openMaterial, showBeside],
   )
   const materialFocusTaken = useCallback(() => setPendingMaterialFocus(null), [])
-  /** A file chosen or dropped, kept as a material of its own named for it (§1). */
-  const addFileMaterial = useCallback(
-    (file: File) =>
+  /** Files chosen or dropped, each kept as a material of its own named for it (§1), and the last one shows. */
+  const addFileMaterials = useCallback(
+    (files: readonly File[]) =>
       onDemand(materialFileActsOnDemand, async (acts) => {
-        const id = await acts.addFromFile(materialSeam, file)
-        if (id) showAdded(id, null)
+        let last: string | null = null
+        for (const file of files) last = (await acts.addFromFile(materialSeam, file)) ?? last
+        if (last) showAdded(last, null)
       }),
     [materialSeam, onDemand, showAdded],
   )
@@ -5835,10 +5839,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
         kind: 'action',
         id: 'material.add-file',
         label: 'From a file…',
-        run: () =>
-          void chooseFile().then((file) => {
-            if (file) addFileMaterial(file)
-          }),
+        run: () => void chooseFiles().then(addFileMaterials),
       },
       {
         kind: 'action',
@@ -5859,13 +5860,12 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
         },
       },
     ] satisfies MenuBarItem[]).map(writesUnder(editLimit).row),
-    [addFileMaterial, addMaterial, showAdded, editLimit],
+    [addFileMaterials, addMaterial, showAdded, editLimit],
   )
   /**
-   * A FILE DROPPED on the Materials row or on the pane is added the way a chosen one is
+   * FILES DROPPED on the Materials row or on the pane are added the way chosen ones are
    * (ADR 0244 §2; Scrivener's drag onto its Research folder, `adding-a-material.md` row
-   * 3), one file per act as the chooser takes one. The place it will land is outlined
-   * while the file is over it.
+   * 3). The place they will land is outlined while they are over it.
    */
   const [fileOver, setFileOver] = useState<ReturnType<typeof fileDropTarget>>(null)
   /** All of the project takes one where its type reads files (`TypeParts.takesFile`). */
@@ -5902,13 +5902,14 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
       setFileOver(null)
       if (!target) return
       event.preventDefault()
-      const file = event.dataTransfer.files[0]
-      if (!file) return
-      const keep = () => addFileMaterial(file)
-      if (target === 'project') void takesFile?.(file, typeActs, keep)
+      const files = [...event.dataTransfer.files]
+      if (!files[0]) return
+      const keep = () => addFileMaterials(files)
+      // The type reads one at a time.
+      if (target === 'project' && !files[1]) void takesFile?.(files[0], typeActs, keep)
       else keep()
     },
-    [addFileMaterial, fileTarget, takesFile, typeActs],
+    [addFileMaterials, fileTarget, takesFile, typeActs],
   )
   /** A kept file's acts, the same on the material's page and in the pane (ADR 0244 §1). */
   const materialFileActs = useMemo(
@@ -6553,13 +6554,13 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
       markMotif,
       canLinkSourcePassage: canAddComment,
       readBeside: toggleReadBeside,
-      toggleBesidePane,
+      toggleBesidePane: noMaterials ? undefined : toggleBesidePane,
       besidePaneOpen: materialsShowing,
       isBeside,
       // The material a right-click just picked (ADR 0040 second addendum) — what
       // `edit.openMaterial`, `edit.removeMaterial` and `view.readBesideMaterial` act
       // on, and `openMaterial` itself, the same route the tree's own row click takes.
-      selectedMaterial: pickedMaterial ? { id: pickedMaterial.id, title: pickedMaterial.title } : null,
+      selectedMaterial: pickedMaterial ? { id: pickedMaterial.id, title: pickedMaterial.title.trim() || pickedMaterial.address ? materialName(pickedMaterial) : '' } : null,
       openMaterial,
       deleteForGood: askForGood,
       addOnScreenText: openOnScreenText,
@@ -6698,6 +6699,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
       openPassageTarget,
       toggleReadBeside,
       toggleBesidePane,
+      noMaterials,
       materialsShowing,
       isBeside,
       pickedMaterial,
@@ -6794,9 +6796,9 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
     // video frame or one of the ad cards — and the sentence comes from the one home that
     // spells it, the way Side by side's does below.
     { kind: 'toggle', label: 'Preview', Icon: PlayIcon, pressed: manuscriptOnScreen && previewing, disabled: !previewFrameDeclared, disabledReason: NO_PREVIEW_FRAME_WHY, press: pressPreview },
-    // Side by side is the page in its other language, where it has one, or a campaign's
-    // alternatives (ADR 0232), and greys with its View-menu row's own sentence.
-    { kind: 'toggle', label: 'Side by side', Icon: ColumnsIcon, pressed: languages ? languages.showing : manuscriptOnScreen && sideBySideLens, disabled: !liveDocumentDeclared && !languages, disabledReason: NO_OTHER_LANGUAGE_WHY, press: () => (languages ? languages.toggle() : pressReadLens('sideBySide', sideBySideLens)) },
+    // Side by side is the page in its other language, where it has one, or on a campaign's
+    // Message its alternatives (ADR 0232), and greys with its View-menu row's own sentence.
+    { kind: 'toggle', label: 'Side by side', Icon: ColumnsIcon, pressed: languages ? languages.showing : manuscriptOnScreen && sideBySideLens, disabled: liveDocument.formatId !== activeDocument?.formatId && !languages, disabledReason: NO_OTHER_LANGUAGE_WHY, press: () => (languages ? languages.toggle() : pressReadLens('sideBySide', sideBySideLens)) },
     { kind: 'separator', id: 'sep-views' },
     ...(
       [
@@ -6814,7 +6816,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
       press: () => showProjectView(view),
     })),
     { kind: 'separator', id: 'sep-panels' },
-    { kind: 'toggle', label: 'Materials', Icon: BookIcon, pressed: materialsShowing, press: toggleBesidePane },
+    { kind: 'toggle', label: 'Materials', Icon: BookIcon, pressed: materialsShowing, disabled: noMaterials, disabledReason: editLimit ?? '', press: toggleBesidePane },
     {
       kind: 'toggle',
       label: 'Shelf',

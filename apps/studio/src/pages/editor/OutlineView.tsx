@@ -29,6 +29,7 @@ import {
   type SectionRead,
   type StudioDocument,
 } from '@katib/core'
+import { materialName } from '@katib/core/materialName'
 import { Bidi, autoDir, cn, passageLang } from '@katib/ui'
 import { ChevronDownIcon, ChevronUpIcon } from '@/shared/icons'
 import { Resizer } from './Resizer'
@@ -150,7 +151,7 @@ export function OutlineView({ document: activeDocument, format: activeFormat, ma
   const coverage = useMemo(() => coverageForDocument(activeDocument), [activeDocument])
   const titles = useMemo(() => {
     const map = new Map<string, string>()
-    for (const m of activeDocument.materials ?? []) map.set(m.id, m.title.trim() || 'Untitled material')
+    for (const m of activeDocument.materials ?? []) map.set(m.id, materialName(m))
     return map
   }, [activeDocument])
 

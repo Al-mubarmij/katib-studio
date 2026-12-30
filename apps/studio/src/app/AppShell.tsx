@@ -318,17 +318,6 @@ function AppShellInner() {
     [studio.activeDocument, studio.jobPromises],
   )
 
-  // The open document's sources, as plain rows — DATA the Edit ▸ Link to source submenu
-  // reads, so it is one row per material the writer actually has.
-  const materialRows = useMemo(
-    () =>
-      studio.projectMaterials.map((m) => ({
-        id: m.id,
-        title: m.title,
-      })),
-    [studio.projectMaterials],
-  )
-
   // Remember the writer's last selection in the writing surface, so "Save this line"
   // works the same whether it is run from the keyboard (selection still live) or from
   // a menu or the palette (which have taken focus by the time the command runs).
@@ -751,7 +740,8 @@ function AppShellInner() {
       markPromiseSetup: studio.markPromiseSetup,
       markPromisePayoff: studio.markPromisePayoff,
       keepPromiseFromElsewhere: studio.keepPromiseFromElsewhere,
-      materials: materialRows,
+      // DATA the Edit ▸ Link to source submenu reads, one row per material the writer actually has.
+      materials: studio.projectMaterials,
       linkMaterial: studio.linkMaterial,
       // `edit.removeMaterial` (ADR 0040 second addendum) acts on `editor.selectedMaterial`
       // — the tree row a right-click just picked — but the removal itself is a plain
@@ -779,7 +769,6 @@ function AppShellInner() {
       exportEntries,
       editorBridge,
       promiseRows,
-      materialRows,
       shortPromotion,
       accountsShown,
       atHome,

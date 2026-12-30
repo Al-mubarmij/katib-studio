@@ -257,10 +257,11 @@ export const listed = (job: readonly StudioDocument[], project: Holder, language
   })
 }
 
-/** Those a new link starts with from the Calendar: what a client could be asked about, and has not said
- *  yes to: a day and words, not out, not waiting, not approved. */
-export const firstToAsk = (posts: readonly StudioDocument[]): string[] =>
-  posts.filter((doc) => {
+/** Those a new link starts with from the Calendar: the posts a client could be asked about, and has not said
+ *  yes to: a day and words, not out, not waiting, not approved. Of the project's other pages none, or an email
+ *  with a day, sent long ago, is asked about too. */
+export const firstToAsk = (job: readonly StudioDocument[]): string[] =>
+  job.filter(isPost).filter((doc) => {
     const { out, held, rests } = stageOf(doc, POST_STAGES)
     return dayOf(doc) !== null && isAskable({ document: doc }) && !out && !held && !rests
   }).map(({ id }) => id)

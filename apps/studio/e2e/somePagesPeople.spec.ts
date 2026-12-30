@@ -59,7 +59,13 @@ for (const language of LANGUAGES) {
       const mine = w.said[seen[0]!]
       await expect(written(page)).toContainText(mine)
       // Nor is there a row that opens nothing, or the Brief's own line over his page.
-      if (role !== 'editor') await expect(page.locator('[data-materials-branch]')).toHaveCount(0)
+      if (role !== 'editor') {
+        await expect(page.locator('[data-materials-branch]')).toHaveCount(0)
+        const materials = page.locator('.ed-statusbar').getByRole('button', { name: 'Materials', exact: true })
+        await expect(materials).toHaveAttribute('aria-disabled', 'true')
+        await materials.click({ force: true })
+        await expect(page.locator('#mr-pane')).toHaveCount(0)
+      }
       await expect(page.locator('.promise-strip')).toHaveCount(0)
       if (role === 'commenter') {
         await selectWordsIn(page, '.ProseMirror', mine)

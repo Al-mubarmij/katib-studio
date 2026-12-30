@@ -160,6 +160,7 @@
 .ed-root:not(.ed-root--compact) {
   .tr-cell.is-untitled .pc-heading-line {
     display: contents;
+    direction: inherit;
   }
   .tr-cell .ed-section-tools {
     position: absolute;

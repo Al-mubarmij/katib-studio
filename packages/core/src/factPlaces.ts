@@ -22,7 +22,7 @@
 import { inTheCapitalsOf } from './capitals'
 import { inTheDigitsOf, nounAfter, nounOf, numberIn, spelledOut, type NounAfter, type Spelled } from './countedNouns'
 import type { StudioDocument } from './document'
-import { exactQuotesIn, isQuoted } from './editsInPlace'
+import { exactQuotesIn, isQuoted, writtenAfter } from './editsInPlace'
 import { isIgnored } from './ignoredPlaces'
 import { foldDigitsToWestern, westernDigits } from './numerals'
 import { languageOfWords } from './passageLanguage'
@@ -317,7 +317,7 @@ function putHere(place: FactPlace): { at: number; end: number; words: string } |
   const own = wordingOf(fact, language)
   const now = own || (FACT_LANGUAGES.map((one) => wordingOf(fact, one)).find((words) => quantityOf(words)) ?? '')
   if (now === '') return null
-  const over = (words: string) => ({ ...shown, words: inTheDigitsOf(place.line.slice(shown.at, shown.end), words) })
+  const over = (words: string) => ({ ...shown, words: writtenAfter(place.line.slice(0, shown.at), inTheDigitsOf(place.line.slice(shown.at, shown.end), words)) })
   const [was, is] = [quantityOf(wording.words), quantityOf(now)]
   if (whole) {
     if (!own) return null

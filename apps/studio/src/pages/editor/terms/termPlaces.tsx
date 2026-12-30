@@ -24,6 +24,7 @@ import {
 } from '@katib/core'
 import type { ChangeEveryDocument } from '@/features/session/StudioProvider'
 import { loadArabicStemLexicon } from '@/shared/arabicStems'
+import { isFinal } from '@/shared/outWords'
 import type { TypeActs } from '../typeParts'
 
 /** The name whose page shows, and the place last gone to from it (`placeKey`). */
@@ -135,7 +136,7 @@ export function useTermPlaces(job: TermJob | undefined, entries: readonly Lexico
     documents: new Set(groups?.map((group) => group.documentId)).size,
     pronunciationIn,
     forms,
-    changeOf: (form) => (rows) => changeFormInDocuments(rows, spellings, form, word.trim(), known ?? {}),
+    changeOf: (form) => (rows) => changeFormInDocuments(rows.filter(({ document }) => !isFinal(document)), spellings, form, word.trim(), known ?? {}),
   }
 }
 

@@ -26,7 +26,7 @@ import { applyTextEdits, type TextEdit } from './textEdits'
 import { isKnownArabicWord, type ArabicStemLexicon } from './arabicSpelling'
 import type { CheckFinding } from './checks'
 import { updateSection, type Section, type StudioDocument } from './document'
-import { editInPlace, exactQuotesIn, isQuoted } from './editsInPlace'
+import { editInPlace, exactQuotesIn, isQuoted, writtenAfter } from './editsInPlace'
 import type { Match, MatchField } from './findReplace'
 import { ATTACHED, foldedLetters as fold, joinedSafely, lettersOf } from './joinedLetters'
 import type { LexiconEntry } from './lexicon'
@@ -319,11 +319,7 @@ export function writeAsForm(doc: StudioDocument, places: readonly FormPlace[], k
 }
 
 /** `kept` as it is written at this place. */
-function keptAt(text: string, { start, capitals }: FormPlace, kept: string): string {
-  const before = lettersOf(runBefore(text, start))
-  if (kept.startsWith('ال') && ARABIC_SCRIPT.test(before)) return kept.slice(/(?:ال|لل)$/u.test(before) ? 2 : before.endsWith('ل') ? 1 : 0)
-  return withCapitals(kept, capitals)
-}
+const keptAt = (text: string, { start, capitals }: FormPlace, kept: string): string => writtenAfter(text.slice(0, start), withCapitals(kept, capitals))
 
 function withCapitals(kept: string, capitals: FormPlace['capitals']): string {
   if (capitals === 'all') return kept.toUpperCase()

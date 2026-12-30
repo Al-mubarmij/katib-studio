@@ -6,7 +6,7 @@
  */
 import { join } from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
-import { APPROVED, LANGUAGES, look, lookAt, makeFolder, openFile, openFolder, REFUSED, SARA, sheetBack, YUSUF } from './oneFolderSeed'
+import { APPROVED, expectAtTheirOwnEdge, LANGUAGES, look, lookAt, makeFolder, openFile, openFolder, REFUSED, SARA, sheetBack, YUSUF } from './oneFolderSeed'
 import { bar, expectNoSidewaysScroll, expectRows, runPaletteCommand, toProjectScreen } from './phoneHelpers'
 
 test.use({ serviceWorkers: 'block' })
@@ -87,6 +87,8 @@ for (const language of LANGUAGES) {
     await expect(ads).toHaveCount(6)
     await expect(ads.first()).toContainText(`Refused: ${REFUSED[language][1]}`)
     await expect(ads.filter({ hasText: 'A-1-EN' })).toContainText('4,140')
+    await expectAtTheirOwnEdge(ads.filter({ hasText: 'A-1-AR' }), true)
+    await expectAtTheirOwnEdge(ads.filter({ hasText: 'A-1-EN' }), false)
     await expectNoSidewaysScroll(page, 'Ads')
     await look(page, `${language}-ads`)
     await ads.first().locator('.phone-item__main').tap()

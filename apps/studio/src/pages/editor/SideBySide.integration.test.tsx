@@ -200,6 +200,14 @@ describe('its availability is the project type’s (ADR 0231, ADR 0232)', () => 
     expect(railButton('Side by side').hasAttribute('aria-disabled')).toBe(false)
   })
 
+  it('greys on a page that is no Message, which it would show in its place', async () => {
+    await openCampaignWithTwo()
+    await act(async () => {
+      await studio().createDocument('format.microcopy', studio().activeProject!.id)
+    })
+    expect(railButton('Side by side').getAttribute('aria-disabled')).toBe('true')
+  })
+
   it('greys in a video job, which hands off every document it holds', async () => {
     await openJob('project.long-video')
     expect(editor().liveDocumentDeclared).toBe(false)

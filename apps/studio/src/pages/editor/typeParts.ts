@@ -137,6 +137,8 @@ export interface SentByType {
 export interface OwnStanding {
   ready: boolean
   changed: (row: SentPage) => string | undefined
+  /** What it still has in square brackets (`answers/inBrackets.ts`). */
+  inBrackets?: string
 }
 
 /** What is chosen to approve: a page, or a picture among a document's materials. */
@@ -273,9 +275,6 @@ export interface TypeParts {
   /** Over the lists of a phone's project screen (`catchUp/CatchUpTop.tsx`); `onOpen` is a press on a
    *  row of the screen. */
   Top?: ComponentType<{ onOpen: (row: TreeRow) => void }>
-  /** Under "Before you hand off": what nobody has settled on the pages chosen, a line each
-   *  (`catchUp/StillOpen.tsx`). */
-  StillOpen?: ComponentType<{ pages: readonly StudioDocument[]; draw: (lines: readonly string[]) => ReactNode }>
   /** What is drawn on the page itself. `key` says when to draw again; `direction` is the way the
    *  document's lines run. A commenter's page can be written on, so whether the writing itself may
    *  change is said apart (`canChange`), and `change` makes one undo step of it. */

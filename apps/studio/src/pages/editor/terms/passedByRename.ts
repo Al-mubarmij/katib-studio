@@ -1,14 +1,16 @@
 /**
  * WHAT A RENAME PASSES OVER, AND WHAT IT TAKES WITH IT (ADR 0225, ADR 0259 point 8). A rename changes a name
  * as it is spelled, in the headings and the words of every page that has not gone out. Every other place that
- * writes it is listed with why: other capitals, another of the page's texts, and the Brief. The studio does not
- * decide that two spellings are one name, so the writer ticks the ones that are, and they change with the rest.
+ * writes it is listed with why: other capitals, a page marked Final, another of the page's texts, and the Brief.
+ * The studio does not decide that two spellings are one name, nor that a Final page is open again, so the writer
+ * ticks the ones that are, and they change with the rest.
  *
  * Fetched with the list (`NotRenamed.tsx`).
  */
 import { isRenamed, renameTermInDocuments, type StudioDocument, type TermRenameInput, type TermRenameResult } from '@katib/core'
 import { BRIEF, canReplace, changePage, changesAt, finderFor, placesIn, putAt, searchedPage, type Finder, type Place, type Searched } from '@katib/core/projectPlaces'
 import { formatFor } from '@katib/packs'
+import { isFinal } from '@/shared/outWords'
 import { isPassed, passedRows, type Known, type Passed, type PlaceRow } from '../find/placeRows'
 
 /** The texts a rename goes through, the usual words under some of them among them. */
@@ -27,6 +29,7 @@ export function notRenamed(pages: readonly StudioDocument[], brief: Searched, fr
       if (why === 'out' && place.text.kind === 'usual') continue
       if (why) passed.push({ place, why })
       else if (!REACHED.has(place.text.kind)) passed.push({ place, why: 'place', can: page.id !== BRIEF && canReplace(place) })
+      else if (own && isFinal(own)) passed.push({ place, why: 'final', can: true })
       else if (!isRenamed(place.found, from)) passed.push({ place, why: 'capitals', can: true })
     }
   }
@@ -43,7 +46,8 @@ function isWithin({ line, at, found }: Place, to: string): boolean {
 
 export const putThere = (place: Place, from: string, to: string): string | null => putAt(place, finderFor(from) as Finder, to, {})
 
-/** The rename with the places ticked: they change first, so that nothing the rename puts in is looked for. */
+/** The rename with the places ticked: they change first, so that nothing the rename puts in is looked for.
+ *  On a page marked Final they are all that changes. */
 export function renameWith(documents: readonly TermRenameInput[], from: string, to: string, ticked: readonly Place[]): TermRenameResult[] {
   const counts = new Map<string, number>()
   const changed = documents.map((row) => {
@@ -53,7 +57,7 @@ export function renameWith(documents: readonly TermRenameInput[], from: string, 
     counts.set(row.document.id, done.texts.flatMap((text) => text.places).length)
     return { ...row, document: held }
   })
-  const renamed = new Map(renameTermInDocuments(changed, from, to).map((one) => [one.id, one]))
+  const renamed = new Map(renameTermInDocuments(changed.filter((_, index) => !isFinal(documents[index]!.document)), from, to).map((one) => [one.id, one]))
   return changed.flatMap(({ document, title }) => {
     const count = counts.get(document.id) ?? 0
     const one = renamed.get(document.id)
