@@ -74,6 +74,9 @@ export const SCREENS = {
     'pages/editor/facts/FactsView.tsx': '.fc-head',
     'pages/editor/sequence/SequenceView.tsx': '.sq-list',
     'pages/editor/until/UntilWindow.tsx': '.ut-text',
+    'pages/library/DuplicateWindow.tsx': 'role=dialog[name="Duplicate project"]',
+    'pages/editor/cameFrom/FirstRow.tsx': '.cf-first',
+    'pages/editor/compare/LiveWords.tsx': '.lw-line',
   },
   'desk, a launch': {
     'pages/editor/calendar/FeedPane.tsx': 'role=complementary[name="Instagram feed"]',

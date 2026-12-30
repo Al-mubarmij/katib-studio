@@ -18,6 +18,7 @@
  *
  * Fetched with a table, never at the start (ADR 0129). Pure.
  */
+import { MONTH } from './monthNames'
 import { foldDigitsToWestern } from './numerals'
 
 /** One sheet as a reader gives it: its name, and its rows of cells as they are shown. */
@@ -123,22 +124,6 @@ export function rowOf(sheets: readonly SheetTable[], at: number): { sheet: numbe
 }
 
 /* ---- what a column holds, narrowed and put in order -------------------------------------- */
-
-const MONTHS: readonly (readonly string[])[] = [
-  ['january', 'jan', 'يناير', 'كانون الثاني'],
-  ['february', 'feb', 'فبراير', 'شباط'],
-  ['march', 'mar', 'مارس', 'آذار'],
-  ['april', 'apr', 'أبريل', 'ابريل', 'إبريل', 'نيسان'],
-  ['may', 'مايو', 'أيار', 'ايار'],
-  ['june', 'jun', 'يونيو', 'حزيران'],
-  ['july', 'jul', 'يوليو', 'تموز'],
-  ['august', 'aug', 'أغسطس', 'اغسطس', 'آب'],
-  ['september', 'sep', 'sept', 'سبتمبر', 'أيلول', 'ايلول'],
-  ['october', 'oct', 'أكتوبر', 'اكتوبر', 'تشرين الأول'],
-  ['november', 'nov', 'نوفمبر', 'تشرين الثاني'],
-  ['december', 'dec', 'ديسمبر', 'كانون الأول'],
-]
-const MONTH = new Map(MONTHS.flatMap((names, month) => names.map((name) => [name, month + 1] as const)))
 
 const plainDigits = (text: string): string => foldDigitsToWestern(text).replace(/[\u200E\u200F\u061C]/g, '').trim()
 

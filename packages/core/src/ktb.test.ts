@@ -24,6 +24,7 @@ import {
   type Section,
 } from './document'
 import { markPassage } from './materialActs'
+import { keepBeside, newFact } from './projectFacts'
 import { withAnswer } from './answers'
 import { withQuestion } from './catchUp'
 import { insertPassageIntoSection } from './exactQuotes'
@@ -1617,5 +1618,15 @@ describe('a project file carries every field there is', () => {
     const read = parseKtb(serializeKtb({ ...bundle, project: { ...bundle.project, sharedMaterials: [material] }, materials: [material] }))
     expect(read.project.sharedMaterials).toEqual([material])
     expect(read.materials).toEqual([material])
+  })
+
+  // A second round, and a number kept beside a fact on purpose (ADR 0259 points 5 and 13).
+  it('and for where a project came from, and what stands beside a fact', () => {
+    const bundle = makeBundle()
+    const facts = [keepBeside(newFact('109 riyals', 'en', { id: 'price', now: NOW, wordingId: 'w' }), '45', 'SAR 45', NOW)]
+    const metadata = { cameFrom: { id: 'first', title: 'الجولة الأولى', at: NOW, pages: { [bundle.documents[0]!.id]: 'home' } } }
+    const read = parseKtb(serializeKtb({ ...bundle, project: { ...bundle.project, facts, metadata } }))
+    expect(read.project.facts).toEqual(facts)
+    expect(read.project.metadata).toEqual(metadata)
   })
 })

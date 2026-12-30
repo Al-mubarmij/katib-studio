@@ -262,6 +262,7 @@ test('a count beside a video: its own document, in a file and back, a duplicate,
   await page.locator('.project-card').hover()
   await page.getByRole('button', { name: /^More actions for/ }).press('Enter')
   await page.getByRole('menuitem', { name: 'Duplicate' }).click()
+  await page.getByRole('dialog', { name: 'Duplicate project' }).getByRole('button', { name: 'Duplicate', exact: true }).click()
   await expect(page.locator('.project-card')).toHaveCount(2)
   await page.locator('.project-card', { hasText: /copy/i }).locator('.project-open').click()
   await page.getByRole('tree', { name: 'Project' }).getByRole('treeitem', { name: w.question }).click()

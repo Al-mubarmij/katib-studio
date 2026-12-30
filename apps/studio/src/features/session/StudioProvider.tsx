@@ -25,6 +25,7 @@ import {
 import type { PhoneVersions } from './phoneSaving'
 import type { JobWideChange } from './jobWideActs'
 import type { PieceFrom } from './startProject'
+import type { AskWhatComes } from './duplicateProject'
 import {
   addHeldBeat as addHeldBeatPure,
   addRangeComment as addRangeCommentPure,
@@ -565,7 +566,7 @@ export interface StudioValue {
    * same copy a `.ktb` file carries (the shared project's own Duplicate, S-12; the
    * library journey's row 5, ADR 0247 point 4). The copy keeps the name.
    */
-  duplicateProject: (id: string) => Promise<void>
+  duplicateProject: (id: string, ask: AskWhatComes) => Promise<void>
   /** Open the Library-only TXT/Markdown back-catalogue import work area. */
   openBackCatalogueImport: () => void
   closeBackCatalogueImport: () => void
@@ -3802,25 +3803,10 @@ export function StudioProvider({
       // (`notices-that-pass.md` step 6).
       if (!project) return
       const stamp = nowIso()
-      const { exportProjectToKtb, KATIB_APP_VERSION, saveKtb, suggestedKtbFileName } =
-        await import('@/shared/persistence/ktbArchive')
-      // A project on the account: the copy carries its materials' files whole, fetching any
-      // this device never held from the project's place (`projectFiles.ts`).
-      const sharedId = project.sharedId
-      const store =
-        sharedId === undefined
-          ? storage
-          : { ...storage, materialFiles: (await import('@/features/sharing/projectFiles')).filesFromServer(storage.materialFiles, sharedId) }
-      const bundle = await exportProjectToKtb(repository, {
-        now: stamp,
-        appVersion: KATIB_APP_VERSION,
-        project,
-        visibleDocument: activeDocRef.current,
-        store,
-      })
-      // A cancelled Save dialog is already a quiet no-op inside saveKtb, so anything
+      const { downloadProject } = await import('./downloadProject')
+      // A cancelled Save dialog is already a quiet no-op inside it, so anything
       // that reaches this catch is a real failure worth telling the writer about.
-      const wrote = await saveKtb(bundle, suggestedKtbFileName(bundle.project.title))
+      const wrote = await downloadProject(project, repository, activeDocRef.current, storage, stamp)
       // ADR 0115 — a completed manual export is a REAL protective copy, exactly like
       // an automatic one, so it counts toward "when was this project last backed
       // up" for the unsupported-browser export reminder. A cancelled dialog wrote
@@ -3947,15 +3933,18 @@ export function StudioProvider({
   /**
    * Duplicate (the library journey's row 5): the one act a shared project's Duplicate takes
    * too (`duplicateProject.ts`), fetched when a writer duplicates. The copy is named
-   * "[name] (Copy)", its ids are fresh, and the history stays with the original.
+   * "[name] (Copy)", its ids are fresh, and the history stays with the original, unless the writer
+   * says otherwise where there is something to choose (`ask`).
    */
   const duplicateProject = useCallback(
-    async (id: string) => {
+    async (id: string, ask: AskWhatComes) => {
       const project = projectsRef.current.find((candidate) => candidate.id === id)
       if (!project) return
       try {
         const { duplicateProject: duplicate } = await import('./duplicateProject')
-        const { projectId } = await duplicate(project, repository, projectsRepo, storage, nowIso())
+        const made = await duplicate(project, repository, projectsRepo, storage, nowIso(), ask)
+        if (!made) return
+        const { projectId } = made
         setSavedLines(readSavedLines())
         // Signed in, the copy goes to the account (ACCT-2).
         if (projectId !== null) accountMoverRef.current?.made(projectId)

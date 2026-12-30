@@ -12,8 +12,8 @@
  *  - RESTORE and DELETE FOREVER (the owner, from the Trash): out of the Trash, shared as it was;
  *    or gone for everyone, and this device's copy with it.
  *  - DUPLICATE: a copy of the project as the person's own, through the studio's one copy of a
- *    project (`.ktb`'s export and import, which mint fresh ids for everything), without its
- *    history, which stays with the shared project, and with its materials' files, fetched first
+ *    project (`.ktb`'s export and import, which mint fresh ids for everything), with what the
+ *    person chose to bring, and with its materials' files, fetched first
  *    where this device never held them.
  *  - RENAME: the project's own record, through the server, which tells every library.
  *  - COPY LINK: the project's link, as the Share dialog copies it.
@@ -28,6 +28,7 @@ import { useRef } from 'react'
 import { renameProject } from '@katib/core'
 import { useStudio } from '@/features/session/StudioProvider'
 import { errorNotice, infoNotice } from '@/features/session/notice'
+import type { AskWhatComes } from '@/features/session/duplicateProject'
 import { useAccountContext } from '@/features/account/react/AccountContext'
 import { useStudioStorage } from '@/shared/persistence/studioStorage'
 import { projectLink } from '@/features/sharing/projectLink'
@@ -50,7 +51,7 @@ export interface SharedProjectActions {
   /** The owner's Delete forever, from the Trash: gone for everyone. */
   deleteForever: (sharedId: string) => Promise<boolean>
   /** A copy of the project as this person's own. */
-  duplicate: (sharedId: string) => Promise<boolean>
+  duplicate: (sharedId: string, ask: AskWhatComes) => Promise<boolean>
   rename: (sharedId: string, title: string) => Promise<boolean>
   copyLink: (sharedId: string) => Promise<void>
 }
@@ -142,7 +143,7 @@ export function useSharedProjectActions(): SharedProjectActions {
     return true
   }
 
-  const duplicate = async (sharedId: string): Promise<boolean> => {
+  const duplicate = async (sharedId: string, ask: AskWhatComes): Promise<boolean> => {
     const copied = await withOpen(sharedId, async () => {
       const held = storage.live.content(sharedId)
       if (!held) return false
@@ -152,7 +153,9 @@ export function useSharedProjectActions(): SharedProjectActions {
       // has it once the copy moves (`projectFiles.ts`).
       const [{ duplicateProject }, { filesFromServer }] = await Promise.all([import('@/features/session/duplicateProject'), import('@/features/sharing/projectFiles')])
       const store = { ...storage, materialFiles: filesFromServer(storage.materialFiles, sharedId) }
-      const { imported, projectId } = await duplicateProject(held.project, storage.documents, storage.projects, store, new Date().toISOString())
+      const made = await duplicateProject({ ...held.project, sharedId }, storage.documents, storage.projects, store, new Date().toISOString(), ask)
+      if (!made) return true
+      const { imported, projectId } = made
       if (projectId !== null) studioRef.current.keepOnAccount(projectId)
       return imported > 0 || held.documents.length === 0
     })

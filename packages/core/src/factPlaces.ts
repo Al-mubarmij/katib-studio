@@ -58,12 +58,12 @@ const MONEY = 7
 const plain = (word: string): string => stripArabicDiacritics(word).replace(/[أإآ]/g, 'ا').replace(/\.$/, '').toLowerCase()
 const UNIT_OF = new Map(UNITS.flatMap((names, unit) => names.split(' ').map((name) => [plain(name), unit] as const)))
 /** The thing a word names: one of the list by its place there, any other by its own letters. */
-type Unit = number | string
+export type Unit = number | string
 const unitOf = (word: string): Unit => {
   const one = plain(word)
   return UNIT_OF.get(one) ?? UNIT_OF.get(plain(nounOf(word)?.one ?? '')) ?? one.replace(/(?<=\p{Script=Latin}{2})(?:es|s)$/u, '').replace(/(?<=\p{Script=Arabic}{3})ا$/u, '')
 }
-const isMoney = (unit: Unit | null): boolean => typeof unit === 'number' && unit < MONEY
+export const isMoney = (unit: Unit | null): boolean => typeof unit === 'number' && unit < MONEY
 
 const D = '0-9\\u0660-\\u0669\\u06f0-\\u06f9'
 const GAP = '[\\s\\u00a0\\u202f]*'
@@ -79,7 +79,7 @@ const LATIN_AFTER = new RegExp(`^(?:[\\s\\u00a0\\u202f]+|-)?${OF_A_PLACE}([\\p{S
 /** Words after a number that it does not count. */
 const NOT_A_THING = /^(?:an?|per|only|now|and|or|for|in|instead|the|to|from|with|without|each|every|monthly|weekly|yearly|today|this|until|till|all|total|flat|is|was|if|when|while|at|on|by|of|plus|but|not|just|so|then|that|شهريا|سنويا|يوميا|اسبوعيا|بدل|بدلا|الان|هذا|هذه|ثابت|ثابتة|نقدا|كامل|كاملة|و?حتى|لا|بلا|بدون|ل|ب|ف|و)$/iu
 
-interface Counted {
+export interface Counted {
   value: number
   unit: Unit | null
   /** Where the number is, with the noun after it, and from where with what is written before it. */
@@ -103,7 +103,7 @@ function counted(after: string): { unit: Unit | null; length: number; noun?: Nou
 }
 
 /** Every number of a line that stands by itself, with what it counts. */
-function numbersIn(line: string): Counted[] {
+export function numbersIn(line: string): Counted[] {
   const all: Counted[] = []
   for (const match of line.matchAll(NUMBERS)) {
     const [found] = match
@@ -130,9 +130,11 @@ interface Reading {
   words: readonly { words: string; folded: string }[]
 }
 
-const fold = (text: string): string => westernDigits(plain(text.normalize('NFC')).replace(/[\p{M}\p{Bidi_Control}ـ]/gu, ''))
+/** As it is compared: without its marks, in one alef, one set of digits and small letters. */
+export const fold = (text: string): string => westernDigits(plain(text.normalize('NFC')).replace(/[\p{M}\p{Bidi_Control}ـ]/gu, ''))
 
-const quantityOf = (words: string) => {
+/** The number these words begin with and what it counts, with the words after it; null where they begin with none. */
+export const quantityOf = (words: string) => {
   const first = numbersIn(words)[0]
   return first?.from === 0 ? { ...first, tail: words.slice(first.end).trim() } : null
 }
@@ -311,7 +313,7 @@ export function factsOnPage(doc: StudioDocument, facts: readonly Fact[], before?
 /* ---- What is put there --------------------------------------------------------------------------- */
 
 /** What is put there, and over which stretch of the line; null where only the writer can say, or may. */
-function putHere(place: FactPlace): { at: number; end: number; words: string } | null {
+export function putHere(place: FactPlace): { at: number; end: number; words: string } | null {
   const { fact, wording, old, found, language, whole, spelled, noun, shown } = place
   if (!old || !wording || !canReplace(place)) return null
   const own = wordingOf(fact, language)

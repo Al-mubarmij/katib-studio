@@ -111,6 +111,7 @@ export { materialName }
 const SelectionActs = lazy(() => import('./actsOnWords').then((m) => ({ default: m.SelectionActs })))
 /** A spreadsheet's rows, and a recording's controls (ADR 0259 point 4), each fetched with the first of them. */
 const MaterialTable = lazy(() => import('./MaterialTable'))
+const LiveWords = lazy(() => import('../compare/LiveWords'))
 const RecordingPlayer = lazy(() => import('./RecordingPlayer'))
 const LinkingBanner = lazy(() => import('./actsOnWords').then((m) => ({ default: m.LinkingBanner })))
 /** What the editor page hands a material's page on a phone (ADR 0247 P2G). */
@@ -281,7 +282,15 @@ export interface MaterialPageProps {
   onEndEditing: () => void
   /** A press on an empty recording's own line begins its transcript. */
   onStartEditing: () => void
+  /** Its words are set against the open page's (`compare/LiveWords.tsx`). */
+  comparing?: boolean
 }
+
+/** The row that sets a text's words against the page's, for the material's own menu. A table and a recording are no page. */
+export const compareWithPage = ({ file, body }: MaterialItem, state: ReaderState, documentWord: string): MenuBarItem[] =>
+  state.editing || body.trim() === '' || (file && (isTableFile(file) || recordingType(file) !== null))
+    ? []
+    : [{ kind: 'action', id: 'material.compare', label: `Compare with the ${documentWord}`, checked: state.comparing, run: () => state.setComparing(!state.comparing) }]
 
 /** A material's text where it is read: a table's rows, or its words. */
 export function MaterialPage(props: MaterialPageProps) {
@@ -290,6 +299,12 @@ export function MaterialPage(props: MaterialPageProps) {
     return (
       <Suspense fallback={null}>
         <MaterialTable {...props} />
+      </Suspense>
+    )
+  if (props.comparing)
+    return (
+      <Suspense fallback={null}>
+        <LiveWords material={props.material} idPrefix={props.idPrefix} />
       </Suspense>
     )
   return <WordsPage {...props} />
@@ -873,6 +888,7 @@ function MaterialMenu({ reader, state, name }: { reader: MaterialReaderProps; st
     menuRows({
       edits,
       material: reader.material,
+      compare: compareWithPage(reader.material, state, reader.documentWord),
       editable: state.editable,
       editing: state.editing,
       onStartEditing: () => state.setEditing(true),
@@ -923,6 +939,7 @@ function MaterialMenu({ reader, state, name }: { reader: MaterialReaderProps; st
 function menuRows({
   edits,
   material,
+  compare,
   editable,
   editing,
   onStartEditing,
@@ -932,6 +949,7 @@ function menuRows({
 }: {
   edits: ReturnType<typeof useWrites>
   material: MaterialItem
+  compare: MenuBarItem[]
   editable: boolean
   editing: boolean
   onStartEditing: () => void
@@ -978,6 +996,7 @@ function menuRows({
     ...addressRows,
     ...fileRows,
     ...(editable && !editing ? [edits.row({ kind: 'action' as const, id: 'material.edit', label: 'Edit', run: onStartEditing })] : []),
+    ...compare,
     { kind: 'separator', id: 'material.remove-separator' },
     edits.row({
       kind: 'action' as const,
@@ -996,6 +1015,7 @@ export function useReaderState(material: MaterialItem, reveal: PageReveal | null
   // A new material with nothing in it yet opens ready for its text.
   const [asked, setEditing] = useState(() => editable && !material.file && material.body === '')
   const editing = useProjectWrites().limit === null && asked
+  const [compared, setComparing] = useState(false)
   const [selection, setSelection] = useState<PageSelection | null>(null)
   /** A selection being dragged out in the text: its acts wait for the release. */
   const [selecting, setSelecting] = useState(false)
@@ -1004,10 +1024,12 @@ export function useReaderState(material: MaterialItem, reveal: PageReveal | null
   useEffect(() => {
     if (!reveal) return
     setEditing(false)
+    setComparing(false)
     setShown(reveal)
   }, [reveal])
   const showWords = useCallback((start: number, end: number) => {
     setEditing(false)
+    setComparing(false)
     setShown((previous) => ({ start, end, token: (previous?.token ?? 0) + 1 }))
   }, [])
   /** Let go of the words in hand: the page's own selection collapses, and the acts go. */
@@ -1022,6 +1044,9 @@ export function useReaderState(material: MaterialItem, reveal: PageReveal | null
     editable,
     editing,
     setEditing,
+    /** Its words are set against the open page's. */
+    comparing: compared && !editing,
+    setComparing,
     selection,
     setSelection,
     setSelecting,
@@ -1074,6 +1099,7 @@ function MaterialBody({
         material={material}
         idPrefix={idPrefix}
         editing={state.editing}
+        comparing={state.comparing}
         onEdit={onEdit}
         onSelectionChange={state.setSelection}
         reveal={state.shown}

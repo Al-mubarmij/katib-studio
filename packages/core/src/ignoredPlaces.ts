@@ -37,15 +37,15 @@ const nameOf = ({ path, sectionId }: WordsAt['text']): string => (isBody(path) &
 
 const fold = (text: string) => text.replace(/\s+/g, ' ')
 /** What stands each side of the words. A fact's is without the space at its ends, which a hand-over does not keep. */
-function round(check: string, text: string, start: number, end: number): { before: string; after: string } {
+function round(ofFact: boolean, text: string, start: number, end: number): { before: string; after: string } {
   const [before, after] = [text.slice(Math.max(0, start - TEXT_RANGE_CONTEXT), start), text.slice(end, end + TEXT_RANGE_CONTEXT)]
-  if (check !== CHECK) return { before: fold(before), after: fold(after) }
+  if (!ofFact) return { before: fold(before), after: fold(after) }
   const [own, its] = [before.slice(before.lastIndexOf('\n') + 1), after.split('\n', 1)[0]!]
   const alone = !own.trim() && !its.trim()
   return { before: fold(alone ? before : own).trimStart(), after: fold(alone ? after : its).trimEnd() }
 }
 
-const judged = (factId: string, { text, start, end }: WordsAt): FindingDismissal => ({ grain: 'instance', check: CHECK, fact: factId, text: text.text.slice(start, end), sectionId: nameOf(text), ...round(CHECK, text.text, start, end) })
+const judged = (factId: string, { text, start, end }: WordsAt): FindingDismissal => ({ grain: 'instance', check: CHECK, fact: factId, text: text.text.slice(start, end), sectionId: nameOf(text), ...round(true, text.text, start, end) })
 
 /** One judgement of a fact from another: which fact, in which text, and the words with what stands round them. */
 const keyOf = ({ fact, sectionId, before, text, after }: FindingDismissal) => JSON.stringify([fact, sectionId, before, text, after])
@@ -79,7 +79,7 @@ function* spansOf(one: FindingDismissal, text: string): Generator<{ start: numbe
   if (one.text === '') return
   for (let start = text.indexOf(one.text); start !== -1; start = text.indexOf(one.text, start + 1)) {
     const end = start + one.text.length
-    const { before, after } = round(one.check, text, start, end)
+    const { before, after } = round(one.fact !== undefined, text, start, end)
     if (before === one.before && after === one.after) yield { start, end }
   }
 }
@@ -102,7 +102,7 @@ export function carryIgnored(doc: StudioDocument, changes: readonly { path: Path
     for (const { start, end } of spansOf(one, change.before)) {
       if (change.edits.some((edit) => edit.start < end && start < edit.end)) continue
       const by = change.edits.reduce((sum, edit) => (edit.end <= start ? sum + edit.replacement.length - (edit.end - edit.start) : sum), 0)
-      const around = round(one.check, change.after, start + by, end + by)
+      const around = round(one.fact !== undefined, change.after, start + by, end + by)
       if (around.before === one.before && around.after === one.after) return one
       moved = true
       return { ...one, ...around }

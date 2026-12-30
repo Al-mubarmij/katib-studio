@@ -59,6 +59,7 @@ import type { UnsyncedProject } from '@/pages/share/OfflineChangesWindow'
 import { OfflineChangesBanner } from './OfflineChangesBanner'
 import { cardFacts, frontDoorProjects, libraryEntries, offerableProjects } from './projectsView'
 import { useCopiesHere } from './useCopiesHere'
+import { useDuplicateWindow } from './askWhatComes'
 import { isHomeListing, useHome } from './useHome'
 import { useOfferedFormats } from './useOfferedFormats'
 import { useWritingSearch } from './useWritingSearch'
@@ -331,6 +332,7 @@ export function LibraryPage({ onShare, onReviewOfflineChanges, menus }: LibraryP
   // A shared project opens through the server (S-6a), from its card; the writer's own open as
   // they always have.
   const openSharedProject = useOpenSharedProject(account)
+  const duplicating = useDuplicateWindow()
   const openEntry = (project: Project) => void openProject(project.id)
   // A search result opens the same way its project's card does (S-6b): a document of a
   // shared project through the server, at that document; any other as it always has.
@@ -545,7 +547,7 @@ export function LibraryPage({ onShare, onReviewOfflineChanges, menus }: LibraryP
             onOpen={() => openEntry(project)}
             onRename={(title) => void renameProject(project.id, title)}
             onDelete={() => void deleteProject(project.id)}
-            onDuplicate={() => void duplicateProject(project.id)}
+            onDuplicate={() => void duplicateProject(project.id, duplicating.ask)}
             onExport={() => void exportProject(project.id)}
           />
         )
@@ -568,7 +570,7 @@ export function LibraryPage({ onShare, onReviewOfflineChanges, menus }: LibraryP
           onOpen={() => openSharedProject(listing.id)}
           onCopyLink={() => void actions.copyLink(listing.id)}
           onShare={() => onShare?.({ sharedId: listing.id, title: listing.name })}
-          onDuplicate={() => void actions.duplicate(listing.id)}
+          onDuplicate={() => void actions.duplicate(listing.id, duplicating.ask)}
           onRename={(title) => thenReread(actions.rename(listing.id, title))}
           onMoveToTrash={() => thenReread(actions.moveToTrash(listing.id))}
           onLeave={() => thenReread(actions.leave(listing.id))}
@@ -612,6 +614,7 @@ export function LibraryPage({ onShare, onReviewOfflineChanges, menus }: LibraryP
   if (phone) {
     return (
       <Suspense fallback={null}>
+        {duplicating.window}
         <PhoneLibrary
           {...{ menus, offlineBanner, listStatus, listRows, showsTrash, showTrash, setShowTrash, trashProps }}
           onThisDevice={onThisDevice.length > 0 ? (Row, Shared) => listRows(Row, Shared, onThisDevice) : null}
@@ -797,6 +800,7 @@ export function LibraryPage({ onShare, onReviewOfflineChanges, menus }: LibraryP
       )}
 
       {offlineBanner}
+      {duplicating.window}
     </main>
   )
 

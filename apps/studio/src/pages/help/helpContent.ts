@@ -369,6 +369,10 @@ const RESEARCH: HelpPage = {
           phone: { note: 'A .csv or .xlsx opens as a list of its rows. Tap one to read it whole. Filter and sort puts the rows in order, and shows only the ones with the values you tick. What you see is yours alone, and the file is not changed.' },
         },
         {
+          term: 'What went live',
+          note: 'Copy the words of the live page and add them as a source. With your page open, choose Compare with the page from the ⋮ beside the source’s title. The words that differ are marked, with the approved ones under them. Put in the page takes the live words as your own change.',
+        },
+        {
           term: 'A recording',
           note: 'A call or a voice note plays on its own page and beside the script: Space or K plays and pauses, and J and L go ten seconds back and forward. Type what was said under Transcript. A time you write in it, such as 14:20, plays from there when you press it, and the line being said is marked. When a line of the script is linked to those words, Properties plays them from the same time.',
           phone: { note: 'A call or a voice note plays from the foot of its page. Tap Transcript to type what was said. A time you write in it, such as 14:20, plays from there when you tap it, and the line being said is marked. When a line of the script is linked to those words, Properties plays them from the same time.' },
@@ -722,6 +726,7 @@ const FACTS: HelpPage = {
         { term: 'Where it stands', note: 'Every place on every page that says it, in either language. An amount is found however it is written: 89 ريالًا, ٨٩ and SAR 89 are one price. 1890 and 89 reviews are not.' },
         { term: 'When it changes', note: 'Type the new words. The places that still say the old ones are listed first, each with Replace, and Replace all does them together. A page marked Final is replaced one place at a time. A page that was sent or published is left as it is, under Not changed. One Undo takes it back.' },
         { term: 'Ignore', note: 'For a place that says the old words on purpose, such as an email that explains the change. Replace all leaves it as it is and lists it under Not changed, where Restore takes that back. If you write the sentence again, it is asked again.' },
+        { term: 'Another number', note: 'Once an amount is a fact, Review writing lists any other amount of its kind that no fact says: 119 riyals on a page, where the price is 109. Accept puts the fact’s words there. Ignore keeps it in that place, and Ignore all keeps it on every page, as for a mug with its own price.' },
         { term: 'Handed over as it was', note: 'Who was given a folder with the old words, and when.' },
         { term: 'Said in other words', note: 'Select them and choose Edit ▸ Link to a fact. The place is listed with the others and is never rewritten for you. Still right says you have read it since the fact changed. Where two facts have one number, linking says which one the words are.', phone: { note: 'Select them, tap Insert and choose Link to a fact. The place is listed with the others and is never rewritten for you. Still right says you have read it since the fact changed. Where two facts have one number, linking says which one the words are.' } },
         { term: 'Settled and overruled', note: 'State, with who decided, on which day and why. An overruled fact stays in the list, crossed out, and the places that say it are under Still said. While a fact is not decided, For and By put it in Catch up.' },
@@ -1356,6 +1361,10 @@ const SAVING: HelpPage = {
         {
           term: 'A copy of the whole project',
           note: 'File > Download a copy writes one .ktb file holding one project and everything belonging to it, including work you have not saved yet. It does not save your document — the file holds your unsaved work, and the document stays exactly as unsaved as it was. File > Add a Project Copy reads it back, validating the whole thing before it writes anything.',
+        },
+        {
+          term: 'Duplicate',
+          note: 'In a project’s menu, in the Library. Name the copy and tick what comes along: pages, facts, open questions, comments, days. A fact whose last day has passed starts without a tick. Copied from, in Properties on each page, opens the same page in the first project.',
         },
         {
           term: 'An automatic backup folder',

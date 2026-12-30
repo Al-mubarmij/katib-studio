@@ -163,6 +163,11 @@
 .ed-insp-empty {
   margin: 0;
 }
+/* The project a page or a fact was copied from, whole on as many lines as it takes. */
+.cf-first {
+  font-size: var(--w-text-body-sm);
+  overflow-wrap: anywhere;
+}
 
 /* Editable document Status — a plain segmented value control. The label IS the
    signal (ADR 0004), no colour dot. Moved here from the toolbar; it now lives on

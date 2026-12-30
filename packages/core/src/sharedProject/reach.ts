@@ -336,6 +336,8 @@ const PROJECT_FACTS: Readonly<Record<string, FactRule>> = {
   briefReadBack: hidden,
   constraints: hidden,
   reviewList: hidden,
+  // Another project, by its name.
+  cameFrom: hidden,
 } satisfies Readonly<Record<Exclude<ProjectFact, LineFact>, FactRule>>
 
 type LineRule = (sight: Sight, line: string, value: unknown) => boolean

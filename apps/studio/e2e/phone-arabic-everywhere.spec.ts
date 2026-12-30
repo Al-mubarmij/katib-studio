@@ -20,6 +20,8 @@ import { campaignSeed, manuscript, videoSeed } from './rolesSeed'
 import { makeProjectByTouch, openProjectByTouch, openProjectRow, toProjectScreen } from './phoneHelpers'
 import { RUN, runDocuments } from './runOfShowSeed'
 import { ACT, actDocuments, actProject } from './setSeed'
+import { PRICE } from './priceSaidTwiceSeed'
+import { duplicateWindow, landingOf, ROUND, secondRound } from './secondRoundSeed'
 import { ShareStandIn } from './shareStandIn'
 
 test.describe.configure({ mode: 'parallel' })
@@ -117,6 +119,24 @@ test('a campaign', async ({ browser, baseURL }, info) => {
   const post = has(documents.find(({ formatId }) => /instagram|tiktok|x-post/.test(formatId))!.title)
   await byTouch(walk, page, month, 'A month', [starts('Calendar'), post])
   await byTouch(walk, page, month, 'A month', [starts('Calendar'), post, 'More', 'Properties'])
+  // The second round: what went live, what comes along, and where it came from.
+  const first = secondRound('ar')
+  const round = await server.createProject(owner, seedOf(first.project, first.documents))
+  await byTouch(walk, page, round, 'What went live', [landingOf('ar').title])
+  await walk.to(page, 'What went live, compared', async () => {
+    await toProjectScreen(page)
+    await openProjectRow(page, 'Materials')
+    await page.locator('.phone-item__main:visible').filter({ hasText: ROUND.live.ar }).first().tap()
+    await page.locator('.phone-material > .phone-bar').getByRole('button', { name: 'More' }).tap()
+    await page.getByRole('menuitemcheckbox', { name: /^Compare with the/ }).tap()
+    await page.locator('.lw-line').first().waitFor()
+  })
+  await walk.to(page, 'Duplicate project', async () => {
+    await openLibrary(page)
+    await page.locator('.phone-item').filter({ hasText: PRICE.project.ar }).getByRole('button', { name: /^(More|Options)/ }).tap()
+    await page.getByRole('menuitem', { name: 'Duplicate', exact: true }).tap()
+    await duplicateWindow(page).waitFor()
+  })
   server.close()
   const two = await movedAndOwed(browser, baseURL, PHONE)
   await walk.to(two.reem, 'A post that moved', async () => (await toProjectScreen(two.reem), await two.reem.getByText('Moved from').first().waitFor()))

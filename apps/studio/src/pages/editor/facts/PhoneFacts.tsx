@@ -29,7 +29,7 @@ import { goToPlace } from '../find/goToPlace'
 import { materialName } from '../materials/materialName'
 import { useType } from '../typeParts'
 import { answerFact, deleteFact, writeFact } from './factActs'
-import { useFactFields, type FactState } from './FactFacts'
+import { FactFrom, useFactFields, type FactState } from './FactFacts'
 import { FactLine } from './FactLine'
 import { useHeldText } from './heldText'
 import { NotChanged, PlaceActs } from '../find/NotChanged'
@@ -173,6 +173,7 @@ function FactScreen({ fact, facts }: { fact: Fact; facts: Facts }) {
             </PickerRow>
           </>
         )}
+        <FactFrom fact={fact} phone />
       </ListGroup>
       <div className="phone-fields">
         {fact.state && !somePages ? (

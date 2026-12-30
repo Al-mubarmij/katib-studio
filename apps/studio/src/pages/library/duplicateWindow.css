@@ -1,0 +1,37 @@
+/* Duplicate project (ADR 0259 point 13), in the share windows' own form (`sharing.css`). */
+.dw-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
+}
+.dw-list > [data-within] {
+  padding-inline-start: var(--w-space-6);
+}
+.dw-list input {
+  flex: none;
+}
+/* What it says, whole: a line too long goes on under itself. */
+.dw-list span {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+.dw-fact {
+  display: grid;
+  justify-items: start;
+}
+/* On the desk the act stays in reach under a long list. */
+.dw-form > .share-footer {
+  position: sticky;
+  inset-block-end: calc(-1 * var(--w-space-6));
+  padding-block: var(--w-space-3);
+  background: var(--w-surface-overlay);
+}
+@media (pointer: coarse) {
+  .dw-list > label {
+    min-block-size: var(--w-touch-target);
+  }
+}

@@ -185,3 +185,53 @@
   white-space: normal;
   overflow-wrap: anywhere;
 }
+
+/* ---- What is live, set against what was approved, in a source's own page (point 3) ---------- */
+.lw-page,
+.lw-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-2);
+  white-space: normal;
+  cursor: auto;
+}
+.lw-page {
+  gap: var(--w-space-3);
+}
+.lw-line,
+.lw-whose {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.lw-line > mark {
+  color: inherit;
+}
+/* What was approved stands under what is live, as it does under a changed section. */
+.lw-was {
+  gap: var(--w-space-1);
+  padding: var(--w-space-2) var(--w-space-3);
+  border: 1px solid var(--w-line-hairline);
+  border-radius: var(--w-radius-control);
+}
+.lw-whose,
+.lw-absent {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--w-space-1) var(--w-space-2);
+}
+.lw-absent > .lw-whose {
+  flex-basis: 100%;
+}
+.lw-whose,
+.lw-page .lw-act {
+  font-family: var(--w-font-ui);
+}
+.lw-act {
+  align-self: flex-start;
+  max-inline-size: 100%;
+}
+@media (pointer: coarse) {
+  .lw-act {
+    min-block-size: var(--w-touch-target);
+  }
+}

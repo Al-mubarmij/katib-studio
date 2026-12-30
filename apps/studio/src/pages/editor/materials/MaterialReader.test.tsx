@@ -239,6 +239,7 @@ describe('Edit, and its end: changing the text is an act, from the ⋮ (ADR 0244
     const menu = document.querySelector('[role="menu"]')!
     expect([...menu.children].map((row) => row.getAttribute('role') === 'separator' ? '—' : row.textContent)).toEqual([
       'Edit',
+      'Compare with the script',
       '—',
       'Remove "INSAG-7 report"',
     ])

@@ -128,6 +128,7 @@ test('an act goes out as a file and comes back whole, is duplicated, and an earl
   await page.locator('.project-card').hover()
   await page.getByRole('button', { name: /^More actions for/ }).press('Enter')
   await page.getByRole('menuitem', { name: 'Duplicate' }).click()
+  await page.getByRole('dialog', { name: 'Duplicate project' }).getByRole('button', { name: 'Duplicate', exact: true }).click()
   await expect(page.locator('.project-card')).toHaveCount(2)
   await page.locator('.project-card', { hasText: /copy/i }).locator('.project-open').click()
   await expect(stepsOf(page)).toHaveText('Take 2 of 2')

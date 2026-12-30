@@ -70,7 +70,7 @@ export const CHECK_LABELS: Record<CheckId, string> = {
   motif: 'Motifs',
   // A word on the job's own list (VD-17); the rack's row says the same.
   'review-list': 'Words to check',
-  // Old words of a fact that stand on purpose (ADR 0259 point 5): no check finds them, and an Ignore is kept.
+  // A number no fact holds, and old words of a fact that stand on purpose (ADR 0259 point 5), which no check finds.
   fact: 'Facts',
   // The three the JOB makes (ADR 0193). These are FALLBACKS: two of the three are named
   // by the pack — a Campaign's lane slot is a Pillar and its proof slot is Proof — and
@@ -141,7 +141,7 @@ export const screenNoteKindLabel = (kind: ScreenNote['kind']): string =>
 
 /** What one stored judgement says, in the writer's own terms. Chrome is English (FR-U216). */
 export const dismissalScope = (dismissal: FindingDismissal): string =>
-  dismissal.grain === 'class' ? 'Ignored everywhere in this document' : 'Ignored here'
+  dismissal.grain === 'class' ? `Ignored everywhere in this ${dismissal.fact === undefined ? 'document' : 'project'}` : 'Ignored here'
 
 /** Which ends of a source link lost their words: "source", "manuscript", or both. */
 export const detachedEnds = (link: MaterialPassageLink): string =>

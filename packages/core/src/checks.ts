@@ -190,6 +190,8 @@ export interface CheckFinding {
   name?: { entryId: string; forms: readonly WrittenForm[] }
   /** What setting it aside is a judgement on, where that is not the words at one place. */
   ignoredAs?: string
+  /** The fact a number was read against, on that finding alone (`factNumbers.ts`): Ignore all is of the project. */
+  fact?: { id: string; words: string }
   /** The quote whose words changed, on that finding alone (ADR 0257 VD-5). */
   quote?: QuoteReading
 }

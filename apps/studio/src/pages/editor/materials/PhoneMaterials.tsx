@@ -69,6 +69,7 @@ import { useLongPress } from '@/shared/phone/useLongPress'
 import { DocumentNameField } from '../DocumentNameField'
 import { KeywordField } from '../KeywordField'
 import {
+  compareWithPage,
   inPage,
   linkState,
   markState,
@@ -394,6 +395,7 @@ function PhonePage({ reader, state, idPrefix, row, onRow }: { reader: MaterialRe
       material={reader.material}
       idPrefix={idPrefix}
       editing={state.editing}
+      comparing={state.comparing}
       onEdit={reader.onEdit}
       onSelectionChange={state.setSelection}
       reveal={state.shown}
@@ -449,6 +451,7 @@ function MaterialScreen(props: PhonePageProps) {
     material,
     name,
     documentWord,
+    compare: compareWithPage(material, state, documentWord),
     limit: ours.limit,
     editing: state.editing,
     rename: () => setRenaming(true),
@@ -564,6 +567,7 @@ function pageMenu({
   material,
   name,
   documentWord,
+  compare,
   limit,
   editing,
   rename,
@@ -577,6 +581,7 @@ function pageMenu({
   material: MaterialItem
   name: string
   documentWord: string
+  compare: MenuBarItem[]
   limit: string | null
   editing: boolean
   rename: () => void
@@ -609,6 +614,7 @@ function pageMenu({
     ...(materialEditable(material) && !editing ? [{ kind: 'action' as const, id: 'material.edit', label: 'Edit', run: edit, ...limited(limit) }] : []),
     ...fileRows,
     { kind: 'action', id: 'material.read-beside', label: `Read beside the ${documentWord}`, run: readBeside },
+    ...compare,
     { kind: 'separator', id: 'material.help-separator' },
     help,
     { kind: 'separator', id: 'material.remove-separator' },
@@ -1125,6 +1131,7 @@ function BesideSheet(props: PhoneBesideProps & { material: MaterialItem }) {
   const name = materialName(material)
   const more: MenuBarItem[] = [
     { kind: 'action', id: 'material.open-full', label: 'Open in full', run: () => onOpenFull(material.id) },
+    ...compareWithPage(material, state, props.documentWord),
     { kind: 'separator', id: 'material.show-separator' },
     ...(otherRows ?? []),
     ...materialRows(materials, material.id, onShow),

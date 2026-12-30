@@ -56,6 +56,13 @@ export interface Fact {
   /** The answers and the questions about it. */
   comments?: RangeComment[]
   [wording: `wording:${string}`]: FactWording
+  /** A number that is another thing's, by itself (`factNumbers.ts`): it is no slip for this one. */
+  [other: `other:${string}`]: NumberBeside
+}
+/** Such a number as the page writes it, with what it counts, and when the writer said so. */
+export interface NumberBeside {
+  words: string
+  at: string
 }
 
 /** Words of a page the writer says rest on a fact, though they write it another way. */
@@ -111,6 +118,23 @@ export const earlierOf = (fact: Fact): HeldWording[] => {
   const now = new Set(FACT_LANGUAGES.map((language) => wordingOf(fact, language)))
   return wordingsOf(fact).filter((one) => !one.now && one.words !== '' && !now.has(one.words)).sort((a, b) => (b.until ?? '').localeCompare(a.until ?? ''))
 }
+/** The numbers of other things that were kept beside it, the first said first. */
+export const numbersBeside = (fact: Fact): (NumberBeside & { number: string })[] =>
+  Object.entries(fact)
+    .flatMap(([key, value]) => {
+      const one = value as NumberBeside | null | undefined
+      return key.startsWith('other:') && typeof one?.words === 'string' && typeof one.at === 'string' ? [{ number: key.slice(6), words: one.words, at: one.at }] : []
+    })
+    .sort((a, b) => a.at.localeCompare(b.at) || a.number.localeCompare(b.number))
+export const keepBeside = (fact: Fact, number: string, words: string, now: string): Fact => ({ ...fact, [`other:${number}`]: { words, at: now } })
+export function dropBeside(fact: Fact, number: string): Fact {
+  const key = `other:${number}` as const
+  if (!(key in fact)) return fact
+  const rest = { ...fact }
+  delete rest[key]
+  return rest
+}
+
 /** When it last came to be said as it is. */
 export const saidSince = (fact: Fact): string => wordingsOf(fact).reduce((last, { now, at }) => (now && at > last ? at : last), '')
 

@@ -26,8 +26,10 @@ import { seedDays, seedFour, seedTalk } from './notebookSeed'
 import { folderRecords, makeFolder, openHandOff, SARA } from './oneFolderSeed'
 import { ASKING, guestDocuments, seasonProject, standingDocuments } from './podcastSeed'
 import { movedAndOwed } from './movedDaySeed'
+import { PRICE } from './priceSaidTwiceSeed'
 import { campaignSeed, manuscript, videoSeed } from './rolesSeed'
 import { RUN, runDocuments } from './runOfShowSeed'
+import { duplicateWindow, landingOf, liveOnItsPage, ROUND, secondRound } from './secondRoundSeed'
 import { ACT, actDocuments, actProject } from './setSeed'
 import { ShareStandIn } from './shareStandIn'
 import { smallRecords } from './smallFormsSeed'
@@ -142,7 +144,7 @@ test('a video’s windows', async ({ browser, baseURL }, info) => {
 test('a campaign', async ({ browser, baseURL }, info) => {
   test.setTimeout(240_000)
   const walk = new ArabicWalk('desk, a campaign', info)
-  const { page, id, server } = await mine(browser, baseURL, campaignSeed('ar', ARABIC))
+  const { page, id, server, owner } = await mine(browser, baseURL, campaignSeed('ar', ARABIC))
   await everyRow(walk, page, 'A campaign')
   await eachFresh(walk, page, id, 'A campaign', {
     'words that change on a day': async () => {
@@ -161,6 +163,25 @@ test('a campaign', async ({ browser, baseURL }, info) => {
     }])),
   })
   await everyWindow(walk, page, id, 'A campaign')
+  // The second round: what went live, what comes along, and where it came from.
+  const round = await server.createProject(owner, seedOf(secondRound('ar', { wrong: true })))
+  await eachFresh(walk, page, round, 'The first round', {
+    'what went live': () => liveOnItsPage(page, 'ar'),
+    'a number no fact holds': async () => (await press(page, landingOf('ar').title), await menu(page, 'View', /^Review writing/)),
+  })
+  await walk.to(page, 'Duplicate project', async () => {
+    await openLibrary(page)
+    await page.locator('.project-open').filter({ hasText: PRICE.project.ar }).click({ button: 'right' })
+    await page.getByRole('menuitem', { name: 'Duplicate' }).click()
+    await duplicateWindow(page).waitFor()
+  })
+  await walk.to(page, 'The second round, a page of it', async () => {
+    await duplicateWindow(page).getByRole('textbox', { name: 'Name' }).fill(ROUND.second.ar)
+    await duplicateWindow(page).getByRole('button', { name: 'Duplicate', exact: true }).click()
+    await page.locator('.project-open').filter({ hasText: ROUND.second.ar }).click()
+    await press(page, landingOf('ar').title)
+    await page.locator('.cf-first').scrollIntoViewIfNeeded()
+  })
   server.close()
   walk.end()
 })

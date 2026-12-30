@@ -122,6 +122,7 @@ const NOT_ON_SOME_PAGES: Record<string, string> = {
   'pages/editor/ads/useAds.ts': 'what came back of an ad, whose rows are not drawn for them (`useSomePages`), and Ads, which they do not have',
   'pages/editor/answers/bringHome.ts': 'what a sent page brings back, which only somebody on the whole project is told',
   'pages/editor/brief/mustSay.ts': 'the Brief, which is never sent to them',
+  'pages/editor/brief/owing.ts': 'a number no fact says, which is never named to them: they are not sent what the others keep beside a fact',
   'pages/editor/calendar/monthActs.ts': 'the calendar, a view of the project, limited whole; on a page its rows change the page',
   'pages/editor/facts/factActs.ts': 'the Facts view, limited whole, and Keep as a fact, greyed by its command',
   'pages/editor/facts/useFacts.ts': 'the Facts view, limited whole',

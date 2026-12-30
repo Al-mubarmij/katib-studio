@@ -5,7 +5,7 @@
  *
  * Precedent: `reference/patterns/a-fact-and-its-places.md`, in the Inspector's own cards and rows.
  */
-import { useId, useState } from 'react'
+import { lazy, Suspense, useId, useState } from 'react'
 import { alreadyApproved } from '@katib/core/answers'
 import {
   askAboutFact,
@@ -18,6 +18,7 @@ import {
   settleFact,
   type Fact,
 } from '@katib/core/projectFacts'
+import { cameFromOf, factCameFrom } from '@katib/core/cameFrom'
 import { isDay } from '@katib/core/posts'
 import { fieldDir, Words } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
@@ -41,6 +42,18 @@ import { STATES, stateOf } from './useFacts'
 import { waitForProof } from './waitingProof'
 import '../answers/answers.css'
 import './facts.css'
+
+const FirstRow = lazy(() => import('../cameFrom/FirstRow'))
+/** The project it was copied from, on what came with it. */
+export function FactFrom({ fact, phone }: { fact: Fact; phone: boolean }) {
+  const { activeProject } = useStudio()
+  const from = factCameFrom(activeProject, fact) ? cameFromOf(activeProject) : null
+  return from ? (
+    <Suspense fallback={null}>
+      <FirstRow from={from} at={{ fact: fact.id }} phone={phone} />
+    </Suspense>
+  ) : null
+}
 
 export function FactFacts() {
   const { activeProject } = useStudio()
@@ -138,6 +151,7 @@ function OneFact({ fact }: { fact: Fact }) {
             {somePages ? null : <NoteField label="Why" value={fact.why ?? ''} onKeep={(text) => edit((now) => setFactField(now, 'why', text))} />}
           </>
         )}
+        <FactFrom fact={fact} phone={false} />
         <NoteField label="Only if" value={fact.condition ?? ''} onKeep={(text) => edit((now) => setFactField(now, 'condition', text))} />
         {somePages ? null : (
           <>

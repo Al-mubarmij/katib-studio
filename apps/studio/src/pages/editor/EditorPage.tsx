@@ -36,6 +36,7 @@ import {
   type RefObject,
 } from 'react'
 import { flushSync } from 'react-dom'
+import type * as Owing from './brief/owing'
 import type * as FindPageModule from './folders/findPage'
 import type * as TouchScreensModule from '@/pages/phone/editorScreens'
 import type { EditorView } from 'prosemirror-view'
@@ -90,13 +91,11 @@ import {
   documentIsPredominantlyArabic,
   addLexiconEntry,
   lexiconHasWord,
-  lexiconWords,
   type LexiconEntry,
   sourceRoleLabelFor,
   applyFindingFix,
   dismissFinding,
   dismissalsOf,
-  partitionDismissedFindings,
   removeDismissal,
   documentHasArabic,
   shotListRows,
@@ -121,8 +120,6 @@ import {
   isHomeProject,
   namedByFirstLine,
   derivedStampOf,
-  sourceNeedsOf,
-  type ArabicStemLexicon,
   type RangeAnchor,
   type WordsPlace,
   approvedOf,
@@ -158,7 +155,6 @@ import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import { projectLink } from '@/features/sharing/projectLink'
 import { BasisCard } from '@/shared/BasisCard'
 import { Tooltip } from '@/shared/Tooltip'
-import { loadArabicStemLexicon } from '@/shared/arabicStems'
 import { useStudioStorage, type KeyValueStore } from '@/shared/persistence/studioStorage'
 import { SaveStatus } from './SaveStatus'
 import {
@@ -3531,6 +3527,8 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   const checksRef = useRef<CheckFinding[] | null>(checks)
   /** The run in hand: one started later is the one that answers. */
   const checksRunRef = useRef(0)
+  /** The numbers of facts, once the checks have run (`brief/owing.ts`). */
+  const owingRef = useRef<typeof Owing | null>(null)
   useEffect(() => {
     checksRef.current = checks
   }, [checks])
@@ -3601,6 +3599,11 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
   useEffect(() => {
     if (keepsUsual) onDemand(() => import('./until/untilParts'), (until) => join(until.withUntil))
   }, [keepsUsual, onDemand])
+  // A project that is a copy says so on what came with it (`cameFrom/`).
+  const isCopy = activeProject?.metadata?.cameFrom !== undefined
+  useEffect(() => {
+    if (isCopy) onDemand(() => import('./cameFrom/fromParts'), (from) => join(from.withCameFrom))
+  }, [isCopy, onDemand])
   const findInProject = useCallback(
     () =>
       onDemand(() => import('./find/findParts'), (part) => {
@@ -3739,104 +3742,32 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
    * MouseEvent and the checks would run over an event object. (Found in a browser pass,
    * not by a test — jsdom never wired the click.)
    */
-  const runChecksOver = useCallback(async (doc: StudioDocument, terms = projectTermsRef.current) => {
-    // The checks come with their first run (ADR 0129).
+  const runChecksOver = useCallback(async (doc: StudioDocument, terms = projectTermsRef.current, project = studioRef.current.activeProject) => {
+    // The checks come with their first run (ADR 0129), and what a run looks for with them (`checkRun.ts`).
     const run = ++checksRunRef.current
-    const { activeProject: project } = studioRef.current
-    const [engine, owing] = await Promise.all([
-      import('@katib/core/checks').catch(() => null),
-      // What this piece owes of the Brief's lines, and of the facts it says (ADR 0259 point 6).
-      briefProfile?.mustSayKinds || project?.facts ? import('./brief/owing').catch(() => null) : null,
-    ])
+    const part = await import('./checkRun').catch(() => null)
+    // The project's own names and terms (ADR 0186) come through a ref for the same reason the
+    // document does: this runs on an explicit press, and a dep on the list itself would re-mint
+    // the callback, and Tools ▸ Review's bridge row with it, on every keystroke in the Names and
+    // terms view. Adding a word is the one caller that hands the list in: it re-runs the checks in
+    // the same turn, before React has committed the list the ref is fed from.
+    const done = await part?.checkRun(doc, { terms, project, studio: studioRef.current, brief, profile: briefProfile, jobConstraints, scriptVariety, pace })
     if (run !== checksRunRef.current || activeDocumentRef.current?.id !== doc.id) return
     // A browser remembers a part it could not fetch, so a second press would fail as this one did.
-    if (!engine) return showNotice({ ...errorNotice('Sorry, the checks could not load.'), action: { label: 'Reload', run: () => window.location.reload() } })
-    const { briefTerms, runChecks } = engine
-    // The project's own names and terms (ADR 0186), read through a ref for the same
-    // reason the document is: this runs on an explicit press, and a dep on the list
-    // itself would re-mint the callback — and Tools ▸ Review's bridge row with it — on
-    // every keystroke in the Names and terms view. Adding a word is the one caller that hands
-    // the list in: it re-runs the checks in the same turn, before React has committed the list
-    // the ref is fed from.
-    const ownWords = lexiconWords(terms)
-    // Every judgement this writer has already made is applied HERE, against the very
-    // document the checks just read (ADR 0177). It cannot be done later, in a memo over
-    // the live document, and the reason is the findings' own offsets: they are a snapshot
-    // of the text at run time, so once the writer types again a span means something else,
-    // and a judgement re-derived from the current text would be re-derived from the wrong
-    // words. Running it here also costs nothing per keystroke, which the memo would.
-    const judged = (findings: CheckFinding[]) => partitionDismissedFindings(doc, findings).kept
+    if (!part || !done) return showNotice({ ...errorNotice('Sorry, the checks could not load.'), action: { label: 'Reload', run: () => window.location.reload() } })
+    owingRef.current = done.owing
     // The job's findings land in the same list as the document's own, so the panel keeps
     // one list and one set of chips (ADR 0193). The document's half is shown first and
-    // immediately; the job's half is appended when the store has answered. Both halves go
-    // through `judged`, because a job's observation the writer has already dismissed is
-    // dismissed like any other finding — the Ignore they pressed means what it says.
-    const withJob = (own: CheckFinding[]) => {
-      setChecks(own)
-      void jobObservationsFor(doc).then(
-        (job) => {
-          const kept = judged(job)
-          if (kept.length > 0 && activeDocumentRef.current?.id === doc.id) {
-            setChecks([...own, ...kept])
-          }
-        },
-        () => {},
-      )
-    }
-    // No Arabic in the manuscript, no reason to fetch 48 kB of Arabic stems (ADR 0173).
-    // With Arabic, the list is fetched once and the run waits for it; if that fetch fails
-    // the other seven checks still run, because a missing word list is a reason to say
-    // less, never a reason to say nothing.
-    // WHAT MAY BE LOOKED FOR, and what to look for with it (ADR 0191). The Format
-    // declares which checks run over a document written in it; the brief profile declares
-    // which of its own fields hold the job's must-say and must-not-say lines. Both are
-    // pack data, so no field id and no check id is written out here — a project type that
-    // declares neither simply gets neither, with nothing to change on this screen.
-    const asked = briefProfile?.mustSayFieldId ? briefTerms(briefField(brief, briefProfile.mustSayFieldId)) : []
-    const inputs = {
-      format: formatFor(doc.formatId),
-      mustSay: owing ? owing.mustSayOn(doc, formatFor(doc.formatId), asked, briefProfile, project) : asked,
-      mustNotSay: briefProfile?.mustNotSayFieldId
-        ? briefTerms(briefField(brief, briefProfile.mustNotSayFieldId))
-        : [],
-      // And the words this project has told the studio are its own (ADR 0186), which is a
-      // fact about the PROJECT rather than about the Format or the brief — so it joins the
-      // same object rather than getting a route of its own.
-      ownWords,
-      // The job's own constraints (ADR 0227) — the wording rules written on the project,
-      // or the ones its type seeds. They ride here for `ownWords`' reason: a fact about
-      // the project, resolved on this side, handed over as core's own records. The
-      // Format still decides whether they are read at all, because they are the
-      // `constraint` check and every Format declares it.
-      jobConstraints,
-    }
-    // Names in two forms (ADR 0257 VD-4) are read over the project's own list, by a module
-    // fetched here; everything lands at once, so a finding never leaves the list and returns.
-    // The quotes that changed (VD-5) come the same way, where the document has one.
-    // What each passage is asked (VD-18) too, where the writer has set anything on one, or
-    // said which Arabic the script is in.
-    // The words that need a source (VD-15) too, where the writer marked some. They are the writer's
-    // own marks and no check of the words, so a passage that is not to be checked keeps them.
-    const nothing = () => undefined
-    const passages =
-      (scriptVariety || doc.sections.some((section) => section.paragraphDirections)) && import('@katib/core/passageChecks').catch(nothing)
-    const arabic = documentHasArabic(doc) && loadArabicStemLexicon().catch(nothing)
-    const forms = terms.length > 0 && import('./spellingForms').catch(nothing)
-    const quotes = doc.passageLinks?.some((link) => link.exact) && import('./exactQuotes').catch(nothing)
-    const needs = inputs.format?.checkIds?.includes('source-need') && doc.sections.some((section) => sourceNeedsOf(section).length > 0) && loadSourceNeeds().catch(nothing)
-    // A motif's uses (VD-16) are told against the writer's own rules, and Echo leaves them, once
-    // everything else has been said.
-    const planted = inputs.format?.checkIds?.includes('motif') && !!doc.motifs && loadMotifUses().catch(nothing)
-    const ask = (arabicStems?: ArabicStemLexicon) => [...runChecks(doc, { ...inputs, arabicStems }), ...(owing?.conditionsOn(doc, inputs.format, project) ?? [])]
-    if (!arabic && !forms && !quotes && !passages && !needs && !planted) withJob(judged(ask()))
-    else
-      void Promise.all([arabic || undefined, forms || undefined, quotes || undefined, passages || undefined, needs || undefined, planted || undefined]).then(([stems, found, quoted, asked, marked, motifs]) => {
-        const own = [...ask(stems), ...(found?.namesInTwoForms(doc, inputs.format, terms, stems) ?? [])]
-        const all = quoted?.checkQuotes(doc, inputs.format, own) ?? own
-        const heard = asked?.asEachPassageAsks(doc, all, scriptVariety, (read) => runChecks(read, { ...inputs, arabicStems: stems })) ?? all
-        const said = [...heard, ...(marked?.findSourceNeeds(doc) ?? [])]
-        withJob(judged(motifs?.withMotifs(doc, inputs.format, pace, stems, said) ?? said))
-      })
+    // immediately; the job's half is appended when the store has answered. One the writer
+    // has already dismissed is dismissed like any other finding.
+    setChecks(done.findings)
+    void jobObservationsFor(doc).then(
+      (job) => {
+        const kept = part.judged(doc, job)
+        if (kept.length > 0 && activeDocumentRef.current?.id === doc.id) setChecks([...done.findings, ...kept])
+      },
+      () => {},
+    )
   }, [brief, briefProfile, jobConstraints, jobObservationsFor, pace, scriptVariety, showNotice])
 
   const runChecksNow = useCallback(() => {
@@ -3981,10 +3912,15 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
    * this alone" would be answering a decision with a jump.
    */
   const ignoreFinding = (finding: CheckFinding, grain: FindingDismissalGrain) =>
-    changeFromFindings((doc) => dismissFinding(doc, finding, grain))
+    (grain === 'class' && changeNumber(finding)) ? null : changeFromFindings((doc) => dismissFinding(doc, finding, grain))
+  /** A number of another thing is the project's to know (ADR 0259 point 5): the checks run again over that. */
+  const changeNumber = (one: CheckFinding | string) => {
+    const project = owingRef.current?.changeNumber(studioRef.current, one)
+    return project && runChecksOver(studioRef.current.activeDocument!, undefined, project)
+  }
 
   /** Take one stored judgement back; the finding it covered returns at this very run. */
-  const restoreDismissal = (key: string) => void changeFromFindings((doc) => removeDismissal(doc, key))
+  const restoreDismissal = (key: string) => void (changeNumber(key) ?? changeFromFindings((doc) => removeDismissal(doc, key)))
 
   // Tools ▸ Review writing: raise the shelf on Findings and run the checks.
   const openReview = useCallback(() => {
@@ -5744,6 +5680,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
       } else openNavigatorPanel('cuts')
       return
     }
+    if (view === FACTS_VIEW) return showFact(id)
     // A page's own view is the page itself, and no view over it.
     const page = view === ownPage
     setProjectView(page ? null : view)
@@ -5755,7 +5692,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
       setMaterialWords(words ? { ...words, token: besideRevealTokenRef.current } : null)
     }
     if (view === 'deliverables' && activeDocId) setExpandedNodes((current) => new Set(current).add(deliverablesNodeId(activeDocId)))
-  }, [pendingView, activeDocId, projectMaterials, isCompact, openNavigatorPanel, ownPage])
+  }, [pendingView, activeDocId, projectMaterials, isCompact, openNavigatorPanel, ownPage, showFact])
 
   /** The prep sheet over the Brief, and the way back to it (ADR 0257 VD-20). After the resets above,
    *  for their reason: it shows the Brief again once its document has opened. */
@@ -7336,7 +7273,7 @@ export function EditorPage({ onCommandBridge, contextMenu, onOpenShared, personI
           onFixFinding: fixFinding,
           onAddOwnWord: addWordToTerms,
           onIgnoreFinding: ignoreFinding,
-          dismissals: dismissalsOf(activeDocument),
+          dismissals: [...dismissalsOf(activeDocument), ...(owingRef.current?.numbersKept(activeProject) ?? [])],
           onRestoreDismissal: restoreDismissal,
           terms: projectTerms,
           onGoToPlace: goToTermPlace,

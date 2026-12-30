@@ -3,12 +3,16 @@
  * `arabicEverywhere.spec.ts`, which says how the walk is read; what is measured is `arabicMeasure.ts`. A
  * tablet draws the desk's screens in a narrower room, so it goes to those where the room is what changes.
  */
+import { buildProjectSeed } from '@katib/core/sharedProject'
 import { test, type BrowserContextOptions, type Page } from '@playwright/test'
 import { ArabicWalk } from './arabicMeasure'
 import { ARABIC } from './arabicSeed'
 import { openProject, OWNER, pageOf, treeRow } from './arabicWalk'
+import { openLibrary } from './library'
 import { movedAndOwed } from './movedDaySeed'
-import { campaignSeed, videoSeed } from './rolesSeed'
+import { PRICE } from './priceSaidTwiceSeed'
+import { campaignSeed, manuscript, videoSeed } from './rolesSeed'
+import { duplicateWindow, landingOf, liveOnItsPage, secondRound } from './secondRoundSeed'
 import { ShareStandIn } from './shareStandIn'
 import { TABLET } from './tabletHelpers'
 
@@ -35,6 +39,19 @@ for (const [size, called] of [['portrait11', 'tablet, upright'], ['landscape11',
       await walk.to(page, `${kind}, as it opens`, () => openProject(page, id))
       for (const label of rows) await walk.to(page, `${kind} › ${label}`, () => row(page, label))
     }
+    const { project, documents } = secondRound('ar')
+    const round = await server.createProject(owner, buildProjectSeed({ project, documents, takes: {}, cuts: {}, savedLines: [] } as never, manuscript))
+    await walk.to(page, 'What went live, compared', async () => {
+      await openProject(page, round)
+      await row(page, landingOf('ar').title)
+      await liveOnItsPage(page, 'ar')
+    })
+    await walk.to(page, 'Duplicate project', async () => {
+      await openLibrary(page)
+      await page.getByRole('button', { name: `More actions for ${PRICE.project.ar}` }).tap()
+      await page.getByRole('menuitem', { name: 'Duplicate', exact: true }).tap()
+      await duplicateWindow(page).waitFor()
+    })
     server.close()
     const two = await movedAndOwed(browser, baseURL, { ...device, viewport: TABLET[size], deviceScaleFactor: 1 })
     await walk.to(two.reem, 'Catch up, a post that moved', async () => (await row(two.reem, 'Catch up'), await two.reem.getByText('Moved from').first().waitFor()))

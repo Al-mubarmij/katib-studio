@@ -159,6 +159,7 @@ test('two nights in one day go out as a file and come back, are duplicated, and 
   await page.locator('.project-card').hover()
   await page.getByRole('button', { name: /^More actions for/ }).press('Enter')
   await page.getByRole('menuitem', { name: 'Duplicate' }).click()
+  await page.getByRole('dialog', { name: 'Duplicate project' }).getByRole('button', { name: 'Duplicate', exact: true }).click()
   await expect(page.locator('.project-card')).toHaveCount(2)
   // The copy's nights are of the copy's own jokes.
   const all = await storedDocuments(page)

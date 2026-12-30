@@ -211,7 +211,7 @@ function FindingAnswers({
         <button
           type="button"
           className="ed-control ed-findings-ignore-btn"
-          aria-label="Ignore all of these words in this document"
+          aria-label={`Ignore all of these words in this ${finding.fact ? 'project' : 'document'}`}
           {...edits.press(() => onIgnore(finding, 'class'))}
         >
           Ignore all
@@ -624,8 +624,8 @@ export function FindingsPanel({ findings, documentWord, promises = [], sourceLin
                 type="button"
                 className="ed-findings-row"
                 onClick={() => {
-                  // The writer's own mark goes to its words (ADR 0257 VD-15), and so do a motif's use (VD-16) and a word to check (VD-17).
-                  if (['source-need', 'motif', 'review-list'].includes(f.check) && f.at && names) names.onGoToPlace({ documentId: names.document.id, sectionId: f.sectionId, field: 'body', ...f.at })
+                  // The writer's own mark goes to its words (ADR 0257 VD-15), and so do a motif's use (VD-16), a word to check (VD-17) and a number (ADR 0259).
+                  if (['source-need', 'motif', 'review-list', 'fact'].includes(f.check) && f.at && names) names.onGoToPlace({ documentId: names.document.id, sectionId: f.sectionId, field: 'body', ...f.at })
                   else onJump(f.sectionId)
                 }}
               >

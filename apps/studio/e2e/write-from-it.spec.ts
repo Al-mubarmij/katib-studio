@@ -165,6 +165,7 @@ for (const language of LANGUAGES) {
     await page.locator('.project-card').hover()
     await page.getByRole('button', { name: /^More actions for/ }).press('Enter')
     await page.getByRole('menuitem', { name: 'Duplicate', exact: true }).press('Enter')
+    await page.getByRole('dialog', { name: 'Duplicate project' }).getByRole('button', { name: 'Duplicate', exact: true }).click()
     await expect(page.locator('.project-card')).toHaveCount(2)
     await expect.poll(async () => (await kept(page)).filter(([formatId]) => formatId === 'format.podcast-solo')).toEqual([was[3], was[3]])
   })

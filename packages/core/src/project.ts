@@ -29,7 +29,7 @@ export type ProjectFact =
   | 'projectTypeId' | 'nameChosen' | 'language' | 'numerals' | 'calendar' | 'timeZone' | 'weekStarts'
   | 'liveDocument' | 'lexicon' | 'brief' | 'briefReadBack' | 'constraints' | 'reviewList'
   | 'dayNotes' | 'mergeFields' | 'senders' | 'owed' | 'folders' | 'folderOrder' | 'inFolder' | 'otherLanguage'
-  | 'outKeys' | 'adNames' | 'refused' | 'adFigures'
+  | 'outKeys' | 'adNames' | 'refused' | 'adFigures' | 'cameFrom'
 export type ProjectMetadata = { [K in ProjectFact]?: unknown }
 
 export interface Project {

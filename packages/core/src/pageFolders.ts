@@ -135,5 +135,8 @@ export function withPageIds<T extends PageOrderCarrier>(project: T, idOf: (id: s
       ...(live.reasons && { reasons: again(live.reasons, (why) => why) }),
     })
   }
+  // The pages of the project this one was copied from (`cameFrom.ts`).
+  const from = metadata.cameFrom as { pages?: Record<string, string> } | undefined
+  if (from) metadata.cameFrom = { ...from, pages: again(from.pages ?? {}, (was) => was) }
   return { ...project, metadata }
 }

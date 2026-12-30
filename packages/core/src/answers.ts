@@ -258,10 +258,11 @@ export interface Stretch {
 const MOST_CELLS = 250_000
 const tokens = (text: string) => text.match(/\s+|[^\s]+/g) ?? []
 
-/** Both readings, word by word, with what differs marked in each. */
-export function bothReadings(before: string, after: string): { before: Stretch[]; after: Stretch[] } {
-  const a = tokens(before)
-  const b = tokens(after)
+/** Both readings, word by word, with what differs marked in each. Two words are one where `as` has them so. */
+export function bothReadings(before: string, after: string, as: (word: string) => string = (word) => word): { before: Stretch[]; after: Stretch[] } {
+  const [wordsBefore, wordsAfter] = [tokens(before), tokens(after)]
+  const a = wordsBefore.map(as)
+  const b = wordsAfter.map(as)
   let head = 0
   while (head < a.length && head < b.length && a[head] === b[head]) head += 1
   let tail = 0
@@ -298,7 +299,7 @@ export function bothReadings(before: string, after: string): { before: Stretch[]
     })
     return out
   }
-  return { before: stretches(a, keptA, n), after: stretches(b, keptB, m) }
+  return { before: stretches(wordsBefore, keptA, n), after: stretches(wordsAfter, keptB, m) }
 }
 
 export { answererOf, answersTo, sameWords, writtenSections, type Covered, type Standing, type Verdict }

@@ -413,7 +413,8 @@ export function findingFixLabel(fix: { was: string; replacement: string }): {
 
 /** Is `after` just `before` with characters taken out — nothing added, nothing changed? */
 function deletesOnly(before: string, after: string): boolean {
-  if (after.length >= before.length) return false
+  // 1190 to 109 is another number, though every figure of it was there.
+  if (after.length >= before.length || before.replace(/\P{N}/gu, '') !== after.replace(/\P{N}/gu, '')) return false
   let at = 0
   for (const character of before) {
     if (at < after.length && after[at] === character) at += 1
