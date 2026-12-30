@@ -403,7 +403,8 @@ for (const size of PHONE_SIZES) {
         const box = await boxOf(toast)
         near(box.x, GUTTER, 'the notice is 16 in')
         near(box.width, size.width - 2 * GUTTER, 'the width less 32')
-        expect(box.height === 48 || box.height === 64, `48, or 64 with two lines: ${box.height}`).toBe(true)
+        // Two lines of Arabic are as tall as its marks are (ADR 0243 point 3).
+        expect([48, 64, ...(language === 'ar' ? [76.5] : [])], '48, or 64 with two lines').toContain(box.height)
         near(box.y + box.height, size.height - (16 + 56 + 16), 'above the create button')
         near(Number.parseFloat(await styleOf(toast, 'border-top-left-radius')), 10, 'radius 10')
         await expect(toast.getByRole('button', { name: 'Undo' })).toBeVisible()

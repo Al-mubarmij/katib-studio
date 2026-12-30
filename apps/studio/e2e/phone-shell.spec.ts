@@ -74,7 +74,8 @@ for (const size of PHONE_SIZES) {
         const box = await boxOf(toast)
         near(box.x, 16, 'the notice 16 from the leading edge')
         near(box.width, size.width - 32, 'the notice the width less 16 each side')
-        expect([48, 64].some((height) => Math.abs(box.height - height) <= 1), `the notice is 48 or 64: ${box.height}`).toBe(true)
+        // Two lines of Arabic are as tall as its marks are (ADR 0243 point 3).
+        expect([48, 64, ...(language === 'ar' ? [76.5] : [])].some((height) => Math.abs(box.height - height) <= 1), `the notice is 48 or 64: ${box.height}`).toBe(true)
         near(size.height - (box.y + box.height), 16 + 56 + 16, 'the notice above the create button')
         await expect(toast.getByRole('button', { name: 'Undo' })).toBeVisible()
         await expect(toast.getByRole('button', { name: 'Dismiss' })).toBeHidden()

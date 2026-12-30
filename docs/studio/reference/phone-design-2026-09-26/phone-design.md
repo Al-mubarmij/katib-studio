@@ -315,7 +315,7 @@ The desk's own frame component inside the desk's own preview card (`.pk-preview`
 
 ### 3.11 The notice and the alert
 
-- **The notice** (Material snackbar): 48px (64 with two lines), 16px from the sides, radius 10, `--w-surface-overlay` with a hairline edge, text 15 in the ink leading, at most one action (15 semibold, the accent) trailing. Gone after 10 seconds; an error stays until dismissed and carries "Try again" where running it again can work. Where: 8px above the bar on the keyboard when the keyboard is up; 16px above the bottom safe area or Safari's bar when it is down; above the create button on a list screen; never over a top bar. One at a time.
+- **The notice** (Material snackbar): 48px (64 with two lines, 76 where they are Arabic, ADR 0243 point 3), 16px from the sides, radius 10, `--w-surface-overlay` with a hairline edge, text 15 in the ink leading, at most one action (15 semibold, the accent) trailing. Gone after 10 seconds; an error stays until dismissed and carries "Try again" where running it again can work. Where: 8px above the bar on the keyboard when the keyboard is up; 16px above the bottom safe area or Safari's bar when it is down; above the create button on a list screen; never over a top bar. One at a time.
 - **The alert** (HIG Alerts): centred, 270px wide, `--w-surface-overlay`, radius 14; the title 17 semibold, the message 13, both centred; buttons 44px, parted by hairlines, side by side when two short ones fit, stacked otherwise; the destructive one in red; the screen behind dimmed.
 - Which notices exist and which go: Part 9.
 

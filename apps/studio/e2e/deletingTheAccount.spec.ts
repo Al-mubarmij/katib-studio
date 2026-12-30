@@ -20,7 +20,7 @@ import { openLibrary } from './library'
 const DESK = { width: 1440, height: 900 }
 const CONTENT = {
   en: { project: 'Episode 12', second: 'Launch plan', document: 'Episode 12 script', heading: 'The cold open', body: 'Three things changed this week.', file: 'projects/01-episode-12.ktb' },
-  ar: { project: 'الحلقة ١٢', second: 'خطة الإطلاق', document: 'نص الحلقة ١٢', heading: 'الافتتاحية', body: 'ثلاثة أشياء تغيّرت هذا الأسبوع.', file: 'projects/01-untitled.ktb' },
+  ar: { project: 'الحلقة ١٢', second: 'خطة الإطلاق', document: 'نص الحلقة ١٢', heading: 'الافتتاحية', body: 'ثلاثة أشياء تغيّرت هذا الأسبوع.', file: 'projects/01-الحلقة-١٢.ktb' },
 } as const
 
 const SHOTS = new URL('../e2e-shots/ACCT-8/', import.meta.url)

@@ -15,7 +15,7 @@ import { LANGUAGES, openPage, openTranslations, SMALL, writeSmall, type Language
 test.use({ viewport: { width: 1440, height: 900 }, serviceWorkers: 'block' })
 
 const inspector = (page: Page) => page.locator('.ed-insp')
-const field = (page: Page, name: string) => inspector(page).getByRole('textbox', { name, exact: true })
+const field = (page: Page, name: string) => inspector(page).getByRole(name === 'Room' ? 'spinbutton' : 'textbox', { name, exact: true })
 const fact = (page: Page, name: string) => inspector(page).locator('.ed-insp-row').filter({ has: page.locator('.ed-insp-key').getByText(name, { exact: true }) })
 const charged = (page: Page) => page.locator('.ProseMirror .tv-under')
 const pane = (page: Page, name: string) => page.getByRole('complementary', { name, exact: true })

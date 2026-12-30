@@ -441,10 +441,9 @@ export function CardWords({ post }: { post: Post | NewBio }) {
             </Words>
           ) : null}
           {post.unsaved ? <span className="cal-card__fact">Unsaved</span> : null}
-          {said && !approved ? <span className="cal-card__fact">{post.stage.label}</span> : null}
-          {approved ? (
-            <span className="cal-card__fact" role="img" aria-label={post.stage.label}>
-              <CheckIcon size={12} />
+          {said ? (
+            <span className="cal-card__fact" {...(approved && { role: 'img', 'aria-label': post.stage.label })}>
+              {approved ? <CheckIcon size={12} /> : post.stage.label}
             </span>
           ) : null}
         </span>

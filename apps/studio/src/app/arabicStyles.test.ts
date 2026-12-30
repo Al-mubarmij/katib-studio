@@ -135,13 +135,13 @@ describe('a heading beside its labels (point 3)', () => {
 })
 
 describe('a box with a direction of its own (point 8)', () => {
-  it('stands at the right by `right`: its own end is the left', () => {
+  it('stands at the right by `right`, and has a gap on one side from what it stands beside: its own end is the left', () => {
     const src = resolve(root, 'apps/studio/src')
-    const worn = readdirSync(src, { recursive: true, encoding: 'utf8' }).filter((path) => path.endsWith('.tsx') && !path.includes('.test.')).flatMap((path) => [...readFileSync(resolve(src, path), 'utf8').matchAll(/<Words\b[^>]*className=(?:"([^"]*)"|\{cn\(([^)]*)\))/g)].flatMap((found) => (found[1] ?? found[2])!.match(/[\w-]+/g) ?? []))
+    const worn = readdirSync(src, { recursive: true, encoding: 'utf8' }).filter((path) => path.endsWith('.tsx') && !path.includes('.test.')).flatMap((path) => [...readFileSync(resolve(src, path), 'utf8').matchAll(/<(?:Words\b|\w+(?=[^<>]*\{\.\.\.autoDir\())[^>]*className=(?:"([^"]*)"|\{cn\(([^)]*)\))/g)].flatMap((found) => (found[1] ?? found[2])!.match(/[\w-]+/g) ?? []))
     expect(worn.length).toBeGreaterThan(200)
     const turns = new Set(worn)
-    const wrong = all.filter(({ selector, body }) => /text-align:\s*end|margin-inline-(start|end):\s*auto/.test(body) && selector.split(',').some((one) => turns.has(one.trim().match(/\.([\w-]+)[^\s>+~]*$/)?.[1]?.replace(/^w-.*/, '') ?? '')))
-    expect(say(wrong, 'Write text-align: right, or put the auto margin on what stands beside it.')).toEqual([])
+    const wrong = all.filter(({ selector, body }) => /text-align:\s*end|margin-inline-(start|end):\s*(?!0(px)?\s*[;}])[^;\s]/.test(body) && selector.split(',').some((one) => turns.has(one.trim().match(/\.([\w-]+)[^\s>+~]*$/)?.[1]?.replace(/^w-.*/, '') ?? '')))
+    expect(say(wrong, 'Write text-align: right, and put the gap on the row it stands in, or on both its sides.')).toEqual([])
   })
 
   it('is put at the left by nothing that is not named here: a title in a row stays on its own side', () => {

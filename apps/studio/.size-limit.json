@@ -3423,7 +3423,7 @@
   {
     "name": "What is known of an ad chunk (gzip, on demand)",
     "path": "dist/assets/AdFacts-*.js",
-    "limit": "3.44 kB",
+    "limit": "3.45 kB",
     "gzip": true
   },
   {

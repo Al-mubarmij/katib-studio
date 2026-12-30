@@ -11,7 +11,7 @@ import { LANGUAGES, openPage, SMALL, smallRecords, type Language } from './small
 
 test.use({ serviceWorkers: 'block' })
 
-const field = (page: Page, name: string) => page.locator('.ed-insp').getByRole('textbox', { name, exact: true })
+const field = (page: Page, name: string) => page.locator('.ed-insp').getByRole(name === 'Room' ? 'spinbutton' : 'textbox', { name, exact: true })
 const count = (page: Page) => page.locator('.ProseMirror .tv-under')
 
 async function open(browser: Browser, server: ShareStandIn, person: StandInPerson, id: string, language: Language, title: string): Promise<Page> {

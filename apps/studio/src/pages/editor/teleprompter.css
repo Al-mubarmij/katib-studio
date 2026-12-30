@@ -231,7 +231,8 @@
 .tp-guide {
   font-size: 0.6em;
   color: var(--w-ink-secondary);
-  margin-inline-start: 0.2em;
+  /* On both sides: it runs its own way, so its start is not always beside the word. */
+  margin-inline: 0.2em;
   /* One unbreakable unit. A respelling hyphenates its syllables (chur-NOH-bil), and every
      one of those hyphens is a line-break opportunity — at prompter type sizes a pronouncer
      near the edge of the column really does break in half, mid-syllable, across two

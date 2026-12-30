@@ -303,8 +303,10 @@
     inline-size: var(--w-touch-target);
     block-size: var(--w-touch-target);
   }
+  /* Room for the + at the day's end, whichever way the day's note runs. */
   .cal-day__head {
     min-block-size: var(--w-touch-target);
+    padding-inline-end: 20px;
   }
   /* The whole head of the day is the +, for a day is narrower than a finger and a number. */
   .cal-add {
@@ -328,7 +330,6 @@
   }
   .cal-note {
     min-block-size: var(--w-touch-target);
-    margin-inline-end: 20px;
   }
   .cal-more,
   .cal-tray__head {
@@ -339,11 +340,11 @@
 @container cal-grid (max-inline-size: 36rem) {
   .cal-day__head {
     flex-wrap: wrap;
+    padding-inline-end: 0;
   }
   .cal-note,
   .cal-note-field {
     flex-basis: 100%;
-    margin-inline-end: 0;
   }
   .cal-more {
     padding-inline: var(--w-space-1);

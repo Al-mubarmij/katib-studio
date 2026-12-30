@@ -58,7 +58,10 @@ export function ProjectFacts({ facts }: { facts: readonly CardFact[] }) {
               )
             case 'owner':
               return (
-                <Words key="owner" className="project-fact project-owner">{fact.text}</Words>
+                // Its dot is the row's, before the name whichever way the name runs.
+                <span key="owner" className="project-fact">
+                  <Words className="project-owner">{fact.text}</Words>
+                </span>
               )
             case 'count':
               return (
