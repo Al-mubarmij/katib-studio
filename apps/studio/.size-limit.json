@@ -2519,7 +2519,7 @@
   {
     "name": "The facts said in a section chunk (gzip, on demand)",
     "path": "dist/assets/SaidHereCard-*.js",
-    "limit": "1.7 kB",
+    "limit": "1.73 kB",
     "gzip": true
   },
   {
@@ -2732,7 +2732,7 @@
   {
     "name": "Published coming home chunk (gzip, on demand)",
     "path": "dist/assets/sheetHome-*.js",
-    "limit": "2.27 kB",
+    "limit": "2.3 kB",
     "gzip": true
   },
   {
@@ -2822,7 +2822,7 @@
   {
     "name": "Every place a word stands, and a number with its noun chunk (gzip, on demand)",
     "path": "dist/assets/projectPlaces-*.js",
-    "limit": "10.05 kB",
+    "limit": "10.3 kB",
     "gzip": true
   },
   {
@@ -2834,7 +2834,7 @@
   {
     "name": "A count's page chunk (gzip, on demand)",
     "path": "dist/assets/countParts-*.js",
-    "limit": "12.3 kB",
+    "limit": "15.4 kB",
     "gzip": true
   },
   {
@@ -2852,13 +2852,13 @@
   {
     "name": "A count's records and its Help chunk (gzip, on demand)",
     "path": "dist/assets/count-*.js",
-    "limit": "3.3 kB",
+    "limit": "4.4 kB",
     "gzip": true
   },
   {
     "name": "A count's styles (gzip, on demand)",
     "path": "dist/assets/countParts-*.css",
-    "limit": "2.85 kB",
+    "limit": "3.5 kB",
     "gzip": true
   },
   {
@@ -3554,7 +3554,7 @@
   {
     "name": "An episode's chapters chunk (gzip, on demand)",
     "path": "dist/assets/ChaptersView-*.js",
-    "limit": "3.67 kB",
+    "limit": "3.7 kB",
     "gzip": true
   },
   {

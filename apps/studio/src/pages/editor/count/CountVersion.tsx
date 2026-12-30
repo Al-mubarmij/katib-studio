@@ -6,8 +6,8 @@
  * `reference/patterns/version-history-in-a-document.md` gives a version.
  */
 import type { StudioDocument } from '@katib/core'
-import { examplesIn, pilesOf, yesOnce } from '@katib/core/count'
-import { Words } from '@katib/ui'
+import { closedPiles, examplesIn, listsOf, pilesOf, yesOnce } from '@katib/core/count'
+import { cn, Words } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { Head, Times } from './Column'
 import { countWords } from './countWords'
@@ -17,18 +17,20 @@ import './count.css'
 export function CountVersion({ document }: { document: StudioDocument }) {
   const { activeProject, projectLanguage } = useStudio()
   const words = countWords(document.title, projectLanguage.language, activeProject)
+  const piles = pilesOf(document)
+  const closed = closedPiles(piles)
   const sentence = document.sections[0]?.body.trim()
   return (
     <div className="count-version" dir={words.dir} lang={words.lang}>
       <Words as="h3" className="count-question">
         {document.title}
       </Words>
-      {pilesOf(document).map((pile) => {
+      {listsOf(piles).flat().map((pile) => {
         const examples = examplesIn(document, pile.id)
         const name = pile.name || words.pile
         const lines = pile.day ? yesOnce(examples) : examples.flatMap((one) => (one.aside ? [] : [{ one, with: [] }]))
         return (
-          <div key={pile.id} className="count-end">
+          <div key={pile.id} className={cn('count-end', closed.has(pile.id) && 'is-older')}>
             <div className="count-column">
               <Head pile={pile} examples={examples} words={words} />
               <ul className="count-lines">

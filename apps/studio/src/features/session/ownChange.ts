@@ -25,6 +25,7 @@
  * goes to. Pure; answers `current` itself when there is nothing to change, so a caller that
  * compares by reference (as the ledger does) writes nothing.
  */
+import type { StudioDocument } from '@katib/core'
 
 type Keyed = { readonly id: string } & Readonly<Record<string, unknown>>
 
@@ -71,21 +72,14 @@ function rebaseList(current: readonly Keyed[], from: readonly Keyed[], to: reado
   const here = new Set(out.map((element) => element.id))
   to.forEach((element, index) => {
     if (here.has(element.id) || before.has(element.id)) return
-    let at = 0
-    for (let back = index - 1; back >= 0; back -= 1) {
-      const found = out.findIndex((candidate) => candidate.id === to[back]!.id)
-      if (found !== -1) {
-        at = found + 1
-        break
-      }
-    }
-    out.splice(at, 0, element)
+    const earlier = to.slice(0, index).findLast(({ id }) => here.has(id))
+    out.splice(earlier ? out.findIndex(({ id }) => id === earlier.id) + 1 : 0, 0, element)
     here.add(element.id)
     changed = true
   })
   // A step that reordered: its order for the elements it knew, in the places they hold.
-  const known = (list: readonly Keyed[], other: ReadonlyMap<string, Keyed>) => list.filter((element) => other.has(element.id)).map((element) => element.id)
-  if (known(from, after).join('\u0000') !== known(to, before).join('\u0000')) {
+  const known = (list: readonly Keyed[], other: ReadonlyMap<string, Keyed>) => list.flatMap(({ id }) => (other.has(id) ? id : [])).join('\u0000')
+  if (known(from, after) !== known(to, before)) {
     const order = new Map(to.map((element, index) => [element.id, index]))
     const placed = out.filter((element) => order.has(element.id)).sort((a, b) => order.get(a.id)! - order.get(b.id)!)
     let next = 0
@@ -97,3 +91,6 @@ function rebaseList(current: readonly Keyed[], from: readonly Keyed[], to: reado
   }
   return changed ? out : current
 }
+
+/** The Undo of one person's own step. A page with something in it that no Undo may change puts its own here (`count/countParts.ts`). */
+export const ownUndo = { of: rebaseChange<StudioDocument> }

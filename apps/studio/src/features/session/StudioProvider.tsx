@@ -258,7 +258,7 @@ import { may, type ProjectRole } from '@katib/core/sharedProject/roles'
 import { roleLimit } from '@/features/sharing/roleLimits'
 import { joinHere } from './joinHere'
 import type { JoinArranged } from './joinSections'
-import { rebaseChange } from './ownChange'
+import { ownUndo, rebaseChange } from './ownChange'
 import type { BackCatalogueFileResult, readBriefFile } from '@/shared/fileImports'
 import { registerStudioSw } from '@/shared/pwa/registerStudioSw'
 import { newlyDetachedMessage } from './detachedRecords'
@@ -5933,7 +5933,7 @@ export function StudioProvider({
         // The page has taken the step's words back from among everyone else's: what it reads now
         // stands, where the step's own snapshot knows nothing of theirs.
         const page = (moved && live.read(doc.id)) || current
-        doc = rebaseChange(page, change.from.doc, change.to.doc)
+        doc = ownUndo.of(page, change.from.doc, change.to.doc)
         if (moved) {
           doc = {
             ...doc,

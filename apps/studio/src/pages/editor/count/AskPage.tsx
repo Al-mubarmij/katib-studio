@@ -3,6 +3,9 @@
  * across the foot, Back before them and Out after; the pile at the side, filling. A push of the thumb
  * does what the button on that side does, and so do the arrow keys.
  *
+ * In a pile that has been counted again there is nothing to press: the answer an example was given
+ * stands in the buttons' place, and Back goes to the one before.
+ *
  * Precedent: `reference/patterns/one-example-at-a-time.md` (Covidence's row of answers under one
  * abstract, Rayyan's swipe on a phone).
  */
@@ -24,13 +27,15 @@ const SLOP = 8
 
 export function AskPage({ count, pile, asking, phone, onEnd }: { count: OpenCount; pile: Pile; asking: Asking; phone: boolean; onEnd?: () => void }) {
   const { words } = count
+  const closed = count.closed.has(pile.id)
   const edits = useWrites()
   const { examples, at, answer, back, go } = asking
   const one = examples.find(({ id }) => id === at)!
   const tally = tallyOf(examples)
-  const give = edits.act(answer)
+  const give = closed ? () => undefined : edits.act(answer)
   const keyed = useKeys(words.dir === 'rtl', give, back)
   const name = pile.name || words.pile
+  const when = count.whens.get(pile.id)
   const figure = (
     <>
       <span className="count-figure__yes">{words.number(tally.yes)}</span> {words.of(words.number(tally.of))}
@@ -48,14 +53,15 @@ export function AskPage({ count, pile, asking, phone, onEnd }: { count: OpenCoun
       <div className="count-ask__body">
         <div className="count-ask__main">
           {phone ? null : <QuestionField count={count} />}
-          <Example key={one.id} one={one} rtl={words.dir === 'rtl'} onPush={give} />
+          <Example key={one.id} one={one} rtl={words.dir === 'rtl'} onPush={closed ? undefined : give} />
         </div>
         <div className="count-side">
           <Words className="count-side__name">
             {name}
           </Words>
+          {when ? <span className="count-side__name">{when}</span> : null}
           <div className="count-side__pile" style={{ '--count-marks': examples.length } as CSSProperties}>
-            <PileMarks name={name} examples={examples} at={at} words={words} onGo={go} />
+            <PileMarks name={[name, when].filter(Boolean).join(' ')} examples={examples} at={at} words={words} onGo={go} />
           </div>
           {tally.left === 0 || edits.limit !== null || onEnd ? (
             <button type="button" className="count-figure" onClick={onEnd ?? (() => go(null))}>
@@ -72,17 +78,23 @@ export function AskPage({ count, pile, asking, phone, onEnd }: { count: OpenCoun
             <UndoIcon size={22} />
           </button>
         </Tooltip>
-        {buttons}
-        <button type="button" className={cn('ed-control count-out', one.answer === 'out' && 'is-given')} aria-pressed={one.answer === undefined ? undefined : one.answer === 'out'} {...edits.press(() => answer('out'))}>
-          {words.out}
-        </button>
+        {closed ? (
+          <p className="count-given">{one.answer ? words[one.answer] : null}</p>
+        ) : (
+          <>
+            {buttons}
+            <button type="button" className={cn('ed-control count-out', one.answer === 'out' && 'is-given')} aria-pressed={one.answer === undefined ? undefined : one.answer === 'out'} {...edits.press(() => answer('out'))}>
+              {words.out}
+            </button>
+          </>
+        )}
       </div>
     </div>
   )
 }
 
 /** The example, which a thumb can push to a side. */
-function Example({ one, rtl, onPush }: { one: Counted; rtl: boolean; onPush: (answer: Answer) => void }) {
+function Example({ one, rtl, onPush }: { one: Counted; rtl: boolean; onPush?: (answer: Answer) => void }) {
   const box = useRef<HTMLDivElement>(null)
   const from = useRef<{ x: number; y: number; id: number; pushed: boolean } | null>(null)
   const place = (x: number) => {
@@ -94,7 +106,7 @@ function Example({ one, rtl, onPush }: { one: Counted; rtl: boolean; onPush: (an
     from.current = null
     place(0)
     const x = event.clientX - start.x
-    if (answers && start.pushed && Math.abs(x) >= PUSH) onPush(x < 0 === rtl ? 'yes' : 'no')
+    if (answers && start.pushed && Math.abs(x) >= PUSH) onPush?.(x < 0 === rtl ? 'yes' : 'no')
   }
   const long = one.text.length
   const source = one.from ?? one.address?.split('/')[2]
@@ -102,7 +114,7 @@ function Example({ one, rtl, onPush }: { one: Counted; rtl: boolean; onPush: (an
     <div
       className="count-example"
       onPointerDown={(event) => {
-        if (event.pointerType === 'mouse' || !event.isPrimary) return
+        if (!onPush || event.pointerType === 'mouse' || !event.isPrimary) return
         from.current = { x: event.clientX, y: event.clientY, id: event.pointerId, pushed: false }
       }}
       onPointerMove={(event) => {

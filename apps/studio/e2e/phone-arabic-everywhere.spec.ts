@@ -11,13 +11,14 @@ import { byTouch, firstRow, OTHER, OWNER, pageOf, type PhoneStep } from './arabi
 import { putKeptBefore, SENT } from './clientSent'
 import { cafeRecords } from './calendarSeed'
 import { movedAndOwed } from './movedDaySeed'
-import { countedShort, writeFromIt } from './countSeed'
+import { AGAIN, answerJanuary } from './countAgainSeed'
+import { COUNT, countedShort, paste, writeFromIt } from './countSeed'
 import { gigDocument, NIGHT } from './gigSeed'
 import { openLibrary, reloadInLibrary } from './library'
 import { seedDays, seedFour, seedTalk } from './notebookSeed'
 import { ASKING, guestDocuments, seasonProject, standingDocuments } from './podcastSeed'
 import { campaignSeed, manuscript, videoSeed } from './rolesSeed'
-import { makeProjectByTouch, openProjectByTouch, openProjectRow, toProjectScreen } from './phoneHelpers'
+import { makeProjectByTouch, openProjectByTouch, openProjectRow, topBarOf, toProjectScreen } from './phoneHelpers'
 import { RUN, runDocuments } from './runOfShowSeed'
 import { ACT, actDocuments, actProject } from './setSeed'
 import { PRICE } from './priceSaidTwiceSeed'
@@ -233,6 +234,17 @@ test('the Library, the Notebook and the windows', async ({ browser, baseURL }, i
   const counting = await pageOf(browser, null, null, PHONE)
   await walk.to(counting, 'A count, empty', async () => (await openLibrary(counting), await makeProjectByTouch(counting, 'Count it yourself', 'Arabic')))
   await walk.to(counting, 'A count, its end', () => countedShort(counting, 'ar'))
+  await walk.to(counting, 'A count, counted again', async () => {
+    await topBarOf(counting).getByRole('button', { name: 'More' }).tap()
+    await counting.getByRole('menuitem', { name: 'Count again' }).tap()
+    await counting.locator('.count-name').waitFor()
+  })
+  await walk.to(counting, 'A count, two months of it', async () => {
+    await paste(counting.getByRole('textbox', { name: COUNT.ar.paste }), AGAIN.ar.flats.join('\n'))
+    await counting.getByRole('button', { name: COUNT.ar.start, exact: true }).tap()
+    await answerJanuary(counting, 'ar')
+  })
+  await walk.to(counting, 'A count, the older one', () => counting.locator('.count-head').last().tap())
   await walk.to(counting, 'A count, written from', () => writeFromIt(counting, 'ar').tap())
   server.close()
   walk.end()

@@ -20,7 +20,7 @@ import { toastFoot } from '@/shared/phone/toastFoot'
 import { useWrites } from '@/shared/projectLimit'
 import { Tooltip } from '@/shared/Tooltip'
 import { QuestionField } from './QuestionField'
-import { LIST_FILES, type OpenCount } from './useCount'
+import { LIST_FILES, type Into, type OpenCount } from './useCount'
 
 /** What Start needs, for the desk's foot and a phone's bar. It starts every list there is. */
 export function startOf({ doc, words, changeDocument }: OpenCount, lists: readonly Pile[]) {
@@ -35,7 +35,7 @@ interface ListPageProps {
   count: OpenCount
   lists: readonly Pile[]
   /** The list that what is pasted goes to; a new one while there is none with this id. */
-  to: string | undefined
+  to: Into | undefined
   /** The line to show. */
   show?: string
   phone: boolean
@@ -57,7 +57,9 @@ export function ListPage({ count, lists, to, show, phone, reason, onStart, onBac
   const kept = each.flatMap((one) => one.kept)
   const out = each.flatMap((one) => one.out)
   const held = kept.length + out.length
-  const room = (each.find(({ list }) => list.id === to)?.kept.length ?? 0) < PILE_LIMIT
+  const room = (each.find(({ list }) => list.id === to?.id)?.kept.length ?? 0) < PILE_LIMIT
+  // The name a list has before it is here, where it is another one counted again.
+  const again = lists.some(({ id }) => id === to?.id) ? undefined : count.piles.find(({ id }) => id === to?.follows)
   const [finding, setFinding] = useState<string | null>(null)
   const [showsOut, setShowsOut] = useState(false)
   const found = finding === null ? new Set<string>() : linesWith(kept, finding)
@@ -69,7 +71,10 @@ export function ListPage({ count, lists, to, show, phone, reason, onStart, onBac
     stop()
   }
   const line = useRef<HTMLLIElement>(null)
-  useEffect(() => line.current?.scrollIntoView({ block: 'center' }), [show])
+  // In braces: in the newest Chrome this gives a promise back, and an effect may not.
+  useEffect(() => {
+    line.current?.scrollIntoView({ block: 'center' })
+  }, [show])
   const start = (
     <button type="button" className="ed-control ed-control--primary count-button count-foot__start" aria-disabled={reason ? true : undefined} {...edits.press(() => (reason ? sayDimmedReason(reason) : onStart()))}>
       {words.start}
@@ -139,6 +144,13 @@ export function ListPage({ count, lists, to, show, phone, reason, onStart, onBac
               </ul>
             </Fragment>
           ))}
+          {again ? (
+            <div className="count-list__head">
+              <Words as="p" className="count-name">
+                {again.name || words.pile}
+              </Words>
+            </div>
+          ) : null}
           {room && !seesOut && finding === null ? <PasteField words={words} phone={phone} onBring={onBring} onFile={onFile} /> : null}
         </div>
       </div>

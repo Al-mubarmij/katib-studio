@@ -56,6 +56,14 @@ describe('a count written out (ADR 0261)', () => {
     expect(proofOf(sameDay, WORDS)!.title).toBe('3 of 4, 0 of 1, d 2026-12-26')
   })
 
+  it('has a list each time it was counted, the newest first', () => {
+    const again = { ...DOC, piles: [DOC.piles[0]!, { id: 'q', name: 'Flats', day: '2027-01-27', follows: 'p' }], counted: [...DOC.counted, one('7', 'Room', 'no', { pile: 'q' })] }
+    const written = proofOf(again, WORDS)!
+    expect(written.title).toBe('0 of 1, 3 of 4')
+    expect(written.body.slice(written.number.start, written.number.end)).toBe('0 of 1')
+    expect(written.body).toContain('0 of 1\nFlats\nday 2027-01-27\n\nNo\nRoom\n\n3 of 4\nFlats\nday 2026-12-26')
+  })
+
   it('is nothing before a pile is counted, and words like any others once the two do not agree', () => {
     expect(proofOf({ ...DOC, piles: [DOC.piles[1]!] }, WORDS)).toBeNull()
     const held = material()

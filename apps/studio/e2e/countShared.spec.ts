@@ -1,12 +1,14 @@
 /**
  * A COUNT WITH OTHER PEOPLE IN IT (ADR 0261, ADR 0236): two people answer one pile at once, one of them
  * offline, and both end with every example answered once; Undo takes back your own last press and never
- * theirs; a commenter and a viewer read the count and cannot answer.
+ * theirs; a commenter and a viewer read the count and cannot answer. One counts the list again while
+ * the other, offline, still answers the older one.
  */
 import { expect, test, type Browser, type Locator, type Page } from '@playwright/test'
 import { buildProjectSeed } from '@katib/core/sharedProject'
 import type { Project, StudioDocument } from '@katib/core'
 import { answer, COUNT, example, LANGUAGES, paste, shot, SHORT, writeFromIt, type CountLanguage } from './countSeed'
+import { AGAIN, enter, JANUARY, months, onTheServer } from './countAgainSeed'
 import { manuscript } from './rolesSeed'
 import { ShareStandIn, STAND_IN_BROWSER, type StandInPerson } from './shareStandIn'
 
@@ -203,6 +205,92 @@ for (const language of LANGUAGES) {
     await expect(two.locator('.pb-item').filter({ hasText: 'What was counted and when' })).toBeVisible()
   })
 
+  test(`${language}: one starts January while the other, offline, still answers December`, async ({ browser, baseURL }) => {
+    test.setTimeout(150_000)
+    const a = AGAIN[language]
+    const server = new ShareStandIn(baseURL)
+    const [ana, basma] = [server.person('ana'), server.person('basma')]
+    // December of twelve, its last four still to answer.
+    const id = await onTheServer(server, months(language, 1, 12, 4))
+    await server.share(id, ana, basma, 'editor')
+    const [one, two] = [await enter(browser, server, ana, { viewport: { width: 1440, height: 900 } }), await enter(browser, server, basma, { viewport: { width: 1440, height: 900 } })]
+    for (const page of [one, two]) {
+      await page.clock.setFixedTime(new Date(JANUARY))
+      await page.goto(`/?project=${id}`)
+      await expect(page.locator('.count')).toBeVisible({ timeout: 30_000 })
+    }
+    // Ana gives one answer of December's, which she will want to take back.
+    await answer(one, w.yes).click()
+    await expect.poll(() => marks(two)).toMatch(/yes - - -$/)
+
+    server.cut(two.context())
+    await at(two, 9)
+    await answer(two, w.no).click()
+    await answer(two, w.yes).click()
+    await one.getByRole('menuitem', { name: 'File', exact: true }).click()
+    await one.getByRole('menuitem', { name: 'Count again' }).click()
+    await paste(one.getByRole('textbox', { name: w.paste }), a.flats.join('\n'))
+    await one.locator('.count').getByRole('button', { name: w.start, exact: true }).click()
+    await answer(one, w.yes).click()
+    server.restore(two.context())
+
+    // What Basma said before she could know of January is kept, and from then on December is closed to her
+    // where she stands: the example does not move, and the last of it was never answered.
+    await expect(two.locator('.count-given')).toHaveCount(1, { timeout: 30_000 })
+    await expect(example(two)).toContainText(w.adverts[11]!)
+    await two.keyboard.press('ArrowRight')
+    await two.keyboard.press('ArrowLeft')
+    await shot(two, `shared-december-closed-${language}`, ['paper'])
+    const pile = (page: Page, n: number) => page.locator('.count-pile').nth(n)
+    const decemberIs = /yes no yes -$/
+    await one.locator('.count-figure').click()
+    await two.locator('.count-figure').click()
+    for (const page of [one, two]) {
+      await expect(page.locator('.count-column')).toHaveCount(2)
+      await expect.poll(() => marks(page).then((all) => all.split(' ').slice(5).join(' ')), { timeout: 30_000 }).toMatch(decemberIs)
+      await expect(page.locator('.count-column').nth(1).getByRole('button', { name: SHORT[language].goOn })).toHaveCount(0)
+    }
+    await expect(pile(one, 0).locator('i')).toHaveCount(5)
+    await shot(two, `shared-again-${language}`, ['paper'])
+
+    // Basma's Undo is of her own answers, and December's are closed now.
+    await two.keyboard.press('ControlOrMeta+z')
+    await two.keyboard.press('ControlOrMeta+z')
+    await two.waitForTimeout(400)
+    for (const page of [one, two]) expect((await marks(page)).split(' ').slice(5).join(' ')).toMatch(decemberIs)
+    // Ana takes back her answer and then the Start, and December is open again.
+    for (let n = 0; n < 2; n += 1) await one.keyboard.press('ControlOrMeta+z')
+    await expect(two.locator('.count-column').nth(1).getByRole('button', { name: SHORT[language].goOn })).toHaveCount(1, { timeout: 30_000 })
+  })
+
+  test(`${language}: two people who both count December again while apart`, async ({ browser, baseURL }) => {
+    test.setTimeout(150_000)
+    const a = AGAIN[language]
+    const server = new ShareStandIn(baseURL)
+    const [ana, basma] = [server.person('ana'), server.person('basma')]
+    const id = await onTheServer(server, months(language, 1, 6))
+    await server.share(id, ana, basma, 'editor')
+    const pages = [await enter(browser, server, ana, { viewport: { width: 1440, height: 900 } }), await enter(browser, server, basma, { viewport: { width: 1440, height: 900 } })]
+    for (const page of pages) {
+      await page.clock.setFixedTime(new Date(JANUARY))
+      await page.goto(`/?project=${id}`)
+      await expect(page.locator('.count')).toBeVisible({ timeout: 30_000 })
+      server.cut(page.context())
+      await page.getByRole('menuitem', { name: 'File', exact: true }).click()
+      await page.getByRole('menuitem', { name: 'Count again' }).click()
+      await paste(page.getByRole('textbox', { name: w.paste }), a.flats.join('\n'))
+      await page.locator('.count').getByRole('button', { name: w.start, exact: true }).click()
+      await answer(page, w.yes).click()
+    }
+    for (const page of pages) server.restore(page.context())
+    for (const page of pages) {
+      await page.locator('.count-figure').click()
+      await expect(page.locator('.count-column')).toHaveCount(3, { timeout: 30_000 })
+      await expect(page.locator('.count-end__yes')).toHaveText(['1', '1', '2'])
+    }
+    await shot(pages[0]!, `shared-both-again-${language}`, ['paper'])
+  })
+
   for (const role of ['commenter', 'viewer'] as const)
     test(`${language}: a count as a ${role} reads it`, async ({ browser, baseURL }) => {
       test.setTimeout(120_000)
@@ -220,5 +308,7 @@ for (const language of LANGUAGES) {
       for (const key of ['ArrowLeft', 'ArrowRight', 'ArrowDown', 'ArrowUp', 'y', 'n', 'Delete', 'ControlOrMeta+z']) await page.keyboard.press(key)
       await page.waitForTimeout(400)
       expect(await marks(page)).toBe(was)
+      await page.getByRole('menuitem', { name: 'File', exact: true }).click()
+      await expect(page.getByRole('menuitem', { name: 'Count again' })).toHaveAttribute('aria-disabled', 'true')
     })
 }

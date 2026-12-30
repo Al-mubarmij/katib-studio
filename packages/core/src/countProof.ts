@@ -10,6 +10,8 @@
  * line is, and that is all a reader needs to draw the number large and the examples apart. Where the two
  * no longer agree the words are read as words.
  *
+ * A list that was counted again is there each time it was, the newest first, as the count's page has it.
+ *
  * Every example is there, the No and the Out as well as the Yes, so that somebody else can answer the
  * question again. Two the writer joined stand together.
  *
@@ -18,7 +20,7 @@
 import { langAttr } from './deliveredWords'
 import type { MaterialItem, StudioDocument } from './document'
 import { blockDirection, escapeHtml } from './export'
-import { examplesIn, pilesOf, safeAddress, tallyOf, yesOnce, type Answer, type Counted } from './count'
+import { examplesIn, listsOf, pilesOf, safeAddress, tallyOf, yesOnce, type Answer, type Counted } from './count'
 import { sheetPage, sheetWords, type SheetLanguage } from './sheetPage'
 import { listComma } from './listWords'
 
@@ -57,7 +59,7 @@ export interface ProofWords {
 
 /** The count of a document, written out, with where its first number stands; null where nothing is counted. */
 export function proofOf(doc: Pick<StudioDocument, 'title' | 'piles' | 'counted'>, words: ProofWords): (Pick<MaterialItem, 'title' | 'body'> & { proof: string; number: { start: number; end: number } }) | null {
-  const piles = pilesOf(doc).flatMap(({ id, name, day }) => (day ? [{ name: name.trim(), day, examples: examplesIn(doc, id) }] : []))
+  const piles = listsOf(pilesOf(doc)).flat().flatMap(({ id, name, day }) => (day ? [{ name: name.trim(), day, examples: examplesIn(doc, id) }] : []))
   if (piles.length === 0) return null
   const lines: [ProofLineKind, string][] = []
   const add = (kind: ProofLineKind, text: string | undefined) => {

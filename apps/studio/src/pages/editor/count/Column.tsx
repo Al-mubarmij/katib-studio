@@ -7,6 +7,8 @@
  * Nothing is joined by itself, and the number stays what was answered: how many it is without the
  * repeats stands under it.
  *
+ * COUNTED AGAIN, it is to read: nothing is asked of it, and a press on a line shows the answer it had.
+ *
  * Precedent: `reference/patterns/a-number-and-its-pile.md`.
  */
 import { useMemo, useState, type Ref } from 'react'
@@ -19,8 +21,6 @@ import type { OpenCount } from './useCount'
 
 /** The pile's name, its number, and its day. */
 export function Head({ pile, examples, words, number }: { pile: Pile; examples: readonly Counted[]; words: CountWords; number?: Ref<HTMLParagraphElement> }) {
-  const tally = tallyOf(examples)
-  const once = yesOnce(examples).length
   const name = pile.name || words.pile
   return (
     <>
@@ -30,9 +30,9 @@ export function Head({ pile, examples, words, number }: { pile: Pile; examples: 
       {pile.day ? (
         <>
           <p ref={number} tabIndex={number ? -1 : undefined} className="count-end__number">
-            <span className="count-end__yes">{words.number(tally.yes)}</span> <span className="count-end__of">{words.of(words.number(tally.of))}</span>
+            <Came examples={examples} words={words} />
           </p>
-          {once < tally.yes ? <p className="count-quiet">{words.once(words.number(once))}</p> : null}
+          <Once examples={examples} words={words} />
           <p className="count-quiet">{words.day(pile.day)}</p>
         </>
       ) : (
@@ -42,22 +42,40 @@ export function Head({ pile, examples, words, number }: { pile: Pile; examples: 
   )
 }
 
+/** "31 of 100", large. */
+export function Came({ examples, words }: { examples: readonly Counted[]; words: CountWords }) {
+  const { yes, of } = tallyOf(examples)
+  return (
+    <>
+      <span className="count-end__yes">{words.number(yes)}</span> <span className="count-end__of">{words.of(words.number(of))}</span>
+    </>
+  )
+}
+
+function Once({ examples, words }: { examples: readonly Counted[]; words: CountWords }) {
+  const once = yesOnce(examples).length
+  return once < tallyOf(examples).yes ? <p className="count-quiet">{words.once(words.number(once))}</p> : null
+}
+
 interface ColumnProps {
   count: OpenCount
   pile: Pile
   examples: readonly Counted[]
   number?: Ref<HTMLParagraphElement>
+  /** Its name, its number and its day stand over it already. */
+  headed?: boolean
   /** To an example, or to the first still to answer. */
   onGo: (id?: string) => void
   onLists: () => void
 }
 
-export function Column({ count: { doc, words, changeDocument }, pile, examples, number, onGo, onLists }: ColumnProps) {
+export function Column({ count: { doc, words, closed, whens, changeDocument }, pile, examples, number, headed, onGo, onLists }: ColumnProps) {
   const edits = useWrites()
   const [again, setAgain] = useState<string | null>(null)
   const groups = useMemo(() => yesOnce(examples), [examples])
-  const unfinished = !pile.day || tallyOf(examples).left > 0
-  const asks = !unfinished && edits.limit === null
+  const open = !closed.has(pile.id)
+  const unfinished = open && (!pile.day || tallyOf(examples).left > 0)
+  const asks = open && !unfinished && edits.limit === null
   const next = useMemo(() => (asks ? nextRepeat(examples) : null), [asks, examples])
   const joined = asks ? groups.find(({ one, with: same }) => one.id === again && same.length > 0) : undefined
   const pair: readonly Counted[] = joined ? [joined.one, ...joined.with] : (next ?? [])
@@ -75,8 +93,8 @@ export function Column({ count: { doc, words, changeDocument }, pile, examples, 
 
   const lines = pile.day ? groups : examples.flatMap((one) => (one.aside ? [] : [{ one, with: [] }]))
   return (
-    <section className="count-column" aria-label={pile.name || words.pile}>
-      <Head pile={pile} examples={examples} words={words} number={number} />
+    <section className="count-column" aria-label={[pile.name || words.pile, whens.get(pile.id)].filter(Boolean).join(' ')}>
+      {headed ? <Once examples={examples} words={words} /> : <Head pile={pile} examples={examples} words={words} number={number} />}
       {unfinished ? (
         <button type="button" className="ed-control count-button count-column__on" {...edits.press(() => (pile.day ? onGo() : onLists()))}>
           {words.goOn}

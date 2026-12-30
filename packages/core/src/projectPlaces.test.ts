@@ -270,6 +270,17 @@ it('finds a count’s question, sentence and piles, and its examples, which are 
   expect(held.counted).toEqual(doc.counted)
 })
 
+it('finds the name of a pile that was counted again and leaves it, whenever the list of places was made', () => {
+  const december = { id: 'p', name: 'Flats', day: '2026-12-26' }
+  const before = { ...said('x'), title: 'Price?', piles: [december] } as StudioDocument
+  const { held, done } = replaced(before, 'Flats', 'Houses')
+  const again = (doc: StudioDocument) => ({ ...doc, piles: [...doc.piles!, { id: 'q', name: 'Flats', day: '2027-01-27', follows: 'p' }] }) as StudioDocument
+  expect(find(again(before), 'Flats').map((place) => canTick(place))).toEqual([false, true])
+  expect(replaced(again(before), 'Flats', 'Houses').held.piles!.map(({ name }) => name)).toEqual(['Flats', 'Houses'])
+  // Taken back after the new count began: the closed one keeps the name it was closed with.
+  expect(changePage(again(held), undone({ id: 'page', texts: done })).held.piles![0]!.name).toBe('Houses')
+})
+
 it('says which numbered row a place is in', () => {
   const format = { structureTemplate: [{ role: 'seen', label: 'Seen', rows: { many: 'Shots', count: ['shot', 'shots'], across: { roles: ['said'], one: 'Shot' } } }, { role: 'said', label: 'Said' }, { role: 'caption', label: 'Caption' }] } as Pick<Format, 'structureTemplate'>
   const doc = page([{ id: 'a', role: 'seen', title: '', body: 'x' }, { id: 'b', role: 'said', title: '', body: 'x' }, { id: 'c', role: 'seen', title: '', body: '' }, { id: 'd', role: 'said', title: '', body: '89' }, { id: 'e', role: 'caption', title: '', body: '89' }])

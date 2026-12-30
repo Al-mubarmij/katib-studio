@@ -21,7 +21,7 @@
  * Pure, and fetched when Find in project opens.
  */
 import { hasOtherCapitals, inTheCapitalsOf } from './capitals'
-import { countedOf } from './count'
+import { closedPiles, countedOf, pilesOf } from './count'
 import { applyTextEdits, type TextEdit } from './textEdits'
 import { formAfter, inTheDigitsOf, isSameNoun, nounAfter, nounFor, nounOf, numberIn, spelledOut, type NounAfter, type Spelled } from './countedNouns'
 import type { MaterialItem, Section, StudioDocument } from './document'
@@ -132,8 +132,10 @@ export function textsOf(doc: StudioDocument): Text[] {
     eachKey('translation', ['translations', { id }, 'sections'], more)
     eachKey('translationNote', ['translations', { id }, 'notes'], more)
   }
-  // What was counted is other people's words, and stays as they wrote it (ADR 0261).
-  each('pile', ['piles'], ['name'])
+  // What was counted is other people's words, and stays as they wrote it (ADR 0261), as the name does of a
+  // pile that has been counted again.
+  const closed = closedPiles(pilesOf(doc))
+  for (const { id } of doc.piles ?? []) add('pile', ['piles', { id }, 'name'], closed.has(id) ? { fixed: true } : {})
   for (const { id, pile, aside } of countedOf(doc)) if (!aside) add('example', ['counted', { id }, 'text'], { of: doc.piles?.find((one) => one.id === pile)?.name, fixed: true })
   return texts
 }
@@ -534,9 +536,12 @@ export function makeChanges<T extends object>(held: T, changes: readonly TextCha
   const done: TextChange[] = []
   const usual: UsualChange[] = []
   let missed = 0
+  const closed = changes.some(({ kind }) => kind === 'pile') ? closedPiles(pilesOf(held)) : null
   for (const change of changes) {
     const now = textAt(next, change.path)
-    const places = now === undefined ? [] : stillThere(change, now)
+    const [, one] = change.path
+    // A pile counted again since the list of places was made, or since the act that is taken back.
+    const places = now === undefined || (closed && typeof one === 'object' && closed.has(one.id)) ? [] : stillThere(change, now)
     missed += change.places.length - places.length
     if (now === undefined || places.length === 0) continue
     const edits = places.flat()

@@ -2,7 +2,8 @@
  * A COUNT'S PAGE (ADR 0261), in place of the writing: the lists, then one example at a time, then what
  * each pile came to. Where it opens is read from the work and never chosen: a pile with an example still
  * to answer goes on from there, a list whose counting has not started is shown, and with neither it is
- * the end. From the end a further pile is added, and Back comes back to it.
+ * the end. From the end a further list is added, or one is counted again, and Back comes back to it.
+ * A pile that has been counted again is closed, so what is still to answer in it is never gone on to.
  *
  * More piles than one can also come of two people who each brought a list at the same moment. Every
  * list is on the list's page and every pile at the end, however many there are.
@@ -22,13 +23,14 @@ import { useWrites } from '@/shared/projectLimit'
 import { useCompactShell } from '@/shared/useCompactShell'
 import { MoreButton } from '@/pages/phone/MoreButton'
 import { usePlaceFound } from '../find/placeFound'
+import { askedAgain } from './again'
 import type { MenuBarItem } from '../MenuBar'
 import { AddButton } from './AddButton'
 import { AskPage } from './AskPage'
 import { EndPage } from './EndPage'
 import { ListPage, startOf } from './ListPage'
 import { useAsking } from './useAsking'
-import { useCount, type OpenCount } from './useCount'
+import { useCount, type Into, type OpenCount } from './useCount'
 import './count.css'
 
 interface Phone {
@@ -39,8 +41,9 @@ interface Phone {
 
 /** Where the writer is. */
 type Place =
-  /** The lists, with the place for one more where an id is given for it, at an example of one. */
-  | { on: 'lists'; add?: string; show?: string }
+  /** The lists, with the place for one more where an id is given for it, which may be a pile counted
+   *  again (`follows`), at an example of one. */
+  | { on: 'lists'; add?: string; follows?: string; show?: string }
   /** A pile, at the first example still to answer, or at the one given. */
   | { on: 'pile'; id: string; at?: string }
   | { on: 'end' }
@@ -53,10 +56,10 @@ export function CountView({ phone }: { phone: Phone }) {
 
 function Open({ count, phone }: { count: OpenCount; phone: Phone | null }) {
   const reads = useWrites().limit !== null
-  const { doc, piles } = count
+  const { doc, piles, closed } = count
   const lists = piles.filter(({ day }) => !day)
   const started = piles.filter(({ day }) => day)
-  const unfinished = () => started.find(({ id }) => nextToAsk(examplesIn(doc, id), null) !== null)
+  const unfinished = () => started.find(({ id }) => !closed.has(id) && nextToAsk(examplesIn(doc, id), null) !== null)
   // The number is the turn: a page gone to again opens afresh.
   const [[place, turn], setPlace] = useState<[Place, number]>(() => {
     const open = reads ? undefined : unfinished()
@@ -64,6 +67,9 @@ function Open({ count, phone }: { count: OpenCount; phone: Phone | null }) {
   })
   const go = (to: Place) => setPlace(([, last]) => [to, last + 1])
   usePlaceFound(doc.id, (id) => {
+    const again = piles.find((one) => one.id === askedAgain(id))
+    // A list brought for it already is the one to go on with.
+    if (again) return go({ on: 'lists', ...(again.day ? { add: crypto.randomUUID(), follows: again.id } : { add: again.id }) })
     const pile = piles.find((one) => one.id === id)?.id ?? countedOf(doc).find((one) => one.id === id)?.pile
     if (pile && lists.some((one) => one.id === pile)) go({ on: 'lists', show: id! })
     else go(pile && id !== pile ? { on: 'pile', id: pile, at: id! } : { on: 'end' })
@@ -72,12 +78,13 @@ function Open({ count, phone }: { count: OpenCount; phone: Phone | null }) {
   const listing = started.length === 0 || (place.on === 'lists' && (place.add !== undefined || lists.length > 0))
   // A list whose Start was taken back is a list again.
   if (listing || (place.on === 'pile' && lists.some(({ id }) => id === place.id))) {
-    const add = place.on === 'lists' ? place.add : undefined
+    const { add, follows } = place.on === 'lists' ? place : {}
+    const to = add ?? lists.at(-1)?.id
     return (
       <Lists
         count={count}
         lists={lists}
-        to={add ?? lists.at(-1)?.id}
+        to={to === undefined ? undefined : { id: to, follows }}
         show={place.on === 'lists' ? place.show : undefined}
         phone={phone}
         onBack={started.length > 0 ? () => go({ on: 'end' }) : undefined}
@@ -134,14 +141,14 @@ function useBack({ doc }: OpenCount, phone: Phone | null, end: (() => void) | un
   return end ? { accessibleName: `Back to ${doc.title.trim() || 'Untitled'}`, onBack: end } : phone?.back
 }
 
-function Lists({ count, lists, to, show, phone, onBack, onStarted }: { count: OpenCount; lists: readonly Pile[]; to: string | undefined; show?: string; phone: Phone | null; onBack?: () => void; onStarted: () => void }) {
+function Lists({ count, lists, to, show, phone, onBack, onStarted }: { count: OpenCount; lists: readonly Pile[]; to: Into | undefined; show?: string; phone: Phone | null; onBack?: () => void; onStarted: () => void }) {
   const edits = useWrites()
   const starting = startOf(count, lists)
   const start = () => {
     onStarted()
     starting.start()
   }
-  const into = () => to ?? crypto.randomUUID()
+  const into = (): Into => to ?? { id: crypto.randomUUID() }
   const bringFile = (file: File | null | undefined) => count.bringFile(into(), file)
   const back = useBack(count, phone, onBack)
   return (

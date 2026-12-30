@@ -18,7 +18,8 @@ import { openSending } from './postingSheetHelpers'
 import { away, DESK, eachFresh, everyRow, everyWindow, menu, NARROW_DESK, navigator, openProject, OTHER, OWNER, pageOf, press } from './arabicWalk'
 import { comeIn, sharedCase } from './askHelpers'
 import { cafeRecords } from './calendarSeed'
-import { bringIn, COUNT, countedShort, newCount, writeFromIt } from './countSeed'
+import { AGAIN, answerJanuary } from './countAgainSeed'
+import { bringIn, COUNT, countedShort, newCount, paste, writeFromIt } from './countSeed'
 import { gigDocument, NIGHT } from './gigSeed'
 import { openLibrary, reloadInLibrary } from './library'
 import { launchRecords } from './launchSeed'
@@ -322,6 +323,18 @@ test('stand-up and a count', async ({ browser, baseURL }, info) => {
   })
   await newCount(counting, 'ar')
   await walk.to(counting, 'A count, its end', () => countedShort(counting, 'ar'))
+  await walk.to(counting, 'A count, counted again', async () => {
+    await counting.getByRole('menuitem', { name: 'File', exact: true }).click()
+    await counting.getByRole('menuitem', { name: 'Count again' }).click()
+    await counting.locator('.count-name').waitFor()
+  })
+  await walk.to(counting, 'A count, two months of it', async () => {
+    await paste(counting.getByRole('textbox', { name: COUNT.ar.paste }), AGAIN.ar.flats.join('\n'))
+    await counting.locator('.count').getByRole('button', { name: COUNT.ar.start, exact: true }).click()
+    await answerJanuary(counting, 'ar')
+  })
+  await walk.to(counting, 'A count, an example of the older one', () => counting.locator('.is-older .count-line__go').first().click())
+  await counting.locator('.count-figure').click()
   await walk.to(counting, 'A count, written from', () => writeFromIt(counting, 'ar').click())
   walk.end()
 })

@@ -34,6 +34,7 @@ _A pattern record (ADR 0237), written from `TEMPLATE.md` for a count (roadmap ro
 - In Arabic the row turns round, so No is still met first. A push and the arrow keys follow the side.
 - At a desk: the arrow to a side, N and Y (ل and ن), Down for Out, Up for Back. A key held down answers once.
 - An item that has an answer shows it on its button.
+- In a pile that has been counted again there is nothing to press: the item's answer stands in words where the buttons are in the others, and Back goes to the item before ([a-number-and-its-pile.md](a-number-and-its-pile.md), element 11).
 
 ## Differences
 

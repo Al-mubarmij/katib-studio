@@ -51,4 +51,5 @@ In Arabic, for the same elements: لصق قائمة · اختيار ملف… ·
 |---|---|---|---|
 | No list in that. | goes by itself | What was pasted or chosen has no words in it to count, a picture or a program's own file. The words of the approved page. | `count/useCount.ts` |
 | A pile holds up to [number] examples, so [number] were not added. | goes by itself | The list was longer than a pile holds. | `count/useCount.ts` |
+| This count is full, so [number] were not added. | goes by itself | All the piles together weigh what one count can (ADR 0261 point 3). | `count/useCount.ts` |
 | This file is over the [number] MB limit. | goes by itself | The file is larger than a list is ([a-limit-on-use.md](a-limit-on-use.md)). | `count/useCount.ts` |

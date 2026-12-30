@@ -9,7 +9,7 @@
  * `a-number-and-its-pile.md`'s.
  */
 import { directionOfText, outgoingOf, toNumerals } from '@katib/core'
-import { dayWordsIn, isDay } from '@katib/core/posts'
+import { dayWordsIn, isDay, monthOf } from '@katib/core/posts'
 
 type Project = Parameters<typeof outgoingOf>[0]
 
@@ -36,6 +36,7 @@ const ENGLISH = {
   same: 'Same one',
   apart: 'Not the same',
   add: 'Add a pile',
+  fullLists: (n: string) => `A count holds up to ${n} different lists.`,
   full: (n: string) => `A count holds up to ${n} piles.`,
   goOn: 'Continue',
   sentence: 'Your sentence',
@@ -69,7 +70,8 @@ const ARABIC: PageWords = {
   same: 'مثال واحد',
   apart: 'مثالان مختلفان',
   add: 'إضافة كومة',
-  full: (n) => `لا يزيد العدّ على ${n} كومات.`,
+  fullLists: (n) => `لا يزيد العدّ على ${n} قوائم مختلفة.`,
+  full: (n) => `لا يزيد العدّ على ${n} كومة.`,
   goOn: 'متابعة',
   sentence: 'جملتك',
   copy: 'نسخ',
@@ -85,6 +87,9 @@ export interface CountWords extends PageWords {
   day: (day: string) => string
   /** "26 December 2026". */
   wholeDay: (day: string) => string
+  /** What tells the times one list was counted apart: the month, "January", as long as each has a month of
+   *  its own; the month with its year, "January 2027"; and the day, "27 Jan". */
+  timeOf: (days: readonly string[]) => (day: string) => string
 }
 
 export function countWords(question: string, projectLanguage: string | null | undefined, project: Project): CountWords {
@@ -100,5 +105,11 @@ export function countWords(question: string, projectLanguage: string | null | un
     number: (n) => toNumerals(String(n), system),
     day: (day) => (isDay(day) ? days.dated(day) : ''),
     wholeDay: (day) => (isDay(day) ? days.whole(day) : ''),
+    timeOf: (said) => {
+      const each = [...new Set(said.filter(isDay))]
+      const ways = [days.inMonth, (day: string) => days.month(monthOf(day)), days.short, days.dated]
+      const way = ways.find((write) => new Set(each.map(write)).size === each.length) ?? days.dated
+      return (day) => (isDay(day) ? way(day) : '')
+    },
   }
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addToPile, answerExample, countedOf, examplesIn, namePile, nextToAsk, pilesOf, PILE_LIMIT, setAside, startPiles, tallyOf } from './count'
+import { addToPile, answerExample, COUNT_BYTES, closedPiles, countedOf, examplesIn, joinRepeat, keepClosed, listsOf, namePile, nextToAsk, partRepeats, pilesOf, PILE_LIMIT, setAside, startPiles, tallyOf } from './count'
 import type { StudioDocument } from './document'
 
 const blank = { id: 'd', title: 'Does it say the price?', sections: [] } as unknown as StudioDocument
@@ -71,4 +71,65 @@ it('reads past what is damaged, and lets no address through but http', () => {
     { id: 'b', pile: 'p', text: 'words' },
     { id: 'c', pile: 'p', text: 'more', answer: 'out', address: 'https://example.org' },
   ])
+})
+
+describe('counted again', () => {
+  const ids = mint()
+  const december = answerExample(startPiles(addToPile(blank, { id: 'dec', name: 'Flats' }, ['a', 'b', 'c'].map((text) => line(text)), ids), '2026-12-26'), 'e1', 'yes')
+  const brought = addToPile(december, { id: 'jan', name: 'Flats', follows: 'dec' }, [line('d')], ids)
+  const january = startPiles(brought, '2027-01-27')
+
+  it('leaves the older one open until the new one starts, and then nothing changes it', () => {
+    expect(pilesOf(brought)[1]).toEqual({ id: 'jan', name: 'Flats', follows: 'dec' })
+    expect(closedPiles(pilesOf(brought)).size).toBe(0)
+    expect(countedOf(answerExample(brought, 'e2', 'no'))[1]!.answer).toBe('no')
+    expect([...closedPiles(pilesOf(january))]).toEqual(['dec'])
+    expect(answerExample(january, 'e2', 'no')).toBe(january)
+    expect(answerExample(january, 'e1', undefined)).toBe(january)
+    expect(joinRepeat(january, 'e2', 'e1', true)).toBe(january)
+    expect(partRepeats(january, new Set(['e1', 'e2']))).toBe(january)
+    expect(namePile(january, 'dec', 'Houses')).toBe(january)
+    expect(countedOf(answerExample(january, 'e4', 'yes'))[3]!.answer).toBe('yes')
+  })
+
+  it('opens it again where the new list was all taken out', () => {
+    const none = startPiles(setAside(brought, new Set(['e4']), true), '2027-01-27')
+    expect(pilesOf(none).map(({ id }) => id)).toEqual(['dec'])
+    expect(closedPiles(pilesOf(none)).size).toBe(0)
+  })
+
+  it('reads each list newest first, and one still to start before the rest', () => {
+    const piles = [
+      { id: 'dec', name: 'Flats', day: '2026-12-26' },
+      { id: 'cars', name: 'Cars', day: '2026-12-27' },
+      { id: 'feb', name: 'Flats', follows: 'jan' },
+      { id: 'jan', name: 'Flats', day: '2027-01-27', follows: 'dec' },
+      { id: 'jan-too', name: 'Flats', day: '2027-01-27', follows: 'dec' },
+      { id: 'lost', name: 'Flats', day: '2027-01-27', follows: 'gone' },
+    ]
+    expect(listsOf(piles).map((list) => list.map(({ id }) => id))).toEqual([['feb', 'jan-too', 'jan', 'dec'], ['cars'], ['lost']])
+    // Two that say they follow each other are read, and end.
+    expect(listsOf([{ id: 'a', name: '', follows: 'b' }, { id: 'b', name: '', follows: 'a' }]).flat()).toHaveLength(2)
+  })
+
+  it('keeps a closed one from somebody’s own Undo, and lets the Undo of the Start open it', () => {
+    const undone = { ...january, piles: pilesOf(january).map((pile) => (pile.id === 'dec' ? { ...pile, name: '' } : pile)), counted: countedOf(january).filter(({ id }) => id !== 'e2').map((one) => (one.id === 'e1' ? { id: 'e1', pile: 'dec', text: 'a' } : one.id === 'e4' ? { ...one, answer: 'no' as const } : one)) }
+    const kept = keepClosed(january, undone)
+    expect(examplesIn(kept, 'dec')).toEqual(examplesIn(january, 'dec'))
+    expect(pilesOf(kept)).toEqual(pilesOf(january))
+    expect(examplesIn(kept, 'jan')[0]!.answer).toBe('no')
+    const own = answerExample(january, 'e4', 'no')
+    expect(keepClosed(january, own)).toBe(own)
+    expect(keepClosed(january, brought)).toBe(brought)
+  })
+
+  it('has room for a year of a hundred with the longest addresses, and stops before a count is too large to send', () => {
+    const long = (n: number) => ({ text: `شقة غرفتين وصالة في الدور الثالث قريبة من المترو والسعر عند الاتصال ${n}`, from: 'سوق الشقق', address: `https://news.example/${'A'.repeat(745)}` })
+    const year = (each: number) =>
+      Array.from({ length: 12 }, (_, month) => month).reduce((doc, month) => addToPile(doc, { id: `m${month}`, ...(month && { follows: `m${month - 1}` }) }, Array.from({ length: each }, (_, n) => long(n)), () => crypto.randomUUID()), blank)
+    expect(countedOf(year(100))).toHaveLength(1200)
+    const full = year(300)
+    expect(countedOf(full).length).toBeGreaterThan(1300)
+    expect(new TextEncoder().encode(JSON.stringify(full.counted)).length).toBeLessThan(COUNT_BYTES)
+  })
 })
