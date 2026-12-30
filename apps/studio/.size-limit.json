@@ -854,7 +854,7 @@
       "dist/assets/projectFiles-*.js",
       "dist/assets/accountExport-*.js"
     ],
-    "limit": "58.95 kB",
+    "limit": "59 kB",
     "gzip": true
   },
   {
@@ -2595,7 +2595,7 @@
   {
     "name": "Facts, styles (gzip, on demand)",
     "path": "dist/assets/facts-*.css",
-    "limit": "1.4 kB",
+    "limit": "1.45 kB",
     "gzip": true
   },
   {

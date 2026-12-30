@@ -129,6 +129,23 @@
   color: var(--w-status-warn);
 }
 
+/* Said in both languages, the two stand level: one reads across from English to Arabic, and never down the page
+   from side to side. Said in one, it has the whole width: the last line of the grid is then the first column's. */
+.fc-list--facts .fc-fact__said:has(.fc-says:dir(rtl)):has(.fc-says:dir(ltr)) {
+  grid-template-columns: 1fr 1fr;
+  grid-auto-flow: dense;
+  align-items: baseline;
+}
+.fc-list--facts .fc-fact__name {
+  grid-column: 1 / -1;
+}
+.fc-list--facts .fc-says {
+  grid-column: 1;
+}
+.fc-list--facts .fc-says:dir(rtl) {
+  grid-column: -2;
+}
+
 /* The lines of all the rows end at one edge, whatever is done at the end of each. */
 .fc-list--facts {
   display: grid;
