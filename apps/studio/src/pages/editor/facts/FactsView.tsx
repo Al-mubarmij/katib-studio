@@ -129,7 +129,7 @@ function FactPage({ fact, facts }: { fact: Fact; facts: Facts }) {
           className="w-page-title tv-title fc-name"
           aria-label="Name"
           placeholder={nameOfFact(fact) || 'Name'}
-          {...fieldDir(name.value || nameOfFact(fact), nameOfFact(fact) || 'Name')}
+          {...fieldDir(name.value, nameOfFact(fact) || 'Name')}
           value={name.value}
           {...edits.type((event) => name.type(event.target.value))}
           onBlur={name.settle}

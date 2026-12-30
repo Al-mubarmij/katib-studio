@@ -33,7 +33,7 @@ import { holdsTyped } from '@/shared/words'
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import type { Project, StudioDocument } from '@katib/core'
 import { namesOfHolders } from '@katib/core/handOver'
-import { Words } from '@katib/ui'
+import { fieldDir, Words } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { TrashCard } from '@/pages/library/TrashCard'
 import type { DeletedDocument } from '@/shared/persistence/studioStorage'
@@ -119,6 +119,7 @@ export function DeletedDocumentsWindow({ open, onClose, documents, project, limi
               className="ed-input ed-input--well"
               aria-label="Search"
               value={query}
+              {...fieldDir(query)}
               onChange={(event) => setQuery(event.target.value)}
             />
             <ul ref={listRef} className="doc-list">

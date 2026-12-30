@@ -50,7 +50,7 @@ import {
   SPEAKING_WPM,
   normalisePace,
 } from '@katib/core'
-import { Bidi, quotesApart } from '@katib/ui'
+import { Bidi, fieldDir, quotesApart } from '@katib/ui'
 import { PathSeparator, withPathSeparators } from '@/shared/PathSeparator'
 import { StudioWindow } from '@/shared/StudioWindow'
 import { useCompactShell } from '@/shared/useCompactShell'
@@ -533,6 +533,7 @@ function DeskPreferencesWindow({ open, onClose, shortcuts }: PreferencesWindowPr
                   className="ed-input ed-input--well pw-search"
                   type="search"
                   value={shortcutQuery}
+                  {...fieldDir(shortcutQuery)}
                   placeholder="Type an action or a key…"
                   onChange={(event) => setShortcutQuery(event.target.value)}
                 />

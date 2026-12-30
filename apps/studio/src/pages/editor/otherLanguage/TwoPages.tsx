@@ -14,7 +14,7 @@
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { directionOfText, partTitle, partWord, type Section, type StudioDocument } from '@katib/core'
-import { Bidi } from '@katib/ui'
+import { Bidi, Words } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { CloseIcon, PlusIcon } from '@/shared/icons'
 import { useWrites } from '@/shared/projectLimit'
@@ -98,12 +98,12 @@ function Columns({ two: { live, other, in: here, its }, onClose, section }: { tw
       <div key={`${of.id}-gap`} className="tl-gap" style={at(index + 1, language)}>
         {from ? (
           <button type="button" className="tl-gap__act" dir={lines} aria-label={`Go to ${called}, in ${LANGUAGE[language]}`} onClick={() => (onIt === live ? acts.goToSection(live.id, from.id) : open(from))}>
-            {partTitle(from, onIt.sections, format) || called}
+            <Words>{partTitle(from, onIt.sections, format) || called}</Words>
           </button>
         ) : (
           <button type="button" className="tl-gap__act" dir={lines} aria-label={`Add ${called}, in ${LANGUAGE[language]}`} {...edits.press(() => void writeThere(acts, { to: onIt.id, of, after, title }))}>
             <PlusIcon size={16} />
-            {called}
+            <Words>{called}</Words>
           </button>
         )}
       </div>

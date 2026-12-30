@@ -99,9 +99,9 @@ function CopyRulesWindow({ job, onClose }: { job: RulesToCopyJob; onClose: () =>
 function RuleLines({ one: { rule, here, same } }: { one: RuleToCopy }) {
   return (
     <span className="pw-choice-text">
-      <span className="w-value">
+      <Words className="w-value" text={rule.avoid.join(' ')}>
         {apart(rule.avoid)}
-      </span>
+      </Words>
       <RuleSays rule={rule} />
       {same ? <span className="w-meta">Already here</span> : null}
       {here ? (

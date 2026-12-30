@@ -152,7 +152,7 @@ export function PhoneField({
   }
   return (
     <div className={cn('phone-field', labelHidden && 'phone-field--label-hidden', className)}>
-      <label className={cn('phone-field__label', labelHidden && 'w-visually-hidden')} htmlFor={id}>
+      <label className={cn('phone-field__label', labelHidden && 'w-visually-hidden')} htmlFor={id} {...ownDirection(label)}>
         {label}
       </label>
       {/* The field's box carries its edge and fill (Material's outlined field: the outline is
@@ -509,7 +509,9 @@ export function OptionList({ legend, headed = false, options, value, onChoose, c
                   }}
                 />
                 <span className="phone-item__text">
-                  <span className="phone-item__line1">{option.label}</span>
+                  <span className="phone-item__line1" {...ownDirection(option.label)}>
+                    {option.label}
+                  </span>
                   {option.help ? (
                     <span className="phone-item__line2 w-cut phone-option__help" data-option={option.id}>
                       {option.help}

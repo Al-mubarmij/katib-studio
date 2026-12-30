@@ -49,6 +49,7 @@
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { Words } from '@katib/ui'
 import { fuzzyMatchScore } from '@/shared/fuzzyMatch'
 import { ABOVE_CARET, AT_CARET, floatingMenuStyle, useFloating } from '@/shared/floatingMenu'
 import { type MenuBarAction, type MenuBarItem } from '../MenuBar'
@@ -318,7 +319,7 @@ export function AtMenu({ open, build, box, editorEl, onChoose, entryIds, onEntry
                 if (!row.disabled) onChoose(row)
               }}
             >
-              <span className="w-value at-menu__label">{row.label}</span>
+              <Words className="w-value at-menu__label">{row.label}</Words>
               {row.disabled && row.disabledReason ? (
                 <span className="w-meta at-menu__why">{row.disabledReason}</span>
               ) : null}

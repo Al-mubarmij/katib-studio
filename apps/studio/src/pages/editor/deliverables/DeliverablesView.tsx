@@ -486,6 +486,12 @@ function ShotList({
   // it, as a script has the name over how the line is said.
   /** The side a column stands on, its head with it. */
   const side = (of: (entry: (typeof rows)[number]) => string) => sideOf(rows.map(of))
+  /** A column's head stands on the side of what is in it, and on its own words' while there is nothing. */
+  const head = (label: string, of?: Parameters<typeof side>[0]) => (
+    <th scope="col" className="w-label" {...autoDir(label)} {...(of && side(of) && { dir: side(of) })}>
+      {label}
+    </th>
+  )
   const rowColumns = 9 + Number(hasDelivery) + Number(columns.speaker !== undefined)
 
   // One group per SECTION THAT HAS ROWS, in script order — the standard grouped-by-scene
@@ -560,19 +566,15 @@ function ShotList({
             <thead>
               <tr>
                 <th scope="col" className="w-meta dl-table__num">{columns.ordinal}</th>
-                <th scope="col" className="w-label" dir={side(({ passage }) => passage)} lang={passageLang(columns.passage)}>{columns.passage}</th>
+                {head(columns.passage, ({ passage }) => passage)}
                 <th scope="col" className="w-label dl-table__time" lang={passageLang(columns.start)}>{columns.start}</th>
                 <th scope="col" className="w-label dl-table__time" lang={passageLang(columns.end)}>{columns.end}</th>
-                {columns.speaker !== undefined && (
-                  <th scope="col" className="w-label" lang={passageLang(columns.speaker)}>{columns.speaker}</th>
-                )}
-                {hasDelivery && (
-                  <th scope="col" className="w-label" lang={passageLang(columns.delivery)}>{columns.delivery}</th>
-                )}
-                <th scope="col" className="w-label" dir={side(({ row }) => row.visual)} lang={passageLang(columns.visual)}>{columns.visual}</th>
-                <th scope="col" className="w-label" lang={passageLang(columns.footageType)}>{columns.footageType}</th>
-                <th scope="col" className="w-label" dir={side(({ row }) => row.source)} lang={passageLang(columns.source)}>{columns.source}</th>
-                <th scope="col" className="w-label" dir={side(({ row }) => row.notes)} lang={passageLang(columns.notes)}>{columns.notes}</th>
+                {columns.speaker !== undefined && head(columns.speaker)}
+                {hasDelivery && head(columns.delivery)}
+                {head(columns.visual, ({ row }) => row.visual)}
+                {head(columns.footageType)}
+                {head(columns.source, ({ row }) => row.source)}
+                {head(columns.notes, ({ row }) => row.notes)}
                 <th scope="col" className="w-label dl-shot-remove-col">Remove</th>
               </tr>
             </thead>

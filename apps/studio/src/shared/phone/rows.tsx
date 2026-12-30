@@ -235,7 +235,7 @@ export function ListRow(props: ListRowProps) {
           </span>
         ) : null}
       </span>
-      {value !== undefined ? <span className="phone-item__value">{value}</span> : null}
+      {value !== undefined ? <span className="phone-item__value" {...ownDirection(value)}>{value}</span> : null}
       {count !== undefined ? <span className="phone-item__count">{count}</span> : null}
       {checkAt === 'trailing' ? tick : null}
       {chevron ? (

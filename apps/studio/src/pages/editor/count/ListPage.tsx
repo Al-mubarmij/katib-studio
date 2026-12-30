@@ -115,7 +115,7 @@ export function ListPage({ count, lists, to, show, phone, reason, onStart, onBac
                   aria-label={words.pile}
                   placeholder={words.pile}
                   value={list.name}
-                  {...fieldDir(list.name || words.pile, words.pile)}
+                  {...fieldDir(list.name, words.pile)}
                   {...edits.type((event) => {
                     const name = event.currentTarget.value
                     void changeDocument(doc.id, (was) => namePile(was, list.id, name), `count:name:${list.id}`)

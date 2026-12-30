@@ -13,6 +13,7 @@
  * `ed-reel-chip`) so the controls retain their hover reveal and keyboard reach; the
  * marks themselves are drawn by the shared chip (`ed-chip`, editor.css).
  */
+import { autoDir } from '@katib/ui'
 import { apart } from '@/shared/words'
 import type { ComponentType } from 'react'
 import type { Section } from '@katib/core'
@@ -40,14 +41,10 @@ export function speaksTheInterface(element: HTMLElement): void {
  * in both, and the words in it take their own (`.tp-guide` in `teleprompter.css` is the same).
  */
 export function markInTheLine(className: string, words: string, label: string, onPress: (event: MouseEvent) => void): HTMLElement {
-  const mark = document.createElement('span')
+  const mark = Object.assign(document.createElement('span'), { className, tabIndex: -1, title: label })
   mark.setAttribute('role', 'button')
-  mark.className = className
-  mark.tabIndex = -1
   speaksTheInterface(mark)
-  mark.append(document.createElement('bdi'))
-  mark.firstElementChild!.textContent = words
-  mark.title = label
+  mark.append(Object.assign(document.createElement('bdi'), autoDir(words), { textContent: words }))
   mark.setAttribute('aria-label', label)
   mark.addEventListener('mousedown', (event) => {
     // Never let the press throw the caret out of a sentence.
@@ -162,7 +159,7 @@ export interface SectionToolsHandlers {
  * comes off — and stay perfectly still while the writer types.
  */
 export function sectionToolsKey(id: string, info: SectionToolsInfo): string {
-  return `tools:${id}:${info.label}:${info.reel ? 1 : 0}:${info.takes}:${JSON.stringify(info.sources)}:${info.canChange === false ? 0 : 1}`
+  return `tools:${id}:${info.label}:${info.reel}:${info.takes}:${JSON.stringify(info.sources)}:${info.canChange !== false}`
 }
 
 /** The delivery marker's own widget key — it redraws when its row's mark changes and

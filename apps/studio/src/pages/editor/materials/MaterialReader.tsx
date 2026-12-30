@@ -70,7 +70,7 @@ import {
   type MaterialSource,
 } from '@katib/core'
 import { MATERIAL_KINDS } from '@katib/packs'
-import { autoDir, Bidi, cn, fieldDir, sideOf, Words } from '@katib/ui'
+import { autoDir, Bidi, cn, fieldDir, quotesApart, sideOf, Words } from '@katib/ui'
 import type { PageNaming } from '@/features/session/materialsHere'
 import { ChoiceRow } from '../InspectorTab'
 import {
@@ -591,7 +591,7 @@ function MarkedPassages({
   return (
     <section className="mr-marks">
       <h3 className="w-card-title mr-marks__title">
-        {groups.length} {groups.length === 1 ? 'keyword' : 'keywords'} in this source
+        {groups.length} keyword{groups.length === 1 ? '' : 's'} in this source
       </h3>
       {groups.map(([keyword, rows]) => (
         <div key={keyword} className="mr-marks__group">
@@ -603,7 +603,7 @@ function MarkedPassages({
               <li key={passage.id} className="mr-mark" data-marked-passage-id={passage.id}>
                 <Words className="w-prose mr-mark__quote">“{passage.material.quote}”</Words>
                 <p className="w-meta mr-mark__state">
-                  {markState(passage, links, documentWord, pageOf)}
+                  {quotesApart(markState(passage, links, documentWord, pageOf))}
                 </p>
                 <div className="mr-mark__actions">
                   <button
@@ -652,7 +652,7 @@ export function markState(passage: MarkedPassage, links: readonly MaterialPassag
 
 /** The state of a link's two ends: "Source attached · Script attached". */
 export function linkState(link: MaterialPassageLink, documentWord: string): string {
-  const end = (word: string, { state }: { state: string }) => `${word.charAt(0).toLocaleUpperCase()}${word.slice(1)} ${state === 'attached' ? 'attached' : 'detached'}`
+  const end = (word: string, { state }: { state: 'attached' | 'detached' }) => `${word[0]!.toUpperCase()}${word.slice(1)} ${state}`
   return `${end('source', link.material)} · ${end(documentWord, link.manuscript)}`
 }
 
@@ -684,7 +684,7 @@ function PassageLinks({
   return (
     <section className="mr-links">
       <h3 className="w-card-title mr-links__title">
-        {links.length} {links.length === 1 ? 'linked passage' : 'linked passages'}
+        {links.length} linked passage{links.length === 1 ? '' : 's'}
       </h3>
       <ul className="mr-links__list" aria-label={`Passage links for ${label}`}>
         {links.map((link, index) => (
@@ -694,7 +694,7 @@ function PassageLinks({
               <Words className="w-prose">“{link.material.quote}”</Words>
             </p>
             <p className="mr-link__quote" dir={sideOf([link.manuscript.quote])}>
-              <span className="w-label">{inPage(pageOf(link.id), documentWord)}</span>
+              <span className="w-label" dir="ltr">{quotesApart(inPage(pageOf(link.id), documentWord))}</span>
               <Words className="w-prose">“{link.manuscript.quote}”</Words>
             </p>
             {/* Both ends detach on their own, and a detached one says so (ADR 0020). */}

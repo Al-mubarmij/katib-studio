@@ -58,9 +58,9 @@ export interface AutoDir {
  * empty field, where that is words and not a figure: an Arabic one stands at the right.
  */
 export function fieldDir(text: string, example?: string): AutoDir {
-  if (text === '' && example && directionOfText(example) === 'rtl') return autoDir(example)
+  if (!text && example && directionOfText(example) === 'rtl') return autoDir(example)
   const lang = passageLang(text)
-  return lang ? { dir: 'auto', lang } : { dir: 'auto' }
+  return { dir: 'auto', ...(lang && { lang }) }
 }
 
 /**
@@ -117,8 +117,8 @@ export function Bidi(run: { children: ReactNode; text?: string }) {
   return Words({ as: 'bdi', ...run })
 }
 
-/** In quotation marks, or in the two marks a string sets a name apart with (`isolateAuto`). */
-export const QUOTED = /(“[^”]*”|"[^"]*"|«[^»]*»|\u2068[^\u2069]*\u2069)/
+/** In quotation marks, or in the two marks a string sets a name apart with, whichever way it says the name runs (`isolateAuto`). */
+export const QUOTED = /(“[^”]*”|"[^"]*"|«[^»]*»|[\u2066-\u2068][^\u2069]*\u2069)/
 
 /**
  * A SENTENCE OF THE STUDIO'S with the writer's words in quotation marks: "Delete “السوق”?". Each is
@@ -138,9 +138,8 @@ export function quotesApart(sentence: ReactNode): ReactNode {
  * it gives nothing, and the page's own side stays.
  */
 export function sideOf(texts: readonly string[]): 'ltr' | 'rtl' | undefined {
-  const sides = texts.map(directionOfText)
-  const left = sides.filter((side) => side === 'ltr').length
-  return sides.filter((side) => side === 'rtl').length > left ? 'rtl' : left ? 'ltr' : undefined
+  const sides = texts.map(directionOfText).filter(Boolean)
+  return sides.filter((side) => side === 'rtl').length * 2 > sides.length ? 'rtl' : sides.length ? 'ltr' : undefined
 }
 
 interface LinesProps {

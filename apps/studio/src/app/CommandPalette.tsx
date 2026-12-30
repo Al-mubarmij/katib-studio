@@ -7,7 +7,8 @@ import {
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
 } from 'react'
-import { quotesApart } from '@katib/ui'
+import { fieldDir, quotesApart, Words } from '@katib/ui'
+import { outsideQuotes } from '@/shared/FactsDot'
 import { lastFocusedElement } from '@/shared/focusHistory'
 import { fuzzyMatchScore } from '@/shared/fuzzyMatch'
 import { useCompactShell } from '@/shared/useCompactShell'
@@ -242,6 +243,7 @@ function DeskCommandPalette({ open, ctx, onClose }: CommandPaletteProps) {
           aria-activedescendant={activeRow ? optionId(activeRow.command.id) : undefined}
           placeholder="Type a command…"
           value={query}
+          {...fieldDir(query)}
           onChange={(event) => setQuery(event.target.value)}
           onKeyDown={onInputKeyDown}
         />
@@ -287,7 +289,7 @@ function DeskCommandPalette({ open, ctx, onClose }: CommandPaletteProps) {
                     onMouseEnter={() => setHighlighted(rows.indexOf(row))}
                     onClick={() => runRow(row)}
                   >
-                    <span className="w-value cmdk-row-label">{quotesApart(row.label)}</span>
+                    <Words className="w-value cmdk-row-label" text={outsideQuotes(row.label)}>{quotesApart(row.label)}</Words>
                     {row.command.shortcut ? (
                       <span className="w-meta cmdk-row-shortcut">
                         {formatShortcut(row.command.shortcut)}

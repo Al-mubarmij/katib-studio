@@ -229,7 +229,7 @@ function ShotRecord({ row, speaking, at, listTitle, first, last, columns, profil
         <ListRow
           title={`“${row.passage}”`}
           titleWraps
-          detail={<Facts facts={at ? [`${at.start} – ${at.end}`, row.sectionTitle] : [row.sectionTitle]} />}
+          detail={[...(at ? [`${at.start} – ${at.end}`] : []), row.sectionTitle].join(' · ')}
           chevron
           onPress={onLocate}
         />

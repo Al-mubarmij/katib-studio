@@ -12,7 +12,7 @@
  */
 import { useState } from 'react'
 import { dubbingNotes, formatFrontTime, toNumerals } from '@katib/core'
-import { autoDir, Bidi, passageLang, sideOf, translationDir, Words } from '@katib/ui'
+import { Bidi, passageLang, sideOf, translationDir, Words } from '@katib/ui'
 import { factsLine } from '@/shared/FactsDot'
 import { HelpLink } from '@/shared/helpLink'
 import type { DeliverablesViewProps } from './DeliverablesView'
@@ -80,7 +80,9 @@ export function DubbingScriptView(props: DeliverablesViewProps & { node: { label
                     <th key={head} scope="col" className="w-label dl-table__time" lang={passageLang(head)}>{head}</th>
                   ))}
                   {heads.map((head, at) => (
-                    <th key={head} scope="col" className="w-label" dir={sides[at]} lang={passageLang(head)}>{head}</th>
+                    <Words as="th" key={head} scope="col" className="w-label" dir={sides[at] ?? sideOf([head])}>
+                      {head}
+                    </Words>
                   ))}
                 </tr>
               </thead>
@@ -88,9 +90,9 @@ export function DubbingScriptView(props: DeliverablesViewProps & { node: { label
                 <tbody key={section.id}>
                   <tr className="dl-shot-group">
                     <th scope="colgroup" colSpan={3 + heads.length} className="dl-shot-group__head">
-                      <button type="button" className="dl-locator dl-shot-group__section" onClick={() => onLocateSection(section.id)} {...autoDir(section.title || 'Untitled section')}>
+                      <Words as="button" type="button" className="dl-locator dl-shot-group__section" onClick={() => onLocateSection(section.id)}>
                         {section.title || 'Untitled section'}
-                      </button>
+                      </Words>
                     </th>
                   </tr>
                   {events.map((event) => {

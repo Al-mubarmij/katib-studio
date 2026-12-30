@@ -12,6 +12,7 @@ import { fromOf, setFrom, type Day } from '@katib/core/posts'
 import { bioOf } from '@katib/packs/posts'
 import { autoDir, Words } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
+import { factsLine } from '@/shared/FactsDot'
 import { FactRow } from '@/shared/phone/controls'
 import { ListGroup, ListRow } from '@/shared/phone/rows'
 import type { TypeRowProps } from '../typeParts'
@@ -94,7 +95,7 @@ function PostsCard({ name, month, posts, facts, phone }: { name: string; month: 
           <li key={post.id} className="w-value">
             <button type="button" className="w-value bio-pinned__post" onClick={() => month.open(post.id)}>
               <Words>{post.title}</Words>
-              <span className="w-meta">{day(post)}</span>
+              <span className="w-meta">{factsLine(day(post))}</span>
             </button>
           </li>
         ))}

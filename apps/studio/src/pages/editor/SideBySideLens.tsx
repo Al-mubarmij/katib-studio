@@ -2,7 +2,7 @@ import { apart } from '@/shared/words'
 import { Fragment, useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { otherLanguageOf, pageOrder, projectIdOf, type StudioDocument } from '@katib/core'
 import { formatFor } from '@katib/packs'
-import { Words } from '@katib/ui'
+import { quotesApart, Words } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { splitBody } from './canvas/sync'
 import './sideBySide.css'
@@ -324,7 +324,7 @@ export function SideBySideLens() {
           already lives. */}
       {asideTitles.length > 0 && (
         <p className="w-meta ed-sbs-aside">
-          Set aside: {apart(asideTitles)}.
+          Set aside: {quotesApart(apart(asideTitles))}.
         </p>
       )}
 

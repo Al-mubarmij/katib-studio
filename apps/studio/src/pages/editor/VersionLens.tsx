@@ -324,7 +324,7 @@ function PickedVersion({ view, documentId, sharedId, page, back, onRestored }: O
           {editors.map((person) => (
             <li key={person.userId}>
               <span className="vh-dot" data-color-index={colorIndex(person.color)} aria-hidden="true" />
-              {personName(person)}
+              <Bidi>{personName(person)}</Bidi>
             </li>
           ))}
         </ul>

@@ -9,7 +9,7 @@
  */
 import { useState, type ReactNode } from 'react'
 import { directionOfText, saidWhere, spellingsOf, type PrepPart } from '@katib/core'
-import { Lines, quotesApart, Words } from '@katib/ui'
+import { Lines, passageLang, quotesApart, Words } from '@katib/ui'
 import { placesInDocuments } from '@/shared/commandFacts'
 import { factsLine } from '@/shared/FactsDot'
 import { backTo } from '@/shared/phone/phoneWords'
@@ -31,7 +31,7 @@ export function PhonePrepSheet({ back, ...props }: PrepSheetProps & { back: TopB
   /** The facts under an entry, whole, and on the side its words are on, as the desk's are. */
   const facts = (of: string, line: string) =>
     line ? (
-      <span dir={directionOfText(of) ?? words.language.dir} style={{ display: 'block', whiteSpace: 'normal' }}>
+      <span dir={directionOfText(of) ?? words.language.dir} lang={passageLang(line)} style={{ display: 'block', whiteSpace: 'normal' }}>
         {factsLine(line)}
       </span>
     ) : undefined

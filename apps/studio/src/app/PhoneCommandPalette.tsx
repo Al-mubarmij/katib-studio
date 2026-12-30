@@ -21,6 +21,7 @@
  * `reference/patterns/search-on-a-phone.md` and `reference/patterns/rows-and-lists-on-a-phone.md`.
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { fieldDir } from '@katib/ui'
 import { SearchIcon } from '@/shared/icons'
 import { Sheet } from '@/shared/phone/Sheet'
 import { CANCEL_LABEL } from '@/shared/phone/phoneWords'
@@ -76,6 +77,7 @@ export default function PhoneCommandPalette({ ctx, onClose }: { ctx: CommandCont
             enterKeyHint="search"
             autoComplete="off"
             value={query}
+            {...fieldDir(query)}
             onChange={(event) => setQuery(event.target.value)}
           />
         </div>

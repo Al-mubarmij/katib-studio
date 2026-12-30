@@ -1,7 +1,8 @@
 /**
  * The projects the checks of what a role may do read (ADR 0236 §1.8), in English and in Arabic: a
  * video with something of everything a writer can put in one, so that every surface has its controls
- * to try, and a campaign, for the surfaces only a campaign has. Not a `.spec` file.
+ * to try, and a campaign, for the surfaces only a campaign has. The walk that measures Arabic fills them with
+ * words of its own (`arabicSeed.ts`). Not a `.spec` file.
  */
 import { askAboutFact, type Fact } from '@katib/core/projectFacts'
 import type { DocTakes, MaterialItem, MaterialPassageLink, StudioDocument } from '@katib/core'
@@ -73,7 +74,20 @@ export const ROLES = {
   },
 } as const
 
-const WRITER = { id: 'user-maya', name: 'maya' }
+/** What the two projects say: `ROLES`, or words of a check's own. */
+export interface SeedWords extends Record<'project' | 'script' | 'short' | 'deleted' | 'campaign' | 'quote' | 'source' | 'name' | 'claim' | 'phrase' | 'said' | 'line' | 'keyword' | 'comment' | 'reply' | 'translated' | 'kept' | 'message' | 'ad', string> {
+  sections: readonly [string, string, string]
+  bodies: readonly [string, string, string]
+  emails: readonly [string, string]
+  into: { language: string; code: string; quote: string }
+  /** The people, in Latin letters where a check gives none. */
+  people?: Record<'writer' | 'attested' | 'speaker' | 'asked', string>
+  alias?: string
+  /** On the short's cover and under it: empty where a check gives none. */
+  cover?: { line: string; caption: string }
+}
+
+const PEOPLE = { writer: 'maya', attested: 'Sara Adel', speaker: 'Mona Aziz', asked: 'Lina' }
 
 /** Where `words` stand in `text`. */
 function place(text: string, words: string) {
@@ -104,8 +118,9 @@ const document = (id: string, projectId: string, title: string, formatId: string
 })
 
 /** A video: one script with a record of every kind on it, one short, and a deleted document. */
-export function videoSeed(language: RolesLanguage): unknown {
-  const words = ROLES[language]
+export function videoSeed(language: RolesLanguage, words: SeedWords = ROLES[language]): unknown {
+  const people = words.people ?? PEOPLE
+  const WRITER = { id: 'user-maya', name: people.writer }
   const [first, second, last] = words.bodies
   const at = (id: string, sectionId: string, quote: string) => ({ id, sectionId, ...place(sectionId === 's1' ? first : second, quote) })
   const material = { id: 'letter', title: words.quote, sources: [{ id: 'src-1', text: 'https://example.com/a' }, { id: 'src-2', text: 'https://example.com/b' }], body: words.source, kind: 'report' } as MaterialItem
@@ -132,7 +147,7 @@ export function videoSeed(language: RolesLanguage): unknown {
         material: { id: 'quoted-m', materialId: 'letter', ...place(words.source, words.quote) },
         manuscript: at('quoted-s', 's1', words.quote),
         [`translation:${code}`]: words.into.quote,
-        [`attested:${code}`]: { words: words.into.quote, of: words.quote, by: 'Sara Adel', on: NOW },
+        [`attested:${code}`]: { words: words.into.quote, of: words.quote, by: people.attested, on: NOW },
       } as MaterialPassageLink,
       {
         id: 'lost', createdAt: NOW,
@@ -159,18 +174,18 @@ export function videoSeed(language: RolesLanguage): unknown {
     packaging,
     deliverables: {
       shots: [
-        { id: 'shot-1', anchor: at('shot-1-a', 's1', words.claim), visual: words.said, footageType: '', source: '', notes: '', createdAt: NOW, speaker: 'Mona Aziz', delivery: 'to-camera' },
+        { id: 'shot-1', anchor: at('shot-1-a', 's1', words.claim), visual: words.said, footageType: '', source: '', notes: '', createdAt: NOW, speaker: people.speaker, delivery: 'to-camera' },
         { id: 'shot-2', anchor: at('shot-2-a', 's2', words.said), visual: '', footageType: '', source: '', notes: words.line, createdAt: NOW },
       ],
       screenNotes: [
         { id: 'third', kind: 'lower-third', anchor: at('third-a', 's1', words.name), primary: words.name, secondary: words.said, createdAt: NOW },
-        { id: 'card', kind: 'quote-card', anchor: at('card-a', 's1', words.quote), primary: 'Mona Aziz', secondary: '', quoteText: words.said, createdAt: NOW },
+        { id: 'card', kind: 'quote-card', anchor: at('card-a', 's1', words.quote), primary: people.speaker, secondary: '', quoteText: words.said, createdAt: NOW },
       ],
       terms: [
         { id: 'said', term: words.name, respelling: 'wad MED-a-nee', anchor: at('said-a', 's1', words.name) },
         { id: 'loose', term: words.keyword, respelling: '' },
       ],
-      shorts: { s1: { title: words.sections[0], hook: words.said, coverLine: '', caption: '' } },
+      shorts: { s1: { title: words.sections[0], hook: words.said, coverLine: words.cover?.line ?? '', caption: words.cover?.caption ?? '' } },
       teaser: { picture: words.said, caption: words.line },
       doNotTranslate: [{ id: 'dnt', anchor: at('dnt-a', 's1', words.name), createdAt: NOW }],
     } as unknown as StudioDocument['deliverables'],
@@ -198,7 +213,7 @@ export function videoSeed(language: RolesLanguage): unknown {
     metadata: {
       projectTypeId: 'project.long-video',
       language: [language],
-      lexicon: [{ id: 'term-1', word: words.name, note: words.reply, aliases: ['Medani'] }, { id: 'term-2', word: 'Mona Aziz' }],
+      lexicon: [{ id: 'term-1', word: words.name, note: words.reply, aliases: ['Medani', ...(words.alias ? [words.alias] : [])] }, { id: 'term-2', word: people.speaker }],
       brief: { fields: { 'key-message': words.kept, audience: words.said, 'call-to-action': words.line, angle: words.comment } },
     },
   }
@@ -214,8 +229,9 @@ export function videoSeed(language: RolesLanguage): unknown {
 }
 
 /** A campaign: a message, two emails in a sequence, an ad and a landing page. */
-export function campaignSeed(language: RolesLanguage): unknown {
-  const words = ROLES[language]
+export function campaignSeed(language: RolesLanguage, words: SeedWords = ROLES[language]): unknown {
+  const people = words.people ?? PEOPLE
+  const WRITER = { id: 'user-maya', name: people.writer }
   const sections = (id: string, roles: readonly string[] = []) => words.bodies.map((body, index) => ({ id: `${id}-${index + 1}`, title: words.sections[index]!, body, ...(roles[index] ? { role: roles[index] } : {}) }))
   const of = (id: string, title: string, formatId: string, more: Partial<StudioDocument> = {}) => document(id, 'project-campaign', title, formatId, { sections: sections(id), ...more })
   const documents = [
@@ -229,7 +245,7 @@ export function campaignSeed(language: RolesLanguage): unknown {
     // One settled that the pages still say as it was, and one nobody has ruled on (C9-6).
     facts: [
       { id: 'homes', createdAt: NOW, name: words.name, state: 'settled', settledBy: 'maya', on: '2026-01-02', condition: words.line, 'wording:was': { language, words: words.claim, at: NOW }, 'wording:now': { language, words: words.kept, at: '2026-02-01T00:00:00.000Z' } },
-      askAboutFact({ id: 'door', createdAt: NOW, 'wording:door': { language, words: words.phrase, at: NOW } }, { for: { name: 'Lina' } }, { id: 'asked', now: NOW, author: WRITER }),
+      askAboutFact({ id: 'door', createdAt: NOW, 'wording:door': { language, words: words.phrase, at: NOW } }, { for: { name: people.asked } }, { id: 'asked', now: NOW, author: WRITER }),
     ] satisfies Fact[],
     metadata: {
       projectTypeId: 'project.campaign', language: [language],

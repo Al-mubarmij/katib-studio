@@ -26,6 +26,7 @@
  * Code" specifically, corrected here per that entry's own finding.
  */
 import { TUTORIALS } from '@katib/packs'
+import { fieldDir } from '@katib/ui'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { withPathSeparators } from '@/shared/PathSeparator'
 import { withKbdChips } from '@/shared/KbdChip'
@@ -172,6 +173,7 @@ function DeskHelpWindow({ open, onClose, topic, onOpenTutorial }: HelpWindowProp
               className="ed-input ed-input--well hw-search"
               type="search"
               value={query}
+              {...fieldDir(query)}
               placeholder="What are you looking for?"
               onChange={(event) => setQuery(event.target.value)}
             />

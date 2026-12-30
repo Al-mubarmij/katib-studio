@@ -10,6 +10,7 @@
  */
 import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react'
 import { blockDirection, bodyParagraphRuns, marksOf, paragraphDirectionsOf, paragraphSpanAt, toNumerals, type NumeralSystem, type Section } from '@katib/core'
+import { passageLang } from '@katib/ui'
 import { useWrites } from '@/shared/projectLimit'
 import { startRowDrag } from './rowDrag'
 import './slides.css'
@@ -21,7 +22,14 @@ function SlideWords({ slide, side }: { slide: Section; side: 'rtl' | 'ltr' }) {
   const set = paragraphDirectionsOf(slide)
   return bodyParagraphRuns(slide.body, marksOf(slide)).map(({ text, runs, start }) => (
     <p key={start} dir={blockDirection(side === 'rtl', text, paragraphSpanAt(set, start)?.dir)}>
-      {runs.map((run, at) => (isBold(run.marks) ? <strong key={at}>{run.text}</strong> : <span key={at}>{run.text}</span>))}
+      {runs.map(({ marks, text }, at) => {
+        const As = isBold(marks) ? 'strong' : 'span'
+        return (
+          <As key={at} lang={passageLang(text)}>
+            {text}
+          </As>
+        )
+      })}
     </p>
   ))
 }

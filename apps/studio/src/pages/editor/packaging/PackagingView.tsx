@@ -509,7 +509,7 @@ function DeskPackagingView(props: PackagingViewProps) {
                 >
                   {/* The word, not the colour, carries the state (WCAG 1.4.1). */}
                   <span className="pk-finding__mark">{finding.met ? 'Met' : 'Not yet'}</span>
-                  <span className="pk-finding__text">{finding.text}</span>
+                  <span className="pk-finding__text">{quotesApart(finding.text)}</span>
                 </li>
               ))}
             </ul>

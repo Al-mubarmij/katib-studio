@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import type { DocumentVersion } from '@katib/core'
 import { formatFor } from '@katib/packs'
-import { cn, fieldDir, Words } from '@katib/ui'
+import { Bidi, cn, fieldDir, Words } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { FailedLine } from '@/shared/NoticeToast'
 import { useInlineConfirm } from '@/shared/useInlineConfirm'
@@ -152,7 +152,7 @@ function EntryRow({ entry, picked, shared, limit, onPick, onName, onRestore, onD
           {entry.editors.map((person) => (
             <li key={person.userId}>
               <span className="vh-dot" data-color-index={colorIndex(person.color)} aria-hidden="true" />
-              {personName(person)}
+              <Bidi>{personName(person)}</Bidi>
             </li>
           ))}
         </ul>

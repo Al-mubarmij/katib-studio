@@ -84,6 +84,14 @@ function useHelpRow(): MenuBarItem {
   return { kind: 'action', id: 'help.home', label: 'Studio help', run: () => openHelp?.('saving') }
 }
 
+/** Somebody who wrote a version, beside the dot of their colour. */
+const editor = (person: Parameters<typeof personName>[0]) => (
+  <span className="phone-history__editor" key={person.userId}>
+    <span className="vh-dot" data-color-index={colorIndex(person.color)} aria-hidden="true" />
+    <Bidi>{personName(person)}</Bidi>
+  </span>
+)
+
 /** A dimmed row's two fields, from the reason this person may not change the project. */
 const limited = (limit: string | null) => (limit === null ? {} : { disabled: true, disabledReason: limit })
 
@@ -203,12 +211,7 @@ function VersionRow({ entry, shared, onPick }: { entry: HistoryEntry; shared: bo
         ) : (
           <>
             {when}
-            {entry.editors.map((person) => (
-              <span className="phone-history__editor" key={person.userId}>
-                <span className="vh-dot" data-color-index={colorIndex(person.color)} aria-hidden="true" />
-                {personName(person)}
-              </span>
-            ))}
+            {entry.editors.map(editor)}
           </>
         )
       }
@@ -318,12 +321,7 @@ function VersionScreen({
         </p>
         {entry.kind === 'server' && entry.editors.length > 0 ? (
           <p className="phone-version__facts">
-            {entry.editors.map((person) => (
-              <span className="phone-history__editor" key={person.userId}>
-                <span className="vh-dot" data-color-index={colorIndex(person.color)} aria-hidden="true" />
-                {personName(person)}
-              </span>
-            ))}
+            {entry.editors.map(editor)}
           </p>
         ) : null}
         {loading.state === 'loading' ? <p className="phone-history__note">Opening…</p> : null}

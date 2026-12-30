@@ -7,7 +7,7 @@
  * same acts in its menu).
  */
 import { type ReactNode } from 'react'
-import { cn } from '@katib/ui'
+import { cn, quotesApart } from '@katib/ui'
 import { type MenuBarItem } from '@/pages/editor/MenuBar'
 import { useWrites } from '@/shared/projectLimit'
 import { ownDirection } from '@/shared/phone/rows'
@@ -33,7 +33,7 @@ export function ActsRow({ title, detail, acts, rowClass }: ActsRowProps) {
           </span>
           {detail !== undefined ? (
             <span className="phone-item__line2" {...ownDirection(detail)}>
-              {detail}
+              {quotesApart(detail)}
             </span>
           ) : null}
         </span>

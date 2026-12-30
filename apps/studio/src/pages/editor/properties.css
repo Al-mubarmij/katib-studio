@@ -431,6 +431,11 @@
 .ed-findings-msg {
   display: block;
 }
+/* A sentence of the studio's with an Arabic name in it goes to a second line: a cut would take the
+   name's first words (ADR 0243 point 3). */
+.ed-findings-msg:dir(ltr):has(bdi:dir(rtl)) {
+  white-space: normal;
+}
 /* A LIST OF PLACES (ADR 0225, ADR 0229): the same row, with only its stamp and its
    message — no location column and no action column, because the row IS the jump. On a
    narrow stage the four-column grid above squeezed the message into its 1.2fr share and

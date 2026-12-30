@@ -67,7 +67,8 @@
   max-inline-size: 14rem;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  /* Each line has the whole width, so Arabic stands on its own side of the card (ADR 0243 point 8). */
+  align-items: stretch;
   gap: 2px;
   padding: var(--w-space-2);
   color: var(--w-ink-primary);
@@ -115,13 +116,9 @@ button.ed-timeline-card:focus-visible {
 .ed-timeline-empty {
   margin: 0;
 }
-.ed-timeline-card-meta {
-  display: flex;
-  gap: var(--w-space-1);
-}
 .ed-timeline-card-meta > bdi + bdi::before {
   content: '·';
-  margin-inline-end: var(--w-space-1);
+  margin-inline: var(--w-space-1);
 }
 /* Held Beats no longer needs a width rule of its own — it was the one lane that already
    sized by duration, and `--lane-width` on `.ed-timeline-card` above is that idea made
